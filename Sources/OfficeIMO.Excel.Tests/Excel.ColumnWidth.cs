@@ -11,13 +11,13 @@ public sealed class ExcelColumnWidthTests {
         created.AddSheet("Dimensions");
         using ExcelDocument document = WithMissingFont(created);
         ExcelSheet sheet = document.Sheets[0];
-        sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
+        sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
             [1] = ExcelColumnWidth.Characters(12.25),
             [2] = ExcelColumnWidth.Length(OfficeLength.Pixels(70))
         });
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24.5)));
-        sheet.SetDefaultColumnWidth(ExcelColumnWidth.Length(OfficeLength.Pixels(84)));
-        sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeLength.Points(18.25)));
+        sheet.DefaultColumnWidth(ExcelColumnWidth.Length(OfficeLength.Pixels(84)));
+        sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeLength.Points(18.25)));
         sheet.SetRowLayout(2, new ExcelRowLayoutOptions { Height = ExcelColumnWidth.Length(OfficeLength.Points(31)) });
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
@@ -49,7 +49,7 @@ public sealed class ExcelColumnWidthTests {
         using ExcelDocument document = WithMissingFont(created);
         ExcelSheet sheet = document.Sheets[0];
         sheet.SetRowHeight(1, ExcelColumnWidth.Characters(1.5));
-        sheet.SetDefaultRowHeight(ExcelColumnWidth.Characters(2));
+        sheet.DefaultRowHeight(ExcelColumnWidth.Characters(2));
         Assert.Equal(7.88, (sheet.GetRowDefinitions().Single().Height?.PhysicalLength?.ToPoints()));
         Assert.Equal(OfficeLength.Points(10.5), sheet.DefaultRowHeight!.Value.ToLength(sheet));
         sheet.SetRowLayout(1, new ExcelRowLayoutOptions { ClearHeight = true });
@@ -61,7 +61,7 @@ public sealed class ExcelColumnWidthTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("AtomicWidths");
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(15));
-        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
+        Assert.Throws<ArgumentOutOfRangeException>(() => sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
             [1] = ExcelColumnWidth.Length(OfficeLength.Inches(1)),
             [2] = default
         }));
@@ -73,7 +73,7 @@ public sealed class ExcelColumnWidthTests {
         ExcelWorkbookInfo snapshot;
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Snapshot");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(19.75));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(23.5)));
             snapshot = document.Inspect();

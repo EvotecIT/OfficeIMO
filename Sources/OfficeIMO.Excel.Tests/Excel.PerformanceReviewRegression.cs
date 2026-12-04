@@ -45,9 +45,9 @@ namespace OfficeIMO.Tests
 
                 sheet.Batch(s => {
                     for (int row = 1; row <= 100; row++) {
-                        s.Cell(row, 1).SetValue("Item " + (row % 10).ToString(CultureInfo.InvariantCulture));
-                        s.Cell(row, 2).SetValue(row);
-                        s.Cell(row, 3).SetValue(row % 2 == 0);
+                        s.Cell(row, 1).Value("Item " + (row % 10).ToString(CultureInfo.InvariantCulture));
+                        s.Cell(row, 2).Value(row);
+                        s.Cell(row, 3).Value(row % 2 == 0);
                     }
                 });
 
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Batch");
-                sheet.Cell(1, 1).SetValue("Status");
+                sheet.Cell(1, 1).Value("Status");
                 document.Save(memory);
             }
 
@@ -105,10 +105,10 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Batch");
 
                 sheet.Batch(s => {
-                    s.Cell(1, 1).SetValue("Name");
-                    s.Cell(1, 2).SetValue("Score");
-                    s.Cell(2, 1).SetValue("Alpha");
-                    s.Cell(2, 2).SetValue(42);
+                    s.Cell(1, 1).Value("Name");
+                    s.Cell(1, 2).Value("Score");
+                    s.Cell(2, 1).Value("Alpha");
+                    s.Cell(2, 2).Value(42);
                     s.AddTable("A1:B2", hasHeader: true, name: "BatchTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 });
 
@@ -128,12 +128,12 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_SheetBatchHeaderMutationRefreshesCachedHeadersInsideBatch() {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Batch");
-            sheet.Cell(1, 1).SetValue("Status");
+            sheet.Cell(1, 1).Value("Status");
             Assert.True(sheet.TryGetColumnIndexByHeader("Status", out int statusColumn));
             Assert.Equal(1, statusColumn);
 
             sheet.Batch(s => {
-                s.Cell(1, 1).SetValue("State");
+                s.Cell(1, 1).Value("State");
 
                 Assert.True(s.TryGetColumnIndexByHeader("State", out int stateColumn));
                 Assert.Equal(1, stateColumn);
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
+                sheet.Cell(1, 1).Value("Name");
                 document.Save();
             }
 
@@ -224,20 +224,20 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PerformanceReview.FastCellValueOverloadsDirty.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Seed");
+                document.AddSheet("Data").Cell(1, 1).Value("Seed");
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
                 var sheet = document.Sheets[0];
-                sheet.Cell(2, 1).SetValue("Text");
-                sheet.Cell(3, 1).SetValue(12.5d);
-                sheet.Cell(4, 1).SetValue(12.5m);
-                sheet.Cell(5, 1).SetValue(new DateTime(2026, 5, 20));
-                sheet.Cell(6, 1).SetValue(TimeSpan.FromHours(2));
-                sheet.Cell(7, 1).SetValue(true);
-                sheet.Cell(8, 1).SetFormula("SUM(A3:A4)");
-                sheet.Cell(9, 1).SetValue((object)"Object");
+                sheet.Cell(2, 1).Value("Text");
+                sheet.Cell(3, 1).Value(12.5d);
+                sheet.Cell(4, 1).Value(12.5m);
+                sheet.Cell(5, 1).Value(new DateTime(2026, 5, 20));
+                sheet.Cell(6, 1).Value(TimeSpan.FromHours(2));
+                sheet.Cell(7, 1).Value(true);
+                sheet.Cell(8, 1).Formula("SUM(A3:A4)");
+                sheet.Cell(9, 1).Value((object)"Object");
                 document.Save();
             }
 
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PerformanceReview.WorkbookProtectionDirty.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 document.Properties.Title = "Performance Review";
                 document.ApplicationProperties.Company = "Evotec";
             }
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Hidden");
+                sheet.Cell(1, 1).Value("Hidden");
                 var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0];
                 row.Hidden = true;
                 row.Height = 24D;
@@ -325,10 +325,10 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Formulas");
                 for (int row = 1; row <= 5; row++) {
-                    sheet.Cell(row, 1).SetValue((double)row);
-                    sheet.Cell(row, 2).SetValue((double)(row + 1));
-                    sheet.Cell(row, 3).SetValue((double)(row + 2));
-                    sheet.Cell(row, 4).SetFormula($"SUM(A{row}:C{row})");
+                    sheet.Cell(row, 1).Value((double)row);
+                    sheet.Cell(row, 2).Value((double)(row + 1));
+                    sheet.Cell(row, 3).Value((double)(row + 2));
+                    sheet.Cell(row, 4).Formula($"SUM(A{row}:C{row})");
                 }
 
                 document.Save(memory);
@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Formula");
-                sheet.Cell(1, 1).SetFormula("SUM(1,2)");
+                sheet.Cell(1, 1).Formula("SUM(1,2)");
                 document.Save();
             }
 
@@ -373,10 +373,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(1, 2).SetValue(10d);
-                sheet.Cell(2, 1).SetValue("Beta");
-                sheet.Cell(2, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(1, 2).Value(10d);
+                sheet.Cell(2, 1).Value("Beta");
+                sheet.Cell(2, 2).Value(20d);
                 sheet.AddTable("A1:B2", false, "HeaderlessData", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -397,10 +397,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(10d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(10d);
                 document.Save();
             }
 
@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PerformanceReview.ImplicitRowIndexCellValues.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Existing");
+                document.AddSheet("Data").Cell(1, 1).Value("Existing");
                 document.Save();
             }
 
@@ -443,7 +443,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PerformanceReview.ImplicitRowIndexDataTable.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Existing");
+                document.AddSheet("Data").Cell(1, 1).Value("Existing");
                 document.Save();
             }
 
@@ -470,8 +470,8 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("placeholder");
-                sheet.Cell(1, 2).SetValue(1d);
+                sheet.Cell(1, 1).Value("placeholder");
+                sheet.Cell(1, 2).Value(1d);
                 document.Save();
             }
 
@@ -523,10 +523,10 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Visible").Cell(1, 1).SetValue("Visible");
+                document.AddSheet("Visible").Cell(1, 1).Value("Visible");
                 var hidden = document.AddSheet("Hidden");
-                hidden.Cell(1, 1).SetValue("Hidden");
-                hidden.SetHidden(true);
+                hidden.Cell(1, 1).Value("Hidden");
+                hidden.Hidden(true);
             }
 
             memory.Position = 0;
@@ -570,7 +570,7 @@ namespace OfficeIMO.Tests
                 OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
                 var sheet = document.AddSheet("Distinct");
                 for (int row = 1; row <= rowCount; row++) {
-                    sheet.Cell(row, 1).SetValue("Distinct " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Distinct " + row.ToString(CultureInfo.InvariantCulture));
                     if (row == 1) {
                         sheet.MaterializePendingDirectCellValues();
                     }
@@ -776,7 +776,7 @@ namespace OfficeIMO.Tests
 
             using var document = ExcelDocument.Create(filePath);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
 
@@ -790,7 +790,7 @@ namespace OfficeIMO.Tests
 
             using var document = ExcelDocument.Create(filePath);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             using var destination = new MemoryStream();
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
@@ -1082,7 +1082,7 @@ namespace OfficeIMO.Tests
                 Assert.True(document.Sheets[0].TryGetCellText(2, 1, out string? savedValue));
                 Assert.Equal("Alpha", savedValue);
 
-                document.Sheets[0].Cell(4, 1).SetValue("Gamma");
+                document.Sheets[0].Cell(4, 1).Value("Gamma");
                 document.Save();
             }
 
@@ -1196,7 +1196,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 document.InsertDataSet(dataSet);
-                document.Sheets[0].Cell(3, 1).SetValue("Workbook");
+                document.Sheets[0].Cell(3, 1).Value("Workbook");
 
                 document.Save();
 
@@ -1214,7 +1214,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PerformanceReview.DimensionOrder.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Existing");
+                document.AddSheet("Data").Cell(1, 1).Value("Existing");
                 document.Save();
             }
 
@@ -1252,7 +1252,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
 
             var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
-            document.AddSheet("Data").Cell(1, 1).SetValue("Closed");
+            document.AddSheet("Data").Cell(1, 1).Value("Closed");
             document.Dispose();
 
             memory.Position = 0;
@@ -1266,7 +1266,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Source").Cell(1, 1).SetValue("Copied");
+                document.AddSheet("Source").Cell(1, 1).Value("Copied");
             }
 
             memory.Position = 0;
@@ -1285,7 +1285,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 var columns = new Columns(new Column {
                     Min = 1U,
                     Max = 1U,
@@ -1308,8 +1308,8 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("OfficeIMO");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("OfficeIMO");
 
             document.Save(memory);
 
@@ -1331,8 +1331,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("OfficeIMO");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("OfficeIMO");
 
                 document.Save();
 
@@ -1353,7 +1353,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Comments");
-            sheet.Cell(1, 1).SetValue("Project");
+            sheet.Cell(1, 1).Value("Project");
             sheet.SetComment(1, 1, "Fallback coverage", "OfficeIMO");
 
             document.Save(memory);
@@ -1368,7 +1368,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Unknown");
-            sheet.Cell(1, 1).SetValue("Project");
+            sheet.Cell(1, 1).Value("Project");
 
             var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0].Markup;
             row.Append(row.CreateElement("urn:officeimo:test", "unknown", "vendor"));
@@ -1385,7 +1385,7 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Unknown");
-            sheet.Cell(1, 1).SetValue("Project");
+            sheet.Cell(1, 1).Value("Project");
 
             var sheetData = sheet.GetWorksheetGridIncludingPendingCells().Root;
             sheetData.Append(sheetData.CreateElement("urn:officeimo:test", "unknown", "vendor"));
@@ -1428,8 +1428,8 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("OfficeIMO");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("OfficeIMO");
             document.SetNamedRange("GlobalData", "'Data'!A1:A2", save: false);
             sheet.SetNamedRange("LocalData", "A2", save: false);
 
@@ -1527,7 +1527,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Rows");
-            sheet.Cell(1, 1).SetValue("Hidden");
+            sheet.Cell(1, 1).Value("Hidden");
             var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0];
             row.Hidden = true;
             row.Height = 24D;
@@ -1558,8 +1558,8 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Report");
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.3D), OfficeLength.Inches(0.3D));
+            sheet.Cell(1, 1).Value("Report");
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.3D), OfficeLength.Inches(0.3D));
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
             sheet.PageSetup.Header.Center.Text = "OfficeIMO";
@@ -1593,7 +1593,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Metadata");
-            sheet.Cell(1, 1).SetValue("Watched");
+            sheet.Cell(1, 1).Value("Watched");
             InsertWorksheetMarkup(sheet, new SheetCalculationProperties { FullCalculationOnLoad = true });
             InsertWorksheetMarkup(sheet, new PhoneticProperties { FontId = 0U });
             InsertWorksheetMarkup(sheet, new CellWatches(new CellWatch { CellReference = "A1" }));
@@ -1619,10 +1619,10 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var visible = document.AddSheet("Visible");
-            visible.Cell(1, 1).SetValue("Shown");
+            visible.Cell(1, 1).Value("Shown");
             var hidden = document.AddSheet("Hidden");
-            hidden.Cell(1, 1).SetValue("Hidden");
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value("Hidden");
+            hidden.Hidden(true);
 
             document.Save(memory);
 
@@ -1645,7 +1645,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
 
             InsertWorkbookMarkupBeforeSheets(document, new WorkbookProperties { Date1904 = true });
             InsertWorkbookMarkupBeforeSheets(document, new BookViews(new WorkbookView { ActiveTab = 0U, FirstSheet = 0U }));
@@ -1682,14 +1682,14 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("OfficeIMO");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("OfficeIMO");
 
                 document.Save();
                 Assert.Equal(ExcelSavePackageWriter.SimplePackage, document.LastSaveDiagnostics.Writer);
 
                 sheet = document.Sheets[0];
-                sheet.Cell(3, 1).SetValue("Again");
+                sheet.Cell(3, 1).Value("Again");
                 document.Save();
 
                 Assert.True(
@@ -1711,9 +1711,9 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(2, 1).SetValue(3d);
-            sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(2, 1).Value(3d);
+            sheet.Cell(3, 1).Formula("SUM(A1:A2)");
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(3, 1, out string? cachedValue));
             Assert.Equal("5", cachedValue);
@@ -1738,10 +1738,10 @@ namespace OfficeIMO.Tests
             var sheet = document.AddSheet("Calc");
 
             for (int row = 1; row <= 130; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
             }
 
-            sheet.Cell(131, 1).SetFormula("SUM(A1:A130)");
+            sheet.Cell(131, 1).Formula("SUM(A1:A130)");
 
             Assert.Equal(1, document.RecalculateSupportedFormulas());
             Assert.True(sheet.TryGetCachedFormulaValue(131, 1, out string? value));
@@ -1753,9 +1753,9 @@ namespace OfficeIMO.Tests
             using var memory = new MemoryStream();
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(2, 1).SetValue(3d);
-            sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(2, 1).Value(3d);
+            sheet.Cell(3, 1).Formula("SUM(A1:A2)");
             document.Calculation.ForceFullCalculationOnOpen = true;
 
             document.Save(memory);
@@ -2128,7 +2128,7 @@ namespace OfficeIMO.Tests
             using (var output = new MemoryStream()) {
                 using (var document = ExcelDocument.Create(new MemoryStream())) {
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Column1");
+                    sheet.Cell(1, 1).Value("Column1");
                     sheet.SetValues(cells);
                     cells[cells.Length - 1] = (dataRowCount + 1, columnCount, -1);
                     document.Save(output);
@@ -2149,9 +2149,9 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 100; row++) {
-                    sheet.Cell(row, 1).SetValue((double)row * 1.25d);
-                    sheet.Cell(row, 2).SetValue(row % 2 == 0);
-                    sheet.Cell(row, 3).SetValue(row);
+                    sheet.Cell(row, 1).Value((double)row * 1.25d);
+                    sheet.Cell(row, 2).Value(row % 2 == 0);
+                    sheet.Cell(row, 3).Value(row);
                 }
 
                 document.Save(memory);
@@ -2179,8 +2179,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 100; row++) {
-                    sheet.Cell(row, 1).SetValue(start.AddDays(row));
-                    sheet.Cell(row, 2).SetValue(TimeSpan.FromMinutes(row * 7));
+                    sheet.Cell(row, 1).Value(start.AddDays(row));
+                    sheet.Cell(row, 2).Value(TimeSpan.FromMinutes(row * 7));
                 }
 
                 document.Save(memory);
@@ -2210,10 +2210,10 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 100; row++) {
-                    sheet.Cell(row, 1).SetValue((object)("Item " + row.ToString(CultureInfo.InvariantCulture)));
-                    sheet.Cell(row, 2).SetValue((object)(row * 1.5d));
-                    sheet.Cell(row, 3).SetValue((object)(row % 2 == 0));
-                    sheet.Cell(row, 4).SetValue((object)start.AddMinutes(row));
+                    sheet.Cell(row, 1).Value((object)("Item " + row.ToString(CultureInfo.InvariantCulture)));
+                    sheet.Cell(row, 2).Value((object)(row * 1.5d));
+                    sheet.Cell(row, 3).Value((object)(row % 2 == 0));
+                    sheet.Cell(row, 4).Value((object)start.AddMinutes(row));
                 }
 
                 document.Save(memory);
@@ -2275,10 +2275,10 @@ namespace OfficeIMO.Tests
                 object? amount = row % 4 == 0 ? DBNull.Value : row * 1.25d;
                 object? active = row % 5 == 0 ? null : row % 2 == 0;
                 object? created = row % 7 == 0 ? null : start.AddDays(row);
-                sheet.Cell(row, 1).SetValue(name);
-                sheet.Cell(row, 2).SetValue(amount);
-                sheet.Cell(row, 3).SetValue(active);
-                sheet.Cell(row, 4).SetValue(created);
+                sheet.Cell(row, 1).Value(name);
+                sheet.Cell(row, 2).Value(amount);
+                sheet.Cell(row, 3).Value(active);
+                sheet.Cell(row, 4).Value(created);
             }
         }
 
@@ -2313,9 +2313,9 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 100; row++) {
-                    sheet.Cell(row, 1).SetValue("Region " + (row % 8).ToString(CultureInfo.InvariantCulture));
-                    sheet.Cell(row, 2).SetValue("Owner " + (row % 16).ToString(CultureInfo.InvariantCulture));
-                    sheet.Cell(row, 3).SetValue("Status " + (row % 4).ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Region " + (row % 8).ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 2).Value("Owner " + (row % 16).ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 3).Value("Status " + (row % 4).ToString(CultureInfo.InvariantCulture));
                 }
 
                 document.Save(memory);
@@ -2341,10 +2341,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(1, 2).SetValue("Beta");
-                sheet.Cell(2, 1).SetValue("Gamma");
-                sheet.Cell(2, 2).SetValue("Delta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(1, 2).Value("Beta");
+                sheet.Cell(2, 1).Value("Gamma");
+                sheet.Cell(2, 2).Value("Delta");
 
                 Assert.True(sheet.TryGetCellText(2, 1, out string? text));
                 Assert.Equal("Gamma", text);
@@ -2366,7 +2366,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Top\nBottom");
+                sheet.Cell(1, 1).Value("Top\nBottom");
 
                 document.Save(memory);
 
@@ -2387,10 +2387,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(1, 2).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
-                sheet.Cell(2, 2).SetValue(10d);
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(1, 2).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
+                sheet.Cell(2, 2).Value(10d);
 
                 Assert.True(sheet.TryGetCellText(2, 1, out string? text));
                 Assert.Equal("3", text);
@@ -2412,10 +2412,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(1, 2).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
-                sheet.Cell(3, 1).SetValue(4d);
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(1, 2).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
+                sheet.Cell(3, 1).Value(4d);
 
                 document.Save(memory);
 
@@ -2449,7 +2449,7 @@ namespace OfficeIMO.Tests
                 }, ExcelExecutionMode.Parallel);
 
                 using (sheet.BeginNoLock()) {
-                    sheet.Cell(2, 2).SetValue(999);
+                    sheet.Cell(2, 2).Value(999);
                 }
 
                 document.Save(memory);
@@ -2717,7 +2717,7 @@ namespace OfficeIMO.Tests
                     (2, 1, (object)"Alpha"),
                     (2, 2, (object)10)
                 }, ExcelExecutionMode.Parallel);
-                sheet.Cell(5, 1).SetValue("Manual edit");
+                sheet.Cell(5, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -2768,7 +2768,7 @@ namespace OfficeIMO.Tests
                 sheet.SetValues(new[] {
                     (1, 1, (object)"Original")
                 });
-                sheet.Cell(2, 1).SetValue("Manual edit");
+                sheet.Cell(2, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -2795,7 +2795,7 @@ namespace OfficeIMO.Tests
                     (2, 1, (object)"Alpha"),
                     (2, 2, (object)10)
                 });
-                sheet.Cell(5, 1).SetValue("Manual edit");
+                sheet.Cell(5, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -2874,10 +2874,10 @@ namespace OfficeIMO.Tests
                     object? created = start.AddDays(row);
                     object? duration = TimeSpan.FromMinutes(row * 7);
                     object? offset = new DateTimeOffset(start.AddHours(row), TimeSpan.Zero);
-                    sheet.Cell(row, 1).SetValue(name);
-                    sheet.Cell(row, 2).SetValue(created);
-                    sheet.Cell(row, 3).SetValue(duration);
-                    sheet.Cell(row, 4).SetValue(offset);
+                    sheet.Cell(row, 1).Value(name);
+                    sheet.Cell(row, 2).Value(created);
+                    sheet.Cell(row, 3).Value(duration);
+                    sheet.Cell(row, 4).Value(offset);
                 }
 
                 document.Save(memory);
@@ -2912,7 +2912,7 @@ namespace OfficeIMO.Tests
                 document.DateTimeOffsetWriteStrategy = value => value.UtcDateTime;
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 150; row++) {
-                    sheet.Cell(row, 1).SetValue(start.AddMinutes(row));
+                    sheet.Cell(row, 1).Value(start.AddMinutes(row));
                 }
 
                 document.Save(memory);
@@ -3425,7 +3425,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(5, 5).SetValue("Manual edit");
+                sheet.Cell(5, 5).Value("Manual edit");
                 sheet.WriteData(rows);
 
                 document.Save(memory);
@@ -3476,7 +3476,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(4, 1).SetValue("Manual edit");
+                sheet.Cell(4, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -4183,7 +4183,7 @@ namespace OfficeIMO.Tests
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 var chartData = new ExcelChartData(rows.Select(row => row.Name), new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
-                sheet.Cell(rows.Length + 4, 1).SetValue("Manual note after report features");
+                sheet.Cell(rows.Length + 4, 1).Value("Manual note after report features");
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
@@ -4251,8 +4251,8 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                sheet.Cell(2, 4).SetValue(123.45d);
-                sheet.Cell(2, 4).SetNumberFormat("0.00");
+                sheet.Cell(2, 4).Value(123.45d);
+                sheet.Cell(2, 4).NumberFormat("0.00");
                 document.Save(memory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
@@ -4283,7 +4283,7 @@ namespace OfficeIMO.Tests
 
                 Assert.True(document.HasDeferredDirectDataSetImport);
 
-                sheet.Cell(2, 4).SetValue("Manual side note");
+                sheet.Cell(2, 4).Value("Manual side note");
 
                 Assert.True(document.HasDeferredDirectDataSetImport);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
@@ -4315,10 +4315,10 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue(123.45d);
-                sheet.Cell(2, 4).SetNumberFormat("0.00");
-                sheet.Cell(2, 5).SetValue(45000d);
-                sheet.Cell(2, 6).SetValue(30d);
+                sheet.Cell(2, 4).Value(123.45d);
+                sheet.Cell(2, 4).NumberFormat("0.00");
+                sheet.Cell(2, 5).Value(45000d);
+                sheet.Cell(2, 6).Value(30d);
 
                 uint builtInDateStyleIndex = document.EditCellStyles(styles => styles.DeriveNumberFormat(0U, 14U));
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
@@ -4358,7 +4358,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue("Styled side note");
+                sheet.Cell(2, 4).Value("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
@@ -4384,7 +4384,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue("Styled side note");
+                sheet.Cell(2, 4).Value("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
@@ -4409,7 +4409,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue("Styled side note");
+                sheet.Cell(2, 4).Value("Styled side note");
 
                 uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
@@ -4439,7 +4439,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue("Manual");
+                sheet.Cell(2, 4).Value("Manual");
 
                 document.Save(firstMemory);
 
@@ -4477,9 +4477,9 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                sheet.Cell(10, 4).SetValue("Manual");
+                sheet.Cell(10, 4).Value("Manual");
                 document.Save(firstMemory);
-                sheet.Cell(10, 4).SetValue((object? )null);
+                sheet.Cell(10, 4).Value((object? )null);
                 document.Save(secondMemory);
                 Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
@@ -4575,14 +4575,14 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream()))
             {
                 var chartSheet = document.AddSheet("ChartOnly");
-                chartSheet.Cell(1, 1).SetValue("Name");
-                chartSheet.Cell(1, 2).SetValue("Score");
-                chartSheet.Cell(2, 1).SetValue("North");
-                chartSheet.Cell(2, 2).SetValue(10);
-                chartSheet.Cell(3, 1).SetValue("South");
-                chartSheet.Cell(3, 2).SetValue(20);
-                chartSheet.Cell(4, 1).SetValue("East");
-                chartSheet.Cell(4, 2).SetValue(30);
+                chartSheet.Cell(1, 1).Value("Name");
+                chartSheet.Cell(1, 2).Value("Score");
+                chartSheet.Cell(2, 1).Value("North");
+                chartSheet.Cell(2, 2).Value(10);
+                chartSheet.Cell(3, 1).Value("South");
+                chartSheet.Cell(3, 2).Value(20);
+                chartSheet.Cell(4, 1).Value("East");
+                chartSheet.Cell(4, 2).Value(30);
                 chartSheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 5, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores", IncludeCachedData = false });
                 var dataSheet = document.AddSheet("Data");
                 dataSheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
@@ -4665,8 +4665,8 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                sheet.Cell(2, 4).SetValue(string.Empty);
-                sheet.Cell(2, 5).SetValue(string.Empty);
+                sheet.Cell(2, 4).Value(string.Empty);
+                sheet.Cell(2, 5).Value(string.Empty);
                 _ = sheet.GetWorksheetGridIncludingPendingCells();
                 ExcelGridCell d2 = sheet.TryGetExistingCell(2, 4)!;
                 d2.ValueType = ExcelCellValueType.Error;
@@ -4706,7 +4706,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                sheet.Cell(2, 2).SetValue(42);
+                sheet.Cell(2, 2).Value(42);
                 document.Save(memory);
             }
 
@@ -4750,9 +4750,9 @@ namespace OfficeIMO.Tests
                 ExcelApplicationProperties.SetProperty(applicationProperties, "Manager", "OfficeIMO");
                 var links = document.AddSheet("Links");
                 links.SetHyperlink(1, 1, "https://example.org/review", display: "Review link", style: false);
-                links.Cell(2, 1).SetValue(123.45d);
-                links.Cell(2, 1).SetNumberFormat("0.00");
-                links.Cell(3, 1).SetValue("#DIV/0!");
+                links.Cell(2, 1).Value(123.45d);
+                links.Cell(2, 1).NumberFormat("0.00");
+                links.Cell(3, 1).Value("#DIV/0!");
                 var linkSourceCells = ExcelWorksheetScan.Cells(links.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 linkSourceCells["A3"].ValueType = ExcelCellValueType.Error;
                 linkSourceCells["A3"].ValueText = "#DIV/0!";
@@ -4859,7 +4859,7 @@ namespace OfficeIMO.Tests
                 sheet.Range("A1:C3").AutoFilter();
                 sheet.Range("B2:B3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "15");
                 sheet.Range("B2:B3").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 100);
-                sheet.Cell(4, 1).SetValue("Manual note");
+                sheet.Cell(4, 1).Value("Manual note");
 
                 document.Save(memory);
 
@@ -4944,8 +4944,8 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
-                sheet.ColumnStyleByHeader("Score").SetNumberFormat("#,##0.000");
-                sheet.ColumnStyleByHeader("Created").SetNumberFormat("yyyy-mm-dd hh:mm");
+                sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
+                sheet.ColumnStyleByHeader("Created").NumberFormat("yyyy-mm-dd hh:mm");
 
                 document.Save(memory);
 
@@ -4973,7 +4973,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.ColumnStyleByHeader("Score").SetNumberFormat("#,##0.000");
+                sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
                 sheet.AddTable("A1:C3", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
                 sheet.AutoFitColumns();
 
@@ -5003,7 +5003,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Total   Amount ", row => row.Score));
-                sheet.ColumnStyleByHeader("Total Amount").SetNumberFormat("0.00");
+                sheet.ColumnStyleByHeader("Total Amount").NumberFormat("0.00");
 
                 document.Save(memory);
 
@@ -5037,7 +5037,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 document.InsertDataSet(dataSet);
                 var sheet = CreateDeferredSheetHandle(document, "South");
-                sheet.ColumnStyleByHeader("Score").SetNumberFormat("0.00");
+                sheet.ColumnStyleByHeader("Score").NumberFormat("0.00");
                 typeof(ExcelDocument).GetField("_directDataSetMetadataSourceSheet", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(document, null);
 
                 document.Save(memory);
@@ -5068,7 +5068,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.ColumnStyleByHeader("Score", includeHeader: true).SetNumberFormat("#,##0.000");
+                sheet.ColumnStyleByHeader("Score", includeHeader: true).NumberFormat("#,##0.000");
 
                 document.Save(memory);
             }
@@ -5099,7 +5099,7 @@ namespace OfficeIMO.Tests
                     rows.Select(row => row.Name),
                     new[] { new ExcelChartSeries("Score", rows.Select(row => (double)row.Score)) });
                 sheet.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(280), Title = "Scores" });
-                sheet.ColumnStyleByHeader("Score").SetNumberFormat("#,##0.000");
+                sheet.ColumnStyleByHeader("Score").NumberFormat("#,##0.000");
 
                 document.Save(memory);
 
@@ -5129,7 +5129,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 document.InsertDataSet(dataSet);
                 var sheet = document.Sheets.First(item => string.Equals(item.Name, "Items", StringComparison.Ordinal));
-                sheet.ColumnStyleByHeader("Score").SetNumberFormat("0.00");
+                sheet.ColumnStyleByHeader("Score").NumberFormat("0.00");
                 table.Rows.Add("Late", 20);
 
                 document.Save(memory);
@@ -5222,7 +5222,7 @@ namespace OfficeIMO.Tests
                     CustomHeight = true
                 });
 
-                sheet.Cell(5, 1).SetValue("forces materialization");
+                sheet.Cell(5, 1).Value("forces materialization");
                 document.Save(memory);
             }
 
@@ -5246,11 +5246,11 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.3D), OfficeLength.Inches(0.3D));
+                sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.3D), OfficeLength.Inches(0.3D));
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
 
-                sheet.Cell(5, 1).SetValue("forces materialization");
+                sheet.Cell(5, 1).Value("forces materialization");
                 document.Save(memory);
             }
 
@@ -5416,8 +5416,8 @@ namespace OfficeIMO.Tests
             {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.Cell(2, 4).SetValue(0);
-                sheet.Cell(2, 5).SetValue(0);
+                sheet.Cell(2, 4).Value(0);
+                sheet.Cell(2, 5).Value(0);
                 var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 cells["D2"].ValueType = ExcelCellValueType.Number;
                 cells["D2"].ValueText = "1234567890123456789";
@@ -5512,12 +5512,12 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream()))
             {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Created");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue(new DateTime(2026, 5, 19));
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(3, 1).SetValue(new DateTime(2026, 5, 20));
-                sheet.Cell(3, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Created");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value(new DateTime(2026, 5, 19));
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(3, 1).Value(new DateTime(2026, 5, 20));
+                sheet.Cell(3, 2).Value(20);
                 sheet.AddPivotTable("A1:B3", "D2", options: new ExcelPivotTableOptions { Name = "CreatedPivot", RowFields = new[] { "Created" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
                 document.Save(memory);
             }
@@ -5632,7 +5632,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C2", hasHeader: true, name: "ObjectSales", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
-                sheet.Cell(4, 1).SetValue("Manual edit");
+                sheet.Cell(4, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -5785,7 +5785,7 @@ namespace OfficeIMO.Tests
             {
                 {
                     var sheet16 = document.AddSheet("Data");
-                    sheet16.Cell(5, 5).SetValue("Manual edit");
+                    sheet16.Cell(5, 5).Value("Manual edit");
                     sheet16.WriteData(rows);
                     document.Save(memory);
                 }
@@ -5855,7 +5855,7 @@ namespace OfficeIMO.Tests
                     sheet22.WriteData(rows);
                 }
 
-                document.Sheets[0].Cell(5, 1).SetValue("Manual edit");
+                document.Sheets[0].Cell(5, 1).Value("Manual edit");
                 document.Save(memory);
                 Assert.NotEqual(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
@@ -5939,7 +5939,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(table);
-                sheet.Cell(5, 1).SetValue("Manual edit");
+                sheet.Cell(5, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -6114,7 +6114,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(table);
-                sheet.Cell(5, 1).SetValue("Manual edit");
+                sheet.Cell(5, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -6137,7 +6137,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.SetHidden(true);
+                sheet.Hidden(true);
                 sheet.WriteData(table);
 
                 document.Save(memory);
@@ -6301,7 +6301,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.InsertDataTableAsTable(table, tableName: "SalesTable");
-                sheet.Cell(4, 1).SetValue("Manual edit");
+                sheet.Cell(4, 1).Value("Manual edit");
 
                 document.Save(memory);
 
@@ -6423,7 +6423,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 using IDataReader reader = table.CreateDataReader();
                 sheet.InsertDataReader(reader, tableName: "ReaderTable");
-                sheet.Cell(5, 1).SetValue("Manual edit");
+                sheet.Cell(5, 1).Value("Manual edit");
 
                 document.Save(memory);
 

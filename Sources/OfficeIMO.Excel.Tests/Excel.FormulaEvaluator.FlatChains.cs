@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             var thread = new Thread(() => {
                 using var document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Chain");
-                sheet.Cell(1, 1).SetFormula(formula);
+                sheet.Cell(1, 1).Formula(formula);
                 calculated = document.Calculate();
                 sheet.TryGetCachedFormulaValue(1, 1, out value);
             }, 256 * 1024);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         private static string? CalculateTextOnNewSheet(string formula) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Chain");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             sheet.TryGetCachedFormulaValue(1, 1, out string? value);
             return value;

@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
                     for (int index = 0; index < runCount; index++) {
                         WordParagraph run = paragraph.AddText($"{index:D3}|");
                         if (index % 2 == 0) {
-                            run.SetBold();
+                            run.Bold();
                         } else {
-                            run.SetItalic();
+                            run.Italic();
                         }
                     }
 

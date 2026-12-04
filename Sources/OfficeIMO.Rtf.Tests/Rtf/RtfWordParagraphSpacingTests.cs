@@ -90,7 +90,7 @@ public class RtfWordParagraphSpacingTests {
         Style style = new Style { Type = StyleValues.Paragraph, StyleId = "AutomaticSpacing" };
         style.StyleParagraphProperties = new StyleParagraphProperties(new SpacingBetweenLines { Line = "360" });
         WordPartXml.EditStyles(word, partXml => partXml.Append(style));
-        word.AddParagraph("Styled").SetStyleId("AutomaticSpacing");
+        word.AddParagraph("Styled").StyleId("AutomaticSpacing");
 
         RtfStyle mapped = Assert.Single(word.ToRtf().Styles, item => item.Name == "AutomaticSpacing");
 
@@ -129,7 +129,7 @@ public class RtfWordParagraphSpacingTests {
         child.BasedOn = new BasedOn { Val = "ExactParent" };
         child.StyleParagraphProperties = new StyleParagraphProperties(new SpacingBetweenLines { LineRule = LineSpacingRuleValues.Auto });
         WordPartXml.EditStyles(word, partXml => partXml.Append(parent, child));
-        WordParagraph paragraph = word.AddParagraph("Inherited").SetStyleId("RuleOnlyChild");
+        WordParagraph paragraph = word.AddParagraph("Inherited").StyleId("RuleOnlyChild");
         paragraph.NativeLineSpacingRule = WordLineSpacingRule.AtLeast;
 
         RtfDocument authored = word.ToRtf();

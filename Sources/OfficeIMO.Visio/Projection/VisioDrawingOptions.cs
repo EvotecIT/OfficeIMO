@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 /// <summary>Controls the cached Visio page projection into point-sized shared Drawing scenes.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class VisioDrawingOptions {
     /// <summary>Optional source name recorded in the operation report.</summary>
     public string? SourceName { get; set; }

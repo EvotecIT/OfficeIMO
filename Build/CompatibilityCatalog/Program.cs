@@ -203,7 +203,7 @@ static void GenerateConverterPowerPointSample(string outputPath) {
     if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
     using PowerPointDocument presentation = PowerPointDocument.Create(outputPath);
-    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
     PowerPointSlide overview = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
     AddText(overview, "OfficeIMO conversion proof", 42, 28, 650, 46, 28, bold: true, color: "17324D");
@@ -247,7 +247,7 @@ static void GenerateConverterPowerPointSample(string outputPath) {
             AlternativeText = "Document and report conversion volume increases from Q1 through Q4.",
             IncludeDataSummaryInAlternativeText = true
         } });
-    chart.SetTitle("Completed conversions");
+    chart.Title("Completed conversions");
     chart.SetLegend(OfficeChartLegendPosition.Bottom);
 
     presentation.Save();
@@ -333,7 +333,7 @@ static PowerPointTextBox AddText(
     box.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
     box.Bold = bold;
     box.Color = OfficeIMO.OfficeColor.Parse(color);
-    box.SetTextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
+    box.TextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
     box.TextAutoFit = PowerPointTextAutoFit.Normal;
     return box;
 }

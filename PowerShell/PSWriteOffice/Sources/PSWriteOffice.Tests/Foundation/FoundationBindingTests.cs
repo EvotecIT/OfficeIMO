@@ -169,7 +169,7 @@ public sealed class FoundationBindingTests {
         Assert.Equal("Data", selector.Resolve(book.Sheets, sheet => sheet.Name).Name);
         book.SheetCachingEnabled = false;
         var selected = selector.Resolve(book.Sheets, sheet => sheet.Name);
-        selected.Cell(1, 1).SetValue("Same native worksheet");
+        selected.Cell(1, 1).Value("Same native worksheet");
         Assert.Equal("Same native worksheet", original.Cell(1, 1).GetValue<string>());
         using var foreign = ExcelDocument.Create();
         Assert.Throws<ArgumentException>(() => OfficeSheetSelector.From(foreign.AddSheet("Data"))

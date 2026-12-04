@@ -26,19 +26,19 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Invoice.xlsx");
 ExcelSheet sheet = book.AddSheet("Invoice");
 
-sheet.Range("A1:C4").SetValues(new object?[,] {
+sheet.Range("A1:C4").Values(new object?[,] {
     { "Item", "Quantity", "Price" },
     { "Cable", 4, 12.50m },
     { "Switch", 1, 189.00m },
     { "Rack", 1, 420.00m },
 });
-sheet.Cell("D1").SetValue("Line total");
+sheet.Cell("D1").Value("Line total");
 for (int row = 2; row <= 4; row++) {
-    sheet.Cell(row, 4).SetFormula($"B{row}*C{row}");
+    sheet.Cell(row, 4).Formula($"B{row}*C{row}");
 }
-sheet.Cell("C6").SetValue("Total");
-sheet.Cell("D6").SetFormula("SUM(D2:D4)");
-sheet.Range("C2:D6").SetNumberFormat("#,##0.00");
+sheet.Cell("C6").Value("Total");
+sheet.Cell("D6").Formula("SUM(D2:D4)");
+sheet.Range("C2:D6").NumberFormat("#,##0.00");
 
 int calculated = book.Calculate();
 Console.WriteLine($"{calculated} formulas calculated, total = {sheet.Cell("D6").GetValue()}");
@@ -74,13 +74,13 @@ using OfficeIMO.Excel;
 
 using var book = ExcelDocument.Create("Pricing.xlsx");
 ExcelSheet inputs = book.AddSheet("Inputs");
-inputs.Cell("A1").SetValue("VAT rate");
-inputs.Cell("B1").SetValue(0.23);
+inputs.Cell("A1").Value("VAT rate");
+inputs.Cell("B1").Value(0.23);
 book.SetNamedRange("VatRate", "'Inputs'!$B$1");
 
 ExcelSheet prices = book.AddSheet("Prices");
-prices.Cell("A1").SetValue(100m);
-prices.Cell("B1").SetFormula("A1*(1+VatRate)");
+prices.Cell("A1").Value(100m);
+prices.Cell("B1").Formula("A1*(1+VatRate)");
 
 book.Save();
 ```

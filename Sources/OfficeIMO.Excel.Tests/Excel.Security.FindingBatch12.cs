@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
         public async Task QueryBackedTable_TracksExactAuthoredPartAcrossConnectionIdCollision() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet importedSheet = original.AddSheet("Imported");
-            importedSheet.Cell(1, 1).SetValue("Value");
+            importedSheet.Cell(1, 1).Value("Value");
             importedSheet.AddTable(
                 "A1:A1",
                 hasHeader: true,
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             using var sourceDocument = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = sourceDocument.AddSheet("Images");
             source.SetInCellImage(1, 1, TinyPng, altText: "Shared A");
-            source.Cell(1, 2).SetValue("placeholder");
+            source.Cell(1, 2).Value("placeholder");
             ExcelGridCell first = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A1");
             ExcelGridCell second = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CellSmartTagMutation_DoesNotRemoveAnUnrelatedParent() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(2, 1).SetValue("delete");
+            original.AddSheet("Data").Cell(2, 1).Value("delete");
             const string extensionNamespace = "urn:officeimo:untrusted-extension";
             var unrelatedParent = new OpenXmlUnknownElement(
                 string.Empty,

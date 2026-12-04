@@ -40,7 +40,7 @@ public sealed class WordPdfRunFontInheritanceTests {
         paragraph.Text = "LEADING";
         paragraph.FontFamily = "Arial";
         WordParagraph inherited = paragraph.AddText(" INHERITED");
-        paragraph.AddText(" EXPLICIT").SetFontFamily("Courier New");
+        paragraph.AddText(" EXPLICIT").FontFamily("Courier New");
         if (layer != "document") {
             var fonts = new RunFonts { Ascii = family, HighAnsi = family };
             var style = new Style(new StyleName { Val = "Inherited run font" }) {
@@ -55,8 +55,8 @@ public sealed class WordPdfRunFontInheritanceTests {
             if (layer is "table" or "conditional") {
                 table!.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = style.StyleId });
                 table.ConditionalFormattingFirstRow = true;
-            } else if (layer == "character") inherited.SetCharacterStyleId(style.StyleId!);
-            else paragraph.SetStyleId(style.StyleId!);
+            } else if (layer == "character") inherited.CharacterStyleId(style.StyleId!);
+            else paragraph.StyleId(style.StyleId!);
         }
         var options = new PdfCreateOptions();
         if (named) {

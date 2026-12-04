@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             const string header = "&CCover\r\nDetails";
             const string footer = "&LNotes\r\nPage &P";
             using var original = ExcelDocument.Create();
-            original.AddSheet("Template").Cell("A1").SetValue("{{Name}}");
+            original.AddSheet("Template").Cell("A1").Value("{{Name}}");
             // An SDK save writes a bare CR, which XML readers fold into LF, so the edit writes a marker that is then
             // replaced with a character reference in the saved part.
             const string carriageReturn = "__CR__";
@@ -58,11 +58,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var invoice = document.AddSheet("Invoice");
-                invoice.Cell(1, 1).SetValue("Invoice {{Invoice.Number}}").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                invoice.Cell(2, 1).SetValue("Customer: {{Customer.Name}}");
+                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                invoice.Cell(2, 1).Value("Customer: {{Customer.Name}}");
 
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Total: {{Total}}");
+                summary.Cell(1, 1).Value("Total: {{Total}}");
 
                 int replacements = document.ApplyTemplate(new Dictionary<string, object?> {
                     ["Invoice.Number"] = "INV-001",
@@ -89,8 +89,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(templatePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("{{Name}}").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
-                sheet.Cell(2, 1).SetValue("Footer");
+                sheet.Cell(1, 1).Value("{{Name}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
+                sheet.Cell(2, 1).Value("Footer");
                 var data = new ExcelChartData(
                     new[] { "Q1", "Q2" },
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) });
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("Hello {{Name}}");
+                sheet.Cell(1, 1).Value("Hello {{Name}}");
 
                 Assert.Throws<InvalidOperationException>(() =>
                     sheet.ApplyTemplate(new Dictionary<string, object?>(), throwOnMissing: true));
@@ -147,9 +147,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("Hello {{Name}} {{OptionalSuffix}}");
-                sheet.Cell(2, 1).SetValue("{{OptionalTotal}}");
-                sheet.Cell(3, 1).SetValue("Still {{Unknown}}");
+                sheet.Cell(1, 1).Value("Hello {{Name}} {{OptionalSuffix}}");
+                sheet.Cell(2, 1).Value("{{OptionalTotal}}");
+                sheet.Cell(3, 1).Value("Still {{Unknown}}");
 
                 int replacements = sheet.ApplyTemplate(new Dictionary<string, object?> {
                     ["Name"] = "Adatum"
@@ -174,9 +174,9 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelTemplate_KeepsRichInlineStringsInEveryRepeatedRow() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Invoice");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("{{Name}}");
-            sheet.Cell(2, 2).SetRichText(new ExcelRichTextRun("Note") { Italic = true });
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("{{Name}}");
+            sheet.Cell(2, 2).RichText(new ExcelRichTextRun("Note") { Italic = true });
 
             int replacements = sheet.ApplyTemplateRows(2, new[] {
                 new Dictionary<string, object?> { ["Name"] = "First" },
@@ -203,11 +203,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Item").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(1, 2).SetValue("Amount").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(2, 2).SetValue("{{Amount:currency}}");
-                sheet.Cell(3, 1).SetValue("Footer");
+                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(2, 2).Value("{{Amount:currency}}");
+                sheet.Cell(3, 1).Value("Footer");
 
                 int replacements = sheet.ApplyTemplateRows(2, new[] {
                     new Dictionary<string, object?> {
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
 
             using var document = ExcelDocument.Create(filePath);
             var sheet = document.AddSheet("Invoice");
-            sheet.Cell(ExcelA1.MaxRows, 1).SetValue("{{Name}}");
+            sheet.Cell(ExcelA1.MaxRows, 1).Value("{{Name}}");
 
             ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 sheet.ApplyTemplateRows(ExcelA1.MaxRows, new[] {
@@ -260,14 +260,14 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Item");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Double");
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(2, 2).SetValue("{{Amount}}");
-                sheet.Cell(2, 3).SetFormula("B2*2");
-                sheet.Cell(3, 1).SetValue("Footer");
-                sheet.Cell(3, 3).SetFormula("B3");
+                sheet.Cell(1, 1).Value("Item");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Double");
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(2, 2).Value("{{Amount}}");
+                sheet.Cell(2, 3).Formula("B2*2");
+                sheet.Cell(3, 1).Value("Footer");
+                sheet.Cell(3, 3).Formula("B3");
                 sheet.Range("A3:B3").Merge();
 
                 int replacements = sheet.ApplyTemplateRows(2, new[] {
@@ -304,17 +304,17 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 4).SetFormula("B4+$B$4");
-                sheet.Cell(1, 5).SetFormula("'Invoice'!$B$4");
-                sheet.Cell(2, 1).SetValue("Intro");
-                sheet.Cell(3, 1).SetValue("{{Name}}");
-                sheet.Cell(3, 2).SetValue("{{Amount}}");
-                sheet.Cell(3, 3).SetFormula("B3*2");
-                sheet.Cell(3, 4).SetFormula("B2+B3+\"A3\"");
-                sheet.Cell(3, 6).SetFormula("$B$3+B3");
-                sheet.Cell(4, 1).SetValue("Footer");
-                sheet.Cell(4, 2).SetValue(25);
-                sheet.Cell(4, 3).SetFormula("B4");
+                sheet.Cell(1, 4).Formula("B4+$B$4");
+                sheet.Cell(1, 5).Formula("'Invoice'!$B$4");
+                sheet.Cell(2, 1).Value("Intro");
+                sheet.Cell(3, 1).Value("{{Name}}");
+                sheet.Cell(3, 2).Value("{{Amount}}");
+                sheet.Cell(3, 3).Formula("B3*2");
+                sheet.Cell(3, 4).Formula("B2+B3+\"A3\"");
+                sheet.Cell(3, 6).Formula("$B$3+B3");
+                sheet.Cell(4, 1).Value("Footer");
+                sheet.Cell(4, 2).Value(25);
+                sheet.Cell(4, 3).Formula("B4");
                 sheet.Range("A2:A4").Merge();
                 document.Save();
             }
@@ -374,11 +374,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Item");
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(3, 1).SetValue(1);
-                sheet.Cell(3, 2).SetValue(2);
-                sheet.Cell(3, 3).SetValue(3);
+                sheet.Cell(1, 1).Value("Item");
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(3, 1).Value(1);
+                sheet.Cell(3, 2).Value(2);
+                sheet.Cell(3, 3).Value(3);
                 sheet.AddSparklines("A3:C3", "D3");
 
                 int replacements = sheet.ApplyTemplateRows(2, new[] {
@@ -410,14 +410,14 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Item");
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(4, 1).SetValue("Region");
-                sheet.Cell(4, 2).SetValue("Amount");
-                sheet.Cell(5, 1).SetValue("EU");
-                sheet.Cell(5, 2).SetValue(10);
-                sheet.Cell(6, 1).SetValue("US");
-                sheet.Cell(6, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Item");
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(4, 1).Value("Region");
+                sheet.Cell(4, 2).Value("Amount");
+                sheet.Cell(5, 1).Value("EU");
+                sheet.Cell(5, 2).Value(10);
+                sheet.Cell(6, 1).Value("US");
+                sheet.Cell(6, 2).Value(20);
                 sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A4:B6", new OfficeIMO.Excel.ExcelChartOptions { Row = 8, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Sales" });
 
@@ -459,8 +459,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var invoice = document.AddSheet("Invoice");
                 document.AddSheet("Inputs");
-                invoice.Cell(2, 1).SetValue("{{Name}}");
-                invoice.Cell(2, 2).SetFormula("'Inputs'!B2+'Inputs'!$C$2");
+                invoice.Cell(2, 1).Value("{{Name}}");
+                invoice.Cell(2, 2).Formula("'Inputs'!B2+'Inputs'!$C$2");
 
                 invoice.ApplyTemplateRows(2, new[] {
                     new Dictionary<string, object?> {
@@ -488,12 +488,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Discount");
-                sheet.Cell(2, 2).SetValue("{{Discount:currency}}");
-                sheet.Cell(3, 1).SetValue("Reason");
-                sheet.Cell(3, 2).SetValue("{{Reason}}");
-                sheet.Cell(4, 1).SetValue("Footer");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Discount");
+                sheet.Cell(2, 2).Value("{{Discount:currency}}");
+                sheet.Cell(3, 1).Value("Reason");
+                sheet.Cell(3, 2).Value("{{Reason}}");
+                sheet.Cell(4, 1).Value("Footer");
 
                 int replacements = sheet.ApplyTemplateOptionalRows(2, 2, include: true, new {
                     Discount = 25m,
@@ -525,10 +525,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Optional {{Note}}");
-                sheet.Cell(3, 1).SetValue("Optional {{Amount:currency}}");
-                sheet.Cell(4, 1).SetValue("Footer");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Optional {{Note}}");
+                sheet.Cell(3, 1).Value("Optional {{Amount:currency}}");
+                sheet.Cell(4, 1).Value("Footer");
 
                 int replacements = sheet.RemoveTemplateOptionalRows(2, 2);
 
@@ -551,15 +551,15 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Optional {{Note}}");
-                sheet.Cell(3, 1).SetValue("Optional detail");
-                sheet.Cell(5, 1).SetValue("Region");
-                sheet.Cell(5, 2).SetValue("Amount");
-                sheet.Cell(6, 1).SetValue("EU");
-                sheet.Cell(6, 2).SetValue(10);
-                sheet.Cell(7, 1).SetValue("US");
-                sheet.Cell(7, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Optional {{Note}}");
+                sheet.Cell(3, 1).Value("Optional detail");
+                sheet.Cell(5, 1).Value("Region");
+                sheet.Cell(5, 2).Value("Amount");
+                sheet.Cell(6, 1).Value("EU");
+                sheet.Cell(6, 2).Value(10);
+                sheet.Cell(7, 1).Value("US");
+                sheet.Cell(7, 2).Value(20);
                 sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A5:B7", new OfficeIMO.Excel.ExcelChartOptions { Row = 9, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Sales" });
 
@@ -593,10 +593,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Optional {{Note}}");
-                sheet.Cell(3, 1).SetValue("Optional {{Amount}}");
-                sheet.Cell(4, 1).SetFormula("B4");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Optional {{Note}}");
+                sheet.Cell(3, 1).Value("Optional {{Amount}}");
+                sheet.Cell(4, 1).Formula("B4");
 
                 sheet.RemoveTemplateOptionalRows(2, 2);
                 document.Save();
@@ -617,17 +617,17 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(1, 4).SetFormula("A4+$A$4");
-                sheet.Cell(1, 5).SetFormula("'Invoice'!$A$4");
-                sheet.Cell(1, 6).SetFormula("$A$2");
-                sheet.Cell(1, 7).SetFormula("IF(\"A4\"=\"A4\",A4,0)");
-                sheet.Cell(1, 8).SetFormula("SUM(A2:A5)");
-                sheet.Cell(1, 9).SetFormula("SUM(A1:A3)");
-                sheet.Cell(1, 10).SetFormula("SUM(A3:A4)");
-                sheet.Cell(2, 1).SetValue("Optional {{Note}}");
-                sheet.Cell(3, 1).SetValue("Optional {{Amount}}");
-                sheet.Cell(4, 1).SetValue("Footer");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(1, 4).Formula("A4+$A$4");
+                sheet.Cell(1, 5).Formula("'Invoice'!$A$4");
+                sheet.Cell(1, 6).Formula("$A$2");
+                sheet.Cell(1, 7).Formula("IF(\"A4\"=\"A4\",A4,0)");
+                sheet.Cell(1, 8).Formula("SUM(A2:A5)");
+                sheet.Cell(1, 9).Formula("SUM(A1:A3)");
+                sheet.Cell(1, 10).Formula("SUM(A3:A4)");
+                sheet.Cell(2, 1).Value("Optional {{Note}}");
+                sheet.Cell(3, 1).Value("Optional {{Amount}}");
+                sheet.Cell(4, 1).Value("Footer");
                 sheet.Range("B1:B4").Merge();
                 sheet.Range("C2:C3").Merge();
 
@@ -657,13 +657,13 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(3, 1).SetValue("Footer");
-                sheet.Cell(3, 2).SetValue("Choice");
-                sheet.Cell(3, 3).SetValue(1);
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(3, 1).Value("Footer");
+                sheet.Cell(3, 2).Value("Choice");
+                sheet.Cell(3, 3).Value(1);
                 sheet.SetComment(3, 1, "Footer note");
-                sheet.Cell(4, 1).SetValue("Trailing");
+                sheet.Cell(4, 1).Value("Trailing");
                 sheet.SetComment(4, 1, "Trailing note");
                 sheet.SetHyperlink(3, 1, "https://example.org");
                 sheet.Range("C3").ConditionalFormat().Formula("C3>0");
@@ -729,12 +729,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("{{Name}}");
-                sheet.Cell(4, 1).SetValue("Code");
-                sheet.Cell(4, 2).SetValue("Amount");
-                sheet.Cell(5, 1).SetValue("A");
-                sheet.Cell(5, 2).SetValue(10);
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("{{Name}}");
+                sheet.Cell(4, 1).Value("Code");
+                sheet.Cell(4, 2).Value("Amount");
+                sheet.Cell(5, 1).Value("A");
+                sheet.Cell(5, 2).Value(10);
                 sheet.AddTable("A4:B5", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 document.SetNamedRange("GlobalSales", "'Invoice'!A4:B5", save: false);
                 sheet.SetNamedRange("LocalSales", "A4:B5", save: false);
@@ -777,13 +777,13 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Optional {{Note}}");
-                sheet.Cell(3, 1).SetValue("Optional detail");
-                sheet.Cell(5, 1).SetValue("Code");
-                sheet.Cell(5, 2).SetValue("Amount");
-                sheet.Cell(6, 1).SetValue("A");
-                sheet.Cell(6, 2).SetValue(10);
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Optional {{Note}}");
+                sheet.Cell(3, 1).Value("Optional detail");
+                sheet.Cell(5, 1).Value("Code");
+                sheet.Cell(5, 2).Value("Amount");
+                sheet.Cell(6, 1).Value("A");
+                sheet.Cell(6, 2).Value(10);
                 sheet.AddTable("A5:B6", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 document.SetNamedRange("GlobalSales", "'Invoice'!A5:B6", save: false);
                 sheet.SetNamedRange("LocalSales", "A5:B6", save: false);
@@ -820,27 +820,27 @@ namespace OfficeIMO.Tests {
 
             using (var seed = ExcelDocument.Create()) {
                 var seedSheet = seed.AddSheet("Region Template");
-                seedSheet.Cell(1, 1).SetValue("Region {{Region}}").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                seedSheet.Cell(2, 1).SetValue("Owner");
-                seedSheet.Cell(2, 2).SetValue("{{Owner}}");
-                seedSheet.Cell(3, 1).SetValue("Amount");
-                seedSheet.Cell(3, 2).SetValue("{{Amount:currency}}");
+                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                seedSheet.Cell(2, 1).Value("Owner");
+                seedSheet.Cell(2, 2).Value("{{Owner}}");
+                seedSheet.Cell(3, 1).Value("Amount");
+                seedSheet.Cell(3, 2).Value("{{Amount:currency}}");
                 seedSheet.Range("B3").Validation().Decimal(ExcelDataValidationOperator.Between, 0, 1000, allowBlank: false, errorTitle: "Amount", errorMessage: "Use amount 0-1000");
                 seedSheet.Range("C3").Validation().CustomFormula("'Region Template'!B3>0", allowBlank: false, errorTitle: "Amount", errorMessage: "Use positive amount");
                 seedSheet.Range("B3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "'Region Template'!B3");
-                seedSheet.Cell(4, 2).SetFormula("'Region Template'!B3*2");
-                seedSheet.Cell(5, 2).SetFormula("SUM(TemplateWorkbookArea)");
+                seedSheet.Cell(4, 2).Formula("'Region Template'!B3*2");
+                seedSheet.Cell(5, 2).Formula("SUM(TemplateWorkbookArea)");
                 seedSheet.Range("A1:B1").Merge();
                 seedSheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
                 seedSheet.PageSetup.FitToWidth = 1U; seedSheet.PageSetup.FitToHeight = 0U;
                 seed.SetNamedRange("TemplateWorkbookArea", "'Region Template'!A1:B3", save: false);
                 seedSheet.SetNamedRange("TemplateArea", "A1:B3", save: false);
                 seedSheet.PageSetup.PrintArea = "A1:B7";
-                seedSheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
-                seedSheet.Cell(6, 1).SetValue("Owner");
-                seedSheet.Cell(6, 2).SetValue("Amount");
-                seedSheet.Cell(7, 1).SetValue("{{Owner}}");
-                seedSheet.Cell(7, 2).SetValue("{{Amount}}");
+                seedSheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+                seedSheet.Cell(6, 1).Value("Owner");
+                seedSheet.Cell(6, 2).Value("Amount");
+                seedSheet.Cell(7, 1).Value("{{Owner}}");
+                seedSheet.Cell(7, 2).Value("{{Amount}}");
                 seedSheet.AddTable("A6:B7", hasHeader: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 using var document = SdkPackageSnapshot.EditAndLoad(seed, package => {
                     Table sourceTable = Assert.Single(GetWorksheetPartByName(package, "Region Template").TableDefinitionParts).Table!;
@@ -1021,13 +1021,13 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet template = document.AddSheet("Template");
-                template.Cell("A1").SetValue("{{Region}}");
+                template.Cell("A1").Value("{{Region}}");
                 template.Range("A1:B1").Merge();
                 template.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
                 template.Range("A3").ConditionalFormat().Formula("A3>0");
                 template.SetHyperlink("B3", "https://example.com/help", "Help");
-                template.Cell("A4").SetValue("Name");
-                template.Cell("A5").SetValue("Sample");
+                template.Cell("A4").Value("Name");
+                template.Cell("A5").Value("Sample");
                 template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
                 int replacements = document.ApplyTemplateSheets(
@@ -1057,11 +1057,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Chart Template");
-                sheet.Cell(1, 1).SetValue("Region {{Region}}");
-                sheet.Cell(3, 1).SetValue("Metric");
-                sheet.Cell(3, 2).SetValue("Value");
-                sheet.Cell(4, 1).SetValue("Sales");
-                sheet.Cell(4, 2).SetValue("{{Amount}}");
+                sheet.Cell(1, 1).Value("Region {{Region}}");
+                sheet.Cell(3, 1).Value("Metric");
+                sheet.Cell(3, 2).Value("Value");
+                sheet.Cell(4, 1).Value("Sales");
+                sheet.Cell(4, 2).Value("{{Amount}}");
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A3:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 6, Column = 3, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Regional total" });
                 document.Save();
             }
@@ -1116,11 +1116,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Chart Template");
-                sheet.Cell(1, 1).SetValue("Region {{Region}}");
-                sheet.Cell(3, 1).SetValue("Metric");
-                sheet.Cell(3, 2).SetValue("Value");
-                sheet.Cell(4, 1).SetValue("Sales");
-                sheet.Cell(4, 2).SetValue("{{Amount}}");
+                sheet.Cell(1, 1).Value("Region {{Region}}");
+                sheet.Cell(3, 1).Value("Metric");
+                sheet.Cell(3, 2).Value("Value");
+                sheet.Cell(4, 1).Value("Sales");
+                sheet.Cell(4, 2).Value("{{Amount}}");
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A3:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 6, Column = 3, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Regional total" });
                 document.Save();
             }
@@ -1194,11 +1194,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Diagram Template");
-                sheet.Cell(1, 1).SetValue("Region {{Region}}");
-                sheet.Cell(3, 1).SetValue("Metric");
-                sheet.Cell(3, 2).SetValue("Value");
-                sheet.Cell(4, 1).SetValue("Sales");
-                sheet.Cell(4, 2).SetValue("{{Amount}}");
+                sheet.Cell(1, 1).Value("Region {{Region}}");
+                sheet.Cell(3, 1).Value("Metric");
+                sheet.Cell(3, 2).Value("Value");
+                sheet.Cell(4, 1).Value("Sales");
+                sheet.Cell(4, 2).Value("{{Amount}}");
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A3:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 6, Column = 3, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Regional total" });
                 document.Save();
             }
@@ -1284,8 +1284,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("{{Logo}}");
-                sheet.Cell(3, 1).SetValue("{{Badge}}");
+                sheet.Cell(1, 1).Value("{{Logo}}");
+                sheet.Cell(3, 1).Value("{{Badge}}");
 
                 using var badgeStream = new MemoryStream(png);
                 int replacements = sheet.ApplyTemplate(new Dictionary<string, object?> {
@@ -1326,10 +1326,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("Customer: {{Customer.Name}}");
-                sheet.Cell(2, 1).SetValue("Total: {{Total:currency}}");
-                sheet.Cell(3, 1).SetValue("Issued: {{Issued:yyyy-MM-dd}}");
-                sheet.Cell(4, 1).SetValue("Completion: {{Completion:percent}}");
+                sheet.Cell(1, 1).Value("Customer: {{Customer.Name}}");
+                sheet.Cell(2, 1).Value("Total: {{Total:currency}}");
+                sheet.Cell(3, 1).Value("Issued: {{Issued:yyyy-MM-dd}}");
+                sheet.Cell(4, 1).Value("Completion: {{Completion:percent}}");
 
                 int replacements = document.ApplyTemplate(new InvoiceTemplateModel {
                     Customer = new CustomerTemplateModel { Name = "Adatum" },
@@ -1358,9 +1358,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("Customer {{Name:upper}}");
-                sheet.Cell(2, 1).SetValue("Risk {{Score:risk}}");
-                sheet.Cell(3, 1).SetValue("{{Nullable:fallback}}");
+                sheet.Cell(1, 1).Value("Customer {{Name:upper}}");
+                sheet.Cell(2, 1).Value("Risk {{Score:risk}}");
+                sheet.Cell(3, 1).Value("{{Nullable:fallback}}");
 
                 var options = new ExcelTemplateOptions {
                     FormatProvider = System.Globalization.CultureInfo.InvariantCulture,
@@ -1398,9 +1398,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).SetValue("{{Total:currency}}");
-                sheet.Cell(2, 1).SetValue("{{Completion:percent}}");
-                sheet.Cell(3, 1).SetValue("{{Issued:date}}");
+                sheet.Cell(1, 1).Value("{{Total:currency}}");
+                sheet.Cell(2, 1).Value("{{Completion:percent}}");
+                sheet.Cell(3, 1).Value("{{Issued:date}}");
 
                 int replacements = sheet.ApplyTemplate(new {
                     Total = 123.45m,
@@ -1435,8 +1435,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Schedule");
-                sheet.Cell(1, 1).SetValue("Elapsed {{Duration:duration}}");
-                sheet.Cell(2, 1).SetValue("{{Duration:duration}}");
+                sheet.Cell(1, 1).Value("Elapsed {{Duration:duration}}");
+                sheet.Cell(2, 1).Value("{{Duration:duration}}");
 
                 int replacements = sheet.ApplyTemplate(new {
                     Duration = TimeSpan.FromMinutes(1650)
@@ -1464,11 +1464,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Template");
-                sheet.Cell(1, 1).SetValue("Invoice {{Invoice.Number}}");
-                sheet.Cell(2, 1).SetValue("{{Total:currency}}");
-                sheet.Cell(3, 1).SetValue("Customer {{Customer.Name}}");
-                sheet.Cell(4, 1).SetValue("{{Logo}}");
-                sheet.Cell(5, 1).SetValue("Issued {{Issued:date}}");
+                sheet.Cell(1, 1).Value("Invoice {{Invoice.Number}}");
+                sheet.Cell(2, 1).Value("{{Total:currency}}");
+                sheet.Cell(3, 1).Value("Customer {{Customer.Name}}");
+                sheet.Cell(4, 1).Value("{{Logo}}");
+                sheet.Cell(5, 1).Value("Issued {{Issued:date}}");
 
                 ExcelTemplateInspection template = document.InspectTemplate();
                 Assert.Equal(5, template.TotalMarkers);

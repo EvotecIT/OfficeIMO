@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(1, 1).SetValue("Image");
+                sheet.Cell(1, 1).Value("Image");
                 sheet.AddImage(2, 1, CreatePngWithInvalidCrc(), new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Headers");
-                sheet.Cell(1, 1).SetValue("Report");
+                sheet.Cell(1, 1).Value("Report");
                 sheet.PageSetup.Header.Left.Text = "&BTotal";
                 sheet.PageSetup.Header.Center.Text = "Page &P";
                 document.Save();
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Headers");
-                sheet.Cell(1, 1).SetValue("Report");
+                sheet.Cell(1, 1).Value("Report");
                 sheet.PageSetup.Header.Center.Text = "&\"UnmappedFont\"Report";
                 document.Save();
             }
@@ -123,11 +123,11 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(5, 4).SetFormula("B2+1");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(5, 4).Formula("B2+1");
                 sheet.PageSetup.PrintArea = "A1:B2";
                 document.Save();
             }
@@ -149,8 +149,8 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Ready");
-                sheet.Cell(5, 1).SetFormula("A1+1");
+                sheet.Cell(1, 1).Value("Ready");
+                sheet.Cell(5, 1).Formula("A1+1");
                 sheet.SetRowHidden(5, true);
                 document.Save();
             }
@@ -172,11 +172,11 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.PageSetup.SetPrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
                 document.Save();
             }
 

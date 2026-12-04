@@ -16,10 +16,10 @@ namespace OfficeIMO.Tests {
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 // set font family sets it for FontFamily, FontFamilyEastAsia, FontFamilyHighAnsi and FontFamilyComplexScript
-                paragraph.SetBold().SetFontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").SetUnderline(WordUnderlineStyle.Double).SetFontSize(global::OfficeIMO.OfficeLength.Points(15)).SetColor(Color.Yellow).SetHighlight(WordHighlightColor.DarkGreen);
+                paragraph.Bold().FontFamily("Tahoma");
+                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow).Highlight(WordHighlightColor.DarkGreen);
 
-                paragraph.AddText(" this is more continuation").SetItalic().SetCapsStyle(WordCapsStyle.Caps);
+                paragraph.AddText(" this is more continuation").Italic().CapsStyle(WordCapsStyle.Caps);
 
                 Assert.True(document.Paragraphs[0].Color == OfficeIMO.OfficeColor.Blue, "1st paragraph color should be the same");
                 Assert.True(document.Paragraphs[0].Color == OfficeIMO.OfficeColor.Blue, "1st paragraph color should be the same");
@@ -124,8 +124,8 @@ namespace OfficeIMO.Tests {
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
-                paragraph.SetBold().SetFontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").SetUnderline(WordUnderlineStyle.Double).SetHighlight(WordHighlightColor.DarkGreen).SetFontSize(global::OfficeIMO.OfficeLength.Points(15)).SetColor(Color.Yellow);
+                paragraph.Bold().FontFamily("Tahoma");
+                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
 
                 Assert.True(document.Sections.Count() == 1, "Sections count doesn't match. Provided: " + document.Sections.Count);
                 Assert.True(document.Paragraphs.Count == 6, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -204,15 +204,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithParagraphsAndSomeStyles.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                var paragraph = document.AddParagraph().SetText("Basic paragraph - Page 1").SetColor(OfficeColor.Parse("#FF0000")).SetStrikethrough();
+                var paragraph = document.AddParagraph().Text("Basic paragraph - Page 1").Color(OfficeColor.Parse("#FF0000")).Strikethrough();
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().SetColor(OfficeColor.Parse("#FFFF00")).SetSpacing(OfficeLength.Points(1)).SetDoubleStrikethrough();
+                paragraph = document.AddParagraph().Color(OfficeColor.Parse("#FFFF00")).Spacing(OfficeLength.Points(1)).DoubleStrikethrough();
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().SetStyle(WordParagraphStyles.Heading4).SetText("Style with Heading4").SetColor(OfficeColor.Parse("#FFFF00"));
+                paragraph = document.AddParagraph().Style(WordParagraphStyles.Heading4).Text("Style with Heading4").Color(OfficeColor.Parse("#FFFF00"));
 
                 Assert.True(document.Sections.Count() == 1, "Sections count doesn't match. Provided: " + document.Sections.Count);
                 Assert.True(document.Paragraphs.Count == 5, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections.Count == 1, "Sections count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
-                document.AddParagraph("Testing...").AddText(" how this stuff works...").AddText(" or maybe it doesn't ").SetColor(Color.Red);
+                document.AddParagraph("Testing...").AddText(" how this stuff works...").AddText(" or maybe it doesn't ").Color(Color.Red);
                 document.AddParagraph("Ok");
                 document.AddParagraph("Testing2...").AddText(" how this stuff works2...");
 
@@ -443,9 +443,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Paragraphs.Count == 3);
 
-                var wordParagraph1 = document.AddParagraph("Subscript").SetVerticalTextAlignment(WordVerticalTextPosition.Subscript);
-                var wordParagraph2 = document.AddParagraph("Baseline").SetVerticalTextAlignment(WordVerticalTextPosition.Baseline);
-                var wordParagraph3 = document.AddParagraph("Superscript").SetVerticalTextAlignment(WordVerticalTextPosition.Superscript);
+                var wordParagraph1 = document.AddParagraph("Subscript").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+                var wordParagraph2 = document.AddParagraph("Baseline").VerticalTextAlignment(WordVerticalTextPosition.Baseline);
+                var wordParagraph3 = document.AddParagraph("Superscript").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
                 var wordParagraph4 = document.AddParagraph("Normal");
 
                 Assert.True(document.Paragraphs.Count == 7);
@@ -456,11 +456,11 @@ namespace OfficeIMO.Tests {
 
                 document.Paragraphs[3].VerticalTextAlignment = null;
                 Assert.Null(document.Paragraphs[3].VerticalTextAlignment);
-                document.Paragraphs[4].SetSubscript();
+                document.Paragraphs[4].Subscript();
                 Assert.Equal(document.Paragraphs[4].VerticalTextAlignment, WordVerticalTextPosition.Subscript);
-                document.Paragraphs[5].SetSubscript();
+                document.Paragraphs[5].Subscript();
                 Assert.Equal(document.Paragraphs[5].VerticalTextAlignment, WordVerticalTextPosition.Subscript);
-                document.Paragraphs[6].SetSuperscript();
+                document.Paragraphs[6].Superscript();
                 Assert.Equal(document.Paragraphs[6].VerticalTextAlignment, WordVerticalTextPosition.Superscript);
             }
         }
@@ -470,9 +470,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RunCharacterStyle.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Styled text");
-                paragraph.SetCharacterStyle(WordCharacterStyles.Heading1Char);
+                paragraph.CharacterStyle(WordCharacterStyles.Heading1Char);
                 var run = paragraph.AddText(" link");
-                run.SetCharacterStyleId("Hyperlink");
+                run.CharacterStyleId("Hyperlink");
 
                 Assert.Equal(WordCharacterStyles.Heading1Char, paragraph.CharacterStyle);
                 Assert.Equal("Hyperlink", run.CharacterStyleId);

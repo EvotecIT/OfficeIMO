@@ -1,6 +1,7 @@
 namespace OfficeIMO.Word;
 
 /// <summary>Options controlling Word accessibility inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordAccessibilityOptions {
     private double _minimumTextContrastRatio = 4.5D;
     private double _minimumLargeTextContrastRatio = 3D;
@@ -47,6 +48,7 @@ public sealed class WordAccessibilityOptions {
 }
 
 /// <summary>Safe automatic fixes that <see cref="WordDocument.FixAccessibility"/> applies.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordAccessibilityFixOptions {
     /// <summary>Title to set when the document has none.</summary>
     public string? Title { get; set; }

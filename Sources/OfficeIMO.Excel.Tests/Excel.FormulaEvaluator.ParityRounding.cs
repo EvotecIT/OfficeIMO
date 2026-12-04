@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
         public void Parity_rounding_preserves_exact_results_at_floating_point_boundaries(string function, double input, double expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Rounding");
-            sheet.Cell(1, 1).SetValue(input);
-            sheet.Cell(1, 2).SetValue(42d);
-            sheet.Cell(1, 2).SetFormula(function + "(A1)");
+            sheet.Cell(1, 1).Value(input);
+            sheet.Cell(1, 2).Value(42d);
+            sheet.Cell(1, 2).Formula(function + "(A1)");
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, sheet.Cell(1, 2).GetValue<double>());
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -35,11 +35,11 @@ namespace OfficeIMO.Tests {
         public void Unrepresentable_odd_results_preserve_caches_including_nested_and_error_fallback_paths(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Limits");
-            sheet.Cell(1, 1).SetValue(9007199254740992d);
-            sheet.Cell(1, 2).SetValue(42d); sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 1).Value(9007199254740992d);
+            sheet.Cell(1, 2).Value(42d); sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal(42d, sheet.Cell(1, 2).GetValue<double>());
-            sheet.Cell(1, 1).SetValue(-9007199254740992d);
+            sheet.Cell(1, 1).Value(-9007199254740992d);
             Assert.Equal(0, document.Calculate());
             Assert.Equal(42d, sheet.Cell(1, 2).GetValue<double>());
         }

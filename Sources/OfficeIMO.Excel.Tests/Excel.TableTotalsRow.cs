@@ -14,13 +14,13 @@ namespace OfficeIMO.Tests {
 
         private static ExcelSheet CreateOrdersTable(ExcelDocument document, int orders) {
             ExcelSheet sheet = document.AddSheet("Orders");
-            sheet.Cell(1, 1).SetValue("Customer");
-            sheet.Cell(1, 2).SetValue("Date");
-            sheet.Cell(1, 3).SetValue("Amount");
+            sheet.Cell(1, 1).Value("Customer");
+            sheet.Cell(1, 2).Value("Date");
+            sheet.Cell(1, 3).Value("Amount");
             for (int index = 0; index < orders; index++) {
-                sheet.Cell(index + 2, 1).SetValue("Customer " + (index + 1));
-                sheet.Cell(index + 2, 2).SetValue(new DateTime(2026, 1, 1).AddDays(index));
-                sheet.Cell(index + 2, 3).SetValue(10d * (index + 1));
+                sheet.Cell(index + 2, 1).Value("Customer " + (index + 1));
+                sheet.Cell(index + 2, 2).Value(new DateTime(2026, 1, 1).AddDays(index));
+                sheet.Cell(index + 2, 3).Value(10d * (index + 1));
             }
 
             sheet.AddTable("A1:C" + (orders + 1), true, "Orders", ExcelTableStyle.TableStyleMedium2);
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
         public void SetTableTotals_ThrowsWhenTheRowBelowTheTableIsOccupied() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = CreateOrdersTable(document, 2);
-            sheet.Cell(4, 2).SetValue("Notes below the table");
+            sheet.Cell(4, 2).Value("Notes below the table");
 
             Assert.Throws<InvalidOperationException>(() => sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunction> {
                 ["Amount"] = ExcelTableTotalsFunction.Sum
@@ -70,12 +70,12 @@ namespace OfficeIMO.Tests {
         public void SetTableTotals_ReusesAReservedBlankLastRow() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Orders");
-            sheet.Cell(1, 1).SetValue("Customer");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("Contoso");
-            sheet.Cell(2, 2).SetValue(5d);
-            sheet.Cell(3, 1).SetValue("Fabrikam");
-            sheet.Cell(3, 2).SetValue(7d);
+            sheet.Cell(1, 1).Value("Customer");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("Contoso");
+            sheet.Cell(2, 2).Value(5d);
+            sheet.Cell(3, 1).Value("Fabrikam");
+            sheet.Cell(3, 2).Value(7d);
             sheet.AddTable("A1:B4", true, "Orders", ExcelTableStyle.TableStyleMedium2);
 
             sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunction> {
@@ -129,8 +129,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Wide");
             for (int column = 1; column <= 16; column++) {
-                sheet.Cell(1, column).SetValue("Column " + column);
-                sheet.Cell(2, column).SetValue(column);
+                sheet.Cell(1, column).Value("Column " + column);
+                sheet.Cell(2, column).Value(column);
             }
 
             sheet.AddTable("A1:P2", true, "Wide", ExcelTableStyle.TableStyleMedium2);
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                     ["Amount"] = ExcelTableTotalsFunction.Sum,
                     ["Date"] = ExcelTableTotalsFunction.Maximum
                 });
-                sheet.Cell(5, 2).SetFormula("COUNT(Orders[Date])");
+                sheet.Cell(5, 2).Formula("COUNT(Orders[Date])");
                 Assert.Throws<ArgumentException>(() => sheet.SetTableTotalsByName("Orders", new Dictionary<string, ExcelTableTotalsFunction> {
                     ["Amount"] = ExcelTableTotalsFunction.Custom
                 }));

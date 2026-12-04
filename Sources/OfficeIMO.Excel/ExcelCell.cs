@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     /// A worksheet cell handle: the sheet plus a 1-based row and column. It stores no cell state, so creating one
     /// in a loop allocates nothing; every member reads or writes the worksheet directly.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public readonly partial struct ExcelCell : IEquatable<ExcelCell> {
         private readonly ExcelSheet? _sheet;
 
@@ -80,56 +81,77 @@ namespace OfficeIMO.Excel {
         /// Sets the cell value, inferring the stored type. Dates and times get a date or duration number format
         /// unless the cell already has one.
         /// </summary>
-        public ExcelCell SetValue(object? value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(object? value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(string value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(string value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(double value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(double value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(float value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(float value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(decimal value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(decimal value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(int value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(int value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(long value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(long value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(short value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(short value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(uint value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(uint value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(ulong value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(ulong value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(ushort value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(ushort value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(byte value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(byte value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(sbyte value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(sbyte value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(bool value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(bool value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(DateTime value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(DateTime value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(DateTimeOffset value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(DateTimeOffset value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(TimeSpan value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(TimeSpan value) { Sheet.CellValue(Row, Column, value); return this; }
 #if NET6_0_OR_GREATER
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(DateOnly value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(DateOnly value) { Sheet.CellValue(Row, Column, value); return this; }
         /// <inheritdoc cref="SetValue(object)" />
-        public ExcelCell SetValue(TimeOnly value) { Sheet.CellValue(Row, Column, value); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetValue(TimeOnly value) { Sheet.CellValue(Row, Column, value); return this; }
 #endif
         /// <summary>Sets the cell value from a nullable value; <c>null</c> writes an empty value.</summary>
         public ExcelCell SetValue<T>(T? value) where T : struct { Sheet.CellValue(Row, Column, value); return this; }
 
         /// <summary>Writes a native Excel error value, such as <c>#N/A</c> or <c>#DIV/0!</c>.</summary>
-        public ExcelCell SetError(string errorText) { Sheet.CellError(Row, Column, errorText); return this; }
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetError(string errorText) { Sheet.CellError(Row, Column, errorText); return this; }
 
         /// <summary>
         /// Sets the cell formula while keeping any existing value as its cached result. This is not a redaction
         /// API: rebuild the workbook from approved data to remove sensitive historic content.
         /// </summary>
-        public ExcelCell SetFormula(string formula) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetFormula(string formula) {
             Sheet.CellFormula(Row, Column, formula);
             return this;
         }
@@ -145,7 +167,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a number format to the cell.
         /// </summary>
-        public ExcelCell SetNumberFormat(string numberFormat) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetNumberFormat(string numberFormat) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(numberFormat, nameof(numberFormat), "Number format");
             Sheet.FormatCell(Row, Column, numberFormat);
             return this;
@@ -154,7 +177,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears bold font style.
         /// </summary>
-        public ExcelCell SetBold(bool bold = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetBold(bool bold = true) {
             Sheet.CellBold(Row, Column, bold);
             return this;
         }
@@ -162,7 +186,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears italic font style.
         /// </summary>
-        public ExcelCell SetItalic(bool italic = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetItalic(bool italic = true) {
             Sheet.CellItalic(Row, Column, italic);
             return this;
         }
@@ -170,7 +195,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears underline font style.
         /// </summary>
-        public ExcelCell SetUnderline(bool underline = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetUnderline(bool underline = true) {
             Sheet.CellUnderline(Row, Column, underline);
             return this;
         }
@@ -178,7 +204,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the native Excel underline style.
         /// </summary>
-        public ExcelCell SetUnderline(ExcelUnderlineStyle underlineStyle) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetUnderline(ExcelUnderlineStyle underlineStyle) {
             Sheet.CellUnderline(Row, Column, underlineStyle);
             return this;
         }
@@ -186,7 +213,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears strikethrough font style.
         /// </summary>
-        public ExcelCell SetStrikethrough(bool strikethrough = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetStrikethrough(bool strikethrough = true) {
             Sheet.CellStrikethrough(Row, Column, strikethrough);
             return this;
         }
@@ -194,19 +222,23 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the native Excel baseline, superscript, or subscript alignment.
         /// </summary>
-        public ExcelCell SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
             Sheet.CellVerticalTextAlignment(Row, Column, alignment);
             return this;
         }
 
         /// <summary>Formats the cell text as superscript.</summary>
-        public ExcelCell SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
 
         /// <summary>Formats the cell text as subscript.</summary>
-        public ExcelCell SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
 
         /// <summary>Restores the cell text to the normal baseline.</summary>
-        public ExcelCell SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
 
         /// <summary>
         /// Changes stored text casing while preserving cell or rich-run formatting.
@@ -220,7 +252,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the font family name.
         /// </summary>
-        public ExcelCell SetFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetFontFamily(string fontFamily) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
             Sheet.CellFontName(Row, Column, fontFamily);
             return this;
@@ -229,7 +262,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets a positive physical font size.
         /// </summary>
-        public ExcelCell SetFontSize(OfficeLength fontSize) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetFontSize(OfficeLength fontSize) {
             Sheet.CellFontSize(Row, Column, fontSize);
             return this;
         }
@@ -237,25 +271,29 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the font color using a hex color value.
         /// </summary>
-        public ExcelCell SetColor(OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetColor(OfficeColor color) {
             Sheet.CellFontColor(Row, Column, color);
             return this;
         }
 
         /// <summary>Sets the horizontal alignment.</summary>
-        public ExcelCell SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
             Sheet.CellAlign(Row, Column, alignment);
             return this;
         }
 
         /// <summary>Sets the vertical alignment.</summary>
-        public ExcelCell SetVerticalAlignment(ExcelVerticalAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetVerticalAlignment(ExcelVerticalAlignment alignment) {
             Sheet.CellVerticalAlign(Row, Column, alignment);
             return this;
         }
 
         /// <summary>Sets or clears text wrapping.</summary>
-        public ExcelCell SetWrapText(bool wrapText = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetWrapText(bool wrapText = true) {
             Sheet.CellWrapText(Row, Column, wrapText);
             return this;
         }
@@ -263,7 +301,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears shrink-to-fit text alignment.
         /// </summary>
-        public ExcelCell SetShrinkToFit(bool shrinkToFit = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetShrinkToFit(bool shrinkToFit = true) {
             Sheet.CellShrinkToFit(Row, Column, shrinkToFit);
             return this;
         }
@@ -271,13 +310,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets Excel text rotation. Use 0-90 for upward rotation, 91-180 for downward rotation, or 255 for stacked vertical text.
         /// </summary>
-        public ExcelCell SetTextRotation(int rotation) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetTextRotation(int rotation) {
             Sheet.CellTextRotation(Row, Column, rotation);
             return this;
         }
 
         /// <summary>Sets the solid fill color. Theme colors stay linked to the workbook theme.</summary>
-        public ExcelCell SetFillColor(OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetFillColor(OfficeColor color) {
             Sheet.CellBackground(Row, Column, color);
             return this;
         }
@@ -285,7 +326,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets a two-color linear gradient fill using literal or theme colors.
         /// </summary>
-        public ExcelCell SetGradientFill(OfficeColor fromColor, OfficeColor toColor, double degree = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetGradientFill(OfficeColor fromColor, OfficeColor toColor, double degree = 0) {
             Sheet.CellGradientBackground(Row, Column, fromColor, toColor, degree);
             return this;
         }
@@ -293,13 +335,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a border style to the cell.
         /// </summary>
-        public ExcelCell SetBorder(ExcelBorderStyle style, OfficeColor? color = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetBorder(ExcelBorderStyle style, OfficeColor? color = null) {
             Sheet.CellBorder(Row, Column, style, color);
             return this;
         }
 
         /// <summary>Sets selected border edges while preserving other edges and cell styles.</summary>
-        public ExcelCell SetBorder(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetBorder(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
             Sheet.CellBorder(Row, Column, borders, style, color);
             return this;
         }
@@ -307,7 +351,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies diagonal borders to the cell.
         /// </summary>
-        public ExcelCell SetDiagonalBorder(ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetDiagonalBorder(ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
             Sheet.CellDiagonalBorder(Row, Column, style, color, diagonalUp, diagonalDown);
             return this;
         }
@@ -315,12 +360,14 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Replaces the cell contents with rich inline text runs.
         /// </summary>
-        public ExcelCell SetRichText(params ExcelRichTextRun[] runs) => SetRichText((IEnumerable<ExcelRichTextRun>)runs);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetRichText(params ExcelRichTextRun[] runs) => SetRichText((IEnumerable<ExcelRichTextRun>)runs);
 
         /// <summary>
         /// Replaces the cell contents with rich inline text runs.
         /// </summary>
-        public ExcelCell SetRichText(IEnumerable<ExcelRichTextRun> runs) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelCell SetRichText(IEnumerable<ExcelRichTextRun> runs) {
             Sheet.SetRichText(Row, Column, runs);
             return this;
         }
@@ -360,6 +407,7 @@ namespace OfficeIMO.Excel {
     /// validation as one rule. Operations that need one rectangle, such as merging, copying, sorting, tables, values
     /// and AutoFilter, throw for it.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class ExcelRange {
         private readonly (int r1, int c1, int r2, int c2)[]? _areas;
 
@@ -496,7 +544,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a number format to every cell in the range.
         /// </summary>
-        public ExcelRange SetNumberFormat(string numberFormat) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetNumberFormat(string numberFormat) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(numberFormat, nameof(numberFormat), "Number format");
             ForEachArea(area => Sheet.FormatRange(area, numberFormat));
             return this;
@@ -505,49 +554,57 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a two-color linear gradient fill to every cell in the range.
         /// </summary>
-        public ExcelRange SetGradientFill(OfficeColor fromColor, OfficeColor toColor, double degree = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetGradientFill(OfficeColor fromColor, OfficeColor toColor, double degree = 0) {
             ForEachArea(area => Sheet.FillRangeGradient(area, fromColor, toColor, degree));
             return this;
         }
 
         /// <summary>Applies a solid fill color to every cell in the range. Theme colors stay linked to the workbook theme.</summary>
-        public ExcelRange SetFillColor(OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetFillColor(OfficeColor color) {
             ForEachCell((row, column) => Sheet.CellBackground(row, column, color));
             return this;
         }
 
         /// <summary>Sets the horizontal alignment of every cell in the range.</summary>
-        public ExcelRange SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
             ForEachCell((row, column) => Sheet.CellAlign(row, column, alignment));
             return this;
         }
 
         /// <summary>Sets the vertical alignment of every cell in the range.</summary>
-        public ExcelRange SetVerticalAlignment(ExcelVerticalAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetVerticalAlignment(ExcelVerticalAlignment alignment) {
             ForEachCell((row, column) => Sheet.CellVerticalAlign(row, column, alignment));
             return this;
         }
 
         /// <summary>Sets or clears text wrapping for every cell in the range.</summary>
-        public ExcelRange SetWrapText(bool wrapText = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetWrapText(bool wrapText = true) {
             ForEachCell((row, column) => Sheet.CellWrapText(row, column, wrapText));
             return this;
         }
 
         /// <summary>Applies a border style to every edge of every cell in the range.</summary>
-        public ExcelRange SetBorder(ExcelBorderStyle style, OfficeColor? color = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetBorder(ExcelBorderStyle style, OfficeColor? color = null) {
             ForEachCell((row, column) => Sheet.CellBorder(row, column, style, color));
             return this;
         }
 
         /// <summary>Sets selected border edges of every cell in the range while preserving other edges and styles.</summary>
-        public ExcelRange SetBorder(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetBorder(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
             ForEachCell((row, column) => Sheet.CellBorder(row, column, borders, style, color));
             return this;
         }
 
         /// <summary>Applies diagonal borders to every cell in the range.</summary>
-        public ExcelRange SetDiagonalBorder(ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetDiagonalBorder(ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
             ForEachCell((row, column) => Sheet.CellDiagonalBorder(row, column, style, color, diagonalUp, diagonalDown));
             return this;
         }
@@ -555,7 +612,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font color to every cell in the range.
         /// </summary>
-        public ExcelRange SetColor(OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetColor(OfficeColor color) {
             ForEachCell((row, column) => Sheet.CellFontColor(row, column, color));
             return this;
         }
@@ -563,7 +621,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a font family name to every cell in the range.
         /// </summary>
-        public ExcelRange SetFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetFontFamily(string fontFamily) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
             ForEachCell((row, column) => Sheet.CellFontName(row, column, fontFamily));
             return this;
@@ -572,7 +631,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a positive physical font size to every cell in the range.
         /// </summary>
-        public ExcelRange SetFontSize(OfficeLength fontSize) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetFontSize(OfficeLength fontSize) {
             if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
             ForEachCell((row, column) => Sheet.CellFontSize(row, column, fontSize));
             return this;
@@ -581,49 +641,58 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears bold font style for every cell in the range.
         /// </summary>
-        public ExcelRange SetBold(bool bold = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetBold(bool bold = true) {
             ForEachCell((row, column) => Sheet.CellBold(row, column, bold));
             return this;
         }
 
         /// <summary>Sets or clears italic font style for every cell in the range.</summary>
-        public ExcelRange SetItalic(bool italic = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetItalic(bool italic = true) {
             ForEachCell((row, column) => Sheet.CellItalic(row, column, italic));
             return this;
         }
 
         /// <summary>Sets or clears single underline font style for every cell in the range.</summary>
-        public ExcelRange SetUnderline(bool underline = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetUnderline(bool underline = true) {
             ForEachCell((row, column) => Sheet.CellUnderline(row, column, underline));
             return this;
         }
 
         /// <summary>Sets the native Excel underline style for every cell in the range.</summary>
-        public ExcelRange SetUnderline(ExcelUnderlineStyle underlineStyle) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetUnderline(ExcelUnderlineStyle underlineStyle) {
             ForEachCell((row, column) => Sheet.CellUnderline(row, column, underlineStyle));
             return this;
         }
 
         /// <summary>Sets or clears strikethrough font style for every cell in the range.</summary>
-        public ExcelRange SetStrikethrough(bool strikethrough = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetStrikethrough(bool strikethrough = true) {
             ForEachCell((row, column) => Sheet.CellStrikethrough(row, column, strikethrough));
             return this;
         }
 
         /// <summary>Sets the native Excel baseline, superscript, or subscript alignment for every cell in the range.</summary>
-        public ExcelRange SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
             ForEachCell((row, column) => Sheet.CellVerticalTextAlignment(row, column, alignment));
             return this;
         }
 
         /// <summary>Formats every cell in the range as superscript.</summary>
-        public ExcelRange SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetSuperscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript);
 
         /// <summary>Formats every cell in the range as subscript.</summary>
-        public ExcelRange SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetSubscript() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Subscript);
 
         /// <summary>Restores every cell in the range to the normal baseline.</summary>
-        public ExcelRange SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetBaseline() => SetVerticalTextAlignment(ExcelVerticalTextAlignment.Baseline);
 
         /// <summary>
         /// Changes stored text casing in text cells while preserving cell and rich-run formatting.
@@ -637,7 +706,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets or clears shrink-to-fit text alignment for every cell in the range.
         /// </summary>
-        public ExcelRange SetShrinkToFit(bool shrinkToFit = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetShrinkToFit(bool shrinkToFit = true) {
             ForEachCell((row, column) => Sheet.CellShrinkToFit(row, column, shrinkToFit));
             return this;
         }
@@ -645,7 +715,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets Excel text rotation for every cell in the range.
         /// </summary>
-        public ExcelRange SetTextRotation(int rotation) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelRange SetTextRotation(int rotation) {
             ForEachCell((row, column) => Sheet.CellTextRotation(row, column, rotation));
             return this;
         }
@@ -741,6 +812,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Lightweight object model wrapper for an Excel table.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class ExcelTable {
         internal ExcelTable(ExcelSheet sheet, string nameOrRange) {
             Sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
@@ -769,7 +841,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies a built-in table style and optional style flags.
         /// </summary>
-        public ExcelTable SetStyle(ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelTable SetStyle(ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) {
             Sheet.SetTableStyle(NameOrRange, style, showFirstColumn, showLastColumn, showRowStripes, showColumnStripes);
             return this;
         }
@@ -777,7 +850,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies totals row functions by header name.
         /// </summary>
-        public ExcelTable SetTotals(IDictionary<string, ExcelTableTotalsFunction> byHeader) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelTable SetTotals(IDictionary<string, ExcelTableTotalsFunction> byHeader) {
             Sheet.SetTableTotalsByName(NameOrRange, byHeader);
             return this;
         }

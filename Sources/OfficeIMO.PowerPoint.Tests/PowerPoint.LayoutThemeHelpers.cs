@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(titleOnlyIndex, slide.LayoutIndex);
 
                 int titleSlideIndex = presentation.GetLayoutIndex("Title Slide");
-                slide.SetLayout("Title Slide");
+                slide.Layout("Title Slide");
                 Assert.Equal(titleSlideIndex, slide.LayoutIndex);
             } finally {
                 if (File.Exists(filePath)) {
@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SetThemeColor(PowerPointThemeColor.Accent1, "FF0000");
-                    presentation.SetThemeLatinFonts("Aptos", "Calibri");
+                    presentation.ThemeColor(PowerPointThemeColor.Accent1, "FF0000");
+                    presentation.ThemeLatinFonts("Aptos", "Calibri");
                     presentation.Save();
                 }
 
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             string filePath = CreateTempFilePath(".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SetThemeFonts(new PowerPointThemeFontSet(
+                    presentation.ThemeFonts(new PowerPointThemeFontSet(
                         majorLatin: "Major Latin",
                         minorLatin: "Minor Latin",
                         majorEastAsian: "Major East Asian",
@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                    presentation.SetThemeLatinFonts("Updated Major Latin", "Updated Minor Latin");
+                    presentation.ThemeLatinFonts("Updated Major Latin", "Updated Minor Latin");
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
                 }
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
                     Val = A.SystemColorValues.Window, LastColor = "FFFFFF"
                 }));
                 theme.MarkEdited();
-                presentation.SetThemeColor(PowerPointThemeColor.Accent1, "156082");
+                presentation.ThemeColor(PowerPointThemeColor.Accent1, "156082");
 
                 IReadOnlyDictionary<PowerPointThemeColor, string> colors = presentation.GetThemeColors();
 
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SetThemeFonts(new PowerPointThemeFontSet(
+                    presentation.ThemeFonts(new PowerPointThemeFontSet(
                         majorLatin: "Aptos",
                         minorLatin: "Calibri",
                         majorEastAsian: "MS Mincho",
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
                     Assert.IsType<A.ComplexScriptFont>(fontScheme.MinorFont.ChildElements[2]);
                 }
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                    presentation.SetThemeFonts(new PowerPointThemeFontSet(null, "Arial", null, null, null, null),
+                    presentation.ThemeFonts(new PowerPointThemeFontSet(null, "Arial", null, null, null, null),
                         keepExistingWhenNull: false);
                     presentation.Save();
                 }

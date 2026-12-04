@@ -155,9 +155,9 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("QSerifHeader");
-            header.SetFontFamily("Georgia");
+            header.FontFamily("Georgia");
             WordParagraph footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("XMonoFooter");
-            footer.SetFontFamily("Courier New");
+            footer.FontFamily("Courier New");
             document.AddParagraph("Plain body text");
 
             document.Save();
@@ -205,7 +205,7 @@ public partial class Word {
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("BigNativeHeader");
             header.FontSize = global::OfficeIMO.OfficeLength.Points(18);
             WordParagraph footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("StyledNativeFooter");
-            footer.SetStyleId(footerStyleId);
+            footer.StyleId(footerStyleId);
             document.AddParagraph("Plain body text");
 
             document.Save();
@@ -296,9 +296,9 @@ public partial class Word {
 
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("QStyledHeader");
-            header.SetStyleId(headerStyleId);
+            header.StyleId(headerStyleId);
             WordParagraph footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("GreenStyledFooter");
-            footer.SetStyleId(footerStyleId);
+            footer.StyleId(footerStyleId);
             document.AddParagraph("Plain body text");
 
             document.Save();
@@ -352,9 +352,9 @@ public partial class Word {
 
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph();
-            header.AddText("QCharStyledHeader").SetCharacterStyleId(headerStyleId);
+            header.AddText("QCharStyledHeader").CharacterStyleId(headerStyleId);
             WordParagraph footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph();
-            footer.AddText("GreenCharStyledFooter").SetCharacterStyleId(footerStyleId);
+            footer.AddText("GreenCharStyledFooter").CharacterStyleId(footerStyleId);
             document.AddParagraph("Plain body text");
 
             document.Save();
@@ -386,10 +386,10 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph header = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("QBoldSerifHeader");
-            header.SetFontFamily("Georgia");
+            header.FontFamily("Georgia");
             header.Bold = true;
             WordParagraph footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("XItalicMonoFooter");
-            footer.SetFontFamily("Courier New");
+            footer.FontFamily("Courier New");
             footer.Italic = true;
             document.AddParagraph("Plain body text");
 
@@ -577,7 +577,7 @@ public partial class Word {
             headerTable.Rows[0].Cells[0].AddParagraph("ClearanceHeaderTwo");
             headerTable.Rows[0].Cells[1].AddParagraph("ClearanceHeaderRight");
 
-            document.AddParagraph("ClearanceBodyHeading").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("ClearanceBodyHeading").Style(WordParagraphStyles.Heading1);
             document.AddParagraph("Body text after a multiline Word header.");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -629,7 +629,7 @@ public partial class Word {
                 }
             }
 
-            document.AddParagraph(bodyText).SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph(bodyText).Style(WordParagraphStyles.Heading1);
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,

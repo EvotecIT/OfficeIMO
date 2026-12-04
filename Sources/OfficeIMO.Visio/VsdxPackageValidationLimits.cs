@@ -1,5 +1,6 @@
 namespace OfficeIMO.Visio {
     /// <summary>Resource limits applied while validating or repairing VSDX packages.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VsdxPackageValidationLimits {
         /// <summary>Maximum number of ZIP entries. Default: 4096.</summary>
         public int MaxEntries { get; set; } = 4096;

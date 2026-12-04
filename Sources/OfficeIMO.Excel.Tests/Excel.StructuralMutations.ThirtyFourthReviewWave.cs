@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(originalValue, document[range.SheetName]
                 .Cell(range.CategoryStartRow, range.SeriesStartColumn)
                 .GetValue<double>());
-            Assert.Throws<ArgumentException>(() => chart.SetTitle("Bad\u0001Title"));
+            Assert.Throws<ArgumentException>(() => chart.Title("Bad\u0001Title"));
             Assert.Equal("Original", chart.Title);
             string originalName = chart.Name;
             Assert.Throws<ArgumentException>(() => chart.Name = "Bad\u0001Name");

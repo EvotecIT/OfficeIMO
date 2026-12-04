@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("'" + target + "'!" + address, reopened.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(13d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED");
-        reopened.Sheets[1].Cell(1, 1).SetValue(29d); reopened.Calculate();
+        reopened.Sheets[1].Cell(1, 1).Value(29d); reopened.Calculate();
         Assert.Equal(29d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
     }
 

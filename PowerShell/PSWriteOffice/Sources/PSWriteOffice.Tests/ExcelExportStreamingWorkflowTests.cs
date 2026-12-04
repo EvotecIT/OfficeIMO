@@ -120,11 +120,11 @@ public sealed class ExcelExportStreamingWorkflowTests {
             if (mode != null) {
                 using var previous = ExcelDocument.Create(path);
                 var orders = previous.AddSheet("Orders");
-                orders.Cell("A1").SetValue("Name");
-                orders.Cell("B1").SetValue("Amount");
-                orders.Cell("A2").SetValue("existing");
-                orders.Cell("B2").SetValue(3m);
-                previous.AddSheet("Keep").Cell("A1").SetValue("untouched");
+                orders.Cell("A1").Value("Name");
+                orders.Cell("B1").Value("Amount");
+                orders.Cell("A2").Value("existing");
+                orders.Cell("B2").Value(3m);
+                previous.AddSheet("Keep").Cell("A1").Value("untouched");
                 previous.Save();
             }
             using var table = new DataTable("Orders");
@@ -162,7 +162,7 @@ public sealed class ExcelExportStreamingWorkflowTests {
         InDirectory(path => {
             if (replaceSheet) {
                 using var previous = ExcelDocument.Create(path);
-                previous.AddSheet("Orders").Cell("A1").SetValue("previous");
+                previous.AddSheet("Orders").Cell("A1").Value("previous");
                 previous.Save();
             }
             using var runspace = CreateRunspace(path);

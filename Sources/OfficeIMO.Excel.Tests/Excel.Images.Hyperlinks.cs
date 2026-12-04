@@ -224,7 +224,7 @@ public sealed class ExcelPictureHyperlinkTests {
     public void TemplateSheetsRetainSharedPictureLinksHoverAndMediaWithoutIdCollisions() {
         using var original = ExcelDocument.Create();
         ExcelSheet template = original.AddSheet("Template");
-        template.Cell(1, 1).SetValue("Region {{Name}}");
+        template.Cell(1, 1).Value("Region {{Name}}");
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
         var target = new Uri("https://example.org/template#photo");
         ExcelImage first = template.AddImage(3, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
@@ -251,8 +251,8 @@ public sealed class ExcelPictureHyperlinkTests {
             drawing.DeleteReferenceRelationship(drawing.HyperlinkRelationships.Single(item => item.Id == originalId));
         });
         template = document.Sheets.Single();
-        template.Cell(8, 1).SetValue("Metric"); template.Cell(8, 2).SetValue("Value");
-        template.Cell(9, 1).SetValue("Sales"); template.Cell(9, 2).SetValue(10);
+        template.Cell(8, 1).Value("Metric"); template.Cell(8, 2).Value("Value");
+        template.Cell(9, 1).Value("Sales"); template.Cell(9, 2).Value(10);
         template.AddChart(OfficeChartType.ColumnClustered, "A8:B9", new OfficeIMO.Excel.ExcelChartOptions { Row = 10, Column = 3, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true });
         document.ApplyTemplateSheets("Template", new IDictionary<string, object?>[] {
             new Dictionary<string, object?> { ["Name"] = "North" },
@@ -285,7 +285,7 @@ public sealed class ExcelPictureHyperlinkTests {
         byte[] red = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
         using var original = ExcelDocument.Create();
         ExcelSheet template = original.AddSheet("Template");
-        template.Cell(1, 1).SetValue("Region {{Name}}");
+        template.Cell(1, 1).Value("Region {{Name}}");
         var target = new Uri("https://example.org/template#photo");
         template.AddImage(3, 1, blue, new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",

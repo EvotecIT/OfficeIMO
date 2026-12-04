@@ -104,8 +104,8 @@ namespace OfficeIMO.Tests {
                     pageBuilder.AddRectangle("b", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "B");
                     pageBuilder.AddConnector("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
                         connector.RouteThrough(VisioConnectorWaypoint.At(3, 1), VisioConnectorWaypoint.At(3, 4));
-                        connector.SetArrowEnd(EndArrow.Triangle);
-                        connector.SetLabel("routed");
+                        connector.ArrowEnd(EndArrow.Triangle);
+                        connector.Label("routed");
                     });
                 });
 
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
                     pageBuilder.AddRectangle("b", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "B");
                     pageBuilder.AddConnector("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: route => {
                         route.RouteOrthogonal();
-                        route.SetLabel("yes", 0.7, offsetY: 0.15);
+                        route.Label("yes", 0.7, offsetY: 0.15);
                     });
                 });
 

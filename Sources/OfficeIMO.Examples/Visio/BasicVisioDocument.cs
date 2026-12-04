@@ -13,21 +13,21 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath);
             document
-                .ConfigureProperties(info => { info.SetTitle("Basic Visio"); info.SetAuthor("OfficeIMO"); })
+                .ConfigureProperties(info => { info.Title("Basic Visio"); info.Author("OfficeIMO"); })
                 .AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11), VisioMeasurementUnit.Inches, configure: p => {
                     p.AddRectangle("start", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle");
                     p.GetShape("start", s => {
-                        s.SetFill(Color.LightBlue);
-                        s.SetStroke(Color.DarkBlue, 0.02);
-                        s.SetFont("Aptos");
-                        s.SetFontSize(14);
-                        s.SetTextColor(Color.DarkBlue);
-                        s.SetBold();
-                        s.SetItalic();
-                        s.SetUnderline(OfficeTextDecorationStyle.Double);
-                        s.SetStrikethrough(OfficeTextDecorationStyle.Single);
-                        s.SetBaseline(OfficeTextBaseline.Superscript);
-                        s.SetCapitalization(VisioTextCapitalization.AllCaps);
+                        s.Fill(Color.LightBlue);
+                        s.Stroke(Color.DarkBlue, 0.02);
+                        s.FontFamily("Aptos");
+                        s.FontSize(14);
+                        s.TextColor(Color.DarkBlue);
+                        s.Bold();
+                        s.Italic();
+                        s.Underline(OfficeTextDecorationStyle.Double);
+                        s.Strikethrough(OfficeTextDecorationStyle.Single);
+                        s.Baseline(OfficeTextBaseline.Superscript);
+                        s.Capitalization(VisioTextCapitalization.AllCaps);
                         s.TransformTextCase(OfficeTextCase.TitleCase);
                     });
                 });

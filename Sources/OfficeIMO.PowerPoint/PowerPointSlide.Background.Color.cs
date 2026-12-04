@@ -4,7 +4,8 @@ namespace OfficeIMO.PowerPoint;
 
 public partial class PowerPointSlide {
     /// <summary>Sets a solid background, preserving native theme references and literal transparency.</summary>
-    public void SetBackgroundColor(OfficeColor color) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBackgroundColor(OfficeColor color) {
         BackgroundColor = color;
     }
 

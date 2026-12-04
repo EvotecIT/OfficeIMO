@@ -585,8 +585,8 @@ internal static class ExcelReadProfileRunner {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Header");
-            sheet.Cell(lastRow, 1).SetValue("Tail");
+            sheet.Cell(1, 1).Value("Header");
+            sheet.Cell(lastRow, 1).Value("Tail");
             document.Save(stream);
         }
 
@@ -597,26 +597,26 @@ internal static class ExcelReadProfileRunner {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Id");
-            sheet.Cell(1, 2).SetValue("Region");
-            sheet.Cell(1, 3).SetValue("Owner");
-            sheet.Cell(1, 4).SetValue("CreatedOn");
-            sheet.Cell(1, 5).SetValue("Amount");
-            sheet.Cell(1, 6).SetValue("Units");
-            sheet.Cell(1, 7).SetValue("Active");
-            sheet.Cell(1, 8).SetValue("Notes");
+            sheet.Cell(1, 1).Value("Id");
+            sheet.Cell(1, 2).Value("Region");
+            sheet.Cell(1, 3).Value("Owner");
+            sheet.Cell(1, 4).Value("CreatedOn");
+            sheet.Cell(1, 5).Value("Amount");
+            sheet.Cell(1, 6).Value("Units");
+            sheet.Cell(1, 7).Value("Active");
+            sheet.Cell(1, 8).Value("Notes");
 
             for (int i = 0; i < rowCount; i++) {
                 int row = i + 2;
                 bool even = (i & 1) == 0;
-                sheet.Cell(row, 1).SetValue(even ? i + 1 : $"ID-{i + 1}");
-                sheet.Cell(row, 2).SetValue(even ? "North" : i);
-                sheet.Cell(row, 3).SetValue(even ? $"Owner {i % 13}" : i + 1000);
-                sheet.Cell(row, 4).SetValue(even ? new DateTime(2024, 1, 1).AddDays(i) : $"2024-{(i % 12) + 1:00}");
-                sheet.Cell(row, 5).SetValue(even ? i * 1.25D : $"Amount {i}");
-                sheet.Cell(row, 6).SetValue(even ? i % 17 : $"Units {i % 17}");
-                sheet.Cell(row, 7).SetValue(even ? i % 2 == 0 : $"Active {i % 2}");
-                sheet.Cell(row, 8).SetValue(even ? $"Note {i}" : i * 2.0D);
+                sheet.Cell(row, 1).Value(even ? i + 1 : $"ID-{i + 1}");
+                sheet.Cell(row, 2).Value(even ? "North" : i);
+                sheet.Cell(row, 3).Value(even ? $"Owner {i % 13}" : i + 1000);
+                sheet.Cell(row, 4).Value(even ? new DateTime(2024, 1, 1).AddDays(i) : $"2024-{(i % 12) + 1:00}");
+                sheet.Cell(row, 5).Value(even ? i * 1.25D : $"Amount {i}");
+                sheet.Cell(row, 6).Value(even ? i % 17 : $"Units {i % 17}");
+                sheet.Cell(row, 7).Value(even ? i % 2 == 0 : $"Active {i % 2}");
+                sheet.Cell(row, 8).Value(even ? $"Note {i}" : i * 2.0D);
             }
 
             document.Save(stream);
@@ -629,17 +629,17 @@ internal static class ExcelReadProfileRunner {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Id");
-            sheet.Cell(1, 2).SetValue("Region");
-            sheet.Cell(1, 3).SetValue("Owner");
-            sheet.Cell(1, 4).SetValue("Notes");
+            sheet.Cell(1, 1).Value("Id");
+            sheet.Cell(1, 2).Value("Region");
+            sheet.Cell(1, 3).Value("Owner");
+            sheet.Cell(1, 4).Value("Notes");
 
             for (int i = 0; i < rowCount; i++) {
                 int row = i + 2;
-                sheet.Cell(row, 1).SetValue($"ID-{i + 1:000000}");
-                sheet.Cell(row, 2).SetValue($"Region {i:000000}");
-                sheet.Cell(row, 3).SetValue($"Owner {i:000000}");
-                sheet.Cell(row, 4).SetValue($"Unique note payload {i:000000}");
+                sheet.Cell(row, 1).Value($"ID-{i + 1:000000}");
+                sheet.Cell(row, 2).Value($"Region {i:000000}");
+                sheet.Cell(row, 3).Value($"Owner {i:000000}");
+                sheet.Cell(row, 4).Value($"Unique note payload {i:000000}");
             }
 
             document.Save(stream);

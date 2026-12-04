@@ -2,6 +2,7 @@ namespace OfficeIMO.Word;
 
 /// <summary>Category settings used when subsequent series are added to a Word chart.</summary>
 /// <remarks>Changing these settings does not rewrite the cached categories of existing series.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class WordChartAxis {
     internal WordChartAxis(WordChart chart) => Chart = chart;
     /// <summary>The owning chart.</summary>

@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests
                 {
                     var sheet1 = document.AddSheet("Data");
 
-                    sheet1.Cell(2, 3).SetValue("Hello");
+                    sheet1.Cell(2, 3).Value("Hello");
                 }
 
                 document.Save();
@@ -60,13 +60,13 @@ namespace OfficeIMO.Tests
                 {
                     var sheet3 = document.AddSheet("Data");
 
-                    sheet3.Cell(0, 1).SetValue("X");
+                    sheet3.Cell(0, 1).Value("X");
                 });
                 Assert.Throws<ArgumentOutOfRangeException>(() =>
                 {
                     var sheet5 = document.AddSheet("Data");
 
-                    sheet5.Cell(1, 0).SetValue("X");
+                    sheet5.Cell(1, 0).Value("X");
                 });
             }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests
                     var sheet7 = document.AddSheet("Data");
 
                     var range9 = sheet7.Range(ExcelA1.CellReference(1, 1) + ":" + ExcelA1.CellReference(2, 2));
-                    range9.SetValues(values);
+                    range9.Values(values);
                 }
 
                 document.Save();
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 160; row++) {
-                    sheet.Cell(row, 1).SetValue("secret-" + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("secret-" + row.ToString(CultureInfo.InvariantCulture));
                 }
 
                 sheet.Range("A1:A160").Clear(ExcelClearOptions.Values);
@@ -153,14 +153,14 @@ namespace OfficeIMO.Tests
                     var sheet10 = document.AddSheet("Data");
 
                     var range12 = sheet10.Range(ExcelA1.CellReference(0, 1) + ":" + ExcelA1.CellReference(1, 1));
-                    range12.SetValues(null!);
+                    range12.Values(null!);
                 });
                 Assert.Throws<ArgumentOutOfRangeException>(() =>
                 {
                     var sheet13 = document.AddSheet("Data");
 
                     var range15 = sheet13.Range(ExcelA1.CellReference(1, 0) + ":" + ExcelA1.CellReference(1, 1));
-                    range15.SetValues(null!);
+                    range15.Values(null!);
                 });
             }
 

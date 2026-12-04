@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ImageExportReadsInheritedContentAndStylesWithoutTheSdk() {
             using var source = PowerPointDocument.Create();
-            source.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            source.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointSlideLayout layout = slide.Layout!;
             layout.BackgroundColor = OfficeColor.Parse("112233");

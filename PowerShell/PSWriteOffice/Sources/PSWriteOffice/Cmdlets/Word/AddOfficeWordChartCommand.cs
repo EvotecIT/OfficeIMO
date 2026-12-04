@@ -219,26 +219,26 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
         WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
         var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values, item.XValues,
             OfficeColor.ParseHex(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex()))).ToArray();
-        chart.SetData(Type, new OfficeChartData(source.Categories, series));
+        chart.Data(Type, new OfficeChartData(source.Categories, series));
     }
 
     private void ApplyFormatting(WordChart chart)
     {
         if (FitToPageWidth.IsPresent)
         {
-            chart.SetWidthToPageContent(WidthFraction,Height);
+            chart.WidthToPageContent(WidthFraction,Height);
         }
 
         if (Type != OfficeChartType.Pie)
         {
             if (!string.IsNullOrWhiteSpace(XAxisTitle))
             {
-                chart.SetXAxisTitle(XAxisTitle!);
+                chart.XAxisTitle(XAxisTitle!);
             }
 
             if (!string.IsNullOrWhiteSpace(YAxisTitle))
             {
-                chart.SetYAxisTitle(YAxisTitle!);
+                chart.YAxisTitle(YAxisTitle!);
             }
         }
 

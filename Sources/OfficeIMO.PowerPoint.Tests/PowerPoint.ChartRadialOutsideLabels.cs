@@ -15,8 +15,8 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A category name that cannot fit the outside gutter", "B" },
                 new[] { new OfficeSeries("Status", new[] { 3d, 4d }) }));
-        chart.SetDataLabels(showValue: false, showCategoryName: true)
-            .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
+        chart.DataLabels(showValue: false, showCategoryName: true)
+            .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Throws<NotSupportedException>(() => OfficeChartDrawingRenderer.Render(snapshot));
@@ -30,9 +30,9 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d })
             }));
-        chart.SetDataLabels(showValue: false, showCategoryName: true)
-            .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
-            .SetDataLabelLeaderLines(true);
+        chart.DataLabels(showValue: false, showCategoryName: true)
+            .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
+            .DataLabelLeaderLines(true);
         C.DataLabels labels = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.PieChart>()
             .Single().GetFirstChild<C.DataLabels>()!;
         Assert.Empty(labels.GetFirstChild<C.LeaderLines>()!.ChildElements);
@@ -101,7 +101,7 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d })
             }));
-        chart.SetDataLabels(showValue: true);
+        chart.DataLabels(showValue: true);
         PowerPointPackageFixture.RemoveChartStyles(chart);
         C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
         C.DataLabels labels = markup

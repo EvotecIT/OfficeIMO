@@ -15,7 +15,7 @@ public sealed class ExcelEncryptedSaveTests {
         if (stream) {
             using var destination = new MemoryStream();
             using (var document = ExcelDocument.Create(destination, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Data").Cell(1, 1).SetValue(value);
+                document.AddSheet("Data").Cell(1, 1).Value(value);
                 document.Properties.Title = title;
                 if (asyncSave) {
                     await document.SaveAsync(destination, new ExcelSaveOptions { Password = password });
@@ -31,7 +31,7 @@ public sealed class ExcelEncryptedSaveTests {
             string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + ".xlsx");
             try {
                 using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-                    document.AddSheet("Data").Cell(1, 1).SetValue(value);
+                    document.AddSheet("Data").Cell(1, 1).Value(value);
                     document.Properties.Title = title;
                     document.SaveEncrypted(path, password);
                 }
@@ -46,8 +46,8 @@ public sealed class ExcelEncryptedSaveTests {
     [InlineData(ExcelFileFormat.Xlsb)]
     public void Encrypted_native_formats_round_trip_cells_formulas_and_password_changes(ExcelFileFormat format) {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(12.5); sheet.Cell(2, 1).SetValue("00127"); sheet.Cell(3, 1).SetValue(true);
-        sheet.Cell(4, 1).SetValue(25d); sheet.Cell(4, 1).SetFormula("A1*2");
+        sheet.Cell(1, 1).Value(12.5); sheet.Cell(2, 1).Value("00127"); sheet.Cell(3, 1).Value(true);
+        sheet.Cell(4, 1).Value(25d); sheet.Cell(4, 1).Formula("A1*2");
         using var output = new MemoryStream(); document.SaveEncrypted(output, "test-password", format);
         Assert.Equal(0, output.Position);
         Assert.Equal(new byte[] { 0xd0, 0xcf, 0x11, 0xe0 }, output.ToArray().Take(4));
@@ -55,7 +55,7 @@ public sealed class ExcelEncryptedSaveTests {
         Assert.Equal(format, saved.SourceFormat); Assert.Equal(12.5, saved.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.Equal("00127", saved.Sheets[0].Cell(2, 1).GetValue<string>()); Assert.True(saved.Sheets[0].Cell(3, 1).GetValue<bool>());
         Assert.Equal("A1*2", saved.Sheets[0].GetFormulaText(4, 1));
-        saved.Sheets[0].Cell(1, 1).SetValue(50d);
+        saved.Sheets[0].Cell(1, 1).Value(50d);
         using var second = new MemoryStream(); saved.SaveEncrypted(second, "new-password", format);
         second.Position = 0; using var updated = ExcelDocument.LoadEncrypted(second, "new-password");
         Assert.Equal(50d, updated.Sheets[0].Cell(1, 1).GetValue<double>());
@@ -70,7 +70,7 @@ public sealed class ExcelEncryptedSaveTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + extension);
         try {
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Native encrypted output"); document.SaveEncrypted(path, "test-password");
+                document.AddSheet("Data").Cell(1, 1).Value("Native encrypted output"); document.SaveEncrypted(path, "test-password");
             }
             using var saved = ExcelDocument.LoadEncrypted(path, "test-password");
             Assert.Equal(format, saved.SourceFormat); Assert.Equal("Native encrypted output", saved.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -79,7 +79,7 @@ public sealed class ExcelEncryptedSaveTests {
 
     [Fact]
     public void Unsupported_encryption_policy_does_not_touch_destinations() {
-        using var document = ExcelDocument.Create(); document.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+        using var document = ExcelDocument.Create(); document.AddSheet("Data").Cell(1, 1).Value("Keep");
         using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
         Assert.Throws<ArgumentException>(() => document.SaveEncrypted(output, new string('x', 16), ExcelFileFormat.Xls));
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, output.ToArray());
@@ -91,8 +91,8 @@ public sealed class ExcelEncryptedSaveTests {
     public void Exporting_encrypted_to_another_stream_preserves_original_automatic_persistence() {
         using var original = new MemoryStream(); using var encrypted = new MemoryStream();
         using (var document = ExcelDocument.Create(original, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-            var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).SetValue("Encrypted snapshot"); document.SaveEncrypted(encrypted, "test-password");
-            sheet.Cell(1, 1).SetValue("Original after export");
+            var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Encrypted snapshot"); document.SaveEncrypted(encrypted, "test-password");
+            sheet.Cell(1, 1).Value("Original after export");
         }
         original.Position = 0; encrypted.Position = 0;
         using var saved = ExcelDocument.Load(original); using var copy = ExcelDocument.LoadEncrypted(encrypted, "test-password");
@@ -106,10 +106,10 @@ public sealed class ExcelEncryptedSaveTests {
     public async System.Threading.Tasks.Task Later_edits_and_async_disposal_do_not_implicitly_overwrite_encryption(bool fileBacked) {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
-            using (var seed = ExcelDocument.Create()) { seed.AddSheet("Data").Cell(1, 1).SetValue("Snapshot"); seed.Save(path); }
+            using (var seed = ExcelDocument.Create()) { seed.AddSheet("Data").Cell(1, 1).Value("Snapshot"); seed.Save(path); }
             var options = new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose };
             await using (var document = fileBacked ? ExcelDocument.OpenFileBacked(path, options) : ExcelDocument.Load(path, options)) {
-                document.SaveEncrypted(path, "test-password"); document.Sheets[0].Cell(1, 1).SetValue("Unsaved edit");
+                document.SaveEncrypted(path, "test-password"); document.Sheets[0].Cell(1, 1).Value("Unsaved edit");
             }
             using var saved = ExcelDocument.LoadEncrypted(path, "test-password"); Assert.Equal("Snapshot", saved.Sheets[0].Cell(1, 1).GetValue<string>());
         } finally { if (File.Exists(path)) File.Delete(path); }
@@ -135,7 +135,7 @@ public sealed class ExcelEncryptedSaveTests {
     [InlineData(ExcelFileFormat.Xlsb)]
     public void Native_encrypted_materialization_is_bounded_before_destination_writes(ExcelFileFormat format) {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
-        for (int i = 1; i <= 20; i++) sheet.Cell(i, 1).SetValue(new string((char)('A' + i), 500));
+        for (int i = 1; i <= 20; i++) sheet.Cell(i, 1).Value(new string((char)('A' + i), 500));
         using var output = new MemoryStream(new byte[] { 1, 2, 3, 4 }, writable: true);
         var exception = Assert.Throws<InvalidDataException>(() => document.SaveEncrypted(output, "test-password", format,
             new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
@@ -150,7 +150,7 @@ public sealed class ExcelEncryptedSaveTests {
     public void A_flush_failure_after_encrypted_writing_never_causes_plaintext_copyback(ExcelFileFormat format) {
         using var output = new FailingFlushStream();
         using (var document = ExcelDocument.Create(output, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Protected snapshot");
+            document.AddSheet("Data").Cell(1, 1).Value("Protected snapshot");
             output.FailFlush = true;
             Assert.Throws<IOException>(() => document.SaveEncrypted(output, "test-password", format));
             output.FailFlush = false;
@@ -167,7 +167,7 @@ public sealed class ExcelEncryptedSaveTests {
     public void A_partial_encrypted_write_never_triggers_plaintext_copyback(ExcelFileFormat format) {
         using var output = new FailingFlushStream(); byte[] failedSnapshot;
         using (var document = ExcelDocument.Create(output, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Protected snapshot");
+            document.AddSheet("Data").Cell(1, 1).Value("Protected snapshot");
             output.FailWrite = true;
             Assert.Throws<IOException>(() => document.SaveEncrypted(output, "test-password", format));
             output.FailWrite = false; failedSnapshot = output.ToArray();

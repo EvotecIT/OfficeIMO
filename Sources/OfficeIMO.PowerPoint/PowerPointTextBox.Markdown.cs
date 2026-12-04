@@ -3,6 +3,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointTextBox {
         /// <summary>
         ///     Replaces the textbox content with rich text parsed from a small Markdown subset.

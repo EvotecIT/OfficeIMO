@@ -69,8 +69,8 @@ namespace OfficeIMO.Tests
                 if (date1904)
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                 var source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("OrderDate");
-                source.Cell(1, 2).SetValue("Sales");
+                source.Cell(1, 1).Value("OrderDate");
+                source.Cell(1, 2).Value("Sales");
                 double[] sales =
                 {
                     10d,
@@ -83,11 +83,11 @@ namespace OfficeIMO.Tests
                     int row = index + 2;
                     if (!blank || index != 1)
                     {
-                        source.Cell(row, 1).SetValue(keys[index]);
-                        source.Cell(row, 1).SetNumberFormat("yyyy-mm-dd");
+                        source.Cell(row, 1).Value(keys[index]);
+                        source.Cell(row, 1).NumberFormat("yyyy-mm-dd");
                     }
 
-                    source.Cell(row, 2).SetValue(sales[index]);
+                    source.Cell(row, 2).Value(sales[index]);
                 }
 
                 ExcelPivotFilter filter = caseName switch

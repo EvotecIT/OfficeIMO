@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             string? fileId = null;
             try {
                 using (var source = WordDocument.Create(path)) {
-                    source.AddParagraph("OfficeIMO Google Docs live round trip").SetBold();
+                    source.AddParagraph("OfficeIMO Google Docs live round trip").Bold();
                     source.AddTable(2, 2, WordTableStyle.TableGrid).Rows[0].Cells[0].AddParagraph("Native table", removeExistingParagraphs: true);
                     GoogleDocumentReference created = await source.ExportToGoogleDocsAsync(session, new GoogleDocsSaveOptions {
                         Title = "OfficeIMO disposable Docs test " + Guid.NewGuid().ToString("N"),

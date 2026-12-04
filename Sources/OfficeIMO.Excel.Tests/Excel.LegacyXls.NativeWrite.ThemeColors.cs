@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("ThemeStyles");
-                    sheet.Cell(1, 1).SetValue("Theme styled");
-                    sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+                    sheet.Cell(1, 1).Value("Theme styled");
+                    sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
                     uint baseStyleIndex = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single().StyleIndex ?? 0U;
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {

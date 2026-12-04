@@ -29,14 +29,14 @@ namespace OfficeIMO.Tests
                 }
 
                 var sheet = doc.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("Hello");
+                sheet.Cell(1, 1).Value("Hello");
                 // Header/footer with tokens and image
                 string logoPath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
                 byte[]? logo = File.Exists(logoPath) ? File.ReadAllBytes(logoPath) : null;
                 sheet.PageSetup.Header.Center.Text = "Domain Detective";
                 sheet.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (logo != null)
-                    sheet.PageSetup.Header.Center.SetImage(logo, "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                    sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
                 // Save and close
                 doc.Save();
             }
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var pngPath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
                 var pngBytes = File.ReadAllBytes(pngPath);
-                sheet.PageSetup.Header.Center.SetImage(pngBytes, "image/png");
+                sheet.PageSetup.Header.Center.Image(pngBytes, "image/png");
                 doc.Save();
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var jpegPath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var jpegBytes = File.ReadAllBytes(jpegPath);
-                sheet.PageSetup.Header.Center.SetImage(jpegBytes, " image/jpg; charset=binary ");
+                sheet.PageSetup.Header.Center.Image(jpegBytes, " image/jpg; charset=binary ");
                 doc.Save();
             }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var jpegPath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var jpegBytes = File.ReadAllBytes(jpegPath);
-                sheet.PageSetup.Footer.Center.SetImage(jpegBytes, "image/jpeg");
+                sheet.PageSetup.Footer.Center.Image(jpegBytes, "image/jpeg");
                 doc.Save();
             }
 
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var pngPath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
                 var pngBytes = File.ReadAllBytes(pngPath);
-                sheet.PageSetup.Header.Center.SetImage(pngBytes, "image/png");
+                sheet.PageSetup.Header.Center.Image(pngBytes, "image/png");
                 sheet.PageSetup.Header.Center.Text = "Plain header";
                 doc.Save();
             }

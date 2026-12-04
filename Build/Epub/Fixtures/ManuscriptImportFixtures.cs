@@ -10,9 +10,9 @@ internal static class ManuscriptImportFixtures {
         using var word = WordDocument.Create();
         word.Properties.Title = "Word manuscript";
         word.Properties.Creator = "OfficeIMO";
-        word.AddParagraph("Opening").SetStyle(WordParagraphStyles.Heading1);
+        word.AddParagraph("Opening").Style(WordParagraphStyles.Heading1);
         word.AddParagraph("This chapter has a note.").AddFootNote("A note from the Word manuscript.");
-        word.AddParagraph("Closing").SetStyle(WordParagraphStyles.Heading1);
+        word.AddParagraph("Closing").Style(WordParagraphStyles.Heading1);
         word.AddParagraph("The end of the manuscript.");
 
         const string markdown = """

@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(2, 2).SetValue("B2");
-                    sheet.Cell(3, 4).SetValue("D3");
+                    sheet.Cell(2, 2).Value("B2");
+                    sheet.Cell(3, 4).Value("D3");
                     document.Save();
                 }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
+                    sheet.Cell(1, 1).Value("Header");
                     document.Save();
                 }
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
                     document.Save();
                 }
 
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
                     document.Save();
                 }
 
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
                     document.Save();
                 }
 
@@ -160,8 +160,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(1d);
-                    sheet.Cell(1, 2).SetValue(2d);
+                    sheet.Cell(1, 1).Value(1d);
+                    sheet.Cell(1, 2).Value(2d);
                     document.Save();
                 }
 
@@ -197,8 +197,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(2, 2).SetValue("Inside");
-                    sheet.Cell(2, 4).SetValue("Outside");
+                    sheet.Cell(2, 2).Value("Inside");
+                    sheet.Cell(2, 4).Value("Outside");
                     document.Save();
                 }
 
@@ -221,8 +221,8 @@ namespace OfficeIMO.Tests {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(ExcelA1.MaxRows, ExcelA1.MaxColumns).SetValue("Omega");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(ExcelA1.MaxRows, ExcelA1.MaxColumns).Value("Omega");
                 document.Save(memory);
             }
 
@@ -253,9 +253,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("InRange");
-                    sheet.Cell(5, 1).SetValue("Outside");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("InRange");
+                    sheet.Cell(5, 1).Value("Outside");
                     document.Save();
                 }
 
@@ -288,9 +288,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("Old");
-                    sheet.Cell(5, 1).SetValue("Outside");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("Old");
+                    sheet.Cell(5, 1).Value("Outside");
                     document.Save();
                 }
 
@@ -317,7 +317,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
+                    sheet.Cell(1, 1).Value("Header");
                     document.Save();
                 }
 
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
+                    sheet.Cell(1, 1).Value(42);
                     document.Save();
                 }
 
@@ -383,9 +383,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
-                    sheet.Cell(1, 2).SetValue(43);
-                    sheet.Cell(1, 3).SetValue("blank");
+                    sheet.Cell(1, 1).Value(42);
+                    sheet.Cell(1, 2).Value(43);
+                    sheet.Cell(1, 3).Value("blank");
                     document.Save();
                 }
 
@@ -416,9 +416,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("InRange");
-                    sheet.Cell(5, 1).SetValue("Outside");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("InRange");
+                    sheet.Cell(5, 1).Value("Outside");
                     document.Save();
                 }
 
@@ -460,9 +460,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("InRange");
-                    sheet.Cell(5, 1).SetValue("Outside");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("InRange");
+                    sheet.Cell(5, 1).Value("Outside");
                     document.Save();
                 }
 
@@ -503,10 +503,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("A");
-                    sheet.Cell(1, 2).SetValue("B");
-                    sheet.Cell(1, 3).SetValue("C");
-                    sheet.Cell(1, 4).SetValue("Outside");
+                    sheet.Cell(1, 1).Value("A");
+                    sheet.Cell(1, 2).Value("B");
+                    sheet.Cell(1, 3).Value("C");
+                    sheet.Cell(1, 4).Value("Outside");
                     document.Save();
                 }
 
@@ -555,11 +555,11 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
                     for (int column = 1; column <= 8; column++) {
-                        sheet.Cell(1, column).SetValue("R1C" + column.ToString(CultureInfo.InvariantCulture));
+                        sheet.Cell(1, column).Value("R1C" + column.ToString(CultureInfo.InvariantCulture));
                     }
 
-                    sheet.Cell(2, 1).SetValue("R2C1");
-                    sheet.Cell(2, 8).SetValue("R2C8");
+                    sheet.Cell(2, 1).Value("R2C1");
+                    sheet.Cell(2, 8).Value("R2C8");
                     document.Save();
                 }
 
@@ -590,10 +590,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
                     document.Save();
                 }
 
@@ -621,12 +621,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
-                    sheet.Cell(3, 1).SetValue("Beta");
-                    sheet.Cell(3, 2).SetValue(7);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
+                    sheet.Cell(3, 1).Value("Beta");
+                    sheet.Cell(3, 2).Value(7);
                     document.Save();
                 }
 
@@ -655,12 +655,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Key");
-                    sheet.Cell(1, 2).SetValue("Value");
-                    sheet.Cell(2, 1).SetValue(1);
-                    sheet.Cell(2, 2).SetValue("Open");
-                    sheet.Cell(3, 1).SetValue("Two");
-                    sheet.Cell(3, 2).SetValue(7);
+                    sheet.Cell(1, 1).Value("Key");
+                    sheet.Cell(1, 2).Value("Value");
+                    sheet.Cell(2, 1).Value(1);
+                    sheet.Cell(2, 2).Value("Open");
+                    sheet.Cell(3, 1).Value("Two");
+                    sheet.Cell(3, 2).Value(7);
                     document.Save();
                 }
 
@@ -688,9 +688,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 2).SetValue("OutsideRequestedColumn");
-                    sheet.Cell(100001, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 2).Value("OutsideRequestedColumn");
+                    sheet.Cell(100001, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -722,9 +722,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 2).SetValue("OutsideRequestedColumn");
-                    sheet.Cell(100001, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 2).Value("OutsideRequestedColumn");
+                    sheet.Cell(100001, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -757,8 +757,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Old");
-                    sheet.Cell(100001, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Old");
+                    sheet.Cell(100001, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -789,9 +789,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Old");
-                    sheet.Cell(1, 2).SetValue("Other");
-                    sheet.Cell(100001, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Old");
+                    sheet.Cell(1, 2).Value("Other");
+                    sheet.Cell(100001, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -827,8 +827,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Old");
-                    sheet.Cell(100001, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Old");
+                    sheet.Cell(100001, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -865,12 +865,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
-                    sheet.Cell(4, 1).SetValue("Omega");
-                    sheet.Cell(4, 2).SetValue(99);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
+                    sheet.Cell(4, 1).Value("Omega");
+                    sheet.Cell(4, 2).Value(99);
                     document.Save();
                 }
 
@@ -900,10 +900,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
                     document.Save();
                 }
 
@@ -929,10 +929,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
                     document.Save();
                 }
 
@@ -958,8 +958,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue(42);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value(42);
                     document.Save();
                 }
 
@@ -985,8 +985,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(1d);
-                    sheet.Cell(2, 1).SetValue(2d);
+                    sheet.Cell(1, 1).Value(1d);
+                    sheet.Cell(2, 1).Value(2d);
                     document.Save();
                 }
 
@@ -1022,8 +1022,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(1d);
-                    sheet.Cell(2, 1).SetValue(2d);
+                    sheet.Cell(1, 1).Value(1d);
+                    sheet.Cell(2, 1).Value(2d);
                     document.Save();
                 }
 
@@ -1059,10 +1059,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
                     document.Save();
                 }
 
@@ -1089,8 +1089,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(1d);
-                    sheet.Cell(2, 1).SetValue(2d);
+                    sheet.Cell(1, 1).Value(1d);
+                    sheet.Cell(2, 1).Value(2d);
                     document.Save();
                 }
 
@@ -1126,12 +1126,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Count");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(42);
-                    sheet.Cell(3, 1).SetValue("Beta");
-                    sheet.Cell(3, 2).SetValue(7);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Count");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(42);
+                    sheet.Cell(3, 1).Value("Beta");
+                    sheet.Cell(3, 2).Value(7);
                     document.Save();
                 }
 
@@ -1159,9 +1159,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Amount");
-                    sheet.Cell(2, 1).SetValue(1d);
-                    sheet.Cell(3, 1).SetValue(2d);
+                    sheet.Cell(1, 1).Value("Amount");
+                    sheet.Cell(2, 1).Value(1d);
+                    sheet.Cell(3, 1).Value(2d);
                     document.Save();
                 }
 
@@ -1256,9 +1256,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(2);
-                    sheet.Cell(2, 1).SetValue(3);
-                    sheet.Cell(3, 1).SetFormula("=SUM(A1:A2)");
+                    sheet.Cell(1, 1).Value(2);
+                    sheet.Cell(2, 1).Value(3);
+                    sheet.Cell(3, 1).Formula("=SUM(A1:A2)");
                     document.Save();
                 }
 
@@ -1280,9 +1280,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(2);
-                    sheet.Cell(2, 1).SetValue(3);
-                    sheet.Cell(3, 1).SetFormula("=SUM(A1:A2)");
+                    sheet.Cell(1, 1).Value(2);
+                    sheet.Cell(2, 1).Value(3);
+                    sheet.Cell(3, 1).Formula("=SUM(A1:A2)");
                     document.Save();
                 }
 
@@ -1304,9 +1304,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(2);
-                    sheet.Cell(2, 1).SetValue(3);
-                    sheet.Cell(3, 1).SetFormula("=SUM(A1:A2)");
+                    sheet.Cell(1, 1).Value(2);
+                    sheet.Cell(2, 1).Value(3);
+                    sheet.Cell(3, 1).Formula("=SUM(A1:A2)");
                     document.Save();
                 }
 
@@ -1328,9 +1328,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(2);
-                    sheet.Cell(2, 1).SetValue(3);
-                    sheet.Cell(3, 1).SetFormula("=SUM(A1:A2)");
+                    sheet.Cell(1, 1).Value(2);
+                    sheet.Cell(2, 1).Value(3);
+                    sheet.Cell(3, 1).Formula("=SUM(A1:A2)");
                     document.Save();
                 }
 
@@ -1354,9 +1354,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(2);
-                    sheet.Cell(2, 1).SetValue(3);
-                    sheet.Cell(3, 1).SetFormula("=SUM(A1:A2)");
+                    sheet.Cell(1, 1).Value(2);
+                    sheet.Cell(2, 1).Value(3);
+                    sheet.Cell(3, 1).Formula("=SUM(A1:A2)");
                     document.Save();
                 }
 
@@ -1388,7 +1388,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
                     document.Save();
                 }
 
@@ -1412,7 +1412,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
+                    sheet.Cell(1, 1).Value(42);
                     document.Save();
                 }
 
@@ -1436,8 +1436,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
-                    sheet.Cell(1, 2).SetValue(43);
+                    sheet.Cell(1, 1).Value(42);
+                    sheet.Cell(1, 2).Value(43);
                     document.Save();
                 }
 
@@ -1461,7 +1461,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
+                    sheet.Cell(1, 1).Value(42);
                     document.Save();
                 }
 
@@ -1485,8 +1485,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
-                    sheet.Cell(1, 2).SetValue(43);
+                    sheet.Cell(1, 1).Value(42);
+                    sheet.Cell(1, 2).Value(43);
                     document.Save();
                 }
 
@@ -1510,7 +1510,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(42);
+                    sheet.Cell(1, 1).Value(42);
                     document.Save();
                 }
 
@@ -1533,7 +1533,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
-                    document.AddSheet("Data").Cell(1, 1).SetValue(42);
+                    document.AddSheet("Data").Cell(1, 1).Value(42);
                     document.Save();
                 }
 
@@ -1556,8 +1556,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("A");
-                    sheet.Cell(1, 2).SetValue("B");
+                    sheet.Cell(1, 1).Value("A");
+                    sheet.Cell(1, 2).Value("B");
                     document.Save();
                 }
 
@@ -1589,8 +1589,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("Value");
                     document.Save();
                 }
 
@@ -1621,10 +1621,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Id");
-                    sheet.Cell(1, 2).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue(1);
-                    sheet.Cell(2, 2).SetValue("One");
+                    sheet.Cell(1, 1).Value("Id");
+                    sheet.Cell(1, 2).Value("Name");
+                    sheet.Cell(2, 1).Value(1);
+                    sheet.Cell(2, 2).Value("One");
                     document.Save();
                 }
 
@@ -1658,10 +1658,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Id");
-                    sheet.Cell(1, 2).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue(1);
-                    sheet.Cell(2, 2).SetValue("One");
+                    sheet.Cell(1, 1).Value("Id");
+                    sheet.Cell(1, 2).Value("Name");
+                    sheet.Cell(2, 1).Value(1);
+                    sheet.Cell(2, 2).Value("One");
                     document.Save();
                 }
 
@@ -1711,10 +1711,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("A");
-                    sheet.Cell(1, 2).SetValue(10);
-                    sheet.Cell(2, 1).SetValue("B");
-                    sheet.Cell(2, 2).SetValue(20);
+                    sheet.Cell(1, 1).Value("A");
+                    sheet.Cell(1, 2).Value(10);
+                    sheet.Cell(2, 1).Value("B");
+                    sheet.Cell(2, 2).Value(20);
                     document.Save();
                 }
 
@@ -1747,8 +1747,8 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
                     for (int row = 1; row <= 5; row++) {
-                        sheet.Cell(row, 1).SetValue($"R{row}");
-                        sheet.Cell(row, 2).SetValue(row * 10D);
+                        sheet.Cell(row, 1).Value($"R{row}");
+                        sheet.Cell(row, 2).Value(row * 10D);
                     }
                     document.Save();
                 }
@@ -1781,9 +1781,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("InRange");
-                    sheet.Cell(3, 1).SetValue("Tail");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("InRange");
+                    sheet.Cell(3, 1).Value("Tail");
                     document.Save();
                 }
 
@@ -1821,9 +1821,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("One");
-                    sheet.Cell(2, 1).SetValue("Two");
-                    sheet.Cell(3, 1).SetValue("Three");
+                    sheet.Cell(1, 1).Value("One");
+                    sheet.Cell(2, 1).Value("Two");
+                    sheet.Cell(3, 1).Value("Three");
                     document.Save();
                 }
 
@@ -1857,9 +1857,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("One");
-                    sheet.Cell(2049, 1).SetValue("Middle");
-                    sheet.Cell(4097, 1).SetValue("Last");
+                    sheet.Cell(1, 1).Value("One");
+                    sheet.Cell(2049, 1).Value("Middle");
+                    sheet.Cell(4097, 1).Value("Last");
                     document.Save();
                 }
 
@@ -1893,9 +1893,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("One");
-                    sheet.Cell(2049, 1).SetValue("Middle");
-                    sheet.Cell(4097, 1).SetValue("Last");
+                    sheet.Cell(1, 1).Value("One");
+                    sheet.Cell(2049, 1).Value("Middle");
+                    sheet.Cell(4097, 1).Value("Last");
                     document.Save();
                 }
 
@@ -1922,8 +1922,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("First");
-                    sheet.Cell(10, 1).SetValue("Tenth");
+                    sheet.Cell(1, 1).Value("First");
+                    sheet.Cell(10, 1).Value("Tenth");
                     document.Save();
                 }
 
@@ -1953,7 +1953,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(new DateTime(2024, 1, 1));
+                    sheet.Cell(1, 1).Value(new DateTime(2024, 1, 1));
                     document.Save();
                 }
 

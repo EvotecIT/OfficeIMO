@@ -11,10 +11,10 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue(11);
-                first.Cell(3, 1).SetValue(12);
-                document.AddSheet("Second").Cell(1, 1).SetValue("Value");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value(11);
+                first.Cell(3, 1).Value(12);
+                document.AddSheet("Second").Cell(1, 1).Value("Value");
                 document.Save();
             }
             // Rows out of order are read by the SDK reader, not the native indexer.

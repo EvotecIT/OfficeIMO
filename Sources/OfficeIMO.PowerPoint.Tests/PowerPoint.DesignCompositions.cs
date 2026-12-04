@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                     presentation.ApplyDesignerTheme();
 
                     presentation.AddDesignerSectionSlide("Case Study", "Project portfolio",
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointSlide slide = presentation.AddDesignerCardGridSlide("Services", null,
                     Enumerable.Range(1, 6).Select(index =>
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointCompositionLayout? standard = null;
                 PowerPointCompositionLayout? mirrored = null;
@@ -893,7 +893,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(selected.Slides, slide => slide.Kind == PowerPointDeckPlanSlideKind.Custom);
 
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                 PowerPointDeckComposer deck = presentation.UseDesigner(brief, plan, alternativeCount: 5);
                 deck.AddSlides(plan);
 
@@ -913,7 +913,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "proposal-client",
                     "technical rollout proposal", alternativeIndex: 1, name: "Proposal Client",
@@ -939,7 +939,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointDesignBrief brief = PowerPointDesignBrief
                     .FromBrand("#008C95", "plan-client", "technical rollout proposal")
@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                 PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "invalid-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio);
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                 PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "legacy-invalid-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio);
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
@@ -1059,7 +1059,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "mixed-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio, footerLeft: "MIXED");
@@ -1189,7 +1189,7 @@ namespace OfficeIMO.Tests {
             string filePath = CreateTempPresentationPath();
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                 PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "seed-preview",
                     PowerPointDesignDirection.Executive);
                 PowerPointDeckComposer deck = presentation.UseDesigner(design);
@@ -1296,7 +1296,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                     PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("2B8A6E", "Green Brand");
                     presentation.ApplyDesignerTheme(theme);
@@ -1339,7 +1339,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointSlide slide = presentation.AddDesignerCoverageSlide("Service coverage",
                     "Pins use normalized positions inside the map panel.",

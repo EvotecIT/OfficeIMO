@@ -31,7 +31,7 @@ public sealed class ExcelContentTypeDefaultsTests {
             Assert.Equal(42, sheet.Cell(1, 1).GetValue<int>());
             Assert.Equal("Original metadata", property.Value);
 
-            sheet.Cell(1, 1).SetValue(84);
+            sheet.Cell(1, 1).Value(84);
             property.Value = "Updated metadata";
             document.Properties.Title = "Updated title";
             document.Save(output);
@@ -52,7 +52,7 @@ public sealed class ExcelContentTypeDefaultsTests {
     private static byte[] CreateWorkbookWithInheritedXmlContentType(bool worksheetDefault) {
         using var package = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).SetValue(42);
+            document.AddSheet("Data").Cell(1, 1).Value(42);
             document.SetCustomDocumentProperty("Review", "Original metadata");
             document.Save(package);
         }

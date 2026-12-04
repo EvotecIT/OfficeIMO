@@ -25,7 +25,7 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         List<Letter> RenderFallback(bool leftControl) {
             using WordDocument document = WordDocument.Create();
             WordParagraph target = document.AddParagraph();
-            target.SetStyle(inherited ? WordParagraphStyles.Heading3 : WordParagraphStyles.Heading1);
+            target.Style(inherited ? WordParagraphStyles.Heading3 : WordParagraphStyles.Heading1);
             target.Edit(p => p.RemoveAllChildren<W.Run>());
             WordParagraphAlignment authoredAlignment = leftControl ? WordParagraphAlignment.Left : alignment;
             if (inherited) {
@@ -98,7 +98,7 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
     private static List<List<Letter>> Render(bool heading, string scenario, bool left) {
         using WordDocument document = WordDocument.Create();
         WordParagraph target = document.AddParagraph();
-        if (heading) target.SetStyle(WordParagraphStyles.Heading1);
+        if (heading) target.Style(WordParagraphStyles.Heading1);
         target.Edit(p => {
             p.RemoveAllChildren<W.Run>();
             p.ParagraphProperties ??= new W.ParagraphProperties();

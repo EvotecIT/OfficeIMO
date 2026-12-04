@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// Represents a Visio ShapeSheet Hyperlink row on a shape or connector.
     /// Explicit cell value assignments replace imported formulas, null conditions and errors, even when unchanged.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioHyperlink {
         private string? _description, _address, _subAddress, _extraInfo, _frame, _sortKey;
         private bool _newWindow, _default, _invisible;

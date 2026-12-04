@@ -18,13 +18,13 @@ public sealed class PowerPointAuthoringChainsTests {
             var cell = slide.AddTable(1, 1).GetCell(0, 0);
             cell.Text = "First\vSecond";
             cell.AddParagraph("Third");
-            Assert.Same(cell, cell.SetBold().SetItalic().SetFontFamily("Aptos")
-                .SetFontSize(OfficeLength.Points(17)).SetColor(OfficeColor.Accent4));
+            Assert.Same(cell, cell.Bold().Italic().FontFamily("Aptos")
+                .FontSize(OfficeLength.Points(17)).Color(OfficeColor.Accent4));
         } else {
             var box = slide.AddTextBox("First\vSecond");
             box.AddParagraph("Third");
-            Assert.Same(box, box.SetBold().SetItalic().SetFontFamily("Aptos")
-                .SetFontSize(OfficeLength.Points(17)).SetColor(OfficeColor.Accent4));
+            Assert.Same(box, box.Bold().Italic().FontFamily("Aptos")
+                .FontSize(OfficeLength.Points(17)).Color(OfficeColor.Accent4));
         }
         byte[] bytes = document.ToBytes();
         using (var package = PresentationDocument.Open(new MemoryStream(bytes), false)) {
@@ -40,8 +40,8 @@ public sealed class PowerPointAuthoringChainsTests {
             Assert.NotEmpty(part.Slide!.Descendants<A.Break>());
         }
         using var loaded = PowerPointDocument.Load(new MemoryStream(bytes));
-        if (cellTarget) loaded.Slides[0].Tables.First().GetCell(0, 0).SetFontFamily(null).SetFontSize(null).SetColor(null);
-        else loaded.Slides[0].TextBoxes.First().SetFontFamily(null).SetFontSize(null).SetColor(null);
+        if (cellTarget) loaded.Slides[0].Tables.First().GetCell(0, 0).FontFamily(null).FontSize(null).Color(null);
+        else loaded.Slides[0].TextBoxes.First().FontFamily(null).FontSize(null).Color(null);
         using var cleared = PresentationDocument.Open(new MemoryStream(loaded.ToBytes()), false);
         Assert.All(cleared.PresentationPart!.SlideParts.Single().Slide!.Descendants<A.RunProperties>(), native => {
             Assert.Null(native.FontSize);
@@ -60,9 +60,9 @@ public sealed class PowerPointAuthoringChainsTests {
         shape.OutlineColor = OfficeColor.Parse("33669980");
         var chart = slide.AddChart(OfficeChartType.Line,
             new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) }));
-        chart.SetDataLabelShapeStyle(noFill: true, noLine: true)
-            .SetDataLabelShapeStyle(OfficeColor.Accent2, OfficeColor.Accent3)
-            .SetDataLabelTextStyle(italic: true, color: OfficeColor.Accent4, fontFamily: "Aptos")
+        chart.DataLabelShapeStyle(noFill: true, noLine: true)
+            .DataLabelShapeStyle(OfficeColor.Accent2, OfficeColor.Accent3)
+            .DataLabelTextStyle(italic: true, color: OfficeColor.Accent4, fontFamily: "Aptos")
             .SetSeriesMarker(0, OfficeIMO.Drawing.OfficeChartMarkerShape.Circle, fillColor: OfficeColor.Accent5)
             .SetSeriesFillColor(0, OfficeColor.Accent6);
         using var package = PresentationDocument.Open(new MemoryStream(document.ToBytes()), false);
@@ -85,9 +85,9 @@ public sealed class PowerPointAuthoringChainsTests {
     public void TableAndGeometryChainsKeepGridSynchronizationAndTheResizeAnchor() {
         using var document = PowerPointDocument.Create();
         var table = document.AddSlide().AddTable(2, 2);
-        Assert.Same(table, table.SetColumnWidths(OfficeLength.Points(40), OfficeLength.Points(60))
-            .SetRowHeights(OfficeLength.Points(20), OfficeLength.Points(30))
-            .SetCellPadding(OfficeLength.Points(2), null, null, null));
+        Assert.Same(table, table.ColumnWidths(OfficeLength.Points(40), OfficeLength.Points(60))
+            .RowHeights(OfficeLength.Points(20), OfficeLength.Points(30))
+            .CellPadding(OfficeLength.Points(2), null, null, null));
         Assert.Equal(OfficeLength.Points(100), table.Width);
         Assert.Equal(OfficeLength.Points(50), table.Height);
         Assert.Equal(2, table.Rows.Count);
@@ -97,8 +97,8 @@ public sealed class PowerPointAuthoringChainsTests {
         var inserted = table.AddRow(1);
         Assert.Equal(3, table.RowCount);
         Assert.Equal(2, inserted.Cells.Count);
-        var shape = table.SetPosition(OfficeLength.Points(10), OfficeLength.Points(20))
-            .SetSize(OfficeLength.Points(100), OfficeLength.Points(50));
+        var shape = table.Position(OfficeLength.Points(10), OfficeLength.Points(20))
+            .Size(OfficeLength.Points(100), OfficeLength.Points(50));
         var centerX = shape.CenterX;
         var centerY = shape.CenterY;
         Assert.Same(table, shape.Resize(OfficeLength.Points(80), OfficeLength.Points(40), PowerPointShapeAnchor.Center)

@@ -322,6 +322,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Describes the intended feel of generated designer slides without requiring manual placement.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDesignIntent {
         /// <summary>
         ///     Creates a neutral, reusable design intent.
@@ -418,6 +419,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Common chrome options for high-level designer slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Optional inventoried template layout used when the designer creates this slide.
@@ -468,6 +470,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for a case-study summary slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCaseStudySlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Case-study layout variant. Auto uses the design intent seed.
@@ -508,6 +511,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for a card-grid slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCardGridSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Maximum cards per row before the layout wraps.
@@ -533,6 +537,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for process/timeline slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointProcessSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Adds translucent diagonal planes behind the timeline.
@@ -553,6 +558,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for logo, partner, or certification wall slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLogoWallSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Logo wall layout variant. Auto uses the design intent seed.
@@ -583,6 +589,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for coverage and location slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCoverageSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Coverage layout variant. Auto uses the design intent seed.
@@ -603,6 +610,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for capability/content slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCapabilitySlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>
         ///     Capability layout variant. Auto uses the design intent seed.
@@ -671,6 +679,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     A metric displayed prominently on a designer slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointMetric {
         /// <summary>
         ///     Creates a metric with a value and label.
@@ -700,6 +709,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     A card with a title and optional bullet items.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCardContent {
         /// <summary>
         ///     Creates a designer card.

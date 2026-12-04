@@ -3,6 +3,7 @@ using OfficeIMO.Data;
 namespace OfficeIMO.Excel;
 
 /// <summary>Controls native Excel table creation and optional bounded nested-object projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelTableOptions : OfficeTableOptions {
     /// <summary>Gets or sets flattening, column selection, formatting and materialization limits.</summary>
     public ObjectFlattenerOptions? Projection { get; set; }

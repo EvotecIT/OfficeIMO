@@ -13,7 +13,7 @@ public sealed class WordOdtLocalizedHeadingTests {
         using WordDocument source = WordDocument.Create();
         source.Styles.Remove("Heading2");
         source.Styles.AddParagraphStyle(localizedHeading2, "heading 2");
-        source.AddParagraph("Localized heading").SetStyleId(localizedHeading2);
+        source.AddParagraph("Localized heading").StyleId(localizedHeading2);
 
         OdtDocument odt = source.ToOpenDocument();
 

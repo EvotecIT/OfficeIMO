@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             using var document = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
             PowerPointCustomShow show = Assert.Single(document.CustomShows);
 
-            show.SetSlides(SelectSlides());
+            show.Slides(SelectSlides());
             Assert.Equal(new[] { document.Slides[1] }, show.Slides);
             using var reopened = PowerPointDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
             Assert.Equal(new[] { reopened.Slides[1] }, Assert.Single(reopened.CustomShows).Slides);
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
 
             show.AddSlide(document.Slides[1]);
             Assert.Equal(2, show.Slides.Count);
-            show.SetSlides(new[] { document.Slides[0] });
+            show.Slides(new[] { document.Slides[0] });
 
             byte[] saved = document.ToBytes();
             XElement list = PackageEntries.ReadXml(saved, partName).Root!
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
             PowerPointCustomShow show = Assert.Single(presentation.CustomShows);
             Assert.Same(presentation.Slides[0], Assert.Single(show.Slides));
             show.AddSlide(presentation.Slides[1]).MoveSlide(1, 0);
-            show.SetSlides(new[] { presentation.Slides[1], presentation.Slides[0] });
+            show.Slides(new[] { presentation.Slides[1], presentation.Slides[0] });
 
             using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
             Presentation written = saved.PresentationPart!.Presentation!;
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() =>
                 first.AddCustomShow("Empty", Array.Empty<PowerPointSlide>()));
             Assert.Throws<InvalidOperationException>(() =>
-                show.SetSlides(new[] { foreign }));
+                show.Slides(new[] { foreign }));
             Assert.Throws<InvalidOperationException>(() =>
                 first.RenameCustomShow(foreignShow, "Still foreign"));
             Assert.Throws<InvalidOperationException>(() =>
@@ -341,7 +341,7 @@ namespace OfficeIMO.Tests {
             firstEntry.SetAttribute(producer, "metadata", "first");
             presentation.PresentationPartRef.MarkEdited();
 
-            show.SetSlides(new[] { second, first });
+            show.Slides(new[] { second, first });
             show.AddSlide(third);
             show.InsertSlide(1, first);
             show.MoveSlide(3, 0);

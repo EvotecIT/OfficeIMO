@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet formulas = document.AddSheet("Formulas");
-            formulas.Cell(1, 1).SetFormula("SUM(Data!A1:Data!C1)");
+            formulas.Cell(1, 1).Formula("SUM(Data!A1:Data!C1)");
 
             data.DeleteColumnsTransactional(1);
 

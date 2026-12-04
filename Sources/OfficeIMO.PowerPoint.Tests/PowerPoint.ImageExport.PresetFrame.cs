@@ -12,7 +12,7 @@ public partial class PowerPointImageExportTests {
     [InlineData(true)]
     public void PresetFrameFlipsAsymmetricGeometryExactlyOnce(bool flipH) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.RightTriangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));
@@ -45,7 +45,7 @@ public partial class PowerPointImageExportTests {
     public void PresetFrameTransformsPaintTogetherWithGeometry(bool flipH, bool flipV, int gradientAngle,
         int rotation, bool rotateWithShape, bool textBox) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
         PowerPointShape shape = textBox ? slide.AddTextBox("",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(40)) : slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40));

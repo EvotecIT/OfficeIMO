@@ -66,7 +66,7 @@ namespace OfficeIMO.Security.Tests {
                 byte[] bytes = project.Write().GetBytes();
                 using (WordDocument word = WordDocument.Create(path)) {
                     word.AddMacro(bytes);
-                    word.SetVbaProject(OfficeVbaProject.Load(bytes));
+                    word.VbaProject(OfficeVbaProject.Load(bytes));
                     Assert.Equal(bytes, word.ExtractMacros());
                     word.Save();
                 }
@@ -84,7 +84,7 @@ namespace OfficeIMO.Security.Tests {
                 byte[] bytes = project.Write().GetBytes();
                 using (ExcelDocument excel = ExcelDocument.Create(path)) {
                     excel.AddSheet("Data"); excel.AddMacro(bytes);
-                    excel.SetVbaProject(OfficeVbaProject.Load(bytes)); excel.Save();
+                    excel.VbaProject(OfficeVbaProject.Load(bytes)); excel.Save();
                 }
                 using SpreadsheetDocument package = SpreadsheetDocument.Open(path, false);
                 Assert.Equal("OwnedWorkbook", package.WorkbookPart!.Workbook!.GetFirstChild<WorkbookProperties>()?.CodeName?.Value);

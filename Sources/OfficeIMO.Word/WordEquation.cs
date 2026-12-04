@@ -16,6 +16,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Encapsulates an OMML equation or a legacy Word <c>EQ</c> field.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordEquation : WordElement {
         /// <summary>Gets the paragraph handle containing this equation.</summary>
         public WordParagraph Paragraph { get; private set; }
@@ -110,7 +111,8 @@ namespace OfficeIMO.Word {
         public OfficeDrawing ToDrawing(OfficeMathRenderOptions? options = null) => OfficeMathRenderer.Render(ToExpression(), options);
 
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
-        public WordEquation SetExpression(OfficeMathExpression expression) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordEquation SetExpression(OfficeMathExpression expression) {
             ArgumentNullException.ThrowIfNull(expression);
             string omml = WordMathMarkup.ToOmml(expression);
             OfficeXmlNode target = MathNode;

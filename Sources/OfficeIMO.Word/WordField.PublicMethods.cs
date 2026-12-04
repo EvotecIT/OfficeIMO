@@ -2,6 +2,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     // Provides public methods for field manipulation.
+    [PowerForge.Fluent.Fluent]
     public partial class WordField {
         /// <summary>
         /// Inserts a field into the specified paragraph.

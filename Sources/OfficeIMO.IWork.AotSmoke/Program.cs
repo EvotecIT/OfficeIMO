@@ -65,7 +65,7 @@ foreach (var (name, hash) in fixtures) {
         } else {
             Require(sheet.GetFormulaText(2, 2) == "A1+A2" && sheet.Cell(2, 2).GetValue<double>() == 3,
                 "Saved XLSX lost the native formula or cache.");
-            sheet.Cell(1, 1).SetValue(10d);
+            sheet.Cell(1, 1).Value(10d);
             Require(reopened.Calculate() > 0 && sheet.Cell(2, 2).GetValue<double>() == 12,
                 "NativeAOT XLSX recalculation did not follow the edited operand.");
         }

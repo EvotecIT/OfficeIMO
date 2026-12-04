@@ -74,7 +74,7 @@ public static partial class PowerPointIWorkConverter {
             if (useSourceSlideSize && sourceSlideSize != null) {
                 canvasWidth = sourceSlideSize.WidthPoints;
                 canvasHeight = sourceSlideSize.HeightPoints;
-                presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(sourceSlideSize.WidthPoints),                    OfficeIMO.OfficeLength.Points(sourceSlideSize.HeightPoints),PowerPointSlideSizeType.Custom);
+                presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(sourceSlideSize.WidthPoints),                    OfficeIMO.OfficeLength.Points(sourceSlideSize.HeightPoints),PowerPointSlideSizeType.Custom);
             }
             if (editable) {
                 var slidePairs = new List<(IWorkKeynoteSlide Source, PowerPointSlide Target)>(
@@ -89,7 +89,7 @@ public static partial class PowerPointIWorkConverter {
                     slide.Hidden = sourceSlide.IsSkipped;
                     if (sourceSlide.HasBackgroundFill) {
                         if (sourceSlide.BackgroundColor is { } backgroundColor) slide.BackgroundColor = OfficeColor.FromRgba(backgroundColor.Red, backgroundColor.Green, backgroundColor.Blue, backgroundColor.Alpha);
-                        else slide.SetBackgroundNoFill();
+                        else slide.BackgroundNoFill();
                     }
                     slidePairs.Add((sourceSlide, slide));
                 }
@@ -191,7 +191,7 @@ public static partial class PowerPointIWorkConverter {
         picture.AltText = source.AccessibilityDescription;
         if (source.Hyperlink != null
             && Uri.TryCreate(resolveHyperlink(source.Hyperlink), UriKind.RelativeOrAbsolute, out Uri? imageLink)) {
-            picture.SetHyperlink(imageLink);
+            picture.Hyperlink(imageLink);
         }
     }
 

@@ -13,7 +13,7 @@ public partial class Word {
 
         using WordDocument source = WordDocument.Create();
         source.Styles.AddParagraphStyle("SourceOnlyStyle", "Source only style");
-        source.AddParagraph("Source").SetStyleId("SourceOnlyStyle");
+        source.AddParagraph("Source").StyleId("SourceOnlyStyle");
 
         destination.AppendDocument(source);
 
@@ -28,7 +28,7 @@ public partial class Word {
 
         using WordDocument source = WordDocument.Create();
         source.AddTableOfContent();
-        source.AddParagraph("Chapter").SetStyle(WordParagraphStyles.Heading1);
+        source.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
 
         destination.AppendDocument(source);
 

@@ -4,6 +4,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Options controlling dependency-free PowerPoint slide image export.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class PowerPointImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum bytes read from one embedded image during export.</summary>
         public const int DefaultMaximumEmbeddedImageBytes = 64 * 1024 * 1024;

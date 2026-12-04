@@ -53,7 +53,7 @@ public sealed class ExcelChartPlotSemanticsTests {
         });
         sheet = edited.Sheets[0];
         chart = Assert.Single(sheet.Charts);
-        sheet.Cell(1, 2).SetValue("Forecast");
+        sheet.Cell(1, 2).Value("Forecast");
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
 
@@ -86,7 +86,7 @@ public sealed class ExcelChartPlotSemanticsTests {
     public void SnapshotLeavesOutHiddenRowsWhenThePlotShowsVisibleCellsOnly(bool visibleOnly) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
-        sheet.Cell(3, 2).SetValue(140);
+        sheet.Cell(3, 2).Value(140);
         sheet.SetRowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using ExcelDocument edited = EditChart(document, chartSpace =>
@@ -107,9 +107,9 @@ public sealed class ExcelChartPlotSemanticsTests {
         ExcelSheet sheet = document.AddSheet("Data");
         string[] months = { "Jan", "Feb", "Mar", "Apr" };
         for (int index = 0; index < months.Length; index++) {
-            sheet.Cell(2 + index, 1).SetValue(months[index]);
-            sheet.Cell(2 + index, 2).SetValue(10 * (index + 1));
-            sheet.Cell(7 + index, 4).SetValue(100 * (index + 1));
+            sheet.Cell(2 + index, 1).Value(months[index]);
+            sheet.Cell(2 + index, 2).Value(10 * (index + 1));
+            sheet.Cell(7 + index, 4).Value(100 * (index + 1));
         }
         sheet.SetRowHidden(3, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
@@ -127,10 +127,10 @@ public sealed class ExcelChartPlotSemanticsTests {
     public void SnapshotLeavesOutASeriesWhoseColumnIsHiddenAndKeepsTheOthersFormatting() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
-        sheet.Cell(1, 3).SetValue("Plan");
-        sheet.Cell(2, 3).SetValue(100);
-        sheet.Cell(3, 3).SetValue(110);
-        sheet.Cell(4, 3).SetValue(130);
+        sheet.Cell(1, 3).Value("Plan");
+        sheet.Cell(2, 3).Value(100);
+        sheet.Cell(3, 3).Value(110);
+        sheet.Cell(4, 3).Value(130);
         ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
         using ExcelDocument edited = EditChart(document, chartSpace => {
             C.BarChartSeries plan = chartSpace.Descendants<C.BarChartSeries>().ElementAt(1);
@@ -155,8 +155,8 @@ public sealed class ExcelChartPlotSemanticsTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(2 + index, 1).SetValue("Cat" + (index + 2));
-            sheet.Cell(7 + index, 4).SetValue(10 * (index + 7));
+            sheet.Cell(2 + index, 1).Value("Cat" + (index + 2));
+            sheet.Cell(7 + index, 4).Value(10 * (index + 7));
         }
         sheet.SetColumnHidden(1, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
@@ -175,10 +175,10 @@ public sealed class ExcelChartPlotSemanticsTests {
         ExcelSheet sheet = document.AddSheet("Data");
         string[] months = { "Jan", "Feb", "Mar" }, letters = { "X", "Y", "Z" };
         for (int index = 0; index < 3; index++) {
-            sheet.Cell(2 + index, 1).SetValue(months[index]);
-            sheet.Cell(2 + index, 2).SetValue(10 * (index + 1));
-            sheet.Cell(6 + index, 1).SetValue(letters[index]);
-            sheet.Cell(6 + index, 3).SetValue(100 * (index + 1));
+            sheet.Cell(2 + index, 1).Value(months[index]);
+            sheet.Cell(2 + index, 2).Value(10 * (index + 1));
+            sheet.Cell(6 + index, 1).Value(letters[index]);
+            sheet.Cell(6 + index, 3).Value(100 * (index + 1));
         }
         sheet.SetColumnHidden(2, true);
         ExcelChart chart = sheet.AddChartFromRanges(OfficeChartType.ColumnClustered, new[] {
@@ -214,8 +214,8 @@ public sealed class ExcelChartPlotSemanticsTests {
     public void SnapshotLeavesOutRowsWithoutRecordsWhenTheSheetHidesRowsByDefault() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
-        sheet.Cell(5, 1).SetValue("Apr");
-        sheet.Cell(5, 2).SetValue(170);
+        sheet.Cell(5, 1).Value("Apr");
+        sheet.Cell(5, 2).Value(170);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
             S.Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
@@ -257,10 +257,10 @@ public sealed class ExcelChartPlotSemanticsTests {
     public void CustomErrorAmountsFollowTheVisiblePointsTheyBelongTo() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = Sheet(document);
-        sheet.Cell(3, 2).SetValue(140);
-        sheet.Cell(2, 3).SetValue(10);
-        sheet.Cell(3, 3).SetValue(20);
-        sheet.Cell(4, 3).SetValue(90);
+        sheet.Cell(3, 2).Value(140);
+        sheet.Cell(2, 3).Value(10);
+        sheet.Cell(3, 3).Value(20);
+        sheet.Cell(4, 3).Value(90);
         sheet.SetRowHidden(3, true);
         ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
         using ExcelDocument edited = EditChart(document, chartSpace => {
@@ -294,13 +294,13 @@ public sealed class ExcelChartPlotSemanticsTests {
 
     private static ExcelSheet Sheet(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Month");
-        sheet.Cell(1, 2).SetValue("Actual");
-        sheet.Cell(2, 1).SetValue("Jan");
-        sheet.Cell(2, 2).SetValue(120);
-        sheet.Cell(3, 1).SetValue("Feb");
-        sheet.Cell(4, 1).SetValue("Mar");
-        sheet.Cell(4, 2).SetValue(160);
+        sheet.Cell(1, 1).Value("Month");
+        sheet.Cell(1, 2).Value("Actual");
+        sheet.Cell(2, 1).Value("Jan");
+        sheet.Cell(2, 2).Value(120);
+        sheet.Cell(3, 1).Value("Feb");
+        sheet.Cell(4, 1).Value("Mar");
+        sheet.Cell(4, 2).Value(160);
         return sheet;
     }
 }

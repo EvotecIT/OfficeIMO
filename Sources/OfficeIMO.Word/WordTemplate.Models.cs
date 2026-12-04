@@ -3,6 +3,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word {
     /// <summary>Controls how plain-text Word template placeholders are bound.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordTemplateOptions {
         private CultureInfo _culture = CultureInfo.InvariantCulture;
 

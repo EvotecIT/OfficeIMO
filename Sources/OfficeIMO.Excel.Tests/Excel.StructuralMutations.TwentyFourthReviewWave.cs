@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MutationDiagnostics_ObserveCancellation() {
             using var document = ExcelDocument.Create(new MemoryStream());
-            document.AddSheet("Data").Cell(1, 1).SetValue("value");
+            document.AddSheet("Data").Cell(1, 1).Value("value");
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
 
@@ -38,10 +38,10 @@ namespace OfficeIMO.Tests {
             definedColumns[0].SetAttribute("totalsRowLabel", "Total");
             definedColumns[1].Append(definedColumns[1].CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "totalsRowFormula"))
                 .SetInnerText("SUBTOTAL(109,[Amount])");
-            sheet.Cell(2, 1).SetValue("old");
-            sheet.Cell(2, 2).SetValue(1d);
-            sheet.Cell(3, 1).SetValue("Total");
-            sheet.Cell(3, 2).SetFormula("SUBTOTAL(109,[Amount])");
+            sheet.Cell(2, 1).Value("old");
+            sheet.Cell(2, 2).Value(1d);
+            sheet.Cell(3, 1).Value("Total");
+            sheet.Cell(3, 2).Formula("SUBTOTAL(109,[Amount])");
 
             var host = new StubQueryHost(new ExcelQueryExecutionResult(
                 new[] { "Region", "Amount" },

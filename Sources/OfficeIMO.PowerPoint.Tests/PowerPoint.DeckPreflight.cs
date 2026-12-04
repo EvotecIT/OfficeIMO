@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         public void Preflight_ReportsMeasuredTextOverflowAndSerializesStableJson() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox text = slide.AddTextBox(
                 "A deliberately long paragraph that cannot fit inside a tiny text frame without losing content.",                global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(14));
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
         public void Preflight_InspectsTextNestedInsideGroups() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox text = slide.AddTextBox(
                 "A deliberately long grouped paragraph that cannot fit inside its tiny text frame.",                global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(14));
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
         public void Preflight_ReportsOffSlideShapesAndSignificantPeerCollisions() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80), "First panel");
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80), "Second panel");
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
-                    presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+                    presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
                     PowerPointSlide slide = presentation.AddSlide();
                     presentation.Save();
                     slide.AddRectangle(OfficeIMO.OfficeLength.Points(390), OfficeIMO.OfficeLength.Points(210), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(30), "Outside");
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
         public void Preflight_AllowsReadableContainedComposition() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(360), OfficeIMO.OfficeLength.Points(185), "Panel");
             PowerPointTextBox text = slide.AddTextBox("Readable content",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(45),global::OfficeIMO.OfficeLength.Points(250),global::OfficeIMO.OfficeLength.Points(50));
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
         public void Preflight_AllowsBoundedDecorativeBleedButStillRejectsContentOffSlide() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(225));
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddRectangle(OfficeIMO.OfficeLength.Points(-20), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(220), OfficeIMO.OfficeLength.Points(225), "Intentional plane");
             PowerPointTextBox outside = slide.AddTextBox("Content outside",global::OfficeIMO.OfficeLength.Points(390),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(30));

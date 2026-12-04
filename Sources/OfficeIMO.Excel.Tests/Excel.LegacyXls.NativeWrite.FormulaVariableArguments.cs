@@ -15,11 +15,11 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("SubtotalArgs");
                     for (int row = 1; row <= 31; row++) {
-                        sheet.Cell(row, 1).SetValue(row);
+                        sheet.Cell(row, 1).Value(row);
                     }
 
-                    sheet.Cell(1, 2).SetValue(496d);
-                    sheet.Cell(1, 2).SetFormula(formula);
+                    sheet.Cell(1, 2).Value(496d);
+                    sheet.Cell(1, 2).Formula(formula);
 
                     document.Save(xlsOutputPath);
                 }

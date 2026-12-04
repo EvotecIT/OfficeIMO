@@ -3,6 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
+    [PowerForge.Fluent.Fluent]
     public abstract partial class PowerPointShape {
         // The children of a:ln in sequence order.
         private static readonly OfficeXmlChildOrder OutlineOrder = new(
@@ -119,7 +120,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets arrowheads for line-based shapes.
         /// </summary>
-        public void SetLineEnds(OfficeLineMarkerKind? startType, OfficeLineMarkerKind? endType, PowerPointLineEndWidth? width = null, PowerPointLineEndLength? length = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLineEnds(OfficeLineMarkerKind? startType, OfficeLineMarkerKind? endType, PowerPointLineEndWidth? width = null, PowerPointLineEndLength? length = null) {
             bool create = startType != null || endType != null || width != null || length != null;
             OfficeXmlNode outline = GetOutline(create: create);
             if (outline.IsNone) return;

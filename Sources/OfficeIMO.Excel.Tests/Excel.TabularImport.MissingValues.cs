@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
             // A second worksheet requires ordinary DOM insertion rather than a deferred source.
             document.AddSheet("Other");
             if (overwrite) {
-                sheet.Cell(2, 1).SetValue("Previous");
-                sheet.Cell(2, 2).SetFormula("123");
-                sheet.Cell(2, 2).SetNumberFormat("0.0000");
+                sheet.Cell(2, 1).Value("Previous");
+                sheet.Cell(2, 2).Formula("123");
+                sheet.Cell(2, 2).NumberFormat("0.0000");
                 ExcelGridCell inlineCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "A2");
                 inlineCell.ValueText = null;
                 inlineCell.ValueType = ExcelCellValueType.InlineString;
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
         public void TabularImport_MissingOverwriteRegistersDefaultStyleForStandardXlsx(ExcelExecutionMode mode) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Previous");
+            sheet.Cell(1, 1).Value("Previous");
             DataTable table = new DataTable();
             table.Columns.Add("Missing", typeof(string));
             table.Columns.Add("AlsoMissing", typeof(string));
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             document.AddSheet("Other");
-            if (overwrite) sheet.Cell(2, 2).SetFormula("123");
+            if (overwrite) sheet.Cell(2, 2).Formula("123");
             sheet.WriteData(Enumerable.Range(1, 20), ("Id", (Func<int, object?>)(id => id)), ("Text", id => id == 1 ? null : id == 2 ? DBNull.Value : string.Empty));
 
             byte[] package = document.ToBytes(format);
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 140; row++) {
-                sheet.Cell(row, 1).SetValue(row == 2 ? DBNull.Value : row == 3 ? null : (object)"Value");
+                sheet.Cell(row, 1).Value(row == 2 ? DBNull.Value : row == 3 ? null : (object)"Value");
             }
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = true });
@@ -266,8 +266,8 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.WriteData(table);
-                sheet.Cell(1, 2).SetFormula("ISBLANK(A2)");
-                sheet.Cell(1, 3).SetFormula("ISTEXT(A3)");
+                sheet.Cell(1, 2).Formula("ISBLANK(A2)");
+                sheet.Cell(1, 3).Formula("ISTEXT(A3)");
                 document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, DisableFastPackageWriter = true });
 
                 AssertWorkbookOpensViaExcelComWhenAvailable(path,

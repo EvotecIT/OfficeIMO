@@ -15,6 +15,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Typed playback metadata shared by audio and video.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointMediaPlaybackOptions {
         /// <summary>Volume from zero through 100 percent.</summary>
         public int VolumePercent { get; set; } = 80;
@@ -36,6 +37,7 @@ namespace OfficeIMO.PowerPoint {
         public uint? FadeOutMilliseconds { get; set; }
     }
 
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointMedia {
         /// <summary>Gets whether the payload is embedded, linked, or broken.</summary>
         public PowerPointMediaSourceKind SourceKind {
@@ -110,7 +112,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Updates native playback, trim, and fade metadata in place.</summary>
-        public PowerPointMedia SetPlaybackOptions(PowerPointMediaPlaybackOptions options) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointMedia SetPlaybackOptions(PowerPointMediaPlaybackOptions options) {
             ArgumentNullException.ThrowIfNull(options);
             if (options.VolumePercent < 0 || options.VolumePercent > 100)
                 throw new ArgumentOutOfRangeException(nameof(options), "Volume must be between zero and 100 percent.");

@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 .Paragraphs.Single().Runs.Single();
             PowerPointSlide target = presentation.AddSlide();
             target.AddTextBox("Removed target content");
-            run.SetHyperlink(target, "Target slide");
+            run.Hyperlink(target, "Target slide");
             Assert.Equal(target.PartRef, source.PartRef.RelatedPart(PowerPointPartRef.SlideRelationshipType));
 
             presentation.RemoveSlide(1);
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
             using var source = PowerPointDocument.Create();
             PowerPointSlide first = source.AddSlide();
             PowerPointSlide next = source.AddSlide();
-            first.AddTextBox("First imported slide").Paragraphs.Single().Runs.Single().SetHyperlink(next);
+            first.AddTextBox("First imported slide").Paragraphs.Single().Runs.Single().Hyperlink(next);
             next.AddTextBox("Linked slide");
             using var target = PowerPointDocument.Create();
             target.AddSlide().AddTitle("Leading");

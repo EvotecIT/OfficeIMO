@@ -15,7 +15,7 @@ public sealed class ReaderWordListMarkdownTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordList list = document.AddCustomList();
-            list.Numbering.AddLevel(new WordListLevel(kind).SetStartNumberingValue(12));
+            list.Numbering.AddLevel(new WordListLevel(kind).StartNumberingValue(12));
             list.AddItem("First item");
             document.Save();
         }

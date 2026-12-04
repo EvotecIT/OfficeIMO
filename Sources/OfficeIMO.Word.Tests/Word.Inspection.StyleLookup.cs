@@ -20,8 +20,8 @@ namespace OfficeIMO.Tests {
                     CustomStyle = true,
                 }));
 
-            document.AddParagraph("First").SetStyleId("inspectioncustom");
-            document.AddParagraph("Second").SetStyleId("InspectionCustom");
+            document.AddParagraph("First").StyleId("inspectioncustom");
+            document.AddParagraph("Second").StyleId("InspectionCustom");
 
             WordDocumentInfo snapshot = document.Inspect();
             WordParagraphInfo[] paragraphs = snapshot.Sections

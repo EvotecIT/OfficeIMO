@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                 };
 
                 sheet.WriteData(rows);
-                sheet.Cell(10, 5).SetValue("note");
+                sheet.Cell(10, 5).Value("note");
 
                 Assert.Equal("A1:E10", sheet.UsedRange.Address);
 

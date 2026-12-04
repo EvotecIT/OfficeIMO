@@ -14,11 +14,11 @@ public class HtmlPowerPointBubbleChartTests {
             PowerPointDocument.Create(new MemoryStream());
         presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, CreateBubbleData())
-            .SetTitle("Positioned")
+            .Title("Positioned")
             .SetLegend(OfficeChartLegendPosition.Top, overlay: true);
         presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, CreateBubbleData())
-            .SetTitle("Hidden")
+            .Title("Hidden")
             .HideLegend();
 
         string html = presentation.ToHtml(

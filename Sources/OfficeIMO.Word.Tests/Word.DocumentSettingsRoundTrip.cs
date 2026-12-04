@@ -35,7 +35,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         retained.Text = "Pending edit";
 
         using (var picture = new MemoryStream(imageBytes, writable: false)) {
-            background.SetImage(picture, "BackgroundImage.png", OfficeLength.Pixels(60), OfficeLength.Pixels(80));
+            background.Image(picture, "BackgroundImage.png", OfficeLength.Pixels(60), OfficeLength.Pixels(80));
         }
 
         Assert.Null(background.Color);

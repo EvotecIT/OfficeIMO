@@ -16,7 +16,7 @@ public class ExcelFormattedTextContractTests {
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("nl-NL");
             using var document = ExcelDocument.Create();
-            var cell = document.AddSheet("General").Cell(1, 1).SetValue(value);
+            var cell = document.AddSheet("General").Cell(1, 1).Value(value);
             Assert.Equal(expected, cell.GetFormattedText());
             Assert.Equal(value, cell.GetValue<double>());
         } finally {
@@ -39,7 +39,7 @@ public class ExcelFormattedTextContractTests {
     public void FormattedTextAppliesPersistedNumberFormatWithoutChangingRawValue(double value, string format, string culture, string expected) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Display");
-        sheet.Cell(1, 1).SetValue(value).SetNumberFormat(format);
+        sheet.Cell(1, 1).Value(value).NumberFormat(format);
         Assert.Equal(expected, sheet.Cell(1, 1).GetFormattedText(CultureInfo.GetCultureInfo(culture)));
         Assert.Equal(value, sheet.Cell(1, 1).GetValue<double>());
         byte[] bytes = document.ToBytes();
@@ -63,7 +63,7 @@ public class ExcelFormattedTextContractTests {
     public void FormattedTextAppliesTextSectionAndPreservesUnknownTokens(string format, string expected) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Display");
-        sheet.Cell(1, 1).SetValue("abc").SetNumberFormat(format);
+        sheet.Cell(1, 1).Value("abc").NumberFormat(format);
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
         Assert.Equal("abc", reopened.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -73,8 +73,8 @@ public class ExcelFormattedTextContractTests {
     public void FormattedTextUsesNumericFormulaCacheWithoutRecalculation() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Display");
-        sheet.Cell(1, 1).SetValue(1d);
-        sheet.Cell(1, 2).SetValue(1d).SetNumberFormat("0.00");
+        sheet.Cell(1, 1).Value(1d);
+        sheet.Cell(1, 2).Value(1d).NumberFormat("0.00");
         using var source = new MemoryStream();
         document.Save(source);
         source.Position = 0;
@@ -97,7 +97,7 @@ public class ExcelFormattedTextContractTests {
     [InlineData("General", "2026-11-06T13:00:00")]
     public void FormattedTextAppliesDateFormatToImportedIsoDateCell(string format, string expected) {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Dates").Cell(1, 1).SetValue(0d).SetNumberFormat(format);
+        document.AddSheet("Dates").Cell(1, 1).Value(0d).NumberFormat(format);
         using var source = new MemoryStream();
         document.Save(source);
         source.Position = 0;
@@ -117,7 +117,7 @@ public class ExcelFormattedTextContractTests {
         using var document = ExcelDocument.Create();
         document.DateSystem = ExcelDateSystem.NineteenFour;
         var sheet = document.AddSheet("Dates");
-        sheet.Cell(1, 1).SetValue(44870d).SetNumberFormat("m/d/yyyy");
+        sheet.Cell(1, 1).Value(44870d).NumberFormat("m/d/yyyy");
         using var source = new MemoryStream();
         document.Save(source);
         source.Position = 0;

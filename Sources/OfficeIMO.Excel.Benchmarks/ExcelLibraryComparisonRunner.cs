@@ -4100,9 +4100,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Strings");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue("Repeated value " + (row % 12));
-                sheet.Cell(row, 2).SetValue("Distinct value " + row.ToString(CultureInfo.InvariantCulture));
-                sheet.Cell(row, 3).SetValue("Long segment " + new string((char)('A' + (row % 26)), 48));
+                sheet.Cell(row, 1).Value("Repeated value " + (row % 12));
+                sheet.Cell(row, 2).Value("Distinct value " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 3).Value("Long segment " + new string((char)('A' + (row % 26)), 48));
             }
 
             document.Save(stream);
@@ -4119,9 +4119,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Repeated");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue(RepeatedText(row, 0));
-                sheet.Cell(row, 2).SetValue(RepeatedText(row, 1));
-                sheet.Cell(row, 3).SetValue(RepeatedText(row, 2));
+                sheet.Cell(row, 1).Value(RepeatedText(row, 0));
+                sheet.Cell(row, 2).Value(RepeatedText(row, 1));
+                sheet.Cell(row, 3).Value(RepeatedText(row, 2));
             }
 
             document.Save(stream);
@@ -4138,9 +4138,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Distinct");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue(DistinctText(row, 0));
-                sheet.Cell(row, 2).SetValue(DistinctText(row, 1));
-                sheet.Cell(row, 3).SetValue(DistinctText(row, 2));
+                sheet.Cell(row, 1).Value(DistinctText(row, 0));
+                sheet.Cell(row, 2).Value(DistinctText(row, 1));
+                sheet.Cell(row, 3).Value(DistinctText(row, 2));
             }
 
             document.Save(stream);
@@ -4157,9 +4157,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("EmptyText");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue(string.Empty);
-                sheet.Cell(row, 2).SetValue(row % 3 == 0 ? string.Empty : "Status " + (row % 8).ToString(CultureInfo.InvariantCulture));
-                sheet.Cell(row, 3).SetValue(row % 5 == 0 ? string.Empty : "Note " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 1).Value(string.Empty);
+                sheet.Cell(row, 2).Value(row % 3 == 0 ? string.Empty : "Status " + (row % 8).ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 3).Value(row % 5 == 0 ? string.Empty : "Note " + row.ToString(CultureInfo.InvariantCulture));
             }
 
             document.Save(stream);
@@ -4176,9 +4176,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Numbers");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue((double)row * 1.25d);
-                sheet.Cell(row, 2).SetValue((double)row + 0.5d);
-                sheet.Cell(row, 3).SetValue((double)(row % 17));
+                sheet.Cell(row, 1).Value((double)row * 1.25d);
+                sheet.Cell(row, 2).Value((double)row + 0.5d);
+                sheet.Cell(row, 3).Value((double)(row % 17));
             }
 
             document.Save(stream);
@@ -4195,9 +4195,9 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Scalars");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue(row * 10.75m);
-                sheet.Cell(row, 2).SetValue(row % 2 == 0);
-                sheet.Cell(row, 3).SetValue(row % 3 == 0);
+                sheet.Cell(row, 1).Value(row * 10.75m);
+                sheet.Cell(row, 2).Value(row % 2 == 0);
+                sheet.Cell(row, 3).Value(row % 3 == 0);
             }
 
             document.Save(stream);
@@ -4215,9 +4215,9 @@ internal static partial class ExcelLibraryComparisonRunner {
             var sheet = document.AddSheet("Temporal");
             var start = new DateTime(2026, 1, 1, 8, 30, 0, DateTimeKind.Unspecified);
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue(start.AddDays(row));
-                sheet.Cell(row, 2).SetValue(TimeSpan.FromMinutes(row * 7));
-                sheet.Cell(row, 3).SetValue(start.AddHours(row % 24));
+                sheet.Cell(row, 1).Value(start.AddDays(row));
+                sheet.Cell(row, 2).Value(TimeSpan.FromMinutes(row * 7));
+                sheet.Cell(row, 3).Value(start.AddHours(row % 24));
             }
 
             document.Save(stream);
@@ -4239,10 +4239,10 @@ internal static partial class ExcelLibraryComparisonRunner {
                 object? amount = (double)row * 1.25d;
                 object? active = row % 2 == 0;
                 object? created = start.AddDays(row);
-                sheet.Cell(row, 1).SetValue(name);
-                sheet.Cell(row, 2).SetValue(amount);
-                sheet.Cell(row, 3).SetValue(active);
-                sheet.Cell(row, 4).SetValue(created);
+                sheet.Cell(row, 1).Value(name);
+                sheet.Cell(row, 2).Value(amount);
+                sheet.Cell(row, 3).Value(active);
+                sheet.Cell(row, 4).Value(created);
             }
 
             document.Save(stream);
@@ -4264,10 +4264,10 @@ internal static partial class ExcelLibraryComparisonRunner {
                 object? amount = row % 4 == 0 ? null : (double)row * 1.25d;
                 object? active = row % 5 == 0 ? null : row % 2 == 0;
                 object? created = row % 7 == 0 ? null : start.AddDays(row);
-                sheet.Cell(row, 1).SetValue(name);
-                sheet.Cell(row, 2).SetValue(amount);
-                sheet.Cell(row, 3).SetValue(active);
-                sheet.Cell(row, 4).SetValue(created);
+                sheet.Cell(row, 1).Value(name);
+                sheet.Cell(row, 2).Value(amount);
+                sheet.Cell(row, 3).Value(active);
+                sheet.Cell(row, 4).Value(created);
             }
 
             document.Save(stream);
@@ -4290,10 +4290,10 @@ internal static partial class ExcelLibraryComparisonRunner {
                     object? amount = row % 4 == 0 ? null : (double)row * 1.25d;
                     object? active = row % 5 == 0 ? null : row % 2 == 0;
                     object? created = row % 7 == 0 ? null : start.AddDays(row);
-                    s.Cell(row, 1).SetValue(name);
-                    s.Cell(row, 2).SetValue(amount);
-                    s.Cell(row, 3).SetValue(active);
-                    s.Cell(row, 4).SetValue(created);
+                    s.Cell(row, 1).Value(name);
+                    s.Cell(row, 2).Value(amount);
+                    s.Cell(row, 3).Value(active);
+                    s.Cell(row, 4).Value(created);
                 }
             });
 
@@ -4311,10 +4311,10 @@ internal static partial class ExcelLibraryComparisonRunner {
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Formulas");
             for (int row = 1; row <= rowCount; row++) {
-                sheet.Cell(row, 1).SetValue((double)row);
-                sheet.Cell(row, 2).SetValue((double)(row % 17));
-                sheet.Cell(row, 3).SetValue((double)(row % 29));
-                sheet.Cell(row, 4).SetFormula($"SUM(A{row}:C{row})");
+                sheet.Cell(row, 1).Value((double)row);
+                sheet.Cell(row, 2).Value((double)(row % 17));
+                sheet.Cell(row, 3).Value((double)(row % 29));
+                sheet.Cell(row, 4).Formula($"SUM(A{row}:C{row})");
             }
 
             document.Save(stream);
@@ -5156,15 +5156,15 @@ internal static partial class ExcelLibraryComparisonRunner {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Formulas");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("C");
-            sheet.Cell(1, 4).SetValue("Total");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("C");
+            sheet.Cell(1, 4).Value("Total");
             for (int row = 2; row <= rowCount + 1; row++) {
-                sheet.Cell(row, 1).SetValue((double)row);
-                sheet.Cell(row, 2).SetValue((double)(row * 2));
-                sheet.Cell(row, 3).SetValue((double)(row * 3));
-                sheet.Cell(row, 4).SetFormula($"SUM(A{row}:C{row})");
+                sheet.Cell(row, 1).Value((double)row);
+                sheet.Cell(row, 2).Value((double)(row * 2));
+                sheet.Cell(row, 3).Value((double)(row * 3));
+                sheet.Cell(row, 4).Formula($"SUM(A{row}:C{row})");
             }
 
             document.Save(stream);
@@ -5177,8 +5177,8 @@ internal static partial class ExcelLibraryComparisonRunner {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Header");
-            sheet.Cell(lastRow, 1).SetValue("Tail");
+            sheet.Cell(1, 1).Value("Header");
+            sheet.Cell(lastRow, 1).Value("Tail");
             document.Save(stream);
         }
 

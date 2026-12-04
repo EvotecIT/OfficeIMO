@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Defines reusable data label settings for PowerPoint chart series.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointChartDataLabelTemplate {
         /// <summary>Toggle value labels.</summary>
         public bool? ShowValue { get; set; }

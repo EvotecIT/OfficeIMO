@@ -729,10 +729,10 @@ namespace OfficeIMO.Tests {
             string path = TempPath(".pptx");
             using PowerPointDocument presentation = PowerPointDocument.Create(path);
             presentation.ThemeName = "Corporate Test Theme";
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1, "0B7FAB");
-            presentation.SetThemeColor(PowerPointThemeColor.Accent2, "7C3AED");
-            presentation.SetThemeColor(PowerPointThemeColor.Light2, "F5F7FA");
-            presentation.SetThemeLatinFonts("Aptos Display", "Aptos");
+            presentation.ThemeColor(PowerPointThemeColor.Accent1, "0B7FAB");
+            presentation.ThemeColor(PowerPointThemeColor.Accent2, "7C3AED");
+            presentation.ThemeColor(PowerPointThemeColor.Light2, "F5F7FA");
+            presentation.ThemeLatinFonts("Aptos Display", "Aptos");
 
             PowerPointTextBox primary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,
                 PowerPointPlaceholderType.Body, 20, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Centimeters(1.5),OfficeIMO.OfficeLength.Centimeters(3.0),OfficeIMO.OfficeLength.Centimeters(18),OfficeIMO.OfficeLength.Centimeters(7)),

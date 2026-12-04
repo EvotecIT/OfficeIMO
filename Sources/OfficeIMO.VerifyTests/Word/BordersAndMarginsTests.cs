@@ -37,14 +37,14 @@ public class BordersAndMarginsTests {
     [Fact]
     public async Task BasicPageBorders2() {
         using var document = WordDocument.Create();
-        document.Background.SetColor(Color.DarkSeaGreen);
+        document.Background.Color(Color.DarkSeaGreen);
 
         document.AddParagraph("Section 0");
 
-        document.Sections[0].SetBorders(WordBorder.Box);
+        document.Sections[0].Borders(WordBorder.Box);
 
         document.AddSection();
-        document.Sections[1].SetBorders(WordBorder.Shadow);
+        document.Sections[1].Borders(WordBorder.Shadow);
 
         await Verifier.Verify(document);
     }

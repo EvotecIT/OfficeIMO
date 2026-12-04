@@ -15,18 +15,18 @@ public partial class Excel {
         sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(15));
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
         sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-        sheet.Cell(1, 1).SetValue("Neighbor1");
-        sheet.Cell(1, 2).SetValue("The quick brown fox jumps over the lazy dog with enough words to wrap.");
-        sheet.Cell(1, 3).SetValue("Amount");
-        sheet.Cell(1, 2).SetWrapText();
-        sheet.Cell(2, 1).SetValue("Neighbor2");
-        sheet.Cell(2, 2).SetValue("Normal");
-        sheet.Cell(2, 3).SetValue("Shrink this long cell text");
-        sheet.Cell(2, 3).SetShrinkToFit();
+        sheet.Cell(1, 1).Value("Neighbor1");
+        sheet.Cell(1, 2).Value("The quick brown fox jumps over the lazy dog with enough words to wrap.");
+        sheet.Cell(1, 3).Value("Amount");
+        sheet.Cell(1, 2).WrapText();
+        sheet.Cell(2, 1).Value("Neighbor2");
+        sheet.Cell(2, 2).Value("Normal");
+        sheet.Cell(2, 3).Value("Shrink this long cell text");
+        sheet.Cell(2, 3).ShrinkToFit();
         for (int row = 1; row <= 2; row++) {
             for (int column = 1; column <= 3; column++) {
-                sheet.Cell(row, column).SetFontSize(global::OfficeIMO.OfficeLength.Points(11));
-                sheet.Cell(row, column).SetFontFamily("Arial");
+                sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(11));
+                sheet.Cell(row, column).FontFamily("Arial");
             }
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {

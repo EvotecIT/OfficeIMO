@@ -23,13 +23,13 @@ public sealed class WordChartExplodedSlicesTests {
         WordChart chart = reopened.Charts.Single();
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(new[] { 25, 0 }, snapshot.Data.Series.Single().PointExplosions);
-        chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
+        chart.Data(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d })
         }));
         Assert.Equal((uint)25, WordChartXml.Read(chart).Descendants<C.PieChartSeries>()
             .Single().Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 0)
             .GetFirstChild<C.Explosion>()!.Val!.Value);
-        chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
+        chart.Data(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 8d, 2d }).WithPointExplosions(new[] { 0, 30 })
         }));
         C.PieChartSeries updated = WordChartXml.Read(chart).Descendants<C.PieChartSeries>().Single();
@@ -61,7 +61,7 @@ public sealed class WordChartExplodedSlicesTests {
         WordChart chart = document.AddChart(kind,new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 0, 25 })
         }));
-        chart.SetData(kind, new OfficeChartData(new[] { "A" }, new[] {
+        chart.Data(kind, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Status", new[] { 8d })
         }));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));

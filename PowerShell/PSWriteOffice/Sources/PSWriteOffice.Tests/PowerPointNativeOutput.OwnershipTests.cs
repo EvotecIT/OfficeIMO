@@ -15,8 +15,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             $rejectedContent = {
                 $notes = PowerPointNotes 'Rejected first notes' -PassThru
                 $run = $notes.Notes.Paragraphs[0].Runs[0]
-                $run.SetClickSound([System.IO.MemoryStream]::new([byte[]](1,2,3,4)), 'rejected-click')
-                $run.SetMouseOverSound([System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected-hover')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new([byte[]](1,2,3,4)), 'rejected-click', 'audio/wav', '.wav')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::MouseOverSound($run, [System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected-hover', 'audio/wav', '.wav')
                 throw 'reject notes'
             }
             function Test-HasAudioParts {
@@ -66,14 +66,14 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             PowerPointSlide -Document $deck -Title 'Notes transaction' {
                 $notes = PowerPointNotes 'Original' -PassThru
                 $run = $notes.Notes.Paragraphs[0].Runs[0]
-                $run.SetHyperlink('https://contoso.com/original')
-                $run.SetClickSound([System.IO.MemoryStream]::new($audio), 'original')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($run, 'https://contoso.com/original', $null)
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new($audio), 'original', 'audio/wav', '.wav')
                 try {
                     PowerPointColumn -ErrorAction Stop {
                         $run.ClearHyperlink()
-                        $run.SetClickSound([System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected')
-                        $run.SetHyperlink('https://contoso.com/rejected')
-                        $run.SetMouseOverSound([System.IO.MemoryStream]::new([byte[]](9,10,11,12)), 'rejected-hover')
+                        $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new([byte[]](5,6,7,8)), 'rejected', 'audio/wav', '.wav')
+                        $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($run, 'https://contoso.com/rejected', $null)
+                        $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::MouseOverSound($run, [System.IO.MemoryStream]::new([byte[]](9,10,11,12)), 'rejected-hover', 'audio/wav', '.wav')
                         throw 'reject column'
                     }
                 } catch { $script:rejected = $true }
@@ -103,7 +103,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             PowerPointSlide -Document $deck -Title 'Authored frame' {
                 $script:list = PowerPointList 'Ready' -PassThru
                 $list.FillColor = '127733'
-                $list.SetShadow('112233')
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Shadow($list, '112233', $null, $null, 45, 35, $false)
                 $list.TextDirection = [OfficeIMO.PowerPoint.PowerPointTextDirection]::Vertical
             }
             """);
@@ -131,8 +131,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 PowerPointList ('First ' * 12), ('Second ' * 12)
                 PowerPointList ('Third ' * 12), ('Fourth ' * 12)
                 $script:last = PowerPointList 'Last live frame' -PassThru
-                $last.SetHyperlink([uri]'https://contoso.com/frame')
-                $last.SetClickSound([System.IO.MemoryStream]::new($audio), 'frame')
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::Hyperlink($last, [uri]'https://contoso.com/frame', $null)
+                $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::ClickSound($last, [System.IO.MemoryStream]::new($audio), 'frame', 'audio/wav', '.wav')
             }
             """);
         var frame = Get<PowerPointTextBox>(runspace, "last");
@@ -175,7 +175,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 PowerPointTable -InputObject $rows -MaxRows 2
                 $script:context = PowerPointList 'Retained context' -PassThru
                 $script:contextRun = $context.Paragraphs[0].Runs[0]
-                $contextRun.SetHyperlink('https://contoso.com/context')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($contextRun, 'https://contoso.com/context', $null)
             }
             $contextRun.Text = 'First page context edited'
             """);
@@ -206,12 +206,12 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                 $script:table = PowerPointTable -InputObject $rows -MaxRows 2 -Style $tableStyle -PassThru
                 $table.GetCell(1,0).Text = 'Edited before arrangement'
                 $script:lastCell = $table.GetCell(8,0)
-                $lastCell.Paragraphs[0].Runs[0].SetHyperlink('https://contoso.com/before-table-continuation')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($lastCell.Paragraphs[0].Runs[0], 'https://contoso.com/before-table-continuation', $null)
             }
             $script:beforeLink = $lastCell.Paragraphs[0].Runs[0].Hyperlink.AbsoluteUri
             $table.GetCell(1,0).Text = 'Edited after arrangement'
             $lastCell.Text = 'Edited on last continuation'
-            $lastCell.Paragraphs[0].Runs[0].SetHyperlink('https://contoso.com/after-table-continuation')
+            $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($lastCell.Paragraphs[0].Runs[0], 'https://contoso.com/after-table-continuation', $null)
             """);
         var table = Get<PowerPointTable>(runspace, "table");
         Assert.Contains(deck.Slides[leadingLists ? 1 : 0].Tables, t => ReferenceEquals(t, table));

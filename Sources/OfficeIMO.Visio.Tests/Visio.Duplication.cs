@@ -221,13 +221,13 @@ namespace OfficeIMO.Tests {
             document.AddPage("Fluent copies", page => {
                 page.AddRectangle("api", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "API");
                 page.AddRectangle("db", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Database");
-                page.AddConnector("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.SetLabel("SQL"));
+                page.AddConnector("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("SQL"));
                 page.DuplicateShapes(new[] {
                     "api", "db"
                 }, duplicates => duplicates.ShapeData("Copied", "Yes"));
-                page.GetShape("api-copy", shape => shape.SetText("API Copy"));
-                page.GetShape("db-copy", shape => shape.SetText("Database Copy"));
-                page.AddConnector("api-copy", "db-copy", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.SetLabel("copied route"));
+                page.GetShape("api-copy", shape => shape.Text("API Copy"));
+                page.GetShape("db-copy", shape => shape.Text("Database Copy"));
+                page.AddConnector("api-copy", "db-copy", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("copied route"));
             });
             document.Save();
 
@@ -253,7 +253,7 @@ namespace OfficeIMO.Tests {
             background.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.25, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.2, background.DefaultUnit)), "Confidential");
 
             VisioPage page = document.AddPage("Original", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetBackgroundPage(background);
+            page.BackgroundPage(background);
             page.DefaultUnit = VisioMeasurementUnit.Centimeters;
             page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             page.ViewScale = 0.75;
@@ -277,9 +277,9 @@ namespace OfficeIMO.Tests {
             page.HorizontalLineJumpDirection = VisioHorizontalLineJumpDirection.Up;
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
             page.PrintOrientation = VisioPagePrintOrientation.Landscape;
-            page.SetMargins(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
-            page.SetConnectorSpacing(0.2, 0.25, 0.3, 0.35);
-            page.SetLayoutGridSizing(1.1, 1.2, 0.4, 0.45);
+            page.Margins(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
+            page.ConnectorSpacing(0.2, 0.25, 0.3, 0.35);
+            page.LayoutGridSizing(1.1, 1.2, 0.4, 0.45);
             page.AddLayer("Ops").Color = 4;
 
             VisioShape source = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Source");
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests {
             header.FillColor = Color.LightGray;
 
             VisioPage page = document.AddPage("Architecture", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetBackgroundPage(background);
+            page.BackgroundPage(background);
             VisioShape api = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "api", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "API");
             VisioShape worker = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "worker", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Worker");
             page.AddConnector(api, worker, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
@@ -422,10 +422,10 @@ namespace OfficeIMO.Tests {
             VisioPage watermark = document.AddBackgroundPage("Watermark", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             watermark.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, watermark.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.25, watermark.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, watermark.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.2, watermark.DefaultUnit)), "Base watermark");
             VisioPage brand = document.AddBackgroundPage("Brand", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            brand.SetBackgroundPage(watermark);
+            brand.BackgroundPage(watermark);
             brand.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, brand.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, brand.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9, brand.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.35, brand.DefaultUnit)), "Brand header");
             VisioPage page = document.AddPage("Architecture", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetBackgroundPage(brand);
+            page.BackgroundPage(brand);
 
             VisioPage duplicate = page.Duplicate(new VisioPageDuplicationOptions {
                 Name = "Architecture copy",
@@ -453,8 +453,8 @@ namespace OfficeIMO.Tests {
             string duplicatePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Sparse Settings", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetConnectorSpacing(0.2, 0.25, 0.3, 0.35);
-            page.SetLayoutGridSizing(1.1, 1.2, 0.4, 0.45);
+            page.ConnectorSpacing(0.2, 0.25, 0.3, 0.35);
+            page.LayoutGridSizing(1.1, 1.2, 0.4, 0.45);
             document.Save();
 
             RewritePageSheetCells(filePath, "Sparse Settings", (pageSheet, ns) => {

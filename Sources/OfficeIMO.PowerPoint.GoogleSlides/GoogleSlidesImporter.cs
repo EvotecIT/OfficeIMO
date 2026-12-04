@@ -66,7 +66,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             var stream = new MemoryStream();
             PowerPointDocument presentation = PowerPointDocument.CreateForImport(stream);
             try {
-                if (source.PageSize?.Width != null && source.PageSize.Height != null) presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(ToPoints(source.PageSize.Width)),OfficeIMO.OfficeLength.Points(ToPoints(source.PageSize.Height)));
+                if (source.PageSize?.Width != null && source.PageSize.Height != null) presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(ToPoints(source.PageSize.Width)),OfficeIMO.OfficeLength.Points(ToPoints(source.PageSize.Height)));
                 foreach (GoogleSlidesApiPage sourceSlide in source.Slides) {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.Hidden = sourceSlide.SlideProperties?.IsSkipped == true;
@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 includeAuthorization: false,
                                 maxResponseBytes: options.MaxImageBytes).ConfigureAwait(false);
                             using var image = new MemoryStream(bytes, writable: false);
-                            slide.SetBackgroundImage(image, DetectImageType(bytes));
+                            slide.BackgroundImage(image, DetectImageType(bytes));
                         } catch (Exception ex) when (!(ex is OperationCanceledException)) {
                             report.Add(
                                 TranslationSeverity.Warning,

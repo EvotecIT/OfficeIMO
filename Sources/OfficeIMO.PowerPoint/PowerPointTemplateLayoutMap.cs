@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Maps semantic deck-plan slide kinds to named template layouts.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTemplateLayoutMap {
         private readonly Dictionary<PowerPointDeckPlanSlideKind, PowerPointTemplateLayoutInfo> _layouts = new();
 

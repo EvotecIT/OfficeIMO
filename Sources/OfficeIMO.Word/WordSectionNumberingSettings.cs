@@ -5,6 +5,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word {
     /// <summary>Editable pagenumber configuration attached to a section.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordPageNumberSettings {
         private readonly WordSection _section;
         internal WordPageNumberSettings(WordSection section) => _section = section;
@@ -81,6 +82,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Editable footnote configuration attached to a section.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordFootnoteSettings {
         private SectionNoteSettings _settings;
         internal WordFootnoteSettings(WordSection section) => _settings = new SectionNoteSettings(section, "footnotePr");
@@ -104,6 +106,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Editable endnote configuration attached to a section.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordEndnoteSettings {
         private readonly WordSection _section;
         private SectionNoteSettings _settings;

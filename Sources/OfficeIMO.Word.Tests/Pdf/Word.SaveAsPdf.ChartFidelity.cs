@@ -65,7 +65,7 @@ public sealed class WordChartFidelityPdfTests {
             new OfficeSeries("Count", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right)
             .GetFirstChild<C.Title>()!.GetFirstChild<C.Layout>()!.Append(new C.ManualLayout(new C.Left { Val = .3 })));
 

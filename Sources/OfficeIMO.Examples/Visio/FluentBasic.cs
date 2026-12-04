@@ -8,19 +8,19 @@ namespace OfficeIMO.Examples.Visio {
 
             var doc = VisioDocument.Create(filePath);
             doc
-               .ConfigureProperties(i => { i.SetTitle("Fluent Visio"); i.SetAuthor("OfficeIMO"); })
+               .ConfigureProperties(i => { i.Title("Fluent Visio"); i.Author("OfficeIMO"); })
                .AddPage("Page-1", p => {
                    p.AddRectangle("S1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
                    p.AddDiamond("D1", OfficeLength.Inches(4), OfficeLength.Inches(1.5), OfficeLength.Inches(2), OfficeLength.Inches(2), "Decision");
                    p.AddEllipse("E1", OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
                    p.AddConnector("S1", "D1", configure: c => {
-                       c.SetKind(ConnectorKind.RightAngle);
-                       c.SetArrowEnd(EndArrow.Triangle);
+                       c.Kind(ConnectorKind.RightAngle);
+                       c.ArrowEnd(EndArrow.Triangle);
                    });
                    p.AddConnector("D1", "E1", configure: c => {
-                       c.SetKind(ConnectorKind.RightAngle);
-                       c.SetArrowEnd(EndArrow.Triangle);
-                       c.SetLabel("Yes");
+                       c.Kind(ConnectorKind.RightAngle);
+                       c.ArrowEnd(EndArrow.Triangle);
+                       c.Label("Yes");
                    });
                }
                );

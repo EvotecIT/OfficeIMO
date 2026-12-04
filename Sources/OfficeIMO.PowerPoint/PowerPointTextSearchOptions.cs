@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// Matching follows <see cref="OfficeTextSearchOptions"/>: ordinal and case-insensitive unless
     /// <see cref="OfficeTextSearchOptions.MatchCase"/> is set.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTextSearchOptions : OfficeTextSearchOptions {
         /// <summary>Includes table cell text. The default is <c>true</c>.</summary>
         public bool IncludeTables { get; set; } = true;

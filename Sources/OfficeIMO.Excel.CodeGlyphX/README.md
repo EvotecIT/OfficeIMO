@@ -16,7 +16,7 @@ using OfficeIMO.Excel;
 
 using var workbook = ExcelDocument.Create("Catalog.xlsx");
 ExcelSheet sheet = workbook.AddSheet("Products");
-sheet.Cell(2, 1).SetValue("Contoso Router X2");
+sheet.Cell(2, 1).Value("Contoso Router X2");
 sheet.AddQrCode("B2", "https://contoso.example/x2");
 workbook.Save();
 ```

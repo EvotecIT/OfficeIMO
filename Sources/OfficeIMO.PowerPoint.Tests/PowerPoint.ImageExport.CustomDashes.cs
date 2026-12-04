@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         [InlineData("PresetOverride")]
         public void SavedCustomDashesUseStrokeWidthAndRespectLocalPresetOverrides(string source) {
             using var presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             var slide = presentation.AddSlide();
             var line = slide.AddLine(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
             line.OutlineColor = OfficeColor.Parse("111111");

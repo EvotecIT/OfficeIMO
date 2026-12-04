@@ -3,6 +3,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Defines text formatting that can be applied to runs or paragraphs.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public readonly struct PowerPointTextStyle {
         /// <summary>
         /// Creates a new text style instance.

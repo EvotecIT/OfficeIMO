@@ -96,13 +96,13 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Aptos", scheme.MajorFont!.LatinFont!.Typeface!.Value);
             Assert.Equal("020B0004020202020204", scheme.MajorFont.LatinFont.Panose!.Value);
 
-            presentation.SetThemeLatinFonts("Georgia", "Segoe UI");
+            presentation.ThemeLatinFonts("Georgia", "Segoe UI");
             using var knownFonts = PowerPointPackageFixture.Open(presentation);
             scheme = ReadFontScheme(knownFonts);
             Assert.Equal("02040502050405020303", scheme.MajorFont.LatinFont!.Panose!.Value);
             Assert.Equal("020B0502040204020203", scheme.MinorFont!.LatinFont!.Panose!.Value);
 
-            presentation.SetThemeLatinFonts("Unknown Brand Sans", "Aptos");
+            presentation.ThemeLatinFonts("Unknown Brand Sans", "Aptos");
             using var unknownFont = PowerPointPackageFixture.Open(presentation);
             scheme = ReadFontScheme(unknownFont);
             Assert.Null(scheme.MajorFont.LatinFont!.Panose);
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTable table = slide.AddTable(3, 3, OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(875), OfficeLength.Points(390));
-            table.SetColumnWidths(OfficeLength.Points(200), OfficeLength.Points(180), OfficeLength.Points(180));
+            table.ColumnWidths(OfficeLength.Points(200), OfficeLength.Points(180), OfficeLength.Points(180));
             for (int r = 0; r < table.RowCount; r++) table.SetRowHeight(r, OfficeLength.Points(30));
             Assert.Equal(560, (table.Width).ToPoints(), 1);
             Assert.Equal(90, (table.Height).ToPoints(), 1);

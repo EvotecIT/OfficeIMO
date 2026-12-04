@@ -39,7 +39,7 @@ public partial class Word {
                 body.GetFirstChild<SectionProperties>()));
             document.AddTableOfContent();
             document.AddPageBreak();
-            document.AddParagraph("Native heading after cover").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Native heading after cover").Style(WordParagraphStyles.Heading1);
             document.AddParagraph("Native body after cover");
 
             document.Save();
@@ -68,7 +68,7 @@ public partial class Word {
         document.AddPageBreak();
         document.AddTableOfContent();
         document.AddPageBreak();
-        document.AddParagraph("Native heading after explicit cover break").SetStyle(WordParagraphStyles.Heading1);
+        document.AddParagraph("Native heading after explicit cover break").Style(WordParagraphStyles.Heading1);
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Reader.TextByPage();
@@ -1188,7 +1188,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("Chart section").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Chart section").Style(WordParagraphStyles.Heading1);
             WordChart chart = document.AddChart("Word PDF Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
@@ -1568,8 +1568,8 @@ public partial class Word {
             WordChart chart = document.AddChart("Word PDF Axis Titles",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2" }.ToList());
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
-            chart.SetXAxisTitle("Quarter Axis");
-            chart.SetYAxisTitle("Score Axis");
+            chart.XAxisTitle("Quarter Axis");
+            chart.YAxisTitle("Score Axis");
             document.AddParagraph("After axis titles");
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
@@ -2060,7 +2060,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Settings.FontFamily = "Calibri";
             WordParagraph paragraph = document.AddParagraph();
-            paragraph.AddText("✓ Native symbol text").SetBold();
+            paragraph.AddText("✓ Native symbol text").Bold();
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -2094,7 +2094,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Settings.FontFamily = "Calibri";
             WordParagraph paragraph = document.AddParagraph(expectedText);
-            paragraph.SetFontFamily(fontFamily);
+            paragraph.FontFamily(fontFamily);
             Paragraph paragraphNode = (Paragraph)paragraph.Xml().CloneNode(true);
             WordPartXml.EditBody(document, body => body.Elements<Paragraph>().Single(candidate => candidate.InnerText == expectedText).Remove());
 

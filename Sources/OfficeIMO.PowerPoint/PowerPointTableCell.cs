@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a cell within a PowerPoint table.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointTableCell {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private const int EmusPerPoint = 12700;
@@ -357,7 +358,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the auto-fit mode and optional Normal auto-fit options.
         /// </summary>
-        public PowerPointTableCell SetTextAutoFit(PowerPointTextAutoFit fit, PowerPointTextAutoFitOptions? options = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTableCell SetTextAutoFit(PowerPointTextAutoFit fit, PowerPointTextAutoFitOptions? options = null) {
             TextAutoFit = fit;
             if (fit == PowerPointTextAutoFit.Normal && options != null) {
                 ApplyNormalAutoFitOptions(EnsureBodyProperties().GetOrAddChild(D, "normAutofit", ATextBodyPropertiesView.Order), options.Value);
@@ -376,7 +378,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies border styling, retaining the existing width or dash when omitted.
         /// </summary>
-        public void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, PowerPointLineDashStyle? dash = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, PowerPointLineDashStyle? dash = null) {
             ValidateBorderStyle(borders, color, width);
             string? dashToken = dash?.ToOpenXmlToken();
             int? lineWidth = width.HasValue ? PowerPointShape.ToDrawingLineWidth(width.Value, nameof(width)) : null;

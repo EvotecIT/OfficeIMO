@@ -11,13 +11,13 @@ namespace OfficeIMO.Tests {
             document.SheetCachingEnabled = sheetCaching;
             ExcelSheet sheet = document.AddSheet("Report");
             document.AddSheet("Keep");
-            sheet.Cell(1, 1).SetValue("Before rollback");
+            sheet.Cell(1, 1).Value("Before rollback");
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                sheet.Cell(1, 1).SetValue("Interrupted edit");
+                sheet.Cell(1, 1).Value("Interrupted edit");
                 throw new InvalidOperationException("Abort transaction");
             }, 1, new ExcelMutationPlanOptions(), default));
 
-            sheet.SetHidden(true);
+            sheet.Hidden(true);
             sheet.Name = "Recovered";
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -33,9 +33,9 @@ namespace OfficeIMO.Tests {
             using var source = new MemoryStream();
             using (var authored = ExcelDocument.Create()) {
                 ExcelSheet report = authored.AddSheet("Report");
-                report.Cell(1, 1).SetValue(2d);
-                report.Cell(1, 2).SetFormula("A1*2");
-                authored.AddSheet("Keep").Cell(1, 1).SetValue("Untouched");
+                report.Cell(1, 1).Value(2d);
+                report.Cell(1, 2).Formula("A1*2");
+                authored.AddSheet("Keep").Cell(1, 1).Value("Untouched");
                 authored.Save(source);
             }
 
@@ -43,14 +43,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets[0];
             ExcelSheet keep = document.Sheets[1];
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                sheet.Cell(1, 1).SetValue(99d);
-                keep.Cell(1, 1).SetValue("Interrupted edit");
+                sheet.Cell(1, 1).Value(99d);
+                keep.Cell(1, 1).Value("Interrupted edit");
                 throw new InvalidOperationException("Abort transaction");
             }, 1, new ExcelMutationPlanOptions(), default));
 
             Assert.Equal(2d, sheet.Cell(1, 1).GetValue<double>());
             Assert.Equal("Untouched", keep.Cell(1, 1).GetValue<string>());
-            sheet.Cell(1, 1).SetValue(5d);
+            sheet.Cell(1, 1).Value(5d);
             document.Calculate();
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -65,16 +65,16 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             document.SheetCachingEnabled = false;
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Before rollback");
+            sheet.Cell(1, 1).Value("Before rollback");
             ExcelSheet alias = document.Sheets[0];
             Assert.Equal("Before rollback", alias.Cell(1, 1).GetValue<string>());
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                sheet.Cell(1, 1).SetValue("Interrupted edit");
+                sheet.Cell(1, 1).Value("Interrupted edit");
                 throw new InvalidOperationException("Abort transaction");
             }, 1, new ExcelMutationPlanOptions(), default));
 
             Assert.Equal("Before rollback", alias.Cell(1, 1).GetValue<string>());
-            alias.Cell(2, 1).SetValue("After rollback");
+            alias.Cell(2, 1).Value("After rollback");
             using var stream = new MemoryStream();
             document.Save(stream);
             using var saved = ExcelDocument.Load(stream);

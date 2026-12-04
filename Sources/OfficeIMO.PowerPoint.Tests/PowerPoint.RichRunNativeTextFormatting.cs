@@ -16,7 +16,7 @@ public class PowerPointRichRunNativeTextFormattingTests {
                 authoredRun.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
                 authoredRun.StrikeStyle = PowerPointStrikeStyle.Double;
                 authoredRun.Capitalization = PowerPointCapitalization.SmallCaps;
-                authoredRun.SetSuperscript();
+                authoredRun.Superscript();
                 authoredRun.FontFamily = "Aptos";
                 authoredRun.FontSize = global::OfficeIMO.OfficeLength.Points(14.5D);
                 authoredRun.Color = OfficeColor.Parse("336699");
@@ -59,9 +59,9 @@ public class PowerPointRichRunNativeTextFormattingTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointTextRun run = presentation.AddSlide().AddTextBox("Styled")
             .Paragraphs.Single().Runs.Single();
-        run.SetSuperscript();
+        run.Superscript();
 
-        run.SetBaseline();
+        run.Baseline();
 
         Assert.Equal(0D, run.BaselinePercent);
     }

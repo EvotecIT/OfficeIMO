@@ -21,7 +21,7 @@ public sealed class ExcelModernPackageWriterTests {
     public async Task NewWorkbookRetainsModernThemeThroughTheExtendedFastWriter(bool asynchronous) {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create();
-        document.AddSheet("Modern").Cell(1, 1).SetValue("Modern workbook");
+        document.AddSheet("Modern").Cell(1, 1).Value("Modern workbook");
         // Read the stored theme without saving the workbook, so the save below still sees an untouched theme.
         byte[] themeBytes = document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Theme).ReadAllBytes();
         string theme = new DocumentFormat.OpenXml.Drawing.Theme(

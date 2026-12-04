@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("Review");
-                    sheet.Cell(2, 2).SetValue(1250d);
+                    sheet.Cell(2, 2).Value(1250d);
                     sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
                         Address = "B2",
                         Text = "Please review.",
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
         public void ThreadedComments_EditWithStrictRelationshipsAndTransitionalWorksheet() {
             using var input = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Review").Cell(1, 1).SetValue("Example");
+                document.AddSheet("Review").Cell(1, 1).Value("Example");
                 document.Save(input);
             }
 

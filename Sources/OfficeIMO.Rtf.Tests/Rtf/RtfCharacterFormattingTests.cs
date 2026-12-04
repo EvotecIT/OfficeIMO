@@ -97,7 +97,7 @@ public class RtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Rich_Underline_Style_And_Color() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        WordParagraph styled = paragraph.AddText("Styled").SetUnderline(WordUnderlineStyle.WavyDouble);
+        WordParagraph styled = paragraph.AddText("Styled").Underline(WordUnderlineStyle.WavyDouble);
         styled.EditRun(xml => xml.RunProperties!.Underline!.Color = "4472C4");
         paragraph.AddText("Plain");
 
@@ -263,7 +263,7 @@ public class RtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Character_Spacing_Scale_Kerning_And_Offset() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        WordParagraph styled = paragraph.AddText("Styled").SetSpacing(OfficeLength.Points(2));
+        WordParagraph styled = paragraph.AddText("Styled").Spacing(OfficeLength.Points(2));
         styled.EditRun(xml => xml.RunProperties ??= new RunProperties());
         styled.EditRun(xml => xml.RunProperties.CharacterScale = new CharacterScale { Val = 80 });
         styled.EditRun(xml => xml.RunProperties.Kern = new Kern { Val = 24U });

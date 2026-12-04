@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a scale value stored on a Visio page (PageScale/DrawingScale).
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public struct VisioScaleSetting {
         /// <summary>
         /// Initializes a new <see cref="VisioScaleSetting"/> with the supplied value and unit.

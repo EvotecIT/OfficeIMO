@@ -55,8 +55,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableAndQuerySchema_RejectInvalidXmlHeadersBeforeMutation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Original");
-            sheet.Cell(2, 1).SetValue("Keep");
+            sheet.Cell(1, 1).Value("Original");
+            sheet.Cell(2, 1).Value("Keep");
             sheet.AddTable("A1:A2", true, "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             string originalXml = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml;
 

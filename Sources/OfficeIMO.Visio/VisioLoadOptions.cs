@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Visio {
     /// <summary>Controls resource limits and package inspection when loading Visio documents into memory.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadOptions {
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static VisioLoadOptions UntrustedDefaults => new VisioLoadOptions {
@@ -16,6 +17,7 @@ namespace OfficeIMO.Visio {
     }
 
     /// <summary>Resource budgets applied while loading Visio documents. Limits must be positive; a nullable limit set to null is not enforced.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadLimits {
         /// <summary>Default maximum VSDX bytes buffered while loading: 512 MiB.</summary>
         public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;

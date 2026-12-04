@@ -103,7 +103,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             chart.AddBar("APAC", new List<int> { 9, 14, 19 }, OfficeColor.SeaGreen);
             chart.AddBar("AMER", new List<int> { 13, 17, 24 }, OfficeColor.Orange);
             chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
-                .SetWidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
+                .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
             document.AddParagraph("Pie point-color fallback").Style = WordParagraphStyles.Heading2;
             WordChart pie = document.AddChart("Rules outcome",roundedCorners: false,width: OfficeIMO.OfficeLength.Pixels(480),height: OfficeIMO.OfficeLength.Pixels(260));
@@ -111,12 +111,12 @@ namespace OfficeIMO.Examples.Word.Converters {
             pie.AddPie("Failed", 30);
             pie.AddPie("Skipped", 5);
             pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false)
-                .SetWidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
+                .WidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
 
             document.AddPageBreak();
             document.AddParagraph("Second Page").Style = WordParagraphStyles.Heading1;
             var details = document.AddParagraph("The page break above is emitted as an ");
-            details.AddText("officeimo-word-page-break").SetFontFamily("Consolas");
+            details.AddText("officeimo-word-page-break").FontFamily("Consolas");
             details.AddText(" semantic block in Markdown, then restored as a real Word page break on import.");
         }
 

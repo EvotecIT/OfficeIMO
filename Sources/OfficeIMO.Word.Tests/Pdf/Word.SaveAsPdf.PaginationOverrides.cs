@@ -50,7 +50,7 @@ public partial class Word {
             WordParagraph target = list
                 ? document.AddList(WordListStyle.Bulleted).AddItem("DirectOffTarget")
                 : document.AddParagraph("DirectOffTarget");
-            target.SetStyleId(styleId);
+            target.StyleId(styleId);
             target.PageBreakBeforeOverride = false;
             document.AddParagraph("AfterOverride");
             document.Save();

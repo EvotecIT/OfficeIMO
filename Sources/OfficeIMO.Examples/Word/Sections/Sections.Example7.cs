@@ -12,12 +12,12 @@ namespace OfficeIMO.Examples.Word {
                 section0.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 section0.AddParagraph("Test Section0");
                 // Default header
-                section0.PageSetup.Header.AddParagraph().SetText("Test Section 0 - Header");
+                section0.PageSetup.Header.AddParagraph().Text("Test Section 0 - Header");
                 // First/Evens
                 section0.PageSetup.DifferentFirstPage = true;
-                section0.PageSetup.FirstPageHeader.AddParagraph().SetText("Test Section 0 - First Header");
+                section0.PageSetup.FirstPageHeader.AddParagraph().Text("Test Section 0 - First Header");
                 section0.PageSetup.DifferentOddAndEvenPages = true;
-                section0.PageSetup.EvenPageHeader.AddParagraph().SetText("Test Section 0 - Even");
+                section0.PageSetup.EvenPageHeader.AddParagraph().Text("Test Section 0 - Even");
 
                 document.AddPageBreak();
 
@@ -34,9 +34,9 @@ namespace OfficeIMO.Examples.Word {
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
                 section1.AddParagraph("Test Section1");
-                section1.PageSetup.Header.AddParagraph().SetText("Test Section 1 - Header");
+                section1.PageSetup.Header.AddParagraph().Text("Test Section 1 - Header");
                 section1.PageSetup.DifferentFirstPage = true;
-                section1.PageSetup.FirstPageHeader.AddParagraph().SetText("Test Section 1 - First Header");
+                section1.PageSetup.FirstPageHeader.AddParagraph().Text("Test Section 1 - First Header");
 
 
                 document.AddPageBreak();
@@ -54,14 +54,14 @@ namespace OfficeIMO.Examples.Word {
                 var section2 = document.AddSection();
                 section2.AddParagraph("Test Section2");
                 section2.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                section2.PageSetup.Header.AddParagraph().SetText("Test Section 2 - Header");
+                section2.PageSetup.Header.AddParagraph().Text("Test Section 2 - Header");
 
                 document.AddParagraph("Test Section2 - Paragraph 1");
 
 
                 var section3 = document.AddSection();
                 section3.AddParagraph("Test Section3");
-                section3.PageSetup.Header.AddParagraph().SetText("Test Section 3 - Header");
+                section3.PageSetup.Header.AddParagraph().Text("Test Section 3 - Header");
 
 
                 Console.WriteLine("Section 0 - Text 0: " + document.Sections[0].Paragraphs[0].Text);
@@ -100,7 +100,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("Section 3 - Text 0: " + section3DefaultHeaderLoaded.Paragraphs[0].Text);
                 Console.WriteLine("-----");
                 var section1DefaultHeaderAfterLoad = document.Sections[1].PageSetup.Header;
-                section1DefaultHeaderAfterLoad.AddParagraph().SetText("Test Section 1 - Header-Par1");
+                section1DefaultHeaderAfterLoad.AddParagraph().Text("Test Section 1 - Header-Par1");
                 Console.WriteLine("Section 1 - Text 1: " + section1DefaultHeaderAfterLoad.Paragraphs[1].Text);
                 document.Save();
                 if (openWord) document.OpenInApplication();

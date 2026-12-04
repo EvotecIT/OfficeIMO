@@ -270,6 +270,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Reusable data graphic definition composed of one or more visible Shape Data items.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioDataGraphic {
         private readonly List<VisioDataGraphicItem> _items = new();
 
@@ -322,6 +323,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// One visible item in a data graphic definition.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioDataGraphicItem {
         internal VisioDataGraphicItem(string fieldName, VisioDataGraphicItemKind kind) {
             ArgumentException.ThrowIfNullOrWhiteSpace(fieldName);

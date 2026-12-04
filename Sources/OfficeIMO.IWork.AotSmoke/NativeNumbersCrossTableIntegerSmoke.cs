@@ -29,7 +29,7 @@ internal static class NativeNumbersCrossTableIntegerSmoke {
         using var reopened = ExcelDocument.Load(bytes);
         Verify(reopened, changed);
         Require(reopened.Calculate() == 9, "Cross-table calculation count changed."); Verify(reopened, changed);
-        reopened.Sheets[0].Cell(2, 2).SetValue(24d);
+        reopened.Sheets[0].Cell(2, 2).Value(24d);
         Require(reopened.Calculate() == 9, "Edited cross-table calculation count changed."); Verify(reopened, true);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes); Verify(final, true);

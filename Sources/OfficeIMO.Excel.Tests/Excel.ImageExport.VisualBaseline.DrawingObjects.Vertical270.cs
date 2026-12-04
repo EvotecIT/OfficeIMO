@@ -75,15 +75,15 @@ namespace OfficeIMO.Tests {
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Vertical270Text");
 
-            sheet.Cell(1, 1).SetValue("Vertical270 DrawingML text");
+            sheet.Cell(1, 1).Value("Vertical270 DrawingML text");
             sheet.Range("A1:F1").Merge();
-            sheet.Range("A1:F1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(7, 2).SetValue("Vertical270 shape text routes through shared rotated text layout.");
+            sheet.Range("A1:F1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(7, 2).Value("Vertical270 shape text routes through shared rotated text layout.");
             sheet.Range("B7:E7").Merge();
-            sheet.Range("B7:E7").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(7, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("B7:E7").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(7, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 15));
@@ -99,8 +99,8 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             for (int row = 1; row <= 8; row++) {
                 for (int column = 1; column <= 6; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 

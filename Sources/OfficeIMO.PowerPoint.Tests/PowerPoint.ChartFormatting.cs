@@ -16,15 +16,15 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetTitle("Sales Trend")
-                        .SetTitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                    chart.Title("Sales Trend")
+                        .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
                         .SetLegend(OfficeChartLegendPosition.Right)
-                        .SetLegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
-                        .SetDataLabels(showValue: true)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
-                        .SetDataLabelNumberFormat("#,##0.0", sourceLinked: false)
-                        .SetCategoryAxisTitle("Quarter")
-                        .SetValueAxisTitle("Revenue");
+                        .LegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .DataLabels(showValue: true)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
+                        .DataLabelNumberFormat("#,##0.0", sourceLinked: false)
+                        .CategoryAxisTitle("Quarter")
+                        .ValueAxisTitle("Revenue");
                     presentation.Save();
                 }
 
@@ -122,8 +122,8 @@ namespace OfficeIMO.Tests {
                         new[] { "Direct", "Partner", "Online" },
                         new[] { new PowerPointChartSeries("Share", new[] { 42d, 27d, 31d }) });
                     PowerPointChart chart = slide.AddDoughnutChart(data);
-                    chart.SetDataLabels(showPercent: true)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
+                    chart.DataLabels(showPercent: true)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -162,9 +162,9 @@ namespace OfficeIMO.Tests {
                         new[] { "Direct", "Partner", "Online" },
                         new[] { new PowerPointChartSeries("Share", new[] { 42d, 27d, 31d }) });
                     PowerPointChart chart = slide.AddDoughnutChart(data);
-                    chart.SetDataLabels(showPercent: true)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.BestFit);
+                    chart.DataLabels(showPercent: true)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.BestFit);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -198,10 +198,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetTitle("Sales Trend")
-                        .SetTitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                    chart.Title("Sales Trend")
+                        .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
                         .SetLegend(OfficeChartLegendPosition.Right)
-                        .SetLegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .LegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
                         .ClearTitleTextStyle()
                         .ClearLegendTextStyle();
                     presentation.Save();
@@ -265,8 +265,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1.25))
-                        .SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(0.5));
+                    chart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1.25))
+                        .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(0.5));
                     presentation.Save();
                 }
 
@@ -309,11 +309,11 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetDataLabels(showValue: true)
-                        .SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetDataLabelShapeStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5))
-                        .SetDataLabelLeaderLines(showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5))
-                        .SetDataLabelSeparator(" | ");
+                    chart.DataLabels(showValue: true)
+                        .DataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .DataLabelShapeStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5))
+                        .DataLabelLeaderLines(showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5))
+                        .DataLabelSeparator(" | ");
                     presentation.Save();
                 }
 
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart();
-                    chart.SetDataLabelTemplate(template);
+                    chart.DataLabelTemplate(template);
                     presentation.Save();
                 }
 
@@ -444,8 +444,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart();
-                    chart.SetDataLabels(showValue: true)
-                        .SetDataLabelTemplate(new PowerPointChartDataLabelTemplate {
+                    chart.DataLabels(showValue: true)
+                        .DataLabelTemplate(new PowerPointChartDataLabelTemplate {
                             ShowValue = true,
                             ShowCategoryName = true,
                             Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -485,7 +485,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart(data);
-                    chart.SetDataLabelCallouts(enabled: true, lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75));
+                    chart.DataLabelCallouts(enabled: true, lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75));
                     presentation.Save();
                 }
 
@@ -616,7 +616,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(data);
-                    chart.SetDataLabels(showValue: true)
+                    chart.DataLabels(showValue: true)
                         .SetSeriesDataLabelTemplate("Forecast", new PowerPointChartDataLabelTemplate {
                             ShowValue = true,
                             ShowCategoryName = true,
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(data);
-                    chart.SetDataLabels(showValue: true)
+                    chart.DataLabels(showValue: true)
                         .SetSeriesDataLabelTextStyle("Forecast", fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("C00000"), fontFamily: "Calibri")
                         .SetSeriesDataLabelShapeStyle(1, fillColor: OfficeColor.Parse("FFF2CC"), lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75))
                         .SetSeriesDataLabelLeaderLines("Forecast", showLeaderLines: true, lineColor: OfficeColor.Parse("C00000"), lineWidth: OfficeLength.Points(0.75))

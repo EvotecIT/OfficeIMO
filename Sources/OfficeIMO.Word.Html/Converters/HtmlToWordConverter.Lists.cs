@@ -56,7 +56,7 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
                 if (startValue.HasValue) {
-                    list.SetStartNumberingValue(startValue.Value, parentDepth);
+                    list.StartNumberingValue(startValue.Value, parentDepth);
                 }
             }
 
@@ -68,12 +68,12 @@ namespace OfficeIMO.Word.Html {
                 if (ordered) {
                     if (TryGetListItemValue(li, out int liValue)) {
                         if (itemIndex == 0) {
-                            list.SetStartNumberingValue(liValue, parentDepth);
+                            list.StartNumberingValue(liValue, parentDepth);
                         } else {
                             list = CreateOrderedList(allowContinue: false);
                             ApplyListStyle(list, parentDepth, ordered, listStyleType, typeAttr);
                             ApplyListIndentMetadata(list, parentDepth, element);
-                            list.SetStartNumberingValue(liValue, parentDepth);
+                            list.StartNumberingValue(liValue, parentDepth);
                             listStack.Pop();
                             listStack.Push(list);
                         }

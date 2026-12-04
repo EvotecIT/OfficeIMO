@@ -45,12 +45,12 @@ public sealed class ImageExportProviderVisualBaselineTests {
         document.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(216D);
         document.PageSetup.Margins.Type = WordMargin.Narrow;
         document.AddParagraph("Quarterly delivery brief")
-            .SetFontSize(global::OfficeIMO.OfficeLength.Points(22))
-            .SetBold()
-            .SetFontFamily(PortableFontFamily)
-            .SetColor(OfficeColor.FromRgb(30, 64, 175));
+            .FontSize(global::OfficeIMO.OfficeLength.Points(22))
+            .Bold()
+            .FontFamily(PortableFontFamily)
+            .Color(OfficeColor.FromRgb(30, 64, 175));
         document.AddParagraph("Polished previews with predictable output.")
-            .SetFontFamily(PortableFontFamily);
+            .FontFamily(PortableFontFamily);
         using (var image = new MemoryStream(CreateVisualBadge())) {
             document.AddParagraph().AddImage(image, "delivery-status.png", OfficeIMO.OfficeLength.Pixels(120), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Delivery status visualization" });
         }
@@ -67,7 +67,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
     private static byte[] RenderPowerPoint() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(270));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(270));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("F8FAFC");
         PowerPointTextBox title = slide.AddTextBox("Delivery dashboard",global::OfficeIMO.OfficeLength.Points(28),global::OfficeIMO.OfficeLength.Points(22),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(34));

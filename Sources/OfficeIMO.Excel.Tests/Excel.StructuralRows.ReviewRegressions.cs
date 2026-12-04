@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RewritesPostfixReferencesWithoutTreatingDefinedNamesAsCells() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(3, 1).SetValue(10);
-            sheet.Cell(1, 2).SetFormula("A3%+A3#+XFE1+SUM(XFE1:XFE2)");
+            sheet.Cell(3, 1).Value(10);
+            sheet.Cell(1, 2).Formula("A3%+A3#+XFE1+SUM(XFE1:XFE2)");
 
             sheet.InsertRows(3);
 
@@ -28,8 +28,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(3, 1).SetValue(2);
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(3, 1).Value(2);
                 sheet.Range("B2:B3").Validation().CustomFormula("A2>$A$2");
                 sheet.Range("C2:C3").ConditionalFormat().Formula("A2>$A$2");
 
@@ -64,17 +64,17 @@ namespace OfficeIMO.Tests {
 
             using (var created = ExcelDocument.Create()) {
                 ExcelSheet createdSheet = created.AddSheet("Data");
-                createdSheet.Cell(2, 1).SetValue(1);
-                createdSheet.Cell(3, 1).SetValue(2);
-                createdSheet.Cell(4, 2).SetValue(3);
-                createdSheet.Cell(1, 4).SetValue("Key");
-                createdSheet.Cell(1, 5).SetValue("Value");
-                createdSheet.Cell(2, 4).SetValue("A");
-                createdSheet.Cell(2, 5).SetValue(1);
-                createdSheet.Cell(3, 4).SetValue("B");
-                createdSheet.Cell(3, 5).SetValue(2);
-                createdSheet.Cell(4, 4).SetValue("C");
-                createdSheet.Cell(4, 5).SetValue(3);
+                createdSheet.Cell(2, 1).Value(1);
+                createdSheet.Cell(3, 1).Value(2);
+                createdSheet.Cell(4, 2).Value(3);
+                createdSheet.Cell(1, 4).Value("Key");
+                createdSheet.Cell(1, 5).Value("Value");
+                createdSheet.Cell(2, 4).Value("A");
+                createdSheet.Cell(2, 5).Value(1);
+                createdSheet.Cell(3, 4).Value("B");
+                createdSheet.Cell(3, 5).Value(2);
+                createdSheet.Cell(4, 4).Value("C");
+                createdSheet.Cell(4, 5).Value(3);
                 createdSheet.Protect();
                 createdSheet.Range("A1:B4").AutoFilter();
                 createdSheet.AddTable(
@@ -150,9 +150,9 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var created = ExcelDocument.Create()) {
                 ExcelSheet createdSheet = created.AddSheet("Data");
-                createdSheet.Cell(1, 1).SetValue("Value");
-                createdSheet.Cell(2, 1).SetValue(2);
-                createdSheet.Cell(3, 1).SetValue(1);
+                createdSheet.Cell(1, 1).Value("Value");
+                createdSheet.Cell(2, 1).Value(2);
+                createdSheet.Cell(3, 1).Value(1);
                 createdSheet.Range("A1:A3").AutoFilter();
                 using var sorted = SdkPackageSnapshot.EditAndLoad(created, package =>
                     package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<AutoFilter>()!.Append(new SortState(
@@ -196,7 +196,7 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(5, 1).SetValue("Selected");
+                sheet.Cell(5, 1).Value("Selected");
                 source = SdkPackageSnapshot.Edit(document, package => {
                     Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
                     worksheet.AddNamespaceDeclaration("x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void StructuralRows_RemapsSmartTagContainerAndPrunesItOnDeletion(bool alternateContent) {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(5, 1).SetValue("Tagged");
+            created.AddSheet("Data").Cell(5, 1).Value("Tagged");
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
                 const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void StructuralRows_RejectsSmartTagOverflowBeforeMovingRows() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(5, 1).SetValue("Keep");
+            created.AddSheet("Data").Cell(5, 1).Value("Keep");
             string lastCell = $"A{ExcelA1.MaxRows}";
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -359,9 +359,9 @@ namespace OfficeIMO.Tests {
             const string vendorNamespace = "urn:officeimo:vendor-test";
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("Value");
-            createdSheet.Cell(2, 1).SetValue(2);
-            createdSheet.Cell(3, 1).SetValue(3);
+            createdSheet.Cell(1, 1).Value("Value");
+            createdSheet.Cell(2, 1).Value(2);
+            createdSheet.Cell(3, 1).Value(3);
             createdSheet.AddTable("A1:A3", hasHeader: true, name: "Results", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
             using (var vendorOnlyDocument = LoadState(ownedQuerySort: false, "A5:A6")) {
@@ -430,7 +430,7 @@ namespace OfficeIMO.Tests {
             const string spreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             byte[] initial;
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(5, 1).SetValue("selected");
+                document.AddSheet("Data").Cell(5, 1).Value("selected");
                 initial = SdkPackageSnapshot.Edit(document, package => {
                     Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
                     SheetView view = worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
@@ -466,9 +466,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreservesExternalLinkLocationsAndHonorsOwnedRowMetadata() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("Header");
-            createdSheet.Cell(2, 1).SetValue("Value");
-            createdSheet.Cell(3, 1).SetValue("Total");
+            createdSheet.Cell(1, 1).Value("Header");
+            createdSheet.Cell(2, 1).Value("Value");
+            createdSheet.Cell(3, 1).Value("Total");
             createdSheet.SetHyperlink(2, 1, "https://example.org", display: "External");
             createdSheet.AddTable(
                 "A1:A3",
@@ -510,9 +510,9 @@ namespace OfficeIMO.Tests {
                 $"OfficeIMO.Excel.MutationCharacterBudget.{Guid.NewGuid():N}.xlsx");
             try {
                 using (var source = ExcelDocument.Create(path)) {
-                    source.AddSheet("Target").Cell(1, 1).SetValue("Value");
+                    source.AddSheet("Target").Cell(1, 1).Value("Value");
                     ExcelSheet unrelated = source.AddSheet("Unrelated");
-                    unrelated.Cell(1, 1).SetValue("placeholder");
+                    unrelated.Cell(1, 1).Value("placeholder");
                     ExcelGridCell cell = Assert.Single(
                         ExcelWorksheetScan.Cells(unrelated.GetOrCreateSheetData()));
                     cell.ValueType = ExcelCellValueType.InlineString;
@@ -547,10 +547,10 @@ namespace OfficeIMO.Tests {
                 $"OfficeIMO.Excel.AggregateMutationCharacterBudget.{Guid.NewGuid():N}.xlsx");
             try {
                 using (var source = ExcelDocument.Create(path)) {
-                    source.AddSheet("Target").Cell(1, 1).SetValue("Value");
+                    source.AddSheet("Target").Cell(1, 1).Value("Value");
                     foreach (string name in new[] { "First", "Second" }) {
                         ExcelSheet unrelated = source.AddSheet(name);
-                        unrelated.Cell(1, 1).SetValue("placeholder");
+                        unrelated.Cell(1, 1).Value("placeholder");
                         ExcelGridCell cell = Assert.Single(
                             ExcelWorksheetScan.Cells(unrelated.GetOrCreateSheetData()));
                         cell.ValueType = ExcelCellValueType.InlineString;

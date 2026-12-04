@@ -20,9 +20,9 @@ public class HtmlOfficeAdaptersExcelMergedCells {
     public void ExcelHtml_RoundTripsMergedCellsWithoutDuplicatingCoveredCells() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Merged");
-        sheet.Cell(1, 1).SetValue("Quarterly result");
-        sheet.Cell(1, 4).SetValue("Status");
-        sheet.Cell(4, 2).SetValue("Approved");
+        sheet.Cell(1, 1).Value("Quarterly result");
+        sheet.Cell(1, 4).Value("Status");
+        sheet.Cell(4, 2).Value("Approved");
         sheet.Range("A1:C2").Merge();
         sheet.Range("B4:C4").Merge();
 
@@ -96,7 +96,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
     [Fact]
     public void ExcelHtml_RoundTripsQuotedFontFamiliesContainingSemicolons() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
-        workbook.AddSheet("Fonts").Cell(1, 1).SetRichText(
+        workbook.AddSheet("Fonts").Cell(1, 1).RichText(
             new ExcelRichTextRun("Styled") { FontFamily = "A;B", Bold = true });
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -115,7 +115,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
     public void ExcelHtml_TruncationClipsMergedRangeToExportedRows() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Clipped");
-        sheet.Cell(1, 1).SetValue("Visible");
+        sheet.Cell(1, 1).Value("Visible");
         sheet.Range("A1:B3").Merge();
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -133,7 +133,7 @@ public class HtmlOfficeAdaptersExcelMergedCells {
     public void ExcelHtml_HugeMergeIsClippedBeforeCellMaterialization() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Bounded");
-        sheet.Cell(1, 1).SetValue("Visible");
+        sheet.Cell(1, 1).Value("Visible");
         sheet.Range("A1:XFD1048576").Merge();
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -151,8 +151,8 @@ public class HtmlOfficeAdaptersExcelMergedCells {
     public void ExcelHtml_Reports_Column_Truncation_In_Semantic_Exports() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Columns");
-        sheet.Cell(1, 1).SetValue("Visible");
-        sheet.Cell(1, 4).SetValue("Truncated");
+        sheet.Cell(1, 1).Value("Visible");
+        sheet.Cell(1, 4).Value("Truncated");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,

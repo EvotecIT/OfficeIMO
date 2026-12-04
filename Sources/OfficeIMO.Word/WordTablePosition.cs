@@ -13,6 +13,7 @@ namespace OfficeIMO.Word {
     /// value outside its native range throws before XML changes. Null removes the
     /// attribute without creating positioning properties; zero remains explicit.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public class WordTablePosition {
         private readonly WordTable _table;
 

@@ -48,8 +48,8 @@ namespace OfficeIMO.Tests {
                 importedExtension.Append(importedExtension.CreateElement("urn:vendor:chart", "vendorState", "x"));
                 chartSpace.Append(importedExtension);
 
-                chart.SetTitle("Updated Funnel")
-                    .SetChartType(ExcelModernChartType.Waterfall)
+                chart.Title("Updated Funnel")
+                    .ChartType(ExcelModernChartType.Waterfall)
                     .SetPlacement(4, 5, OfficeLength.Pixels(700), OfficeLength.Pixels(400))
                     .UpdateData(new ExcelChartData(
                         new[] { "East", "West", "North", "South" },
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(ExcelModernChartType.Waterfall, chart.ChartType);
                 Assert.Equal("Updated Funnel", chart.Title);
                 Assert.NotNull(chart.DataRange);
-                chart.SetChartType(ExcelModernChartType.Treemap);
+                chart.ChartType(ExcelModernChartType.Treemap);
                 chart.UpdateData(new ExcelChartData(
                     new[] { "East", "West" },
                     new[] {
@@ -136,12 +136,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Excel.ModernCharts.ImportedVisibleData.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet visibleData = document.AddSheet("VisibleData");
-                visibleData.Cell(1, 1).SetValue("Category");
-                visibleData.Cell(1, 2).SetValue("Value");
-                visibleData.Cell(2, 1).SetValue("Keep A");
-                visibleData.Cell(2, 2).SetValue(10d);
-                visibleData.Cell(3, 1).SetValue("Keep B");
-                visibleData.Cell(3, 2).SetValue(20d);
+                visibleData.Cell(1, 1).Value("Category");
+                visibleData.Cell(1, 2).Value("Value");
+                visibleData.Cell(2, 1).Value("Keep A");
+                visibleData.Cell(2, 2).Value(10d);
+                visibleData.Cell(3, 1).Value("Keep B");
+                visibleData.Cell(3, 2).Value(20d);
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
                 dashboard.AddModernChart(
                     new ExcelChartData(
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Excel.ModernCharts.ReservedSheetCollision.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet reserved = document.AddSheet("OfficeIMO_ChartData");
-                reserved.Cell(1, 1).SetValue("user data");
+                reserved.Cell(1, 1).Value("user data");
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
                 ExcelModernChart chart = dashboard.AddModernChart(
                     new ExcelChartData(

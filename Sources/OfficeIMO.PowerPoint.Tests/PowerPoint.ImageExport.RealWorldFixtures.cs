@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
         private static PowerPointDocument CreateDashboardFixture() {
             var stream = new MemoryStream();
             PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
 
@@ -113,8 +113,8 @@ namespace OfficeIMO.Tests {
             AddMetricCard(slide, "Risk", "Low", "F59E0B", 214, 42);
 
             PowerPointTable table = slide.AddTable(4,2,global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(104),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(54));
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(66),global::OfficeIMO.OfficeLength.Points(66));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(66),global::OfficeIMO.OfficeLength.Points(66));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5),global::OfficeIMO.OfficeLength.Points(13.5));
             string[] regions = { "North", "South", "East", "West" };
             string[] values = { "12.4", "9.8", "11.6", "8.2" };
             for (int row = 0; row < regions.Length; row++) {
@@ -155,9 +155,9 @@ namespace OfficeIMO.Tests {
         private static PowerPointDocument CreateProcessDiagramFixture() {
             var stream = new MemoryStream();
             PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SetBackgroundGradient(OfficeColor.Parse("EFF6FF"), OfficeColor.Parse("F8FAFC"), 0D);
+            slide.BackgroundGradient(OfficeColor.Parse("EFF6FF"), OfficeColor.Parse("F8FAFC"), 0D);
 
             AddProcessNode(slide, "Discovery", "1E40AF", 20, 58);
             AddProcessNode(slide, "Design", "22C55E", 96, 58);

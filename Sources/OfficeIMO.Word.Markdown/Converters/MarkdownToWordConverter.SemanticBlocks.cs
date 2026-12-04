@@ -268,7 +268,7 @@ namespace OfficeIMO.Word.Markdown {
                     var separator = AddContextText(leadParagraph, ": ", options);
                     var defaultFont = ResolveDefaultFontFamily(options);
                     if (!string.IsNullOrEmpty(defaultFont)) {
-                        separator.SetFontFamily(defaultFont!);
+                        separator.FontFamily(defaultFont!);
                     }
                 }
 
@@ -482,7 +482,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             int[] percentages = widths.Select(width => Math.Max(1, (int)Math.Round(width * 1000D / total))).ToArray();
-            table.SetColumnWidthsPercentage(percentages);
+            table.ColumnWidthsPercentage(percentages);
             // Keep the grid in step with the cell widths: fixed-layout consumers such as LibreOffice read tblGrid.
             double contentTwips = Math.Max(1D, pageContentWidthPixels) * TwipsPerInch / PixelsPerInch;
             int percentTotal = percentages.Sum();
@@ -502,10 +502,10 @@ namespace OfficeIMO.Word.Markdown {
             if (callout.TitleInlines != null && callout.TitleInlines.Nodes.Count > 0) {
                 ProcessInlinesOmd(callout.TitleInlines, titleParagraph, options, document, _currentFootnotes);
                 foreach (var run in titleParagraph.GetRuns()) {
-                    run.SetBold();
+                    run.Bold();
                 }
             } else {
-                AddContextText(titleParagraph, callout.Title, options).SetBold();
+                AddContextText(titleParagraph, callout.Title, options).Bold();
             }
 
             ApplyCalloutTitleTheme(titleParagraph, options);

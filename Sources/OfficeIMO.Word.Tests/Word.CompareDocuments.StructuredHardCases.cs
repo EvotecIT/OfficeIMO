@@ -14,14 +14,14 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_table_literal_page_break_marker.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Before[PageBreak]After");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Before[PageBreak]After");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_table_real_page_break_marker.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("placeholder");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("placeholder");
                 doc.Save();
             }
 
@@ -225,16 +225,16 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_merged_cell_shape.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Project");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Status");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Project");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Status");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_merged_cell_shape.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Project");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Status");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Project");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Status");
                 doc.Save();
             }
 
@@ -306,14 +306,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 doc.AddParagraph("Approval");
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Terms");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Terms");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_cross_scope_order.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Terms");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Terms");
                 doc.AddParagraph("Approval");
                 doc.Save();
             }
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
         private static void CreateDocumentWithOneCellTable(string path, string text) {
             using WordDocument doc = WordDocument.Create(path);
             WordTable table = doc.AddTable(1, 1);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText(text);
+            table.Rows[0].Cells[0].Paragraphs[0].Text(text);
             doc.Save();
         }
 
@@ -413,7 +413,7 @@ namespace OfficeIMO.Tests {
             using WordDocument doc = WordDocument.Create(path);
             WordTable table = doc.AddTable(rows.Length, 1);
             for (int index = 0; index < rows.Length; index++) {
-                table.Rows[index].Cells[0].Paragraphs[0].SetText(rows[index]);
+                table.Rows[index].Cells[0].Paragraphs[0].Text(rows[index]);
             }
 
             doc.Save();

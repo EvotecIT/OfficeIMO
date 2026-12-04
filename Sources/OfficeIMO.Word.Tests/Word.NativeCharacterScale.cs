@@ -109,7 +109,7 @@ public partial class Word {
         });
         WordParagraph inherited = source.AddParagraph("Inherited");
         WordParagraph reset = source.AddParagraph("Reset");
-        if (!documentDefault) { inherited.SetStyleId("ScaledParagraph"); reset.SetStyleId("ScaledParagraph"); }
+        if (!documentDefault) { inherited.StyleId("ScaledParagraph"); reset.StyleId("ScaledParagraph"); }
         reset.CharacterScale = 100;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph loadedInherited = loaded.Paragraphs.Single(item => item.Text == "Inherited");

@@ -46,7 +46,7 @@ public class ExcelWorkbookWriterRejectedCellTests {
         using var output = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
             writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Skipped", "Text" }, (row, value) => {
-                row.WriteBlank().SetNextCellStyle("Mark");
+                row.WriteBlank().NextCellStyle("Mark");
                 if (value == 1) Assert.Throws<ArgumentException>(() => row.Write(TooLong));
                 row.Write("ok");
             });

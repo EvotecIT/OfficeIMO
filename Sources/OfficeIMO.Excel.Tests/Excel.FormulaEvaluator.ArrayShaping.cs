@@ -54,10 +54,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Arrays");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue(row);
-                sheet.Cell(row, 2).SetValue(row * 10);
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value(row * 10);
             }
-            sheet.Cell(1, 4).SetFormula(formula);
+            sheet.Cell(1, 4).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 4, out string? value));
             Assert.Equal(expected, value);
@@ -69,10 +69,10 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_SortByLeavesStaleCachedKeysToExcel() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(1, 1).SetFormula("UNKNOWN()");
-            sheet.Cell(2, 1).SetValue(1d);
-            sheet.Cell(1, 3).SetFormula("INDEX(SORTBY({10;20},A1:A2),1)");
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(1, 1).Formula("UNKNOWN()");
+            sheet.Cell(2, 1).Value(1d);
+            sheet.Cell(1, 3).Formula("INDEX(SORTBY({10;20},A1:A2),1)");
             Assert.Equal(0, document.Calculate());
         }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             for (int level = 0; level < levels; level++) formula = $"TEXTSPLIT(\"{(level % 2 == 0 ? "b" : "a")}\",{formula})";
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetFormula("INDEX(" + formula + ",1)");
+            sheet.Cell(1, 1).Formula("INDEX(" + formula + ",1)");
             Assert.Equal(calculated ? 1 : 0, document.Calculate());
         }
 
@@ -94,9 +94,9 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_SortByKeysShareTheInputCellBudget() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Arrays");
-            for (int row = 1; row <= 40000; row++) sheet.Cell(row, 1).SetValue(row);
-            sheet.Cell(1, 3).SetFormula("SUM(SORTBY(A1:A40000,A1:A40000,1,A1:A40000,-1))");
-            sheet.Cell(2, 3).SetFormula("SUM(SORTBY(A1:A40000,A1:A40000,-1))");
+            for (int row = 1; row <= 40000; row++) sheet.Cell(row, 1).Value(row);
+            sheet.Cell(1, 3).Formula("SUM(SORTBY(A1:A40000,A1:A40000,1,A1:A40000,-1))");
+            sheet.Cell(2, 3).Formula("SUM(SORTBY(A1:A40000,A1:A40000,-1))");
             Assert.Equal(1, document.Calculate());
             Assert.False(sheet.TryGetCachedFormulaValue(1, 3, out _));
             Assert.True(sheet.TryGetCachedFormulaValue(2, 3, out string? value));

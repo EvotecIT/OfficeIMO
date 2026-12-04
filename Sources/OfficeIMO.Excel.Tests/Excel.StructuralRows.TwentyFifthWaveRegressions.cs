@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_IgnoresMalformedImplicitCellsWithoutSharedFormulas() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet edited = document.AddSheet("Edited");
-            edited.Cell(1, 1).SetValue("Keep");
+            edited.Cell(1, 1).Value("Keep");
             ExcelSheet malformed = document.AddSheet("Malformed");
             ExcelWorksheetGrid grid = malformed.GetOrCreateSheetData();
             ExcelGridRow row = grid.AppendRow();
@@ -66,12 +66,12 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_IgnoresSameNamedDefinitionsFromOtherSheetScopes() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdData = created.AddSheet("Data");
-            createdData.Cell(1, 1).SetValue("Region");
-            createdData.Cell(1, 2).SetValue("Sales");
-            createdData.Cell(2, 1).SetValue("East");
-            createdData.Cell(2, 2).SetValue(10);
-            createdData.Cell(3, 1).SetValue("West");
-            createdData.Cell(3, 2).SetValue(20);
+            createdData.Cell(1, 1).Value("Region");
+            createdData.Cell(1, 2).Value("Sales");
+            createdData.Cell(2, 1).Value("East");
+            createdData.Cell(2, 2).Value(10);
+            createdData.Cell(3, 1).Value("West");
+            createdData.Cell(3, 2).Value(20);
             createdData.AddPivotTable("A1:B3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             created.AddSheet("Other");
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {

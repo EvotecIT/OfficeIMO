@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemapsSavedViewAndPaneTopLeftCells() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            original.AddSheet("Data").Cell(5, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 Worksheet worksheet = GetWorksheetPartByName(package, "Data").Worksheet;
                 SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreflightsSavedViewTopLeftCells() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            original.AddSheet("Data").Cell(1, 1).Value("Keep");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 Worksheet worksheet = GetWorksheetPartByName(package, "Data").Worksheet;
                 SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RewritesDrawingShapeTextLinksWorkbookWide() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue("Moved");
+            original.AddSheet("Data").Cell(5, 1).Value("Moved");
             original.AddSheet("Dashboard");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 AddCellLinkedDrawingShape(package, "Data", 1U, "A5");
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreflightsDrawingShapeTextLinksWorkbookWide() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            original.AddSheet("Data").Cell(1, 1).Value("Keep");
             original.AddSheet("Dashboard");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 AddCellLinkedDrawingShape(

@@ -9,6 +9,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// High-level builder for dependency-free timelines with date-scaled
     /// milestones, spans, lanes, and clean label stacking.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioTimelineDiagramBuilder {
         private sealed class MilestoneItem {
             public MilestoneItem(string id, string text, DateTime date, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement) {

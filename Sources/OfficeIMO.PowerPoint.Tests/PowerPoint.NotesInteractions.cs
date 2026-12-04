@@ -16,9 +16,9 @@ public sealed class PowerPointNotesInteractionTests {
         PowerPointSlide first = fixture.AddSlide();
         if (hasNotes) {
             PowerPointTextRun original = first.Notes.SetParagraphs(new[] { "Original note" }).Single().Runs.Single();
-            original.SetHyperlink(originalLink);
+            original.Hyperlink(originalLink);
             using var audio = new MemoryStream(originalSound);
-            original.SetClickSound(audio, "Original sound");
+            original.ClickSound(audio, "Original sound");
         }
 
         using var input = new MemoryStream();
@@ -37,8 +37,8 @@ public sealed class PowerPointNotesInteractionTests {
         Action rollback = slide.CaptureLayoutNotesRollback();
         if (hasNotes) slide.Notes.Paragraphs.Single().Runs.Single().ClearClickSound();
         PowerPointTextRun replacement = slide.Notes.SetParagraphs(new[] { "Discarded note" }).Single().Runs.Single();
-        replacement.SetHyperlink("https://example.test/discarded-note");
-        using (var audio = new MemoryStream(CreateWave(2))) replacement.SetClickSound(audio, "Discarded sound");
+        replacement.Hyperlink("https://example.test/discarded-note");
+        using (var audio = new MemoryStream(CreateWave(2))) replacement.ClickSound(audio, "Discarded sound");
 
         rollback();
 
@@ -74,7 +74,7 @@ public sealed class PowerPointNotesInteractionTests {
                 PowerPointPartRef notesPart = slidePart.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType);
                 string backlinkId = Assert.Single(notesPart.RelatedPartsById(PowerPointPartRef.SlideRelationshipType)).Key;
 
-                run.SetHyperlink(target);
+                run.Hyperlink(target);
                 string internalRelationshipId = run.ReadFixtureRunProperties()!
                     .GetFirstChild<DocumentFormat.OpenXml.Drawing.HyperlinkOnClick>()!.Id!.Value!;
                 Assert.True(notesPart.TryGetRelationship(internalRelationshipId, out PowerPointRelationship internalRelationship));
@@ -83,7 +83,7 @@ public sealed class PowerPointNotesInteractionTests {
                 Assert.Equal("#slide-2", run.Hyperlink!.ToString());
                 Assert.Equal(backlinkId, notesPart.RelationshipIdOf(slidePart, PowerPointPartRef.SlideRelationshipType));
 
-                run.SetHyperlink("https://example.test/note");
+                run.Hyperlink("https://example.test/note");
                 Assert.Equal(slidePart, notesPart.RelatedPart(PowerPointPartRef.SlideRelationshipType));
                 Assert.Equal(backlinkId, notesPart.RelationshipIdOf(slidePart, PowerPointPartRef.SlideRelationshipType));
 
@@ -118,10 +118,10 @@ public sealed class PowerPointNotesInteractionTests {
                 PowerPointTextRun run = slide.Notes.SetParagraphs(new[] { "Sounded note" })
                     .Single().Runs.Single();
                 using (var click = new MemoryStream(clickBytes, writable: false)) {
-                    run.SetClickSound(click, "Click note sound");
+                    run.ClickSound(click, "Click note sound");
                 }
                 using (var mouseOver = new MemoryStream(mouseOverBytes, writable: false)) {
-                    run.SetMouseOverSound(mouseOver, "Mouse-over note sound");
+                    run.MouseOverSound(mouseOver, "Mouse-over note sound");
                 }
 
                 using var authored = PowerPointPackageFixture.Open(presentation);
@@ -169,7 +169,7 @@ public sealed class PowerPointNotesInteractionTests {
         byte[] wave = CreateWave(3);
         using var source = PowerPointDocument.Create();
         PowerPointTextRun run = source.AddSlide().Notes.SetParagraphs(new[] { "Sounded note" }).Single().Runs.Single();
-        using (var audio = new MemoryStream(wave, writable: false)) run.SetClickSound(audio, "Note sound");
+        using (var audio = new MemoryStream(wave, writable: false)) run.ClickSound(audio, "Note sound");
 
         using var output = new MemoryStream();
         if (export) {

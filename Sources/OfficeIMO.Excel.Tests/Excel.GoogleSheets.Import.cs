@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var source = ExcelDocument.Create(sourcePath)) {
                     var sheet = source.AddSheet("Summary");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("Alpha");
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("Alpha");
                     source.Save();
                 }
                 byte[] package = File.ReadAllBytes(sourcePath);
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleSheetsDriveVersionDiff.xlsx");
             try {
                 using var source = ExcelDocument.Create(filePath);
-                source.AddSheet("Data").Cell(1, 1).SetValue("value");
+                source.AddSheet("Data").Cell(1, 1).Value("value");
                 GoogleSheetsSyncCheckpoint checkpoint = GoogleSheetsDiffPlanner.CreateCheckpoint(source, driveVersion: 5);
                 const string nativeJson = "{\"spreadsheetId\":\"diff-sheet\",\"properties\":{\"title\":\"Diff\"},\"sheets\":[{\"properties\":{\"sheetId\":0,\"title\":\"Data\",\"index\":0},\"data\":[{\"startRow\":0,\"startColumn\":0,\"rowData\":[{\"values\":[{\"userEnteredValue\":{\"stringValue\":\"value\"}}]}]}]}]}";
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "GoogleSheetsLegacyCheckpoint.xlsx");
             try {
                 using var document = ExcelDocument.Create(path);
-                document.AddSheet("Data").Cell(1, 1).SetValue("Unchanged");
+                document.AddSheet("Data").Cell(1, 1).Value("Unchanged");
                 var legacyCheckpoint = new GoogleSheetsSyncCheckpoint { DriveVersion = 7 };
                 legacyCheckpoint.ContentHashes["sheet/Data"] = "old-culture-dependent-hash";
                 int requests = 0;
@@ -315,9 +315,9 @@ namespace OfficeIMO.Tests {
             try {
                 using var source = ExcelDocument.Create(filePath);
                 ExcelSheet data = source.AddSheet("Data");
-                data.Cell(1, 1).SetValue("value");
+                data.Cell(1, 1).Value("value");
                 data.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "A" }, new[] { new ExcelChartSeries("Sales", new[] { 1d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 2 });
-                source.AddSheet("_OfficeIMO_ChartData").Cell(1, 1).SetValue("User content");
+                source.AddSheet("_OfficeIMO_ChartData").Cell(1, 1).Value("User content");
                 GoogleSheetsSyncCheckpoint checkpoint = GoogleSheetsDiffPlanner.CreateCheckpoint(source, driveVersion: 6);
                 const string nativeJson = "{\"spreadsheetId\":\"diff-chart\",\"properties\":{\"title\":\"Diff\"},\"sheets\":[{\"properties\":{\"sheetId\":0,\"title\":\"Data\",\"index\":0},\"data\":[{\"startRow\":0,\"startColumn\":0,\"rowData\":[{\"values\":[{\"userEnteredValue\":{\"stringValue\":\"value\"}}]}]}]},{\"properties\":{\"sheetId\":1,\"title\":\"_OfficeIMO_ChartData\",\"index\":1},\"data\":[{\"startRow\":0,\"startColumn\":0,\"rowData\":[{\"values\":[{\"userEnteredValue\":{\"stringValue\":\"User content\"}}]}]}]},{\"properties\":{\"sheetId\":2,\"title\":\"_OfficeIMO_ChartData_2\",\"index\":2,\"hidden\":true,\"gridProperties\":{\"hideGridlines\":true}},\"data\":[{\"startRow\":0,\"startColumn\":0,\"rowData\":[{\"values\":[{\"userEnteredValue\":{\"stringValue\":\"Category\"}},{\"userEnteredValue\":{\"stringValue\":\"Sales\"}}]},{\"values\":[{\"userEnteredValue\":{\"stringValue\":\"A\"}},{\"userEnteredValue\":{\"numberValue\":1}}]}]}]}]}";
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleSheetsReplacePreflight.xlsx");
             try {
                 using var document = ExcelDocument.Create(filePath);
-                document.AddSheet("Data").Cell(1, 1).SetValue("value");
+                document.AddSheet("Data").Cell(1, 1).Value("value");
                 int requestCount = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
                     requestCount++;
@@ -370,7 +370,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleSheetsReplaceConflict.xlsx");
             try {
                 using var document = ExcelDocument.Create(filePath);
-                document.AddSheet("Data").Cell(1, 1).SetValue("value");
+                document.AddSheet("Data").Cell(1, 1).Value("value");
                 int sheetsRequests = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
                     if (request.RequestUri!.Host == "www.googleapis.com") {
@@ -413,7 +413,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleSheetsFormulaPreflight.xlsx");
             try {
                 using var document = ExcelDocument.Create(filePath);
-                document.AddSheet("Data").Cell(1, 1).SetFormula("WEBSERVICE(A2)");
+                document.AddSheet("Data").Cell(1, 1).Formula("WEBSERVICE(A2)");
                 int requestCount = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
                     requestCount++;
@@ -439,9 +439,9 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("A");
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(5, 1).SetValue("C");
+                sheet.Cell(1, 1).Value("A");
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(5, 1).Value("C");
                 int valueCalls = 0;
                 var progress = new List<GoogleSheetsExportProgress>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {

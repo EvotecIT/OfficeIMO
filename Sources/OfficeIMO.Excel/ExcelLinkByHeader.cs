@@ -33,6 +33,7 @@ namespace OfficeIMO.Excel {
     /// rows <see cref="FirstRow"/> to <see cref="LastRow"/> are linked. A range uses its first row as the header
     /// row; a table uses its column names and data rows.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelLinkByHeaderOptions {
         /// <summary>A1 range whose first row holds the header; its remaining rows are linked.</summary>
         public string? Range { get; set; }

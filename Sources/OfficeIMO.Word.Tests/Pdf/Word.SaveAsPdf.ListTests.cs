@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 bulletList.AddItem("Native bullet two");
 
                 WordList numberedList = document.AddCustomList();
-                numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(3));
+                numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(3));
                 numberedList.AddItem("Native step three");
                 numberedList.AddItem("Native step four");
 
@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
 
                 bulletList.AddItem("RegularStyleFallbackMarker");
                 WordParagraph styledIndent = bulletList.AddItem("StyledIndentMarker");
-                styledIndent.SetStyleId(styleId);
+                styledIndent.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -242,9 +242,9 @@ namespace OfficeIMO.Tests {
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
-                bulletList.AddItem("ListChainFirst").SetStyleId(styleId);
-                bulletList.AddItem("ListChainSecond").SetStyleId(styleId);
-                document.AddParagraph("ListChainBridge").SetStyleId(styleId);
+                bulletList.AddItem("ListChainFirst").StyleId(styleId);
+                bulletList.AddItem("ListChainSecond").StyleId(styleId);
+                document.AddParagraph("ListChainBridge").StyleId(styleId);
                 document.AddParagraph("ListChainTarget");
 
                 document.Save();
@@ -289,11 +289,11 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph intro = document.AddParagraph("ParagraphListChainIntro");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
-                document.AddParagraph("ParagraphListChainLead").SetStyleId(styleId);
+                document.AddParagraph("ParagraphListChainLead").StyleId(styleId);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
-                bulletList.AddItem("ParagraphListChainFirst").SetStyleId(styleId);
-                bulletList.AddItem("ParagraphListChainSecond").SetStyleId(styleId);
+                bulletList.AddItem("ParagraphListChainFirst").StyleId(styleId);
+                bulletList.AddItem("ParagraphListChainSecond").StyleId(styleId);
                 document.AddParagraph("ParagraphListChainTarget");
 
                 document.Save();
@@ -371,11 +371,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList lowerList = document.AddCustomList();
-                lowerList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerLetterDot).SetStartNumberingValue(27));
+                lowerList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerLetterDot).StartNumberingValue(27));
                 lowerList.AddItem("Lower alphabetic wrap item");
 
                 WordList upperList = document.AddCustomList();
-                upperList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.UpperLetterDot).SetStartNumberingValue(28));
+                upperList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.UpperLetterDot).StartNumberingValue(28));
                 upperList.AddItem("Upper alphabetic wrap item");
 
                 document.Save();
@@ -416,8 +416,8 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
-                bulletList.AddItem(firstMarker).SetStyleId(styleId);
-                bulletList.AddItem(secondMarker).SetStyleId(styleId);
+                bulletList.AddItem(firstMarker).StyleId(styleId);
+                bulletList.AddItem(secondMarker).StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -454,9 +454,9 @@ namespace OfficeIMO.Tests {
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordParagraph item = bulletList.AddItem(string.Empty);
-                item.AddText(firstMarker).SetCharacterStyleId(styleId);
+                item.AddText(firstMarker).CharacterStyleId(styleId);
                 item.AddBreak();
-                item.AddText(secondMarker).SetCharacterStyleId(styleId);
+                item.AddText(secondMarker).CharacterStyleId(styleId);
                 item.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 item.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
@@ -524,9 +524,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph red = item.AddText("ListRed");
                 red.Color = OfficeColor.Parse("FF0000");
                 item.AddText(" ");
-                item.AddText("ListBold").SetBold();
+                item.AddText("ListBold").Bold();
                 item.AddText(" ");
-                item.AddText("ListMarked").SetHighlight(WordHighlightColor.Yellow);
+                item.AddText("ListMarked").Highlight(WordHighlightColor.Yellow);
                 item.AddText(" ");
                 item.AddHyperLink("ListLink", new System.Uri(linkUri), addStyle: true, tooltip: "Native list link metadata");
 
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordParagraph styled = numberedList.AddItem("StyledListMarkerColor");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -625,7 +625,7 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordParagraph styled = numberedList.AddItem("StyledListMarkerBoldItalic");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -666,7 +666,7 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordParagraph styled = numberedList.AddItem("StyledListMarkerFont");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

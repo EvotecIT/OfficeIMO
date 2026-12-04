@@ -2075,10 +2075,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.SequenceHeadingReset.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Chapter A").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter A").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
-                document.AddParagraph("Chapter B").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter B").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Figure ").AddField(WordFieldType.Seq, parameters: new List<string> { "Figure", "\\s 1" });
                 document.Save();
             }

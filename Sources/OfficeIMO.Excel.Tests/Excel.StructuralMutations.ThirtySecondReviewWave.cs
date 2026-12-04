@@ -51,13 +51,13 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RewritesUnqualifiedStructuredReferencesOnlyInsideOwnerTable() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(1, 2).SetValue("Tax");
-            sheet.Cell(2, 1).SetFormula("=[@Amount]*2");
-            sheet.Cell(3, 1).SetFormula("=[@Tax]+1");
-            sheet.Cell(2, 2).SetValue(1);
-            sheet.Cell(3, 2).SetValue(2);
-            sheet.Cell(1, 4).SetFormula("=[@Amount]");
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(1, 2).Value("Tax");
+            sheet.Cell(2, 1).Formula("=[@Amount]*2");
+            sheet.Cell(3, 1).Formula("=[@Tax]+1");
+            sheet.Cell(2, 2).Value(1);
+            sheet.Cell(3, 2).Value(2);
+            sheet.Cell(1, 4).Formula("=[@Amount]");
             sheet.AddTable("A1:B3", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             string? FormulaAt(string reference) => ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => string.Equals(cell.Reference, reference, StringComparison.Ordinal))

@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddPageBreak();
 
-                wordList.AddItem("Text 2.1", 1).SetColor(Color.Brown).Style = WordParagraphStyles.Heading2;
+                wordList.AddItem("Text 2.1", 1).Color(Color.Brown).Style = WordParagraphStyles.Heading2;
 
                 document.Save();
             }

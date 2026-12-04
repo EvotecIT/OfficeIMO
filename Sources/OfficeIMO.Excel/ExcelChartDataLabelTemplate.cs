@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Defines reusable data label settings for chart series.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelChartDataLabelTemplate {
         /// <summary>Toggle value labels.</summary>
         public bool? ShowValue { get; set; }

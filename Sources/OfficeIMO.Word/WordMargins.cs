@@ -39,6 +39,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Provides access to page margin settings for a document section.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordMargins {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordSection _section;

@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsDialogSheetVmlControls() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(2, 1).SetValue(1);
+            source.AddSheet("Data").Cell(2, 1).Value(1);
             using ExcelDocument document = LoadWithDialogSheetButton(source, "Data!$A$2");
             ExcelSheet sheet = document.GetSheet("Data");
 
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreflightsVmlNoteAnchorOverflow() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("keep");
+            sourceSheet.Cell(1, 1).Value("keep");
             sourceSheet.SetComment(1, 1, "Stationary note", author: "Tester");
             XNamespace excel = "urn:schemas-microsoft-com:office:excel";
             string originalAnchor = $"1, 0, {ExcelA1.MaxRows - 1}, 0, 3, 0, {ExcelA1.MaxRows}, 0";
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsDeletionOfCellBackedConnectionParameter() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            source.AddSheet("Data").Cell(5, 1).Value(1);
             using ExcelDocument document = LoadWithCellBackedConnection(source, "Data", "A5");
             ExcelSheet sheet = document.GetSheet("Data");
 

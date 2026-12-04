@@ -22,13 +22,13 @@ namespace OfficeIMO.Examples.Word {
                 bullets.AddItem("Gamma");
 
                 WordList roman = document.AddCustomList();
-                var romanLevel = new WordListLevel(WordListLevelKind.UpperRoman).SetStartNumberingValue(4);
+                var romanLevel = new WordListLevel(WordListLevelKind.UpperRoman).StartNumberingValue(4);
                 roman.Numbering.AddLevel(romanLevel);
                 roman.AddItem("Fourth");
                 roman.AddItem("Fifth");
 
                 WordList letters = document.AddCustomList();
-                var letterLevel = new WordListLevel(WordListLevelKind.LowerLetterDot).SetStartNumberingValue(3);
+                var letterLevel = new WordListLevel(WordListLevelKind.LowerLetterDot).StartNumberingValue(3);
                 letters.Numbering.AddLevel(letterLevel);
                 letters.AddItem("c item");
                 letters.AddItem("d item");

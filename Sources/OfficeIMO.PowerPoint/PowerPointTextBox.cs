@@ -347,7 +347,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets all text margins as a physical length.
         /// </summary>
-        public PowerPointTextBox SetTextMargins(global::OfficeIMO.OfficeLength left, global::OfficeIMO.OfficeLength top, global::OfficeIMO.OfficeLength right, global::OfficeIMO.OfficeLength bottom) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTextBox SetTextMargins(global::OfficeIMO.OfficeLength left, global::OfficeIMO.OfficeLength top, global::OfficeIMO.OfficeLength right, global::OfficeIMO.OfficeLength bottom) {
             TextMarginLeft = left;
             TextMarginTop = top;
             TextMarginRight = right;
@@ -434,7 +435,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the auto-fit mode and optional Normal auto-fit options.
         /// </summary>
-        public PowerPointTextBox SetTextAutoFit(PowerPointTextAutoFit fit, PowerPointTextAutoFitOptions? options = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTextBox SetTextAutoFit(PowerPointTextAutoFit fit, PowerPointTextAutoFitOptions? options = null) {
             TextAutoFit = fit;
             if (fit == PowerPointTextAutoFit.Normal && options != null) {
                 ApplyNormalAutoFitOptions(NormalAutoFit(EnsureBodyProperties()), options.Value);

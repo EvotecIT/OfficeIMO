@@ -16,9 +16,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Filter");
-                    sheet.Cell(1, 1).SetValue("Value");
-                    sheet.Cell(2, 1).SetValue(1d);
-                    sheet.Cell(3, 1).SetValue(2d);
+                    sheet.Cell(1, 1).Value("Value");
+                    sheet.Cell(2, 1).Value(1d);
+                    sheet.Cell(3, 1).Value(2d);
                     sheet.Range("A1:A3").AutoFilter();
                     sheet.ApplyAutoFilterCustomCriteria(
                         "A1:A3",
@@ -46,8 +46,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Filter");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(1d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(1d);
                 sheet.Range("A1:A2").AutoFilter();
                 sheet.ApplyAutoFilterCustomCriteria(
                     "A1:A2",
@@ -70,8 +70,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Filter");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(1d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(1d);
                 sheet.Range("A1:A2").AutoFilter();
                 sheet.ApplyAutoFilterCustomCriteria(
                     "A1:A2",

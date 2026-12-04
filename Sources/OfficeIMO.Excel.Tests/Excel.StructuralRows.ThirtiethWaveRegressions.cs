@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIgnoresUnchangedMergesSparklinesAndComments() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue(1);
-            originalSheet.Cell(1, 2).SetValue(2);
+            originalSheet.Cell(1, 1).Value(1);
+            originalSheet.Cell(1, 2).Value(2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(
                     new MergeCells(new MergeCell { Reference = "A1:B2" }) {
@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet other = document.AddSheet("Other");
-            other.Cell(2, 1).SetValue(1);
-            other.Cell(3, 1).SetValue(2);
+            other.Cell(2, 1).Value(1);
+            other.Cell(3, 1).Value(2);
             AppendSharedFormulaGroup(
                 other,
                 sharedIndex: 71U,

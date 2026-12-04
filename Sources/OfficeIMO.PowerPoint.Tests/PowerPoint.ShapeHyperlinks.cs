@@ -14,7 +14,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointTextBox shape = source.AddTextBox("Open target");
         PowerPointSlide target = presentation.AddSlide();
 
-        shape.SetHyperlink(target, "Target slide");
+        shape.Hyperlink(target, "Target slide");
         Uri fragment = Assert.IsType<Uri>(shape.Hyperlink);
         shape.Hyperlink = fragment;
 
@@ -30,7 +30,7 @@ public sealed class PowerPointShapeHyperlinkTests {
             .Paragraphs.Single().Runs.Single();
         PowerPointSlide target = presentation.AddSlide();
 
-        run.SetHyperlink(target, "Target slide");
+        run.Hyperlink(target, "Target slide");
         Uri fragment = Assert.IsType<Uri>(run.Hyperlink);
         run.Hyperlink = fragment;
 
@@ -43,14 +43,14 @@ public sealed class PowerPointShapeHyperlinkTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox shape = slide.AddTextBox("Linked");
-        shape.SetHyperlink(new Uri("https://example.test/shared"));
+        shape.Hyperlink(new Uri("https://example.test/shared"));
         P.NonVisualDrawingProperties properties = PowerPointPackageFixture.ReadShapeMarkup(shape)
             .NonVisualShapeProperties!.NonVisualDrawingProperties!;
         A.HyperlinkOnClick click = properties.GetFirstChild<A.HyperlinkOnClick>()!;
         string sharedRelationshipId = click.Id!.Value!;
         PowerPointPackageFixture.AppendShapeAction(shape, new A.HyperlinkOnHover { Id = sharedRelationshipId });
 
-        shape.SetHyperlink(new Uri("https://example.test/replacement"));
+        shape.Hyperlink(new Uri("https://example.test/replacement"));
 
         PowerPointPackageFixture.InspectSlide(slide, savedPart =>
             Assert.Contains(savedPart.HyperlinkRelationships,
@@ -82,7 +82,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         PowerPointSlide source = presentation.AddSlide();
         PowerPointTextBox shape = source.AddTextBox("Linked");
         PowerPointSlide target = presentation.AddSlide();
-        shape.SetHyperlink(target);
+        shape.Hyperlink(target);
         P.NonVisualDrawingProperties properties = PowerPointPackageFixture.ReadShapeMarkup(shape)
             .NonVisualShapeProperties!.NonVisualDrawingProperties!;
         string relationshipId = properties
@@ -91,7 +91,7 @@ public sealed class PowerPointShapeHyperlinkTests {
         Assert.Equal(target.PartRef.Name, linkedPart.TargetPart.Name);
 
         if (replaceWithExternalLink) {
-            shape.SetHyperlink(new Uri("https://example.test/replacement"));
+            shape.Hyperlink(new Uri("https://example.test/replacement"));
         } else {
             shape.ClearHyperlink();
         }

@@ -50,11 +50,11 @@ public static partial class WordIWorkConverter {
                 if (qualifiedNumber.HasValue) {
                     // A recovered item seeds this instance once. Keep a child's
                     // abstract start at one for the next parent-triggered reset.
-                    list.SetStartNumberingValue(qualifiedNumber.Value, level);
-                    if (level > 0) list.Numbering.Levels[level].SetStartNumberingValue(1);
+                    list.StartNumberingValue(qualifiedNumber.Value, level);
+                    if (level > 0) list.Numbering.Levels[level].StartNumberingValue(1);
                 }
                 else if (TryParseStart(label, levelKind, out int start) && start != 1)
-                    list.Numbering.Levels[level].SetStartNumberingValue(start);
+                    list.Numbering.Levels[level].StartNumberingValue(start);
             }
             if (firstObservation && levelKind == WordListLevelKind.Bullet
                 && !string.IsNullOrEmpty(label)) {

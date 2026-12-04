@@ -15,16 +15,16 @@ using OfficeIMO.Excel;
 using var book = ExcelDocument.Create("Budget.xlsx");
 ExcelSheet sheet = book.AddSheet("Budget");
 
-sheet.Range("A1:B3").SetValues(new object?[,] {
+sheet.Range("A1:B3").Values(new object?[,] {
     { "Item", "Cost" },
     { "Laptops", 18_500m },
     { "Licenses", 7_250m },
 });
-sheet.Cell("A4").SetValue("Total").SetBold();
-sheet.Cell("B4").SetFormula("SUM(B2:B3)");
+sheet.Cell("A4").Value("Total").Bold();
+sheet.Cell("B4").Formula("SUM(B2:B3)");
 
-sheet.Range("A1:B1").SetBold().SetFillColor(OfficeColor.Parse("D9EAF7"));
-sheet.Range("B2:B4").SetNumberFormat("#,##0.00");
+sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("D9EAF7"));
+sheet.Range("B2:B4").NumberFormat("#,##0.00");
 sheet.Range("B2:B3").ConditionalFormat().DataBar(OfficeColor.Accent1);
 sheet.View.Freeze(topRows: 1);
 sheet.AutoFitColumns();
@@ -400,7 +400,7 @@ rows. Formula calculation, dynamic arrays, and pivot materialization are
 operations on that workbook model when a report needs them; they are not
 alternate ways to open a workbook.
 
-Set selected cell edges with `sheet.Cell(1, 1).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, "FF0000")`, or every cell of a block with `sheet.Range("A1:D1").SetBorder(...)`. The other edges, font, fill and number format remain intact. `ExcelBorderStyle.None` explicitly clears the selected edges; `SetBorder(style, color)` without edges applies to all four sides. Cell coordinates are one-based.
+Set selected cell edges with `sheet.Cell(1, 1).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, "FF0000")`, or every cell of a block with `sheet.Range("A1:D1").Border(...)`. The other edges, font, fill and number format remain intact. `ExcelBorderStyle.None` explicitly clears the selected edges; `SetBorder(style, color)` without edges applies to all four sides. Cell coordinates are one-based.
 
 Write typed rows into editable native tables, or stack report content on a worksheet:
 
@@ -701,7 +701,7 @@ using var document = ExcelDocument.Load(
         MaxCells = 2_000_000
     });
 
-document["Data"].Cell(2, 2).SetValue(1250m);
+document["Data"].Cell(2, 2).Value(1250m);
 document.Save("edited.xlsb");
 
 OfficeIMO.OfficeConverter.Convert("source.xlsb", "editable.xlsx");
@@ -836,7 +836,7 @@ extension. For a stream, select the physical format explicitly:
 
 ```csharp
 using var document = ExcelDocument.Create();
-document.AddSheet("Data").Cell(1, 1).SetValue("Protected workbook");
+document.AddSheet("Data").Cell(1, 1).Value("Protected workbook");
 document.Save("protected.xlsb", new ExcelSaveOptions { Password = password });
 using var output = new MemoryStream();
 document.Save(output, new ExcelSaveOptions { Password = password, Format = ExcelFileFormat.Xls });
@@ -1202,7 +1202,7 @@ using var document = ExcelDocument.Load(
     new ExcelLoadOptions { FileBacked = true, MaxInputBytes = packageBudget },
     cancellationToken);
 
-document["Data"].Cell(2, 2).SetValue("Updated");
+document["Data"].Cell(2, 2).Value("Updated");
 document.Save(new ExcelSaveOptions { MaxTemporaryPackageBytes = packageBudget });
 ```
 
@@ -1319,12 +1319,12 @@ record RevenueTrend(string Week, decimal Revenue);
 ```
 
 ```csharp
-sheet.PageSetup.SetMargins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
+sheet.PageSetup.Margins(OfficeLength.Inches(0.7), OfficeLength.Inches(0.7),
     OfficeLength.Inches(0.75), OfficeLength.Inches(0.75));
 ExcelChart styledChart = sheet.AddChartFromRange("A1:B5", row: 1, column: 5,
     width: OfficeLength.Centimeters(16), height: OfficeLength.Centimeters(9), title: "Revenue");
-styledChart.SetTitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
-    .SetValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
+styledChart.TitleTextStyle(fontSize: OfficeLength.Points(12), color: OfficeColor.Text)
+    .ValueAxisGridlines(lineColor: OfficeColor.Accent1, lineWidth: OfficeLength.Points(0.5));
 ```
 
 Omitted chart sizes retain each operation's defaults; omitted header/footer margins
@@ -1357,16 +1357,16 @@ using OfficeIMO.Excel.Reports;
 using var document = ExcelDocument.Create("dashboard.xlsx");
 var sheet = document.AddSheet("Summary");
 
-sheet.Cell(1, 1).SetValue("Quarter");
-sheet.Cell(1, 2).SetValue("Revenue");
-sheet.Cell(2, 1).SetValue("Q1");
-sheet.Cell(2, 2).SetValue(10);
-sheet.Cell(3, 1).SetValue("Q2");
-sheet.Cell(3, 2).SetValue(18);
-sheet.Cell(4, 1).SetValue("Q3");
-sheet.Cell(4, 2).SetValue(24);
-sheet.Cell(5, 1).SetValue("Q4");
-sheet.Cell(5, 2).SetValue(30);
+sheet.Cell(1, 1).Value("Quarter");
+sheet.Cell(1, 2).Value("Revenue");
+sheet.Cell(2, 1).Value("Q1");
+sheet.Cell(2, 2).Value(10);
+sheet.Cell(3, 1).Value("Q2");
+sheet.Cell(3, 2).Value(18);
+sheet.Cell(4, 1).Value("Q3");
+sheet.Cell(4, 2).Value(24);
+sheet.Cell(5, 1).Value("Q4");
+sheet.Cell(5, 2).Value(30);
 
 sheet.AddTable("A1:B5", hasHeader: true, name: "RevenueTable", style: ExcelTableStyle.TableStyleMedium2);
 sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue trend",
@@ -1396,7 +1396,7 @@ var modernChart = sheet.AddModernChart(
     chartType: ExcelModernChartType.Funnel,
     title: "Pipeline");
 
-modernChart.SetTitle("Current pipeline")
+modernChart.Title("Current pipeline")
     .SetPlacement(row: 18, column: 10, width: OfficeLength.Pixels(640), height: OfficeLength.Pixels(360));
 ```
 
@@ -1416,7 +1416,7 @@ retain their series fill and report unsupported per-point appearance. See the
 
 ### Pie and doughnut geometry
 
-Use `chart.SetRadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
+Use `chart.RadialLayout(new OfficeChartRadialLayout(90, 70))` on an existing native
 two-dimensional pie or doughnut chart. Rotation runs clockwise from the top (0–360 degrees);
 the doughnut hole is an inner-to-outer diameter percentage (10–90). `chart.RadialLayout`
 reads the native settings. Save/reopen, data updates, snapshots, managed chart images and
@@ -1434,22 +1434,22 @@ using System.Linq;
 using var document = ExcelDocument.Create("pivot-report.xlsx");
 var sheet = document.AddSheet("Sales");
 
-sheet.Cell(1, 1).SetValue("Region");
-sheet.Cell(1, 2).SetValue("Product");
-sheet.Cell(1, 3).SetValue("Quarter");
-sheet.Cell(1, 4).SetValue("Revenue");
-sheet.Cell(2, 1).SetValue("EMEA");
-sheet.Cell(2, 2).SetValue("Alpha");
-sheet.Cell(2, 3).SetValue("Q1");
-sheet.Cell(2, 4).SetValue(125000);
-sheet.Cell(3, 1).SetValue("EMEA");
-sheet.Cell(3, 2).SetValue("Beta");
-sheet.Cell(3, 3).SetValue("Q1");
-sheet.Cell(3, 4).SetValue(94000);
-sheet.Cell(4, 1).SetValue("APAC");
-sheet.Cell(4, 2).SetValue("Alpha");
-sheet.Cell(4, 3).SetValue("Q2");
-sheet.Cell(4, 4).SetValue(141000);
+sheet.Cell(1, 1).Value("Region");
+sheet.Cell(1, 2).Value("Product");
+sheet.Cell(1, 3).Value("Quarter");
+sheet.Cell(1, 4).Value("Revenue");
+sheet.Cell(2, 1).Value("EMEA");
+sheet.Cell(2, 2).Value("Alpha");
+sheet.Cell(2, 3).Value("Q1");
+sheet.Cell(2, 4).Value(125000);
+sheet.Cell(3, 1).Value("EMEA");
+sheet.Cell(3, 2).Value("Beta");
+sheet.Cell(3, 3).Value("Q1");
+sheet.Cell(3, 4).Value(94000);
+sheet.Cell(4, 1).Value("APAC");
+sheet.Cell(4, 2).Value("Alpha");
+sheet.Cell(4, 3).Value("Q2");
+sheet.Cell(4, 4).Value(141000);
 sheet.AddTable("A1:D4", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium4);
 
 sheet.Pivot("A1:D4")
@@ -1462,10 +1462,10 @@ sheet.Pivot("A1:D4")
     .Captions(rowHeader: "Region", columnHeader: "Quarter", grandTotal: "Total")
     .At("F2", "SalesPivot");
 
-sheet.Cell(5, 1).SetValue("APAC");
-sheet.Cell(5, 2).SetValue("Beta");
-sheet.Cell(5, 3).SetValue("Q2");
-sheet.Cell(5, 4).SetValue(87000);
+sheet.Cell(5, 1).Value("APAC");
+sheet.Cell(5, 2).Value("Beta");
+sheet.Cell(5, 3).Value("Q2");
+sheet.Cell(5, 4).Value(87000);
 sheet.UpdatePivotTableSource("SalesPivot", sheet, "A1:D5");
 document.AddPivotSlicer(
     "SalesPivot",
@@ -1967,11 +1967,11 @@ in the selected scope. For example:
 ```csharp
 using var document = ExcelDocument.Create();
 var data = document.AddSheet("Data");
-data.Cell(2, 2).SetValue(100d);
-data.Cell(3, 2).SetValue(150d);
+data.Cell(2, 2).Value(100d);
+data.Cell(3, 2).Value(150d);
 document.SetNamedFormula("NetTotal", "SUM(Data!B2:B3)*0.8", save: false);
 data.SetNamedFormula("TaxRate", "0.2", save: false);
-data.Cell(5, 2).SetFormula("NetTotal*(1+TaxRate)");
+data.Cell(5, 2).Formula("NetTotal*(1+TaxRate)");
 data.SetDynamicArrayFormula("D2", "INDEX(B2:B3,0)");
 document.Calculate(); // B5 = 240; D2:D3 = 100, 150.
 ```
@@ -1999,7 +1999,7 @@ Use `SetDynamicArrayFormula` when the result shape may change:
 ```csharp
 using var document = ExcelDocument.Create("dynamic-report.xlsx");
 var sheet = document.AddSheet("Results");
-sheet.Cell(1, 1).SetValue(3);
+sheet.Cell(1, 1).Value(3);
 sheet.SetDynamicArrayFormula("G2", "SEQUENCE(A1,2)");
 document.Calculate(); // G2:H4 contains 1 through 6
 document.Save();
@@ -2261,7 +2261,7 @@ than silently discarding them.
 Use `SetColumnWidths` to apply positive widths in one worksheet update:
 
 ```csharp
-sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> {
+sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> {
     [1] = ExcelColumnWidth.Characters(24),
     [2] = ExcelColumnWidth.Length(OfficeLength.Centimeters(3)),
     [3] = ExcelColumnWidth.Characters(18)
@@ -2285,14 +2285,14 @@ Manually assigned widths do not mark a column as already auto-fitted. A later
 `AutoFitColumns` or `AutoFitColumnsFor` can resize them, including after reopening
 the workbook.
 
-Wrap a block with `sheet.Range("A1:A20").SetWrapText()`. For sparse cells, style
+Wrap a block with `sheet.Range("A1:A20").WrapText()`. For sparse cells, style
 them inside `Batch`, which saves the stylesheet once while preserving each cell's
 other formatting:
 
 ```csharp
 sheet.Batch(batch => {
-    batch.Cell(1, 1).SetWrapText();
-    batch.Cell(3, 2).SetWrapText();
+    batch.Cell(1, 1).WrapText();
+    batch.Cell(3, 2).WrapText();
 });
 ```
 Pass `wrapText: false` to clear wrapping for the selected cells.
@@ -2453,7 +2453,7 @@ document.Save();
 `SetActiveWorksheet` chooses the worksheet that spreadsheet applications show when the workbook opens. `ActiveWorksheet` and `ActiveWorksheetIndex` read it back without building an inspection snapshot.
 
 ```csharp
-document.SetActiveWorksheet("Details");
+document.ActiveWorksheet("Details");
 ExcelSheet? active = document.ActiveWorksheet;
 int index = document.ActiveWorksheetIndex;
 ```
@@ -2561,7 +2561,7 @@ project.AddModule("Helpers",
     "Public Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n");
 using var document = ExcelDocument.Create("automation.xlsm");
 document.AddSheet("Data");
-document.SetVbaProject(project);
+document.VbaProject(project);
 document.Save();
 ```
 

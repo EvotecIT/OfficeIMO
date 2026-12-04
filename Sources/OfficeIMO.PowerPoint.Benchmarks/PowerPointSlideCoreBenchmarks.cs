@@ -23,7 +23,7 @@ public class PowerPointSlideCoreBenchmarks {
 
     internal static byte[] CreateFixture() {
         using var source = PowerPointDocument.Create();
-        source.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+        source.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
         PowerPointSlideMaster master = source.SlideMasters[0];
         master.BackgroundColor = OfficeColor.Parse("E7EDF4");
         master.AddTextBox("Master footer", OfficeLength.Points(20), OfficeLength.Points(153),
@@ -58,7 +58,7 @@ public class PowerPointSlideCoreBenchmarks {
         deck.SlideSize.Width = OfficeLength.Points(336);
         foreach (PowerPointSlide slide in deck.Slides) {
             slide.Name = "Revised " + slide.Name;
-            slide.SetBackgroundGradient(OfficeColor.Parse("E7EDF4"), OfficeColor.Parse("FFFFFF"), 45D);
+            slide.BackgroundGradient(OfficeColor.Parse("E7EDF4"), OfficeColor.Parse("FFFFFF"), 45D);
         }
 
         return deck.ToBytes();

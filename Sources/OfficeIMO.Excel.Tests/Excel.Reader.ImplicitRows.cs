@@ -165,8 +165,8 @@ public partial class Excel {
     public void Reader_ImplicitLiveRowProjectionPreservesWorkbookModel() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.Cell(10, 1).SetValue("First");
-        sheet.Cell(10, 2).SetValue("Value");
+        sheet.Cell(10, 1).Value("First");
+        sheet.Cell(10, 2).Value("Value");
         var grid = sheet.GetOrCreateSheetData();
         var row = Assert.Single(grid.Rows);
         row.RowIndex = null;
@@ -195,10 +195,10 @@ public partial class Excel {
     public void Reader_ImplicitLiveRowsRetainHeaderMapAndWorkbookModel(bool omitFirstCellReference, bool unsorted) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.Cell(6, 1).SetValue("Id");
-        sheet.Cell(6, 2).SetValue("Name");
-        sheet.Cell(7, 1).SetValue(42);
-        sheet.Cell(7, 2).SetValue("Alpha");
+        sheet.Cell(6, 1).Value("Id");
+        sheet.Cell(6, 2).Value("Name");
+        sheet.Cell(7, 1).Value(42);
+        sheet.Cell(7, 2).Value("Alpha");
         var grid = sheet.GetOrCreateSheetData();
         foreach (var row in grid.Rows) {
             row.RowIndex = null;
@@ -217,7 +217,7 @@ public partial class Excel {
         Assert.Equal(headers, sheet.GetHeaderMap());
         Assert.Equal(before, grid.Root.OuterXmlPreservingMarkup());
 
-        sheet.Cell(6, 3).SetValue("Extra");
+        sheet.Cell(6, 3).Value("Extra");
         byte[] updated = grid.Root.OuterXmlPreservingMarkup();
         var refreshed = sheet.GetHeaderMap();
         Assert.Equal(3, refreshed.Count);

@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsTableCellParagraphSpacingInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
@@ -27,8 +27,8 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph first = cell.Paragraphs.Single();
             PowerPointParagraph second = cell.AddParagraph("Cell spaced second");
             PowerPointSlideVisualInfo unspaced = slide.CreateVisualSnapshot();
-            first.SetSpaceAfter(global::OfficeIMO.OfficeLength.Points(16));
-            second.SetSpaceBefore(global::OfficeIMO.OfficeLength.Points(4));
+            first.SpaceAfter(global::OfficeIMO.OfficeLength.Points(16));
+            second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(4));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsTableCellLineSpacingInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             PowerPointParagraph first = cell.Paragraphs.Single();
-            first.SetLineSpacing(global::OfficeIMO.OfficeLength.Points(22));
+            first.LineSpacing(global::OfficeIMO.OfficeLength.Points(22));
             cell.AddParagraph("Cell next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsDefaultMultiParagraphTableCellInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsScaledGroupedTableCellTextMetricsInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(140));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(140));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(30));
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsTableCellListMarkersInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(180));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(120));
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsSingleTableCellBulletInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(70));

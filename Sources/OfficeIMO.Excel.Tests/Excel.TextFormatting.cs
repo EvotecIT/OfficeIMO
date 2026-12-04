@@ -15,20 +15,20 @@ public class ExcelTextFormattingTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Text");
-                sheet.Cell(1, 1).SetValue("Primary")
-                    .SetBold().SetItalic()
-                    .SetUnderline(ExcelUnderlineStyle.DoubleAccounting)
-                    .SetStrikethrough().SetSuperscript()
-                    .SetFontFamily("Aptos").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetColor(OfficeColor.Parse("336699"));
-                sheet.Range("A2:A3").SetUnderline(ExcelUnderlineStyle.Double)
-                    .SetItalic().SetStrikethrough().SetSubscript().SetFontSize(global::OfficeIMO.OfficeLength.Pixels(18));
-                sheet.Cell(4, 1).SetFontSize(global::OfficeIMO.OfficeLength.Inches(0.25));
-                sheet.Cell(1, 2).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetRichText(
+                sheet.Cell(1, 1).Value("Primary")
+                    .Bold().Italic()
+                    .Underline(ExcelUnderlineStyle.DoubleAccounting)
+                    .Strikethrough().Superscript()
+                    .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
+                sheet.Range("A2:A3").Underline(ExcelUnderlineStyle.Double)
+                    .Italic().Strikethrough().Subscript().FontSize(global::OfficeIMO.OfficeLength.Pixels(18));
+                sheet.Cell(4, 1).FontSize(global::OfficeIMO.OfficeLength.Inches(0.25));
+                sheet.Cell(1, 2).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(14)).RichText(
                     new ExcelRichTextRun("Inherited"),
                     new ExcelRichTextRun(" Sized") { FontSize = global::OfficeIMO.OfficeLength.Centimeters(0.635), Bold = false });
-                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Cell(10, 1).SetFontSize(global::OfficeIMO.OfficeLength.Zero));
-                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Cell(11, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(-1)));
-                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Range("A12:A13").SetFontSize(global::OfficeIMO.OfficeLength.Zero));
+                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Cell(10, 1).FontSize(global::OfficeIMO.OfficeLength.Zero));
+                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Cell(11, 1).FontSize(global::OfficeIMO.OfficeLength.Points(-1)));
+                Assert.Throws<ArgumentOutOfRangeException>(() => sheet.Range("A12:A13").FontSize(global::OfficeIMO.OfficeLength.Zero));
                 document.Save();
             }
 
@@ -68,7 +68,7 @@ public class ExcelTextFormattingTests {
                 ExcelRichTextRun[] runs = loaded.Sheets[0].Cell(1, 2).GetRichText().ToArray();
                 Assert.Null(runs[0].FontSize);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(18), runs[1].FontSize);
-                loaded.Sheets[0].Cell(2, 2).SetBold().SetRichText(runs);
+                loaded.Sheets[0].Cell(2, 2).Bold().RichText(runs);
                 using var copied = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
                 Run[] copiedRuns = copied.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>()
                     .Single(cell => cell.CellReference?.Value == "B2").InlineString!.Elements<Run>().ToArray();
@@ -107,12 +107,12 @@ public class ExcelTextFormattingTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Text");
-                sheet.Cell(1, 1).SetValue("mixed CASE").SetBold().TransformTextCase(OfficeTextCase.TitleCase);
-                sheet.Cell(2, 1).SetRichText(
+                sheet.Cell(1, 1).Value("mixed CASE").Bold().TransformTextCase(OfficeTextCase.TitleCase);
+                sheet.Cell(2, 1).RichText(
                     new ExcelRichTextRun("Styled") { Bold = true, UnderlineStyle = ExcelUnderlineStyle.Double },
                     new ExcelRichTextRun(" TEXT") { Italic = true, VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript });
-                sheet.Cell(3, 1).SetValue(42);
-                sheet.Cell(4, 1).SetFormula("A3+1");
+                sheet.Cell(3, 1).Value(42);
+                sheet.Cell(4, 1).Formula("A3+1");
 
                 sheet.Range("A2:A4").TransformTextCase(OfficeTextCase.ToggleCase);
                 document.Save();
@@ -159,7 +159,7 @@ public class ExcelTextFormattingTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
-                document.AddSheet("Text").Cell(1, 1).SetFormula("\"mixed Case\"");
+                document.AddSheet("Text").Cell(1, 1).Formula("\"mixed Case\"");
                 document.Save();
             }
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(path, true)) {
@@ -195,7 +195,7 @@ public class ExcelTextFormattingTests {
         var expected = new DateTime(2026, 4, 5);
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
-                document.AddSheet("Dates").Cell(1, 1).SetValue(expected);
+                document.AddSheet("Dates").Cell(1, 1).Value(expected);
                 document.Save();
             }
             using (SpreadsheetDocument package = SpreadsheetDocument.Open(path, true)) {
@@ -218,7 +218,7 @@ public class ExcelTextFormattingTests {
     public void RichTextCaseTransformsDoNotResetContextAtRunBoundaries() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Text");
-        sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("hELLO. ") { Bold = true }, new ExcelRichTextRun("aNOTHER") { Italic = true },new ExcelRichTextRun(" SENTENCE") { Underline = true });
+        sheet.Cell(1, 1).RichText(new ExcelRichTextRun("hELLO. ") { Bold = true }, new ExcelRichTextRun("aNOTHER") { Italic = true },new ExcelRichTextRun(" SENTENCE") { Underline = true });
 
         sheet.Cell(1, 1).TransformTextCase(OfficeTextCase.SentenceCase, CultureInfo.InvariantCulture);
 
@@ -235,8 +235,8 @@ public class ExcelTextFormattingTests {
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = created.AddSheet("Text");
-                sheet.Cell(1, 1).SetValue("placeholder");
-                sheet.Cell(2, 1).SetValue("placeholder");
+                sheet.Cell(1, 1).Value("placeholder");
+                sheet.Cell(2, 1).Value("placeholder");
                 created.Save();
             }
 
@@ -292,7 +292,7 @@ public class ExcelTextFormattingTests {
         string expectedProperties;
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
-                created.AddSheet("Text").Cell(1, 1).SetRichText(
+                created.AddSheet("Text").Cell(1, 1).RichText(
                     new ExcelRichTextRun("istanbul") { Bold = true, FontFamily = "Aptos" });
                 created.Save();
             }
@@ -332,8 +332,8 @@ public class ExcelTextFormattingTests {
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = created.AddSheet("Text");
-                sheet.Cell(1, 1).SetValue("First");
-                sheet.Cell(2, 1).SetValue("Second");
+                sheet.Cell(1, 1).Value("First");
+                sheet.Cell(2, 1).Value("Second");
                 created.Save();
             }
 
@@ -394,17 +394,17 @@ public class ExcelTextFormattingTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
-                created.AddSheet("Text").Cell(1, 1).SetValue("Plain")
-                    .SetBold().SetItalic().SetUnderline().SetStrikethrough();
-                created.Sheets[0].Cell(2, 1).SetRichText(
+                created.AddSheet("Text").Cell(1, 1).Value("Plain")
+                    .Bold().Italic().Underline().Strikethrough();
+                created.Sheets[0].Cell(2, 1).RichText(
                     new ExcelRichTextRun("Rich") {
                         Bold = true,
                         Italic = true,
                         Underline = true,
                         Strikethrough = true,
                     });
-                created.Sheets[0].Cell(3, 1).SetRichText(new ExcelRichTextRun("Physical"));
-                created.Sheets[0].Cell(4, 1).SetValue("Unspecified").SetFontFamily("Aptos");
+                created.Sheets[0].Cell(3, 1).RichText(new ExcelRichTextRun("Physical"));
+                created.Sheets[0].Cell(4, 1).Value("Unspecified").FontFamily("Aptos");
                 created.Save();
             }
 

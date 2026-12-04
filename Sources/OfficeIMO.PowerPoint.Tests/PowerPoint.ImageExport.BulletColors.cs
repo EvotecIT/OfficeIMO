@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, "Reset")]
         public void SavedBulletColorUsesParagraphInheritanceWithoutRecoloringItsText(bool tableCell, string colorSource) {
             using var presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             var slide = presentation.AddSlide();
             PowerPointParagraph paragraph;
             OfficeXmlNode listStyle;
@@ -37,10 +37,10 @@ namespace OfficeIMO.Tests {
                 paragraph = box.Paragraphs[0];
                 listStyle = box.TextListStyleElement;
             }
-            paragraph.SetBullet();
+            paragraph.Bullet();
             var green = new A.BulletColor(new A.RgbColorModelHex { Val = "1DA155" });
             if (colorSource == "Theme") {
-                presentation.SetThemeColor(PowerPointThemeColor.Accent1, "1DA155");
+                presentation.ThemeColor(PowerPointThemeColor.Accent1, "1DA155");
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
             if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));

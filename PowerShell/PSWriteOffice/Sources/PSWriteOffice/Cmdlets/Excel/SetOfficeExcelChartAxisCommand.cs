@@ -129,30 +129,30 @@ public sealed class SetOfficeExcelChartAxisCommand : PSWriteOffice.Cmdlets.Offic
         try {
             var categoryTitle = CategoryTitle;
             if (!string.IsNullOrWhiteSpace(categoryTitle)) {
-                Chart.SetCategoryAxisTitle(categoryTitle!, AxisGroup);
+                Chart.CategoryAxisTitle(categoryTitle!, AxisGroup);
             }
 
             var valueTitle = ValueTitle;
             if (!string.IsNullOrWhiteSpace(valueTitle)) {
-                Chart.SetValueAxisTitle(valueTitle!, AxisGroup);
+                Chart.ValueAxisTitle(valueTitle!, AxisGroup);
             }
 
             var categoryNumberFormat = CategoryNumberFormat;
             if (!string.IsNullOrWhiteSpace(categoryNumberFormat)) {
-                Chart.SetCategoryAxisNumberFormat(categoryNumberFormat!, SourceLinked, AxisGroup);
+                Chart.CategoryAxisNumberFormat(categoryNumberFormat!, SourceLinked, AxisGroup);
             }
 
             var valueNumberFormat = ValueNumberFormat;
             if (!string.IsNullOrWhiteSpace(valueNumberFormat)) {
-                Chart.SetValueAxisNumberFormat(valueNumberFormat!, SourceLinked, AxisGroup);
+                Chart.ValueAxisNumberFormat(valueNumberFormat!, SourceLinked, AxisGroup);
             }
 
             if (ValueMinimum.HasValue || ValueMaximum.HasValue || ValueMajorUnit.HasValue || ValueMinorUnit.HasValue) {
-                Chart.SetValueAxisScale(ValueMinimum, ValueMaximum, ValueMajorUnit, ValueMinorUnit, axisGroup: AxisGroup);
+                Chart.ValueAxisScale(ValueMinimum, ValueMaximum, ValueMajorUnit, ValueMinorUnit, axisGroup: AxisGroup);
             }
 
             if (CategoryMinimum.HasValue || CategoryMaximum.HasValue || CategoryMajorUnit.HasValue || CategoryMinorUnit.HasValue) {
-                Chart.SetCategoryAxisScale(CategoryMinimum, CategoryMaximum, CategoryMajorUnit, CategoryMinorUnit, axisGroup: AxisGroup);
+                Chart.CategoryAxisScale(CategoryMinimum, CategoryMaximum, CategoryMajorUnit, CategoryMinorUnit, axisGroup: AxisGroup);
             }
 
             bool categoryRequest = MyInvocation.BoundParameters.ContainsKey(nameof(ShowCategoryMajorGridlines)) ||
@@ -161,10 +161,10 @@ public sealed class SetOfficeExcelChartAxisCommand : PSWriteOffice.Cmdlets.Offic
                 MyInvocation.BoundParameters.ContainsKey(nameof(ShowValueMinorGridlines)) || ValueGridlineColor.HasValue;
             bool widthOnly = GridlineWidth.HasValue && !categoryRequest && !valueRequest;
             if (categoryRequest || widthOnly)
-                Chart.SetCategoryAxisGridlines(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryMajorGridlines)),
+                Chart.CategoryAxisGridlines(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryMajorGridlines)),
                     OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryMinorGridlines)), CategoryGridlineColor, GridlineWidth, AxisGroup);
             if (valueRequest || widthOnly)
-                Chart.SetValueAxisGridlines(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValueMajorGridlines)),
+                Chart.ValueAxisGridlines(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValueMajorGridlines)),
                     OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValueMinorGridlines)), ValueGridlineColor, GridlineWidth, AxisGroup);
 
             WritePassThru(Chart);

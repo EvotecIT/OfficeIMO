@@ -33,7 +33,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         Assert.Equal("FF0563C1", lastLink.FontColorArgb);
 
         void ApplyStyles(int row) {
-            sheet.Cell(row, 1).SetValue(row).SetGradientFill(start, end);
+            sheet.Cell(row, 1).Value(row).GradientFill(start, end);
             sheet.SetInternalLink(row, 2, "A1", display: "Link");
         }
     }
@@ -45,7 +45,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         _ = document.Inspect();
         OfficeColor color = OfficeColor.Parse("#70A321");
         WeakReference<ExcelStyleOperation> operation = document.EditCellStyles(styles => DeriveUninternedFill(styles, color));
-        for (int row = 1; row <= 32; row++) sheet.Cell(row, 1).SetValue(row).SetFillColor(color);
+        for (int row = 1; row <= 32; row++) sheet.Cell(row, 1).Value(row).FillColor(color);
 
         GC.Collect();
         GC.WaitForPendingFinalizers();
@@ -81,13 +81,13 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
         byte[] firstSave;
         using (ExcelDocument document = ExcelDocument.Load(input)) {
-            document.Sheets[0].Cell(2, 1).SetValue(2).SetGradientFill(start, end);
+            document.Sheets[0].Cell(2, 1).Value(2).GradientFill(start, end);
             firstSave = document.ToBytes();
         }
 
         byte[] secondSave;
         using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(firstSave))) {
-            document.Sheets[0].Cell(3, 1).SetValue(3).SetGradientFill(start, end);
+            document.Sheets[0].Cell(3, 1).Value(3).GradientFill(start, end);
             secondSave = document.ToBytes();
         }
 

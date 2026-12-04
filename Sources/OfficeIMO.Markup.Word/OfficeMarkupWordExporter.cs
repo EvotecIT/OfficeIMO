@@ -97,7 +97,7 @@ internal sealed class OfficeMarkupWordExporter {
         WordList? wordList = context.CurrentSection == null
             ? list.Ordered ? context.Document.AddListNumbered() : context.Document.AddListBulleted()
             : null;
-        if (wordList != null && list.Ordered && list.Start != 1) wordList.SetStartNumberingValue(list.Start, depth);
+        if (wordList != null && list.Ordered && list.Start != 1) wordList.StartNumberingValue(list.Start, depth);
         for (int index = 0; index < list.Items.Count; index++) {
             var item = list.Items[index];
             var paragraph = wordList != null

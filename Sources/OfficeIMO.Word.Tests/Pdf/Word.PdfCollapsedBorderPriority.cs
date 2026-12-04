@@ -43,7 +43,7 @@ public partial class Word {
             table.ConditionalFormattingFirstRow = true;
         } else {
             table.ConditionalFormattingFirstRow = false;
-            table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
+            table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
             var border = table.Rows[side == "bottom" ? 0 : 1].Cells[side == "left" ? 1 : 0].Borders;
             switch (side) {
                 case "top": border.TopStyle = WordBorderStyle.Single; border.TopColor = OfficeColor.Parse("FF0000"); border.TopSize = OfficeLength.Points((8U) / 8d); break;
@@ -111,7 +111,7 @@ public partial class Word {
         using var document = WordDocument.Create();
         var table = document.AddTable(16, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = profile == "header-nil" || profile == "body-cell";
         for (int row = 0; row < table.Rows.Count; row++) {
             var cell = table.Rows[row].Cells[0];

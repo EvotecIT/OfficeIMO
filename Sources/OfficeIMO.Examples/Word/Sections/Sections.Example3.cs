@@ -10,16 +10,16 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Basic Document with some sections.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Test 1 - Should be before 1st section").SetColor(Color.LightPink);
+                document.AddParagraph("Test 1 - Should be before 1st section").Color(Color.LightPink);
 
                 var section1 = document.AddSection();
-                section1.AddParagraph("Test 1 - Should be after 1st section").SetFontFamily("Tahoma").SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+                section1.AddParagraph("Test 1 - Should be after 1st section").FontFamily("Tahoma").FontSize(global::OfficeIMO.OfficeLength.Points(20));
 
                 document.AddParagraph("Test 2 - Should be after 1st section");
                 var section2 = document.AddSection();
 
                 document.AddParagraph("Test 3 - Should be after 2nd section");
-                document.AddParagraph("Test 4 - Should be after 2nd section").SetBold().AddText(" more text").SetColor(Color.DarkSalmon);
+                document.AddParagraph("Test 4 - Should be after 2nd section").Bold().AddText(" more text").Color(Color.DarkSalmon);
 
                 var section3 = document.AddSection();
 
@@ -33,15 +33,15 @@ namespace OfficeIMO.Examples.Word {
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
-                paragraph.SetBold().SetFontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").SetUnderline(WordUnderlineStyle.Double).SetHighlight(WordHighlightColor.DarkGreen).SetFontSize(global::OfficeIMO.OfficeLength.Points(15)).SetColor(Color.Aqua);
+                paragraph.Bold().FontFamily("Tahoma");
+                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Aqua);
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 4");
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
-                paragraph.SetBold().SetFontFamily("Tahoma");
-                paragraph.AddText(" This is continuation").SetUnderline(WordUnderlineStyle.Double).SetHighlight(WordHighlightColor.DarkGreen).SetFontSize(global::OfficeIMO.OfficeLength.Points(15)).SetColor(Color.Yellow);
+                paragraph.Bold().FontFamily("Tahoma");
+                paragraph.AddText(" This is continuation").Underline(WordUnderlineStyle.Double).Highlight(WordHighlightColor.DarkGreen).FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color(Color.Yellow);
 
 
                 Console.WriteLine("+ Paragraphs: " + document.Paragraphs.Count);

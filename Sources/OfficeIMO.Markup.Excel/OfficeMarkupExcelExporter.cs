@@ -88,7 +88,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
     private static void AddFormula(WorkbookExportContext context, OfficeMarkupFormulaBlock formula) {
         var (sheet, cell) = ResolveTargetReference(context, formula.Sheet, formula.Cell);
         var (row, column) = ParseCell(cell, "formula cell");
-        sheet.Cell(row, column).SetFormula(formula.Expression);
+        sheet.Cell(row, column).Formula(formula.Expression);
         context.Touch(sheet.Name, row + 1);
     }
 
@@ -141,13 +141,13 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var (sheet, target) = ResolveTargetReference(context, GetAttribute(formatting.Attributes, "sheet"), formatting.Target);
         foreach (var (row, column) in EnumerateCells(target)) {
             if (!string.IsNullOrWhiteSpace(formatting.NumberFormat)) {
-                sheet.Cell(row, column).SetNumberFormat(formatting.NumberFormat!);
+                sheet.Cell(row, column).NumberFormat(formatting.NumberFormat!);
             }
 
             var fill = GetAttribute(formatting.Attributes,
                 "fill", "background", "highlight", "highlight-color", "highlightColor");
             if (!string.IsNullOrWhiteSpace(fill)) {
-                sheet.Cell(row, column).SetFillColor(OfficeColor.Parse(fill!));
+                sheet.Cell(row, column).FillColor(OfficeColor.Parse(fill!));
             }
 
             ApplyTextFormatting(sheet, row, column, formatting.Attributes);
@@ -155,24 +155,24 @@ internal sealed partial class OfficeMarkupExcelExporter {
             var alignment = GetAttribute(formatting.Attributes,
                 "align", "alignment", "horizontal-align", "horizontalAlign", "horizontalalignment", "text-align", "textAlign");
             if (TryParseHorizontalAlignment(alignment, out var horizontalAlignment)) {
-                sheet.Cell(row, column).SetHorizontalAlignment(horizontalAlignment);
+                sheet.Cell(row, column).HorizontalAlignment(horizontalAlignment);
             }
 
             var verticalAlignment = GetAttribute(formatting.Attributes,
                 "vertical-align", "verticalAlign", "verticalalignment", "valign");
             if (TryParseVerticalAlignment(verticalAlignment, out var parsedVerticalAlignment)) {
-                sheet.Cell(row, column).SetVerticalAlignment(parsedVerticalAlignment);
+                sheet.Cell(row, column).VerticalAlignment(parsedVerticalAlignment);
             }
 
             var wrap = GetAttribute(formatting.Attributes, "wrap", "wrap-text", "wrapText");
             if (!string.IsNullOrWhiteSpace(wrap) && IsTruthy(wrap)) {
-                sheet.Range(row, column, row, column).SetWrapText();
+                sheet.Range(row, column, row, column).WrapText();
             }
 
             var border = GetAttribute(formatting.Attributes, "border", "border-style", "borderStyle");
             if (TryParseBorderStyle(border, out var borderStyle)) {
                 var borderColor = GetAttribute(formatting.Attributes, "border-color", "borderColor", "line-color", "lineColor");
-                sheet.Cell(row, column).SetBorder(borderStyle, borderColor == null ? null : OfficeColor.Parse(borderColor));
+                sheet.Cell(row, column).Border(borderStyle, borderColor == null ? null : OfficeColor.Parse(borderColor));
             }
         }
     }
@@ -184,12 +184,12 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         var sheet = context.EnsureCurrentSheet();
         var row = context.NextTextRow(sheet.Name);
-        sheet.Cell(row, 1).SetValue(text);
+        sheet.Cell(row, 1).Value(text);
         if (bold) {
-            sheet.Cell(row, 1).SetBold(true);
+            sheet.Cell(row, 1).Bold(true);
             if (context.Options.StyleMarkdownHeadings) {
-                sheet.Cell(row, 1).SetFillColor(OfficeColor.Parse("1F4E78"));
-                sheet.Cell(row, 1).SetColor(OfficeColor.White);
+                sheet.Cell(row, 1).FillColor(OfficeColor.Parse("1F4E78"));
+                sheet.Cell(row, 1).Color(OfficeColor.White);
             }
         }
 
@@ -203,8 +203,8 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         if (table.Headers.Count > 0) {
             for (var index = 0; index < table.Headers.Count; index++) {
-                sheet.Cell(currentRow, index + 1).SetValue(table.Headers[index]);
-                sheet.Cell(currentRow, index + 1).SetBold(true);
+                sheet.Cell(currentRow, index + 1).Value(table.Headers[index]);
+                sheet.Cell(currentRow, index + 1).Bold(true);
             }
 
             currentRow++;
@@ -262,33 +262,33 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var categoryTitle = GetAttribute(source.Attributes,
             "category-title", "categoryTitle", "x-title", "xTitle", "x-axis-title", "xAxisTitle");
         if (!string.IsNullOrWhiteSpace(categoryTitle)) {
-            chart.SetCategoryAxisTitle(categoryTitle!);
+            chart.CategoryAxisTitle(categoryTitle!);
         }
 
         var valueTitle = GetAttribute(source.Attributes,
             "value-title", "valueTitle", "y-title", "yTitle", "y-axis-title", "yAxisTitle");
         if (!string.IsNullOrWhiteSpace(valueTitle)) {
-            chart.SetValueAxisTitle(valueTitle!);
+            chart.ValueAxisTitle(valueTitle!);
         }
 
         var categoryFormat = GetAttribute(source.Attributes,
             "category-format", "categoryFormat", "x-format", "xFormat", "category-number-format", "categoryNumberFormat");
         if (!string.IsNullOrWhiteSpace(categoryFormat)) {
-            chart.SetCategoryAxisNumberFormat(categoryFormat!);
+            chart.CategoryAxisNumberFormat(categoryFormat!);
         }
 
         var valueFormat = GetAttribute(source.Attributes,
             "value-format", "valueFormat", "y-format", "yFormat", "value-number-format", "valueNumberFormat");
         if (!string.IsNullOrWhiteSpace(valueFormat)) {
-            chart.SetValueAxisNumberFormat(valueFormat!);
+            chart.ValueAxisNumberFormat(valueFormat!);
         }
 
         ApplyLegendOptions(chart, source);
         ApplyDataLabelOptions(chart, source);
         ApplyGridlineOptions(chart, source, normalizedType);
 
-        chart.SetTitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("172033"), fontFamily: "Aptos Display");
-        chart.SetLegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("475569"), fontFamily: "Aptos");
+        chart.TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("172033"), fontFamily: "Aptos Display");
+        chart.LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("475569"), fontFamily: "Aptos");
     }
 
     private static void ApplyLegendOptions(ExcelChart chart, OfficeMarkupChartBlock source) {
@@ -316,7 +316,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
         var labelPosition = GetAttribute(source.Attributes, "label-position", "labelPosition", "data-label-position", "dataLabelPosition");
         var labelFormat = GetAttribute(source.Attributes, "label-format", "labelFormat", "data-label-format", "dataLabelFormat");
-        chart.SetDataLabels(
+        chart.DataLabels(
             showValue: true,
             showCategoryName: false,
             showSeriesName: false,
@@ -325,7 +325,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
             position: TryParseDataLabelPosition(labelPosition, out var parsedPosition) ? parsedPosition : null,
             numberFormat: string.IsNullOrWhiteSpace(labelFormat) ? null : labelFormat,
             sourceLinked: false);
-        chart.SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("334155"), fontFamily: "Aptos");
+        chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("334155"), fontFamily: "Aptos");
     }
 
     private static void ApplyGridlineOptions(ExcelChart chart, OfficeMarkupChartBlock source, string normalizedType) {
@@ -334,11 +334,11 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var categoryGridlines = GetAttribute(source.Attributes, "category-gridlines", "categoryGridlines", "x-gridlines", "xGridlines");
 
         if (valueGridlines != null) {
-            chart.SetValueAxisGridlines(showMajor: IsTruthy(valueGridlines), showMinor: false, lineColor: OfficeColor.Parse("CBD5E1"), lineWidth: OfficeLength.Points(0.5));
+            chart.ValueAxisGridlines(showMajor: IsTruthy(valueGridlines), showMinor: false, lineColor: OfficeColor.Parse("CBD5E1"), lineWidth: OfficeLength.Points(0.5));
         }
 
         if (categoryGridlines != null) {
-            chart.SetCategoryAxisGridlines(showMajor: IsTruthy(categoryGridlines), showMinor: false, lineColor: OfficeColor.Parse("E2E8F0"), lineWidth: OfficeLength.Points(0.5));
+            chart.CategoryAxisGridlines(showMajor: IsTruthy(categoryGridlines), showMinor: false, lineColor: OfficeColor.Parse("E2E8F0"), lineWidth: OfficeLength.Points(0.5));
         }
     }
 
@@ -379,11 +379,11 @@ internal sealed partial class OfficeMarkupExcelExporter {
 
     private static void SetCell(ExcelSheet sheet, int row, int column, string value) {
         if (value != null && value.StartsWith("=", StringComparison.Ordinal)) {
-            sheet.Cell(row, column).SetFormula(value);
+            sheet.Cell(row, column).Formula(value);
             return;
         }
 
-        sheet.Cell(row, column).SetValue(ConvertValue(value ?? string.Empty));
+        sheet.Cell(row, column).Value(ConvertValue(value ?? string.Empty));
     }
 
     private static object ConvertValue(string value) {

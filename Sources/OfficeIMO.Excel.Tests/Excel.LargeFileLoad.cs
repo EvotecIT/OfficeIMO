@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(filePath);
             var sheet = document.AddSheet("Large");
-            sheet.Cell(1, 1).SetValue("Payload");
+            sheet.Cell(1, 1).Value("Payload");
             document.Save();
 
             var buffer = new byte[payloadBytes];

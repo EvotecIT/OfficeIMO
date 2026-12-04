@@ -61,8 +61,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue(new DateTime(2024, 3, 1));
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value(new DateTime(2024, 3, 1));
                 document.Save();
             }
             string generated = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, "xl/worksheets/sheet1.xml"));
@@ -101,7 +101,7 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.EnumerateShapes.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue(1);
+                document.AddSheet("Data").Cell(1, 1).Value(1);
                 document.Save();
             }
             const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

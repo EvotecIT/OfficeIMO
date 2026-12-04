@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RewritesSharedChartPartOnlyOnce() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            source.AddSheet("Data").Cell(5, 1).Value(1);
             CreateChartOwner(source, "First owner");
             CreateChartOwner(source, "Second owner");
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
@@ -103,10 +103,10 @@ namespace OfficeIMO.Tests {
 
         private static ExcelSheet CreateChartOwner(ExcelDocument document, string name) {
             ExcelSheet sheet = document.AddSheet(name);
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             return sheet;
         }

@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
-                    source.AddSheet("First").Cell(1, 1).SetValue("First");
-                    source.AddSheet("Second").Cell(1, 1).SetValue("Second");
+                    source.AddSheet("First").Cell(1, 1).Value("First");
+                    source.AddSheet("Second").Cell(1, 1).Value("Second");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                         Workbook workbook = package.WorkbookPart!.Workbook;
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = source.AddSheet("Views");
-                    sheet.Cell(1, 1).SetValue("Equivalent worksheet views");
+                    sheet.Cell(1, 1).Value("Equivalent worksheet views");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                         Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
@@ -202,7 +202,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = source.AddSheet("Views");
-                    sheet.Cell(1, 1).SetValue("Divergent worksheet views");
+                    sheet.Cell(1, 1).Value("Divergent worksheet views");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                         Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;

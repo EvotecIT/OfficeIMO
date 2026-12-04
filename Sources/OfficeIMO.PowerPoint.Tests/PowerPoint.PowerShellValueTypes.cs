@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(textLayout, slide.LayoutIndex);
                 Assert.Contains(presentation.GetSlideLayouts(), layout => layout.Type == PowerPointSlideLayoutType.Text);
-                slide.SetLayout(PowerPointSlideLayoutType.Blank);
+                slide.Layout(PowerPointSlideLayoutType.Blank);
                 Assert.Equal(presentation.GetLayoutIndex(PowerPointSlideLayoutType.Blank), slide.LayoutIndex);
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);

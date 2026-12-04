@@ -13,7 +13,7 @@ public sealed class PowerPointPdfHandoutGeometryTests {
     public void ThreeSlideHandoutsPreserveAspectRatioAndTheNotesColumn(double slideWidth, double slideHeight) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.ClearThemeTextDefaults();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(slideWidth),OfficeIMO.OfficeLength.Points(slideHeight));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(slideWidth),OfficeIMO.OfficeLength.Points(slideHeight));
         for (int index = 0; index < 3; index++) {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(210, 230, 245)),
@@ -23,7 +23,7 @@ public sealed class PowerPointPdfHandoutGeometryTests {
             circle.FillColor = OfficeColor.Parse("E68A2E"); circle.OutlineColor = OfficeColor.Parse("000000");
             slide.Notes.Text = "PRESENTER " + (index + 1);
         }
-        presentation.Slides[0].TextBoxes.First().Paragraphs[0].Runs[0].SetHyperlink(presentation.Slides[2]);
+        presentation.Slides[0].TextBoxes.First().Paragraphs[0].Runs[0].Hyperlink(presentation.Slides[2]);
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             PageLayout = PowerPointPdfPageLayout.Handouts, HandoutSlidesPerPage = 3, IncludeSpeakerNotes = true
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

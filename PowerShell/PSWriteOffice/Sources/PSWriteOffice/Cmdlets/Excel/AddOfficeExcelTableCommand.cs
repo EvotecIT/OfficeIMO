@@ -213,7 +213,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
                 int column = StartColumn + table.Columns[rule.Header]!.Ordinal;
                 int firstRow = rule.IncludeHeader ? StartRow : firstDataRow;
                 sheet.Range(ExcelA1.CellReference(firstRow, column) + ":" +
-                    ExcelA1.CellReference(firstDataRow + table.Rows.Count - 1, column)).SetNumberFormat(rule.ResolveNumberFormat());
+                    ExcelA1.CellReference(firstDataRow + table.Rows.Count - 1, column)).NumberFormat(rule.ResolveNumberFormat());
                 if (rule.AutoFit) sheet.AutoFitColumn(column);
             }
         }

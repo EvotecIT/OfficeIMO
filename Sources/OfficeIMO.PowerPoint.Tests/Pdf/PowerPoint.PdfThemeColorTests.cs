@@ -20,10 +20,10 @@ public class PowerPointPdfThemeColorTests {
     [Fact]
     public void PdfThemeColors_ResolveTransformedShapeFrameAndLineColors() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "5078A0");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "14283C");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent3, "285078");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "5078A0");
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "14283C");
+        presentation.ThemeColor(PowerPointThemeColor.Accent3, "285078");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40));
         Shape nativeShape = PowerPointPackageFixture.ReadShapeMarkup(shape);
@@ -70,8 +70,8 @@ public class PowerPointPdfThemeColorTests {
     [Fact]
     public void PdfThemeColors_ApplyStyleMatrixAndReferenceTransformsInOrder() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "5078A0");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "5078A0");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
         A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
@@ -152,9 +152,9 @@ public class PowerPointPdfThemeColorTests {
     public void PdfThemeColors_UseSlideColorMapForInheritedBackgroundAndShape(int overrideKind,
         string expected, string fillOperator) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SetThemeColor(PowerPointThemeColor.Light1, "283C50");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "102030");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent3, "304050");
+        presentation.ThemeColor(PowerPointThemeColor.Light1, "283C50");
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "102030");
+        presentation.ThemeColor(PowerPointThemeColor.Accent3, "304050");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var layoutMap = new A.OverrideColorMapping();
@@ -199,7 +199,7 @@ public class PowerPointPdfThemeColorTests {
     [InlineData(true)]
     public void PdfThemeColors_ResolveBackgroundStyleThroughThemeOverride(bool useSlideOverride) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var theme = PowerPointThemeScope.For(slide.PartRef);
@@ -243,8 +243,8 @@ public class PowerPointPdfThemeColorTests {
     [InlineData("layoutPhClr")]
     public void PdfThemeColors_ResolveOrdinaryTextWithConsumingSlideMapAndFontReference(string source) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointPartRef layout = PowerPointPackageFixture.LayoutPart(slide);
         var colors = new A.ColorScheme(Encoding.UTF8.GetString(PowerPointThemeScope.For(slide.PartRef).ColorScheme.OuterXml()));
@@ -330,8 +330,8 @@ public class PowerPointPdfThemeColorTests {
     [InlineData(true)]
     public void PdfThemeColors_UseSharedGradientStrokeAndEffectAppearance(bool textFrame) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "5078A0");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "5078A0");
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
         map.SetAttributes(ReadMasterColorMap(slide).GetAttributes());

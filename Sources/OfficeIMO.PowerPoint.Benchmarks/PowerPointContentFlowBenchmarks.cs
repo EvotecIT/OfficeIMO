@@ -41,7 +41,7 @@ public class PowerPointContentFlowBenchmarks {
     [BenchmarkCategory("Layout")]
     public byte[] Layout() {
         using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+        presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
         presentation.Compose(CreatePlan(), PowerPointCompositionOptions.FromBrief(new PowerPointDesignBrief("#1F4E79", "benchmark")));
         return presentation.ToBytes();
     }
@@ -69,12 +69,12 @@ public class PowerPointContentFlowBenchmarks {
     private static void EditCharts(PowerPointDocument presentation) {
         foreach (PowerPointSlide slide in presentation.Slides) {
             foreach (PowerPointChart chart in slide.Shapes.OfType<PowerPointChart>()) {
-                chart.SetTitle("Revenue by region");
-                chart.SetTitleTextStyle(fontSize: OfficeLength.Points(18), bold: true);
+                chart.Title("Revenue by region");
+                chart.TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true);
                 chart.SetLegend(OfficeChartLegendPosition.Bottom);
-                chart.SetValueAxisTitle("EUR thousands");
-                chart.SetValueAxisGridlines(showMajor: true);
-                chart.SetDataLabels(showValue: true);
+                chart.ValueAxisTitle("EUR thousands");
+                chart.ValueAxisGridlines(showMajor: true);
+                chart.DataLabels(showValue: true);
                 chart.SetSeriesFillColor(0, OfficeColor.FromRgb(0x1F, 0x4E, 0x79));
             }
         }

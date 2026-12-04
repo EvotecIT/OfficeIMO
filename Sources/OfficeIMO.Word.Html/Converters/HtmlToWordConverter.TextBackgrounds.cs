@@ -25,7 +25,7 @@ namespace OfficeIMO.Word.Html {
 
             if (options.TextBackgroundMode == WordHtmlTextBackgroundMode.ExactShading) {
                 run.Highlight = null;
-                run.SetBackgroundColor(OfficeIMO.OfficeColor.Parse(formatting.BackgroundColorHex!));
+                run.BackgroundColor(OfficeIMO.OfficeColor.Parse(formatting.BackgroundColorHex!));
                 return;
             }
 
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
 
-            run.SetHighlight(highlight.Value);
+            run.Highlight(highlight.Value);
             if (!exact) {
                 AddDiagnostic(
                     options,

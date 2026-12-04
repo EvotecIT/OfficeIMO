@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
                 ColumnNames = new[] { "Value" }
             });
 
-            firstSheet.Cell(2, 2).SetValue("protected");
+            firstSheet.Cell(2, 2).Value("protected");
             var growing = new StubQueryHost(new ExcelQueryExecutionResult(
                 new[] { "Value", "Extra" },
                 new IReadOnlyList<object?>[] { new object?[] { "new", "collision" } }));
@@ -251,8 +251,8 @@ namespace OfficeIMO.Tests {
                 new ExcelQueryExecutionPolicy { AllowExecution = true }));
 
             ExcelSheet mappedSheet = shared.AddSheet("Mapped");
-            mappedSheet.Cell(1, 1).SetValue("Value");
-            mappedSheet.Cell(2, 1).SetValue("kept");
+            mappedSheet.Cell(1, 1).Value("Value");
+            mappedSheet.Cell(2, 1).Value("kept");
             mappedSheet.AddTable("A1:A2", true, "MappedResults", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument mapped = SdkPackageSnapshot.EditAndLoad(shared, package => {
                 WorksheetPart firstWorksheet = QueryBackedTableWorksheet(package, "First");
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
         public void Test_QueryBackedTable_RejectsUnsupportedConnectionRootsWithoutAddingATable() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Existing");
+            sheet.Cell(1, 1).Value("Existing");
             document.AddWorkbookConnectionMetadata("<connections/>");
 
             Assert.Throws<InvalidDataException>(() => document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {

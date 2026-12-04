@@ -132,7 +132,7 @@ internal sealed record PdfFormatConversionScenario(
 
     private static byte[] CreateDocx(int recordCount, PdfFormatConversionProfile profile) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph(Heading).SetStyle(WordParagraphStyles.Heading1);
+        document.AddParagraph(Heading).Style(WordParagraphStyles.Heading1);
         if (profile == PdfFormatConversionProfile.Structured) {
             WordList list = document.AddList(WordListStyle.Bulleted);
             for (int index = 1; index <= recordCount; index++) {
@@ -157,17 +157,17 @@ internal sealed record PdfFormatConversionScenario(
     private static byte[] CreateXlsx(int recordCount, PdfFormatConversionProfile profile) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue(Heading);
-        sheet.Cell(2, 1).SetValue("Record");
-        sheet.Cell(2, 2).SetValue("Description");
-        sheet.Cell(2, 3).SetValue("Amount");
-        sheet.Cell(2, 4).SetValue("Status");
+        sheet.Cell(1, 1).Value(Heading);
+        sheet.Cell(2, 1).Value("Record");
+        sheet.Cell(2, 2).Value("Description");
+        sheet.Cell(2, 3).Value("Amount");
+        sheet.Cell(2, 4).Value("Status");
         for (int index = 1; index <= recordCount; index++) {
             int row = index + 2;
-            sheet.Cell(row, 1).SetValue(PdfFormatConversionRecordManifest.RecordMarker(index));
-            sheet.Cell(row, 2).SetValue(PdfFormatConversionRecordManifest.CustomerMarker(index) + " " + PdfFormatConversionRecordManifest.Description);
-            sheet.Cell(row, 3).SetValue(PdfFormatConversionRecordManifest.AmountMarker(index));
-            sheet.Cell(row, 4).SetValue(PdfFormatConversionRecordManifest.StatusMarker(index));
+            sheet.Cell(row, 1).Value(PdfFormatConversionRecordManifest.RecordMarker(index));
+            sheet.Cell(row, 2).Value(PdfFormatConversionRecordManifest.CustomerMarker(index) + " " + PdfFormatConversionRecordManifest.Description);
+            sheet.Cell(row, 3).Value(PdfFormatConversionRecordManifest.AmountMarker(index));
+            sheet.Cell(row, 4).Value(PdfFormatConversionRecordManifest.StatusMarker(index));
         }
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(54));
@@ -177,8 +177,8 @@ internal sealed record PdfFormatConversionScenario(
         sheet.PageSetup.FitToHeight = 0;
         if (profile == PdfFormatConversionProfile.Structured) {
             ExcelSheet details = document.AddSheet("Structured");
-            details.Cell(1, 1).SetValue(StructureMarker);
-            details.Cell(2, 1).SetValue("This second worksheet verifies multi-sheet pagination and wrapped cell projection.");
+            details.Cell(1, 1).Value(StructureMarker);
+            details.Cell(2, 1).Value("This second worksheet verifies multi-sheet pagination and wrapped cell projection.");
             details.SetColumnWidth(1, ExcelColumnWidth.Characters(28));
         }
         return document.ToBytes();

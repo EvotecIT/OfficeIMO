@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ArrayText");
-                    sheet.Cell(1, 2).SetValue("AB");
+                    sheet.Cell(1, 2).Value("AB");
                     sheet.SetArrayFormula("B1:B2", "CONCATENATE(\"A\",\"B\")");
-                    sheet.Cell(2, 2).SetValue("AB");
+                    sheet.Cell(2, 2).Value("AB");
 
                     document.Save(xlsOutputPath);
                 }
@@ -54,9 +54,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ArrayDates");
-                    sheet.Cell(1, 2).SetValue("2026-01-02T00:00:00");
+                    sheet.Cell(1, 2).Value("2026-01-02T00:00:00");
                     sheet.SetArrayFormula("B1:B2", "DATE(2026,1,2)");
-                    sheet.Cell(2, 2).SetValue("2026-01-02T00:00:00");
+                    sheet.Cell(2, 2).Value("2026-01-02T00:00:00");
 
                     foreach (string reference in new[] { "B1", "B2" }) {
                         ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
@@ -96,9 +96,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ArrayBoolean");
-                    sheet.Cell(1, 2).SetValue(true);
+                    sheet.Cell(1, 2).Value(true);
                     sheet.SetArrayFormula("B1:B2", "A1=1");
-                    sheet.Cell(2, 2).SetValue(false);
+                    sheet.Cell(2, 2).Value(false);
 
                     document.Save(xlsOutputPath);
                 }
@@ -130,9 +130,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ArrayErrors");
-                    sheet.Cell(1, 2).SetValue("#N/A");
+                    sheet.Cell(1, 2).Value("#N/A");
                     sheet.SetArrayFormula("B1:B2", "NA()");
-                    sheet.Cell(2, 2).SetValue("#N/A");
+                    sheet.Cell(2, 2).Value("#N/A");
 
                     foreach (string reference in new[] { "B1", "B2" }) {
                         ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())

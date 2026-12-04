@@ -10,11 +10,11 @@ public partial class Word {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
             _ = document.Sections[0].PageSetup.Header;
-            document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph().SetText("Removed header");
+            document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph().Text("Removed header");
             document.AddParagraph("Removed");
             WordSection kept = document.AddSection();
             _ = kept.PageSetup.Header;
-            kept.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph().SetText("Kept header");
+            kept.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph().Text("Kept header");
             kept.AddParagraph("Kept").AddList(WordListStyle.Bulleted).AddItem("Kept item");
             bytes = document.ToBytes();
         }

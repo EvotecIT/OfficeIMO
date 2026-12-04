@@ -12,11 +12,11 @@ public sealed class WordAuthoringChainsTests {
     public void TypographyAndThemeColorPersistThroughTheRunHandle() {
         using var document = WordDocument.Create();
         var run = document.AddParagraph("Styled");
-        Assert.Same(run, run.SetBold().SetItalic().SetUnderline(WordUnderlineStyle.Double)
-            .SetStrikethrough().SetStrikethrough(false).SetDoubleStrikethrough()
-            .SetSuperscript().SetSubscript().SetFontFamily("Aptos")
-            .SetFontSize(OfficeLength.Points(13)).SetColor(OfficeColor.Accent3)
-            .SetAlignment(WordParagraphAlignment.Center));
+        Assert.Same(run, run.Bold().Italic().Underline(WordUnderlineStyle.Double)
+            .Strikethrough().Strikethrough(false).DoubleStrikethrough()
+            .Superscript().Subscript().FontFamily("Aptos")
+            .FontSize(OfficeLength.Points(13)).Color(OfficeColor.Accent3)
+            .Alignment(WordParagraphAlignment.Center));
 
         byte[] bytes = document.ToBytes();
         using var package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
@@ -84,8 +84,8 @@ public sealed class WordAuthoringChainsTests {
         var table = document.AddTable(1, 2);
         var added = table.AddRows(2, 2);
         added[0].Cells[0].Paragraphs[0].Text = "Added row";
-        Assert.Same(table, table.AutoFitToContents().AutoFitToWindow().SetFixedWidth(80)
-            .SetWidthPercentage(75).SetColumnWidthsPercentage(40, 60).DistributeColumnsEvenly());
+        Assert.Same(table, table.AutoFitToContents().AutoFitToWindow().FixedWidth(80)
+            .WidthPercentage(75).ColumnWidthsPercentage(40, 60).DistributeColumnsEvenly());
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         var actual = loaded.Tables.Single();
         Assert.Equal(3, actual.RowCount);

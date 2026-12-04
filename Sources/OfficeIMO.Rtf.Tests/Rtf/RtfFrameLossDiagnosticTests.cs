@@ -163,7 +163,7 @@ public class RtfFrameLossDiagnosticTests {
                 new W.Style(new W.StyleParagraphProperties(tabs)) {
                     Type = W.StyleValues.Paragraph, StyleId = "ClearedTabs"
                 }));
-            paragraph.SetStyleId("ClearedTabs");
+            paragraph.StyleId("ClearedTabs");
         } else {
             paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
             paragraph.Edit(xml => xml.ParagraphProperties.AddChild(tabs, true));
@@ -195,7 +195,7 @@ public class RtfFrameLossDiagnosticTests {
                 new W.Style(new W.StyleParagraphProperties(frame)) {
                     Type = W.StyleValues.Paragraph, StyleId = "Positioned"
                 }));
-            paragraph.SetStyleId("Positioned");
+            paragraph.StyleId("Positioned");
         } else {
             paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
             paragraph.Edit(xml => xml.ParagraphProperties.AddChild(frame, true));

@@ -35,8 +35,8 @@ public sealed class ExcelOdsDataPilotConversionTests {
         ExcelSheet sheet = source.AddSheet("Data");
         const int columns = 128;
         for (int column = 1; column <= columns; column++) {
-            sheet.Cell(1, column).SetValue("Field-" + column);
-            sheet.Cell(2, column).SetValue(column == columns ? (object)10d : "North");
+            sheet.Cell(1, column).Value("Field-" + column);
+            sheet.Cell(2, column).Value(column == columns ? (object)10d : "North");
         }
         sheet.AddPivotTable("A1:DX2", "DZ1", options: new ExcelPivotTableOptions {
             Name = "WidePivot",
@@ -63,7 +63,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Equal("Field-128", pivot.Fields[1].SourceFieldName);
         Assert.True(OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes())).Validate().IsValid);
         if (accessMode == OfficeIMO.DocumentAccessMode.ReadWrite) {
-            imported.Sheets.Single().Cell(1, 1).SetValue("Changed");
+            imported.Sheets.Single().Cell(1, 1).Value("Changed");
             Assert.Empty(imported.ConvertToOpenDocumentWithEvidence().Value.DataPilotTables);
         }
     }
@@ -72,10 +72,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void ExcelPivotOutputOverMergeIsExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.Range("D1:E1").Merge();
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "Pivot",
@@ -93,10 +93,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         foreach ((string name, string sheetName) in new[] { ("Sales", "FirstData"), ("sales", "SecondData") }) {
             ExcelSheet sheet = source.AddSheet(sheetName);
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
                 Name = name,
                 RowFields = new[] { "Region" },
@@ -136,12 +136,12 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void UnusedInvalidExcelSourceHeaderIsExplicitPivotLoss(string unusedHeader) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue(unusedHeader);
-        sheet.Cell(1, 3).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue("Unused");
-        sheet.Cell(2, 3).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value(unusedHeader);
+        sheet.Cell(1, 3).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value("Unused");
+        sheet.Cell(2, 3).Value(10d);
         sheet.AddPivotTable("A1:C2", "E1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -159,10 +159,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void ExcelPivotCacheSheetCasingUsesCanonicalOdsSheetName() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -212,10 +212,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void BasicExcelPivotBecomesNativeDataPilotAndReopens() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -237,10 +237,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void NumericExcelPivotHeaderUsesAuthoredCellText() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(42d);
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value(42d);
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         Assert.True(sheet.TryGetCellText(1, 1, out string header));
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "NumericHeader",
@@ -258,10 +258,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void BooleanExcelPivotHeaderReportsLossInsteadOfThrowing() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(true);
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue(false);
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value(true);
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value(false);
+        sheet.Cell(2, 2).Value(10d);
         Assert.True(sheet.TryGetCellText(1, 1, out string header));
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "BooleanHeader",
@@ -457,10 +457,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void DuplicateExcelAxisFieldIndexIsExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -533,18 +533,18 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void DuplicateHeaderAddedAfterPivotCreationRemainsExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(1, 3).SetValue("Extra");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
-        sheet.Cell(2, 3).SetValue("Note");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(1, 3).Value("Extra");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
+        sheet.Cell(2, 3).Value("Note");
         sheet.AddPivotTable("A1:C2", "E1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
-        sheet.Cell(1, 3).SetValue("Region");
+        sheet.Cell(1, 3).Value("Region");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
@@ -557,10 +557,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         foreach (string name in new[] { "North", "South" }) {
             ExcelSheet sheet = source.AddSheet(name);
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue(name);
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value(name);
+            sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
                 Name = "SharedName",
                 RowFields = new[] { "Region" },
@@ -622,16 +622,16 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void PivotWithStaleCacheHeaderCasingRemainsExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
-        sheet.Cell(1, 1).SetValue("region");
+        sheet.Cell(1, 1).Value("region");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
@@ -645,10 +645,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void PivotAndNamedRangeKeepOdfSpreadsheetChildOrder() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -815,10 +815,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void ExcelValuesAxisSentinelRemainsExplicitLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" },
@@ -849,10 +849,10 @@ public sealed class ExcelOdsDataPilotConversionTests {
     public void RealHeaderNamedLikeValuesSentinelStillConverts() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Field-1");
-        sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(10d);
+        sheet.Cell(1, 1).Value("Field-1");
+        sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(10d);
         sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Field-1" },

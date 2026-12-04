@@ -5,13 +5,16 @@ public partial class VisioPage {
     public VisioShape AddContainer(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, VisioContainerOptions? options = null) => AddContainerInches(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, options);
 
     /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioPage SetMargins(OfficeLength margin) => SetMargins(margin, margin, margin, margin);
+    [PowerForge.Fluent.FluentMutator]
+    internal VisioPage SetMargins(OfficeLength margin) => SetMargins(margin, margin, margin, margin);
 
     /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioPage SetMargins(OfficeLength horizontal, OfficeLength vertical) => SetMargins(horizontal, horizontal, vertical, vertical);
+    [PowerForge.Fluent.FluentMutator]
+    internal VisioPage SetMargins(OfficeLength horizontal, OfficeLength vertical) => SetMargins(horizontal, horizontal, vertical, vertical);
 
     /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioPage SetMargins(OfficeLength left, OfficeLength right, OfficeLength top, OfficeLength bottom) {
+    [PowerForge.Fluent.FluentMutator]
+    internal VisioPage SetMargins(OfficeLength left, OfficeLength right, OfficeLength top, OfficeLength bottom) {
         SetMarginsInches(left.ToInches(), right.ToInches(), top.ToInches(), bottom.ToInches(), VisioMeasurementUnit.Inches);
         _marginUnit = DefaultUnit;
         return this;

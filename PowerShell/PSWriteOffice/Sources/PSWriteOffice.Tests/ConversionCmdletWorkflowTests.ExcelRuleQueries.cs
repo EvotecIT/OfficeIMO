@@ -10,9 +10,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void RuleQueriesPreferHeadersToRangesAndRetainNativeSnapshotsAndWorksheetProvenance(string command) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Status"); sheet.Cell(1, 2).SetValue("Value");
-        sheet.Cell(2, 1).SetValue("Open"); sheet.Cell(3, 1).SetValue("Closed");
-        sheet.Cell(2, 2).SetValue(10); sheet.Cell(3, 2).SetValue(20);
+        sheet.Cell(1, 1).Value("Status"); sheet.Cell(1, 2).Value("Value");
+        sheet.Cell(2, 1).Value("Open"); sheet.Cell(3, 1).Value("Closed");
+        sheet.Cell(2, 2).Value(10); sheet.Cell(3, 2).Value(20);
         sheet.Range("A2:A3").Validation().List("Open", "Closed");
         sheet.Range("B2:B3").Validation().List("10", "20");
         sheet.Range("A2:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"Open\"");

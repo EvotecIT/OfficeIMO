@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralColumns_RewritesChartsheetAndExtendedChartReferencesAndCaches() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(1, 2).SetValue(1);
-            authored.Cell(1, 3).SetValue(2);
+            authored.Cell(1, 2).Value(1);
+            authored.Cell(1, 3).Value(2);
 
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 WorkbookPart workbookPart = package.WorkbookPart!;
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralColumns_PreflightsUnsupportedAndOverflowingVmlAnchors() {
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+                created.AddSheet("Data").Cell(1, 1).Value("Keep");
                 using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
                     package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(new Controls()));
                 ExcelSheet sheet = document["Data"];
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_RangeMutations_RejectR1C1WorkbookMode() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(1, 1).SetValue(1);
+            created.AddSheet("Data").Cell(1, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 Workbook workbook = package.WorkbookPart!.Workbook;
                 CalculationProperties calculation = workbook.GetFirstChild<CalculationProperties>()
@@ -186,8 +186,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutationPlanning_EnforcesScanBudgets() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertCells(
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
         public void Test_CopyRange_EmitsRefWhenRelativeFormulaCrossesWorksheetBoundary() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 2).SetFormula("A1");
+            sheet.Cell(1, 2).Formula("A1");
 
             sheet.Range("B1").CopyTo("A1");
 
@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
 
         private static ExcelSheet CreateHorizontalSharedFormulaSheet(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
             row.Append(new ExcelGridCell {
                 Reference = "B1",

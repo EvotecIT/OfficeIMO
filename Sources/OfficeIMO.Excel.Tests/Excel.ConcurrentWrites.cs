@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 Parallel.For(1, 1001, i => {
-                    sheet.Cell(i, 1).SetValue($"Value {i}");
+                    sheet.Cell(i, 1).Value($"Value {i}");
                 });
                 document.Save();
             }

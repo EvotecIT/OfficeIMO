@@ -267,7 +267,7 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Load(path)) {
                 ExcelSheet sheet = document.GetSheet("Data");
-                sheet.Cell(1, 2).SetValue(5);
+                sheet.Cell(1, 2).Value(5);
 
                 Assert.Equal(5d, sheet.Cell("B1").GetValue().Value);
                 Assert.Equal(ExcelCellDataKind.Blank, sheet.Cell("C1").GetValue().Kind);
@@ -404,7 +404,7 @@ public partial class Excel {
 
     private static void WriteLenientCell(ExcelSheet sheet, int row, int column, object value, bool batch) {
         if (!batch) {
-            sheet.Cell(row, column).SetValue(value);
+            sheet.Cell(row, column).Value(value);
             return;
         }
         // More cells than the per-cell write limit, on an existing row, take the prepared batch writer.

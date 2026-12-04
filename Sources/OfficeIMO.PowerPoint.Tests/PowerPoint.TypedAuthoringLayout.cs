@@ -27,7 +27,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
     [InlineData(720D, 540D, true)]
     public void TypedObjectsUseCanonicalContentFramesAndStayEditable(double width, double height, bool titleLast) {
         using var document = PowerPointDocument.Create();
-        document.SlideSize.SetSize(OfficeLength.Points(width), OfficeLength.Points(height));
+        document.SlideSize.Size(OfficeLength.Points(width), OfficeLength.Points(height));
         var slide = document.AddSlide();
         PowerPointTextBox? title = titleLast ? null : slide.AddTitle("Revenue");
         var chart = Chart(slide);
@@ -47,7 +47,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         Assert.Equal(OfficeLength.Points(context.Grid.W(6)), chart.Width);
         Assert.Equal(OfficeLength.Points(context.Grid.X(7)), table.Left);
         table.GetCell(1, 1).Text = "Edited";
-        chart.SetTitle("Edited chart");
+        chart.Title("Edited chart");
         using var bytes = new MemoryStream();
         document.Save(bytes);
         bytes.Position = 0;
@@ -142,7 +142,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
         var table = slide.AddTable(Rows, new OfficeTableOptions());
-        table.SetColumnWidthsByRatio(1D, 3D);
+        table.ColumnWidthsByRatio(1D, 3D);
         var native = table.XmlElement;
         Chart(slide);
         Assert.Equal(native, table.XmlElement);

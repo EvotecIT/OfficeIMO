@@ -25,7 +25,7 @@ public partial class Word {
         WordTable table = CreateUnequalFixedMinimumControl(document, 1, 2250, 0);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(60) * 635)));
         if (!separate) table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = null);
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         foreach (WordTableCell cell in table.Rows[0].Cells)
             cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
         string xml = WordPartXml.Document(document).OuterXml;
@@ -47,7 +47,7 @@ public partial class Word {
     public void SaveAsPdf_AbsoluteZeroSpacingRetainsTheSeparateBorderBaseline(int border) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateUnequalFixedMinimumControl(document, 1, 2250, 0);
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         using var separate = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double separateBaseline = Assert.Single(separate.GetPage(1).Letters, letter => letter.Value == "L").StartBaseLine.Y;
         table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = null);
@@ -68,7 +68,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateUnequalFixedMinimumControl(document, 1, 2250, 0);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(60) * 635)));
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), OfficeIMO.OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), OfficeIMO.OfficeColor.Black);
         W.TableWidthUnitValues spacingUnit = unit == "dxa" ? W.TableWidthUnitValues.Dxa
             : unit == "auto" ? W.TableWidthUnitValues.Auto : W.TableWidthUnitValues.Pct;
         var spacing = new W.TableCellSpacing { Type = spacingUnit, Width = "0" };

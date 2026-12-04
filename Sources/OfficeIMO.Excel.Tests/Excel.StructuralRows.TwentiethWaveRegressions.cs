@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreservesRelativeTableFormulaOffsetsAtFirstDataRow() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue("Value");
-            originalSheet.Cell(1, 2).SetValue("Result");
-            originalSheet.Cell(2, 1).SetValue(10);
-            originalSheet.Cell(3, 1).SetValue(20);
+            originalSheet.Cell(1, 1).Value("Value");
+            originalSheet.Cell(1, 2).Value("Result");
+            originalSheet.Cell(2, 1).Value(10);
+            originalSheet.Cell(3, 1).Value(20);
             originalSheet.AddTable(
                 "A1:B3",
                 hasHeader: true,
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreflightsNamedSheetViewFilters() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            original.AddSheet("Data").Cell(1, 1).Value("Keep");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 AddNamedSheetViewFilter(
                     package,

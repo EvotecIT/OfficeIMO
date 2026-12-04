@@ -40,12 +40,12 @@ public sealed class ExcelChartSeriesPaintTests
     {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Paint");
-        sheet.Cell(1, 1).SetValue("Category");
-        sheet.Cell(1, 2).SetValue("Series");
-        sheet.Cell(2, 1).SetValue("A");
-        sheet.Cell(2, 2).SetValue(2);
-        sheet.Cell(3, 1).SetValue("B");
-        sheet.Cell(3, 2).SetValue(4);
+        sheet.Cell(1, 1).Value("Category");
+        sheet.Cell(1, 2).Value("Series");
+        sheet.Cell(2, 1).Value("A");
+        sheet.Cell(2, 2).Value(2);
+        sheet.Cell(3, 1).Value("B");
+        sheet.Cell(3, 2).Value(4);
         var chart = sheet.AddChart(OfficeChartType.Line3D, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = null, IncludeCachedData = true, HasHeaders = true });
         chart.SetSeriesFillColor(0, OfficeColor.Parse("0000FF")).SetSeriesLineColor(0, OfficeColor.Parse("FF0000"), OfficeLength.Points(3));
         ExcelDocument? edited = null;

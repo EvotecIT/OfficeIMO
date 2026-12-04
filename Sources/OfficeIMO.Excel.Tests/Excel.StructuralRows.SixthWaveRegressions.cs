@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreflightsDataTableInputReferences() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 2).SetValue(1);
+            sheet.Cell(1, 2).Value(1);
             ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B1");
             owner.CellFormula = new ExcelGridFormula {
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemovesEmptyMergeCollection() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(2, 1).Value(1);
             sheet.Range("A2:B2").Merge();
 
             sheet.DeleteRows(2);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsOleObjectsAtomically() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
             using var document = EditSheetPartAndLoad(created, "Data", part =>
                 part.Worksheet.Append(
                     new OleObjects(
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsSingleCellXmlMappingsAtomically() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
             using var document = EditSheetPartAndLoad(created, "Data", part => part.AddNewPart<SingleCellTablePart>());
             ExcelSheet sheet = document["Data"];
 
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreservesMovedCommentVmlShape() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(5, 2).SetValue(1);
+            authored.Cell(5, 2).Value(1);
             authored.SetComment(5, 2, "Keep formatting", author: "Tester");
 
             XNamespace v = "urn:schemas-microsoft-com:vml";

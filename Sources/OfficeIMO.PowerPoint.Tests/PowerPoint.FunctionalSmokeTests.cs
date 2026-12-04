@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             string filePath = CreateTempFilePath(".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SetThemeColorForAllMasters(PowerPointThemeColor.Accent1, "4472C4");
+                    presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent1, "4472C4");
 
                     PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
                     slide.AddTitle("Functional Smoke Test");
@@ -44,12 +44,12 @@ namespace OfficeIMO.Tests {
                     PowerPointTable table = slide.AddTable(rows: 2,columns: 2,styleName: styleName,left: global::OfficeIMO.OfficeLength.Centimeters(8),top: global::OfficeIMO.OfficeLength.Centimeters(4),width: global::OfficeIMO.OfficeLength.Centimeters(6),height: global::OfficeIMO.OfficeLength.Centimeters(3),                        firstRow: true,bandedRows: true);
                     table.GetCell(0, 0).Text = "Header";
                     table.GetCell(1, 0).Text = "Value";
-                    table.GetCell(0, 0).SetTextAutoFit(PowerPointTextAutoFit.Normal,
+                    table.GetCell(0, 0).TextAutoFit(PowerPointTextAutoFit.Normal,
                         new PowerPointTextAutoFitOptions(fontScalePercent: 80, lineSpaceReductionPercent: 10));
 
                     PowerPointChart chart = slide.AddChart(global::OfficeIMO.OfficeLength.Centimeters(1).ToEmus(), global::OfficeIMO.OfficeLength.Centimeters(10).ToEmus(),
                         global::OfficeIMO.OfficeLength.Centimeters(10).ToEmus(), global::OfficeIMO.OfficeLength.Centimeters(5).ToEmus());
-                    chart.SetTitle("Sales");
+                    chart.Title("Sales");
 
                     presentation.Save();
                 }
@@ -89,9 +89,9 @@ namespace OfficeIMO.Tests {
                 File.WriteAllBytes(backgroundPath, OnePixelPng);
 
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                     presentation.ThemeName = "OfficeIMO Modern Smoke";
-                    presentation.SetThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
+                    presentation.ThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
                         [PowerPointThemeColor.Dark1] = "161411",
                         [PowerPointThemeColor.Light1] = "F8F5EF",
                         [PowerPointThemeColor.Dark2] = "253746",
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                         [PowerPointThemeColor.Accent5] = "D6A84F",
                         [PowerPointThemeColor.Accent6] = "6C8EAD"
                     });
-                    presentation.SetThemeFontsForAllMasters(new PowerPointThemeFontSet(
+                    presentation.ThemeFontsForAllMasters(new PowerPointThemeFontSet(
                         majorLatin: "Aptos Display",
                         minorLatin: "Aptos",
                         majorEastAsian: "Yu Gothic",
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                     hero.FillColor = OfficeColor.Parse("156082");
                     hero.FillTransparency = 8;
                     hero.OutlineColor = OfficeColor.Parse("156082");
-                    hero.SetShadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(10), distance: OfficeIMO.OfficeLength.Points(4), angleDegrees: 90, transparencyPercent: 70);
+                    hero.Shadow(OfficeColor.Parse("000000"), blur: OfficeIMO.OfficeLength.Points(10), distance: OfficeIMO.OfficeLength.Points(4), angleDegrees: 90, transparencyPercent: 70);
 
                     PowerPointTextBox insight = cover.AddTextBox("A clean, generated deck with theme colors, font scheme, background, effects, chart, and table.",                        new PowerPointLayoutBox(global::OfficeIMO.OfficeLength.Centimeters(2.0),global::OfficeIMO.OfficeLength.Centimeters(3.6),                            global::OfficeIMO.OfficeLength.Centimeters(14.8),global::OfficeIMO.OfficeLength.Centimeters(1.3)));
                     insight.FontSize = global::OfficeIMO.OfficeLength.Points(18);
@@ -132,17 +132,17 @@ namespace OfficeIMO.Tests {
                     accent.FillColor = OfficeColor.Parse("F26A3D");
                     accent.FillTransparency = 18;
                     accent.OutlineColor = OfficeColor.Parse("F26A3D");
-                    accent.SetGlow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(8), transparencyPercent: 30);
+                    accent.Glow(OfficeColor.Parse("F26A3D"), radius: OfficeIMO.OfficeLength.Points(8), transparencyPercent: 30);
 
                     PowerPointSlide dashboard = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-                    dashboard.SetBackgroundImage(backgroundPath);
+                    dashboard.BackgroundImage(backgroundPath);
                     dashboard.Transition = PowerPointSlideTransition.Fade;
 
                     PowerPointAutoShape panel = dashboard.AddRectangle(OfficeIMO.OfficeLength.Centimeters(0.9), OfficeIMO.OfficeLength.Centimeters(0.7), OfficeIMO.OfficeLength.Centimeters(24.0), OfficeIMO.OfficeLength.Centimeters(12.0), "Dashboard Surface");
                     panel.FillColor = OfficeColor.Parse("F8F5EF");
                     panel.FillTransparency = 3;
                     panel.OutlineColor = OfficeColor.Parse("EFE8DA");
-                    panel.SetSoftEdges(OfficeIMO.OfficeLength.Points(1.5));
+                    panel.SoftEdges(OfficeIMO.OfficeLength.Points(1.5));
 
                     PowerPointChartData data = new(
                         new[] { "Jan", "Feb", "Mar", "Apr" },
@@ -151,13 +151,13 @@ namespace OfficeIMO.Tests {
                             new PowerPointChartSeries("Profit", new[] { 4d, 7d, 9d, 13d })
                         });
                     PowerPointChart chart = dashboard.AddLineChartCm(data, 1.4, 1.3, 14.5, 7.0);
-                    chart.SetTitle("Momentum Over Time");
+                    chart.Title("Momentum Over Time");
                     chart.SetLegend(OfficeChartLegendPosition.Bottom);
-                    chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EFE8DA"));
-                    chart.SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("FFFFFF"));
+                    chart.ChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EFE8DA"));
+                    chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("FFFFFF"));
                     chart.SetSeriesLineColor("Revenue", OfficeColor.Parse("156082"), width: OfficeLength.Points(2.5));
                     chart.SetSeriesLineColor("Profit", OfficeColor.Parse("F26A3D"), width: OfficeLength.Points(2.5));
-                    chart.SetValueAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D8D5CC"), lineWidth: OfficeLength.Points(0.75));
+                    chart.ValueAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D8D5CC"), lineWidth: OfficeLength.Points(0.75));
 
                     PowerPointTable table = dashboard.AddTable(rows: 3,columns: 2,                        styleName: presentation.TableStyles.First().Name,left: global::OfficeIMO.OfficeLength.Centimeters(16.8),top: global::OfficeIMO.OfficeLength.Centimeters(1.5),width: global::OfficeIMO.OfficeLength.Centimeters(7.0),height: global::OfficeIMO.OfficeLength.Centimeters(3.8),                        firstRow: true,bandedRows: true);
                     table.GetCell(0, 0).Text = "Metric";
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
                     callout.FillTransparency = 0;
                     callout.OutlineColor = OfficeColor.Parse("6B6EA8");
                     callout.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.2);
-                    callout.SetReflection(blur: OfficeIMO.OfficeLength.Points(2), distance: OfficeIMO.OfficeLength.Points(1), startOpacityPercent: 20, endOpacityPercent: 0);
+                    callout.Reflection(blur: OfficeIMO.OfficeLength.Points(2), distance: OfficeIMO.OfficeLength.Points(1), startOpacityPercent: 20, endOpacityPercent: 0);
 
                     PowerPointTextBox calloutText = dashboard.AddTextBox("Observation\nThe revenue trend stays healthy through Q2.",                        new PowerPointLayoutBox(global::OfficeIMO.OfficeLength.Centimeters(17.3),global::OfficeIMO.OfficeLength.Centimeters(6.5),                            global::OfficeIMO.OfficeLength.Centimeters(6.0),global::OfficeIMO.OfficeLength.Centimeters(2.2)));
                     calloutText.FontSize = global::OfficeIMO.OfficeLength.Points(16);

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
         public void Combinations_replace_stale_caches_and_preserve_saved_typed_results(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Combinations");
-            sheet.Cell(1, 1).SetValue(42d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(42d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -42,8 +42,8 @@ namespace OfficeIMO.Tests {
         public void Unqualified_combinations_preserve_existing_cache(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Combinations");
-            sheet.Cell(1, 1).SetValue(8d); sheet.Cell(2, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetValue(42d); sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 1).Value(8d); sheet.Cell(2, 1).Value(2d);
+            sheet.Cell(1, 2).Value(42d); sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal("42", Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
         }
@@ -55,9 +55,9 @@ namespace OfficeIMO.Tests {
         public void Combinations_recalculate_large_finite_results_after_operand_edits(double n, double k, double expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Combinations");
-            sheet.Cell(1, 1).SetValue(8d); sheet.Cell(2, 1).SetValue(2d); sheet.Cell(1, 2).SetFormula("COMBIN(A1,A2)");
+            sheet.Cell(1, 1).Value(8d); sheet.Cell(2, 1).Value(2d); sheet.Cell(1, 2).Formula("COMBIN(A1,A2)");
             Assert.Equal(1, document.Calculate()); Assert.Equal(28d, sheet.Cell(1, 2).GetValue<double>());
-            sheet.Cell(1, 1).SetValue(n); sheet.Cell(2, 1).SetValue(k);
+            sheet.Cell(1, 1).Value(n); sheet.Cell(2, 1).Value(k);
             Assert.Equal(1, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(1, 2).GetValue<double>() / expected - 1), 0, 1e-13);
             Assert.Contains("COMBIN", document.InspectFormulas().Capabilities.SupportedFunctions);

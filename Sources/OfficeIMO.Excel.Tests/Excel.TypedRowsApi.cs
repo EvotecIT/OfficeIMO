@@ -23,10 +23,10 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("OrderId");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue(42);
-                sheet.Cell(2, 2).SetValue(165258.24m);
+                sheet.Cell(1, 1).Value("OrderId");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value(42);
+                sheet.Cell(2, 2).Value(165258.24m);
                 document.Save();
             }
 
@@ -46,7 +46,7 @@ public partial class Excel {
     public void RangeLessTypedRowsObserveCancellationDuringUsedRangeDiscovery() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("OrderId");
+        sheet.Cell(1, 1).Value("OrderId");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -74,10 +74,10 @@ public partial class Excel {
     public void RowsAs_PreservesExcelAliasesAndTypeConverter() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Order Number");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("custom-value");
-        sheet.Cell(2, 2).SetValue(12.5m);
+        sheet.Cell(1, 1).Value("Order Number");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("custom-value");
+        sheet.Cell(2, 2).Value(12.5m);
         var options = new ExcelReaderOptions {
             TypeConverter = static (value, targetType, _) =>
                 targetType == typeof(int) && Equals(value, "custom-value")
@@ -96,10 +96,10 @@ public partial class Excel {
     public void RowsAs_MapsDateOnlyAndTimeOnlyFromExcelDateCells() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Date");
-        sheet.Cell(1, 2).SetValue("Time");
-        sheet.Cell(2, 1).SetValue(new DateOnly(2026, 8, 6));
-        sheet.Cell(2, 2).SetValue(new TimeOnly(14, 35, 12));
+        sheet.Cell(1, 1).Value("Date");
+        sheet.Cell(1, 2).Value("Time");
+        sheet.Cell(2, 1).Value(new DateOnly(2026, 8, 6));
+        sheet.Cell(2, 2).Value(new TimeOnly(14, 35, 12));
 
         DateAndTimeRow row = Assert.Single(sheet.RowsAs<DateAndTimeRow>());
 
@@ -113,8 +113,8 @@ public partial class Excel {
         const string secret = "customer-secret-value";
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("OrderId");
-        sheet.Cell(2, 1).SetValue(secret);
+        sheet.Cell(1, 1).Value("OrderId");
+        sheet.Cell(2, 1).Value(secret);
         var options = new ExcelReaderOptions {
             MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact,
             TypeConverter = (_, _, _) => throw new InvalidOperationException($"failed for {secret}")
@@ -131,10 +131,10 @@ public partial class Excel {
     public void RowsAs_StrictMappingRejectsUnmappedHeaders() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("OrderId");
-        sheet.Cell(1, 2).SetValue("Unexpected");
-        sheet.Cell(2, 1).SetValue(42);
-        sheet.Cell(2, 2).SetValue("value");
+        sheet.Cell(1, 1).Value("OrderId");
+        sheet.Cell(1, 2).Value("Unexpected");
+        sheet.Cell(2, 1).Value(42);
+        sheet.Cell(2, 2).Value("value");
 
         DataMappingException exception = Assert.Throws<DataMappingException>(() =>
             sheet.RowsAs<TypedSalesRow>(new ExcelReaderOptions { StrictTypedMapping = true }).ToArray());
@@ -146,10 +146,10 @@ public partial class Excel {
     public void RowsAs_ExplicitMapperSupportsUsedAndSpecifiedRanges() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Order Number");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue(42);
-        sheet.Cell(2, 2).SetValue(12.5m);
+        sheet.Cell(1, 1).Value("Order Number");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value(42);
+        sheet.Cell(2, 2).Value(12.5m);
 
         TypedSalesRow usedRangeRow = Assert.Single(sheet.RowsAs<TypedSalesRow>(map => map
             .FromColumn<int>("Order Number", static (row, value) => { row.OrderId = value; return row; })
@@ -170,10 +170,10 @@ public partial class Excel {
     public void RowsAs_FactorySupportsPositionalRecordsForUsedAndSpecifiedRanges(bool wholeDocument) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Order Number");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue(42);
-        sheet.Cell(2, 2).SetValue(12.5m);
+        sheet.Cell(1, 1).Value("Order Number");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value(42);
+        sheet.Cell(2, 2).Value(12.5m);
 
         Func<System.Data.IDataRecord, PositionalSalesRow> factory = row => new PositionalSalesRow(
             row.GetInt32(row.GetOrdinal("Order Number")), row.GetDecimal(row.GetOrdinal("Amount")));
@@ -195,12 +195,12 @@ public partial class Excel {
     public void RowsAsParallel_PreservesOrderAcrossAutomaticExplicitAndFactoryMappings(bool wholeDocument) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("OrderId");
-        sheet.Cell(1, 2).SetValue("Amount");
+        sheet.Cell(1, 1).Value("OrderId");
+        sheet.Cell(1, 2).Value("Amount");
         const int rowCount = 1_025;
         for (int index = 0; index < rowCount; index++) {
-            sheet.Cell(index + 2, 1).SetValue(index);
-            sheet.Cell(index + 2, 2).SetValue(index + 0.25m);
+            sheet.Cell(index + 2, 1).Value(index);
+            sheet.Cell(index + 2, 2).Value(index + 0.25m);
         }
 
         var parallel = new ParallelRowMappingOptions {
@@ -242,11 +242,11 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("OrderId");
-                sheet.Cell(1, 2).SetValue("Amount");
+                sheet.Cell(1, 1).Value("OrderId");
+                sheet.Cell(1, 2).Value("Amount");
                 for (int index = 0; index < rowCount; index++) {
-                    sheet.Cell(index + 2, 1).SetValue(index);
-                    sheet.Cell(index + 2, 2).SetValue(index + 0.25m);
+                    sheet.Cell(index + 2, 1).Value(index);
+                    sheet.Cell(index + 2, 2).Value(index + 0.25m);
                 }
                 document.Save();
             }
@@ -274,8 +274,8 @@ public partial class Excel {
     public void RowsAsParallel_ObservesCancellationBeforeReading() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("OrderId");
-        sheet.Cell(2, 1).SetValue(42);
+        sheet.Cell(1, 1).Value("OrderId");
+        sheet.Cell(2, 1).Value(42);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -292,16 +292,16 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Order Number");
-                sheet.Cell(1, 2).SetValue(" Amount ");
-                sheet.Cell(1, 3).SetValue("When");
-                sheet.Cell(1, 4).SetValue("Unexpected");
+                sheet.Cell(1, 1).Value("Order Number");
+                sheet.Cell(1, 2).Value(" Amount ");
+                sheet.Cell(1, 3).Value("When");
+                sheet.Cell(1, 4).Value("Unexpected");
                 for (int index = 0; index < dataRows; index++) {
                     int row = index + 2;
-                    sheet.Cell(row, 1).SetValue(index + 1);
-                    if (index != 0) sheet.Cell(row, 2).SetValue(index + 0.25m);
-                    sheet.Cell(row, 3).SetValue(date.AddDays(index));
-                    sheet.Cell(row, 4).SetValue(index == 0 ? "customer-secret-value" : index);
+                    sheet.Cell(row, 1).Value(index + 1);
+                    if (index != 0) sheet.Cell(row, 2).Value(index + 0.25m);
+                    sheet.Cell(row, 3).Value(date.AddDays(index));
+                    sheet.Cell(row, 4).Value(index == 0 ? "customer-secret-value" : index);
                 }
                 document.Save();
             }

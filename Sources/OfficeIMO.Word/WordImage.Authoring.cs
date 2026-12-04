@@ -3,6 +3,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public partial class WordImage {
     /// <summary>Gets the paragraph containing this image occurrence.</summary>
     public WordParagraph Paragraph {
@@ -79,7 +80,8 @@ public partial class WordImage {
     }
 
     /// <summary>Clamps the displayed width while retaining the image's other authoring properties.</summary>
-    public WordImage SetMaximumWidth(OfficeLength width) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordImage SetMaximumWidth(OfficeLength width) {
         if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
         if (Width is not OfficeLength current || current > width) Width = width;
         return this;

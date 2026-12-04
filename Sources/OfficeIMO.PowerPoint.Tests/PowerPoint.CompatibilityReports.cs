@@ -52,7 +52,7 @@ public sealed class PowerPointCompatibilityReportTests {
     public void FeatureReportCountsContentAndReferencesInsidePreservedBranches() {
         using var authored = PowerPointDocument.Create();
         PowerPointSlide slide = authored.AddSlide();
-        slide.AddTextBox("Choice text").SetHyperlink(new Uri("https://example.test/compatibility"));
+        slide.AddTextBox("Choice text").Hyperlink(new Uri("https://example.test/compatibility"));
         slide.AddTable(1, 1).GetCell(0, 0).Text = "Fallback table";
         slide.AddImage(Path.Combine(AppContext.BaseDirectory, "Images", "BackgroundImage.png"));
         byte[] fixture = RewriteSlide(authored, slide, root => {

@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 1,
                 1,
                 ExcelModernChartType.Funnel)
-                .SetTitle("Pipeline");
+                .Title("Pipeline");
 
             IReadOnlyList<string?> values = await AssertWorkbookReadWaitsForWriter(
                 document,
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
         public void Test_RangeCopies_AllocateUniqueFloatingImageNames(bool transpose) {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("source");
+            sheet.Cell(1, 1).Value("source");
             sheet.AddImage(1, 1, TinyPng, new OfficeIMO.Excel.ExcelImageOptions { Name = "Logo" });
 
             if (transpose) sheet.Range("A1").TransposeTo("B2");
@@ -79,8 +79,8 @@ namespace OfficeIMO.Tests {
         public void Test_MutationRollback_RestoresFormulaLifecycleBaselines() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(1, 2).SetFormula("A1+1");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(1, 2).Formula("A1+1");
             ExcelGridCell formula = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B1");
             formula.ValueText = "2";
@@ -92,8 +92,8 @@ namespace OfficeIMO.Tests {
             Assert.False(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaState.Dirty));
 
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                sheet.Cell(1, 1).SetValue(5d);
-                sheet.Cell(1, 3).SetFormula("A1+2");
+                sheet.Cell(1, 1).Value(5d);
+                sheet.Cell(1, 3).Formula("A1+2");
                 throw new InvalidOperationException("Rollback probe");
             }, new ExcelMutationPlanOptions(), CancellationToken.None));
 
@@ -108,10 +108,10 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_RelocatesTotalsCommentsAndHyperlinks() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue("Region");
-            originalSheet.Cell(1, 2).SetValue("Amount");
-            originalSheet.Cell(2, 1).SetValue("East");
-            originalSheet.Cell(2, 2).SetValue(10d);
+            originalSheet.Cell(1, 1).Value("Region");
+            originalSheet.Cell(1, 2).Value("Amount");
+            originalSheet.Cell(2, 1).Value("East");
+            originalSheet.Cell(2, 2).Value(10d);
             originalSheet.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 Table table = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!;
@@ -121,8 +121,8 @@ namespace OfficeIMO.Tests {
                 table.Save();
             });
             ExcelSheet sheet = document.Sheets.Single();
-            sheet.Cell(4, 1).SetValue("Total");
-            sheet.Cell(4, 2).SetFormula("SUBTOTAL(109,Sales[Amount])");
+            sheet.Cell(4, 1).Value("Total");
+            sheet.Cell(4, 2).Formula("SUBTOTAL(109,Sales[Amount])");
             sheet.SetComment("A4", "Legacy total", "Tester");
             sheet.AddThreadedComment("B4", "Threaded total", "Tester");
             sheet.SetHyperlinkReference(4, 1, "https://example.test/total", style: false);

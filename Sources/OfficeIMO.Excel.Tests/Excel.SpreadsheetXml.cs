@@ -52,7 +52,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         Assert.Equal(99, sheet.Cell(3, 6).GetValue<double>());
         Assert.Equal("\"RC[-3]\"", sheet.GetFormulaText(3, 8));
         Assert.Equal("#N/A", sheet.TryGetExistingCell(3, 7)?.ValueText);
-        sheet.Cell(4, 1).SetValue("Edited");
+        sheet.Cell(4, 1).Value("Edited");
         using var saved = new MemoryStream(); document.Save(saved);
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal("Edited", reopened.Sheets[0].Cell(4, 1).GetValue<string>());
@@ -66,8 +66,8 @@ public sealed class ExcelSpreadsheetXmlTests {
     public void Xml_export_reimports_cells_and_formula_references_without_evaluating_them() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("A & B");
-        sheet.Cell(2, 2).SetValue("00127"); sheet.Cell(2, 3).SetValue(false); sheet.Cell(2, 4).SetValue(12.5);
-        sheet.Cell(4, 4).SetValue(42d); sheet.Cell(4, 4).SetFormula("D2*2");
+        sheet.Cell(2, 2).Value("00127"); sheet.Cell(2, 3).Value(false); sheet.Cell(2, 4).Value(12.5);
+        sheet.Cell(4, 4).Value(42d); sheet.Cell(4, 4).Formula("D2*2");
         var result = document.ExportSpreadsheetXml();
         Assert.Equal("Workbook", XDocument.Parse(Encoding.UTF8.GetString(result.Value)).Root!.Name.LocalName);
         var imported = ExcelDocument.ImportSpreadsheetXml(result.Value);
@@ -85,7 +85,7 @@ public sealed class ExcelSpreadsheetXmlTests {
     public void Xml_text_keeps_carriage_returns_through_export_import_and_package_save() {
         const string text = "A\rB\r\nC\nD";
         using var document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue(text);
+        document.AddSheet("Data").Cell(1, 1).Value(text);
         byte[] xml = document.ExportSpreadsheetXml().Value;
         using var imported = ExcelDocument.ImportSpreadsheetXml(xml).Value;
         Assert.Equal(text, imported.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -156,7 +156,7 @@ public sealed class ExcelSpreadsheetXmlTests {
     public void Xml_export_preserves_caches_and_never_invokes_save_calculation(bool evaluate) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(99d); sheet.Cell(1, 1).SetFormula("EXPORTCALL()");
+        sheet.Cell(1, 1).Value(99d); sheet.Cell(1, 1).Formula("EXPORTCALL()");
         int calls = 0;
         document.Calculation.RegisterCustomFunction("EXPORTCALL", (_, _) => { calls++; return ExcelFormulaValue.FromNumber(5d); });
         document.Calculation.EvaluateFormulasBeforeSave = evaluate;
@@ -176,7 +176,7 @@ public sealed class ExcelSpreadsheetXmlTests {
 
     [Fact]
     public void Xml_export_accepts_read_only_workbooks_and_does_not_require_saving_the_source() {
-        using var source = ExcelDocument.Create(); source.AddSheet("Data").Cell(1, 1).SetValue("Read only");
+        using var source = ExcelDocument.Create(); source.AddSheet("Data").Cell(1, 1).Value("Read only");
         using var document = ExcelDocument.Load(new MemoryStream(source.ToBytes()), new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
         byte[] output = document.ExportSpreadsheetXml().Value;
         using var imported = ExcelDocument.ImportSpreadsheetXml(output).Value;
@@ -188,7 +188,7 @@ public sealed class ExcelSpreadsheetXmlTests {
     [InlineData("data")]
     public void Xml_export_preserves_source_part_limit_for_unused_shared_strings(string extension) {
         using var source = ExcelDocument.Create();
-        source.AddSheet("Data").Cell(1, 1).SetValue("safe");
+        source.AddSheet("Data").Cell(1, 1).Value("safe");
         using var package = new MemoryStream();
         byte[] sourceBytes = source.ToBytes();
         package.Write(sourceBytes, 0, sourceBytes.Length);
@@ -226,7 +226,7 @@ public sealed class ExcelSpreadsheetXmlTests {
     [Fact]
     public void Xml_export_checks_structure_before_materializing_package_parts() {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue("safe");
+        document.AddSheet("Data").Cell(1, 1).Value("safe");
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml(new() { MaxXmlElements = 2 }));
         Assert.Contains("MaxXmlElements", error.Message, StringComparison.Ordinal);
     }

@@ -34,14 +34,14 @@ public abstract class OfficeVisioTextCmdlet : OfficeMutationCmdlet {
 
     /// <summary>Applies only explicitly supplied formatting, retaining native stencil defaults.</summary>
     protected void ApplyTextStyle(VisioShape shape) {
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) shape.SetBold(Bold.IsPresent);
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Italic))) shape.SetItalic(Italic.IsPresent);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) shape.Bold(Bold.IsPresent);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Italic))) shape.Italic(Italic.IsPresent);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Strikethrough)))
-            shape.SetStrikethrough(Strikethrough.IsPresent ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
-        if (Underline.HasValue) shape.SetUnderline(Underline.Value);
-        if (Font != null) shape.SetFont(Font);
-        if (Size.HasValue) shape.SetFontSize(Size.Value.ToPoints());
-        if (Color.HasValue) shape.SetTextColor(Color.Value.Resolve(OfficeTheme.Default));
-        if (Alignment.HasValue) shape.SetTextAlignment(Alignment.Value);
+            shape.Strikethrough(Strikethrough.IsPresent ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None);
+        if (Underline.HasValue) shape.Underline(Underline.Value);
+        if (Font != null) shape.FontFamily(Font);
+        if (Size.HasValue) shape.FontSize(Size.Value.ToPoints());
+        if (Color.HasValue) shape.TextColor(Color.Value.Resolve(OfficeTheme.Default));
+        if (Alignment.HasValue) shape.TextAlignment(Alignment.Value);
     }
 }

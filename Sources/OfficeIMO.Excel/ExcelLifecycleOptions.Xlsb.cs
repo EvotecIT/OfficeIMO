@@ -2,6 +2,7 @@ using OfficeIMO.Excel.Xlsb;
 
 namespace OfficeIMO.Excel;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class ExcelLoadOptions {
     /// <summary>For XLSB sources, controls the largest accepted decompressed package part. The default is 128 MiB.</summary>
     public int MaxPartBytes { get => XlsbImportOptions.MaxPartBytes; set => XlsbImportOptions.MaxPartBytes = value; }

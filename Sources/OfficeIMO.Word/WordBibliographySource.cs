@@ -4,6 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word;
 
 /// <summary>Represents a bibliographic source within a Word document.</summary>
+[PowerForge.Fluent.Fluent]
 public class WordBibliographySource {
     private const int B = OfficeXmlNamespaces.Bibliography;
     internal OfficeXmlNode Node { get; }

@@ -48,7 +48,7 @@ public sealed class ExcelXmlTableTests {
     [InlineData("<orders xmlns='urn:orders'><order><total><nested>1</nested></total></order></orders>")]
     [InlineData("<orders xmlns='urn:orders'><wrong/></orders>")]
     public void Invalid_mapping_input_is_rejected_before_replacing_destination_cells(string xml) {
-        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).SetValue("Keep");
+        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Keep");
         Assert.Throws<InvalidDataException>(() => sheet.FromXml(xml, options: Mapping())); Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
     }
 
@@ -98,7 +98,7 @@ public sealed class ExcelXmlTableTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void Invalid_nil_values_report_invalid_data_without_replacing_existing_cells(bool mapped, bool stream) {
-        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).SetValue("Keep");
+        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Keep");
         var options = new ExcelXmlTableOptions();
         if (mapped) options.Columns.Add(new() { Name = "Value", XmlName = "Data" });
         const string xml = "<Table xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'><Row><Data xsi:nil='maybe'/></Row></Table>";

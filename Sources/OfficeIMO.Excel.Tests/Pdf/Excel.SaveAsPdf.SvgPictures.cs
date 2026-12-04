@@ -15,7 +15,7 @@ public partial class Excel {
             "<rect width='40' height='20' fill='#ff0000'/></svg>");
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).SetValue(row);
+        for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).Value(row);
         sheet.AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml",
             Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40) });
 
@@ -34,10 +34,10 @@ public partial class Excel {
             "<rect width='20' height='20' fill='#ff0000'/><rect x='20' width='20' height='20' fill='#0000ff'/></svg>");
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).SetValue(row);
+        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value(row);
         ExcelImage image = sheet.AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml", Description = "Order code",
             Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40) });
-        image.SetCropRatio(.5D, 0D, 0D, 0D);
+        image.CropRatio(.5D, 0D, 0D, 0D);
         image.HyperlinkUri = new Uri("https://example.com/order/42");
 
         byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = layout, IncludeSheetHeadings = false,

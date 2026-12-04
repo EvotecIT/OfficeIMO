@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Options for creating a complete Visio stencil gallery review document from a catalog.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilGalleryDocumentOptions {
         /// <summary>
         /// Gets or sets the document title. When null, the catalog name is used.

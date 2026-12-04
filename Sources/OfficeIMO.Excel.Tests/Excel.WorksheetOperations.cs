@@ -39,10 +39,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(1, 2).SetValue("Score");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(2, 2).SetValue(10);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(1, 2).Value("Score");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(2, 2).Value(10);
 
                 ExcelSheet copy = document.CopyWorksheet(source, "Copy:Source");
 
@@ -70,14 +70,14 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(2, 1).SetValue("NA");
-                source.Cell(2, 2).SetValue(100);
-                source.Cell(3, 1).SetValue("EMEA");
-                source.Cell(3, 2).SetValue(200);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(2, 1).Value("NA");
+                source.Cell(2, 2).Value(100);
+                source.Cell(3, 1).Value("EMEA");
+                source.Cell(3, 2).Value(200);
                 source.AddTable("A1:B3", hasHeader: true, name: "SalesTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(4, 2).SetFormula("SUM(SalesTable[Revenue])");
+                source.Cell(4, 2).Formula("SUM(SalesTable[Revenue])");
 
                 ExcelSheet copy = document.CopyWorksheet(source, "Copy");
 
@@ -116,8 +116,8 @@ namespace OfficeIMO.Tests {
 
             using (var original = ExcelDocument.Create()) {
                 ExcelSheet originalSource = original.AddSheet("Source");
-                originalSource.Cell(1, 1).SetValue("Name");
-                originalSource.Cell(2, 1).SetValue("Ada");
+                originalSource.Cell(1, 1).Value("Name");
+                originalSource.Cell(2, 1).Value("Ada");
                 originalSource.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                     GetWorksheetPartByName(package, "Source").Worksheet.Append(
@@ -147,17 +147,17 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(2, 1).SetValue("NA");
-                source.Cell(2, 2).SetValue(100);
-                source.Cell(1, 4).SetValue("Region");
-                source.Cell(1, 5).SetValue("Revenue");
-                source.Cell(2, 4).SetValue("EMEA");
-                source.Cell(2, 5).SetValue(200);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(2, 1).Value("NA");
+                source.Cell(2, 2).Value(100);
+                source.Cell(1, 4).Value("Region");
+                source.Cell(1, 5).Value("Revenue");
+                source.Cell(2, 4).Value("EMEA");
+                source.Cell(2, 5).Value(200);
                 source.AddTable("A1:B2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.AddTable("D1:E2", hasHeader: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(4, 1).SetFormula("SUM(Sales[Revenue])+SUM(Sales2[Revenue])+\"Sales[Revenue]\"");
+                source.Cell(4, 1).Formula("SUM(Sales[Revenue])+SUM(Sales2[Revenue])+\"Sales[Revenue]\"");
 
                 document.CopyWorksheet(source, "Copy");
                 document.Save();
@@ -187,10 +187,10 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(2, 2).SetValue("Region");
-                source.Cell(2, 3).SetValue("Revenue");
-                source.Cell(3, 2).SetValue("NA");
-                source.Cell(3, 3).SetValue(125.5m);
+                source.Cell(2, 2).Value("Region");
+                source.Cell(2, 3).Value("Revenue");
+                source.Cell(3, 2).Value("NA");
+                source.Cell(3, 3).Value(125.5m);
                 sourceDocument.Save();
             }
 
@@ -223,12 +223,12 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(2, 1).SetValue("NA");
-                source.Cell(2, 2).SetValue(100);
-                source.Cell(3, 1).SetValue("EMEA");
-                source.Cell(3, 2).SetValue(200);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(2, 1).Value("NA");
+                source.Cell(2, 2).Value(100);
+                source.Cell(3, 1).Value("EMEA");
+                source.Cell(3, 2).Value(200);
                 source.AddTable("A1:B3", hasHeader: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sourceDocument.Save();
             }
@@ -266,18 +266,18 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Headers");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(1, 1).SetBold(true);
-                source.Cell(1, 2).SetBold(true);
-                source.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                source.Cell(1, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(1, 1).Bold(true);
+                source.Cell(1, 2).Bold(true);
+                source.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                source.Cell(1, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
                 sourceDocument.Save();
             }
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Summary").Cell(1, 1).SetValue("Summary");
+                targetDocument.AddSheet("Summary").Cell(1, 1).Value("Summary");
                 ExcelSheet copied = targetDocument.CopyWorksheetFrom(sourceDocument, "Headers", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
@@ -317,8 +317,8 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("External");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Imported");
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Imported");
                 sourceDocument.Save();
             }
 
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("StyledDefault");
-                source.Cell(1, 1).SetValue("Default styled");
+                source.Cell(1, 1).Value("Default styled");
                 sourceDocument.Save();
             }
 
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.CopyWorksheetFrom(sourceDocument, "StyledDefault", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
@@ -386,8 +386,8 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Inherited");
-                source.Cell(1, 1).SetValue("Row inherited");
-                source.Cell(2, 2).SetValue("Column inherited");
+                source.Cell(1, 1).Value("Row inherited");
+                source.Cell(2, 2).Value("Column inherited");
                 sourceDocument.Save();
             }
 
@@ -396,7 +396,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.CopyWorksheetFrom(sourceDocument, "Inherited", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
@@ -427,12 +427,12 @@ namespace OfficeIMO.Tests {
             using var savedStream = new MemoryStream();
 
             using (var sourceDocument = ExcelDocument.Create(sourceStream)) {
-                sourceDocument.AddSheet("Source").Cell(1, 1).SetValue("Copied");
+                sourceDocument.AddSheet("Source").Cell(1, 1).Value("Copied");
                 sourceDocument.Save(sourceStream);
             }
 
             using (var targetDocument = ExcelDocument.Create(targetSeedStream)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.Save(targetSeedStream);
             }
 
@@ -460,15 +460,15 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Styled");
-                source.Cell(1, 1).SetValue(10);
-                source.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                source.Cell(1, 1).Value(10);
+                source.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
                 sourceDocument.Save();
             }
 
             AddSourceWorksheetPackageArtifacts(sourcePath, "Styled");
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.Save();
             }
 
@@ -523,8 +523,8 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue(10);
-                source.Cell(2, 1).SetFormula("Source!A1*TaxRate");
+                source.Cell(1, 1).Value(10);
+                source.Cell(2, 1).Formula("Source!A1*TaxRate");
                 sourceDocument.SetNamedRange("TaxRate", "A1", source);
                 sourceDocument.Save();
             }
@@ -590,26 +590,26 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Ada");
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Ada");
                 source.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(1, 3).SetValue("People");
-                source.Cell(1, 4).SetValue("Amount");
-                source.Cell(2, 3).SetValue("Ada");
-                source.Cell(2, 4).SetValue(10);
+                source.Cell(1, 3).Value("People");
+                source.Cell(1, 4).Value("Amount");
+                source.Cell(2, 3).Value("Ada");
+                source.Cell(2, 4).Value(10);
                 source.AddTable("C1:D2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Range("B2").Validation().CustomFormula("COUNTIF(People[Name],B2)>0");
-                source.Cell(3, 1).SetFormula("ROWS(People)");
-                source.Cell(4, 1).SetFormula("'People'!A1+ROWS(People)");
-                source.Cell(5, 1).SetFormula("SUM(Sales[People])+ROWS(People)");
-                source.Cell(6, 1).SetFormula("People.Total+ROWS(People)");
+                source.Cell(3, 1).Formula("ROWS(People)");
+                source.Cell(4, 1).Formula("'People'!A1+ROWS(People)");
+                source.Cell(5, 1).Formula("SUM(Sales[People])+ROWS(People)");
+                source.Cell(6, 1).Formula("People.Total+ROWS(People)");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("Name");
-                existing.Cell(2, 1).SetValue("Grace");
+                existing.Cell(1, 1).Value("Name");
+                existing.Cell(2, 1).Value("Grace");
                 existing.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
@@ -651,17 +651,17 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Value");
-                source.Cell(2, 1).SetValue(10);
+                source.Cell(1, 1).Value("Value");
+                source.Cell(2, 1).Value(10);
                 source.AddTable("A1:A2", hasHeader: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(4, 1).SetFormula("SUM(A2:A2)+ROWS(SUM)");
+                source.Cell(4, 1).Formula("SUM(A2:A2)+ROWS(SUM)");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("Value");
-                existing.Cell(2, 1).SetValue(20);
+                existing.Cell(1, 1).Value("Value");
+                existing.Cell(2, 1).Value(20);
                 existing.AddTable("A1:A2", hasHeader: true, name: "SUM", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
@@ -693,10 +693,10 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Amount");
-                source.Cell(2, 1).SetValue(10);
+                source.Cell(1, 1).Value("Amount");
+                source.Cell(2, 1).Value(10);
                 source.AddTable("A1:A2", hasHeader: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(4, 1).SetFormula("SUM(Visible[Amount])");
+                source.Cell(4, 1).Formula("SUM(Visible[Amount])");
                 sourceDocument.Save();
             }
 
@@ -704,8 +704,8 @@ namespace OfficeIMO.Tests {
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("Amount");
-                existing.Cell(2, 1).SetValue(20);
+                existing.Cell(1, 1).Value("Amount");
+                existing.Cell(2, 1).Value(20);
                 existing.AddTable("A1:A2", hasHeader: true, name: "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
@@ -740,20 +740,20 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Amount");
-                source.Cell(2, 1).SetValue(10);
+                source.Cell(1, 1).Value("Amount");
+                source.Cell(2, 1).Value(10);
                 source.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(4, 1).SetValue("Amount");
-                source.Cell(5, 1).SetValue(20);
+                source.Cell(4, 1).Value("Amount");
+                source.Cell(5, 1).Value(20);
                 source.AddTable("A4:A5", hasHeader: true, name: "Sales2", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(7, 1).SetFormula("SUM(Sales[Amount])");
+                source.Cell(7, 1).Formula("SUM(Sales[Amount])");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("Amount");
-                existing.Cell(2, 1).SetValue(1);
+                existing.Cell(1, 1).Value("Amount");
+                existing.Cell(2, 1).Value(1);
                 existing.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 targetDocument.Save();
             }
@@ -789,7 +789,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("ThemeStyled");
-                source.Cell(1, 1).SetValue("Theme styled");
+                source.Cell(1, 1).Value("Theme styled");
                 sourceDocument.Save();
             }
 
@@ -797,7 +797,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.CopyWorksheetFrom(sourceDocument, "ThemeStyled", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
@@ -831,13 +831,13 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("FormulaSource");
-                source.Cell(1, 1).SetValue(10);
-                source.Cell(2, 1).SetFormula("A1*2");
+                source.Cell(1, 1).Value(10);
+                source.Cell(2, 1).Formula("A1*2");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.Save();
             }
 
@@ -868,14 +868,14 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(1, 2).SetValue("Amount");
-                source.Cell(2, 1).SetValue("Alpha");
-                source.Cell(2, 2).SetValue(10);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(1, 2).Value("Amount");
+                source.Cell(2, 1).Value("Alpha");
+                source.Cell(2, 2).Value(10);
                 source.AddTable("A1:B2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
 
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetFormula("SUM(People[Amount])");
+                summary.Cell(1, 1).Formula("SUM(People[Amount])");
 
                 document.MergeWorkbookFrom(document, new ExcelWorkbookMergeOptions {
                     SheetNames = new[] { "Source", "Summary" },
@@ -901,8 +901,8 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 sourceDocument.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet source = sourceDocument.AddSheet("Dates");
-                source.Cell(1, 1).SetValue("Created");
-                source.Cell(2, 1).SetValue(date);
+                source.Cell(1, 1).Value("Created");
+                source.Cell(2, 1).Value(date);
                 sourceDocument.Save();
             }
 
@@ -932,8 +932,8 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 sourceDocument.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet source = sourceDocument.AddSheet("Dates");
-                source.Cell(1, 1).SetValue("Created");
-                source.Cell(2, 1).SetValue(date);
+                source.Cell(1, 1).Value("Created");
+                source.Cell(2, 1).Value(date);
                 sourceDocument.Save();
             }
 
@@ -967,8 +967,8 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 sourceDocument.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet source = sourceDocument.AddSheet("Times");
-                source.Cell(1, 1).SetValue("Elapsed");
-                source.Cell(2, 1).SetValue(TimeSpan.FromHours(12));
+                source.Cell(1, 1).Value("Elapsed");
+                source.Cell(2, 1).Value(TimeSpan.FromHours(12));
                 sourceDocument.Save();
             }
 
@@ -998,9 +998,9 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 sourceDocument.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet source = sourceDocument.AddSheet("Dates");
-                source.Cell(1, 1).SetValue("Created");
-                source.Cell(2, 1).SetValue(date);
-                source.Cell(2, 1).SetNumberFormat("mmm h:mm");
+                source.Cell(1, 1).Value("Created");
+                source.Cell(2, 1).Value(date);
+                source.Cell(2, 1).NumberFormat("mmm h:mm");
                 sourceDocument.Save();
             }
 
@@ -1029,9 +1029,9 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 sourceDocument.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet source = sourceDocument.AddSheet("Elapsed");
-                source.Cell(1, 1).SetValue("Duration");
-                source.Cell(2, 1).SetValue(1.25D);
-                source.Cell(2, 1).SetNumberFormat("[m]:ss");
+                source.Cell(1, 1).Value("Duration");
+                source.Cell(2, 1).Value(1.25D);
+                source.Cell(2, 1).NumberFormat("[m]:ss");
                 sourceDocument.Save();
             }
 
@@ -1059,12 +1059,12 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("External");
-                source.Cell(1, 1).SetFormula("[1]Sheet1!A1");
+                source.Cell(1, 1).Formula("[1]Sheet1!A1");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetFormula("[1]Sheet1!B1");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Formula("[1]Sheet1!B1");
                 targetDocument.Save();
             }
 
@@ -1098,12 +1098,12 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("External");
-                source.Cell(1, 1).SetFormula("ExternalValue");
+                source.Cell(1, 1).Formula("ExternalValue");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetFormula("[1]Sheet1!B1");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Formula("[1]Sheet1!B1");
                 targetDocument.Save();
             }
 
@@ -1137,19 +1137,19 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Structured");
-                source.Cell(1, 1).SetValue("1");
-                source.Cell(2, 1).SetValue(7);
+                source.Cell(1, 1).Value("1");
+                source.Cell(2, 1).Value(7);
                 source.AddTable("A1:A2", hasHeader: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
-                source.Cell(4, 1).SetFormula("SUM(People[1])");
+                source.Cell(4, 1).Formula("SUM(People[1])");
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet existing = targetDocument.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("1");
-                existing.Cell(2, 1).SetValue(3);
+                existing.Cell(1, 1).Value("1");
+                existing.Cell(2, 1).Value(3);
                 existing.AddTable("A1:A2", hasHeader: true, name: "People", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
-                existing.Cell(4, 1).SetFormula("[1]Sheet1!B1");
+                existing.Cell(4, 1).Formula("[1]Sheet1!B1");
                 targetDocument.Save();
             }
 
@@ -1182,8 +1182,8 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Query");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Ada");
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Ada");
                 source.AddTable("A1:A2", hasHeader: true, name: "QueryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sourceDocument.Save();
             }
@@ -1220,16 +1220,16 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("TableFormula");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(1, 2).SetValue("External");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(2, 2).SetValue(0);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(1, 2).Value("External");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(2, 2).Value(0);
                 source.AddTable("A1:B2", hasHeader: true, name: "ExternalTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sourceDocument.Save();
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetFormula("[1]Sheet1!B1");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Formula("[1]Sheet1!B1");
                 targetDocument.Save();
             }
 
@@ -1263,7 +1263,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "WorksheetCopyPackageDeferredTarget.xlsx");
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
-                sourceDocument.AddSheet("Source").Cell(1, 1).SetValue("Copied");
+                sourceDocument.AddSheet("Source").Cell(1, 1).Value("Copied");
                 sourceDocument.Save();
             }
 
@@ -1299,8 +1299,8 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Metadata");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Alpha");
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Alpha");
                 sourceDocument.Save();
             }
 
@@ -1336,9 +1336,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(1, 1).SetBold(true);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(1, 1).Bold(true);
                 ExcelSheet copied = document.CopyWorksheetFrom(document, "Source", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
                     CopyMode = ExcelWorksheetCopyMode.Values
                 });
@@ -1369,9 +1369,9 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(1, 1).SetBold(true);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(1, 1).Bold(true);
                 sourceDocument.Save();
             }
 
@@ -1658,16 +1658,16 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet left = document.AddSheet("Left");
-                left.Cell(1, 1).SetValue("Name");
-                left.Cell(1, 2).SetValue("Score");
-                left.Cell(2, 1).SetValue("Ada");
-                left.Cell(2, 2).SetValue(10);
+                left.Cell(1, 1).Value("Name");
+                left.Cell(1, 2).Value("Score");
+                left.Cell(2, 1).Value("Ada");
+                left.Cell(2, 2).Value(10);
 
                 ExcelSheet right = document.AddSheet("Right");
-                right.Cell(1, 1).SetValue("Name");
-                right.Cell(1, 2).SetValue("Score");
-                right.Cell(2, 1).SetValue("Ada");
-                right.Cell(2, 2).SetValue(11);
+                right.Cell(1, 1).Value("Name");
+                right.Cell(1, 2).Value("Score");
+                right.Cell(2, 1).Value("Ada");
+                right.Cell(2, 2).Value(11);
 
                 var differences = document.CompareRanges(left, "A1:B2", right, "A1:B2");
 
@@ -1688,18 +1688,18 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Combined");
-                target.Cell(1, 1).SetValue("Region");
-                target.Cell(1, 2).SetValue("Revenue");
-                target.Cell(2, 1).SetValue("NA");
-                target.Cell(2, 2).SetValue(100);
+                target.Cell(1, 1).Value("Region");
+                target.Cell(1, 2).Value("Revenue");
+                target.Cell(2, 1).Value("NA");
+                target.Cell(2, 2).Value(100);
 
                 ExcelSheet source = document.AddSheet("More");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(2, 1).SetValue("EMEA");
-                source.Cell(2, 2).SetValue(200);
-                source.Cell(3, 1).SetValue("APAC");
-                source.Cell(3, 2).SetValue(150);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(2, 1).Value("EMEA");
+                source.Cell(2, 2).Value(200);
+                source.Cell(3, 1).Value("APAC");
+                source.Cell(3, 2).Value(150);
 
                 ExcelWorksheetMergeResult result = document.MergeWorksheets(target, source);
 
@@ -1735,18 +1735,18 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Combined");
-                target.Cell(1, 1).SetValue("Region");
-                target.Cell(1, 2).SetValue("Revenue");
-                target.Cell(2, 1).SetValue("NA");
-                target.Cell(2, 2).SetValue(100);
+                target.Cell(1, 1).Value("Region");
+                target.Cell(1, 2).Value("Revenue");
+                target.Cell(2, 1).Value("NA");
+                target.Cell(2, 2).Value(100);
 
                 ExcelSheet source = document.AddSheet("More");
-                source.Cell(1, 1).SetValue("Revenue");
-                source.Cell(1, 2).SetValue("Region");
-                source.Cell(2, 1).SetValue(200);
-                source.Cell(2, 2).SetValue("EMEA");
-                source.Cell(3, 1).SetValue(150);
-                source.Cell(3, 2).SetValue("APAC");
+                source.Cell(1, 1).Value("Revenue");
+                source.Cell(1, 2).Value("Region");
+                source.Cell(2, 1).Value(200);
+                source.Cell(2, 2).Value("EMEA");
+                source.Cell(3, 1).Value(150);
+                source.Cell(3, 2).Value("APAC");
 
                 ExcelWorksheetMergeResult result = document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     MatchColumnsByHeader = true
@@ -1781,17 +1781,17 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Combined");
-                target.Cell(1, 1).SetValue("Quarterly report");
-                target.Cell(3, 2).SetValue("Region");
-                target.Cell(3, 3).SetValue("Revenue");
-                target.Cell(4, 2).SetValue("NA");
-                target.Cell(4, 3).SetValue(100);
+                target.Cell(1, 1).Value("Quarterly report");
+                target.Cell(3, 2).Value("Region");
+                target.Cell(3, 3).Value("Revenue");
+                target.Cell(4, 2).Value("NA");
+                target.Cell(4, 3).Value(100);
 
                 ExcelSheet source = document.AddSheet("More");
-                source.Cell(1, 1).SetValue("Revenue");
-                source.Cell(1, 2).SetValue("Region");
-                source.Cell(2, 1).SetValue(200);
-                source.Cell(2, 2).SetValue("EMEA");
+                source.Cell(1, 1).Value("Revenue");
+                source.Cell(1, 2).Value("Region");
+                source.Cell(2, 1).Value(200);
+                source.Cell(2, 2).Value("EMEA");
 
                 ExcelWorksheetMergeResult result = document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     MatchColumnsByHeader = true,
@@ -1825,16 +1825,16 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Combined");
-                target.Cell(1, 1).SetValue("Region");
-                target.Cell(1, 2).SetValue("Revenue");
-                target.Cell(2, 1).SetValue("NA");
-                target.Cell(2, 2).SetValue(100);
+                target.Cell(1, 1).Value("Region");
+                target.Cell(1, 2).Value("Revenue");
+                target.Cell(2, 1).Value("NA");
+                target.Cell(2, 2).Value(100);
 
                 ExcelSheet source = document.AddSheet("More");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Amount");
-                source.Cell(2, 1).SetValue("EMEA");
-                source.Cell(2, 2).SetValue(200);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Amount");
+                source.Cell(2, 1).Value("EMEA");
+                source.Cell(2, 2).Value(200);
 
                 var exception = Assert.Throws<ArgumentException>(() => document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     MatchColumnsByHeader = true
@@ -1852,18 +1852,18 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("More");
-                source.Cell(1, 1).SetValue("Revenue");
-                source.Cell(1, 2).SetValue("Region");
-                source.Cell(2, 1).SetValue(200);
-                source.Cell(2, 2).SetValue("EMEA");
+                source.Cell(1, 1).Value("Revenue");
+                source.Cell(1, 2).Value("Region");
+                source.Cell(2, 1).Value(200);
+                source.Cell(2, 2).Value("EMEA");
                 sourceDocument.Save();
             }
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet target = targetDocument.AddSheet("Combined");
-                target.Cell(1, 1).SetValue("Region");
-                target.Cell(1, 2).SetValue("Revenue");
+                target.Cell(1, 1).Value("Region");
+                target.Cell(1, 2).Value("Revenue");
 
                 ExcelWorksheetMergeResult result = targetDocument.MergeWorksheets(target, sourceDocument.GetSheet("More"), new ExcelWorksheetMergeOptions {
                     MatchColumnsByHeader = true
@@ -1895,11 +1895,11 @@ namespace OfficeIMO.Tests {
             using (var leftDocument = ExcelDocument.Create(leftPath))
             using (var rightDocument = ExcelDocument.Create(rightPath)) {
                 ExcelSheet wrongTarget = rightDocument.AddSheet("WrongTarget");
-                wrongTarget.Cell(1, 1).SetValue("Region");
+                wrongTarget.Cell(1, 1).Value("Region");
 
                 ExcelSheet source = leftDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(2, 1).SetValue("EMEA");
+                source.Cell(1, 1).Value("Region");
+                source.Cell(2, 1).Value("EMEA");
 
                 var exception = Assert.Throws<ArgumentException>(() => leftDocument.MergeWorksheets(wrongTarget, source));
                 Assert.Contains("Target worksheet", exception.Message);
@@ -1916,11 +1916,11 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Target");
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("ignore");
-                source.Cell(2, 2).SetValue("Name");
-                source.Cell(2, 3).SetValue("Score");
-                source.Cell(3, 2).SetValue("Ada");
-                source.Cell(3, 3).SetValue(10);
+                source.Cell(1, 1).Value("ignore");
+                source.Cell(2, 2).Value("Name");
+                source.Cell(2, 3).Value("Score");
+                source.Cell(3, 2).Value("Ada");
+                source.Cell(3, 3).Value(10);
 
                 ExcelWorksheetMergeResult result = document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     SourceRange = "B2:C3",
@@ -1954,13 +1954,13 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Target");
-                target.Cell(5, 4).SetValue("Existing");
+                target.Cell(5, 4).Value("Existing");
 
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(1, 2).SetValue("Score");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(2, 2).SetValue(10);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(1, 2).Value("Score");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(2, 2).Value(10);
 
                 var exception = Assert.Throws<InvalidOperationException>(() => document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     SourceRange = "A1:B2",
@@ -1981,13 +1981,13 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet target = document.AddSheet("Target");
-                target.Cell(5, 4).SetValue("Existing");
+                target.Cell(5, 4).Value("Existing");
 
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Name");
-                source.Cell(1, 2).SetValue("Score");
-                source.Cell(2, 1).SetValue("Ada");
-                source.Cell(2, 2).SetValue(10);
+                source.Cell(1, 1).Value("Name");
+                source.Cell(1, 2).Value("Score");
+                source.Cell(2, 1).Value("Ada");
+                source.Cell(2, 2).Value(10);
 
                 ExcelWorksheetMergeResult result = document.MergeWorksheets(target, source, new ExcelWorksheetMergeOptions {
                     SourceRange = "A1:B2",

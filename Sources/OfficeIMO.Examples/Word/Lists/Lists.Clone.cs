@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordList list = document.AddList(WordListStyle.Numbered);
                 list.RestartNumberingAfterBreak = true;
-                list.Numbering.Levels[0].SetStartNumberingValue(5);
+                list.Numbering.Levels[0].StartNumberingValue(5);
                 list.AddItem("Item 1");
                 list.AddItem("Item 2");
 

@@ -15,7 +15,7 @@ public sealed class WordPdfIdentifierTests {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2);
         new WordPaperStyle().SetCellText(table.Rows[0].Cells[0], display);
-        table.SetColumnWidthsPercentage(15, 85);
+        table.ColumnWidthsPercentage(15, 85);
         using MemoryStream word = new();
         document.Save(word);
         word.Position = 0;

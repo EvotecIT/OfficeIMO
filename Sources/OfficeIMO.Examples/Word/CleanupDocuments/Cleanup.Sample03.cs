@@ -15,8 +15,8 @@ internal static partial class CleanupDocuments {
         string filePath = System.IO.Path.Combine(folderPath, "CleanupDocument.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
             WordParagraph p = document.AddParagraph("Hello");
-            p.SetBold();
-            p.AddText(" World").SetBold();
+            p.Bold();
+            p.AddText(" World").Bold();
             document.CleanupDocument();
             document.Save();
             if (openWord) document.OpenInApplication();

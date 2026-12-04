@@ -3,6 +3,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a picture content control within a paragraph.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordPictureControl : WordElement {
         private readonly WordParagraph _paragraph;
         private readonly OfficeXmlNode _node;
@@ -50,14 +51,16 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Replaces the picture content-control image with the image at the supplied path.</summary>
-        public void SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
             if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentNullException(nameof(filePath));
             using Stream stream = File.OpenRead(filePath);
             SetImage(stream, Path.GetFileName(filePath), width, height);
         }
 
         /// <summary>Replaces the picture content-control image using the supplied stream.</summary>
-        public void SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(imageStream);
             if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentNullException(nameof(fileName));
             OfficeXmlNode paragraph = _paragraph.ParagraphNode;

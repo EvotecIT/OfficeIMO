@@ -26,7 +26,7 @@ public class PowerPointSharedBubbleChartImportContractTests {
     [Fact]
     public void BubbleChart_PreservesMultilineChartAndAxisTitles() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
-        chart.SetTitle("Chart title").SetScatterXAxisTitle("Axis title");
+        chart.Title("Chart title").ScatterXAxisTitle("Axis title");
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
         SetMultilineText(nativeChart.GetFirstChild<C.Title>()!
@@ -159,7 +159,7 @@ public class PowerPointSharedBubbleChartImportContractTests {
     public void BubbleChart_RecreatedDataLabelsPrecedeBubble3D() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
 
-        chart.ClearDataLabels().SetDataLabels();
+        chart.ClearDataLabels().DataLabels();
 
         C.BubbleChart nativeChart = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BubbleChart>().Single();

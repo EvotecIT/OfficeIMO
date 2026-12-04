@@ -162,8 +162,8 @@ public sealed class PowerPointPdfTextFormattingTests {
     [InlineData("master")]
     public void InheritedTableHighlightsUseTheConsumingSlideColorMap(string owner) {
         using var presentation = PowerPointDocument.Create();
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "FF0000");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "FF0000");
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
         var slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
         var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
@@ -205,7 +205,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         authored.Italic = true;
         authored.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
         authored.StrikeStyle = PowerPointStrikeStyle.Double;
-        authored.SetSubscript();
+        authored.Subscript();
         authored.Capitalization = PowerPointCapitalization.SmallCaps;
         authored.Color = OfficeColor.Parse("336699");
         authored.FontFamily = "Aptos";

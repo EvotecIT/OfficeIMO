@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             document
-                .ConfigureProperties(info => { info.SetTitle("Fluent Diagram"); info.SetAuthor("Jane Doe"); });
+                .ConfigureProperties(info => { info.Title("Fluent Diagram"); info.Author("Jane Doe"); });
             document.AddPage("Page1");
             document.Save();
 

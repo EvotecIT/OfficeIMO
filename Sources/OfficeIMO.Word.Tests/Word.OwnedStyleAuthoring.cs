@@ -32,7 +32,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         body.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(15));
         body.KeepWithNext = true;
         WordParagraph paragraph = document.AddParagraph("styled paragraph");
-        paragraph.SetStyleId(body.StyleId);
+        paragraph.StyleId(body.StyleId);
 
         document.AddSection();
         held.Italic = false;
@@ -70,7 +70,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordStyle style = document.Styles.AddParagraphStyle("Retained");
         style.FontFamily = "Georgia";
         style.Bold = true;
-        document.AddParagraph("retained style text").SetStyleId(style.StyleId);
+        document.AddParagraph("retained style text").StyleId(style.StyleId);
 
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));

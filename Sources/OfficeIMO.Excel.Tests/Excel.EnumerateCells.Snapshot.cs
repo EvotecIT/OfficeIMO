@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
 
             using (var cells = sheet.EnumerateCells().GetEnumerator()) {
                 Assert.True(cells.MoveNext());
-                sheet.Cell(1, 1).SetValue(10d);
+                sheet.Cell(1, 1).Value(10d);
                 Assert.True(cells.MoveNext());
                 Assert.Equal(2d, cells.Current.Value);
                 Assert.False(cells.MoveNext());
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             document.Save(saved);
             Assert.Equal(new object[] { 10d, 2d }, sheet.EnumerateCells().Select(cell => cell.Value!).ToArray());
 
-            sheet.Cell(1, 2).SetValue(20d);
+            sheet.Cell(1, 2).Value(20d);
             Assert.Equal(new object[] { 10d, 20d }, sheet.EnumerateCells().Select(cell => cell.Value!).ToArray());
         }
 
@@ -48,12 +48,12 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet edited = document["Edited"];
             ExcelSheet untouched = document["Untouched"];
-            edited.Cell(1, 2).SetValue("added");
+            edited.Cell(1, 2).Value("added");
 
             using (var cells = untouched.EnumerateCells().GetEnumerator()) {
                 Assert.True(cells.MoveNext());
                 Assert.Equal("shared", cells.Current.Value);
-                edited.Cell(1, 3).SetValue("added later");
+                edited.Cell(1, 3).Value("added later");
                 Assert.True(cells.MoveNext());
                 Assert.Equal(2d, cells.Current.Value);
             }
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document["Data"];
 
             _ = document.Inspect();
-            sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd");
+            sheet.Cell(1, 1).NumberFormat("yyyy-mm-dd");
             if (flushStyles) _ = document.InspectSignatures();
             Assert.False(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles).IsRootLoaded);
 
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1d, sheet.EnumerateCells().Single().Value);
 
             _ = sheet.GetOrCreateSheetData();
-            sheet.Cell(1, 1).SetValue(5d);
+            sheet.Cell(1, 1).Value(5d);
 
             Assert.Equal(5d, sheet.EnumerateCells().Single().Value);
         }
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
                 ("Untouched", "<row r=\"1\"><c r=\"A1\" s=\"1\"><v>42</v></c><c r=\"B1\" t=\"str\"><v>   </v></c></row>"));
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet untouched = document["Untouched"];
-            document["Edited"].Cell(1, 1).SetValue(2);
+            document["Edited"].Cell(1, 1).Value(2);
             document.EditCellStyles(styles => {
                 var format = styles.CellFormat(1);
                 format.SetUInt32Attribute("numFmtId", 14U);
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
 
                 using (var cells = sheet.EnumerateCells().GetEnumerator()) {
                     Assert.True(cells.MoveNext());
-                    sheet.Cell(1, 1).SetValue(10d);
+                    sheet.Cell(1, 1).Value(10d);
                     document.Save();
                     Assert.True(cells.MoveNext());
                     Assert.Equal(2d, cells.Current.Value);

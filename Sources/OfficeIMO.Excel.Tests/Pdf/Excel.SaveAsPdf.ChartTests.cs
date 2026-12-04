@@ -64,18 +64,18 @@ public partial class Excel {
         byte[] disabledBytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(1, 3).SetValue("Target");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(12);
-            sheet.Cell(2, 3).SetValue(10);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(18);
-            sheet.Cell(3, 3).SetValue(16);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(24);
-            sheet.Cell(4, 3).SetValue(20);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(1, 3).Value("Target");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(12);
+            sheet.Cell(2, 3).Value(10);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(18);
+            sheet.Cell(3, 3).Value(16);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(24);
+            sheet.Cell(4, 3).Value(20);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Revenue Chart" });
 
             ExcelChart chart = Assert.Single(sheet.Charts);
@@ -129,18 +129,18 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(1, 3).SetValue("Target");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(12);
-            sheet.Cell(2, 3).SetValue(10);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(18);
-            sheet.Cell(3, 3).SetValue(16);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(24);
-            sheet.Cell(4, 3).SetValue(20);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(1, 3).Value("Target");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(12);
+            sheet.Cell(2, 3).Value(10);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(18);
+            sheet.Cell(3, 3).Value(16);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(24);
+            sheet.Cell(4, 3).Value(20);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Styled Excel Chart" });
 
             document.Save();
@@ -188,11 +188,11 @@ public partial class Excel {
 
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
             for (int row = 2; row <= 13; row++) {
-                sheet.Cell(row, 1).SetValue("M" + (row - 1).ToString("00", CultureInfo.InvariantCulture));
-                sheet.Cell(row, 2).SetValue(row * 3);
+                sheet.Cell(row, 1).Value("M" + (row - 1).ToString("00", CultureInfo.InvariantCulture));
+                sheet.Cell(row, 2).Value(row * 3);
             }
 
             sheet.AddChart(OfficeChartType.Line, "A1:B13", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Dense Month Chart" });
@@ -241,16 +241,16 @@ public partial class Excel {
         OfficeColor[] sliceColors;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Control Share");
-            sheet.Cell(2, 1).SetValue("Compliant");
-            sheet.Cell(2, 2).SetValue(62);
-            sheet.Cell(3, 1).SetValue("Partial");
-            sheet.Cell(3, 2).SetValue(21);
-            sheet.Cell(4, 1).SetValue("Non-compliant");
-            sheet.Cell(4, 2).SetValue(11);
-            sheet.Cell(5, 1).SetValue("Not assessed");
-            sheet.Cell(5, 2).SetValue(6);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Control Share");
+            sheet.Cell(2, 1).Value("Compliant");
+            sheet.Cell(2, 2).Value(62);
+            sheet.Cell(3, 1).Value("Partial");
+            sheet.Cell(3, 2).Value(21);
+            sheet.Cell(4, 1).Value("Non-compliant");
+            sheet.Cell(4, 2).Value(11);
+            sheet.Cell(5, 1).Value("Not assessed");
+            sheet.Cell(5, 2).Value(6);
             sheet.AddChart(OfficeChartType.Pie, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Control Status Pie" });
             sheet.AddChart(OfficeChartType.Doughnut, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 12, Column = 4, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Control Status Doughnut" });
 
@@ -294,21 +294,21 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Charts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Quarter");
-            sheet.Cell(1, 2).SetValue("Services");
-            sheet.Cell(1, 3).SetValue("Licenses");
-            sheet.Cell(2, 1).SetValue("Q1");
-            sheet.Cell(2, 2).SetValue(36);
-            sheet.Cell(2, 3).SetValue(19);
-            sheet.Cell(3, 1).SetValue("Q2");
-            sheet.Cell(3, 2).SetValue(44);
-            sheet.Cell(3, 3).SetValue(25);
-            sheet.Cell(4, 1).SetValue("Q3");
-            sheet.Cell(4, 2).SetValue(50);
-            sheet.Cell(4, 3).SetValue(31);
-            sheet.Cell(5, 1).SetValue("Q4");
-            sheet.Cell(5, 2).SetValue(54);
-            sheet.Cell(5, 3).SetValue(34);
+            sheet.Cell(1, 1).Value("Quarter");
+            sheet.Cell(1, 2).Value("Services");
+            sheet.Cell(1, 3).Value("Licenses");
+            sheet.Cell(2, 1).Value("Q1");
+            sheet.Cell(2, 2).Value(36);
+            sheet.Cell(2, 3).Value(19);
+            sheet.Cell(3, 1).Value("Q2");
+            sheet.Cell(3, 2).Value(44);
+            sheet.Cell(3, 3).Value(25);
+            sheet.Cell(4, 1).Value("Q3");
+            sheet.Cell(4, 2).Value(50);
+            sheet.Cell(4, 3).Value(31);
+            sheet.Cell(5, 1).Value("Q4");
+            sheet.Cell(5, 2).Value(54);
+            sheet.Cell(5, 3).Value(34);
             sheet.AddChart(OfficeChartType.Area, "A1:C5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Revenue Area" });
             sheet.AddChart(OfficeChartType.AreaStacked100, "A1:C5", new OfficeIMO.Excel.ExcelChartOptions { Row = 14, Column = 5, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Revenue Mix Area" });
 

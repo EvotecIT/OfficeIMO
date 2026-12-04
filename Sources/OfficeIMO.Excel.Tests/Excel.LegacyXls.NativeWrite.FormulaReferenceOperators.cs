@@ -13,19 +13,19 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ReferenceOps");
-                    sheet.Cell(1, 2).SetValue(10d);
-                    sheet.Cell(1, 3).SetValue(20d);
-                    sheet.Cell(1, 4).SetValue(30d);
-                    sheet.Cell(1, 1).SetValue(30d);
-                    sheet.Cell(1, 1).SetFormula("SUM((B1:C1))");
-                    sheet.Cell(2, 1).SetValue(30d);
-                    sheet.Cell(2, 1).SetFormula("SUM((B1,C1))");
-                    sheet.Cell(3, 1).SetValue(20d);
-                    sheet.Cell(3, 1).SetFormula("SUM((B1:D1 C1:C1))");
-                    sheet.Cell(4, 1).SetValue(30d);
-                    sheet.Cell(4, 1).SetFormula("SUM(B:C)");
-                    sheet.Cell(5, 1).SetValue(4d);
-                    sheet.Cell(5, 1).SetFormula("COUNT(1:1)");
+                    sheet.Cell(1, 2).Value(10d);
+                    sheet.Cell(1, 3).Value(20d);
+                    sheet.Cell(1, 4).Value(30d);
+                    sheet.Cell(1, 1).Value(30d);
+                    sheet.Cell(1, 1).Formula("SUM((B1:C1))");
+                    sheet.Cell(2, 1).Value(30d);
+                    sheet.Cell(2, 1).Formula("SUM((B1,C1))");
+                    sheet.Cell(3, 1).Value(20d);
+                    sheet.Cell(3, 1).Formula("SUM((B1:D1 C1:C1))");
+                    sheet.Cell(4, 1).Value(30d);
+                    sheet.Cell(4, 1).Formula("SUM(B:C)");
+                    sheet.Cell(5, 1).Value(4d);
+                    sheet.Cell(5, 1).Formula("COUNT(1:1)");
 
                     document.Save(xlsOutputPath);
                 }
@@ -68,12 +68,12 @@ namespace OfficeIMO.Tests {
                     ExcelSheet fourth = document.AddSheet("Region 4");
                     ExcelSheet calc = document.AddSheet("Calc");
 
-                    first.Cell(1, 1).SetValue(1d);
-                    second.Cell(1, 1).SetValue(2d);
-                    third.Cell(1, 1).SetValue(3d);
-                    fourth.Cell(1, 1).SetValue(4d);
-                    calc.Cell(1, 1).SetValue(7d);
-                    calc.Cell(1, 1).SetFormula("SUM(('Region 1:Region 2'!A1,'Region 4'!A1))");
+                    first.Cell(1, 1).Value(1d);
+                    second.Cell(1, 1).Value(2d);
+                    third.Cell(1, 1).Value(3d);
+                    fourth.Cell(1, 1).Value(4d);
+                    calc.Cell(1, 1).Value(7d);
+                    calc.Cell(1, 1).Formula("SUM(('Region 1:Region 2'!A1,'Region 4'!A1))");
 
                     document.Save(xlsOutputPath);
                 }

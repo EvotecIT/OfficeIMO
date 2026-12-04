@@ -80,6 +80,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Semantic sequence of designer slides that can be applied to a deck composer.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class PowerPointDeckPlan {
         private readonly List<PowerPointDeckPlanSlide> _slides = new();
 

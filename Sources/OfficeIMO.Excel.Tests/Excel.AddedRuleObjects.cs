@@ -10,8 +10,8 @@ public sealed class ExcelAddedRuleObjectTests {
     public void ReturnedConditionalRulesRetainTheirOwnIdentityThroughLaterAddsAndUpdates() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue(10);
+        sheet.Cell(1, 1).Value("Amount");
+        sheet.Cell(2, 1).Value(10);
         var first = sheet.Range("A2:A4").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "5");
         var second = sheet.Range("A2:A4").ConditionalFormat().Formula("A2<2");
         var scale = sheet.Range("B2:B4").ConditionalFormat().ColorScale(global::OfficeIMO.OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeColor.Parse("00FF00"));
@@ -43,8 +43,8 @@ public sealed class ExcelAddedRuleObjectTests {
     public void AutoFilterHandleTracksTableOwnershipAndTocReturnsItsCreatedSheet() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(2, 1).SetValue("Alpha");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("Alpha");
         var filter = sheet.Range("A1:A2").AutoFilter();
         Assert.Same(sheet, filter.Sheet);
         Assert.False(filter.Inspect()!.IsTableFilter);
@@ -52,7 +52,7 @@ public sealed class ExcelAddedRuleObjectTests {
         Assert.Equal("ValuesTable", filter.Inspect()!.TableName);
         var contents = document.AddTableOfContents(styled: false);
         Assert.Equal(contents.Name, document.Sheets[0].Name);
-        contents.Cell(1, 1).SetValue("Edited navigation");
+        contents.Cell(1, 1).Value("Edited navigation");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;

@@ -552,12 +552,12 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Filters");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -596,14 +596,14 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Filters");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
-                sheet.Cell(4, 1).SetValue("C");
-                sheet.Cell(4, 2).SetValue(3d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
+                sheet.Cell(4, 1).Value("C");
+                sheet.Cell(4, 2).Value(3d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -679,12 +679,12 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Filters");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "FilterTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -733,12 +733,12 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Tables");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -775,12 +775,12 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Tables");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -815,15 +815,15 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Tables");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(1, 3).SetValue("Note");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(2, 3).SetValue("One");
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
-                sheet.Cell(3, 3).SetValue("Two");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(1, 3).Value("Note");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(2, 3).Value("One");
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
+                sheet.Cell(3, 3).Value("Two");
                 sheet.AddTable("A1:C3", hasHeader: true, name: "RepairTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -1121,9 +1121,9 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Formula("SUM(A1:A2)");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var workbookPart = package.WorkbookPart!;
@@ -1167,7 +1167,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var workbookPart = package.WorkbookPart!;
@@ -1201,7 +1201,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Styles");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var workbookPart = package.WorkbookPart!;
@@ -1261,8 +1261,8 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Strings");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(2, 1).SetValue("Beta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(2, 1).Value("Beta");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var workbookPart = package.WorkbookPart!;
@@ -1303,8 +1303,8 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Strings");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(2, 1).SetValue("Beta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(2, 1).Value("Beta");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var workbookPart = package.WorkbookPart!;
@@ -1344,7 +1344,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Strings");
-                sheet.Cell(1, 1).SetValue("Alpha");
+                sheet.Cell(1, 1).Value("Alpha");
                 doc.Save(path);
             }
 
@@ -1383,7 +1383,7 @@ namespace OfficeIMO.Tests {
             string savePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
 
             using (var doc = ExcelDocument.Create(path)) {
-                doc.AddSheet("Strings").Cell(1, 1).SetValue("Alpha");
+                doc.AddSheet("Strings").Cell(1, 1).Value("Alpha");
                 doc.Save(path);
             }
 
@@ -1568,7 +1568,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Print");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -1633,7 +1633,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
                 var original = doc.AddSheet("Print");
-                original.Cell(1, 1).SetValue("Value");
+                original.Cell(1, 1).Value("Value");
 
                 Assert.Throws<ArgumentOutOfRangeException>(() => original.AddManualRowPageBreak(ExcelA1.MaxRows + 1, save: false));
                 Assert.Throws<ArgumentOutOfRangeException>(() => original.AddManualColumnPageBreak(ExcelA1.MaxColumns + 1, save: false));
@@ -1678,7 +1678,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Print");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 sheet.AddManualRowPageBreak(3, save: false);
 
                 using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
@@ -1712,7 +1712,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Print");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
 
                 using (ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(doc, package => {
                     var wsPart = package.WorkbookPart!.WorksheetParts.First();
@@ -1770,8 +1770,8 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(path)) {
                 var sheet = doc.AddSheet("Dimension");
-                sheet.Cell(2, 2).SetValue("Value");
-                sheet.Cell(4, 3).SetValue("Other");
+                sheet.Cell(2, 2).Value("Value");
+                sheet.Cell(4, 3).Value("Other");
 
                 // Edit the open worksheet's own markup: the save repairs a sheet the workbook is editing.
                 const int spreadsheet = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;

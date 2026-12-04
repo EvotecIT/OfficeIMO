@@ -36,14 +36,14 @@ public class ComparerTests {
 
         using (var document = WordDocument.Create(sourcePath)) {
             var table = document.AddTable(1, 1, WordTableStyle.OfficeIMOModern);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText("Left");
+            table.Rows[0].Cells[0].Paragraphs[0].Text("Left");
             document.Save();
         }
 
         using (var document = WordDocument.Create(targetPath)) {
             var table = document.AddTable(1, 2, WordTableStyle.OfficeIMOModern);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText("Left");
-            table.Rows[0].Cells[1].Paragraphs[0].SetText("Right");
+            table.Rows[0].Cells[0].Paragraphs[0].Text("Left");
+            table.Rows[0].Cells[1].Paragraphs[0].Text("Right");
             document.Save();
         }
 

@@ -32,7 +32,7 @@ public class PowerPointThemesWithoutSdkTests {
     public void AThemeFontGetsTheClassificationOfAKnownTypeface() {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
-            presentation.SetThemeLatinFonts("Arial", "Times New Roman");
+            presentation.ThemeLatinFonts("Arial", "Times New Roman");
             saved = presentation.ToBytes();
         }
 
@@ -48,7 +48,7 @@ public class PowerPointThemesWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
             Assert.Null(presentation.GetThemeColor(PowerPointThemeColor.Accent1, 1));
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1, "C00000", 1);
+            presentation.ThemeColor(PowerPointThemeColor.Accent1, "C00000", 1);
             saved = presentation.ToBytes();
         }
 
@@ -57,19 +57,19 @@ public class PowerPointThemesWithoutSdkTests {
     }
 
     private static void Edit(PowerPointDocument presentation) {
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "1F4E79");
-        presentation.SetThemeColors(new Dictionary<PowerPointThemeColor, string> {
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "1F4E79");
+        presentation.ThemeColors(new Dictionary<PowerPointThemeColor, string> {
             [PowerPointThemeColor.Hyperlink] = "0563C1",
             [PowerPointThemeColor.FollowedHyperlink] = "954F72",
             [PowerPointThemeColor.Dark2] = "44546A"
         });
-        presentation.SetThemeColorForAllMasters(PowerPointThemeColor.Accent6, "70AD47");
-        presentation.SetThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", "Yu Gothic", null, null, "Arial"));
-        presentation.SetThemeLatinFontsForAllMasters("Aptos Display", "Aptos");
-        presentation.SetThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", null, null, null, null, null));
-        presentation.SetThemeName("Brand");
-        presentation.SetThemeNameForAllMasters("Brand family");
-        presentation.SetThemeName("Brand", 0);
+        presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent6, "70AD47");
+        presentation.ThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", "Yu Gothic", null, null, "Arial"));
+        presentation.ThemeLatinFontsForAllMasters("Aptos Display", "Aptos");
+        presentation.ThemeFonts(new PowerPointThemeFontSet("Segoe UI Semibold", null, null, null, null, null));
+        presentation.ThemeName("Brand");
+        presentation.ThemeNameForAllMasters("Brand family");
+        presentation.ThemeName("Brand", 0);
     }
 
     private static string Describe(PowerPointDocument presentation) {

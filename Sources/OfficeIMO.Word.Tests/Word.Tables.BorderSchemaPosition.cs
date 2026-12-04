@@ -180,7 +180,7 @@ public partial class Word {
 
         // Setting them writes the table's and cell's own elements and leaves the extensions alone.
         cell.Borders.LeftStyle = WordBorderStyle.Single;
-        details.SetCustomBorders(topStyle: WordBorderStyle.Dotted);
+        details.CustomBorders(topStyle: WordBorderStyle.Dotted);
         details.MarginDefaultTop = OfficeIMO.OfficeLength.Points(5);
         details.ShadingFillColor = OfficeIMO.OfficeColor.Parse("#0000FF");
         TableCellProperties cellProperties = cell.Xml().TableCellProperties!;

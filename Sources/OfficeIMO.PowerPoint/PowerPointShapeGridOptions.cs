@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for automatic grid layout.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointShapeGridOptions {
         /// <summary>Minimum number of columns to use.</summary>
         public int? MinColumns { get; set; }

@@ -106,7 +106,7 @@ WordList risks = document.AddList(WordListStyle.Numbered);
 risks.Color = OfficeColor.Parse("C00000");
 risks.Bold = true;
 
-risks.AddItem("Supplier delay").AddText(" - high impact").SetItalic();
+risks.AddItem("Supplier delay").AddText(" - high impact").Italic();
 risks.AddItem("Budget overrun");
 
 document.Save();
@@ -124,7 +124,7 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("continued.docx");
 
 WordList list = document.AddCustomList();
-list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal).SetStartNumberingValue(4));
+list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal).StartNumberingValue(4));
 list.AddItem("Fourth step");
 list.AddItem("Fifth step");
 

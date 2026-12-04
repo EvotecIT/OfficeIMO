@@ -22,8 +22,8 @@ public partial class Word {
                 StyleRunProperties = new W.StyleRunProperties(property.CloneNode(true))
             };
             WordPartXml.EditStyles(source, styles => styles.Append(style));
-            source.AddParagraph("Inherited" + property.LocalName).SetStyleId(styleId);
-            WordParagraph off = source.AddParagraph("ExplicitOff" + property.LocalName).SetStyleId(styleId);
+            source.AddParagraph("Inherited" + property.LocalName).StyleId(styleId);
+            WordParagraph off = source.AddParagraph("ExplicitOff" + property.LocalName).StyleId(styleId);
             var disabled = (W.OnOffType)property.CloneNode(true);
             disabled.Val = false;
             off.EditRun(r => r.RunProperties = new W.RunProperties(disabled));
@@ -135,10 +135,10 @@ public partial class Word {
         };
         WordPartXml.EditStyles(source, styles => styles.Append(style));
         source.AddParagraph("VISIBLECONTROL");
-        WordParagraph inherited = source.AddParagraph("INHERITEDSECRET").SetStyleId("HiddenTextStyle");
-        WordParagraph visible = source.AddParagraph("VISIBLEOVERRIDE").SetStyleId("HiddenTextStyle");
+        WordParagraph inherited = source.AddParagraph("INHERITEDSECRET").StyleId("HiddenTextStyle");
+        WordParagraph visible = source.AddParagraph("VISIBLEOVERRIDE").StyleId("HiddenTextStyle");
         visible.Hidden = false;
-        WordParagraph cleared = source.AddParagraph("CLEAREDSECRET").SetStyleId("HiddenTextStyle");
+        WordParagraph cleared = source.AddParagraph("CLEAREDSECRET").StyleId("HiddenTextStyle");
         cleared.Hidden = false;
         cleared.Hidden = null;
         source.AddParagraph("DIRECTSECRET").Hidden = true;

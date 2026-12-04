@@ -22,7 +22,7 @@ public partial class Word {
         Assert.Empty(document.LegacyDocUnsupportedFeatures);
         AssertHyphens(document, edited: false);
         WordParagraph run = Assert.Single(document.FootNotes).Paragraphs!.First(paragraph => paragraph.Text.Contains("Foot"));
-        run.SetText(run.Text.Replace("Foot", "EditedFoot"));
+        run.Text(run.Text.Replace("Foot", "EditedFoot"));
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;
@@ -52,8 +52,8 @@ public partial class Word {
         Assert.Single(document.FootNotes);
         Assert.Single(document.EndNotes);
         AssertWord69NotePackage(document, new[] { "Fřtnote", "", "Second para" }, "Eøndnote");
-        document.FootNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Second para").SetText("Edited footnote");
-        document.EndNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Eøndnote").SetText("Edited endnote");
+        document.FootNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Second para").Text("Edited footnote");
+        document.EndNotes[0].Paragraphs!.Single(paragraph => paragraph.Text == "Eøndnote").Text("Edited endnote");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;

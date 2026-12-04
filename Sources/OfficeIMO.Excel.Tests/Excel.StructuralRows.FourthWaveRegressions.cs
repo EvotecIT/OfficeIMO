@@ -11,9 +11,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RejectsPartialDeletionOfDataTableOwner() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 3).SetValue(10);
-            sheet.Cell(3, 3).SetValue(20);
-            sheet.Cell(4, 3).SetValue(30);
+            sheet.Cell(2, 3).Value(10);
+            sheet.Cell(3, 3).Value(20);
+            sheet.Cell(4, 3).Value(30);
 
             ExcelGridCell owner = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "C2");
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RewritesCrossSheetOffice2010ConditionalFormattingFormulas() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(3, 1).SetValue(1);
+            original.AddSheet("Data").Cell(3, 1).Value(1);
             original.AddSheet("Summary");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 var rule = new X14.ConditionalFormattingRule(new Xm.Formula("Data!A3>0")) {
@@ -64,10 +64,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RebasesCalculatedTableFormulaWithItsDataAnchor() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue("Value");
-            originalSheet.Cell(1, 2).SetValue("Result");
-            originalSheet.Cell(2, 1).SetValue(10);
-            originalSheet.Cell(3, 1).SetValue(20);
+            originalSheet.Cell(1, 1).Value("Value");
+            originalSheet.Cell(1, 2).Value("Result");
+            originalSheet.Cell(2, 1).Value(10);
+            originalSheet.Cell(3, 1).Value(20);
             originalSheet.AddTable(
                 "A1:B3",
                 hasHeader: true,
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_NormalizesImplicitRowIndicesForShiftAndOverflow() {
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Move");
+                sheet.Cell(1, 1).Value("Move");
                 ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
                 ExcelGridCell cell = Assert.Single(row.Cells());
                 row.RowIndex = null;
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(ExcelA1.MaxRows, 1).SetValue("Boundary");
+                sheet.Cell(ExcelA1.MaxRows, 1).Value("Boundary");
                 ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
                 ExcelGridCell cell = Assert.Single(row.Cells());
                 row.RowIndex = null;
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsR1C1ReferenceModeBeforeMutation() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(3, 1).SetValue("Keep");
+            original.AddSheet("Data").Cell(3, 1).Value("Keep");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 Workbook workbook = package.WorkbookPart!.Workbook;
                 workbook.RemoveAllChildren<CalculationProperties>();
@@ -147,8 +147,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemapsScenarioResultAndInputReferences() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(5, 1).SetValue(1);
-            originalSheet.Cell(6, 1).SetValue(2);
+            originalSheet.Cell(5, 1).Value(1);
+            originalSheet.Cell(6, 1).Value(2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(new Scenarios(
                     new Scenario(new InputCells { CellReference = "A5", Val = "10" }) { Name = "Best", Count = 1U }) {
@@ -178,8 +178,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemapsCustomSheetViewAutoFilters() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(5, 1).SetValue("Header");
-            originalSheet.Cell(6, 1).SetValue("Value");
+            originalSheet.Cell(5, 1).Value("Header");
+            originalSheet.Cell(6, 1).Value("Value");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(new CustomSheetViews(
                     new CustomSheetView(new AutoFilter { Reference = "A5:B6" }) {

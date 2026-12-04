@@ -7,35 +7,40 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis title.
         /// </summary>
-        public ExcelChart SetCategoryAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisTitle(string title) {
             return SetCategoryAxisTitle(title, OfficeChartAxisGroup.Primary);
         }
 
         /// <summary>
         /// Sets the category axis title for the selected axis group.
         /// </summary>
-        public ExcelChart SetCategoryAxisTitle(string title, OfficeChartAxisGroup axisGroup) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisTitle(string title, OfficeChartAxisGroup axisGroup) {
             return SetAxisTitle(title, axisGroup, AxisKind.Category);
         }
 
         /// <summary>
         /// Sets the value axis title.
         /// </summary>
-        public ExcelChart SetValueAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisTitle(string title) {
             return SetValueAxisTitle(title, OfficeChartAxisGroup.Primary);
         }
 
         /// <summary>
         /// Sets the value axis title for the selected axis group.
         /// </summary>
-        public ExcelChart SetValueAxisTitle(string title, OfficeChartAxisGroup axisGroup) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisTitle(string title, OfficeChartAxisGroup axisGroup) {
             return SetAxisTitle(title, axisGroup, AxisKind.Value);
         }
 
         /// <summary>
         /// Sets the category axis title text style.
         /// </summary>
-        public ExcelChart SetCategoryAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisTitleTextStyle(axisGroup, AxisKind.Category, fontSize, bold, italic, color, fontFamily);
@@ -44,7 +49,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the value axis title text style.
         /// </summary>
-        public ExcelChart SetValueAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisTitleTextStyle(axisGroup, AxisKind.Value, fontSize, bold, italic, color, fontFamily);
@@ -53,7 +59,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets category axis gridlines visibility and optional styling.
         /// </summary>
-        public ExcelChart SetCategoryAxisGridlines(bool? showMajor = null, bool? showMinor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisGridlines(bool? showMajor = null, bool? showMinor = null,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisGridlines(axisGroup, AxisKind.Category, showMajor, showMinor, lineColor, lineWidth);
@@ -62,7 +69,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets value axis gridlines visibility and optional styling.
         /// </summary>
-        public ExcelChart SetValueAxisGridlines(bool? showMajor = null, bool? showMinor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisGridlines(bool? showMajor = null, bool? showMinor = null,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisGridlines(axisGroup, AxisKind.Value, showMajor, showMinor, lineColor, lineWidth);
@@ -71,7 +79,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets category axis line visibility and optional styling.
         /// </summary>
-        public ExcelChart SetCategoryAxisLine(OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisLine(OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             bool noLine = false, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLine(axisGroup, AxisKind.Category, lineColor, lineWidth, noLine);
         }
@@ -79,7 +88,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets value axis line visibility and optional styling.
         /// </summary>
-        public ExcelChart SetValueAxisLine(OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisLine(OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             bool noLine = false, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLine(axisGroup, AxisKind.Value, lineColor, lineWidth, noLine);
         }
@@ -87,7 +97,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis label text style.
         /// </summary>
-        public ExcelChart SetCategoryAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLabelTextStyle(axisGroup, AxisKind.Category, fontSize, bold, italic, color, fontFamily);
@@ -96,7 +107,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the value axis label text style.
         /// </summary>
-        public ExcelChart SetValueAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLabelTextStyle(axisGroup, AxisKind.Value, fontSize, bold, italic, color, fontFamily);
@@ -105,7 +117,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis label rotation in degrees (-90..90).
         /// </summary>
-        public ExcelChart SetCategoryAxisLabelRotation(double rotationDegrees,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisLabelRotation(double rotationDegrees,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLabelRotation(axisGroup, AxisKind.Category, rotationDegrees);
         }
@@ -113,7 +126,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the value axis label rotation in degrees (-90..90).
         /// </summary>
-        public ExcelChart SetValueAxisLabelRotation(double rotationDegrees,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisLabelRotation(double rotationDegrees,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             return SetAxisLabelRotation(axisGroup, AxisKind.Value, rotationDegrees);
         }
@@ -137,7 +151,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets how the value axis crosses between categories.
         /// </summary>
-        public ExcelChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -157,7 +172,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets where the category axis crosses the value axis.
         /// </summary>
-        public ExcelChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
@@ -181,7 +197,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets where the value axis crosses the category axis.
         /// </summary>
-        public ExcelChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
@@ -206,7 +223,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets where the scatter X-axis crosses the Y-axis.
         /// </summary>
-        public ExcelChart SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
@@ -230,7 +248,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets where the scatter Y-axis crosses the X-axis.
         /// </summary>
-        public ExcelChart SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
@@ -254,7 +273,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets display units for the value axis.
         /// </summary>
-        public ExcelChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -283,7 +303,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets display units for the value axis with custom label text.
         /// </summary>
-        public ExcelChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
 
@@ -314,7 +335,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets custom display units for the value axis.
         /// </summary>
-        public ExcelChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (customUnit <= 0 || double.IsNaN(customUnit) || double.IsInfinity(customUnit)) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
@@ -347,7 +369,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets custom display units for the value axis with custom label text.
         /// </summary>
-        public ExcelChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (customUnit <= 0 || double.IsNaN(customUnit) || double.IsInfinity(customUnit)) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
@@ -400,7 +423,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis orientation (normal or reversed order).
         /// </summary>
-        public ExcelChart SetCategoryAxisReverseOrder(bool reverseOrder = true,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisReverseOrder(bool reverseOrder = true,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {
@@ -427,7 +451,8 @@ namespace OfficeIMO.Excel {
         /// <param name="minorUnit">Optional minor unit spacing.</param>
         /// <param name="reverseOrder">Optional category order direction.</param>
         /// <param name="axisGroup">Primary or secondary category axis.</param>
-        public ExcelChart SetCategoryAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale: null, logBase: null);
@@ -457,7 +482,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets scatter chart X-axis scale (value axis on the bottom).
         /// </summary>
-        public ExcelChart SetScatterXAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetScatterXAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
             bool? logScale = null, double? logBase = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
@@ -480,7 +506,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets scatter chart Y-axis scale (value axis on the left).
         /// </summary>
-        public ExcelChart SetScatterYAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetScatterYAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
             bool? logScale = null, double? logBase = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
@@ -503,35 +530,40 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the category axis number format.
         /// </summary>
-        public ExcelChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             return SetCategoryAxisNumberFormat(formatCode, sourceLinked, OfficeChartAxisGroup.Primary);
         }
 
         /// <summary>
         /// Sets the category axis number format for the selected axis group.
         /// </summary>
-        public ExcelChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked, OfficeChartAxisGroup axisGroup) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked, OfficeChartAxisGroup axisGroup) {
             return SetAxisNumberFormat(formatCode, sourceLinked, axisGroup, AxisKind.Category);
         }
 
         /// <summary>
         /// Sets the value axis number format.
         /// </summary>
-        public ExcelChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             return SetValueAxisNumberFormat(formatCode, sourceLinked, OfficeChartAxisGroup.Primary);
         }
 
         /// <summary>
         /// Sets the value axis number format for the selected axis group.
         /// </summary>
-        public ExcelChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked, OfficeChartAxisGroup axisGroup) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked, OfficeChartAxisGroup axisGroup) {
             return SetAxisNumberFormat(formatCode, sourceLinked, axisGroup, AxisKind.Value);
         }
 
         /// <summary>
         /// Sets value axis scale parameters for the selected axis group.
         /// </summary>
-        public ExcelChart SetValueAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetValueAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null,
             double? minorUnit = null, double? logBase = null, bool? reverseOrder = null,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary, bool? logScale = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);

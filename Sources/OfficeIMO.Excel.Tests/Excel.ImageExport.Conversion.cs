@@ -14,7 +14,7 @@ public sealed class ExcelImageConversionTests {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Data");
         var document = sheet.Range("A1:B2");
-        sheet.Cell(1, 1).SetValue("Image conversion");
+        sheet.Cell(1, 1).Value("Image conversion");
         var options = new ExcelImageExportOptions { Format = encoding, Scale = .15D };
         byte[] bytes = document.ToImage(options, out var report).Bytes;
         var converted = await document.ToImageAsync(options);
@@ -34,7 +34,7 @@ public sealed class ExcelImageConversionTests {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Data");
         var document = sheet.Range("A1:B2");
-        sheet.Cell(1, 1).SetValue("Saved page");
+        sheet.Cell(1, 1).Value("Saved page");
         var options = new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = .1D };
         using var stream = new MemoryStream();
         var report = await document.SaveAsImageAsync(stream, options);
@@ -61,9 +61,9 @@ public sealed class ExcelImageConversionTests {
     [Fact]
     public async Task WorkbookSaving_SelectsSheetsAndHonorsConflicts() {
         using var document = ExcelDocument.Create();
-        document.AddSheet("First").Cell(1, 1).SetValue("First");
-        document.AddSheet("Hidden").Cell(1, 1).SetValue("Hidden");
-        document.Sheets[1].SetHidden(true);
+        document.AddSheet("First").Cell(1, 1).Value("First");
+        document.AddSheet("Hidden").Cell(1, 1).Value("Hidden");
+        document.Sheets[1].Hidden(true);
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-SheetBatch-" + Guid.NewGuid().ToString("N"));
         var options = new ExcelImageExportOptions {
             SheetNames = new[] { "Hidden" }, Format = OfficeImageExportFormat.Webp
@@ -89,7 +89,7 @@ public sealed class ExcelImageConversionTests {
     public async Task WorksheetSaving_RetainsManualPageBreakSplits() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).SetValue("Row " + row);
+        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value("Row " + row);
         sheet.AddManualRowPageBreak(2, save: false);
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-PrintImages-" + Guid.NewGuid().ToString("N"));
         var options = new ExcelImageExportOptions {
@@ -110,7 +110,7 @@ public sealed class ExcelImageConversionTests {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Data");
         var document = sheet.Range("A1:B2");
-        sheet.Cell(1, 1).SetValue("Canceled");
+        sheet.Cell(1, 1).Value("Canceled");
         using var stream = new MemoryStream();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();

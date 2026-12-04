@@ -92,7 +92,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
     public void LoadedExcelProjectionSnapshotsOptionsBeforeCallerConverterRuns() {
         using ExcelDocument document = ExcelDocument.Create();
         var sheet = document.AddSheet("Evidence");
-        sheet.Cell(1, 1).SetValue("Header"); sheet.Cell(2, 1).SetFormula("1+1"); sheet.Cell(3, 1).SetValue("Stable value");
+        sheet.Cell(1, 1).Value("Header"); sheet.Cell(2, 1).Formula("1+1"); sheet.Cell(3, 1).Value("Stable value");
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, ResourceLimits = new ReaderResourceLimits { MaxChunkCharacters = 1000 } };
         var format = new ReaderExcelOptions { SheetName = "Evidence", A1Range = "A1:A3", ChunkRows = 0, ReadOptions = new ExcelReaderOptions() };
         int calls = 0;
@@ -127,7 +127,7 @@ public sealed class ReaderLoadedNativeProjectionTests {
             using var workbook = new MemoryStream();
             using (ExcelDocument created = ExcelDocument.Create()) {
                 var sheet = created.AddSheet("Evidence");
-                sheet.Cell(1, 1).SetValue("Header"); sheet.Cell(2, 1).SetValue("Current model evidence");
+                sheet.Cell(1, 1).Value("Header"); sheet.Cell(2, 1).Value("Current model evidence");
                 sheet.AddImage(1, 1, Pixel, new OfficeIMO.Excel.ExcelImageOptions { Width = OfficeIMO.OfficeLength.Pixels(1), Height = OfficeIMO.OfficeLength.Pixels(1) });
                 byte[] saved = created.ToBytes();
                 workbook.Write(saved, 0, saved.Length);

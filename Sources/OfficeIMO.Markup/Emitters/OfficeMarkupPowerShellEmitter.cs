@@ -397,7 +397,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
                     for (int row = 0; row < range.Values.Count; row++) {
                         var values = range.Values[row];
                         for (int column = 0; column < values.Count; column++) {
-                            sb.AppendLine($"{rangeWorksheetExpression}.Cell({startRow + row}, {startColumn + column}).SetValue({PsString(values[column])})");
+                            sb.AppendLine($"[OfficeIMO.Excel.ExcelCellFluent]::Value({rangeWorksheetExpression}.Cell({startRow + row}, {startColumn + column}), {PsString(values[column])})");
                         }
                     }
 
@@ -405,7 +405,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
                 case OfficeMarkupFormulaBlock formula:
                     var (formulaWorksheetExpression, formulaCell) = ResolveWorkbookTarget(formula.Sheet, formula.Cell);
                     if (TryParseCellAddress(formulaCell, out var formulaRow, out var formulaColumn)) {
-                        sb.AppendLine($"{formulaWorksheetExpression}.Cell({formulaRow}, {formulaColumn}).SetFormula({PsString(formula.Expression)})");
+                        sb.AppendLine($"[OfficeIMO.Excel.ExcelCellFluent]::Formula({formulaWorksheetExpression}.Cell({formulaRow}, {formulaColumn}), {PsString(formula.Expression)})");
                     } else {
                         sb.AppendLine($"# TODO: formula target {PsString(formulaCell)} could not be parsed; apply {PsString(formula.Expression)} manually.");
                     }
@@ -479,48 +479,49 @@ public sealed class OfficeMarkupPowerShellEmitter {
         var borderColor = GetAttribute(formatting.Attributes, "border-color", "borderColor", "line-color", "lineColor");
 
         string subject = OfficeMarkupCSharpEmitter.FormattingSubject(worksheetExpression, cells, PsString);
+        string fluent = cells.Count == 1 ? "[OfficeIMO.Excel.ExcelCellFluent]" : "[OfficeIMO.Excel.ExcelRangeFluent]";
         {
             if (!string.IsNullOrWhiteSpace(formatting.NumberFormat)) {
-                sb.AppendLine($"{subject}.SetNumberFormat({PsString(formatting.NumberFormat!)})");
+                sb.AppendLine($"{fluent}::NumberFormat({subject}, {PsString(formatting.NumberFormat!)})");
             }
 
             if (!string.IsNullOrWhiteSpace(fill)) {
-                sb.AppendLine($"{subject}.SetFillColor([OfficeIMO.OfficeColor]::Parse({PsString(fill!)}))");
+                sb.AppendLine($"{fluent}::FillColor({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fill!)}))");
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{subject}.SetColor([OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
+                sb.AppendLine($"{fluent}::Color({subject}, [OfficeIMO.OfficeColor]::Parse({PsString(fontColor!)}))");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {
-                sb.AppendLine($"{subject}.SetBold()");
+                sb.AppendLine($"{fluent}::Bold({subject}, $true)");
             }
 
             if (!string.IsNullOrWhiteSpace(italic) && IsTruthy(italic!)) {
-                sb.AppendLine($"{subject}.SetItalic()");
+                sb.AppendLine($"{fluent}::Italic({subject}, $true)");
             }
 
             if (!string.IsNullOrWhiteSpace(underline) && IsTruthy(underline!)) {
-                sb.AppendLine($"{subject}.SetUnderline()");
+                sb.AppendLine($"{fluent}::Underline({subject}, $true)");
             }
 
             if (TryGetHorizontalAlignmentIdentifier(alignment, out var alignmentIdentifier)) {
-                sb.AppendLine($"{subject}.SetHorizontalAlignment({PsString(alignmentIdentifier)})");
+                sb.AppendLine($"{fluent}::HorizontalAlignment({subject}, {PsString(alignmentIdentifier)})");
             }
 
             if (TryGetVerticalAlignmentIdentifier(verticalAlignment, out var verticalAlignmentIdentifier)) {
-                sb.AppendLine($"{subject}.SetVerticalAlignment({PsString(verticalAlignmentIdentifier)})");
+                sb.AppendLine($"{fluent}::VerticalAlignment({subject}, {PsString(verticalAlignmentIdentifier)})");
             }
 
             if (!string.IsNullOrWhiteSpace(wrap) && IsTruthy(wrap!)) {
-                sb.AppendLine($"{subject}.SetWrapText()");
+                sb.AppendLine($"{fluent}::WrapText({subject}, $true)");
             }
 
             if (TryGetBorderStyleIdentifier(border, out var borderStyleIdentifier)) {
                 var borderColorArgument = !string.IsNullOrWhiteSpace(borderColor)
                     ? $", [OfficeIMO.OfficeColor]::Parse({PsString(borderColor!)})"
                     : string.Empty;
-                sb.AppendLine($"{subject}.SetBorder({PsString(borderStyleIdentifier)}{borderColorArgument})");
+                sb.AppendLine($"{fluent}::Border({subject}, {PsString(borderStyleIdentifier)}{borderColorArgument})");
             }
         }
     }

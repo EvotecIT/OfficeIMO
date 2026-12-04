@@ -286,8 +286,8 @@ namespace OfficeIMO.Tests {
                 var defaultHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var defaultFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
 
-                defaultHeader.AddParagraph().SetText("Test Section 0 - Header");
-                defaultFooter.AddParagraph().SetText("Test Section 0 - Footer");
+                defaultHeader.AddParagraph().Text("Test Section 0 - Header");
+                defaultFooter.AddParagraph().Text("Test Section 0 - Footer");
 
                 Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.First) == null);
                 Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.First) == null);
@@ -300,8 +300,8 @@ namespace OfficeIMO.Tests {
                 var firstHeader = RequireSectionHeader(document, 0, HeaderFooterValues.First);
                 var firstFooter = RequireSectionFooter(document, 0, HeaderFooterValues.First);
 
-                firstHeader.AddParagraph().SetText("Test Section 0 - First Header");
-                firstFooter.AddParagraph().SetText("Test Section 0 - First Footer");
+                firstHeader.AddParagraph().Text("Test Section 0 - First Header");
+                firstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
                 Assert.True(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Even) == null);
                 Assert.True(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Even) == null);
@@ -314,8 +314,8 @@ namespace OfficeIMO.Tests {
                 var evenHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Even);
                 var evenFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Even);
 
-                evenHeader.AddParagraph().SetText("Test Section 0 - Header Even");
-                evenFooter.AddParagraph().SetText("Test Section 0 - Footer Even");
+                evenHeader.AddParagraph().Text("Test Section 0 - Header Even");
+                evenFooter.AddParagraph().Text("Test Section 0 - Footer Even");
 
                 Assert.True(defaultHeader.Paragraphs[0].Text == "Test Section 0 - Header");
                 Assert.True(defaultFooter.Paragraphs[0].Text == "Test Section 0 - Footer");
@@ -378,8 +378,8 @@ namespace OfficeIMO.Tests {
                 var section0DefaultHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var section0DefaultFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
 
-                section0DefaultHeader.AddParagraph().SetText("Test Section 0 - Header");
-                section0DefaultFooter.AddParagraph().SetText("Test Section 0 - Footer");
+                section0DefaultHeader.AddParagraph().Text("Test Section 0 - Header");
+                section0DefaultFooter.AddParagraph().Text("Test Section 0 - Footer");
 
                 Assert.True(document.PageSetup.GetHeader(WordHeaderFooterType.First) == null);
                 Assert.True(document.PageSetup.GetFooter(WordHeaderFooterType.First) == null);
@@ -391,8 +391,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.NotNull(section0FirstHeader);
                 Assert.NotNull(section0FirstFooter);
-                section0FirstHeader.AddParagraph().SetText("Test Section 0 - First Header");
-                section0FirstFooter.AddParagraph().SetText("Test Section 0 - First Footer");
+                section0FirstHeader.AddParagraph().Text("Test Section 0 - First Header");
+                section0FirstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
                 Assert.True(document.PageSetup.GetHeader(WordHeaderFooterType.Even) == null);
                 Assert.True(document.PageSetup.GetFooter(WordHeaderFooterType.Even) == null);
@@ -404,8 +404,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.NotNull(section0EvenHeader);
                 Assert.NotNull(section0EvenFooter);
-                section0EvenHeader.AddParagraph().SetText("Test Section 0 - Header Even");
-                section0EvenFooter.AddParagraph().SetText("Test Section 0 - Footer Even");
+                section0EvenHeader.AddParagraph().Text("Test Section 0 - Header Even");
+                section0EvenFooter.AddParagraph().Text("Test Section 0 - Footer Even");
 
 
                 var section1 = document.AddSection();
@@ -415,18 +415,18 @@ namespace OfficeIMO.Tests {
 
                 var section1DefaultHeader = RequireSectionHeader(document, 1, HeaderFooterValues.Default);
                 var section1DefaultFooter = RequireSectionFooter(document, 1, HeaderFooterValues.Default);
-                section1DefaultHeader.AddParagraph().SetText("Test Section 0 - Header");
-                section1DefaultFooter.AddParagraph().SetText("Test Section 0 - Footer");
+                section1DefaultHeader.AddParagraph().Text("Test Section 0 - Header");
+                section1DefaultFooter.AddParagraph().Text("Test Section 0 - Footer");
 
                 var section1FirstHeader = RequireSectionHeader(document, 1, HeaderFooterValues.First);
                 var section1FirstFooter = RequireSectionFooter(document, 1, HeaderFooterValues.First);
-                section1FirstHeader.AddParagraph().SetText("Test Section 0 - First Header");
-                section1FirstFooter.AddParagraph().SetText("Test Section 0 - First Footer");
+                section1FirstHeader.AddParagraph().Text("Test Section 0 - First Header");
+                section1FirstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
                 var section1EvenHeader = RequireSectionHeader(document, 1, HeaderFooterValues.Even);
                 var section1EvenFooter = RequireSectionFooter(document, 1, HeaderFooterValues.Even);
-                section1EvenHeader.AddParagraph().SetText("Test Section 0 - Header Even");
-                section1EvenFooter.AddParagraph().SetText("Test Section 0 - Footer Even");
+                section1EvenHeader.AddParagraph().Text("Test Section 0 - Header Even");
+                section1EvenFooter.AddParagraph().Text("Test Section 0 - Footer Even");
 
 
                 Assert.True(section0DefaultHeader.Paragraphs[0].Text == "Test Section 0 - Header");

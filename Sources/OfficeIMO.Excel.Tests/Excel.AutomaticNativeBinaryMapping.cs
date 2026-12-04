@@ -146,8 +146,8 @@ public sealed class ExcelAutomaticNativeBinaryMappingTests {
     public void ErrorCellsRetainTheirTextDuringAutomaticMapping(ExcelFileFormat format) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(2, 1).SetValue("error");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("error");
         ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A2");
         cell.ValueType = ExcelCellValueType.Error;
         cell.ValueText = "#VALUE!";
@@ -188,12 +188,12 @@ public sealed class ExcelAutomaticNativeBinaryMappingTests {
         using ExcelDocument document = ExcelDocument.Create();
         document.DateSystem = dateSystem;
         ExcelSheet sheet = document.AddSheet("Data");
-        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).SetValue(headers[column]);
+        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).Value(headers[column]);
         for (int row = 0; row < rows.Length; row++) {
             for (int column = 0; column < rows[row].Length; column++) {
-                if (rows[row][column] != null) sheet.Cell(row + 2, column + 1).SetValue(rows[row][column]);
+                if (rows[row][column] != null) sheet.Cell(row + 2, column + 1).Value(rows[row][column]);
             }
-            if (styledSerialColumn > 0) sheet.Cell(row + 2, styledSerialColumn).SetNumberFormat(serialFormat);
+            if (styledSerialColumn > 0) sheet.Cell(row + 2, styledSerialColumn).NumberFormat(serialFormat);
         }
         return document.ToBytes(new OfficeIMO.Excel.ExcelSaveOptions{Format=format});
     }

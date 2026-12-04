@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemovesEmptyConsolidationSourceContainer() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(2, 1).SetValue(1);
+            original.AddSheet("Data").Cell(2, 1).Value(1);
             original.AddSheet("Summary");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Summary").Worksheet.Append(new DataConsolidate(
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemovesScenariosWithoutInputs() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(2, 1).SetValue(1);
+            original.AddSheet("Data").Cell(2, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(
                     new Scenarios(
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemovesEmptyRowBreakContainer() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(2, 1).Value(1);
             sheet.AddManualRowPageBreak(2);
 
             sheet.DeleteRows(2);
@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemovesEmptySparklineExtension() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddSparklines("A2:B2", "C2");
 
             sheet.DeleteRows(2);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemapsWebPublishedRanges() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            original.AddSheet("Data").Cell(5, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 package.WorkbookPart!.Workbook.Append(new WebPublishItems(new WebPublishItem {
                     Id = 1U,
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemapsCellSmartTagReferences() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            original.AddSheet("Data").Cell(5, 1).Value(1);
             const string spreadsheetNamespace =
                 "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {

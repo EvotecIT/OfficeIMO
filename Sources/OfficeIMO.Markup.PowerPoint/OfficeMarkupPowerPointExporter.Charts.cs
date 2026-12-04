@@ -35,11 +35,11 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var seriesColors = ResolveChartPalette(source);
         var normalizedType = Normalize(source.ChartType);
 
-        chart.SetTitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: textColor, fontFamily: font);
+        chart.TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: textColor, fontFamily: font);
         chart.SetLegend(OfficeChartLegendPosition.Bottom, overlay: false);
-        chart.SetLegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
-        chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: borderColor, lineWidth: OfficeLength.Points(0.5));
-        chart.SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EEF2F7"), lineWidth: OfficeLength.Points(0.5));
+        chart.LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
+        chart.ChartAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: borderColor, lineWidth: OfficeLength.Points(0.5));
+        chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("EEF2F7"), lineWidth: OfficeLength.Points(0.5));
 
         for (var index = 0; index < data.Series.Count; index++) {
             var color = seriesColors[index % seriesColors.Count];
@@ -55,22 +55,22 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (normalizedType == "pie" || normalizedType == "donut" || normalizedType == "doughnut") {
-            chart.SetDataLabels(showValue: true, showCategoryName: false);
-            chart.SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false, italic: false, color: textColor, fontFamily: font);
+            chart.DataLabels(showValue: true, showCategoryName: false);
+            chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false, italic: false, color: textColor, fontFamily: font);
             ApplyChartSemanticOptions(chart, source, normalizedType, font, textColor, gridColor);
             return;
         }
 
         if (normalizedType == "scatter") {
-            chart.SetScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
-            chart.SetScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
-            chart.SetScatterYAxisGridlines(showMajor: true, showMinor: false,
+            chart.ScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
+            chart.ScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
+            chart.ScatterYAxisGridlines(showMajor: true, showMinor: false,
                 lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
             chart.ClearScatterXAxisGridlines();
         } else {
-            chart.SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
-            chart.SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
-            chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
+            chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
+            chart.ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("4B5563"), fontFamily: font);
+            chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
             chart.ClearCategoryAxisGridlines();
         }
         ApplyChartSemanticOptions(chart, source, normalizedType, font, textColor, gridColor);
@@ -79,32 +79,32 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static void ApplyChartSemanticOptions(PowerPointChart chart, OfficeMarkupChartBlock source, string normalizedType, string font, OfficeColor textColor, OfficeColor gridColor) {
         if (GetAttribute(source.Attributes, "category-title", "categoryTitle", "x-title", "xTitle", "x-axis-title", "xAxisTitle") is { Length: > 0 } categoryTitle) {
             if (normalizedType == "scatter") {
-                chart.SetScatterXAxisTitle(categoryTitle);
-                chart.SetScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
+                chart.ScatterXAxisTitle(categoryTitle);
+                chart.ScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             } else {
-                chart.SetCategoryAxisTitle(categoryTitle);
-                chart.SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
+                chart.CategoryAxisTitle(categoryTitle);
+                chart.CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             }
         }
 
         if (GetAttribute(source.Attributes, "value-title", "valueTitle", "y-title", "yTitle", "y-axis-title", "yAxisTitle") is { Length: > 0 } valueTitle) {
             if (normalizedType == "scatter") {
-                chart.SetScatterYAxisTitle(valueTitle);
-                chart.SetScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
+                chart.ScatterYAxisTitle(valueTitle);
+                chart.ScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             } else {
-                chart.SetValueAxisTitle(valueTitle);
-                chart.SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
+                chart.ValueAxisTitle(valueTitle);
+                chart.ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true, color: textColor, fontFamily: font);
             }
         }
 
         if (GetAttribute(source.Attributes, "category-format", "categoryFormat", "x-format", "xFormat", "category-number-format", "categoryNumberFormat") is { Length: > 0 } categoryFormat) {
-            if (normalizedType == "scatter") chart.SetScatterXAxisNumberFormat(categoryFormat);
-            else chart.SetCategoryAxisNumberFormat(categoryFormat);
+            if (normalizedType == "scatter") chart.ScatterXAxisNumberFormat(categoryFormat);
+            else chart.CategoryAxisNumberFormat(categoryFormat);
         }
 
         if (GetAttribute(source.Attributes, "value-format", "valueFormat", "y-format", "yFormat", "value-number-format", "valueNumberFormat") is { Length: > 0 } valueFormat) {
-            if (normalizedType == "scatter") chart.SetScatterYAxisNumberFormat(valueFormat);
-            else chart.SetValueAxisNumberFormat(valueFormat);
+            if (normalizedType == "scatter") chart.ScatterYAxisNumberFormat(valueFormat);
+            else chart.ValueAxisNumberFormat(valueFormat);
         }
 
         ApplyLegendOptions(chart, source);
@@ -142,19 +142,19 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         var showPercent = normalizedType is "pie" or "donut" or "doughnut"
             && IsTruthy(GetAttribute(source.Attributes, "percent", "show-percent", "showPercent") ?? "false");
-        chart.SetDataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: showPercent);
+        chart.DataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: showPercent);
 
         var labelPosition = GetAttribute(source.Attributes, "label-position", "labelPosition", "data-label-position", "dataLabelPosition");
         if (TryParseDataLabelPosition(labelPosition, out var position)) {
-            chart.SetDataLabelPosition(position);
+            chart.DataLabelPosition(position);
         }
 
         var labelFormat = GetAttribute(source.Attributes, "label-format", "labelFormat", "data-label-format", "dataLabelFormat");
         if (!string.IsNullOrWhiteSpace(labelFormat)) {
-            chart.SetDataLabelNumberFormat(labelFormat!);
+            chart.DataLabelNumberFormat(labelFormat!);
         }
 
-        chart.SetDataLabelTextStyle(fontSize: OfficeLength.Points(9), color: textColor, fontFamily: font);
+        chart.DataLabelTextStyle(fontSize: OfficeLength.Points(9), color: textColor, fontFamily: font);
     }
 
     private static void ApplyGridlineOptions(PowerPointChart chart, OfficeMarkupChartBlock source, string normalizedType, OfficeColor gridColor) {
@@ -169,10 +169,10 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         if (!string.IsNullOrWhiteSpace(valueGridlines)) {
             if (IsTruthy(valueGridlines!)) {
                 if (normalizedType == "scatter") {
-                    chart.SetScatterYAxisGridlines(showMajor: true, showMinor: false,
+                    chart.ScatterYAxisGridlines(showMajor: true, showMinor: false,
                         lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 } else {
-                    chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
+                    chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 }
             } else {
                 if (normalizedType == "scatter") chart.ClearScatterYAxisGridlines();
@@ -183,10 +183,10 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         if (!string.IsNullOrWhiteSpace(categoryGridlines)) {
             if (IsTruthy(categoryGridlines!)) {
                 if (normalizedType == "scatter") {
-                    chart.SetScatterXAxisGridlines(showMajor: true, showMinor: false,
+                    chart.ScatterXAxisGridlines(showMajor: true, showMinor: false,
                         lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 } else {
-                    chart.SetCategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
+                    chart.CategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: gridColor, lineWidth: OfficeLength.Points(0.5));
                 }
             } else {
                 if (normalizedType == "scatter") chart.ClearScatterXAxisGridlines();
@@ -335,7 +335,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
         var nativeChart = AddNativeChart(slide, chart.ChartType, data, box);
         if (!string.IsNullOrWhiteSpace(chart.Title)) {
-            nativeChart.SetTitle(chart.Title!);
+            nativeChart.Title(chart.Title!);
         }
 
         ApplyChartStyle(nativeChart, chart, data);

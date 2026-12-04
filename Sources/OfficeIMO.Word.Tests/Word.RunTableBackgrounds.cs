@@ -85,8 +85,8 @@ public sealed class WordRunTableBackgroundTests {
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(Shade("00FF00"))) {
                 StyleId = "HigherBackground", Type = source == "character" ? StyleValues.Character : StyleValues.Paragraph
             }));
-            if (source == "character") paragraph.SetCharacterStyleId("HigherBackground");
-            else paragraph.SetStyleId("HigherBackground");
+            if (source == "character") paragraph.CharacterStyleId("HigherBackground");
+            else paragraph.StyleId("HigherBackground");
         }
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));

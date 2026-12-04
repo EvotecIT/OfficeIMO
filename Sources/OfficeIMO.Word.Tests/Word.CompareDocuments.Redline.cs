@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForBodyParagraphChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Quarterly report").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Quarterly report").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Status: Draft");
                 document.AddParagraph("Closing note.");
                 document.Save();
@@ -574,7 +574,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Quarterly report").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Quarterly report").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Status: Approved");
                 document.AddParagraph("Closing note.");
                 document.Save();

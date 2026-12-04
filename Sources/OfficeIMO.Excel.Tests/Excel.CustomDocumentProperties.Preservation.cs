@@ -13,7 +13,7 @@ public partial class Excel {
     public void RawCustomPropertiesSurviveEditsAndRetainedValuesRemainMutable(bool standardWriter) {
         using var input = new MemoryStream();
         using (var seed = ExcelDocument.Create(input)) {
-            seed.AddSheet("Data").Cell(1, 1).SetValue("Before");
+            seed.AddSheet("Data").Cell(1, 1).Value("Before");
             seed.Save();
         }
         input.Position = 0;
@@ -49,7 +49,7 @@ public partial class Excel {
         Assert.Equal(ulong.MaxValue, document.CustomProperties["Unsigned"].Value);
         Assert.True(document.CustomProperties["Reviewed"].Bool);
         Assert.False(document.CustomProperties.ContainsKey("Malformed"));
-        document["Data"].Cell(1, 1).SetValue("After");
+        document["Data"].Cell(1, 1).Value("After");
         document.SetCustomDocumentProperty("Added", true);
         var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
         using var first = new MemoryStream();

@@ -68,7 +68,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.Cell(1, 3).SetValue("Styled").SetBold();
+        sheet.Cell(1, 3).Value("Styled").Bold();
         sheet.Range("C1:C2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
@@ -159,7 +159,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     public void ExcelConditionalFillDoesNotReplaceAnExistingCellStyle() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Styled").SetBold();
+        sheet.Cell(1, 1).Value("Styled").Bold();
         sheet.Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();

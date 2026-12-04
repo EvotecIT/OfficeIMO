@@ -269,7 +269,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
                             if (linkedTargets.Add(hyperlink)) hyperlinks++;
                         } else if (!hyperlink.Href.StartsWith("#", StringComparison.Ordinal)
                             && Uri.TryCreate(hyperlink.Href, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-                            foreach (PowerPointTextRun targetRun in targetRuns) targetRun.SetHyperlink(uri);
+                            foreach (PowerPointTextRun targetRun in targetRuns) targetRun.Hyperlink(uri);
                             if (linkedTargets.Add(hyperlink)) {
                                 hyperlinks++;
                                 if (IsExternalOdfHref(hyperlink.Href)) externalHyperlinks++;

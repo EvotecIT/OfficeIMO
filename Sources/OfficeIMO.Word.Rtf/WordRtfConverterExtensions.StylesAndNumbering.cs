@@ -339,7 +339,7 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void ApplyParagraphStyleAndNumbering(WordParagraph destination, RtfParagraph source, RtfDocument document, int? projectedNumberId) {
-        if (source.StyleId.HasValue && HasRtfStyle(document, source.StyleId.Value, RtfStyleKind.Paragraph)) destination.SetStyleId(GetWordStyleId(source.StyleId.Value, RtfStyleKind.Paragraph));
+        if (source.StyleId.HasValue && HasRtfStyle(document, source.StyleId.Value, RtfStyleKind.Paragraph)) destination.StyleId(GetWordStyleId(source.StyleId.Value, RtfStyleKind.Paragraph));
         int? listId = projectedNumberId ?? source.ListId;
         if (!listId.HasValue) return;
         OfficeXmlNode numberingProperties = WordXmlEdits.ReplaceChild(GetOrAddParagraphProperties(destination), "numPr", WPPrView.Order);

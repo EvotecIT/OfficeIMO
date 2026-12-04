@@ -1,5 +1,6 @@
 namespace OfficeIMO.Visio {
     /// <summary>Advanced resize-to-content behavior for imported pages.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioFitToContentOptions {
         /// <summary>Horizontal page margin in inches.</summary>
         public double HorizontalMargin { get; set; } = 0.5D;

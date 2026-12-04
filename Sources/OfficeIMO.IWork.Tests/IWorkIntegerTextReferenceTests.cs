@@ -36,7 +36,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(changed ? "18" : "12", reopened.Sheets[0].Cell(4, 2).GetValue<string>());
         Verify(changed ? "changedCells" : "cells", true);
         Assert.Equal(10, reopened.Calculate()); Verify(changed ? "changedCells" : "cells", false);
-        reopened.Sheets[0].Cell(4, 2).SetValue("18");
+        reopened.Sheets[0].Cell(4, 2).Value("18");
         Assert.Equal(10, reopened.Calculate()); Verify("changedCells", false);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes);

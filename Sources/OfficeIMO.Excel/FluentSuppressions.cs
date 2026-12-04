@@ -1,0 +1,26 @@
+// The generated fluent methods mirror the overload families of the Set... methods they call (for example a value
+// typed several ways, or a format with and without a culture), which the public API baseline already reviewed.
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelCellFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelChartFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0026",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelRangeFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0027",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelCellFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0027",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelChartFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0027",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent")]
+[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("ApiDesign", "RS0027",
+    Justification = "Generated fluent methods mirror the existing Set... overloads.",
+    Scope = "type", Target = "~T:OfficeIMO.Excel.ExcelRangeFluent")]

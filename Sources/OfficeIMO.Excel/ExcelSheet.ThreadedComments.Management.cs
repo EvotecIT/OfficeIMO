@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options used when updating an existing threaded comment.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelThreadedCommentUpdateOptions {
         /// <summary>Threaded comment id.</summary>
         public string Id { get; set; } = string.Empty;

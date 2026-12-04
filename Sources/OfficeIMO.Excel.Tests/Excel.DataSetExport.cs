@@ -437,10 +437,10 @@ namespace OfficeIMO.Tests {
 
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("x");
-            sheet.Cell(1, 3).SetValue("Value");
-            sheet.Cell(2, 3).SetValue("x");
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(2, 1).Value("x");
+            sheet.Cell(1, 3).Value("Value");
+            sheet.Cell(2, 3).Value("x");
             Assert.Equal(expected, sheet.AddTable("A1:A2", name: requested).NameOrRange);
             if (expected != requested) {
                 Assert.Throws<ArgumentException>(() => sheet.AddTable("C1:C2", name: requested, validationMode: ExcelTableNameValidationMode.Strict));
@@ -452,8 +452,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             foreach (int column in new[] { 1, 3 }) {
-                sheet.Cell(1, column).SetValue("Value");
-                sheet.Cell(2, column).SetValue("x");
+                sheet.Cell(1, column).Value("Value");
+                sheet.Cell(2, column).Value("x");
             }
 
             Assert.Equal("T", sheet.AddTable("A1:A2", name: "T").NameOrRange);

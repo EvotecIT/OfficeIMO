@@ -7,7 +7,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static IReadOnlyList<OfficeMarkupDiagnostic> ApplyBackground(PowerPointSlide slide, OfficeMarkupSlideBlock source, PowerPointDesignTheme theme, MarkupPowerPointExportOptions options, SlideCanvasMetrics metrics) {
         var spec = ParseBackground(source.Background, theme, options);
         if (!string.IsNullOrWhiteSpace(spec.GradientStartColor) && !string.IsNullOrWhiteSpace(spec.GradientEndColor)) {
-            slide.SetBackgroundGradient(
+            slide.BackgroundGradient(
                 OfficeColor.Parse(spec.GradientStartColor!),
                 OfficeColor.Parse(spec.GradientEndColor!),
                 spec.GradientAngleDegrees ?? 135d);
@@ -16,7 +16,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         if (!string.IsNullOrWhiteSpace(spec.ImagePath)) {
-            slide.SetBackgroundImage(spec.ImagePath!);
+            slide.BackgroundImage(spec.ImagePath!);
         }
 
         if (!string.IsNullOrWhiteSpace(spec.OverlayColor)) {

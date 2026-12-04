@@ -13,15 +13,15 @@ namespace OfficeIMO.Tests {
             using var cancellation = new CancellationTokenSource();
 
             Assert.ThrowsAny<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(token => {
-                sheet.Cell(1, 1).SetValue("rollback-only");
-                sheet.Cell(1, 2).SetValue(new DateTime(2026, 8, 1));
+                sheet.Cell(1, 1).Value("rollback-only");
+                sheet.Cell(1, 2).Value(new DateTime(2026, 8, 1));
                 cancellation.Cancel();
                 token.ThrowIfCancellationRequested();
                 return 2;
             }, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            sheet.Cell(1, 1).SetValue("rollback-only");
-            sheet.Cell(1, 2).SetValue(new DateTime(2026, 8, 2));
+            sheet.Cell(1, 1).Value("rollback-only");
+            sheet.Cell(1, 2).Value(new DateTime(2026, 8, 2));
             Assert.Empty(document.ValidateOpenXml());
 
             using var stream = new MemoryStream();
@@ -37,10 +37,10 @@ namespace OfficeIMO.Tests {
         public void Test_QueryBackedTable_CreationFailuresAreTransactional() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Existing");
-            sheet.Cell(2, 1).SetValue("keep");
+            sheet.Cell(1, 1).Value("Existing");
+            sheet.Cell(2, 1).Value("keep");
             sheet.AddTable("A1:A2", true, "ExistingTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(1, 3).SetValue("preserve");
+            sheet.Cell(1, 3).Value("preserve");
 
             Assert.Throws<InvalidOperationException>(() => document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "OverlapQuery",
@@ -69,9 +69,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaSearch_SkipsStructuredReferenceTokens() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("Table1[SUM(]");
-            sheet.Cell(2, 1).SetFormula("SUM(B1)");
-            sheet.Cell(3, 1).SetFormula("Table1[[#Headers],[SUM(]]]");
+            sheet.Cell(1, 1).Formula("Table1[SUM(]");
+            sheet.Cell(2, 1).Formula("SUM(B1)");
+            sheet.Cell(3, 1).Formula("Table1[[#Headers],[SUM(]]]");
 
             ExcelFormulaCellInfo match = Assert.Single(sheet.SearchFormulas(
                 new ExcelFormulaSearchOptions { Function = "SUM" }));
@@ -108,12 +108,12 @@ namespace OfficeIMO.Tests {
         public void Test_RangeCriteria_TargetTableOwnedAutoFilter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("A");
-            sheet.Cell(2, 2).SetValue(1d);
-            sheet.Cell(3, 1).SetValue(string.Empty);
-            sheet.Cell(3, 2).SetValue(2d);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("A");
+            sheet.Cell(2, 2).Value(1d);
+            sheet.Cell(3, 1).Value(string.Empty);
+            sheet.Cell(3, 2).Value(2d);
             sheet.AddTable("A1:B3", true, "FilteredTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             ExcelAutoFilterInfo filterInfo = Assert.Single(sheet.GetAutoFilters(), filter => filter.IsTableFilter);
 

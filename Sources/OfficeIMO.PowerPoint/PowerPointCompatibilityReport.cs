@@ -38,6 +38,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Options for local and external presentation compatibility validation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCompatibilityOptions {
         /// <summary>Explicitly enables a headless LibreOffice PDF import/conversion check.</summary>
         public bool EnableLibreOffice { get; set; }

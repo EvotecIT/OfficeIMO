@@ -132,7 +132,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 OfficeLength top = TextMargin[0], right = TextMargin.Length == 1 ? top : TextMargin[1];
                 OfficeLength bottom = TextMargin.Length == 4 ? TextMargin[2] : top;
                 OfficeLength left = TextMargin.Length == 4 ? TextMargin[3] : right;
-                box.SetTextMargins(left, top, right, bottom);
+                box.TextMargins(left, top, right, bottom);
             }
             bool hasStyle = Style != null || Size.HasValue || Font != null || Color.HasValue || Highlight.HasValue
                 || BoundSwitch(nameof(Bold)).HasValue || BoundSwitch(nameof(Italic)).HasValue

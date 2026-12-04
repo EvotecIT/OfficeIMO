@@ -46,12 +46,12 @@ internal static partial class Html {
             sheet.AutoFitColumns();
             var (firstRow, firstColumn, lastRow, lastColumn) = ExcelA1.ParseRange(sheet.UsedRange.Address);
             if (firstColumn == lastColumn) {
-                sheet.Range(firstRow, firstColumn, lastRow, firstColumn).SetWrapText(); sheet.SetColumnWidth(firstColumn, ExcelColumnWidth.Characters(80D));
-                for (int row = firstRow; row <= lastRow; row++) sheet.Cell(row, firstColumn).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+                sheet.Range(firstRow, firstColumn, lastRow, firstColumn).WrapText(); sheet.SetColumnWidth(firstColumn, ExcelColumnWidth.Characters(80D));
+                for (int row = firstRow; row <= lastRow; row++) sheet.Cell(row, firstColumn).VerticalAlignment(ExcelVerticalAlignment.Top);
             }
             sheet.AutoFitRows();
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
-            sheet.PageSetup.SetMargins(ExcelMarginPreset.Narrow);
+            sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
         }
         excel.Save(stem + ".xlsx");
 

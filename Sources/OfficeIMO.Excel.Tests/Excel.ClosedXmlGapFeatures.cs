@@ -19,14 +19,14 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
 
-                sheet.Cell(1, 1).SetValue("Name").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
-                sheet.Cell(1, 2).SetValue("Score").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
-                sheet.Cell(2, 1).SetValue("Charlie");
-                sheet.Cell(2, 2).SetValue(30d);
-                sheet.Cell(3, 1).SetValue("Alice");
-                sheet.Cell(3, 2).SetValue(10d);
-                sheet.Cell(4, 1).SetValue("Bob");
-                sheet.Cell(4, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Name").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
+                sheet.Cell(1, 2).Value("Score").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
+                sheet.Cell(2, 1).Value("Charlie");
+                sheet.Cell(2, 2).Value(30d);
+                sheet.Cell(3, 1).Value("Alice");
+                sheet.Cell(3, 2).Value(10d);
+                sheet.Cell(4, 1).Value("Bob");
+                sheet.Cell(4, 2).Value(20d);
                 sheet.SetComment(3, 1, "temporary comment", author: "Tester", initials: "TT");
 
                 sheet.Range("A1:B4").SortByColumn(2, ascending: true, hasHeader: true);
@@ -38,10 +38,10 @@ namespace OfficeIMO.Tests
                 sheet.Range("A1:B4").AutoFilter();
                 ExcelTable table = sheet.Range("A1:B4").CreateTable("Scores");
                 Assert.Equal("A1:B4", table.Range);
-                table.SetStyle(ExcelTableStyle.TableStyleMedium4);
+                table.Style(ExcelTableStyle.TableStyleMedium4);
 
                 sheet.Range("D1:E1").Merge().Unmerge();
-                sheet.Cell(6, 1).SetRichText(
+                sheet.Cell(6, 1).RichText(
                     new ExcelRichTextRun("Strong") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") },
                     ExcelRichTextRun.Plain(" text"));
 
@@ -97,13 +97,13 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(1, 2).SetValue(20d);
-                sheet.Cell(2, 1).SetValue(30d);
-                sheet.Cell(2, 2).SetValue(40d);
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(1, 2).Value(20d);
+                sheet.Cell(2, 1).Value(30d);
+                sheet.Cell(2, 2).Value(40d);
 
-                sheet.Range("A1:B2").SetNumberFormat("0.00");
-                sheet.Range("C1:D2").SetFillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
+                sheet.Range("A1:B2").NumberFormat("0.00");
+                sheet.Range("C1:D2").FillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
                 document.Save();
             }
 
@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Single").SetGradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#00FF00"), 45);
-                sheet.Range("B1:C1").SetGradientFill(global::OfficeIMO.OfficeColor.Parse("112233"), global::OfficeIMO.OfficeColor.Parse("445566"), 90);
+                sheet.Cell(1, 1).Value("Single").GradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#00FF00"), 45);
+                sheet.Range("B1:C1").GradientFill(global::OfficeIMO.OfficeColor.Parse("112233"), global::OfficeIMO.OfficeColor.Parse("445566"), 90);
                 document.Save();
             }
 
@@ -203,12 +203,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Sales Amount");
-                sheet.Cell(2, 1).SetValue("NA");
-                sheet.Cell(2, 2).SetValue(100);
-                sheet.Cell(3, 1).SetValue("EMEA");
-                sheet.Cell(3, 2).SetValue(200);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Sales Amount");
+                sheet.Cell(2, 1).Value("NA");
+                sheet.Cell(2, 2).Value(100);
+                sheet.Cell(3, 1).Value("EMEA");
+                sheet.Cell(3, 2).Value(200);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);
 
                 Assert.Equal("B2:B3", sheet.GetColumnRangeByHeader("Sales Amount"));
@@ -233,10 +233,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
-                sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
-                sheet.Cell(4, 1).SetFormula("A1+A2");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
+                sheet.Cell(3, 1).Formula("SUM(A1:A2)");
+                sheet.Cell(4, 1).Formula("A1+A2");
                 document.Calculation.EvaluateFormulasBeforeSave = true;
                 document.Calculation.ForceFullCalculationOnOpen = true;
                 document.Save();
@@ -261,10 +261,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
-                sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
-                sheet.Cell(4, 1).SetFormula("A1+A2");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
+                sheet.Cell(3, 1).Formula("SUM(A1:A2)");
+                sheet.Cell(4, 1).Formula("A1+A2");
 
                 Assert.Equal(2, document.Calculate());
 
@@ -291,11 +291,11 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetFormula("A2+1");
-                sheet.Cell(2, 1).SetFormula("A3+1");
-                sheet.Cell(3, 1).SetFormula("SUM(B1:B2)");
-                sheet.Cell(1, 2).SetValue(2d);
-                sheet.Cell(2, 2).SetValue(3d);
+                sheet.Cell(1, 1).Formula("A2+1");
+                sheet.Cell(2, 1).Formula("A3+1");
+                sheet.Cell(3, 1).Formula("SUM(B1:B2)");
+                sheet.Cell(1, 2).Value(2d);
+                sheet.Cell(2, 2).Value(3d);
 
                 Assert.Equal(3, document.Calculate());
 
@@ -327,18 +327,18 @@ namespace OfficeIMO.Tests
                 ExcelSheet calc = document.AddSheet("Calc");
                 ExcelSheet data = document.AddSheet("Data Sheet");
                 ExcelSheet budget = document.AddSheet("Budget $ FY26");
-                data.Cell(1, 1).SetValue(2d);
-                data.Cell(2, 1).SetValue(3d);
-                data.Cell(1, 2).SetValue(4d);
-                data.Cell(2, 2).SetValue(6d);
-                budget.Cell(1, 1).SetValue(7d);
+                data.Cell(1, 1).Value(2d);
+                data.Cell(2, 1).Value(3d);
+                data.Cell(1, 2).Value(4d);
+                data.Cell(2, 2).Value(6d);
+                budget.Cell(1, 1).Value(7d);
 
-                calc.Cell(1, 1).SetFormula("'Data Sheet'!A1+'Data Sheet'!A2");
-                calc.Cell(2, 1).SetFormula("SUM('Data Sheet'!B1:B2)");
-                calc.Cell(3, 1).SetFormula("IF('Data Sheet'!B2>5,10,0)");
-                calc.Cell(4, 1).SetFormula("'Budget $ FY26'!$A$1+1");
-                calc.Cell(5, 1).SetFormula("IF('Budget $ FY26'!$A$1>6,11,0)");
-                calc.Cell(6, 1).SetFormula("'Budget $ FY26'!A1+'Data Sheet'!A1");
+                calc.Cell(1, 1).Formula("'Data Sheet'!A1+'Data Sheet'!A2");
+                calc.Cell(2, 1).Formula("SUM('Data Sheet'!B1:B2)");
+                calc.Cell(3, 1).Formula("IF('Data Sheet'!B2>5,10,0)");
+                calc.Cell(4, 1).Formula("'Budget $ FY26'!$A$1+1");
+                calc.Cell(5, 1).Formula("IF('Budget $ FY26'!$A$1>6,11,0)");
+                calc.Cell(6, 1).Formula("'Budget $ FY26'!A1+'Data Sheet'!A1");
 
                 Assert.Equal(6, document.Calculate());
 
@@ -376,9 +376,9 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
                 ExcelSheet data = document.AddSheet("Data");
-                calc.Cell(1, 1).SetFormula("Data!A1+1");
-                data.Cell(1, 1).SetFormula("A2+1");
-                data.Cell(2, 1).SetValue(4d);
+                calc.Cell(1, 1).Formula("Data!A1+1");
+                data.Cell(1, 1).Formula("A2+1");
+                data.Cell(2, 1).Value(4d);
 
                 Assert.Equal(2, document.Calculate());
 
@@ -405,18 +405,18 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
                 ExcelSheet data = document.AddSheet("Data Sheet");
-                data.Cell(1, 1).SetValue(2d);
-                data.Cell(2, 1).SetValue(3d);
-                data.Cell(1, 2).SetValue(4d);
+                data.Cell(1, 1).Value(2d);
+                data.Cell(2, 1).Value(3d);
+                data.Cell(1, 2).Value(4d);
 
                 document.SetNamedRange("GlobalValues", "'Data Sheet'!A1:A2", save: false);
                 document.SetNamedRange("SharedInput", "'Data Sheet'!A1", save: false);
                 data.SetNamedRange("SharedInput", "B1", save: false);
 
-                calc.Cell(1, 1).SetFormula("SUM(GlobalValues)");
-                calc.Cell(2, 1).SetFormula("SharedInput*10");
-                calc.Cell(3, 1).SetFormula("'Data Sheet'!SharedInput*5");
-                data.Cell(3, 2).SetFormula("SharedInput*10");
+                calc.Cell(1, 1).Formula("SUM(GlobalValues)");
+                calc.Cell(2, 1).Formula("SharedInput*10");
+                calc.Cell(3, 1).Formula("'Data Sheet'!SharedInput*5");
+                data.Cell(3, 2).Formula("SharedInput*10");
 
                 Assert.Equal(4, document.Calculate());
 
@@ -445,25 +445,25 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(1, 3).SetValue("Tax");
-                data.Cell(2, 1).SetValue("EU");
-                data.Cell(2, 2).SetValue(10d);
-                data.Cell(2, 3).SetValue(1d);
-                data.Cell(3, 1).SetValue("EU");
-                data.Cell(3, 2).SetValue(20d);
-                data.Cell(3, 3).SetValue(2d);
-                data.Cell(4, 1).SetValue("US");
-                data.Cell(4, 2).SetValue(30d);
-                data.Cell(4, 3).SetValue(3d);
+                data.Cell(1, 1).Value("Region");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(1, 3).Value("Tax");
+                data.Cell(2, 1).Value("EU");
+                data.Cell(2, 2).Value(10d);
+                data.Cell(2, 3).Value(1d);
+                data.Cell(3, 1).Value("EU");
+                data.Cell(3, 2).Value(20d);
+                data.Cell(3, 3).Value(2d);
+                data.Cell(4, 1).Value("US");
+                data.Cell(4, 2).Value(30d);
+                data.Cell(4, 3).Value(3d);
                 data.Range("A1:C4").CreateTable("SalesData");
 
-                calc.Cell(1, 1).SetFormula("SUM(SalesData[Amount])");
-                calc.Cell(2, 1).SetFormula("SUM(SalesData[[#Data],[Tax]])");
-                calc.Cell(3, 1).SetFormula("COUNTIF(SalesData[Region],\"EU\")");
-                calc.Cell(4, 1).SetFormula("SUM(SalesData)");
-                calc.Cell(5, 1).SetFormula("XLOOKUP(\"US\",SalesData[Region],SalesData[Amount])");
+                calc.Cell(1, 1).Formula("SUM(SalesData[Amount])");
+                calc.Cell(2, 1).Formula("SUM(SalesData[[#Data],[Tax]])");
+                calc.Cell(3, 1).Formula("COUNTIF(SalesData[Region],\"EU\")");
+                calc.Cell(4, 1).Formula("SUM(SalesData)");
+                calc.Cell(5, 1).Formula("XLOOKUP(\"US\",SalesData[Region],SalesData[Amount])");
 
                 Assert.Equal(5, document.Calculate());
 
@@ -494,18 +494,18 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet calc = document.AddSheet("Calc");
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(1, 2).SetValue("Base");
-                data.Cell(1, 3).SetValue("Amount");
-                data.Cell(2, 1).SetValue("EU");
-                data.Cell(2, 2).SetValue(10d);
-                data.Cell(2, 3).SetFormula("B2*2");
-                data.Cell(3, 1).SetValue("US");
-                data.Cell(3, 2).SetValue(5d);
-                data.Cell(3, 3).SetFormula("B3*3");
+                data.Cell(1, 1).Value("Region");
+                data.Cell(1, 2).Value("Base");
+                data.Cell(1, 3).Value("Amount");
+                data.Cell(2, 1).Value("EU");
+                data.Cell(2, 2).Value(10d);
+                data.Cell(2, 3).Formula("B2*2");
+                data.Cell(3, 1).Value("US");
+                data.Cell(3, 2).Value(5d);
+                data.Cell(3, 3).Formula("B3*3");
                 data.Range("A1:C3").CreateTable("SalesData");
 
-                calc.Cell(1, 1).SetFormula("SUM(SalesData[Amount])");
+                calc.Cell(1, 1).Formula("SUM(SalesData[Amount])");
 
                 Assert.Equal(3, document.Calculate());
 
@@ -529,24 +529,24 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Text");
-                sheet.Cell(1, 1).SetValue("North");
-                sheet.Cell(2, 1).SetValue("South");
-                sheet.Cell(3, 1).SetValue("  East   Hub  ");
-                sheet.Cell(5, 1).SetValue("EU");
-                sheet.Cell(5, 2).SetValue("Europe");
-                sheet.Cell(6, 1).SetValue("US");
-                sheet.Cell(6, 2).SetValue("United States");
+                sheet.Cell(1, 1).Value("North");
+                sheet.Cell(2, 1).Value("South");
+                sheet.Cell(3, 1).Value("  East   Hub  ");
+                sheet.Cell(5, 1).Value("EU");
+                sheet.Cell(5, 2).Value("Europe");
+                sheet.Cell(6, 1).Value("US");
+                sheet.Cell(6, 2).Value("United States");
 
-                sheet.Cell(1, 3).SetFormula("CONCAT(A1,\"-\",A2)");
-                sheet.Cell(2, 3).SetFormula("TEXTJOIN(\",\",TRUE,A1:A3)");
-                sheet.Cell(3, 3).SetFormula("LEFT(A2,2)");
-                sheet.Cell(4, 3).SetFormula("RIGHT(A2,3)");
-                sheet.Cell(5, 3).SetFormula("MID(A2,2,3)");
-                sheet.Cell(6, 3).SetFormula("LEN(TRIM(A3))");
-                sheet.Cell(7, 3).SetFormula("TRIM(A3)");
-                sheet.Cell(8, 3).SetFormula("XLOOKUP(\"US\",A5:A6,B5:B6)");
-                sheet.Cell(9, 3).SetFormula("VLOOKUP(\"EU\",A5:B6,2,FALSE)");
-                sheet.Cell(10, 3).SetFormula("CONCAT(\"A\"\"B\",\"-\",A1)");
+                sheet.Cell(1, 3).Formula("CONCAT(A1,\"-\",A2)");
+                sheet.Cell(2, 3).Formula("TEXTJOIN(\",\",TRUE,A1:A3)");
+                sheet.Cell(3, 3).Formula("LEFT(A2,2)");
+                sheet.Cell(4, 3).Formula("RIGHT(A2,3)");
+                sheet.Cell(5, 3).Formula("MID(A2,2,3)");
+                sheet.Cell(6, 3).Formula("LEN(TRIM(A3))");
+                sheet.Cell(7, 3).Formula("TRIM(A3)");
+                sheet.Cell(8, 3).Formula("XLOOKUP(\"US\",A5:A6,B5:B6)");
+                sheet.Cell(9, 3).Formula("VLOOKUP(\"EU\",A5:B6,2,FALSE)");
+                sheet.Cell(10, 3).Formula("CONCAT(\"A\"\"B\",\"-\",A1)");
 
                 Assert.Equal(10, document.Calculate());
 
@@ -587,8 +587,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetFormula("A2+1");
-                sheet.Cell(2, 1).SetFormula("A1+1");
+                sheet.Cell(1, 1).Formula("A2+1");
+                sheet.Cell(2, 1).Formula("A1+1");
 
                 Assert.Equal(0, document.Calculate());
 
@@ -606,10 +606,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetFormula("A2+1");
-                sheet.Cell(2, 1).SetFormula("A1+1");
-                sheet.Cell(1, 2).SetFormula("CONCAT(A1,\"x\")");
-                sheet.Cell(2, 2).SetFormula("TEXTJOIN(\",\",TRUE,A1:A2)");
+                sheet.Cell(1, 1).Formula("A2+1");
+                sheet.Cell(2, 1).Formula("A1+1");
+                sheet.Cell(1, 2).Formula("CONCAT(A1,\"x\")");
+                sheet.Cell(2, 2).Formula("TEXTJOIN(\",\",TRUE,A1:A2)");
 
                 Assert.Equal(0, document.Calculate());
 
@@ -627,10 +627,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetFormula("A3*2");
-                sheet.Cell(1, 2).SetValue(2d);
-                sheet.Cell(2, 2).SetValue(3d);
-                sheet.Cell(3, 1).SetFormula("SUM(B1:B2)");
+                sheet.Cell(1, 1).Formula("A3*2");
+                sheet.Cell(1, 2).Value(2d);
+                sheet.Cell(2, 2).Value(3d);
+                sheet.Cell(3, 1).Formula("SUM(B1:B2)");
 
                 document.Save(filePath, new ExcelSaveOptions {
                     EvaluateFormulasBeforeSave = true,
@@ -659,13 +659,13 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Diagnostics");
-                sheet.Cell(1, 1).SetValue("North");
-                sheet.Cell(2, 1).SetValue("South");
+                sheet.Cell(1, 1).Value("North");
+                sheet.Cell(2, 1).Value("South");
 
-                sheet.Cell(1, 2).SetFormula("UNIQUE(A1:A2)");
-                sheet.Cell(2, 2).SetFormula("SUM(A1;A2)");
-                sheet.Cell(3, 2).SetFormula("A1&A2");
-                sheet.Cell(4, 2).SetFormula("SUM({1,2})");
+                sheet.Cell(1, 2).Formula("UNIQUE(A1:A2)");
+                sheet.Cell(2, 2).Formula("SUM(A1;A2)");
+                sheet.Cell(3, 2).Formula("A1&A2");
+                sheet.Cell(4, 2).Formula("SUM({1,2})");
 
                 ExcelFormulaInspection inspection = document.InspectFormulas();
                 Assert.Equal(2, inspection.UnsupportedFormulas);
@@ -686,92 +686,92 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
-                sheet.Cell(1, 2).SetValue("EU");
-                sheet.Cell(2, 2).SetValue("US");
-                sheet.Cell(3, 2).SetValue("EU");
-                sheet.Cell(4, 2).SetValue("EMEA");
-                sheet.Cell(1, 3).SetValue(10d);
-                sheet.Cell(2, 3).SetValue(20d);
-                sheet.Cell(3, 3).SetValue(30d);
-                sheet.Cell(4, 3).SetValue(40d);
-                sheet.Cell(1, 4).SetValue(new DateTime(2024, 5, 21));
-                sheet.Cell(2, 4).SetValue(new DateTime(1899, 12, 30, 14, 30, 45).ToOADate());
-                sheet.Cell(3, 4).SetValue(new DateTime(2024, 5, 27));
-                sheet.Cell(1, 5).SetValue("EU");
-                sheet.Cell(1, 6).SetValue("US");
-                sheet.Cell(1, 7).SetValue("EMEA");
-                sheet.Cell(2, 5).SetValue(100d);
-                sheet.Cell(2, 6).SetValue(200d);
-                sheet.Cell(2, 7).SetValue(300d);
-                sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
-                sheet.Cell(4, 1).SetFormula("UNIQUE(B1:B2)");
-                sheet.Cell(5, 1).SetFormula("ABS(-4)");
-                sheet.Cell(6, 1).SetFormula("ROUND(2.345,2)");
-                sheet.Cell(7, 1).SetFormula("A1+A2");
-                sheet.Cell(8, 1).SetFormula("ROUNDUP(2.341,2)");
-                sheet.Cell(9, 1).SetFormula("ROUNDDOWN(2.349,2)");
-                sheet.Cell(10, 1).SetFormula("INT(2.9)");
-                sheet.Cell(11, 1).SetFormula("POWER(2,3)");
-                sheet.Cell(12, 1).SetFormula("SQRT(9)");
-                sheet.Cell(13, 1).SetFormula("MOD(10,3)");
-                sheet.Cell(14, 1).SetFormula("IF(A2>A1,10,0)");
-                sheet.Cell(15, 1).SetFormula("AND(A1>0,A2>=3)");
-                sheet.Cell(16, 1).SetFormula("OR(A1>10,A2=3)");
-                sheet.Cell(17, 1).SetFormula("IFERROR(SUM(A1:A2),0)");
-                sheet.Cell(18, 1).SetFormula("IFERROR(A1/0,99)");
-                sheet.Cell(19, 1).SetFormula("IF(A2>A1,SUM(A1:A2),0)");
-                sheet.Cell(20, 1).SetFormula("IFERROR(A1/0,SUM(A1:A2))");
-                sheet.Cell(21, 1).SetFormula("IF(AND(A1>0,A2>=3),20,0)");
-                sheet.Cell(22, 1).SetFormula("IF(OR(A1>10,A2=3),30,0)");
-                sheet.Cell(23, 1).SetFormula("NOT(A1>10)");
-                sheet.Cell(24, 1).SetFormula("IF(NOT(A1>10),40,0)");
-                sheet.Cell(25, 1).SetFormula("COUNTIF(B1:B4,\"EU\")");
-                sheet.Cell(26, 1).SetFormula("COUNTIF(C1:C4,\">=20\")");
-                sheet.Cell(27, 1).SetFormula("SUMIF(B1:B4,\"EU\",C1:C4)");
-                sheet.Cell(28, 1).SetFormula("AVERAGEIF(C1:C4,\">20\",C1:C4)");
-                sheet.Cell(29, 1).SetFormula("COUNTIF(B1:B4,\"E*\")");
-                sheet.Cell(30, 1).SetFormula("COUNTIFS(B1:B4,\"EU\",C1:C4,\">=20\")");
-                sheet.Cell(31, 1).SetFormula("SUMIFS(C1:C4,B1:B4,\"E*\",C1:C4,\">=30\")");
-                sheet.Cell(32, 1).SetFormula("AVERAGEIFS(C1:C4,B1:B4,\"<>US\",C1:C4,\">=30\")");
-                sheet.Cell(33, 1).SetFormula("DATE(2024,5,21)");
-                sheet.Cell(34, 1).SetFormula("YEAR(D1)");
-                sheet.Cell(35, 1).SetFormula("MONTH(D1)");
-                sheet.Cell(36, 1).SetFormula("DAY(D1)");
-                sheet.Cell(37, 1).SetFormula("TIME(14,30,45)");
-                sheet.Cell(38, 1).SetFormula("HOUR(D2)");
-                sheet.Cell(39, 1).SetFormula("MINUTE(D2)");
-                sheet.Cell(40, 1).SetFormula("SECOND(D2)");
-                sheet.Cell(41, 1).SetFormula("TODAY()");
-                sheet.Cell(42, 1).SetFormula("NOW()");
-                sheet.Cell(43, 1).SetFormula("EDATE(D1,1)");
-                sheet.Cell(44, 1).SetFormula("EOMONTH(D1,0)");
-                sheet.Cell(45, 1).SetFormula("DAYS(DATE(2024,5,31),D1)");
-                sheet.Cell(46, 1).SetFormula("WEEKDAY(D1,2)");
-                sheet.Cell(47, 1).SetFormula("NETWORKDAYS(D1,DATE(2024,5,31),D3:D3)");
-                sheet.Cell(48, 1).SetFormula("PRODUCT(A1:A2,2)");
-                sheet.Cell(49, 1).SetFormula("MEDIAN(C1:C4)");
-                sheet.Cell(50, 1).SetFormula("LARGE(C1:C4,2)");
-                sheet.Cell(51, 1).SetFormula("SMALL(C1:C4,3)");
-                sheet.Cell(52, 1).SetFormula("SUMPRODUCT(A1:A2,C1:C2)");
-                sheet.Cell(53, 1).SetFormula("SIGN(-10)");
-                sheet.Cell(54, 1).SetFormula("TRUNC(2.987,2)");
-                sheet.Cell(55, 1).SetFormula("CEILING(2.1,0.5)");
-                sheet.Cell(56, 1).SetFormula("FLOOR(2.9,0.5)");
-                sheet.Cell(57, 1).SetFormula("LN(EXP(1))");
-                sheet.Cell(58, 1).SetFormula("LOG10(100)");
-                sheet.Cell(59, 1).SetFormula("EXP(1)");
-                sheet.Cell(60, 1).SetFormula("PI()");
-                sheet.Cell(61, 1).SetFormula("RADIANS(180)");
-                sheet.Cell(62, 1).SetFormula("DEGREES(PI())");
-                sheet.Cell(63, 1).SetFormula("VLOOKUP(\"US\",B1:C4,2,FALSE)");
-                sheet.Cell(64, 1).SetFormula("HLOOKUP(\"US\",E1:G2,2,FALSE)");
-                sheet.Cell(65, 1).SetFormula("XLOOKUP(\"EMEA\",B1:B4,C1:C4)");
-                sheet.Cell(66, 1).SetFormula("MINIFS(C1:C4,B1:B4,\"EU\")");
-                sheet.Cell(67, 1).SetFormula("MAXIFS(C1:C4,B1:B4,\"E*\",C1:C4,\">=30\")");
-                sheet.Cell(68, 1).SetFormula("COUNTBLANK(H1:H3)");
-                sheet.Cell(69, 1).SetFormula("SUBTOTAL(9,C1:C4)");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
+                sheet.Cell(1, 2).Value("EU");
+                sheet.Cell(2, 2).Value("US");
+                sheet.Cell(3, 2).Value("EU");
+                sheet.Cell(4, 2).Value("EMEA");
+                sheet.Cell(1, 3).Value(10d);
+                sheet.Cell(2, 3).Value(20d);
+                sheet.Cell(3, 3).Value(30d);
+                sheet.Cell(4, 3).Value(40d);
+                sheet.Cell(1, 4).Value(new DateTime(2024, 5, 21));
+                sheet.Cell(2, 4).Value(new DateTime(1899, 12, 30, 14, 30, 45).ToOADate());
+                sheet.Cell(3, 4).Value(new DateTime(2024, 5, 27));
+                sheet.Cell(1, 5).Value("EU");
+                sheet.Cell(1, 6).Value("US");
+                sheet.Cell(1, 7).Value("EMEA");
+                sheet.Cell(2, 5).Value(100d);
+                sheet.Cell(2, 6).Value(200d);
+                sheet.Cell(2, 7).Value(300d);
+                sheet.Cell(3, 1).Formula("SUM(A1:A2)");
+                sheet.Cell(4, 1).Formula("UNIQUE(B1:B2)");
+                sheet.Cell(5, 1).Formula("ABS(-4)");
+                sheet.Cell(6, 1).Formula("ROUND(2.345,2)");
+                sheet.Cell(7, 1).Formula("A1+A2");
+                sheet.Cell(8, 1).Formula("ROUNDUP(2.341,2)");
+                sheet.Cell(9, 1).Formula("ROUNDDOWN(2.349,2)");
+                sheet.Cell(10, 1).Formula("INT(2.9)");
+                sheet.Cell(11, 1).Formula("POWER(2,3)");
+                sheet.Cell(12, 1).Formula("SQRT(9)");
+                sheet.Cell(13, 1).Formula("MOD(10,3)");
+                sheet.Cell(14, 1).Formula("IF(A2>A1,10,0)");
+                sheet.Cell(15, 1).Formula("AND(A1>0,A2>=3)");
+                sheet.Cell(16, 1).Formula("OR(A1>10,A2=3)");
+                sheet.Cell(17, 1).Formula("IFERROR(SUM(A1:A2),0)");
+                sheet.Cell(18, 1).Formula("IFERROR(A1/0,99)");
+                sheet.Cell(19, 1).Formula("IF(A2>A1,SUM(A1:A2),0)");
+                sheet.Cell(20, 1).Formula("IFERROR(A1/0,SUM(A1:A2))");
+                sheet.Cell(21, 1).Formula("IF(AND(A1>0,A2>=3),20,0)");
+                sheet.Cell(22, 1).Formula("IF(OR(A1>10,A2=3),30,0)");
+                sheet.Cell(23, 1).Formula("NOT(A1>10)");
+                sheet.Cell(24, 1).Formula("IF(NOT(A1>10),40,0)");
+                sheet.Cell(25, 1).Formula("COUNTIF(B1:B4,\"EU\")");
+                sheet.Cell(26, 1).Formula("COUNTIF(C1:C4,\">=20\")");
+                sheet.Cell(27, 1).Formula("SUMIF(B1:B4,\"EU\",C1:C4)");
+                sheet.Cell(28, 1).Formula("AVERAGEIF(C1:C4,\">20\",C1:C4)");
+                sheet.Cell(29, 1).Formula("COUNTIF(B1:B4,\"E*\")");
+                sheet.Cell(30, 1).Formula("COUNTIFS(B1:B4,\"EU\",C1:C4,\">=20\")");
+                sheet.Cell(31, 1).Formula("SUMIFS(C1:C4,B1:B4,\"E*\",C1:C4,\">=30\")");
+                sheet.Cell(32, 1).Formula("AVERAGEIFS(C1:C4,B1:B4,\"<>US\",C1:C4,\">=30\")");
+                sheet.Cell(33, 1).Formula("DATE(2024,5,21)");
+                sheet.Cell(34, 1).Formula("YEAR(D1)");
+                sheet.Cell(35, 1).Formula("MONTH(D1)");
+                sheet.Cell(36, 1).Formula("DAY(D1)");
+                sheet.Cell(37, 1).Formula("TIME(14,30,45)");
+                sheet.Cell(38, 1).Formula("HOUR(D2)");
+                sheet.Cell(39, 1).Formula("MINUTE(D2)");
+                sheet.Cell(40, 1).Formula("SECOND(D2)");
+                sheet.Cell(41, 1).Formula("TODAY()");
+                sheet.Cell(42, 1).Formula("NOW()");
+                sheet.Cell(43, 1).Formula("EDATE(D1,1)");
+                sheet.Cell(44, 1).Formula("EOMONTH(D1,0)");
+                sheet.Cell(45, 1).Formula("DAYS(DATE(2024,5,31),D1)");
+                sheet.Cell(46, 1).Formula("WEEKDAY(D1,2)");
+                sheet.Cell(47, 1).Formula("NETWORKDAYS(D1,DATE(2024,5,31),D3:D3)");
+                sheet.Cell(48, 1).Formula("PRODUCT(A1:A2,2)");
+                sheet.Cell(49, 1).Formula("MEDIAN(C1:C4)");
+                sheet.Cell(50, 1).Formula("LARGE(C1:C4,2)");
+                sheet.Cell(51, 1).Formula("SMALL(C1:C4,3)");
+                sheet.Cell(52, 1).Formula("SUMPRODUCT(A1:A2,C1:C2)");
+                sheet.Cell(53, 1).Formula("SIGN(-10)");
+                sheet.Cell(54, 1).Formula("TRUNC(2.987,2)");
+                sheet.Cell(55, 1).Formula("CEILING(2.1,0.5)");
+                sheet.Cell(56, 1).Formula("FLOOR(2.9,0.5)");
+                sheet.Cell(57, 1).Formula("LN(EXP(1))");
+                sheet.Cell(58, 1).Formula("LOG10(100)");
+                sheet.Cell(59, 1).Formula("EXP(1)");
+                sheet.Cell(60, 1).Formula("PI()");
+                sheet.Cell(61, 1).Formula("RADIANS(180)");
+                sheet.Cell(62, 1).Formula("DEGREES(PI())");
+                sheet.Cell(63, 1).Formula("VLOOKUP(\"US\",B1:C4,2,FALSE)");
+                sheet.Cell(64, 1).Formula("HLOOKUP(\"US\",E1:G2,2,FALSE)");
+                sheet.Cell(65, 1).Formula("XLOOKUP(\"EMEA\",B1:B4,C1:C4)");
+                sheet.Cell(66, 1).Formula("MINIFS(C1:C4,B1:B4,\"EU\")");
+                sheet.Cell(67, 1).Formula("MAXIFS(C1:C4,B1:B4,\"E*\",C1:C4,\">=30\")");
+                sheet.Cell(68, 1).Formula("COUNTBLANK(H1:H3)");
+                sheet.Cell(69, 1).Formula("SUBTOTAL(9,C1:C4)");
 
                 ExcelFormulaInspection sheetInspection = sheet.InspectFormulas();
                 Assert.Equal(67, sheetInspection.TotalFormulas);
@@ -957,19 +957,19 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Product");
-                sheet.Cell(1, 3).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("EU");
-                sheet.Cell(2, 2).SetValue("A");
-                sheet.Cell(2, 3).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("EU");
-                sheet.Cell(3, 2).SetValue("B");
-                sheet.Cell(3, 3).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("US");
-                sheet.Cell(4, 2).SetValue("A");
-                sheet.Cell(4, 3).SetValue(30d);
-                sheet.Cell(5, 3).SetFormula("SUM(C2:C4)");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Product");
+                sheet.Cell(1, 3).Value("Sales");
+                sheet.Cell(2, 1).Value("EU");
+                sheet.Cell(2, 2).Value("A");
+                sheet.Cell(2, 3).Value(10d);
+                sheet.Cell(3, 1).Value("EU");
+                sheet.Cell(3, 2).Value("B");
+                sheet.Cell(3, 3).Value(20d);
+                sheet.Cell(4, 1).Value("US");
+                sheet.Cell(4, 2).Value("A");
+                sheet.Cell(4, 3).Value(30d);
+                sheet.Cell(5, 3).Formula("SUM(C2:C4)");
                 sheet.Range("A1:C4").CreateTable("SalesData");
                 sheet.Range("B2:B4").Validation().List("A", "B");
                 sheet.Range("C2:C4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.Parse("#5B9BD5"));
@@ -1015,8 +1015,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Resource");
-                sheet.Cell(2, 1).SetValue("Spec");
+                sheet.Cell(1, 1).Value("Resource");
+                sheet.Cell(2, 1).Value("Spec");
                 sheet.SetHyperlink(2, 1, "https://example.org/spec", display: "Spec");
                 document.Save();
             }
@@ -1050,8 +1050,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("EU");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("EU");
                 document.Save();
             }
 
@@ -1099,8 +1099,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("EU");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("EU");
                 document.Save();
             }
 
@@ -1147,8 +1147,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("EU");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("EU");
                 document.Save();
             }
 
@@ -1173,7 +1173,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Dashboard"].Cell(3, 1).SetValue("US");
+                document["Dashboard"].Cell(3, 1).Value("US");
                 document.Save();
             }
 
@@ -1214,8 +1214,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("EU");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("EU");
                 document.Save();
             }
 
@@ -1241,7 +1241,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Data"].Cell(3, 1).SetValue("US");
+                document["Data"].Cell(3, 1).Value("US");
                 document.Save();
             }
 
@@ -1282,8 +1282,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Review");
-                sheet.Cell(1, 1).SetValue("Revenue");
-                sheet.Cell(2, 1).SetValue(1250d);
+                sheet.Cell(1, 1).Value("Revenue");
+                sheet.Cell(2, 1).Value(1250d);
                 document.Save();
             }
 
@@ -1315,7 +1315,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Review"].Cell(3, 1).SetValue("Checked");
+                document["Review"].Cell(3, 1).Value("Checked");
                 document.Save();
             }
 
@@ -1350,8 +1350,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Controls");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Before");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Before");
                 document.Save();
             }
 
@@ -1363,7 +1363,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Controls"].Cell(3, 1).SetValue("After");
+                document["Controls"].Cell(3, 1).Value("After");
                 document.Save();
             }
 
@@ -1393,7 +1393,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Resource");
+                sheet.Cell(1, 1).Value("Resource");
                 sheet.SetHyperlink(2, 1, "https://example.org/spec", display: "Spec");
                 document.Save();
             }
@@ -1424,8 +1424,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Resource");
-                sheet.Cell(2, 1).SetValue("Spec");
+                sheet.Cell(1, 1).Value("Resource");
+                sheet.Cell(2, 1).Value("Spec");
                 sheet.SetHyperlink(2, 1, "https://example.org/spec", display: "Spec");
                 document.Save();
             }
@@ -1437,7 +1437,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Links"].Cell(3, 1).SetValue("Edited");
+                document["Links"].Cell(3, 1).Value("Edited");
                 document.Save();
             }
 
@@ -1465,8 +1465,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Package");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("Before");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("Before");
                 document.Save();
             }
 
@@ -1484,7 +1484,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Package"].Cell(3, 1).SetValue("After");
+                document["Package"].Cell(3, 1).Value("After");
                 document.Save();
             }
 
@@ -1523,8 +1523,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Signed");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Before");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Before");
                 document.Save();
             }
 
@@ -1543,7 +1543,7 @@ namespace OfficeIMO.Tests
             }
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document["Signed"].Cell(3, 1).SetValue("After");
+                document["Signed"].Cell(3, 1).Value("After");
                 ExcelSignatureInfo signatures = document.InspectSignatures();
                 Assert.True(signatures.HasSignatures);
                 Assert.True(signatures.HasDigitalSignatureOriginPart);
@@ -1586,10 +1586,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetFormula("UNIQUE(B1:B2)");
-                sheet.Cell(3, 1).SetFormula("SUM(" + new string('A', 9000) + ")");
-                sheet.Cell(4, 1).SetFormula("SUM(Calc!A1:A2)");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Formula("UNIQUE(B1:B2)");
+                sheet.Cell(3, 1).Formula("SUM(" + new string('A', 9000) + ")");
+                sheet.Cell(4, 1).Formula("SUM(Calc!A1:A2)");
 
                 Assert.Equal(0, document.RecalculateSupportedFormulas());
                 Assert.False(sheet.TryGetCachedFormulaValue(2, 1, out _));
@@ -1610,14 +1610,14 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Hundred");
-                sheet.Cell(2, 3).SetValue(100d);
-                sheet.Cell(2, 2).SetFormula("C2+0");
-                sheet.Cell(3, 1).SetValue("Two");
-                sheet.Cell(3, 3).SetValue(2d);
-                sheet.Cell(3, 2).SetFormula("C3+0");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Hundred");
+                sheet.Cell(2, 3).Value(100d);
+                sheet.Cell(2, 2).Formula("C2+0");
+                sheet.Cell(3, 1).Value("Two");
+                sheet.Cell(3, 3).Value(2d);
+                sheet.Cell(3, 2).Formula("C3+0");
                 sheet.SetComment(3, 1, "moves with Two", author: "Tester");
 
                 Assert.Equal(2, document.RecalculateSupportedFormulas());
@@ -1639,10 +1639,10 @@ namespace OfficeIMO.Tests
         public void Test_ClosedXmlGap_Sort_KeepsRichInlineStringsAfterReopen() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sort");
-            sheet.Cell(1, 1).SetValue(2);
-            sheet.Cell(1, 2).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" text"));
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue("First");
+            sheet.Cell(1, 1).Value(2);
+            sheet.Cell(1, 2).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" text"));
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value("First");
 
             sheet.Range("A1:B2").SortByColumn(1, ascending: true, hasHeader: false);
 
@@ -1663,14 +1663,14 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Hundred");
-                sheet.Cell(2, 2).SetValue(100d);
-                sheet.Cell(3, 1).SetValue("Two");
-                sheet.Cell(3, 2).SetValue(2d);
-                sheet.Cell(4, 1).SetValue("Fifty");
-                sheet.Cell(4, 2).SetValue(50d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Hundred");
+                sheet.Cell(2, 2).Value(100d);
+                sheet.Cell(3, 1).Value("Two");
+                sheet.Cell(3, 2).Value(2d);
+                sheet.Cell(4, 1).Value("Fifty");
+                sheet.Cell(4, 2).Value(50d);
                 sheet.SetHyperlink(2, 1, "https://example.com", display: "Linked", style: false);
                 document.Save();
             }
@@ -1709,7 +1709,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Protected");
-                sheet.Cell(1, 1).SetValue("locked");
+                sheet.Cell(1, 1).Value("locked");
 
                 document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                     ProtectStructure = true,
@@ -1823,7 +1823,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("A1:A1", range.Address);
                 Assert.Equal("B2:B2", absoluteCellRange.Address);
                 Assert.Equal("C3:D4", absoluteMultiCellRange.Address);
-                range.FirstCell.SetValue("single");
+                range.FirstCell.Value("single");
                 Assert.Equal("single", range.FirstCell.GetValue<string>());
 
                 range.Clear(ExcelClearOptions.Values);
@@ -1842,15 +1842,15 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Table");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(10d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(10d);
 
                 ExcelTable table = sheet.Range("A1:B2").CreateTable("My Table");
                 Assert.Equal("My_Table", table.NameOrRange);
                 Assert.Equal("A1:B2", table.Range);
-                table.SetStyle(ExcelTableStyle.TableStyleMedium4);
+                table.Style(ExcelTableStyle.TableStyleMedium4);
                 document.Save();
             }
 
@@ -1915,10 +1915,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("One");
-                sheet.Cell(3, 1).SetValue("Two");
-                sheet.Cell(4, 1).SetValue("Three");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("One");
+                sheet.Cell(3, 1).Value("Two");
+                sheet.Cell(4, 1).Value("Three");
                 sheet.SetHyperlink(2, 1, "https://example.com", display: "Linked", style: false);
                 document.Save();
             }
@@ -1956,8 +1956,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(2, 1).SetValue("One");
-                sheet.Cell(4, 1).SetValue("Two");
+                sheet.Cell(2, 1).Value("One");
+                sheet.Cell(4, 1).Value("Two");
                 sheet.SetHyperlink(2, 1, "https://example.com", display: "Linked", style: false);
                 document.Save();
             }
@@ -1991,12 +1991,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sort");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(1, 2).SetValue("Formula");
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(1d);
-                sheet.Cell(2, 2).SetFormula("A2");
-                sheet.Cell(3, 2).SetFormula("A3");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(1, 2).Value("Formula");
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(1d);
+                sheet.Cell(2, 2).Formula("A2");
+                sheet.Cell(3, 2).Formula("A3");
 
                 sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeader: true);
                 document.Save();
@@ -2023,10 +2023,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sparse");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(1, 2).SetValue("Blank");
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(1d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(1, 2).Value("Blank");
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(1d);
 
                 sheet.Range("A1:B3").SortByColumn(1, ascending: true, hasHeader: true);
                 document.Save();
@@ -2107,8 +2107,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
-                sheet.Cell(1, 1).SetValue("Keep");
-                sheet.Cell(5, 5).SetValue("Clear");
+                sheet.Cell(1, 1).Value("Keep");
+                sheet.Cell(5, 5).Value("Clear");
                 sheet.Range("A1:E5").Clear(ExcelClearOptions.Values);
                 document.Save();
             }
@@ -2135,10 +2135,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Clear");
-                sheet.Cell(1, 1).SetValue("Keep");
-                sheet.Cell(10, 5).SetValue("Clear").SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
-                sheet.Cell(10, 6).SetFormula("E10");
-                sheet.Cell(12, 5).SetValue("Outside").SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAD3"));
+                sheet.Cell(1, 1).Value("Keep");
+                sheet.Cell(10, 5).Value("Clear").FillColor(global::OfficeIMO.OfficeColor.Parse("FFF2CC"));
+                sheet.Cell(10, 6).Formula("E10");
+                sheet.Cell(12, 5).Value("Outside").FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAD3"));
 
                 sheet.Range("E10:F10").Clear(ExcelClearOptions.Values | ExcelClearOptions.Formulas | ExcelClearOptions.Styles);
                 document.Save();
@@ -2288,10 +2288,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Array");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(1, 2).SetValue(20d);
-                sheet.Cell(2, 1).SetValue(30d);
-                sheet.Cell(2, 2).SetValue(40d);
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(1, 2).Value(20d);
+                sheet.Cell(2, 1).Value(30d);
+                sheet.Cell(2, 2).Value(40d);
                 document.Save();
             }
 
@@ -2353,10 +2353,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rules");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(10d);
-                sheet.Cell(3, 1).SetValue(20d);
-                sheet.Cell(4, 1).SetValue(20d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(10d);
+                sheet.Cell(3, 1).Value(20d);
+                sheet.Cell(4, 1).Value(20d);
 
                 sheet.Range("A2:A4").ConditionalFormat().Formula("A2>15", stopIfTrue: true);
                 sheet.Range("A2:A4").ConditionalFormat().DuplicateValues();
@@ -2410,15 +2410,15 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rules");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(10d);
-                sheet.Cell(3, 1).SetValue(20d);
-                sheet.Cell(4, 1).SetValue(30d);
-                sheet.Cell(6, 1).SetValue(40d);
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(4, 2).SetValue(30d);
-                sheet.Cell(6, 2).SetValue(40d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(10d);
+                sheet.Cell(3, 1).Value(20d);
+                sheet.Cell(4, 1).Value(30d);
+                sheet.Cell(6, 1).Value(40d);
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(4, 2).Value(30d);
+                sheet.Cell(6, 2).Value(40d);
 
                 sheet.Range("A2:A4 A6").ConditionalFormat().Formula("A2>15");
                 sheet.Range("B2:B4 B6").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 50);

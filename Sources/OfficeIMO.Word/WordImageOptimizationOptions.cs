@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Word;
 
 /// <summary>Managed embedded-media optimization settings. Changes remain in memory until a normal save.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordImageOptimizationOptions {
     /// <summary>Defaults to placement-aware downsampling without same-size JPEG recompression.</summary>
     public OfficeImageOptimizationMode Mode { get; set; } = OfficeImageOptimizationMode.Downsample;

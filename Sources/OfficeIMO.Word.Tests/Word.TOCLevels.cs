@@ -11,11 +11,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var toc = document.AddTableOfContent(minLevel: 1, maxLevel: 5);
 
-                document.AddParagraph("Heading 1").SetStyle(WordParagraphStyles.Heading1);
-                document.AddParagraph("Heading 2").SetStyle(WordParagraphStyles.Heading2);
-                document.AddParagraph("Heading 3").SetStyle(WordParagraphStyles.Heading3);
-                document.AddParagraph("Heading 4").SetStyle(WordParagraphStyles.Heading4);
-                document.AddParagraph("Heading 5").SetStyle(WordParagraphStyles.Heading5);
+                document.AddParagraph("Heading 1").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Heading 2").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Heading 3").Style(WordParagraphStyles.Heading3);
+                document.AddParagraph("Heading 4").Style(WordParagraphStyles.Heading4);
+                document.AddParagraph("Heading 5").Style(WordParagraphStyles.Heading5);
 
                 var instruction = toc.Xml()
                     .Descendants<SimpleField>()
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                         new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
                 });
 
-                toc.SetLevels(1, 5);
+                toc.Levels(1, 5);
 
                 var fieldCodeText = toc.Xml()
                     .Descendants<FieldCode>()

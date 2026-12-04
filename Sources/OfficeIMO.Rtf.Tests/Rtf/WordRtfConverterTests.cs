@@ -13,7 +13,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Hello ");
-        paragraph.AddText("RTF").SetBold();
+        paragraph.AddText("RTF").Bold();
         paragraph.AddText(" at ");
         paragraph.AddHyperLink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
 

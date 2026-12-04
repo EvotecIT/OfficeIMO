@@ -16,11 +16,11 @@ namespace OfficeIMO.Tests {
                     ExcelSheet added = document.AddSheet($"S{i}");
                     // Reading the collection between adds must see the sheet just added.
                     Assert.Equal(added.Name, document.Sheets[document.Sheets.Count - 1].Name);
-                    added.Cell(1, 1).SetValue(i);
+                    added.Cell(1, 1).Value(i);
                 }
 
                 document.RemoveWorksheet("S1");
-                document.AddSheet("S4").Cell(1, 1).SetValue(4);
+                document.AddSheet("S4").Cell(1, 1).Value(4);
                 Assert.Equal(new[] { "S0", "S2", "S3", "S4" }, document.Sheets.Select(sheet => sheet.Name).ToArray());
                 document.Save();
             }

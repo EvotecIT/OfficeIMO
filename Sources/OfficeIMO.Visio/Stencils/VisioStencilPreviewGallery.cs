@@ -7,6 +7,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Options for exporting extracted stencil preview payloads as a browsable review gallery.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilPreviewGalleryOptions {
         /// <summary>
         /// Gets or sets the gallery title. When null, a title is derived from the package file name.

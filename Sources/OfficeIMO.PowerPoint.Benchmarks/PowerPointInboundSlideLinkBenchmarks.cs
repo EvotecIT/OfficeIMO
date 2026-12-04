@@ -66,11 +66,11 @@ public class PowerPointInboundSlideLinkBenchmarks {
         PowerPointSlide retained = document.Slides[retainedIndex];
         foreach (PowerPointSlide source in document.Slides.Where(slide => slide != removed && slide != retained).Take(3)) {
             if (textLinks) {
-                source.AddTextBox("Removed target").Paragraphs.Single().Runs.Single().SetHyperlink(removed);
-                source.AddTextBox("Retained target").Paragraphs.Single().Runs.Single().SetHyperlink(retained);
+                source.AddTextBox("Removed target").Paragraphs.Single().Runs.Single().Hyperlink(removed);
+                source.AddTextBox("Retained target").Paragraphs.Single().Runs.Single().Hyperlink(retained);
             } else {
-                source.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(44)).SetHyperlink(removed);
-                source.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(120), OfficeLength.Points(44)).SetHyperlink(retained);
+                source.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(44)).Hyperlink(removed);
+                source.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(120), OfficeLength.Points(44)).Hyperlink(retained);
             }
         }
     }

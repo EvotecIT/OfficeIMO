@@ -13,10 +13,10 @@ namespace OfficeIMO.Tests
             string path = Path.Combine(_directoryWithFiles, "Refresh.StrictPivotRelationship.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(10);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(10);
                 sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
                     RowFields = new[] { "Name" },
                     DataFields = new[] { new ExcelPivotDataField("Amount") },
@@ -63,12 +63,12 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value(20);
                 sheet.AddPivotTable("A1:B3", "E2", options: new ExcelPivotTableOptions { RefreshOnOpen = false, SaveSourceData = true, Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales") } });
                 document.AddWorkbookConnectionMetadata(connectionXml);
                 ExcelRefreshOnOpenResult result = document.SetRefreshOnOpen(savePivotSourceData: false);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath)) {
                 Assert.True(document.IsPackageDeferred);
-                document["Data"].Cell(7, 3).SetValue("Pending");
+                document["Data"].Cell(7, 3).Value("Pending");
                 ExcelRefreshOnOpenResult refresh = document.SetRefreshOnOpen(pivotTables: false, connections: true);
                 Assert.Equal(2, refresh.ConnectionCount);
                 Assert.True(document.IsPackageDeferred);

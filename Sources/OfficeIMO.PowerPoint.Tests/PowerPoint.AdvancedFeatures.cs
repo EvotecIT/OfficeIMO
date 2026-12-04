@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             } else {
                 byte[] wave = { 82, 73, 70, 70, 4, 0, 0, 0, 87, 65, 86, 69 };
                 using var sound = new MemoryStream(wave, writable: false);
-                reopened.SetTransitionSound(sound, "Chime");
+                reopened.TransitionSound(sound, "Chime");
             }
 
             using var saved = PresentationDocument.Open(new MemoryStream(loaded.ToBytes(), writable: false), false);
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                     start.TransitionAdvanceAfterSeconds = 2.5;
                     using (var sound = new MemoryStream(audio,
                                writable: false)) {
-                        start.SetTransitionSound(sound, "Morph sound");
+                        start.TransitionSound(sound, "Morph sound");
                     }
                     start.Transition = PowerPointSlideTransition.Morph;
 
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundImage(imagePath);
+                    slide.BackgroundImage(imagePath);
                     slide.Transition = PowerPointSlideTransition.Morph;
                     slide.Notes.Text = "Initial morph notes";
 
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide cleared = presentation.AddSlide();
                     cleared.Transition = PowerPointSlideTransition.Morph;
                     cleared.Transition = PowerPointSlideTransition.None;
-                    cleared.SetBackgroundImage(imagePath);
+                    cleared.BackgroundImage(imagePath);
                     cleared.ClearBackgroundImage();
                     cleared.Notes.Text = "Cleared transition notes";
 
@@ -566,7 +566,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundImage(imagePath);
+                    slide.BackgroundImage(imagePath);
                     slide.BackgroundColor = OfficeColor.Parse("112233");
 
                     presentation.Save();
@@ -602,7 +602,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.BackgroundColor = OfficeColor.Parse("112233");
-                    slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
+                    slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -638,7 +638,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45d);
+                    slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45d);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -670,7 +670,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundImage(imagePath);
+                    slide.BackgroundImage(imagePath);
                     slide.BackgroundColor = null;
 
                     presentation.Save();
@@ -702,8 +702,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundImage(originalImage);
-                    slide.SetBackgroundImage(replacementImage);
+                    slide.BackgroundImage(originalImage);
+                    slide.BackgroundImage(replacementImage);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
@@ -731,7 +731,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    slide.SetBackgroundImage(imagePath);
+                    slide.BackgroundImage(imagePath);
                     slide.ClearBackgroundImage();
 
                     presentation.Save();

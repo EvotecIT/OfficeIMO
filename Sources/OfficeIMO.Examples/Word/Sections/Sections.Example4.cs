@@ -11,16 +11,16 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Sections[0].PageSetup.Orientation = OfficePageOrientation.Landscape;
-                document.AddParagraph("Test Section0").SetColor(Color.LightPink);
+                document.AddParagraph("Test Section0").Color(Color.LightPink);
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
 
-                section1.AddParagraph("Test Section1").SetFontFamily("Tahoma").SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+                section1.AddParagraph("Test Section1").FontFamily("Tahoma").FontSize(global::OfficeIMO.OfficeLength.Points(20));
 
                 var section2 = document.AddSection();
 
-                section2.AddParagraph("Test Section2").SetFontFamily("Tahoma").SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+                section2.AddParagraph("Test Section2").FontFamily("Tahoma").FontSize(global::OfficeIMO.OfficeLength.Points(20));
 
                 section2.PageSetup.Orientation = OfficePageOrientation.Landscape;
 

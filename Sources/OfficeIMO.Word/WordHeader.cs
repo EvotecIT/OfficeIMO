@@ -22,6 +22,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a single header instance within a section.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class WordHeader : WordHeaderFooter {
         private readonly WordSection _section;
 

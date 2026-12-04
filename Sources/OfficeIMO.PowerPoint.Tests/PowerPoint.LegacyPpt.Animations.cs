@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
                 slide.AddClassicAnimation(shape,
                     PowerPointClassicAnimationEffect.Fade);
                 using var audio = new MemoryStream(wave, writable: false);
-                slide.SetClassicAnimationSound(shape, audio,
+                slide.ClassicAnimationSound(shape, audio,
                     "Animation Chime", stopExistingSounds: true);
                 Assert.Equal(wave, slide.GetClassicAnimationSoundBytes(shape));
                 Assert.True(source.AnalyzeLegacyPptWrite().CanWrite);
@@ -252,7 +252,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(projected.StopsSound);
                 Assert.Equal(wave, slide.GetClassicAnimationSoundBytes(shape));
                 using var audio = new MemoryStream(replacement, writable: false);
-                slide.SetClassicAnimationSound(shape, audio,
+                slide.ClassicAnimationSound(shape, audio,
                     "Replacement Animation", stopExistingSounds: false);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
                             .HideOnNextClick
                     });
                 using var audio = new MemoryStream(wave, writable: false);
-                slide.SetClassicAnimationSound(dimmed, audio,
+                slide.ClassicAnimationSound(dimmed, audio,
                     "Animation Chime", stopExistingSounds: true);
 
                 P.Timing timing = Assert.IsType<P.Timing>(

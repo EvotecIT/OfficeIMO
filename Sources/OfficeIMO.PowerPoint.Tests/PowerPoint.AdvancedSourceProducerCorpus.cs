@@ -310,7 +310,7 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
         using (var replacement = new MemoryStream(audioBytes,
                    writable: false))
             audio.UpdateData(replacement);
-        audio.SetPlaybackOptions(new PowerPointMediaPlaybackOptions {
+        audio.PlaybackOptions(new PowerPointMediaPlaybackOptions {
             VolumePercent = 65,
             Loop = true,
             ShowWhenStopped = true,

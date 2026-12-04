@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_StudentTFarTailAtHugeDegreesIsLeftToExcel(string formula) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(0, document.Calculate());
         }
 
@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests {
         private static string CalculateText(string formula) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? value));
             return value!;

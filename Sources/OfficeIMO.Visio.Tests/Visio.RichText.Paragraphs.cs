@@ -55,8 +55,8 @@ public sealed class VisioRichTextParagraphTests {
         byte[] originalRaster = copy.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
         VisioShapeSheetSection section = Sections(document.Pages[0], connector).Single(section => section.Name is "Paragraph" or "Para");
         section.Rows.Single(row => row.Index == 9).SetCell("IndLeft", "0.75");
-        if (connector) document.Pages[0].Connectors[0].SetShapeSheetSection(section);
-        else document.Pages[0].Shapes[0].SetShapeSheetSection(section);
+        if (connector) document.Pages[0].Connectors[0].ShapeSheetSection(section);
+        else document.Pages[0].Shapes[0].ShapeSheetSection(section);
         string copyId = connector ? copy.Connectors[0].Id : copy.Shapes[0].Id;
         Assert.NotEqual(Number(Label(copy, copyId).Descendants(Svg + "text").ElementAt(1), "x"),
             Number(Label(document.Pages[0], "1").Descendants(Svg + "text").ElementAt(1), "x"));

@@ -5,13 +5,13 @@ internal static class StylesThemeSmoke {
     internal static void Run() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#123456"));
+            document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#123456"));
             WordStyle style = document.Styles.AddParagraphStyle("AotStyle", "AOT Style");
             style.ThemeColor = WordThemeColor.Accent1;
             style.LineSpacingAfter = OfficeLength.Points(6);
             style.Borders.BottomStyle = WordBorderStyle.Single;
             document.Styles.AddTableStyle("AotGrid").GetTableRegion(WordTableStyleRegion.FirstRow).Bold = true;
-            document.AddParagraph("Styled").SetStyle(style);
+            document.AddParagraph("Styled").Style(style);
             document.Save();
         }
         stream.Position = 0;

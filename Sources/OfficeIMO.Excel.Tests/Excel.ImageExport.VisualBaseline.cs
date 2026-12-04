@@ -817,58 +817,58 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Premium");
 
-            sheet.Cell(1, 1).SetValue("Operations Snapshot");
+            sheet.Cell(1, 1).Value("Operations Snapshot");
             sheet.Range("A1:H1").Merge();
-            sheet.Range("A1:H1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
-            sheet.Cell(2, 1).SetValue("Region");
-            sheet.Cell(2, 2).SetValue("Score");
-            sheet.Cell(2, 3).SetValue("Status");
-            sheet.Cell(2, 4).SetValue("Narrative");
-            sheet.Range("A2:D2").SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F2937")).SetBold();
+            sheet.Cell(2, 1).Value("Region");
+            sheet.Cell(2, 2).Value("Score");
+            sheet.Cell(2, 3).Value("Status");
+            sheet.Cell(2, 4).Value("Narrative");
+            sheet.Range("A2:D2").FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F2937")).Bold();
 
-            sheet.Cell(3, 1).SetValue("North");
-            sheet.Cell(3, 2).SetValue(0.94);
-            sheet.Cell(3, 2).SetNumberFormat("0%");
-            sheet.Cell(3, 3).SetValue("Ready");
-            sheet.Cell(3, 3).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E7F6E7")).SetColor(global::OfficeIMO.OfficeColor.Parse("226B22"));
-            sheet.Cell(3, 4).SetValue("Wrapped cell text stays centered and readable");
-            sheet.Range(3, 4, 3, 4).SetWrapText();
-            sheet.Cell(3, 4).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(3, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(3, 1).Value("North");
+            sheet.Cell(3, 2).Value(0.94);
+            sheet.Cell(3, 2).NumberFormat("0%");
+            sheet.Cell(3, 3).Value("Ready");
+            sheet.Cell(3, 3).FillColor(global::OfficeIMO.OfficeColor.Parse("E7F6E7")).Color(global::OfficeIMO.OfficeColor.Parse("226B22"));
+            sheet.Cell(3, 4).Value("Wrapped cell text stays centered and readable");
+            sheet.Range(3, 4, 3, 4).WrapText();
+            sheet.Cell(3, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(3, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
-            sheet.Cell(4, 1).SetValue("West");
-            sheet.Cell(4, 2).SetValue(0.71);
-            sheet.Cell(4, 2).SetNumberFormat("0%");
-            sheet.Cell(4, 3).SetValue("Watch");
-            sheet.Cell(4, 3).SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF4CC")).SetColor(global::OfficeIMO.OfficeColor.Parse("7A4D00"));
-            sheet.Cell(4, 4).SetValue("Narrative stays bounded beside the chart");
-            sheet.Cell(4, 4).SetColor(global::OfficeIMO.OfficeColor.Parse("666666"));
-            sheet.Range(4, 4, 4, 4).SetWrapText();
-            sheet.Cell(4, 4).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(4, 1).Value("West");
+            sheet.Cell(4, 2).Value(0.71);
+            sheet.Cell(4, 2).NumberFormat("0%");
+            sheet.Cell(4, 3).Value("Watch");
+            sheet.Cell(4, 3).FillColor(global::OfficeIMO.OfficeColor.Parse("FFF4CC")).Color(global::OfficeIMO.OfficeColor.Parse("7A4D00"));
+            sheet.Cell(4, 4).Value("Narrative stays bounded beside the chart");
+            sheet.Cell(4, 4).Color(global::OfficeIMO.OfficeColor.Parse("666666"));
+            sheet.Range(4, 4, 4, 4).WrapText();
+            sheet.Cell(4, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(5, 1).SetValue("South");
-            sheet.Cell(5, 2).SetValue(0.82);
-            sheet.Cell(5, 2).SetNumberFormat("0%");
-            sheet.Cell(5, 3).SetValue("Risk");
-            sheet.Cell(5, 3).SetFillColor(global::OfficeIMO.OfficeColor.Parse("FCE4E4")).SetColor(global::OfficeIMO.OfficeColor.Parse("9C0006"));
-            sheet.Cell(5, 4).SetValue("Bottom aligned note");
-            sheet.Cell(5, 4).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
-            sheet.Cell(5, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
-            sheet.Cell(6, 4).SetRichText(
+            sheet.Cell(5, 1).Value("South");
+            sheet.Cell(5, 2).Value(0.82);
+            sheet.Cell(5, 2).NumberFormat("0%");
+            sheet.Cell(5, 3).Value("Risk");
+            sheet.Cell(5, 3).FillColor(global::OfficeIMO.OfficeColor.Parse("FCE4E4")).Color(global::OfficeIMO.OfficeColor.Parse("9C0006"));
+            sheet.Cell(5, 4).Value("Bottom aligned note");
+            sheet.Cell(5, 4).VerticalAlignment(ExcelVerticalAlignment.Bottom);
+            sheet.Cell(5, 4).HorizontalAlignment(ExcelHorizontalAlignment.Right);
+            sheet.Cell(6, 4).RichText(
                 new ExcelRichTextRun("Rich") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },
                 new ExcelRichTextRun(" text") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
-            sheet.Cell(6, 4).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-            sheet.Cell(6, 4).SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
-            sheet.Cell(7, 4).SetValue("Review note");
-            sheet.Cell(7, 4).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-            sheet.Cell(7, 4).SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF7ED"));
-            sheet.Cell(7, 4).SetColor(global::OfficeIMO.OfficeColor.Parse("92400E"));
-            sheet.Cell(7, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(7, 4).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(6, 4).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+            sheet.Cell(6, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Cell(7, 4).Value("Review note");
+            sheet.Cell(7, 4).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+            sheet.Cell(7, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("FFF7ED"));
+            sheet.Cell(7, 4).Color(global::OfficeIMO.OfficeColor.Parse("92400E"));
+            sheet.Cell(7, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(7, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.SetComment("D7", "Ready for leadership review", "Reviewer");
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
@@ -887,7 +887,7 @@ namespace OfficeIMO.Tests
 
             for (int row = 2; row <= 5; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                 }
             }
 
@@ -906,34 +906,34 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("CommentBodies");
 
-            sheet.Cell(1, 1).SetValue("Comment Body Fidelity");
+            sheet.Cell(1, 1).Value("Comment Body Fidelity");
             sheet.Range("A1:G1").Merge();
-            sheet.Range("A1:G1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:G1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(2, 1).SetValue("Region");
-            sheet.Cell(2, 2).SetValue("Status");
-            sheet.Cell(2, 3).SetValue("Owner");
-            sheet.Cell(2, 4).SetValue("Note");
-            sheet.Range("A2:D2").SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
+            sheet.Cell(2, 1).Value("Region");
+            sheet.Cell(2, 2).Value("Status");
+            sheet.Cell(2, 3).Value("Owner");
+            sheet.Cell(2, 4).Value("Note");
+            sheet.Range("A2:D2").FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
 
-            sheet.Cell(3, 1).SetValue("North");
-            sheet.Cell(3, 2).SetValue("Ready");
-            sheet.Cell(3, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E7F6E7")).SetColor(global::OfficeIMO.OfficeColor.Parse("226B22"));
-            sheet.Cell(3, 3).SetValue("Reviewer");
-            sheet.Cell(3, 4).SetValue("Open");
+            sheet.Cell(3, 1).Value("North");
+            sheet.Cell(3, 2).Value("Ready");
+            sheet.Cell(3, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("E7F6E7")).Color(global::OfficeIMO.OfficeColor.Parse("226B22"));
+            sheet.Cell(3, 3).Value("Reviewer");
+            sheet.Cell(3, 4).Value("Open");
             sheet.SetComment("D3", "Ready for leadership review.\nCallout stays readable without hiding the table.", "Reviewer");
 
-            sheet.Cell(4, 1).SetValue("West");
-            sheet.Cell(4, 2).SetValue("Watch");
-            sheet.Cell(4, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFF4CC")).SetColor(global::OfficeIMO.OfficeColor.Parse("7A4D00"));
-            sheet.Cell(4, 3).SetValue("Planner");
+            sheet.Cell(4, 1).Value("West");
+            sheet.Cell(4, 2).Value("Watch");
+            sheet.Cell(4, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("FFF4CC")).Color(global::OfficeIMO.OfficeColor.Parse("7A4D00"));
+            sheet.Cell(4, 3).Value("Planner");
 
-            sheet.Cell(5, 1).SetValue("South");
-            sheet.Cell(5, 2).SetValue("Risk");
-            sheet.Cell(5, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("FCE4E4")).SetColor(global::OfficeIMO.OfficeColor.Parse("9C0006"));
-            sheet.Cell(5, 3).SetValue("Owner");
+            sheet.Cell(5, 1).Value("South");
+            sheet.Cell(5, 2).Value("Risk");
+            sheet.Cell(5, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("FCE4E4")).Color(global::OfficeIMO.OfficeColor.Parse("9C0006"));
+            sheet.Cell(5, 3).Value("Owner");
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(13));
@@ -946,13 +946,13 @@ namespace OfficeIMO.Tests
             for (int row = 2; row <= 7; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(row == 3 ? 32 : 28)));
                 for (int column = 1; column <= 7; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
-            sheet.Range("A3:D5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
-            sheet.Range("E2:G7").SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
+            sheet.Range("A3:D5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Range("E2:G7").FillColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
             return new ExcelBaselineFixture(document, sheet);
         }
 
@@ -961,45 +961,45 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RichText");
 
-            sheet.Cell(1, 1).SetValue("Rich Text Fidelity");
+            sheet.Cell(1, 1).Value("Rich Text Fidelity");
             sheet.Range("A1:B1").Merge();
-            sheet.Range("A1:B1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:B1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
             string[] labels = { "Single", "Hard break", "Wrapped", "Shrink", "Clipped", "Rotated", "Mixed size" };
             for (int i = 0; i < labels.Length; i++) {
                 int row = i + 2;
-                sheet.Cell(row, 1).SetValue(labels[i]);
-                sheet.Cell(row, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
-                sheet.Cell(row, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-                sheet.Cell(row, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                sheet.Cell(row, 2).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                sheet.Cell(row, 1).Value(labels[i]);
+                sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
+                sheet.Cell(row, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+                sheet.Cell(row, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                sheet.Cell(row, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
 
-            sheet.Cell(2, 2).SetRichText(new ExcelRichTextRun("Single") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) }, new ExcelRichTextRun(" styled") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun(" line") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
+            sheet.Cell(2, 2).RichText(new ExcelRichTextRun("Single") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) }, new ExcelRichTextRun(" styled") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun(" line") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
-            sheet.Cell(3, 2).SetRichText(
+            sheet.Cell(3, 2).RichText(
                 new ExcelRichTextRun("Hard") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("DC2626"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun("\nbreak") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
-            sheet.Cell(4, 2).SetRichText(new ExcelRichTextRun("Wrapped ") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("rich text keeps") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun(" runs") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
-            sheet.Range(4, 2, 4, 2).SetWrapText();
+            sheet.Cell(4, 2).RichText(new ExcelRichTextRun("Wrapped ") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("rich text keeps") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun(" runs") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
+            sheet.Range(4, 2, 4, 2).WrapText();
 
             sheet.Cell(5, 2)
-                .SetShrinkToFit()
-                .SetRichText(
+                .ShrinkToFit()
+                .RichText(
                     new ExcelRichTextRun("Shrink") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(16D) },
                     new ExcelRichTextRun(" to fit") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(18D) });
 
-            sheet.Cell(6, 2).SetRichText(
+            sheet.Cell(6, 2).RichText(
                 new ExcelRichTextRun("Rich text stays bounded     hidden overflow") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("DC2626"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             sheet.Cell(7, 2)
-                .SetTextRotation(45)
-                .SetRichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
+                .TextRotation(45)
+                .RichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
 
-            sheet.Cell(8, 2).SetRichText(
+            sheet.Cell(8, 2).RichText(
                 new ExcelRichTextRun("Large line") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(18D) },
                 new ExcelRichTextRun("\ntiny line stays visible") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(8D) });
 
@@ -1015,7 +1015,7 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(8, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
             for (int row = 1; row <= 8; row++) {
                 for (int column = 1; column <= 2; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                 }
             }
 
@@ -1027,56 +1027,56 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StackedText");
 
-            sheet.Cell(1, 1).SetValue("Stacked Text Fidelity");
+            sheet.Cell(1, 1).Value("Stacked Text Fidelity");
             sheet.Range("A1:D1").Merge();
-            sheet.Range("A1:D1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:D1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
             string[] headers = { "Case", "Status", "Narrow", "Marker" };
             for (int column = 1; column <= headers.Length; column++) {
-                sheet.Cell(2, column).SetValue(headers[column - 1]);
-                sheet.Cell(2, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
-                sheet.Cell(2, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(2, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                sheet.Cell(2, column).Value(headers[column - 1]);
+                sheet.Cell(2, column).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
+                sheet.Cell(2, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(2, column).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
 
-            sheet.Cell(3, 1).SetValue("Centered");
-            sheet.Cell(4, 1).SetValue("Shrink");
-            sheet.Cell(5, 1).SetValue("Mixed");
-            sheet.Range("A3:A5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(3, 1).Value("Centered");
+            sheet.Cell(4, 1).Value("Shrink");
+            sheet.Cell(5, 1).Value("Mixed");
+            sheet.Range("A3:A5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
 
-            sheet.Cell(3, 2).SetValue("STACK");
-            sheet.Cell(3, 2).SetTextRotation(255).SetColor(global::OfficeIMO.OfficeColor.Parse("0F766E")).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(12));
-            sheet.Cell(3, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(3, 2).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(3, 2).Value("STACK");
+            sheet.Cell(3, 2).TextRotation(255).Color(global::OfficeIMO.OfficeColor.Parse("0F766E")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12));
+            sheet.Cell(3, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(3, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(3, 3).SetValue("EXPORT");
-            sheet.Cell(3, 3).SetTextRotation(255).SetColor(global::OfficeIMO.OfficeColor.Parse("7C3AED")).SetBold().SetShrinkToFit().SetFontSize(global::OfficeIMO.OfficeLength.Points(14));
-            sheet.Cell(3, 3).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(3, 3).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(3, 3).Value("EXPORT");
+            sheet.Cell(3, 3).TextRotation(255).Color(global::OfficeIMO.OfficeColor.Parse("7C3AED")).Bold().ShrinkToFit().FontSize(global::OfficeIMO.OfficeLength.Points(14));
+            sheet.Cell(3, 3).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(3, 3).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(3, 4).SetTextRotation(255).SetRichText(
+            sheet.Cell(3, 4).TextRotation(255).RichText(
                 new ExcelRichTextRun("R") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("DC2626"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun("E") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("EA580C"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun("A") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun("D") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("16A34A"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun("Y") { Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
-            sheet.Cell(3, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(3, 4).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(3, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(3, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(4, 2).SetValue("PNG");
-            sheet.Cell(4, 3).SetValue("SVG");
-            sheet.Cell(4, 4).SetValue("Drawing-owned stacked layout");
-            sheet.Cell(4, 2).SetColor(global::OfficeIMO.OfficeColor.Parse("0F766E")).SetBold();
-            sheet.Cell(4, 3).SetColor(global::OfficeIMO.OfficeColor.Parse("7C3AED")).SetBold();
-            sheet.Cell(4, 4).SetColor(global::OfficeIMO.OfficeColor.Parse("475569")).SetShrinkToFit();
+            sheet.Cell(4, 2).Value("PNG");
+            sheet.Cell(4, 3).Value("SVG");
+            sheet.Cell(4, 4).Value("Drawing-owned stacked layout");
+            sheet.Cell(4, 2).Color(global::OfficeIMO.OfficeColor.Parse("0F766E")).Bold();
+            sheet.Cell(4, 3).Color(global::OfficeIMO.OfficeColor.Parse("7C3AED")).Bold();
+            sheet.Cell(4, 4).Color(global::OfficeIMO.OfficeColor.Parse("475569")).ShrinkToFit();
 
-            sheet.Cell(5, 2).SetValue("Shared layout");
-            sheet.Cell(5, 3).SetValue("No old unsupported diagnostic");
-            sheet.Cell(5, 4).SetValue("PNG/SVG baseline gate");
-            sheet.Range("B5:D5").SetColor(global::OfficeIMO.OfficeColor.Parse("475569"));
-            sheet.Range(5, 3, 5, 3).SetWrapText();
+            sheet.Cell(5, 2).Value("Shared layout");
+            sheet.Cell(5, 3).Value("No old unsupported diagnostic");
+            sheet.Cell(5, 4).Value("PNG/SVG baseline gate");
+            sheet.Range("B5:D5").Color(global::OfficeIMO.OfficeColor.Parse("475569"));
+            sheet.Range(5, 3, 5, 3).WrapText();
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
@@ -1090,13 +1090,13 @@ namespace OfficeIMO.Tests
 
             for (int row = 1; row <= 5; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
-            sheet.Range("B3:D3").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
-            sheet.Range("B4:D5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
+            sheet.Range("B3:D3").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Range("B4:D5").FillColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
             return new ExcelBaselineFixture(document, sheet);
         }
 
@@ -1105,31 +1105,31 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Patterns");
 
-            sheet.Cell(1, 1).SetValue("Pattern Fill Fidelity");
+            sheet.Cell(1, 1).Value("Pattern Fill Fidelity");
             sheet.Range("A1:D1").Merge();
-            sheet.Range("A1:D1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:D1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
             string[] headers = { "Axis", "Red", "Blue", "Green" };
             for (int column = 1; column <= headers.Length; column++) {
-                sheet.Cell(2, column).SetValue(headers[column - 1]);
-                sheet.Cell(2, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
-                sheet.Cell(2, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(2, column).Value(headers[column - 1]);
+                sheet.Cell(2, column).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
+                sheet.Cell(2, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             }
 
-            sheet.Cell(3, 1).SetValue("Light");
-            sheet.Cell(3, 2).SetValue("Horizontal");
-            sheet.Cell(3, 3).SetValue("Vertical");
-            sheet.Cell(3, 4).SetValue("Grid");
-            sheet.Cell(4, 1).SetValue("Diagonal");
-            sheet.Cell(4, 2).SetValue("Down");
-            sheet.Cell(4, 3).SetValue("Up");
-            sheet.Cell(4, 4).SetValue("Trellis");
-            sheet.Cell(5, 1).SetValue("Gray");
-            sheet.Cell(5, 2).SetValue("Dots");
-            sheet.Cell(5, 3).SetValue("Fallback");
-            sheet.Cell(5, 4).SetValue("Approx");
+            sheet.Cell(3, 1).Value("Light");
+            sheet.Cell(3, 2).Value("Horizontal");
+            sheet.Cell(3, 3).Value("Vertical");
+            sheet.Cell(3, 4).Value("Grid");
+            sheet.Cell(4, 1).Value("Diagonal");
+            sheet.Cell(4, 2).Value("Down");
+            sheet.Cell(4, 3).Value("Up");
+            sheet.Cell(4, 4).Value("Trellis");
+            sheet.Cell(5, 1).Value("Gray");
+            sheet.Cell(5, 2).Value("Dots");
+            sheet.Cell(5, 3).Value("Fallback");
+            sheet.Cell(5, 4).Value("Approx");
 
             ApplyPatternFill(sheet, 3, 2, PatternValues.LightHorizontal, "FFC00000", "FFFFE5E5");
             ApplyPatternFill(sheet, 3, 3, PatternValues.LightVertical, "FF1F4E79", "FFDDEBF7");
@@ -1147,9 +1147,9 @@ namespace OfficeIMO.Tests
             for (int row = 2; row <= 5; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-                    sheet.Cell(row, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
                 }
             }
 
@@ -1161,17 +1161,17 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Signals");
 
-            sheet.Cell(1, 1).SetValue("Conditional Signals");
+            sheet.Cell(1, 1).Value("Conditional Signals");
             sheet.Range("A1:G1").Merge();
-            sheet.Range("A1:G1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:G1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
             string[] headers = { "Service", "Heat", "Load", "Delta", "State", "Icons", "Rule" };
             for (int column = 1; column <= headers.Length; column++) {
-                sheet.Cell(2, column).SetValue(headers[column - 1]);
-                sheet.Cell(2, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F2937")).SetBold();
+                sheet.Cell(2, column).Value(headers[column - 1]);
+                sheet.Cell(2, column).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("1F2937")).Bold();
             }
 
             string[] services = { "Auth", "Mail", "Files", "Sync", "Edge" };
@@ -1182,14 +1182,14 @@ namespace OfficeIMO.Tests
             string[] states = { "Quiet", "Normal", "Busy", "Hot", "Critical" };
             for (int i = 0; i < services.Length; i++) {
                 int row = i + 3;
-                sheet.Cell(row, 1).SetValue(services[i]);
-                sheet.Cell(row, 2).SetValue(heat[i]);
-                sheet.Cell(row, 3).SetValue(load[i]);
-                sheet.Cell(row, 4).SetValue(delta[i]);
-                sheet.Cell(row, 5).SetValue(states[i]);
-                sheet.Cell(row, 6).SetValue(i + 1);
-                sheet.Cell(row, 7).SetValue(ruleValues[i]);
-                sheet.Cell(row, 5).SetFillColor(global::OfficeIMO.OfficeColor.Parse(i >= 3 ? "FEE2E2" : "F8FAFC"));
+                sheet.Cell(row, 1).Value(services[i]);
+                sheet.Cell(row, 2).Value(heat[i]);
+                sheet.Cell(row, 3).Value(load[i]);
+                sheet.Cell(row, 4).Value(delta[i]);
+                sheet.Cell(row, 5).Value(states[i]);
+                sheet.Cell(row, 6).Value(i + 1);
+                sheet.Cell(row, 7).Value(ruleValues[i]);
+                sheet.Cell(row, 5).FillColor(global::OfficeIMO.OfficeColor.Parse(i >= 3 ? "FEE2E2" : "F8FAFC"));
             }
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
@@ -1202,22 +1202,22 @@ namespace OfficeIMO.Tests
             for (int row = 2; row <= 7; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 for (int column = 1; column <= 7; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
-            sheet.Cell(2, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(2, 3).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(2, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(2, 6).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(2, 7).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(2, 3).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(2, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(2, 6).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(2, 7).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             for (int row = 3; row <= 7; row++) {
-                sheet.Cell(row, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 3).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 6).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 7).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 3).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 6).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 7).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             }
 
             sheet.Range("B3:B7").ConditionalFormat().ColorScale(OfficeColor.FromRgb(254, 202, 202), OfficeColor.FromRgb(34, 197, 94));
@@ -1233,30 +1233,30 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("IconSets");
 
-            sheet.Cell(1, 1).SetValue("Expanded Icon Sets");
+            sheet.Cell(1, 1).Value("Expanded Icon Sets");
             sheet.Range("A1:G1").Merge();
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
 
             string[] headers = { "Tier", "Five arrows", "Arrow value", "Four traffic", "Traffic value", "Five rating", "Five quarters" };
             for (int column = 1; column <= headers.Length; column++) {
-                sheet.Cell(2, column).SetValue(headers[column - 1]);
-                sheet.Cell(2, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F2937")).SetBold();
-                sheet.Cell(2, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                sheet.Cell(2, column).Value(headers[column - 1]);
+                sheet.Cell(2, column).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Color(global::OfficeIMO.OfficeColor.Parse("1F2937")).Bold();
+                sheet.Cell(2, column).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
 
             string[] tiers = { "Lowest", "Low", "Middle", "High", "Highest" };
             for (int i = 0; i < tiers.Length; i++) {
                 int row = i + 3;
-                sheet.Cell(row, 1).SetValue(tiers[i]);
-                sheet.Cell(row, 2).SetValue(i + 1);
-                sheet.Cell(row, 3).SetValue(i + 1);
-                sheet.Cell(row, 4).SetValue(Math.Min(i + 1, 4));
-                sheet.Cell(row, 5).SetValue(Math.Min(i + 1, 4));
-                sheet.Cell(row, 6).SetValue(i + 1);
-                sheet.Cell(row, 7).SetValue(i + 1);
+                sheet.Cell(row, 1).Value(tiers[i]);
+                sheet.Cell(row, 2).Value(i + 1);
+                sheet.Cell(row, 3).Value(i + 1);
+                sheet.Cell(row, 4).Value(Math.Min(i + 1, 4));
+                sheet.Cell(row, 5).Value(Math.Min(i + 1, 4));
+                sheet.Cell(row, 6).Value(i + 1);
+                sheet.Cell(row, 7).Value(i + 1);
             }
 
             for (int column = 1; column <= 7; column++) {
@@ -1266,9 +1266,9 @@ namespace OfficeIMO.Tests
             for (int row = 2; row <= 7; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 for (int column = 1; column <= 7; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-                    sheet.Cell(row, column).SetHorizontalAlignment(column == 1 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).HorizontalAlignment(column == 1 ? ExcelHorizontalAlignment.Left : ExcelHorizontalAlignment.Center);
                 }
             }
 
@@ -1284,29 +1284,29 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(Path.GetTempPath(), "OfficeIMO-ExcelSparklineBaseline-" + Guid.NewGuid().ToString("N") + ".xlsx");
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Sparklines");
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(1, 2).SetValue("Jan");
-            sheet.Cell(1, 3).SetValue("Feb");
-            sheet.Cell(1, 4).SetValue("Mar");
-            sheet.Cell(1, 5).SetValue("Trend");
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("EAF2F8")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(1, 2).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(1, 3).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(1, 4).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(1, 5).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(2, 1).SetValue("Revenue");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(2, 3).SetValue(18);
-            sheet.Cell(2, 4).SetValue(14);
-            sheet.Cell(3, 1).SetValue("Margin");
-            sheet.Cell(3, 2).SetValue(8);
-            sheet.Cell(3, 3).SetValue(-4);
-            sheet.Cell(3, 4).SetValue(12);
-            sheet.Cell(4, 1).SetValue("Wins");
-            sheet.Cell(4, 2).SetValue(1);
-            sheet.Cell(4, 3).SetValue(-1);
-            sheet.Cell(4, 4).SetValue(1);
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(1, 2).Value("Jan");
+            sheet.Cell(1, 3).Value("Feb");
+            sheet.Cell(1, 4).Value("Mar");
+            sheet.Cell(1, 5).Value("Trend");
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("EAF2F8")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 3).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 4).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 5).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(2, 1).Value("Revenue");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(2, 3).Value(18);
+            sheet.Cell(2, 4).Value(14);
+            sheet.Cell(3, 1).Value("Margin");
+            sheet.Cell(3, 2).Value(8);
+            sheet.Cell(3, 3).Value(-4);
+            sheet.Cell(3, 4).Value(12);
+            sheet.Cell(4, 1).Value("Wins");
+            sheet.Cell(4, 2).Value(1);
+            sheet.Cell(4, 3).Value(-1);
+            sheet.Cell(4, 4).Value(1);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(9));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(9));
@@ -1320,16 +1320,16 @@ namespace OfficeIMO.Tests
             {
                 for (int column = 1; column <= 5; column++)
                 {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("E2E8F0"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("E2E8F0"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
             for (int row = 2; row <= 4; row++)
             {
-                sheet.Cell(row, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 3).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(row, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 3).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             }
 
             sheet.AddSparklines("B2:D2", "E2", displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#2563EB"), markersColor: OfficeIMO.OfficeColor.ParseHex("#1D4ED8"), highColor: OfficeIMO.OfficeColor.ParseHex("#16A34A"), lowColor: OfficeIMO.OfficeColor.ParseHex("#DC2626"), axisColor: OfficeIMO.OfficeColor.ParseHex("#94A3B8"));
@@ -1343,15 +1343,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ImageClip");
 
-            sheet.Cell(1, 1).SetValue("Outside Anchor");
-            sheet.Cell(1, 2).SetValue("Selected Range");
+            sheet.Cell(1, 1).Value("Outside Anchor");
+            sheet.Cell(1, 2).Value("Selected Range");
             sheet.Range("B1:C1").Merge();
-            sheet.Range("B1:C1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("EAF2F8")).SetColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetBold();
-            sheet.Cell(1, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 2).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(2, 2).SetValue("Only the overlapping slice is exported");
-            sheet.Cell(3, 2).SetValue("The image anchor remains in column A");
-            sheet.Range("B2:C3").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Range("B1:C1").FillColor(global::OfficeIMO.OfficeColor.Parse("EAF2F8")).Color(global::OfficeIMO.OfficeColor.Parse("0F172A")).Bold();
+            sheet.Cell(1, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(2, 2).Value("Only the overlapping slice is exported");
+            sheet.Cell(3, 2).Value("The image anchor remains in column A");
+            sheet.Range("B2:C3").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(16));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
@@ -1360,8 +1360,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
             for (int row = 1; row <= 3; row++) {
                 for (int column = 1; column <= 3; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -1379,15 +1379,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("TwoCell");
 
-            sheet.Cell(1, 1).SetValue("Two-cell image anchor");
+            sheet.Cell(1, 1).Value("Two-cell image anchor");
             sheet.Range("A1:F1").Merge();
-            sheet.Range("A1:F1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(5, 2).SetValue("Picture spans B2:E5 from marker geometry");
+            sheet.Range("A1:F1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(5, 2).Value("Picture spans B2:E5 from marker geometry");
             sheet.Range("B5:E5").Merge();
-            sheet.Range("B5:E5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(5, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("B5:E5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(5, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
@@ -1401,8 +1401,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             for (int row = 1; row <= 6; row++) {
                 for (int column = 1; column <= 6; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -1414,15 +1414,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Crop");
 
-            sheet.Cell(1, 1).SetValue("Cropped worksheet image");
+            sheet.Cell(1, 1).Value("Cropped worksheet image");
             sheet.Range("A1:E1").Merge();
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(5, 1).SetValue("Source has red, blue, and green bands; srcRect crops to the blue center.");
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(5, 1).Value("Source has red, blue, and green bands; srcRect crops to the blue center.");
             sheet.Range("A5:E5").Merge();
-            sheet.Range("A5:E5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(5, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("A5:E5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(5, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
@@ -1435,8 +1435,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 5; row++) {
                 for (int column = 1; column <= 5; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -1448,15 +1448,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rotate");
 
-            sheet.Cell(1, 1).SetValue("Rotated worksheet image");
+            sheet.Cell(1, 1).Value("Rotated worksheet image");
             sheet.Range("A1:E1").Merge();
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(9, 1).SetValue("The picture keeps its Excel transform and rotates around its center.");
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(9, 1).Value("The picture keeps its Excel transform and rotates around its center.");
             sheet.Range("A9:E9").Merge();
-            sheet.Range("A9:E9").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(9, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("A9:E9").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(9, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
@@ -1473,8 +1473,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 9; row++) {
                 for (int column = 1; column <= 5; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -1486,15 +1486,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Transform");
 
-            sheet.Cell(1, 1).SetValue("Cropped, flipped, rotated worksheet image");
+            sheet.Cell(1, 1).Value("Cropped, flipped, rotated worksheet image");
             sheet.Range("A1:E1").Merge();
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(9, 1).SetValue("Source crop, horizontal flip, and rotation share one Drawing image projector.");
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(9, 1).Value("Source crop, horizontal flip, and rotation share one Drawing image projector.");
             sheet.Range("A9:E9").Merge();
-            sheet.Range("A9:E9").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(9, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("A9:E9").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(9, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 5; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14));
@@ -1508,8 +1508,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(9, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             for (int row = 1; row <= 9; row++) {
                 for (int column = 1; column <= 5; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -1521,15 +1521,15 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Drawing");
 
-            sheet.Cell(1, 1).SetValue("Worksheet drawing object");
+            sheet.Cell(1, 1).Value("Worksheet drawing object");
             sheet.Range("A1:F1").Merge();
-            sheet.Range("A1:F1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(5, 2).SetValue("Simple text shapes render through OfficeIMO.Drawing.");
+            sheet.Range("A1:F1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(5, 2).Value("Simple text shapes render through OfficeIMO.Drawing.");
             sheet.Range("B5:E5").Merge();
-            sheet.Range("B5:E5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).SetColor(global::OfficeIMO.OfficeColor.Parse("334155"));
-            sheet.Cell(5, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Range("B5:E5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC")).Color(global::OfficeIMO.OfficeColor.Parse("334155"));
+            sheet.Cell(5, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
             for (int column = 1; column <= 6; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(column == 1 || column == 6 ? 9 : 14));
@@ -1543,8 +1543,8 @@ namespace OfficeIMO.Tests
             sheet.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
             for (int row = 1; row <= 6; row++) {
                 for (int column = 1; column <= 6; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 

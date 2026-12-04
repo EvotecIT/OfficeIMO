@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RoundTripsExplicitNoFillTableCell() {
             using var source = PowerPointDocument.Create();
-            source.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
+            source.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
             var slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
             slide.BackgroundColor = OfficeColor.Parse("FFFF00");
             var table = slide.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                     .AddTable(3,3,PowerPointTableStylePreset.Default,                        global::OfficeIMO.OfficeLength.Points(24D),                        global::OfficeIMO.OfficeLength.Points(36D),                        global::OfficeIMO.OfficeLength.Points(300D),                        global::OfficeIMO.OfficeLength.Points(144D));
                 sourceTable.GetCell(0, 0).Text = "Region";
                 sourceTable.GetCell(0, 1).Text = "Revenue";
-                sourceTable.GetCell(0, 1).Paragraphs[0].Runs[0].SetHyperlink(
+                sourceTable.GetCell(0, 1).Paragraphs[0].Runs[0].Hyperlink(
                     "https://example.com/revenue");
                 sourceTable.GetCell(0, 2).Text = "Plan";
                 sourceTable.GetCell(1, 0).Text = "North";
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                 sourceTable.LastColumn = true;
                 sourceTable.BandedRows = true;
                 sourceTable.BandedColumns = false;
-                sourceTable.SetCellBorders(PowerPointTableCellBorders.All,
+                sourceTable.CellBorders(PowerPointTableCellBorders.All,
                     OfficeColor.Parse("C1121F"), width: global::OfficeIMO.OfficeLength.Points(1.75D));
 
                 LegacyPptWritePreflightReport preflight = source
@@ -144,9 +144,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument
                 .Create();
             PowerPointTable table = source.AddSlide().AddTable(1,2);
-            table.GetCell(0, 0).SetBorders(PowerPointTableCellBorders.Right,
+            table.GetCell(0, 0).Borders(PowerPointTableCellBorders.Right,
                 OfficeColor.Parse("C1121F"), width: global::OfficeIMO.OfficeLength.Points(1.25D));
-            table.GetCell(0, 1).SetBorders(PowerPointTableCellBorders.Left,
+            table.GetCell(0, 1).Borders(PowerPointTableCellBorders.Left,
                 OfficeColor.Parse("2563EB"), width: global::OfficeIMO.OfficeLength.Points(2D));
 
             LegacyPptWriteFinding finding = Assert.Single(
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 PowerPointTable table = source.AddSlide().AddTable(1,1);
-                table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.25D));
+                table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.25D));
                 PowerPointTableCell cell = table.GetCell(0, 0);
                 A.TableCellProperties properties = cell.ReadFixtureCell().TableCellProperties!;
                 properties.LeftBorderLineProperties =

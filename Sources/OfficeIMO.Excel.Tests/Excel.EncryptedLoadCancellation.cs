@@ -12,7 +12,7 @@ public sealed class ExcelEncryptedLoadCancellationTests {
         const string password = "test-password";
         byte[] encrypted;
         using (var document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Encrypted value");
+            document.AddSheet("Data").Cell(1, 1).Value("Encrypted value");
             encrypted = document.ToBytes(new ExcelSaveOptions { Format = format, Password = password });
         }
 

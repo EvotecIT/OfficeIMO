@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(75U, frame.GetPlaybackOptions().TrimStartMilliseconds);
             var target = new Uri("https://example.test/updated%20video.mp4");
             frame.UpdateLink(target);
-            frame.SetPlaybackOptions(new PowerPointMediaPlaybackOptions {
+            frame.PlaybackOptions(new PowerPointMediaPlaybackOptions {
                 VolumePercent = 35, Mute = true, Loop = true, FullScreen = true, ShowWhenStopped = false,
                 TrimStartMilliseconds = 400, TrimEndMilliseconds = 2600, FadeInMilliseconds = 120, FadeOutMilliseconds = 80
             });

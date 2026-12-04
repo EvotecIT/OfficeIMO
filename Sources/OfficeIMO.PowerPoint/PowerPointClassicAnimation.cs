@@ -94,6 +94,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Options used when authoring a classic shape or text animation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointClassicAnimationOptions {
         /// <summary>Gets or sets the effect-specific direction or variant byte.</summary>
         public byte Direction { get; set; }

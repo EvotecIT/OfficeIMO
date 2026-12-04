@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMove_RejectsPartialDestinationHyperlinkRanges() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("Move");
+            createdSheet.Cell(1, 1).Value("Move");
             createdSheet.SetHyperlink(1, 2, "https://destination.example/", display: "Destination", style: false);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
                 Assert.Single(package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Hyperlink>()).Reference = "B1:D1");
@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdData = created.AddSheet("Data");
             created.AddSheet("Summary");
-            createdData.Cell(2, 2).SetValue(1);
-            createdData.Cell(3, 3).SetValue(2);
+            createdData.Cell(2, 2).Value(1);
+            createdData.Cell(3, 3).Value(2);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 WorkbookPart workbookPart = package.WorkbookPart!;
                 Worksheet SheetNamed(string name) {
@@ -152,8 +152,8 @@ namespace OfficeIMO.Tests {
         public void Test_NamedStyleRedefinition_RejectsAmbiguousSharedStyleFormat() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("Source");
-            createdSheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
+            createdSheet.Cell(1, 1).Value("Source");
+            createdSheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             uint normalFormatId = 0U;
             string normalFormatXml = string.Empty;
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {

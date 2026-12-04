@@ -49,8 +49,8 @@ public partial class Excel {
         string generatedModern = Path.Combine(outputDirectory, "officeimo-modern-source.xlsx");
         using (ExcelDocument workbook = ExcelDocument.Create(generatedModern)) {
             ExcelSheet sheet = workbook.AddSheet("Compatibility");
-            sheet.Cell(1, 1).SetValue("OfficeIMO modern to binary");
-            sheet.Cell(2, 1).SetValue(42);
+            sheet.Cell(1, 1).Value("OfficeIMO modern to binary");
+            sheet.Cell(2, 1).Value(42);
             workbook.Save();
         }
         foreach (string extension in new[] { ".xls", ".xlsb" }) {

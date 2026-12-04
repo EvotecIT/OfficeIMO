@@ -126,11 +126,11 @@ public sealed class SetOfficeExcelChartDataLabelCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (Position.HasValue || NumberFormat != null || new[] { nameof(ShowValue), nameof(ShowCategoryName), nameof(ShowSeriesName), nameof(ShowLegendKey), nameof(ShowPercent), nameof(SourceLinked) }.Any(MyInvocation.BoundParameters.ContainsKey))
-            Chart.SetDataLabels(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValue)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowSeriesName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowLegendKey)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowPercent)), Position, NumberFormat, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(SourceLinked)));
+            Chart.DataLabels(OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowValue)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowCategoryName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowSeriesName)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowLegendKey)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(ShowPercent)), Position, NumberFormat, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(SourceLinked)));
         if (Size.HasValue || Color.HasValue || Font != null || MyInvocation.BoundParameters.ContainsKey(nameof(Bold)) || MyInvocation.BoundParameters.ContainsKey(nameof(Italic)))
-            Chart.SetDataLabelTextStyle(Size, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)), Color, Font);
+            Chart.DataLabelTextStyle(Size, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)), Color, Font);
         if (FillColor.HasValue || LineColor.HasValue || LineWidth.HasValue || NoFill || NoLine)
-            Chart.SetDataLabelShapeStyle(FillColor, LineColor, LineWidth, NoFill, NoLine);
+            Chart.DataLabelShapeStyle(FillColor, LineColor, LineWidth, NoFill, NoLine);
         if (PassThru) WriteObject(Chart);
     }
 

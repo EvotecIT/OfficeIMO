@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for high-level diagram cleanup before saving or validating a Visio document.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioDiagramPolishOptions {
         /// <summary>Whether top-level shapes should be resized to fit their text.</summary>
         public bool ResizeShapesToText { get; set; }

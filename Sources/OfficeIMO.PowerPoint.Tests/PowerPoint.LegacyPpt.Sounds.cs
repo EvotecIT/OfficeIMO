@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                 slide.Transition = PowerPointSlideTransition.Fade;
                 using (var audio = new MemoryStream(wave,
                            writable: false)) {
-                    slide.SetTransitionSound(audio, "Alternate chime",
+                    slide.TransitionSound(audio, "Alternate chime",
                         loop: true);
                 }
                 string fallbackRelationship = PowerPointPackageFixture.AddAudio(slide, wave);
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             slide.Transition = PowerPointSlideTransition.Fade;
             using (var audio = new MemoryStream(wave,
                        writable: false)) {
-                slide.SetTransitionSound(audio, "Alternate chime");
+                slide.TransitionSound(audio, "Alternate chime");
             }
             P.Transition authored = PowerPointPackageFixture.ReadSlideMarkup(slide).Transition!;
             P.Transition choiceTransition =
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
                 PowerPointShape shape = imported.Slides[0].Shapes.Single(item =>
                     item.ClickSoundName == "OfficeIMO Chime");
                 using var audio = new MemoryStream(replacement, writable: false);
-                shape.SetClickSound(audio, "Replacement Click");
+                shape.ClickSound(audio, "Replacement Click");
 
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -437,12 +437,12 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(800000L), OfficeIMO.OfficeLength.Emus(500000L));
             using (var audio = new MemoryStream(first, writable: false)) {
-                shape.SetClickSound(audio, "First click");
+                shape.ClickSound(audio, "First click");
             }
             AssertAudioParts(1);
 
             using (var audio = new MemoryStream(second, writable: false)) {
-                shape.SetClickSound(audio, "Second click");
+                shape.ClickSound(audio, "Second click");
             }
 
             Assert.Equal("Second click", shape.ClickSoundName);
@@ -472,19 +472,19 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox cleared = slide.AddTextBox("Clear sound");
             using (var audio = new MemoryStream(wave, writable: false)) {
                 cleared.Paragraphs.Single().Runs.Single()
-                    .SetClickSound(audio, "Clear sound");
+                    .ClickSound(audio, "Clear sound");
             }
             PowerPointTextBox paragraphReplaced = slide.AddTextBox(
                 "Paragraph sound");
             using (var audio = new MemoryStream(wave, writable: false)) {
                 paragraphReplaced.Paragraphs.Single().Runs.Single()
-                    .SetMouseOverSound(audio, "Paragraph sound");
+                    .MouseOverSound(audio, "Paragraph sound");
             }
             PowerPointTableCell cell = slide.AddTable(1,1)
                 .GetCell(0, 0);
             cell.Text = "Cell sound";
             using (var audio = new MemoryStream(wave, writable: false)) {
-                cell.Runs.Single().SetClickSound(audio, "Cell sound");
+                cell.Runs.Single().ClickSound(audio, "Cell sound");
             }
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Equal(3, savedPart
@@ -515,7 +515,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.Transition = PowerPointSlideTransition.Fade;
             using (var audio = new MemoryStream(wave, writable: false)) {
-                slide.SetTransitionSound(audio, "Removed transition");
+                slide.TransitionSound(audio, "Removed transition");
             }
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
                 Assert.Single(savedPart.DataPartReferenceRelationships
@@ -545,7 +545,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.Transition = PowerPointSlideTransition.Morph;
             using (var audio = new MemoryStream(wave, writable: false)) {
-                slide.SetTransitionSound(audio, "Choice sound");
+                slide.TransitionSound(audio, "Choice sound");
             }
             string fallbackRelationship = PowerPointPackageFixture.AddAudio(slide, wave.Concat(new byte[] { 0x21 }).ToArray());
             const int p = OfficeXmlNamespaces.PresentationML;
@@ -568,7 +568,7 @@ namespace OfficeIMO.Tests {
                     using (var audio = new MemoryStream(
                                wave.Concat(new byte[] { 0x42 }).ToArray(),
                                writable: false)) {
-                        changed.SetTransitionSound(audio,
+                        changed.TransitionSound(audio,
                             "Replacement sound");
                     }
                     break;
@@ -608,20 +608,20 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 using (var audio = new MemoryStream(wave, writable: false)) {
-                    slide.SetTransitionSound(audio, "Shared Sound", loop: true);
+                    slide.TransitionSound(audio, "Shared Sound", loop: true);
                 }
                 slide.Transition = PowerPointSlideTransition.WheelFourSpokes;
                 PowerPointAutoShape shape = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
                 using (var audio = new MemoryStream(wave, writable: false)) {
-                    shape.SetClickSound(audio, "Shared Sound");
+                    shape.ClickSound(audio, "Shared Sound");
                 }
                 PowerPointTextBox textBox = slide.AddTextBox("Sound text",                    global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(800000),global::OfficeIMO.OfficeLength.Emus(1600000),global::OfficeIMO.OfficeLength.Emus(500000));
                 PowerPointTextRun run = textBox.Paragraphs.Single().Runs.Single();
                 using (var audio = new MemoryStream(wave, writable: false)) {
-                    run.SetMouseOverSound(audio, "Shared Sound");
+                    run.MouseOverSound(audio, "Shared Sound");
                 }
-                run.SetMouseOverStopsSound(true);
+                run.MouseOverStopsSound(true);
 
                 Assert.Equal("Shared Sound", slide.TransitionSoundName);
                 Assert.True(slide.TransitionSoundLoops);

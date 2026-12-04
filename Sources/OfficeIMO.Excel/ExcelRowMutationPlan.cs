@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Controls resource use while an Excel structural mutation plan is inspected.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelMutationPlanOptions {
         /// <summary>
         /// Maximum Open XML parts and elements admitted for one dry-run inspection phase.

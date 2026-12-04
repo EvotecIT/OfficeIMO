@@ -27,9 +27,9 @@ namespace OfficeIMO.Tests
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("First");
-            sheet.Cell(1, 2).SetValue("Second");
-            sheet.Cell(1, 3).SetValue("Value");
+            sheet.Cell(1, 1).Value("First");
+            sheet.Cell(1, 2).Value("Second");
+            sheet.Cell(1, 3).Value("Value");
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.AddPivotTable("A1:C1048576", "E2", options: new ExcelPivotTableOptions { RowFields = new[] { "First", "Second" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } }));
             Assert.Contains("shared-item discovery", exception.Message, StringComparison.Ordinal);
         }
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "SecurityBatch11.InvalidDimensionRow.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("safe");
+                sheet.Cell(1, 1).Value("safe");
                 ExcelGridRow invalidRow = sheet.GetOrCreateSheetData().AppendRow();
                 invalidRow.RowIndex = uint.MaxValue;
                 invalidRow.Append(new ExcelGridCell { ValueText = "attacker" });
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("safe");
+            sheet.Cell(1, 1).Value("safe");
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
             cell.ValueType = ExcelCellValueType.SharedString;
             cell.ValueText = int.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);

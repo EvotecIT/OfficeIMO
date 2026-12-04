@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Reusable visual style for Visio connectors.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorStyle {
         /// <summary>
         /// Initializes a new connector style.

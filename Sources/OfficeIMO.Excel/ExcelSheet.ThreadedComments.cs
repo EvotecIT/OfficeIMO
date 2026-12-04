@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options used when authoring a threaded comment.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelThreadedCommentOptions {
         /// <summary>Cell address in A1 notation.</summary>
         public string Address { get; set; } = "A1";

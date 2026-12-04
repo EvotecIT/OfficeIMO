@@ -88,9 +88,9 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
         using WordDocument source = WordDocument.Create();
         AddCapitalizationStyle(source, "InheritedCaps", new Caps());
         AddCapitalizationStyle(source, "InheritedSmallCaps", new SmallCaps());
-        WordParagraph caps = source.AddParagraph().AddText("Caps off").SetCharacterStyleId("InheritedCaps");
+        WordParagraph caps = source.AddParagraph().AddText("Caps off").CharacterStyleId("InheritedCaps");
         caps.EditRun(xml => xml.RunProperties!.Caps = new Caps { Val = false });
-        WordParagraph smallCaps = source.AddParagraph().AddText("Small caps off").SetCharacterStyleId("InheritedSmallCaps");
+        WordParagraph smallCaps = source.AddParagraph().AddText("Small caps off").CharacterStyleId("InheritedSmallCaps");
         smallCaps.EditRun(xml => xml.RunProperties!.SmallCaps = new SmallCaps { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
@@ -111,7 +111,7 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
             new Strike(),
             new DoubleStrike()));
         WordPartXml.EditStyles(source, partXml => partXml.Append(style));
-        WordParagraph run = source.AddParagraph().AddText("Decorations off").SetCharacterStyleId("InheritedDecorations");
+        WordParagraph run = source.AddParagraph().AddText("Decorations off").CharacterStyleId("InheritedDecorations");
         run.EditRun(xml => xml.RunProperties!.Underline = new Underline { Val = UnderlineValues.None });
         run.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
         run.EditRun(xml => xml.RunProperties!.DoubleStrike = new DoubleStrike { Val = false });

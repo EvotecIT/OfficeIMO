@@ -61,10 +61,10 @@ public sealed class ExtractionFixtureTests {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Budget");
-            sheet.Cell(1, 1).SetValue("Item");
-            sheet.Cell(1, 2).SetValue("Cost");
-            sheet.Cell(2, 1).SetValue("Paper");
-            sheet.Cell(2, 2).SetValue(12);
+            sheet.Cell(1, 1).Value("Item");
+            sheet.Cell(1, 2).Value("Cost");
+            sheet.Cell(2, 1).Value("Paper");
+            sheet.Cell(2, 2).Value(12);
             bytes = document.ToBytes();
         }
 
@@ -156,10 +156,10 @@ public sealed class ExtractionFixtureTests {
             void AddMember(string name, string label, int amount) {
                 using var workbook = ExcelDocument.Create();
                 ExcelSheet sheet = workbook.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("Area");
-                sheet.Cell(1, 2).SetValue("Revenue");
-                sheet.Cell(2, 1).SetValue(label);
-                sheet.Cell(2, 2).SetValue(amount);
+                sheet.Cell(1, 1).Value("Area");
+                sheet.Cell(1, 2).Value("Revenue");
+                sheet.Cell(2, 1).Value(label);
+                sheet.Cell(2, 2).Value(amount);
                 using Stream destination = archive.CreateEntry(name).Open();
                 byte[] bytes = workbook.ToBytes();
                 destination.Write(bytes, 0, bytes.Length);

@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             ExcelSheet formulaSheet = crossSheet ? document.AddSheet("Summary") : sheet;
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetValue(2);
-            formulaSheet.Cell(3, 1).SetFormula(crossSheet ? "SUM(Data!A1:B1)" : "SUM(A1:B1)");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(2);
+            formulaSheet.Cell(3, 1).Formula(crossSheet ? "SUM(Data!A1:B1)" : "SUM(A1:B1)");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.PlanMoveRange("A1", "D1"));
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_RangeMove_RemapsCellBackedConnectionParameter() {
             using var source = ExcelDocument.Create();
-            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            source.AddSheet("Data").Cell(5, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 ConnectionsPart connectionsPart = package.WorkbookPart!.AddNewPart<ConnectionsPart>();
                 connectionsPart.Connections = new Connections(
@@ -85,24 +85,24 @@ namespace OfficeIMO.Tests {
         public void Test_RangeBasedTableWrapper_RemainsStableAfterResizeAndSchemaChange() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(1, 5).SetValue("X");
-            sheet.Cell(1, 6).SetValue("Y");
-            sheet.Cell(2, 5).SetValue(1);
-            sheet.Cell(2, 6).SetValue(2);
+            sheet.Cell(1, 5).Value("X");
+            sheet.Cell(1, 6).Value("Y");
+            sheet.Cell(2, 5).Value(1);
+            sheet.Cell(2, 6).Value(2);
             sheet.AddTable("E1:F2", true, "Costs", ExcelTableStyle.TableStyleMedium2);
 
             ExcelTable table = sheet.Table("A1:B2")
                 .Resize("A1:C2")
                 .SetSchema(new[] { "A", "B", "C" }, "A1:C3")
-                .SetStyle(ExcelTableStyle.TableStyleMedium4);
+                .Style(ExcelTableStyle.TableStyleMedium4);
             ExcelTable schemaTable = sheet.Table("E1:F2")
                 .SetSchema(new[] { "Net", "Tax", "Gross" }, "E1:G2")
-                .SetStyle(ExcelTableStyle.TableStyleMedium4);
+                .Style(ExcelTableStyle.TableStyleMedium4);
 
             Assert.Equal("Sales", table.NameOrRange);
             Assert.Equal("A1:C3", table.Range);
@@ -130,13 +130,13 @@ namespace OfficeIMO.Tests {
         public void Test_TableRename_PreservesLetAndLambdaLexicalBindings() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:A2", true, "Input", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("LET(Input,1,Input)");
-            sheet.Cell(5, 1).SetFormula("Input+LET(Input,1,Input)");
-            sheet.Cell(6, 1).SetFormula("LET(Input,1,SUM(Input[Amount])+Input)");
-            sheet.Cell(7, 1).SetFormula("LAMBDA(Input,Input)(1)");
+            sheet.Cell(4, 1).Formula("LET(Input,1,Input)");
+            sheet.Cell(5, 1).Formula("Input+LET(Input,1,Input)");
+            sheet.Cell(6, 1).Formula("LET(Input,1,SUM(Input[Amount])+Input)");
+            sheet.Cell(7, 1).Formula("LAMBDA(Input,Input)(1)");
 
             sheet.RenameTable("Input", "Ledger");
 

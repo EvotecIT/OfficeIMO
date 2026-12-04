@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelWorksheetCopy_CopyWorksheetFromKeepsSourceVisibility(ExcelWorksheetCopyMode copyMode) {
             using ExcelDocument source = LoadVisibilitySource();
             using var target = ExcelDocument.Create();
-            target.AddSheet("Summary").Cell(1, 1).SetValue("summary");
+            target.AddSheet("Summary").Cell(1, 1).Value("summary");
             foreach (string name in new[] { "Lookup", "Report", "Secret" }) {
                 target.CopyWorksheetFrom(source, name, name, ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = copyMode });
             }
@@ -167,12 +167,12 @@ namespace OfficeIMO.Tests {
         private static ExcelDocument LoadVisibilitySource(bool readOnly = true) {
             byte[] bytes;
             using (var book = ExcelDocument.Create()) {
-                book.AddSheet("Lookup").Cell(1, 1).SetValue(1);
-                book.AddSheet("Report").Cell(1, 1).SetValue(2);
-                book.AddSheet("Secret").Cell(1, 1).SetValue(3);
-                book.SetActiveWorksheet("Report");
-                book["Lookup"].SetHidden(true);
-                book["Secret"].SetVeryHidden(true);
+                book.AddSheet("Lookup").Cell(1, 1).Value(1);
+                book.AddSheet("Report").Cell(1, 1).Value(2);
+                book.AddSheet("Secret").Cell(1, 1).Value(3);
+                book.ActiveWorksheet("Report");
+                book["Lookup"].Hidden(true);
+                book["Secret"].VeryHidden(true);
                 bytes = SaveToBytes(book);
             }
 

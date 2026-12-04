@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             later.PageSetup.Header.AddParagraph("TOKEN later header");
             later.PageSetup.Header.Edit(source, header => header.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
                 new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN header table"))))))));
-            later.PageSetup.Footer.AddParagraph("TO").AddText("KEN later footer").SetBold();
+            later.PageSetup.Footer.AddParagraph("TO").AddText("KEN later footer").Bold();
             // A second explicit reference to the same part must not count as a second story.
             HeaderReference laterHeader = WordPartXml.SectionProperties(later).Elements<HeaderReference>().Single();
             WordPartXml.EditSectionProperties(shared, properties => properties.AddChild(laterHeader.CloneNode(true), true));
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FindAndReplaceNewLines.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Before KEY After");
-                paragraph.SetBold();
+                paragraph.Bold();
 
                 var replaced = document.ReplaceAll("KEY", "Line1\nLine2");
 
@@ -269,7 +269,7 @@ namespace OfficeIMO.Tests {
         public void FindAndReplace_PreservesRunsOnContainedMatches() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Before ");
-            paragraph.AddText("KEY").SetBold();
+            paragraph.AddText("KEY").Bold();
             paragraph.AddText(" after");
 
             int replaced = document.ReplaceAll("KEY", "VALUE", new OfficeTextSearchOptions { MatchCase = true });

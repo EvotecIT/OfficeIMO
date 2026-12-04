@@ -12,10 +12,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Value");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(2, 2).SetValue(10);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Value");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(2, 2).Value(10);
                     sheet.AddTable("A1:B2", hasHeader: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     document.Save();
                 }
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
-                    document.AddSheet("Data").Cell(3, 2).SetValue("Value");
+                    document.AddSheet("Data").Cell(3, 2).Value("Value");
                     document.Save();
                 }
 
@@ -72,10 +72,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("Alpha");
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("Alpha");
                     sheet.AddTable("A1:A2", hasHeader: true, name: "DataTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
-                    sheet.Cell(4, 4).SetValue("Outside");
+                    sheet.Cell(4, 4).Value("Outside");
                     document.Save();
                 }
 

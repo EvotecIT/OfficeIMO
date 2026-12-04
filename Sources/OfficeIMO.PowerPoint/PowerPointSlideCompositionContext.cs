@@ -4,6 +4,7 @@ namespace OfficeIMO.PowerPoint {
     ///     Regions and primitives come from the deck's layout grid and theme, so a custom slide shares the header,
     ///     type scale and tile designs of every other slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSlideCompositionContext {
         private const double DefaultTopCm = 3.65;
         private const double DefaultBottomMarginCm = 1.65;

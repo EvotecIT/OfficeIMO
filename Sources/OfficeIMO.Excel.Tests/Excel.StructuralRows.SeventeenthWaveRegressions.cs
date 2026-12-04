@@ -34,10 +34,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreservesSameRowTableFormulaAtFirstDataRow() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(1, 1).SetValue("Value");
-            authored.Cell(1, 2).SetValue("Result");
-            authored.Cell(2, 1).SetValue(10);
-            authored.Cell(3, 1).SetValue(20);
+            authored.Cell(1, 1).Value("Value");
+            authored.Cell(1, 2).Value("Result");
+            authored.Cell(2, 1).Value(10);
+            authored.Cell(3, 1).Value(20);
             authored.AddTable(
                 "A1:B3",
                 hasHeader: true,
@@ -60,8 +60,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RequestsRecalculationForDataTableOnlyWorkbook() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(1, 1).SetValue(1);
-            authored.Cell(2, 2).SetValue(2);
+            authored.Cell(1, 1).Value(1);
+            authored.Cell(2, 2).Value(2);
             ExcelGridCell owner = ExcelWorksheetScan.Cells(authored.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B2");
             owner.CellFormula = new ExcelGridFormula {

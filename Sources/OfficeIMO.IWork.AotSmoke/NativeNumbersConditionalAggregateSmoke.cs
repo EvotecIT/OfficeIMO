@@ -24,7 +24,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         Verify(destination, originalReference.Sheets[0]);
         Require(reopened.Calculate() == 20, "Original conditional formulas were not all recalculated.");
         Verify(destination, originalReference.Sheets[0]);
-        destination.Cell(2, 3).SetValue(40d);
+        destination.Cell(2, 3).Value(40d);
         Require(reopened.Calculate() == 20, "Edited conditional formulas were not all recalculated.");
         Verify(destination, editedReference.Sheets[0]);
         using var saved = new MemoryStream(); reopened.Save(saved); saved.Position = 0;
@@ -65,7 +65,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
                     "Saved typed average error or handler disagrees with native Excel.");
             }
         }
-        reopened.Sheets[0].Cell(4, 2).SetValue(30d);
+        reopened.Sheets[0].Cell(4, 2).Value(30d);
         Require(reopened.Calculate() == 16 && reopened.Sheets[0].Cell(4, 5).GetValue<double>() == 30
             && reopened.Sheets[0].Cell(5, 5).GetValue<double>() == 30
             && !reopened.Sheets[0].Cell(4, 8).GetValue<bool>()
@@ -75,14 +75,14 @@ internal static class NativeNumbersConditionalAggregateSmoke {
     private static void VerifyUnsupportedCriteria() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Qualification");
-        sheet.Cell(1, 1).SetValue(1d); sheet.Cell(1, 2).SetValue(1d);
+        sheet.Cell(1, 1).Value(1d); sheet.Cell(1, 2).Value(1d);
         string[] formulas = { "IFERROR(AVERAGEIF(OFFSET(A1,-1,0),UNKNOWN()+1),99)",
             "IFERROR(AVERAGEIFS(B1,OFFSET(A1,-1,0),UNKNOWN()+1),99)",
             "IFERROR(SUMIFS(B1,A1,NA(),A1,UNKNOWN()),99)",
             "IFERROR(COUNTIFS(A1,NA(),A1:A100000,1),99)" };
         for (int index = 0; index < formulas.Length; index++) {
-            sheet.Cell(index + 1, 4).SetValue(42d);
-            sheet.Cell(index + 1, 4).SetFormula(formulas[index]);
+            sheet.Cell(index + 1, 4).Value(42d);
+            sheet.Cell(index + 1, 4).Formula(formulas[index]);
         }
         Require(document.Calculate() == 0, "An unsupported conditional criterion was hidden by a reference error.");
         for (int row = 1; row <= formulas.Length; row++)
@@ -102,7 +102,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         for (int row = 2; row <= 99; row++)
             for (int column = 7; column <= 10; column++) VerifyCell(row, column);
         foreach (var cell in new[] { (2, 2), (5, 1), (2, 4), (10, 1), (11, 1) }) VerifyCell(cell.Item1, cell.Item2);
-        destination.Cell(2, 2).SetFormula("5");
+        destination.Cell(2, 2).Formula("5");
         Require(reopened.Calculate() == 397 && !reopened.ValidateOpenXml().Any(), "Conditional error recovery was not calculated or saved correctly.");
         for (int row = 2; row <= 7; row++)
             Require(destination.Cell(row, 7).GetValue<double>() == 5

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Middle Sheet");
             document.AddSheet("Last Sheet");
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetFormula("SUM('First Sheet':'Last Sheet'!B2)");
+            summary.Cell(1, 1).Formula("SUM('First Sheet':'Last Sheet'!B2)");
 
             ExcelFormulaCellInfo match = Assert.Single(document.SearchFormulas(
                 new ExcelFormulaSearchOptions { Reference = "'Middle Sheet'!B2" }));
@@ -26,8 +26,8 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             created.AddSheet("First");
             created.AddSheet("Second");
-            created["First"].Cell(1, 1).SetValue("Replacement");
-            created["First"].Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
+            created["First"].Cell(1, 1).Value("Replacement");
+            created["First"].Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             uint normalFormatId = 0U;
             string normalFormatXml = string.Empty;
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
@@ -70,11 +70,11 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_PreservesImplicitShownTotalsRow() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("A");
-            createdSheet.Cell(1, 2).SetValue("B");
-            createdSheet.Cell(2, 1).SetValue(1);
-            createdSheet.Cell(2, 2).SetValue(2);
-            createdSheet.Cell(3, 1).SetValue("Total");
+            createdSheet.Cell(1, 1).Value("A");
+            createdSheet.Cell(1, 2).Value("B");
+            createdSheet.Cell(2, 1).Value(1);
+            createdSheet.Cell(2, 2).Value(2);
+            createdSheet.Cell(3, 1).Value("Total");
             createdSheet.AddTable("A1:B3", true, "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 Table editedTable = package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table!;

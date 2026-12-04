@@ -26,13 +26,13 @@ namespace OfficeIMO.Examples.Excel {
             var logoPath = Path.Combine(AppContext.BaseDirectory, "Assets", "OfficeIMO.png");
             if (File.Exists(logoPath)) {
                 var bytes = File.ReadAllBytes(logoPath);
-                sheet.PageSetup.Header.Center.SetImage(bytes, contentType: "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                sheet.PageSetup.Header.Center.Image(bytes, contentType: "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
             } else {
                 Console.WriteLine($"Logo file not found: {logoPath}");
             }
 
-            sheet.Cell(1, 1).SetValue("Hello");
-            sheet.Cell(2, 1).SetValue("World");
+            sheet.Cell(1, 1).Value("Hello");
+            sheet.Cell(2, 1).Value("World");
 
             doc.Save();
             if (openExcel) doc.OpenInApplication();

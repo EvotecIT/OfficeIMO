@@ -207,7 +207,7 @@ public partial class Word {
                         StyleName = new W.StyleName { Val = "Object Spacing" }, BasedOn = new W.BasedOn { Val = "Normal" },
                         StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines { Before = "400", After = "400" })
                     }));
-                    p.SetStyleId("ObjectSpacing");
+                    p.StyleId("ObjectSpacing");
                 } else {
                     p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
                     p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
@@ -221,7 +221,7 @@ public partial class Word {
                         StyleName = new W.StyleName { Val = "Object Minimum" }, BasedOn = new W.BasedOn { Val = "Normal" },
                         StyleParagraphProperties = new W.StyleParagraphProperties(spacing)
                     }));
-                    p.SetStyleId("ObjectMinimum");
+                    p.StyleId("ObjectMinimum");
                 } else {
                     p.Edit(xml => {
                         xml.ParagraphProperties ??= new W.ParagraphProperties();

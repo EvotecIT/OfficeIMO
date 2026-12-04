@@ -98,7 +98,7 @@ namespace OfficeIMO.Examples.Excel
                 // Note: we keep a direct call as a best-effort attempt; visuals will ensure it applies.
                 try
                 {
-                    composer.Sheet.ColumnStyleByHeader("Status").SetBoldByTextSet(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Error", "Warning" });
+                    composer.Sheet.ColumnStyleByHeader("Status").BoldByTextSet(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Error", "Warning" });
                 }
                 catch
                 {
@@ -111,28 +111,28 @@ namespace OfficeIMO.Examples.Excel
                 // Legend
                 composer.Section("Legend");
                 var legendHeaderRow = composer.CurrentRow;
-                composer.Sheet.Cell(legendHeaderRow, 1).SetValue("Status");
-                composer.Sheet.Cell(legendHeaderRow, 1).SetBold(true);
-                composer.Sheet.Cell(legendHeaderRow, 1).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-                composer.Sheet.Cell(legendHeaderRow, 2).SetValue("Meaning");
-                composer.Sheet.Cell(legendHeaderRow, 2).SetBold(true);
-                composer.Sheet.Cell(legendHeaderRow, 2).SetFillColor(OfficeColor.Parse("#F2F2F2"));
+                composer.Sheet.Cell(legendHeaderRow, 1).Value("Status");
+                composer.Sheet.Cell(legendHeaderRow, 1).Bold(true);
+                composer.Sheet.Cell(legendHeaderRow, 1).FillColor(OfficeColor.Parse("#F2F2F2"));
+                composer.Sheet.Cell(legendHeaderRow, 2).Value("Meaning");
+                composer.Sheet.Cell(legendHeaderRow, 2).Bold(true);
+                composer.Sheet.Cell(legendHeaderRow, 2).FillColor(OfficeColor.Parse("#F2F2F2"));
                 var palette = ReportStatusColors.Create(OfficeTheme.Default);
                 // OK / Success
-                composer.Sheet.Cell(legendHeaderRow + 1, 1).SetValue("OK");
+                composer.Sheet.Cell(legendHeaderRow + 1, 1).Value("OK");
                 if (palette.FillMap.TryGetValue("OK", out var okColor))
-                    composer.Sheet.Cell(legendHeaderRow + 1, 1).SetFillColor(okColor);
-                composer.Sheet.Cell(legendHeaderRow + 1, 2).SetValue("All checks passed or acceptable");
+                    composer.Sheet.Cell(legendHeaderRow + 1, 1).FillColor(okColor);
+                composer.Sheet.Cell(legendHeaderRow + 1, 2).Value("All checks passed or acceptable");
                 // Warning
-                composer.Sheet.Cell(legendHeaderRow + 2, 1).SetValue("Warning");
+                composer.Sheet.Cell(legendHeaderRow + 2, 1).Value("Warning");
                 if (palette.FillMap.TryGetValue("Warning", out var warnColor))
-                    composer.Sheet.Cell(legendHeaderRow + 2, 1).SetFillColor(warnColor);
-                composer.Sheet.Cell(legendHeaderRow + 2, 2).SetValue("Requires attention; not blocking");
+                    composer.Sheet.Cell(legendHeaderRow + 2, 1).FillColor(warnColor);
+                composer.Sheet.Cell(legendHeaderRow + 2, 2).Value("Requires attention; not blocking");
                 // Error
-                composer.Sheet.Cell(legendHeaderRow + 3, 1).SetValue("Error");
+                composer.Sheet.Cell(legendHeaderRow + 3, 1).Value("Error");
                 if (palette.FillMap.TryGetValue("Error", out var errColor))
-                    composer.Sheet.Cell(legendHeaderRow + 3, 1).SetFillColor(errColor);
-                composer.Sheet.Cell(legendHeaderRow + 3, 2).SetValue("Blocking or invalid configuration");
+                    composer.Sheet.Cell(legendHeaderRow + 3, 1).FillColor(errColor);
+                composer.Sheet.Cell(legendHeaderRow + 3, 2).Value("Blocking or invalid configuration");
                 composer.Spacer();
                 // Header text and an optional embedded logo
                 var logoPath = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "OfficeIMO.png");
@@ -140,7 +140,7 @@ namespace OfficeIMO.Examples.Excel
                 composer.Sheet.PageSetup.Header.Center.Text = "Domain Detective";
                 composer.Sheet.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (logo != null)
-                    composer.Sheet.PageSetup.Header.Center.SetImage(logo, "image/png", OfficeLength.Points(96), OfficeLength.Points(32));
+                    composer.Sheet.PageSetup.Header.Center.Image(logo, "image/png", OfficeLength.Points(96), OfficeLength.Points(32));
                 // Back links to TOC on all sheets
                 doc.AddBackLinksToToc();
                 // Horizontal band: avoid full-sheet auto-fit to prevent column width fights
@@ -181,25 +181,25 @@ namespace OfficeIMO.Examples.Excel
                     // Legend per domain
                     rs.SectionWithAnchor("Legend");
                     int lhdr = rs.CurrentRow;
-                    rs.Sheet.Cell(lhdr, 1).SetValue("Status");
-                    rs.Sheet.Cell(lhdr, 1).SetBold(true);
-                    rs.Sheet.Cell(lhdr, 1).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-                    rs.Sheet.Cell(lhdr, 2).SetValue("Meaning");
-                    rs.Sheet.Cell(lhdr, 2).SetBold(true);
-                    rs.Sheet.Cell(lhdr, 2).SetFillColor(OfficeColor.Parse("#F2F2F2"));
+                    rs.Sheet.Cell(lhdr, 1).Value("Status");
+                    rs.Sheet.Cell(lhdr, 1).Bold(true);
+                    rs.Sheet.Cell(lhdr, 1).FillColor(OfficeColor.Parse("#F2F2F2"));
+                    rs.Sheet.Cell(lhdr, 2).Value("Meaning");
+                    rs.Sheet.Cell(lhdr, 2).Bold(true);
+                    rs.Sheet.Cell(lhdr, 2).FillColor(OfficeColor.Parse("#F2F2F2"));
                     var pal = ReportStatusColors.Create(OfficeTheme.Default);
-                    rs.Sheet.Cell(lhdr + 1, 1).SetValue("OK");
+                    rs.Sheet.Cell(lhdr + 1, 1).Value("OK");
                     if (pal.FillMap.TryGetValue("OK", out var ok2))
-                        rs.Sheet.Cell(lhdr + 1, 1).SetFillColor(ok2);
-                    rs.Sheet.Cell(lhdr + 1, 2).SetValue("All checks passed or acceptable");
-                    rs.Sheet.Cell(lhdr + 2, 1).SetValue("Warning");
+                        rs.Sheet.Cell(lhdr + 1, 1).FillColor(ok2);
+                    rs.Sheet.Cell(lhdr + 1, 2).Value("All checks passed or acceptable");
+                    rs.Sheet.Cell(lhdr + 2, 1).Value("Warning");
                     if (pal.FillMap.TryGetValue("Warning", out var wr2))
-                        rs.Sheet.Cell(lhdr + 2, 1).SetFillColor(wr2);
-                    rs.Sheet.Cell(lhdr + 2, 2).SetValue("Requires attention; not blocking");
-                    rs.Sheet.Cell(lhdr + 3, 1).SetValue("Error");
+                        rs.Sheet.Cell(lhdr + 2, 1).FillColor(wr2);
+                    rs.Sheet.Cell(lhdr + 2, 2).Value("Requires attention; not blocking");
+                    rs.Sheet.Cell(lhdr + 3, 1).Value("Error");
                     if (pal.FillMap.TryGetValue("Error", out var er2))
-                        rs.Sheet.Cell(lhdr + 3, 1).SetFillColor(er2);
-                    rs.Sheet.Cell(lhdr + 3, 2).SetValue("Blocking or invalid configuration");
+                        rs.Sheet.Cell(lhdr + 3, 1).FillColor(er2);
+                    rs.Sheet.Cell(lhdr + 3, 2).Value("Blocking or invalid configuration");
                     rs.Spacer();
                     if (d.Recommendations.Length > 0)
                     {

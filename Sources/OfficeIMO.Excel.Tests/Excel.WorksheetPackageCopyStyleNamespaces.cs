@@ -21,7 +21,7 @@ public partial class Excel {
         string sourceNamespace = strictDestination ? transitional : strict;
 
         using (var source = ExcelDocument.Create(sourcePath)) {
-            source.AddSheet("Data").Cell(1, 1).SetValue(12.5).SetBold();
+            source.AddSheet("Data").Cell(1, 1).Value(12.5).Bold();
             source.Save();
         }
 
@@ -50,7 +50,7 @@ public partial class Excel {
         }
 
         using (var target = ExcelDocument.Create(targetPath)) {
-            target.AddSheet("Existing").Cell(1, 1).SetValue(9).SetBold();
+            target.AddSheet("Existing").Cell(1, 1).Value(9).Bold();
             target.Save();
         }
 

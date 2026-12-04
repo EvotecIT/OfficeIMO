@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create())
             {
                 var source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Item");
-                source.Cell(1, 2).SetValue("Sales");
+                source.Cell(1, 1).Value("Item");
+                source.Cell(1, 2).Value("Sales");
                 double[] keys = kind == "midpoint-positive" ? new[]
                 {
                     2.5d,
@@ -276,8 +276,8 @@ namespace OfficeIMO.Tests
                 };
                 for (int index = 0; index < keys.Length; index++)
                 {
-                    source.Cell(index + 2, 1).SetValue(keys[index]);
-                    source.Cell(index + 2, 2).SetValue(10 * (index + 1));
+                    source.Cell(index + 2, 1).Value(keys[index]);
+                    source.Cell(index + 2, 2).Value(10 * (index + 1));
                 }
 
                 var builder = new ExcelPivotTableOptions();
@@ -342,12 +342,12 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var source = document.AddSheet("Source");
-            source.Cell(1, 1).SetValue("Item");
-            source.Cell(1, 2).SetValue("Sales");
-            source.Cell(2, 1).SetValue(1.2d);
-            source.Cell(2, 2).SetValue(10d);
-            source.Cell(3, 1).SetValue(2.3d);
-            source.Cell(3, 2).SetValue(20d);
+            source.Cell(1, 1).Value("Item");
+            source.Cell(1, 2).Value("Sales");
+            source.Cell(2, 1).Value(1.2d);
+            source.Cell(2, 2).Value(10d);
+            source.Cell(3, 1).Value(2.3d);
+            source.Cell(3, 2).Value(20d);
             {
                 var pivotOptions1 = new ExcelPivotTableOptions();
                 pivotOptions1.RowFields.Add("Item");
@@ -379,8 +379,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create())
             {
                 var source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Item");
-                source.Cell(1, 2).SetValue("Sales");
+                source.Cell(1, 1).Value("Item");
+                source.Cell(1, 2).Value("Sales");
                 double[] keys =
                 {
                     1.21d,
@@ -389,8 +389,8 @@ namespace OfficeIMO.Tests
                 };
                 for (int index = 0; index < keys.Length; index++)
                 {
-                    source.Cell(index + 2, 1).SetValue(keys[index]);
-                    source.Cell(index + 2, 2).SetValue(10d * (index + 1));
+                    source.Cell(index + 2, 1).Value(keys[index]);
+                    source.Cell(index + 2, 2).Value(10d * (index + 1));
                 }
 
                 var builder = new ExcelPivotTableOptions();
@@ -470,18 +470,18 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create())
             {
                 var source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Quantity");
-                source.Cell(1, 2).SetValue("Product");
-                source.Cell(1, 3).SetValue("Sales");
-                source.Cell(2, 1).SetValue(1000d);
-                source.Cell(2, 2).SetValue("A");
-                source.Cell(2, 3).SetValue(10d);
-                source.Cell(3, 1).SetValue(1000d);
-                source.Cell(3, 2).SetValue("B");
-                source.Cell(3, 3).SetValue(20d);
-                source.Cell(4, 1).SetValue(2000d);
-                source.Cell(4, 2).SetValue("A");
-                source.Cell(4, 3).SetValue(30d);
+                source.Cell(1, 1).Value("Quantity");
+                source.Cell(1, 2).Value("Product");
+                source.Cell(1, 3).Value("Sales");
+                source.Cell(2, 1).Value(1000d);
+                source.Cell(2, 2).Value("A");
+                source.Cell(2, 3).Value(10d);
+                source.Cell(3, 1).Value(1000d);
+                source.Cell(3, 2).Value("B");
+                source.Cell(3, 3).Value(20d);
+                source.Cell(4, 1).Value(2000d);
+                source.Cell(4, 2).Value("A");
+                source.Cell(4, 3).Value(30d);
                 {
                     var pivotOptions2 = new ExcelPivotTableOptions();
                     pivotOptions2.RowFields.Add("Quantity");
@@ -514,18 +514,18 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var source = document.AddSheet("Source");
-            source.Cell(1, 1).SetValue("Quantity");
-            source.Cell(1, 2).SetValue("Product");
-            source.Cell(1, 3).SetValue("Sales");
-            source.Cell(2, 1).SetValue(1000d);
-            source.Cell(2, 2).SetValue("A");
-            source.Cell(2, 3).SetValue(10d);
-            source.Cell(3, 1).SetValue(1000d);
-            source.Cell(3, 2).SetValue("B");
-            source.Cell(3, 3).SetValue(20d);
-            source.Cell(4, 1).SetValue(2000d);
-            source.Cell(4, 2).SetValue("A");
-            source.Cell(4, 3).SetValue(30d);
+            source.Cell(1, 1).Value("Quantity");
+            source.Cell(1, 2).Value("Product");
+            source.Cell(1, 3).Value("Sales");
+            source.Cell(2, 1).Value(1000d);
+            source.Cell(2, 2).Value("A");
+            source.Cell(2, 3).Value(10d);
+            source.Cell(3, 1).Value(1000d);
+            source.Cell(3, 2).Value("B");
+            source.Cell(3, 3).Value(20d);
+            source.Cell(4, 1).Value(2000d);
+            source.Cell(4, 2).Value("A");
+            source.Cell(4, 3).Value(30d);
             {
                 var pivotOptions3 = new ExcelPivotTableOptions();
                 pivotOptions3.RowFields.Add("Quantity");

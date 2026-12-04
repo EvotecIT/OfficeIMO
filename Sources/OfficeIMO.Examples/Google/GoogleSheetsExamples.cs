@@ -11,12 +11,12 @@ namespace OfficeIMO.Examples.Google {
 
             using var workbook = ExcelDocument.Create(filePath);
             var summary = workbook.AddSheet("Summary");
-            summary.Cell(1, 1).SetValue("Quarter");
-            summary.Cell(1, 2).SetValue("Revenue");
-            summary.Cell(2, 1).SetValue("Q1");
-            summary.Cell(2, 2).SetValue(125000);
-            summary.Cell(3, 1).SetValue("Q2");
-            summary.Cell(3, 2).SetValue(151500);
+            summary.Cell(1, 1).Value("Quarter");
+            summary.Cell(1, 2).Value("Revenue");
+            summary.Cell(2, 1).Value("Q1");
+            summary.Cell(2, 2).Value(125000);
+            summary.Cell(3, 1).Value("Q2");
+            summary.Cell(3, 2).Value(151500);
             workbook.Save();
 
             var plan = workbook.BuildGoogleSheetsPlan(new GoogleSheetsSaveOptions {
@@ -41,12 +41,12 @@ namespace OfficeIMO.Examples.Google {
 
             using var workbook = ExcelDocument.Create(filePath);
             var summary = workbook.AddSheet("Summary");
-            summary.Cell(1, 1).SetValue("Quarter");
-            summary.Cell(1, 2).SetValue("Revenue");
-            summary.Cell(2, 1).SetValue("Q3");
-            summary.Cell(2, 2).SetValue(178000);
-            summary.Cell(3, 1).SetValue("Q4");
-            summary.Cell(3, 2).SetValue(210250);
+            summary.Cell(1, 1).Value("Quarter");
+            summary.Cell(1, 2).Value("Revenue");
+            summary.Cell(2, 1).Value("Q3");
+            summary.Cell(2, 2).Value(178000);
+            summary.Cell(3, 1).Value("Q4");
+            summary.Cell(3, 2).Value(210250);
             workbook.Save();
 
             try {

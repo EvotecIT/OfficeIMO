@@ -23,7 +23,7 @@ public partial class Word {
             "footer" => document.PageSetup.Footer.AddParagraph(),
             _ => throw new ArgumentOutOfRangeException(nameof(story))
         };
-        paragraph.AddText("FIRST").SetBold();
+        paragraph.AddText("FIRST").Bold();
         paragraph.AddText(" SECOND");
 
         using var stream = new MemoryStream(document.ToBytes());

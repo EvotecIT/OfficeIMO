@@ -18,7 +18,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var slide = presentation.AddSlide();
         var table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(height));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(height));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(height));
         var cell = table.GetCell(0, 0);
         cell.Text = "gypsy"; cell.FontSize = global::OfficeIMO.OfficeLength.Points(24);
         cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
@@ -82,11 +82,11 @@ public sealed class PowerPointNativeTextBoundaryTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTable table = slide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(40));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(40));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(40));
         PowerPointTableCell cell = table.GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         cell.Text = "VISIBLE alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu TAIL";
-        cell.Paragraphs[0].SetBullet('*');
+        cell.Paragraphs[0].Bullet('*');
         var result = presentation.ConvertToPdfWithEvidence();
         var spans = PdfCore.PdfReadDocument.Open(result.ToBytes()).Pages[0].GetTextSpans();
         string text = string.Concat(spans.Select(span => span.Text));
@@ -106,17 +106,17 @@ public sealed class PowerPointNativeTextBoundaryTests {
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont());
         var profile = new OfficeRenderingProfile("native-overflow", fonts);
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(360));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(360));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox box = slide.AddTextBox(
             "VISIBLE alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron TAIL",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(40));
         box.FontFamily = "BoundaryFont";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        if (flow == "bullet") box.Paragraphs[0].SetBullet('*');
+        if (flow == "bullet") box.Paragraphs[0].Bullet('*');
         else {
             PowerPointParagraph next = box.AddParagraph("LATER");
             if (flow == "alignment") next.Alignment = PowerPointTextAlignment.Right;
-            else box.Paragraphs[0].SetSpaceAfter(global::OfficeIMO.OfficeLength.Points(4));
+            else box.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(4));
         }
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().UseRenderingProfile(profile));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
@@ -185,7 +185,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
         PowerPointTextBox box = slide.AddTextBox("DEFAULT",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(80));
         box.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (flow == "rich") box.Paragraphs[0].Runs[0].Underline = true;
-        if (flow == "paragraph") box.Paragraphs[0].SetBullet('*');
+        if (flow == "paragraph") box.Paragraphs[0].Bullet('*');
         PowerPointTextBox authored = slide.AddTextBox("AUTHORED",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(50));
         authored.FontFamily = "Courier";
         authored.FontSize = global::OfficeIMO.OfficeLength.Points(12);

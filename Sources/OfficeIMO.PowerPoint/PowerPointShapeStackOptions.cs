@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for stacking shapes.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointShapeStackOptions {
         /// <summary>
         ///     Spacing between shapes. The default is zero; layout rejects negative spacing.

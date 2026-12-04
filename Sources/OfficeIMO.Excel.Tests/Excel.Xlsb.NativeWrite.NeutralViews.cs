@@ -8,9 +8,9 @@ namespace OfficeIMO.Tests {
         public void Xlsb_StreamSavePreservesVisibilityWithPendingTabularValues() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            for (int row = 1; row <= 128; row++) sheet.Cell(row, 1).SetValue(row);
+            for (int row = 1; row <= 128; row++) sheet.Cell(row, 1).Value(row);
             Assert.True(document.IsPackageDeferred);
-            sheet.SetVeryHidden(true);
+            sheet.VeryHidden(true);
 
             using var output = new MemoryStream();
             document.Save(output, ExcelFileFormat.Xlsb);

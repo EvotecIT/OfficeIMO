@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
                         using var source = EmptyTableRecordSource();
                         sheet.AddTable(source, new ExcelTableOptions { Name = "Records" });
                     } else {
-                        sheet.Cell(1, 1).SetValue("Id");
-                        sheet.Cell(1, 2).SetValue("Name");
+                        sheet.Cell(1, 1).Value("Id");
+                        sheet.Cell(1, 2).Value("Name");
                         sheet.AddTable("A1:B1", name: "Records");
                     }
                     Assert.Empty(sheet.Table("Records").RowsAs<EmptyTableRecord>());
@@ -86,8 +86,8 @@ namespace OfficeIMO.Tests {
                     source.Rows.Add(DBNull.Value, DBNull.Value);
                     sheet.AddTable(source, new ExcelTableOptions { Name = "Records" });
                 } else {
-                    sheet.Cell(1, 1).SetValue("Id");
-                    sheet.Cell(1, 2).SetValue("Name");
+                    sheet.Cell(1, 1).Value("Id");
+                    sheet.Cell(1, 2).Value("Name");
                     sheet.AddTable("A1:B2", name: "Records");
                 }
                 document.Save();

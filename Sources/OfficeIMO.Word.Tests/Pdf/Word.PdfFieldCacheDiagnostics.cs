@@ -125,7 +125,7 @@ public partial class Word {
                 .AddChild(new W.Vanish(), true);
         });
         WordParagraph paragraph = document.AddParagraph();
-        if (hiddenSource == "paragraph") paragraph.SetStyleId("HiddenMissingField");
+        if (hiddenSource == "paragraph") paragraph.StyleId("HiddenMissingField");
         var properties = new W.RunProperties();
         if (hiddenSource == "direct") properties.AddChild(new W.Vanish(), true);
         if (hiddenSource == "character") properties.AddChild(new W.RunStyle { Val = "HiddenMissingField" }, true);
@@ -291,7 +291,7 @@ public partial class Word {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
                 Type = W.StyleValues.Paragraph, StyleId = "HiddenMissingNoteField"
             }));
-            paragraph.SetStyleId("HiddenMissingNoteField");
+            paragraph.StyleId("HiddenMissingNoteField");
             paragraph.Edit(element => {
                 foreach (W.Run run in element.Elements<W.Run>()) {
                     run.RunProperties ??= new W.RunProperties();

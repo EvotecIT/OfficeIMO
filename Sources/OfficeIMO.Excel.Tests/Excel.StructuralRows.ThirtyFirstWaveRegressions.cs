@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetFormula("1+1");
+            summary.Cell(1, 1).Formula("1+1");
             ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(summary.GetOrCreateSheetData()));
             formula.CalculateCell = null;
 
@@ -31,9 +31,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet summary = document.AddSheet("Summary");
             for (int column = 1; column <= 128; column++) {
-                summary.Cell(1, column).SetValue(column);
+                summary.Cell(1, column).Value(column);
             }
-            summary.Cell(1, 129).SetFormula("1+1");
+            summary.Cell(1, 129).Formula("1+1");
             Assert.True(document.HasPendingDirectCellValues);
             ExcelSheet data = AddWorksheetWithoutMaterializingPending(
                 document,
@@ -56,10 +56,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIgnoresUnchangedHyperlinksAndTables() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.SetInternalLink(3, 1, sheet, "A1", display: "Top");
             sheet.AddTable(
                 "A1:B2",
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesImplicitRowsNormalizedAboveBoundary() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
             row.RowIndex = null;
 

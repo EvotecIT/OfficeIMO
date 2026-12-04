@@ -4,6 +4,7 @@ using OfficeIMO.Reader.Excel;
 using OfficeIMO.Reader.Word;
 using System.Text;
 using Xunit;
+using OfficeIMO.Excel;
 
 namespace OfficeIMO.Tests;
 
@@ -78,8 +79,8 @@ public sealed class ReaderXmlModularTests {
         byte[] bytes;
         using (var document = global::OfficeIMO.Excel.ExcelDocument.Create()) {
             var sheet = document.AddSheet("Native");
-            sheet.Cell(1, 1).SetValue("Label");
-            sheet.Cell(2, 1).SetValue("native workbook marker");
+            sheet.Cell(1, 1).Value("Label");
+            sheet.Cell(2, 1).Value("native workbook marker");
             bytes = document.ToBytes();
         }
         string path = Path.Combine(Path.GetTempPath(), "officeimo-native-excel-" + Guid.NewGuid().ToString("N") + ".xlsx");

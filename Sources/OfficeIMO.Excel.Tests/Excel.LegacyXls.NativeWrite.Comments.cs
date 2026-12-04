@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentAnchor");
-                    sheet.Cell(3, 2).SetValue("Anchored note");
+                    sheet.Cell(3, 2).Value("Anchored note");
                     sheet.SetLegacyComment(
                         3,
                         2,
@@ -70,14 +70,14 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create()) {
                     ExcelSheet first = document.AddSheet("First");
-                    first.Cell(1, 1).SetValue("First value");
+                    first.Cell(1, 1).Value("First value");
                     first.SetLegacyComment(1, 1, "First comment", "Reviewer", visible: false, anchor: null);
 
                     ExcelSheet middle = document.AddSheet("Middle");
-                    middle.Cell(1, 1).SetValue("No comment");
+                    middle.Cell(1, 1).Value("No comment");
 
                     ExcelSheet third = document.AddSheet("Third");
-                    third.Cell(2, 2).SetValue("Third value");
+                    third.Cell(2, 2).Value("Third value");
                     third.SetLegacyComment(2, 2, "Third comment", "Reviewer", visible: true, anchor: null);
 
                     document.Save(xlsOutputPath, new ExcelSaveOptions { DisableFastPackageWriter = true });
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("EdgeComment");
-                    sheet.Cell(65536, 256).SetValue("Edge note");
+                    sheet.Cell(65536, 256).Value("Edge note");
                     sheet.SetLegacyComment(
                         65536,
                         256,
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentFonts");
-                    sheet.Cell(1, 1).SetValue("Comment");
+                    sheet.Cell(1, 1).Value("Comment");
                     sheet.SetCommentRichText(
                         1,
                         1,
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentEscapement");
-                    sheet.Cell(1, 1).SetValue("Comment");
+                    sheet.Cell(1, 1).Value("Comment");
                     sheet.SetCommentRichText(
                         1,
                         1,
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentFontFlags");
-                    sheet.Cell(1, 1).SetValue("Comment");
+                    sheet.Cell(1, 1).Value("Comment");
                     sheet.SetCommentRichText(
                         1,
                         1,
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentUnderline");
-                    sheet.Cell(1, 1).SetValue("Comment");
+                    sheet.Cell(1, 1).Value("Comment");
                     sheet.SetCommentRichText(
                         1,
                         1,
@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedCommentTextPayloadsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("comment text payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Comment");
+                sheet.Cell(1, 1).Value("Comment");
                 sheet.SetLegacyComment(1, 1, new string('C', 9000), "Reviewer", visible: false, anchor: null);
             });
         }
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedCommentAuthorPayloadsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("comment author payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Comment");
+                sheet.Cell(1, 1).Value("Comment");
                 sheet.SetLegacyComment(1, 1, "Supported text", new string('A', 9000), visible: false, anchor: null);
             });
         }
@@ -354,7 +354,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksCommentCountsBeyondOneOfficeArtClusterBeforeWriting() {
             AssertNativeXlsSaveNotSupported("comment counts outside BIFF8 limits", (document, sheet) => {
                 for (int row = 1; row <= 1024; row++) {
-                    sheet.Cell(row, 1).SetValue(row);
+                    sheet.Cell(row, 1).Value(row);
                     sheet.SetLegacyComment(row, 1, "Comment " + row, "Reviewer", visible: false, anchor: null);
                 }
             });
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedCommentRichTextRunMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterSheetEdit("comment rich-text run metadata", sheet => {
-                sheet.Cell(1, 1).SetValue("Comment");
+                sheet.Cell(1, 1).Value("Comment");
                 sheet.SetCommentRichText(
                     1,
                     1,

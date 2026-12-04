@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMove_ReplacesDestinationRangeMetadataBeforeMovingSourceRules() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 3).SetValue(9);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 3).Value(9);
             sheet.Range("A1").Validation().List(new[] { "source" });
             sheet.Range("C1").Validation().List(new[] { "destination" });
             sheet.Range("A1").ConditionalFormat().Formula("A1=1");

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 pie.AddLegend(OfficeChartLegendPosition.Right);
 
                 pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false)
-                   .SetWidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
+                   .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
                 doc.Save();
             }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                 bar.AddBar("AMER", new[] { 8, 10, 16, 19 }, Color.Black);
 
                 bar.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
-                   .SetWidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
+                   .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
                 doc.Save();
             }
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = WordDocument.Create(filePath)) {
                 var ch = doc.AddChart("Full width",false,OfficeIMO.OfficeLength.Pixels(400),OfficeIMO.OfficeLength.Pixels(240));
-                ch.SetWidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(240));
+                ch.WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(240));
                 doc.Save();
             }
 

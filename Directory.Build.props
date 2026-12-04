@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Do not elevate informational messages (e.g., preview SDK notice). -->
     <OfficeIMOSharedSourceDir>$(MSBuildThisFileDirectory)Sources/OfficeIMO.SharedSource</OfficeIMOSharedSourceDir>
+    <!-- Build-time source generator for the fluent methods of [Fluent] models. Referenced with PrivateAssets="all",
+         so it is not a dependency of any package. -->
+    <PowerForgeGeneratorsVersion>3.0.198</PowerForgeGeneratorsVersion>
     <OfficeIMOTrimmingPolyfillsFile>$(OfficeIMOSharedSourceDir)\Compatibility\TrimmingAttributes.cs</OfficeIMOTrimmingPolyfillsFile>
   </PropertyGroup>
 

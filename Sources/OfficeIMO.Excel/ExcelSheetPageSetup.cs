@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel {
     /// Page setup of a worksheet: paper, orientation, scaling, margins, print area and titles, print options,
     /// and headers and footers. Values are read from and written to the worksheet directly.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSheetPageSetup {
         private readonly ExcelSheet _sheet;
 
@@ -111,13 +112,15 @@ namespace OfficeIMO.Excel {
         });
 
         /// <summary>Sets physical page margins. Omitted header and footer margins are 0.3 inches.</summary>
-        public ExcelSheetPageSetup SetMargins(OfficeLength left, OfficeLength right, OfficeLength top, OfficeLength bottom, OfficeLength? header = null, OfficeLength? footer = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelSheetPageSetup SetMargins(OfficeLength left, OfficeLength right, OfficeLength top, OfficeLength bottom, OfficeLength? header = null, OfficeLength? footer = null) {
             _sheet.SetMarginsCore(left, right, top, bottom, header, footer);
             return this;
         }
 
         /// <summary>Sets the margins of one of Excel's margin presets.</summary>
-        public ExcelSheetPageSetup SetMargins(ExcelMarginPreset preset) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelSheetPageSetup SetMargins(ExcelMarginPreset preset) {
             _sheet.SetMarginsPresetCore(preset);
             return this;
         }
@@ -140,7 +143,8 @@ namespace OfficeIMO.Excel {
         public ExcelPrintTitles PrintTitles => _sheet.ReadPrintTitles();
 
         /// <summary>Sets the rows and columns repeated on every printed page; nulls on both axes clear them.</summary>
-        public ExcelSheetPageSetup SetPrintTitles(int? firstRow, int? lastRow, int? firstColumn = null, int? lastColumn = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelSheetPageSetup SetPrintTitles(int? firstRow, int? lastRow, int? firstColumn = null, int? lastColumn = null) {
             _sheet.Document.SetPrintTitlesCore(_sheet, firstRow, lastRow, firstColumn, lastColumn);
             return this;
         }
@@ -261,6 +265,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>A left, center or right section of a header or footer: text with Excel codes, and an optional picture.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelHeaderFooterSection {
         private readonly ExcelSheet _sheet;
         private readonly ExcelHeaderFooterKind _kind;
@@ -292,7 +297,8 @@ namespace OfficeIMO.Excel {
         /// <param name="width">Optional physical width; inferred from the image when omitted.</param>
         /// <param name="height">Optional physical height; inferred from the image when omitted.</param>
         /// <exception cref="NotSupportedException">The section belongs to a first-page or even-page variant.</exception>
-        public void SetImage(byte[] imageBytes, string contentType = "image/png", OfficeLength? width = null, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetImage(byte[] imageBytes, string contentType = "image/png", OfficeLength? width = null, OfficeLength? height = null) {
             if (RequireRunningHeaderOrFooter()) _sheet.SetHeaderImageCore(Position, imageBytes, contentType, width, height);
             else _sheet.SetFooterImageCore(Position, imageBytes, contentType, width, height);
         }

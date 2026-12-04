@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Options for fixed spacing distribution.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointShapeSpacingOptions {
         /// <summary>
         ///     Spacing between shapes. The default is zero; layout rejects negative spacing.

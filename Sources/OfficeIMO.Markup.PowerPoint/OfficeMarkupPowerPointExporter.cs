@@ -55,7 +55,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var metrics = new SlideCanvasMetrics(options.SlideWidthInches, options.SlideHeightInches);
         PowerPointDocument presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = options.Theme });
         try {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Inches(metrics.Width),OfficeIMO.OfficeLength.Inches(metrics.Height));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Inches(metrics.Width),OfficeIMO.OfficeLength.Inches(metrics.Height));
             var deck = presentation.UseDesigner(CreateDeckDesign(document, options.Theme), applyTheme: options.Theme == null);
             string? activeSection = null;
             foreach (var slideBlock in GetSlides(document)) {

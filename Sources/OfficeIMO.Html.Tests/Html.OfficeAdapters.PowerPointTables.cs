@@ -13,7 +13,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
     [InlineData(true)]
     public void PowerPointSemanticTableFontsFollowSourceAndExplicitProfileIntent(bool styledProfile) {
         using var presentation = PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Source Major", "Source Minor");
+        presentation.ThemeLatinFonts("Source Major", "Source Minor");
         var slide = presentation.AddSlide();
         var table = slide.AddTable(1, 4, OfficeLength.Points(20), OfficeLength.Points(30),
             OfficeLength.Points(480), OfficeLength.Points(60));
@@ -476,8 +476,8 @@ public class HtmlOfficeAdaptersPowerPointTables {
     [Fact]
     public void PowerPointHtml_VisualReviewKeepsLargeReadOnlyTablesWithoutAStylePart() {
         using var presentation = PowerPointDocument.Create();
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "123456");
-        presentation.SetThemeColor(PowerPointThemeColor.Light1, "FFFFFF");
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "123456");
+        presentation.ThemeColor(PowerPointThemeColor.Light1, "FFFFFF");
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTable table = slide.AddTable(2, 1, OfficeLength.Points(20), OfficeLength.Points(30),
             OfficeLength.Points(220), OfficeLength.Points(100));

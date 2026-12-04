@@ -9,15 +9,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "HiddenData.Workbook.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet data = document.AddSheet("Data");
-                for (int row = 1; row <= 4; row++) data.Cell(row, 1).SetValue("Row " + row);
-                data.Cell(1, 5).SetValue("Kept");
+                for (int row = 1; row <= 4; row++) data.Cell(row, 1).Value("Row " + row);
+                data.Cell(1, 5).Value("Kept");
                 data.SetComment(1, 1, "Check the totals.", "Private Author");
                 data.AddThreadedComment("A2", "Is this final?", "Private Reviewer");
                 data.SetRowHidden(3, true);
                 data.SetColumnHidden(4, true);
                 ExcelSheet secret = document.AddSheet("Secret");
-                secret.Cell(1, 1).SetValue("Salary");
-                secret.SetHidden(true);
+                secret.Cell(1, 1).Value("Salary");
+                secret.Hidden(true);
                 document.SetNamedRange("SecretSalary", "'Secret'!$A$1", save: false);
                 document.Properties.Creator = "Private Author";
                 document.Properties.LastModifiedBy = "Private Editor";
@@ -61,10 +61,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_InspectHiddenData_MatchesHiddenSheetNamesAsWholeReferences() {
             using ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "HiddenData.SheetNames.xlsx"));
-            document.AddSheet("RawData").Cell(1, 1).SetValue(1);
+            document.AddSheet("RawData").Cell(1, 1).Value(1);
             ExcelSheet hidden = document.AddSheet("Data");
-            hidden.Cell(1, 1).SetValue(2);
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value(2);
+            hidden.Hidden(true);
             document.SetNamedRange("VisibleTotal", "RawData!$A$1", save: false);
             document.SetNamedRange("HiddenTotal", "Data!$A$1", save: false);
 

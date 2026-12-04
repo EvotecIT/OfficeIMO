@@ -13,7 +13,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         byte[] source = HeaderFooterEscapesTestImage();
         byte[] expected = (byte[])source.Clone();
-        sheet.PageSetup.Header.Left.SetImage(source);
+        sheet.PageSetup.Header.Left.Image(source);
         Array.Clear(source, 0, source.Length);
 
         using var saved = new MemoryStream();
@@ -37,11 +37,11 @@ public partial class Excel {
         if (header) {
             sheet.PageSetup.Header.Left.Text = left;
             sheet.PageSetup.Header.Center.Text = "Title";
-            sheet.PageSetup.Header.Right.SetImage(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
+            sheet.PageSetup.Header.Right.Image(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
         } else {
             sheet.PageSetup.Footer.Left.Text = left;
             sheet.PageSetup.Footer.Center.Text = "Title";
-            sheet.PageSetup.Footer.Right.SetImage(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
+            sheet.PageSetup.Footer.Right.Image(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
         }
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         XElement value = ReadSavedHeaderFooter(document);
@@ -55,7 +55,7 @@ public partial class Excel {
         sheet.PageSetup.Header.Left.Text = "R&&G";
         Assert.False(sheet.GetHeaderFooter().HeaderHasPicturePlaceholder);
         byte[] image = HeaderFooterEscapesTestImage();
-        sheet.PageSetup.Header.Left.SetImage(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
+        sheet.PageSetup.Header.Left.Image(image, width: OfficeLength.Points(12), height: OfficeLength.Points(6));
         XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         Assert.Equal("&L&GR&&G", ReadSavedHeaderFooter(document).Element(ns + "oddHeader")!.Value);
         Assert.Equal(image, sheet.GetHeaderFooter().HeaderLeftImage!.Bytes);

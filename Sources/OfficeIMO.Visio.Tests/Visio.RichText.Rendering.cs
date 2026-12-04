@@ -69,7 +69,7 @@ public sealed class VisioRichTextRenderingTests {
         var section = (connector ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections())
             .Single(value => value.Name is "Char" or "Character");
         section.Rows.Single(row => row.Index == 9).Cells.Single(cell => cell.Name == "Color").Value = "#2244cc";
-        if (connector) page.Connectors[0].SetShapeSheetSection(section); else page.Shapes[0].SetShapeSheetSection(section);
+        if (connector) page.Connectors[0].ShapeSheetSection(section); else page.Shapes[0].ShapeSheetSection(section);
         foreach (VisioDocument candidate in new[] { document, Reopen(document, 1), Reopen(document, 2) }) {
             Assert.Equal("BB", ColoredText(RenderedLabel(candidate.Pages[0], connector), "#2244cc"));
             Assert.Equal("AA", ColoredText(RenderedLabel(candidate.Pages[0], connector), "#cc1122"));
@@ -127,7 +127,7 @@ public sealed class VisioRichTextRenderingTests {
         VisioShape original = document.Pages[0].Shapes.Single(shape => shape.Text == copiedLabel.Text);
         var section = copiedLabel.GetShapeSheetSections().Single(value => value.Name is "Character" or "Char");
         section.Rows.Single(row => row.Index == 0).Cells.Single(cell => cell.Name == "Color").Value = "#2244cc";
-        copiedLabel.SetShapeSheetSection(section);
+        copiedLabel.ShapeSheetSection(section);
         foreach (VisioDocument candidate in new[] { document, Reopen(document, 1), Reopen(document, 2) }) {
             Assert.Equal("INSERT INTO ", ColoredText(ShapeSvg(candidate.Pages[0], original.Id), "#009051"));
             Assert.Equal("INSERT INTO ", ColoredText(ShapeSvg(candidate.Pages.Single(page => page.Name == "Copy"), copiedLabel.Id), "#2244cc"));
@@ -143,7 +143,7 @@ public sealed class VisioRichTextRenderingTests {
         var section = (connector ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections())
             .Single(value => value.Name is "Character" or "Char");
         section.Rows.Single(row => row.Index == 7).SetCell("ColorTrans", "0.5");
-        if (connector) page.Connectors[0].SetShapeSheetSection(section); else page.Shapes[0].SetShapeSheetSection(section);
+        if (connector) page.Connectors[0].ShapeSheetSection(section); else page.Shapes[0].ShapeSheetSection(section);
         foreach (VisioDocument candidate in new[] { document, Reopen(document, 1), Reopen(document, 2) }) {
             XElement label = RenderedLabel(candidate.Pages[0], connector);
             XElement first = label.Descendants(Svg + "text").First();

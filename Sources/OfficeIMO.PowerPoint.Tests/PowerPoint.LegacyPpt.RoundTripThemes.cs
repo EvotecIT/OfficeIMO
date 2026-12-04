@@ -77,11 +77,11 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument imported = PowerPointDocument.Load(
                 AccessibilityFixture);
-            imported.SetThemeColor(PowerPointThemeColor.Accent5,
+            imported.ThemeColor(PowerPointThemeColor.Accent5,
                 "123456", masterIndex);
-            imported.SetThemeColor(PowerPointThemeColor.Accent1,
+            imported.ThemeColor(PowerPointThemeColor.Accent1,
                 "654321", masterIndex);
-            imported.SetThemeLatinFonts("Aptos Display", "Aptos",
+            imported.ThemeLatinFonts("Aptos Display", "Aptos",
                 masterIndex);
 
             LegacyPptWritePreflightReport preflight = imported
@@ -148,15 +148,15 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_RoundTripsCompleteDrawingMlThemePackage() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SetThemeNameForAllMasters("OfficeIMO Binary Theme");
-            presentation.SetThemeColorsForAllMasters(new Dictionary<
+            presentation.ThemeNameForAllMasters("OfficeIMO Binary Theme");
+            presentation.ThemeColorsForAllMasters(new Dictionary<
                 PowerPointThemeColor, string> {
                     [PowerPointThemeColor.Accent5] = "102030",
                     [PowerPointThemeColor.Accent6] = "405060",
                     [PowerPointThemeColor.Hyperlink] = "708090",
                     [PowerPointThemeColor.FollowedHyperlink] = "A0B0C0"
                 });
-            presentation.SetThemeLatinFontsForAllMasters(
+            presentation.ThemeLatinFontsForAllMasters(
                 "Aptos Display", "Aptos");
             presentation.AddSlide(PowerPointSlideLayoutType.Blank);
 

@@ -18,15 +18,15 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "PivotBlankSelection.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Category");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue(" ");
-                sheet.Cell(3, 2).SetValue(2d);
-                sheet.Cell(4, 1).SetValue("A");
-                sheet.Cell(4, 2).SetValue(4d);
-                sheet.Cell(5, 1).SetValue(" A ");
-                sheet.Cell(5, 2).SetValue(8d);
+                sheet.Cell(1, 1).Value("Category");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value(" ");
+                sheet.Cell(3, 2).Value(2d);
+                sheet.Cell(4, 1).Value("A");
+                sheet.Cell(4, 2).Value(4d);
+                sheet.Cell(5, 1).Value(" A ");
+                sheet.Cell(5, 2).Value(8d);
                 ExcelPivotFieldOptions field = selection == "hide"
                     ? ExcelPivotFieldOptions.HideItems("Category", caption)
                     : selection == "only" ? ExcelPivotFieldOptions.ShowOnlyItems("Category", caption)

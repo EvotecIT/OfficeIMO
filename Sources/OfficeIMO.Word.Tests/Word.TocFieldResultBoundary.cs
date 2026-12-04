@@ -19,7 +19,7 @@ public sealed class WordTocFieldResultBoundaryTests {
             var contents = document.AddTableOfContent();
             retained = document.TableOfContent!;
             for (int index = 0; index < headings; index++) {
-                document.AddParagraph("Chapter").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
                 if (kind == "figures") document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " }, new Run(new Text(" Chapter"))));
                 if (kind == "index") document.AddParagraph("Chapter ").Edit(markup => markup.Append(
@@ -61,7 +61,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         using var document = WordDocument.Create();
         var contents = document.AddTableOfContent();
         for (int index = 0; index < headings; index++) {
-            document.AddParagraph("Chapter " + index).SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Chapter " + index).Style(WordParagraphStyles.Heading1);
         }
         contents.RefreshEntries();
         string instruction = Assert.Single(document.InspectFields(), field => field.FieldType == WordFieldType.TOC).InstructionText;
@@ -72,7 +72,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         string[] pageReferences = document.InspectFields().Where(field => field.FieldType == WordFieldType.PageRef)
             .Select(field => field.InstructionText).ToArray();
         Assert.Equal(headings, pageReferences.Length);
-        contents.SetLevels(1, 2);
+        contents.Levels(1, 2);
         Assert.Equal(pageReferences, document.InspectFields().Where(field => field.FieldType == WordFieldType.PageRef)
             .Select(field => field.InstructionText).ToArray());
         Assert.Contains("\\o \"1-2\"", Assert.Single(document.InspectFields(), field => field.FieldType == WordFieldType.TOC).InstructionText);
@@ -88,9 +88,9 @@ public sealed class WordTocFieldResultBoundaryTests {
         using (WordDocument document = WordDocument.Create()) {
             WordTableOfContent contents = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
             contents.Text = "Contents";
-            document.AddParagraph("Summary").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Summary").Style(WordParagraphStyles.Heading1);
             document.AddPageBreak();
-            document.AddParagraph("Evidence").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("Evidence").Style(WordParagraphStyles.Heading1);
             if (kind == "headings") { contents.RefreshEntries(); }
             if (kind == "figures") {
                 document.AddParagraph("Figure ").Edit(markup => markup.Append(

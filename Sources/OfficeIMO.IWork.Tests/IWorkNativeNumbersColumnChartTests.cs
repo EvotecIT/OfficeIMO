@@ -63,7 +63,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(projected.Geometry.WidthPoints, snapshot.Width.ToPoints(), 3);
         Assert.Equal(projected.Geometry.HeightPoints, snapshot.Height.ToPoints(), 3);
 
-        sheet.Cell(3, 2).SetFormula("6+7");
+        sheet.Cell(3, 2).Formula("6+7");
         Assert.Equal(1, editable.Calculate());
         using var changed = new MemoryStream();
         editable.Save(changed);

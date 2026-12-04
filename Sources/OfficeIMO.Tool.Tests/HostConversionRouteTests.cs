@@ -317,8 +317,8 @@ public sealed class HostConversionRouteTests {
             string source = Path.Combine(directory, "book.xlsx");
             string target = Path.Combine(directory, "rows.json");
             using (ExcelDocument workbook = ExcelDocument.Create(source)) {
-                workbook.AddSheet("Data").Cell(1, 1).SetValue("name");
-                workbook.AddSheet("Summary").Cell(1, 1).SetValue("total");
+                workbook.AddSheet("Data").Cell(1, 1).Value("name");
+                workbook.AddSheet("Summary").Cell(1, 1).Value("total");
                 workbook.Save();
             }
             await using var output = new MemoryStream();
@@ -419,7 +419,7 @@ public sealed class HostConversionRouteTests {
                 break;
             case ".xlsx":
                 using (ExcelDocument workbook = ExcelDocument.Create(path)) {
-                    workbook.AddSheet("Summary").Cell(1, 1).SetValue(Marker);
+                    workbook.AddSheet("Summary").Cell(1, 1).Value(Marker);
                     workbook.Save();
                 }
                 break;

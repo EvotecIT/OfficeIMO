@@ -14,10 +14,10 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
                 toc.Text = "Contents";
 
-                document.AddParagraph("Overview").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Overview").Style(WordParagraphStyles.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Details").SetStyle(WordParagraphStyles.Heading2);
-                document.AddParagraph("Appendix").SetStyle(WordParagraphStyles.Heading3);
+                document.AddParagraph("Details").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Appendix").Style(WordParagraphStyles.Heading3);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -55,11 +55,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("First").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("First").Style(WordParagraphStyles.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new Run(new Break { Type = BreakValues.Page }),
                     new Run(new Break { Type = BreakValues.Page })));
-                document.AddParagraph("Second").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Second").Style(WordParagraphStyles.Heading1);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -74,8 +74,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("First").SetStyle(WordParagraphStyles.Heading1);
-                WordParagraph second = document.AddParagraph("Second").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("First").Style(WordParagraphStyles.Heading1);
+                WordParagraph second = document.AddParagraph("Second").Style(WordParagraphStyles.Heading1);
                 second.Edit(paragraph => (paragraph.ParagraphProperties ??= new ParagraphProperties()).PageBreakBefore = new PageBreakBefore { Val = false });
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
@@ -92,16 +92,16 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
 
-                document.AddParagraph("Initial").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Initial").Style(WordParagraphStyles.Heading1);
                 Assert.Equal(1, toc.RefreshEntries().EntryCount);
 
-                document.AddParagraph("Second").SetStyle(WordParagraphStyles.Heading2);
+                document.AddParagraph("Second").Style(WordParagraphStyles.Heading2);
                 WordTableOfContentRefreshReport expanded = toc.RefreshEntries();
 
                 Assert.Equal(2, expanded.EntryCount);
                 Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
 
-                toc.SetLevels(2, 2);
+                toc.Levels(2, 2);
                 WordTableOfContentRefreshReport filtered = toc.RefreshEntries();
 
                 Assert.Single(filtered.Entries);
@@ -165,13 +165,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
 
-                document.AddParagraph("First Section").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("First Section").Style(WordParagraphStyles.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.NextPage);
-                document.AddParagraph("Second Section").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Second Section").Style(WordParagraphStyles.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.OddPage);
-                document.AddParagraph("Third Section").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Third Section").Style(WordParagraphStyles.Heading1);
                 AddSectionBreakParagraph(document, SectionMarkValues.Continuous);
-                document.AddParagraph("Continuous Section").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Continuous Section").Style(WordParagraphStyles.Heading1);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -249,7 +249,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("No table of contents entries found.") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
-                document.AddParagraph("Split Instruction Heading").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Split Instruction Heading").Style(WordParagraphStyles.Heading1);
                 document.Save();
             }
 
@@ -275,7 +275,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("No table of contents entries found.") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
-                document.AddParagraph("Same Run Prefix Heading").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Same Run Prefix Heading").Style(WordParagraphStyles.Heading1);
                 document.Save();
             }
 
@@ -402,10 +402,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
 
-                document.AddParagraph("Text-box TOC overview").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Text-box TOC overview").Style(WordParagraphStyles.Heading1);
                 document.AddPageBreak();
                 AppendBodyParagraph(document, CreateTextBoxHeadingParagraph("Text-box TOC detail", "Heading2"));
-                document.AddParagraph("Text-box TOC appendix").SetStyle(WordParagraphStyles.Heading3);
+                document.AddParagraph("Text-box TOC appendix").Style(WordParagraphStyles.Heading3);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -691,7 +691,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\f \"A\" \\h \\z ");
 
-                document.AddParagraph("Heading should stay out").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Heading should stay out").Style(WordParagraphStyles.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new SimpleField { Instruction = " TC \"TC only entry\" \\f \"A\" \\l \"4\" " }));
 
@@ -725,12 +725,12 @@ namespace OfficeIMO.Tests {
                         StyleId = "caseTopic"
                     }));
 
-                document.AddParagraph("Heading should stay out").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Heading should stay out").Style(WordParagraphStyles.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
                     new ParagraphProperties(new ParagraphStyleId { Val = "CustomOnly" }),
                     new Run(new Text("Custom style entry") { Space = SpaceProcessingModeValues.Preserve })));
-                document.AddParagraph("Included style entry").SetStyleId("CaseTopic");
-                document.AddParagraph("Excluded case-distinct body").SetStyleId("caseTopic");
+                document.AddParagraph("Included style entry").StyleId("CaseTopic");
+                document.AddParagraph("Excluded case-distinct body").StyleId("caseTopic");
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -768,7 +768,7 @@ namespace OfficeIMO.Tests {
                         }));
                     content.Append(CreateComplexFieldParagraph(" TOC \\o \"1-1\" \\h \\z ", "No table of contents entries found."));
                 });
-                document.AddParagraph("Real TOC Heading").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Real TOC Heading").Style(WordParagraphStyles.Heading1);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -837,7 +837,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-3\" \\h \\z \\b \"ScopedToc\" ");
 
-                document.AddParagraph("Outside before scope").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Outside before scope").Style(WordParagraphStyles.Heading1);
 
                 string bookmarkId = document.BookmarkId.ToString();
                 AppendBodyParagraph(document, new Paragraph(
@@ -850,8 +850,8 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("Scoped child") { Space = SpaceProcessingModeValues.Preserve }),
                     new BookmarkEnd { Id = bookmarkId }));
 
-                document.AddParagraph("Outside after scope").SetStyle(WordParagraphStyles.Heading1);
-                document.AddParagraph("Scoped appendix outside range").SetStyle(WordParagraphStyles.Heading3);
+                document.AddParagraph("Outside after scope").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Scoped appendix outside range").Style(WordParagraphStyles.Heading3);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -947,10 +947,10 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\o \"1-3\" \\h \\z \\n \"2-3\" ");
 
-                document.AddParagraph("Visible page root").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Visible page root").Style(WordParagraphStyles.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Suppressed page child").SetStyle(WordParagraphStyles.Heading2);
-                document.AddParagraph("Suppressed page detail").SetStyle(WordParagraphStyles.Heading3);
+                document.AddParagraph("Suppressed page child").Style(WordParagraphStyles.Heading2);
+                document.AddParagraph("Suppressed page detail").Style(WordParagraphStyles.Heading3);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -983,9 +983,9 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-2\" \\h \\z \\n ");
 
-                document.AddParagraph("All suppressed root").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("All suppressed root").Style(WordParagraphStyles.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("All suppressed child").SetStyle(WordParagraphStyles.Heading2);
+                document.AddParagraph("All suppressed child").Style(WordParagraphStyles.Heading2);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -1110,9 +1110,9 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
                 SetTocInstruction(toc, " TOC \\o \"1-2\" \\h \\z \\p \" -> \" ");
 
-                document.AddParagraph("Separator root").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Separator root").Style(WordParagraphStyles.Heading1);
                 document.AddPageBreak();
-                document.AddParagraph("Separator child").SetStyle(WordParagraphStyles.Heading2);
+                document.AddParagraph("Separator child").Style(WordParagraphStyles.Heading2);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 

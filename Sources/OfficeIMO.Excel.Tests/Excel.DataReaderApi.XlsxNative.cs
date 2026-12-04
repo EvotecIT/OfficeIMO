@@ -146,10 +146,10 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(1, 2).SetValue("Optional");
-                sheet.Cell(2, 1).SetValue("Sampled");
-                sheet.Cell(3, 1).SetValue("Streamed");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(1, 2).Value("Optional");
+                sheet.Cell(2, 1).Value("Sampled");
+                sheet.Cell(3, 1).Value("Streamed");
                 document.Save();
             }
 
@@ -184,8 +184,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Cached");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value("Cached");
                 document.Save();
             }
 

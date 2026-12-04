@@ -34,7 +34,7 @@ public class ExcelUtf8InlineTextReadBenchmarks {
         _path = Path.Combine(root, $"utf8-inline-text-{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(_path)) {
-                document.AddSheet("Data").Cell(1, 2).SetValue("Text");
+                document.AddSheet("Data").Cell(1, 2).Value("Text");
                 document.Save();
             }
             using (var package = ZipFile.Open(_path, ZipArchiveMode.Update)) {

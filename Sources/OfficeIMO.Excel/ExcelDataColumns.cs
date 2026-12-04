@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel {
     /// (and their nullable forms) are stored unboxed; <c>decimal</c>, <c>float</c>, <c>ulong</c>, <c>char</c> and other values go
     /// through <see cref="Add(string, Func{T, object})"/>.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelDataColumns<T> {
         private readonly List<Column> _columns = new();
 

@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             PowerPointSlide target = presentation.AddSlide();
             using (var sound = new MemoryStream(CreateWave(), writable: false)) {
-                actionShape.SetClickSound(sound, "Removed show sound");
+                actionShape.ClickSound(sound, "Removed show sound");
             }
             if (soundSharedWithRemovedSlide) {
                 const string audioType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
@@ -197,9 +197,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide source = presentation.AddSlide();
             PowerPointSlide target = presentation.AddSlide();
             PowerPointTextBox linked = source.AddTextBox("Go to the removed slide");
-            linked.SetHyperlink(target);
+            linked.Hyperlink(target);
             using var sound = new MemoryStream(CreateWave(), writable: false);
-            linked.SetClickSound(sound, "Link sound");
+            linked.ClickSound(sound, "Link sound");
             const string type = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "audio";
             string audio = source.PartRef.RelatedPart(type).Name;
             OfficeOpcEditablePackage package = presentation.EditablePackage!;
@@ -222,8 +222,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = presentation.AddSlide();
             PowerPointTextRun secondRun = second.AddTextBox("First")
                 .Paragraphs.Single().Runs.Single();
-            firstRun.SetHyperlink(second);
-            secondRun.SetHyperlink(first);
+            firstRun.Hyperlink(second);
+            secondRun.Hyperlink(first);
 
             PowerPointSlide duplicate = presentation.DuplicateSlide(0);
 
@@ -253,8 +253,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = source.AddSlide();
             PowerPointTextRun secondRun = second.AddTextBox("First")
                 .Paragraphs.Single().Runs.Single();
-            firstRun.SetHyperlink(second);
-            secondRun.SetHyperlink(first);
+            firstRun.Hyperlink(second);
+            secondRun.Hyperlink(first);
             using PowerPointDocument target =
                 PowerPointDocument.Create();
 
@@ -324,10 +324,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide target = presentation.AddSlide();
             PowerPointTextRun run = source.AddTextBox("Target")
                 .Paragraphs.Single().Runs.Single();
-            run.SetHyperlink(target);
+            run.Hyperlink(target);
             using (var sound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                run.SetClickSound(sound, "Removed target sound");
+                run.ClickSound(sound, "Removed target sound");
             }
             const string LayoutRelationshipId = "rIdSlideTarget";
             string slideName = source.PartRef.Name;
@@ -435,7 +435,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide original = presentation.AddSlide();
             byte[] wave = CreateWave();
             using (var sound = new MemoryStream(wave, writable: false)) {
-                original.SetTransitionSound(sound, "Review signal", loop: true);
+                original.TransitionSound(sound, "Review signal", loop: true);
             }
             var author = new PowerPointCommentAuthor("Reviewer", "R");
             presentation.AddClassicComment(original, author, "Classic review");
@@ -491,7 +491,7 @@ namespace OfficeIMO.Tests {
                 PowerPointClassicAnimationEffect.Fade);
             using (var sound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                slide.SetClassicAnimationSound(shape, sound,
+                slide.ClassicAnimationSound(shape, sound,
                     "Removed animation");
             }
 
@@ -516,7 +516,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             using (var sound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                shape.SetClickSound(sound, "Removed action sound");
+                shape.ClickSound(sound, "Removed action sound");
             }
 
             shape.Remove();
@@ -693,7 +693,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun link = first.AddTextBox("Broken target")
                 .Paragraphs.Single().Runs.Single();
             PowerPointSlide brokenTarget = source.AddSlide();
-            link.SetHyperlink(brokenTarget);
+            link.Hyperlink(brokenTarget);
             byte[] authored = PowerPointPackageFixture.Edit(source, package => {
                 SlidePart broken = PowerPointPackageFixture.FindSlidePart(package, brokenTarget);
                 broken.DeletePart(broken.SlideLayoutPart!);
@@ -860,7 +860,7 @@ namespace OfficeIMO.Tests {
             });
             byte[] wave = CreateWave();
             using var audio = new MemoryStream(wave, writable: false);
-            slide.SetClassicAnimationSound(shape, audio, "Narration", stopExistingSounds: true);
+            slide.ClassicAnimationSound(shape, audio, "Narration", stopExistingSounds: true);
             using var bytes = new MemoryStream(presentation.ToBytes());
 
             using var restored = PowerPointDocument.Load(bytes);
@@ -896,10 +896,10 @@ namespace OfficeIMO.Tests {
             string retainedAudio = Assert.Single(ReadTiming(slide).Descendants<Audio>()).OuterXml;
 
             if (exhaustWithUnrelatedMedia) {
-                Assert.Throws<InvalidOperationException>(() => slide.SetClassicAnimationStopsSound(shape, true));
+                Assert.Throws<InvalidOperationException>(() => slide.ClassicAnimationStopsSound(shape, true));
                 Assert.Equal(before, slide.PartRef.Root.OuterXml());
             } else {
-                slide.SetClassicAnimationStopsSound(shape, true);
+                slide.ClassicAnimationStopsSound(shape, true);
                 Assert.True(Assert.Single(slide.ClassicAnimations).StopsSound);
                 Assert.Equal(retainedAudio, Assert.Single(ReadTiming(slide).Descendants<Audio>()).OuterXml);
             }
@@ -995,17 +995,17 @@ namespace OfficeIMO.Tests {
             byte[] soundBytes = CreateWave();
             using (var sound = new MemoryStream(soundBytes,
                        writable: false)) {
-                run.SetClickSound(sound, "Old link sound");
+                run.ClickSound(sound, "Old link sound");
             }
-            run.SetClickStopsSound(true);
-            run.SetHyperlink("https://example.test/old");
+            run.ClickStopsSound(true);
+            run.Hyperlink("https://example.test/old");
             using var external = PowerPointPackageFixture.Open(presentation);
             Assert.Single(PowerPointPackageFixture.FindSlidePart(external, source).HyperlinkRelationships);
             Assert.Single(external.DataParts);
             Assert.Equal("Old link sound", run.ClickSoundName);
             Assert.Equal(soundBytes, run.GetClickSoundBytes());
 
-            run.SetHyperlink(target);
+            run.Hyperlink(target);
 
             using var internalLink = PowerPointPackageFixture.Open(presentation);
             SlidePart linkedPart = PowerPointPackageFixture.FindSlidePart(internalLink, source);
@@ -1038,7 +1038,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextRun run = slide.AddTextBox("Link")
                 .Paragraphs.Single().Runs.Single();
-            run.SetHyperlink("https://example.test/remove");
+            run.Hyperlink("https://example.test/remove");
             using var linked = PowerPointPackageFixture.Open(presentation);
             string relationshipId = Assert.Single(linked.PresentationPart!.SlideParts.Single().HyperlinkRelationships).Id;
             slide.AddRectangle(OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000))
@@ -1060,7 +1060,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             using (var sound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                sounded.SetClickSound(sound, "Remove sound");
+                sounded.ClickSound(sound, "Remove sound");
             }
             using var linked = PowerPointPackageFixture.Open(presentation);
             string relationshipId = Assert.Single(linked.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships).Id;
@@ -1087,16 +1087,16 @@ namespace OfficeIMO.Tests {
             slide.AddClassicAnimation(shape,
                 PowerPointClassicAnimationEffect.Fade);
 
-            Assert.Throws<IOException>(() => slide.SetTransitionSound(
+            Assert.Throws<IOException>(() => slide.TransitionSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
             AssertNoAudioParts();
-            Assert.Throws<IOException>(() => shape.SetClickSound(
+            Assert.Throws<IOException>(() => shape.ClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
             AssertNoAudioParts();
-            Assert.Throws<IOException>(() => run.SetClickSound(
+            Assert.Throws<IOException>(() => run.ClickSound(
                 new ThrowingReadStream(CreateWave(), 8), "Broken"));
             AssertNoAudioParts();
-            Assert.Throws<IOException>(() => slide.SetClassicAnimationSound(
+            Assert.Throws<IOException>(() => slide.ClassicAnimationSound(
                 shape, new ThrowingReadStream(CreateWave(), 8), "Broken"));
             AssertNoAudioParts();
 
@@ -1118,7 +1118,7 @@ namespace OfficeIMO.Tests {
             using var sound = new MemoryStream(CreateWave(), writable: false);
 
             Assert.Throws<InvalidOperationException>(() =>
-                slide.SetClassicAnimationSound(shape, sound, "No animation"));
+                slide.ClassicAnimationSound(shape, sound, "No animation"));
 
             using var saved = PowerPointPackageFixture.Open(presentation);
             Assert.Empty(saved.PresentationPart!.SlideParts.Single().DataPartReferenceRelationships);

@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Create();
             var cell = presentation.AddSlide().AddTable(1,1).GetCell(0, 0);
             cell.Text = "Preserved"; cell.FillColor = OfficeColor.Parse("ABCDEF");
-            cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), global::OfficeIMO.OfficeLength.Points(1));
+            cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), global::OfficeIMO.OfficeLength.Points(1));
             cell.HideBorders(PowerPointTableCellBorders.Right | PowerPointTableCellBorders.Bottom);
-            cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(3));
-            Assert.Throws<ArgumentOutOfRangeException>(() => cell.SetBorders(PowerPointTableCellBorders.Top, OfficeColor.Parse("00FF00"), global::OfficeIMO.OfficeLength.Points(1584.25)));
+            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => cell.Borders(PowerPointTableCellBorders.Top, OfficeColor.Parse("00FF00"), global::OfficeIMO.OfficeLength.Points(1584.25)));
             Assert.Throws<ArgumentOutOfRangeException>(() => cell.HideBorders((PowerPointTableCellBorders)128));
             using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
             using (var reopened = PowerPointDocument.Load(saved)) {
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTable table = slide.AddTable(2,2);
                 PowerPointTableCell cell = table.GetCell(0, 0);
                 cell.Text = "Header";
-                cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(1.5));
+                cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeLength.Points(1.5));
                 cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
                 cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(4);
                 cell.PaddingTop = global::OfficeIMO.OfficeLength.Points(3);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTable table = slide.AddTable(1,1);
                     PowerPointTableCell cell = table.GetCell(0, 0);
                     IReadOnlyList<PowerPointParagraph> paragraphs = cell.SetParagraphs(new[] { "First", "Second" }, paragraph => {
-                        paragraph.SetLineSpacing(global::OfficeIMO.OfficeLength.Points(18));
+                        paragraph.LineSpacing(global::OfficeIMO.OfficeLength.Points(18));
                     });
                     paragraphs[0].AddText(" bold").Bold = true;
                     presentation.Save();
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
                     PowerPointTable table = slide.AddTable(1,1);
                     PowerPointTableCell cell = table.GetCell(0, 0);
                     cell.SetBullets(new[] { "First bullet", "Second bullet" }, configure: paragraph => {
-                        paragraph.SetBulletSize(global::OfficeIMO.OfficeLength.Points(11));
+                        paragraph.BulletSize(global::OfficeIMO.OfficeLength.Points(11));
                     });
                     cell.AddNumberedList(new[] { "First number", "Second number" }, PowerPointNumberingScheme.AlphaLowerCharacterPeriod, startAt: 2);
                     presentation.Save();

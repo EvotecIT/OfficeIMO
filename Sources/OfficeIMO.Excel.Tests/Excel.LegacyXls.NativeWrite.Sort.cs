@@ -15,12 +15,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Sort");
-                    sheet.Cell(1, 1).SetValue("Region");
-                    sheet.Cell(1, 2).SetValue("Amount");
-                    sheet.Cell(1, 3).SetValue("Date");
-                    sheet.Cell(2, 1).SetValue("West");
-                    sheet.Cell(2, 2).SetValue(20);
-                    sheet.Cell(2, 3).SetValue("2026-01-02");
+                    sheet.Cell(1, 1).Value("Region");
+                    sheet.Cell(1, 2).Value("Amount");
+                    sheet.Cell(1, 3).Value("Date");
+                    sheet.Cell(2, 1).Value("West");
+                    sheet.Cell(2, 2).Value(20);
+                    sheet.Cell(2, 3).Value("2026-01-02");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
                         Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksSortStatesWithMoreThanThreeKeys() {
-            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with more than three sort keys", sheet => sheet.Cell(1, 1).SetValue("Sort"), worksheetPart => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with more than three sort keys", sheet => sheet.Cell(1, 1).Value("Sort"), worksheetPart => {
                 Worksheet worksheet = worksheetPart.Worksheet;
                 worksheet.AppendChild(new SortState(
                     new SortCondition { Reference = "A2:A4" },
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksColorIconAndCustomListSortStates() {
-            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with color or icon sort conditions", sheet => sheet.Cell(1, 1).SetValue("Sort"), worksheetPart => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with color or icon sort conditions", sheet => sheet.Cell(1, 1).Value("Sort"), worksheetPart => {
                 Worksheet worksheet = worksheetPart.Worksheet;
                 worksheet.AppendChild(new SortState(
                     new SortCondition {
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                 worksheet.Save();
             });
 
-            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with custom-list sort conditions", sheet => sheet.Cell(1, 1).SetValue("Sort"), worksheetPart => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with custom-list sort conditions", sheet => sheet.Cell(1, 1).Value("Sort"), worksheetPart => {
                 Worksheet worksheet = worksheetPart.Worksheet;
                 worksheet.AppendChild(new SortState(
                     new SortCondition {
@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksSortStateUnsupportedMetadata() {
-            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with unsupported metadata", sheet => sheet.Cell(1, 1).SetValue("Sort"), worksheetPart => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with unsupported metadata", sheet => sheet.Cell(1, 1).Value("Sort"), worksheetPart => {
                 Worksheet worksheet = worksheetPart.Worksheet;
                 var sortState = new SortState(
                     new SortCondition { Reference = "A2:A4" }) {
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksSortConditionUnsupportedMetadata() {
-            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with unsupported metadata", sheet => sheet.Cell(1, 1).SetValue("Sort"), worksheetPart => {
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("sort states with unsupported metadata", sheet => sheet.Cell(1, 1).Value("Sort"), worksheetPart => {
                 Worksheet worksheet = worksheetPart.Worksheet;
                 var condition = new SortCondition { Reference = "A2:A4" };
                 condition.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));

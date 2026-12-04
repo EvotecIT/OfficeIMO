@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         public void DefinedNamesReachThePackageBeforeDirectReaders() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("Rate*2");
+            sheet.Cell(1, 1).Formula("Rate*2");
             document.SetNamedRange("Rate", "'Data'!B1");
             document.SetNamedRange("Other", "'Data'!C1");
 

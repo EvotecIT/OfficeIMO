@@ -11,21 +11,21 @@ namespace OfficeIMO.Tests {
             document.SheetCachingEnabled = cacheSheets;
             var original = document.AddSheet("Data");
             var other = document.AddSheet("Other");
-            document.SetActiveWorksheet(other);
+            document.ActiveWorksheet(other);
             using var stream = new MemoryStream();
             document.Save(stream);
-            document.SetActiveWorksheet(original);
+            document.ActiveWorksheet(original);
             Assert.Equal("Data", document.ActiveWorksheet!.Name);
 
             using var foreign = ExcelDocument.Create();
             var foreignSheet = foreign.AddSheet("Other");
-            Assert.Throws<ArgumentException>(() => document.SetActiveWorksheet(foreignSheet));
+            Assert.Throws<ArgumentException>(() => document.ActiveWorksheet(foreignSheet));
             Assert.Equal("Data", document.ActiveWorksheet!.Name);
 
             document.RemoveWorksheet("Data");
             document.AddSheet("Data");
-            document.SetActiveWorksheet("Other");
-            Assert.Throws<ArgumentException>(() => document.SetActiveWorksheet(original));
+            document.ActiveWorksheet("Other");
+            Assert.Throws<ArgumentException>(() => document.ActiveWorksheet(original));
             Assert.Equal("Other", document.ActiveWorksheet!.Name);
             using var saved = new MemoryStream();
             document.Save(saved);

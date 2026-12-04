@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// The rules follow the Excel checks in Microsoft's Office Accessibility Checker: alternative text, table header rows,
     /// merged cells, default sheet names, hidden sheets, hyperlink text, text contrast and blank cells used for layout.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelAccessibilityOptions {
         private double _minimumTextContrastRatio = 4.5D;
         private double _minimumLargeTextContrastRatio = 3D;

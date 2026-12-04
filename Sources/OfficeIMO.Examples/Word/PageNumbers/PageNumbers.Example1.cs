@@ -64,7 +64,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 // we loaded document, lets add some text to continue
-                document.AddParagraph().SetColor(Color.CornflowerBlue).SetText("This is some text");
+                document.AddParagraph().Color(Color.CornflowerBlue).Text("This is some text");
 
                 // we loaded document, lets add page break to continue
                 document.AddPageBreak();

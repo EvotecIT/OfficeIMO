@@ -25,23 +25,23 @@ namespace OfficeIMO.Examples.Excel
             using (var doc = ExcelDocument.Create(filePath, new ExcelCreateOptions { FirstSheetName = "Data" }))
             {
                 var sheet = doc.Sheets[0];
-                sheet.Cell(1, 1).SetValue("Active");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Date");
-                sheet.Cell(1, 4).SetValue("Qty");
-                sheet.Cell(1, 5).SetValue("Note");
+                sheet.Cell(1, 1).Value("Active");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Date");
+                sheet.Cell(1, 4).Value("Qty");
+                sheet.Cell(1, 5).Value("Note");
 
-                sheet.Cell(2, 1).SetValue(true);
-                sheet.Cell(2, 2).SetValue(999.95m);
-                sheet.Cell(2, 3).SetValue(DateTime.Today);
-                sheet.Cell(2, 4).SetValue(2);
-                sheet.Cell(2, 5).SetValue("Preset demo");
+                sheet.Cell(2, 1).Value(true);
+                sheet.Cell(2, 2).Value(999.95m);
+                sheet.Cell(2, 3).Value(DateTime.Today);
+                sheet.Cell(2, 4).Value(2);
+                sheet.Cell(2, 5).Value("Preset demo");
 
-                sheet.Cell(3, 1).SetValue(false);
-                sheet.Cell(3, 2).SetValue(1234.56m);
-                sheet.Cell(3, 3).SetValue(DateTime.Today.AddDays(-2));
-                sheet.Cell(3, 4).SetValue(5);
-                sheet.Cell(3, 5).SetValue("Helpers demo");
+                sheet.Cell(3, 1).Value(false);
+                sheet.Cell(3, 2).Value(1234.56m);
+                sheet.Cell(3, 3).Value(DateTime.Today.AddDays(-2));
+                sheet.Cell(3, 4).Value(5);
+                sheet.Cell(3, 5).Value("Helpers demo");
 
                 doc.Save();
                 if (openExcel) doc.OpenInApplication();

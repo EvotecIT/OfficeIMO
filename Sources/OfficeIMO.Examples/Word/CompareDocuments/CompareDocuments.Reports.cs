@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.Word {
                 auditTable.Rows[0].Cells[1].Paragraphs[0].Text = "Quarterly";
                 document.AddParagraph("Disclosure footnote").AddFootNote("Target disclosure note.");
                 document.AddParagraph("Retention endnote").AddEndNote("Target retention note.");
-                document.AddParagraph("Approval status: ").AddText("Manual review required").SetBold();
+                document.AddParagraph("Approval status: ").AddText("Manual review required").Bold();
                 document.AddParagraph("Client field: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Customer\"" });
                 document.AddStructuredDocumentTag("Northwind Traders", "Customer", "CustomerName");
                 document.AddParagraph("Review target").AddComment("Legal Reviewer", "LR", "Approved for the premium contract.");

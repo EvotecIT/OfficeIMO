@@ -57,7 +57,7 @@ public partial class Excel {
     public void Xlsb_OwnedProjectionPreservesFractionalCorePropertyDates() {
         DateTime created = XlsbPropertiesCreated.AddTicks(1_234_567);
         using var source = ExcelDocument.Create();
-        source.AddSheet("Data").Cell(1, 1).SetValue(1);
+        source.AddSheet("Data").Cell(1, 1).Value(1);
         source.Properties.Created = XlsbPropertiesCreated;
         byte[] native = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         native = PackageEntries.Modify(native, archive => {

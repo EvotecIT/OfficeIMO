@@ -219,7 +219,7 @@ namespace OfficeIMO.Tests {
 
                 using (var doc = WordDocument.Create(sourcePath)) {
                     doc.Styles.AddParagraphStyle("MergedStyle", "Merged Style");
-                    doc.AddParagraph("Styled text").SetStyleId("MergedStyle");
+                    doc.AddParagraph("Styled text").StyleId("MergedStyle");
                     doc.Save();
                 }
 

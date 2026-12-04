@@ -18,9 +18,9 @@ public sealed class XlsbUtf8TextTests {
     public void BorrowedXlsbText_LiveProjectionChangesKeepCreationTimeEligibilityAndCopyFallback(string projection, bool initiallyProjected) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Text");
-        sheet.Cell(2, 1).SetValue("first 🐢");
-        sheet.Cell(3, 1).SetValue("following 🐢");
+        sheet.Cell(1, 1).Value("Text");
+        sheet.Cell(2, 1).Value("first 🐢");
+        sheet.Cell(3, 1).Value("following 🐢");
         var options = new ExcelReaderOptions { SchemaSampleRows = 1 };
         SetProjection(initiallyProjected);
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, true), options);
@@ -55,10 +55,10 @@ public sealed class XlsbUtf8TextTests {
         const string expected = "first Żółw 🐢";
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Text");
-        sheet.Cell(2, 1).SetValue(expected);
-        sheet.Cell(3, 1).SetValue("following");
-        sheet.Cell(4, 1).SetValue("after");
+        sheet.Cell(1, 1).Value("Text");
+        sheet.Cell(2, 1).Value(expected);
+        sheet.Cell(3, 1).Value("following");
+        sheet.Cell(4, 1).Value("after");
         var options = new ExcelReaderOptions();
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, false), options);
         Assert.True(reader.Read());
@@ -127,14 +127,14 @@ public sealed class XlsbUtf8TextTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int column = 1; column <= 257; column++) {
-            sheet.Cell(1, column).SetValue("Column" + column);
-            sheet.Cell(2, column).SetValue("value-" + column);
+            sheet.Cell(1, column).Value("Column" + column);
+            sheet.Cell(2, column).Value("value-" + column);
         }
-        sheet.Cell(1, 258).SetValue("Empty");
-        sheet.Cell(2, 258).SetValue(string.Empty);
+        sheet.Cell(1, 258).Value("Empty");
+        sheet.Cell(2, 258).Value(string.Empty);
         string large = new string('λ', 3000) + " 🐢";
-        sheet.Cell(1, 259).SetValue("Large");
-        sheet.Cell(2, 259).SetValue(large);
+        sheet.Cell(1, 259).Value("Large");
+        sheet.Cell(2, 259).Value(large);
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, sharedStrings));
         Assert.Equal(259, reader.FieldCount);
         Assert.True(reader.Read());
@@ -164,8 +164,8 @@ public sealed class XlsbUtf8TextTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int column = 0; column < columns; column++) {
-            sheet.Cell(1, column + 1).SetValue("Column" + column);
-            for (int row = 0; row < values.Length; row++) sheet.Cell(row + 2, column + 1).SetValue(values[row][column]);
+            sheet.Cell(1, column + 1).Value("Column" + column);
+            for (int row = 0; row < values.Length; row++) sheet.Cell(row + 2, column + 1).Value(values[row][column]);
         }
         // Distinct headers and row text produce more than 256 shared-string items.
         var retainedStrings = new string[values.Length];
@@ -203,11 +203,11 @@ public sealed class XlsbUtf8TextTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int column = 1; column <= columns; column++) {
-            sheet.Cell(1, column).SetValue("Column" + column);
-            for (int row = 2; row <= 4; row++) sheet.Cell(row, column).SetValue("Seed" + row + "-" + column);
-            sheet.Cell(5, column).SetValue(large);
+            sheet.Cell(1, column).Value("Column" + column);
+            for (int row = 2; row <= 4; row++) sheet.Cell(row, column).Value("Seed" + row + "-" + column);
+            sheet.Cell(5, column).Value(large);
         }
-        sheet.Cell(6, 1).SetValue("After reset");
+        sheet.Cell(6, 1).Value("After reset");
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, sharedStrings: true));
         for (int row = 2; row <= 5; row++) Assert.True(reader.Read());
 
@@ -241,7 +241,7 @@ public sealed class XlsbUtf8TextTests {
         using ExcelDocument document = ExcelDocument.Create();
         document.InsertDataSet(data, createTables: false, includeAutoFilter: false);
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(3, 1).SetFormula("\"cached\"");
+        sheet.Cell(3, 1).Formula("\"cached\"");
         ExcelGridCell formula = sheet.TryGetExistingCell(3, 1)!;
         formula.ValueType = ExcelCellValueType.String;
         formula.ValueText = "cached";
@@ -269,9 +269,9 @@ public sealed class XlsbUtf8TextTests {
     public void BorrowedXlsbText_DeclinesSchemaReplayAndConverters(string projection) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Text");
-        sheet.Cell(2, 1).SetValue("sample");
-        sheet.Cell(3, 1).SetValue("following");
+        sheet.Cell(1, 1).Value("Text");
+        sheet.Cell(2, 1).Value("sample");
+        sheet.Cell(3, 1).Value("following");
         var options = new ExcelReaderOptions {
             InferSchema = projection == "Schema",
             SchemaSampleRows = 1,
@@ -296,8 +296,8 @@ public sealed class XlsbUtf8TextTests {
     public void BorrowedXlsbText_LeavesConvertedBinaryGetBytesAvailable() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Text");
-        sheet.Cell(2, 1).SetValue("original");
+        sheet.Cell(1, 1).Value("Text");
+        sheet.Cell(2, 1).Value("original");
         byte[] binary = [0, 255, 42];
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, true),
             new ExcelReaderOptions { CellValueConverter = _ => new ExcelCellValue(binary) });
@@ -313,8 +313,8 @@ public sealed class XlsbUtf8TextTests {
         using ExcelDocument document = ExcelDocument.Create();
         foreach (string name in new[] { "First", "Second" }) {
             ExcelSheet sheet = document.AddSheet(name);
-            sheet.Cell(1, 1).SetValue("Text");
-            sheet.Cell(2, 1).SetValue(name);
+            sheet.Cell(1, 1).Value("Text");
+            sheet.Cell(2, 1).Value(name);
         }
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(Save(document, true));
         Assert.Throws<InvalidOperationException>(() => reader.TryGetUtf8Text(0, out _));
@@ -353,8 +353,8 @@ public sealed class XlsbUtf8TextTests {
     public void BorrowedXlsbText_UsesCanonicalRichTextCellValue() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Text");
-        sheet.Cell(2, 1).SetValue(" rich Żółw 🐢 \r\n");
+        sheet.Cell(1, 1).Value("Text");
+        sheet.Cell(2, 1).Value(" rich Żółw 🐢 \r\n");
         using var package = new MemoryStream();
         byte[] original = Save(document, false);
         package.Write(original);

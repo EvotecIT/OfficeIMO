@@ -8,7 +8,7 @@ public sealed class ExcelPdfAsyncContractTests {
     [Fact]
     public async Task PdfAsyncSavesPerformIoAndDoNotTurnCancellationIntoFailureResults() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("Async Excel PDF");
+        workbook.AddSheet("Data").Cell(1, 1).Value("Async Excel PDF");
         using var output = new MemoryStream();
 
         await workbook.SaveAsPdfAsync(output);
@@ -24,10 +24,10 @@ public sealed class ExcelPdfAsyncContractTests {
     public async Task PdfAsyncSaveMethodTokenStopsSynchronousConversionAtTheNextCheckpoint() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet first = workbook.AddSheet("First");
-        first.Cell(1, 1).SetValue("First sheet");
+        first.Cell(1, 1).Value("First sheet");
         first.PageSetup.Header.Center.Text = "&D";
         ExcelSheet second = workbook.AddSheet("Second");
-        second.Cell(1, 1).SetValue("Second sheet");
+        second.Cell(1, 1).Value("Second sheet");
         second.PageSetup.Header.Center.Text = "&D";
         using var cancellation = new CancellationTokenSource();
         int providerCalls = 0;

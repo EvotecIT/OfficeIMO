@@ -14,20 +14,20 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_inserted_table_before_modified.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable terms = doc.AddTable(1, 1);
-                terms.Rows[0].Cells[0].Paragraphs[0].SetText("Terms");
+                terms.Rows[0].Cells[0].Paragraphs[0].Text("Terms");
                 WordTable closing = doc.AddTable(1, 1);
-                closing.Rows[0].Cells[0].Paragraphs[0].SetText("Closing");
+                closing.Rows[0].Cells[0].Paragraphs[0].Text("Closing");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_inserted_table_before_modified.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable summary = doc.AddTable(1, 1);
-                summary.Rows[0].Cells[0].Paragraphs[0].SetText("Summary");
+                summary.Rows[0].Cells[0].Paragraphs[0].Text("Summary");
                 WordTable terms = doc.AddTable(1, 1);
-                terms.Rows[0].Cells[0].Paragraphs[0].SetText("Terms updated");
+                terms.Rows[0].Cells[0].Paragraphs[0].Text("Terms updated");
                 WordTable closing = doc.AddTable(1, 1);
-                closing.Rows[0].Cells[0].Paragraphs[0].SetText("Closing");
+                closing.Rows[0].Cells[0].Paragraphs[0].Text("Closing");
                 doc.Save();
             }
 

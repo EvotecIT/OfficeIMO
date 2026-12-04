@@ -283,10 +283,10 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTextBox box = slide.AddTextBox("Bullets");
                 box.SetBullets(new[] { "First", "Second" }, configure: paragraph => {
-                    paragraph.SetBulletSizePercent(72)
-                        .SetBulletFontFamily("Aptos")
-                        .SetHanging(global::OfficeIMO.OfficeLength.Points(16))
-                        .SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+                    paragraph.BulletSizePercent(72)
+                        .BulletFontFamily("Aptos")
+                        .Hanging(global::OfficeIMO.OfficeLength.Points(16))
+                        .FontSize(global::OfficeIMO.OfficeLength.Points(18));
                 });
 
                 presentation.Save();
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
             paragraph.BulletSize = null;
             Assert.Null(paragraph.BulletSizePercent);
             string beforeFailure = paragraph.ReadFixtureParagraph().OuterXml;
-            Assert.Throws<OverflowException>(() => paragraph.SetHanging(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
+            Assert.Throws<OverflowException>(() => paragraph.Hanging(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
             Assert.Equal(beforeFailure, paragraph.ReadFixtureParagraph().OuterXml);
             box.FontSize = global::OfficeIMO.OfficeLength.Inches(0.25);
             box.TextMarginLeft = global::OfficeIMO.OfficeLength.Emus(91441);

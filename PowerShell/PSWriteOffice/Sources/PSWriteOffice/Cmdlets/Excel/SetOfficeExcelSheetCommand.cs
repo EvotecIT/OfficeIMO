@@ -78,11 +78,11 @@ public sealed class SetOfficeExcelSheetCommand : OfficeDocumentCmdlet<ExcelDocum
             if (Active && sheet.Hidden && Visibility != ExcelSheetVisibility.Visible)
                 throw new ArgumentException("Show the worksheet before making it active, or specify -Visibility Visible.");
 
-            if (Visibility == ExcelSheetVisibility.Visible) sheet.SetHidden(false);
-            else if (Visibility == ExcelSheetVisibility.Hidden) sheet.SetHidden(true);
-            else if (Visibility == ExcelSheetVisibility.VeryHidden) sheet.SetVeryHidden(true);
-            if (Active) sheet.Document.SetActiveWorksheet(sheet);
-            if (TabColor.HasValue) sheet.SetTabColor(TabColor.Value);
+            if (Visibility == ExcelSheetVisibility.Visible) sheet.Hidden(false);
+            else if (Visibility == ExcelSheetVisibility.Hidden) sheet.Hidden(true);
+            else if (Visibility == ExcelSheetVisibility.VeryHidden) sheet.VeryHidden(true);
+            if (Active) sheet.Document.ActiveWorksheet(sheet);
+            if (TabColor.HasValue) sheet.TabColor(TabColor.Value);
             else if (NoTabColor) sheet.ClearTabColor();
             if (PassThru) WriteObject(sheet);
         } catch (ArgumentException error) { InvalidArgument(error, Document); }

@@ -2,6 +2,7 @@ using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Excel {
+    [PowerForge.Fluent.Fluent]
     public partial class ExcelSheet {
         internal const long MaxVmlXmlPartBytes = 12_000_000;
         internal const long MaxVmlXmlCharacters = 10_000_000;

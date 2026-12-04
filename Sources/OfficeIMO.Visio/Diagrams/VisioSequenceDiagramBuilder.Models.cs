@@ -4,6 +4,7 @@ using OfficeIMO.Visio.Stencils;
 namespace OfficeIMO.Visio.Diagrams {
     // High-level builder for UML-style sequence diagrams with deterministic participant,
     // lifeline, and message placement.
+    [PowerForge.Fluent.Fluent]
     public sealed partial class VisioSequenceDiagramBuilder {
         private const string LifelineLayer = "Sequence Lifelines";
         private const string MessageLayer = "Sequence Messages";

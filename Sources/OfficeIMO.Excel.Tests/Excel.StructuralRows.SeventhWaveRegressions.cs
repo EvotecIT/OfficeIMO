@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemovesEmptyDataValidationContainer() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(2, 1).SetValue(1);
+            source.AddSheet("Data").Cell(2, 1).Value(1);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(
                     new DataValidations(
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemovesEmptyHyperlinkContainer() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue("Link");
+            sheet.Cell(2, 1).Value("Link");
             sheet.SetHyperlink(2, 1, "https://example.com", style: false);
 
             sheet.DeleteRows(2);
@@ -62,10 +62,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_ClampsDeletedOneCellDrawingAnchor() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             Assert.Single(
                 sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
@@ -82,12 +82,12 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_InvalidatesNamedChartSourceCaches() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("Category");
-            sourceSheet.Cell(1, 2).SetValue("Value");
-            sourceSheet.Cell(2, 1).SetValue("One");
-            sourceSheet.Cell(2, 2).SetValue(1);
-            sourceSheet.Cell(3, 1).SetValue("Two");
-            sourceSheet.Cell(3, 2).SetValue(2);
+            sourceSheet.Cell(1, 1).Value("Category");
+            sourceSheet.Cell(1, 2).Value("Value");
+            sourceSheet.Cell(2, 1).Value("One");
+            sourceSheet.Cell(2, 2).Value(1);
+            sourceSheet.Cell(3, 1).Value("Two");
+            sourceSheet.Cell(3, 2).Value(2);
             source.SetNamedRange("MySeries", "'Data'!$B$2:$B$3", save: false);
             sourceSheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {

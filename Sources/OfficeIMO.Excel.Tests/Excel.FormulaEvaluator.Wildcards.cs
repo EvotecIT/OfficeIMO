@@ -28,10 +28,10 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Wildcards");
             string[] text = { "abc", "ABXC", "ac", "abcabd", "a*c", "x~y" };
             for (int row = 0; row < text.Length; row++) {
-                sheet.Cell(row + 1, 1).SetValue(text[row]);
-                sheet.Cell(row + 1, 2).SetValue(row + 1d);
+                sheet.Cell(row + 1, 1).Value(text[row]);
+                sheet.Cell(row + 1, 2).Value(row + 1d);
             }
-            sheet.Cell(1, 4).SetFormula(formula);
+            sheet.Cell(1, 4).Formula(formula);
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(sheet, 1, 4, expected);
             Assert.True(Assert.Single(sheet.InspectFormulas().Formulas).IsSupportedByOfficeIMO, caseId);
@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_WildcardCriteriaKeepUnicodeCaseEquivalences() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Wildcards");
-            sheet.Cell(1, 1).SetValue("\u212Aelvin");
-            sheet.Cell(1, 4).SetFormula("COUNTIFS(A1,\"k*\")");
+            sheet.Cell(1, 1).Value("\u212Aelvin");
+            sheet.Cell(1, 4).Formula("COUNTIFS(A1,\"k*\")");
             Assert.Equal(1, document.Calculate());
             // Matching follows the runtime's invariant case tables, as the Regex it replaced did. .NET maps the Kelvin
             // sign to 'k'; .NET Framework leaves it unchanged, so neither matched there.
@@ -53,9 +53,9 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_WildcardCriteriaKeepFinalSigmaDistinct() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Wildcards");
-            sheet.Cell(1, 1).SetValue("\u03C2");
-            sheet.Cell(2, 1).SetValue("\u03A3");
-            sheet.Cell(1, 4).SetFormula("COUNTIFS(A1:A2,\"\u03C3*\")");
+            sheet.Cell(1, 1).Value("\u03C2");
+            sheet.Cell(2, 1).Value("\u03A3");
+            sheet.Cell(1, 4).Formula("COUNTIFS(A1:A2,\"\u03C3*\")");
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(sheet, 1, 4, "1");
         }

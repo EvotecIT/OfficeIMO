@@ -10,16 +10,16 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsTextBoxParagraphSpacingInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTextBox textBox = slide.AddTextBox("PowerPoint spaced first",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(190),global::OfficeIMO.OfficeLength.Points(80));
             textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
+            textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
             PowerPointParagraph second = textBox.AddParagraph("PowerPoint spaced second");
             PowerPointSlideVisualInfo unspaced = slide.CreateVisualSnapshot();
-            textBox.Paragraphs[0].SetSpaceAfter(global::OfficeIMO.OfficeLength.Points(18));
-            second.SetSpaceBefore(global::OfficeIMO.OfficeLength.Points(6));
+            textBox.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(18));
+            second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(6));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
@@ -45,13 +45,13 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsTextBoxLineSpacingInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(220),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTextBox textBox = slide.AddTextBox("PowerPoint line spacing",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(190),global::OfficeIMO.OfficeLength.Points(80));
             textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
-            textBox.Paragraphs[0].SetLineSpacing(global::OfficeIMO.OfficeLength.Points(24));
+            textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
+            textBox.Paragraphs[0].LineSpacing(global::OfficeIMO.OfficeLength.Points(24));
             textBox.AddParagraph("PowerPoint next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();

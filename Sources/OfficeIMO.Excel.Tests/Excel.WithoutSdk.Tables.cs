@@ -171,9 +171,9 @@ namespace OfficeIMO.Tests {
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(5);
-            sheet.Cell(3, 1).SetValue(7);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(5);
+            sheet.Cell(3, 1).Value(7);
             sheet.AddTable("A1:A3", name: "Orders");
             byte[] source = RewriteTables(seed.ToBytes(), xml => {
                 XElement table = XElement.Parse(xml);
@@ -221,10 +221,10 @@ namespace OfficeIMO.Tests {
             XNamespace x14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(4, 1).SetValue("A");
-            sheet.Cell(4, 2).SetValue(5);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(4, 1).Value("A");
+            sheet.Cell(4, 2).Value(5);
             sheet.AddTable("A1:B4", name: "Orders");
             byte[] source = RewriteTables(seed.ToBytes(), xml => {
                 XElement table = XElement.Parse(xml);
@@ -269,8 +269,8 @@ namespace OfficeIMO.Tests {
             XNamespace compatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(5);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(5);
             sheet.AddTable("A1:A2", name: "Orders");
             byte[] source = RewriteTables(seed.ToBytes(), xml => {
                 XElement table = XElement.Parse(xml);
@@ -326,7 +326,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(source));
             document.OpenDeferredPackage("test");
             ExcelSheet sheet = document.Sheets[1];
-            sheet.Cell("A8").SetFormula("1+1");
+            sheet.Cell("A8").Formula("1+1");
             Assert.Equal("1+1", sheet.Cell("A8").GetValue().Formula);
         }
 
@@ -398,30 +398,30 @@ namespace OfficeIMO.Tests {
         private static byte[] CreateWorkbook(bool sumSheet = false) {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
-                document.AddSheet("Empty").Cell(1, 1).SetValue("nothing here");
+                document.AddSheet("Empty").Cell(1, 1).Value("nothing here");
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(2, 2).SetValue("Customer");
-                data.Cell(2, 3).SetValue("Amount");
-                data.Cell(2, 4).SetValue("Paid");
-                data.Cell(3, 2).SetValue("Ann");
-                data.Cell(3, 3).SetValue(10d);
-                data.Cell(3, 4).SetValue(true);
-                data.Cell(4, 2).SetValue("Bob");
-                data.Cell(4, 3).SetValue(20d);
-                data.Cell(4, 4).SetValue(false);
+                data.Cell(2, 2).Value("Customer");
+                data.Cell(2, 3).Value("Amount");
+                data.Cell(2, 4).Value("Paid");
+                data.Cell(3, 2).Value("Ann");
+                data.Cell(3, 3).Value(10d);
+                data.Cell(3, 4).Value(true);
+                data.Cell(4, 2).Value("Bob");
+                data.Cell(4, 3).Value(20d);
+                data.Cell(4, 4).Value(false);
                 data.AddTable("B2:D4", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9)
-                    .SetTotals(new Dictionary<string, ExcelTableTotalsFunction> { ["Amount"] = ExcelTableTotalsFunction.Sum });
-                data.Cell(8, 1).SetValue("Code");
-                data.Cell(8, 2).SetValue("Label");
-                data.Cell(9, 1).SetValue(1);
-                data.Cell(9, 2).SetValue("one");
+                    .Totals(new Dictionary<string, ExcelTableTotalsFunction> { ["Amount"] = ExcelTableTotalsFunction.Sum });
+                data.Cell(8, 1).Value("Code");
+                data.Cell(8, 2).Value("Label");
+                data.Cell(9, 1).Value(1);
+                data.Cell(9, 2).Value("one");
                 data.AddTable("A8:B9", hasHeader: true, name: "Codes", style: ExcelTableStyle.TableStyleDark2, includeAutoFilter: false)
-                    .SetStyle(ExcelTableStyle.TableStyleDark2, showFirstColumn: true, showColumnStripes: true);
+                    .Style(ExcelTableStyle.TableStyleDark2, showFirstColumn: true, showColumnStripes: true);
                 if (sumSheet) {
-                    data.Cell(12, 1).SetFormula("SUM(Orders[Amount])");
+                    data.Cell(12, 1).Formula("SUM(Orders[Amount])");
                     ExcelSheet other = document.AddSheet("Other");
-                    other.Cell(1, 1).SetValue("Key");
-                    other.Cell(2, 1).SetValue("k");
+                    other.Cell(1, 1).Value("Key");
+                    other.Cell(2, 1).Value("k");
                     other.AddTable("A1:A2", hasHeader: true, name: "Others", style: ExcelTableStyle.TableStyleLight1);
                 }
                 document.Save();

@@ -54,7 +54,7 @@ public partial class Word {
     private static WordTable CreateHeaderFlowTable(WordDocument document, int rows) {
         WordTable table = document.AddTable(rows, 1, WordTableStyle.TableNormal);
         table.Width = WordTableWidth.Percent(100);
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Nil, OfficeLength.Zero, OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, OfficeLength.Zero, OfficeColor.Black);
         for (int index = 0; index < rows; index++) {
             WordTableRow row = table.Rows[index];
             row.RepeatHeaderRowAtTheTopOfEachPage = index == 0;

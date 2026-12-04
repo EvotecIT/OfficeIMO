@@ -2,9 +2,12 @@
 // Every shim is marked [Embedded] so it stays invisible to InternalsVisibleTo friends that compile their own copy.
 #if !NET8_0_OR_GREATER
 namespace Microsoft.CodeAnalysis {
+    // PowerForge.Generators declares the same partial type, already marked [Embedded], in projects that generate fluent methods.
+#if !OFFICEIMO_FLUENT
     [Embedded]
+#endif
     [System.AttributeUsage(System.AttributeTargets.All, Inherited = false)]
-    internal sealed class EmbeddedAttribute : System.Attribute {
+    internal sealed partial class EmbeddedAttribute : System.Attribute {
     }
 }
 

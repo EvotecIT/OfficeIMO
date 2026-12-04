@@ -32,7 +32,7 @@ public sealed class ExcelXlsbStyleEditingTests {
             format = checked((uint)styles.CellFormats!.ChildElements.Count);
             styles.CellFormats.Append(new CellFormat { FontId = font, FillId = fill, BorderId = border, NumberFormatId = numberFormat, FormatId = 0, ApplyFont = true, ApplyFill = true, ApplyBorder = true, ApplyNumberFormat = true });
         });
-        document.Sheets[0].Cell(200, 3).SetValue(1.23456);
+        document.Sheets[0].Cell(200, 3).Value(1.23456);
         document.Sheets[0].SetCellStyleIndex(200, 3, format, save: false);
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
@@ -59,7 +59,7 @@ public sealed class ExcelXlsbStyleEditingTests {
     [InlineData(true)]
     public void Native_locale_number_format_records_survive_appended_styles(bool encrypted) {
         using var seed = ExcelDocument.Create();
-        var sheet = seed.AddSheet("Data"); sheet.Cell(1, 1).SetValue(12.5D); sheet.Cell(1, 1).SetItalic();
+        var sheet = seed.AddSheet("Data"); sheet.Cell(1, 1).Value(12.5D); sheet.Cell(1, 1).Italic();
         EditStyles(seed, styles => {
             styles.NumberingFormats ??= new NumberingFormats();
             styles.NumberingFormats.Append(new NumberingFormat { NumberFormatId = 5, FormatCode = "\"PLN\" #,##0.00" });
@@ -67,7 +67,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         });
         byte[] original = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var document = ExcelDocument.Load(new MemoryStream(original));
-        document.Sheets[0].Cell(1, 1).SetBold();
+        document.Sheets[0].Cell(1, 1).Bold();
         using var output = new MemoryStream();
         if (encrypted) document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xlsb);
         else document.Save(output, ExcelFileFormat.Xlsb);
@@ -82,7 +82,7 @@ public sealed class ExcelXlsbStyleEditingTests {
     public void Owned_xlsb_projection_writes_combined_font_flags_in_schema_order() {
         using var source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
+        sheet.Cell(1, 1).Value(1);
         EditStyles(source, styles => {
             Font font = Assert.Single(styles.Fonts!.Elements<Font>());
             font.Condense = new Condense();
@@ -101,10 +101,10 @@ public sealed class ExcelXlsbStyleEditingTests {
     [Fact]
     public void Native_rewrite_refuses_an_appended_font_with_vendor_content() {
         using var seed = ExcelDocument.Create();
-        seed.AddSheet("Data").Cell(1, 1).SetValue(1);
+        seed.AddSheet("Data").Cell(1, 1).Value(1);
         var nativeOptions = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(nativeOptions)));
-        document["Data"].Cell(1, 1).SetBold();
+        document["Data"].Cell(1, 1).Bold();
         EditStyles(document, styles => styles.Fonts!.Elements<Font>().Last().Append(
             new OpenXmlUnknownElement("vendor", "flag", "urn:officeimo:test:vendor")));
 

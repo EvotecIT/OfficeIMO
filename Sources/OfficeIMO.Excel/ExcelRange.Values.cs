@@ -2,7 +2,8 @@ namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelRange {
     /// <summary>Writes a rectangular matrix whose dimensions exactly match this range.</summary>
-    public ExcelRange SetValues(object?[,] values) {
+    [PowerForge.Fluent.FluentMutator]
+    internal ExcelRange SetValues(object?[,] values) {
         ArgumentNullException.ThrowIfNull(values);
         SingleArea(nameof(SetValues));
         int rows = LastRow - FirstRow + 1, columns = LastColumn - FirstColumn + 1;

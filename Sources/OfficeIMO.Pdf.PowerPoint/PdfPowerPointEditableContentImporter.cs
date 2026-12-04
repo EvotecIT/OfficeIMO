@@ -195,7 +195,7 @@ public static partial class PdfPowerPointConverterExtensions {
         double height = sourceHeight >= sourceWidth
             ? maximumSlideDimensionPoints
             : maximumSlideDimensionPoints * sourceHeight / sourceWidth;
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
     }
 
     private static EditablePagePlacement GetEditablePagePlacement(
@@ -393,8 +393,8 @@ public static partial class PdfPowerPointConverterExtensions {
                     OfficeIMO.OfficeLength.Points(bounds.Width),
                     OfficeIMO.OfficeLength.Points(bounds.Height));
                 // Preserve the PDF frame independently of the image's intrinsic pixel ratio.
-                picture.SetSize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
-                picture.SetPosition(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
+                picture.Size(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
+                picture.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
                 if (pageRotation > 0.01D) {
                     picture.Rotation = pageRotation;
                 }
@@ -578,7 +578,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PptCore.PowerPointTextBox textBox = slide.AddTextBox(string.Empty,
                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                 OfficeLength.Points(widenedWidth), OfficeLength.Points(bounds.Height));
-            textBox.SetTextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
+            textBox.TextMargins(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Zero);
             textBox.DisableTextWrapping();
             textBox.FillColor = OfficeColor.White;
             textBox.FillTransparency = 100;

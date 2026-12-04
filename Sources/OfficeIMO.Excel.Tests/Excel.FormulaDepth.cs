@@ -21,15 +21,15 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet acyclic = document.AddSheet("Acyclic");
-                acyclic.Cell(4, 1).SetValue(1d);
-                acyclic.Cell(3, 1).SetFormula("A4+1");
-                acyclic.Cell(2, 1).SetFormula("A3+1");
-                acyclic.Cell(1, 1).SetFormula("A2+1");
+                acyclic.Cell(4, 1).Value(1d);
+                acyclic.Cell(3, 1).Formula("A4+1");
+                acyclic.Cell(2, 1).Formula("A3+1");
+                acyclic.Cell(1, 1).Formula("A2+1");
 
                 ExcelSheet circular = document.AddSheet("Circular");
-                circular.Cell(1, 1).SetFormula("B1+1");
-                circular.Cell(1, 2).SetFormula("A1+1");
-                circular.Cell(1, 3).SetFormula("A1+1");
+                circular.Cell(1, 1).Formula("B1+1");
+                circular.Cell(1, 2).Formula("A1+1");
+                circular.Cell(1, 3).Formula("A1+1");
 
                 ExcelFormulaInspection inspection = document.InspectFormulas();
                 ExcelFormulaDependencyGraph graph = inspection.DependencyGraph;
@@ -70,11 +70,11 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesWholeRowAndColumnReferences() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet columns = document.AddSheet("Whole Columns");
-            columns.Cell(1, 1).SetFormula("SUM(B:B)");
-            columns.Cell(1, 2).SetFormula("A1");
+            columns.Cell(1, 1).Formula("SUM(B:B)");
+            columns.Cell(1, 2).Formula("A1");
             ExcelSheet rows = document.AddSheet("Whole Rows");
-            rows.Cell(1, 1).SetFormula("SUM(2:2)");
-            rows.Cell(2, 1).SetFormula("A1");
+            rows.Cell(1, 1).Formula("SUM(2:2)");
+            rows.Cell(2, 1).Formula("A1");
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             Assert.Equal(4, graph.NodeCount);
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaInspectionRejectsOversizedFormulaBeforeDependencyMasking() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Bounds");
-            sheet.Cell(1, 1).SetValue(1D);
+            sheet.Cell(1, 1).Value(1D);
             ExcelGridCell cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()));
             cell.CellFormula = new ExcelGridFormula("SUM(" + new string('A', 9000) + ")");
 
@@ -110,8 +110,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraphCapsWholeColumnExpansionPerFormula() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Dense");
-            for (int row = 1; row <= 5000; row++) sheet.Cell(row, 1).SetFormula("1");
-            sheet.Cell(1, 2).SetFormula("SUM(A:A)");
+            for (int row = 1; row <= 5000; row++) sheet.Cell(row, 1).Formula("1");
+            sheet.Cell(1, 2).Formula("SUM(A:A)");
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(
@@ -127,29 +127,29 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_IgnoresReferenceShapeFunctionArguments() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Reference Shapes");
-            sheet.Cell(1, 1).SetFormula("ROW(A1)");
-            sheet.Cell(1, 2).SetFormula("COLUMN(B1)");
-            sheet.Cell(1, 3).SetFormula("ROWS(C1:C3)");
-            sheet.Cell(1, 4).SetFormula("COLUMNS(D1:F1)");
-            sheet.Cell(1, 5).SetFormula("SUM(ROW(E1),F1)");
-            sheet.Cell(1, 6).SetFormula("1+1");
-            sheet.Cell(1, 7).SetFormula("ROWS(ShapeRows)");
-            sheet.Cell(1, 8).SetFormula("COLUMNS(ShapeTable[[ROW(A1)]:[B]])");
-            sheet.Cell(1, 9).SetFormula("SUM(ShapeTable[ROW(A1)])");
-            sheet.Cell(1, 10).SetValue("ROW(A1)");
-            sheet.Cell(1, 11).SetValue("B");
-            sheet.Cell(2, 10).SetFormula("1+1");
-            sheet.Cell(2, 11).SetFormula("ROWS([@B])");
+            sheet.Cell(1, 1).Formula("ROW(A1)");
+            sheet.Cell(1, 2).Formula("COLUMN(B1)");
+            sheet.Cell(1, 3).Formula("ROWS(C1:C3)");
+            sheet.Cell(1, 4).Formula("COLUMNS(D1:F1)");
+            sheet.Cell(1, 5).Formula("SUM(ROW(E1),F1)");
+            sheet.Cell(1, 6).Formula("1+1");
+            sheet.Cell(1, 7).Formula("ROWS(ShapeRows)");
+            sheet.Cell(1, 8).Formula("COLUMNS(ShapeTable[[ROW(A1)]:[B]])");
+            sheet.Cell(1, 9).Formula("SUM(ShapeTable[ROW(A1)])");
+            sheet.Cell(1, 10).Value("ROW(A1)");
+            sheet.Cell(1, 11).Value("B");
+            sheet.Cell(2, 10).Formula("1+1");
+            sheet.Cell(2, 11).Formula("ROWS([@B])");
             sheet.AddTable("J1:K2", hasHeader: true, name: "ShapeTable", style: ExcelTableStyle.TableStyleMedium2);
             document.SetNamedRange("ShapeRows", "'Reference Shapes'!C1:C3", save: false);
 
             ExcelSheet quotedShapeName = document.AddSheet("ROW(A1)");
-            quotedShapeName.Cell(1, 2).SetFormula("1+1");
-            sheet.Cell(1, 12).SetFormula("'ROW(A1)'!B1");
-            sheet.Cell(1, 13).SetFormula("ROWS(M:M)");
-            sheet.Cell(1, 14).SetFormula("COLUMNS(1:1)");
-            sheet.Cell(1, 15).SetFormula("ROWS('Reference Shapes'!O:O)");
-            sheet.Cell(1, 16).SetFormula("COLUMNS('Reference Shapes'!1:1)");
+            quotedShapeName.Cell(1, 2).Formula("1+1");
+            sheet.Cell(1, 12).Formula("'ROW(A1)'!B1");
+            sheet.Cell(1, 13).Formula("ROWS(M:M)");
+            sheet.Cell(1, 14).Formula("COLUMNS(1:1)");
+            sheet.Cell(1, 15).Formula("ROWS('Reference Shapes'!O:O)");
+            sheet.Cell(1, 16).Formula("COLUMNS('Reference Shapes'!1:1)");
 
             int calculated = document.Calculate();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 13, out string? directWholeColumnRows));
@@ -207,25 +207,25 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_RespectsRangeIntersections() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Intersections");
-            sheet.Cell(1, 1).SetFormula("D1");
-            sheet.Cell(1, 2).SetFormula("D3");
-            sheet.Cell(2, 2).SetFormula("1+1");
-            sheet.Cell(1, 4).SetFormula("SUM(A1:B2 B2:C3)");
-            sheet.Cell(2, 4).SetFormula("SUM(Data B2:C3)");
-            sheet.Cell(3, 4).SetFormula("SUM(A1 (A1:B2))");
-            sheet.Cell(4, 4).SetFormula("SUM((A1:B2) B2:C3)");
-            sheet.Cell(5, 4).SetFormula("SUM((A1:B2) (B2:C3))");
-            sheet.Cell(6, 4).SetFormula("SUM((A1:B2 B2:C3) B2:D2)");
-            sheet.Cell(2, 5).SetFormula("ROWS(D1:E2 E2:F3)");
-            sheet.Cell(3, 5).SetFormula("SUM(ROWS((D1:E2 E2:F3)),D1)");
+            sheet.Cell(1, 1).Formula("D1");
+            sheet.Cell(1, 2).Formula("D3");
+            sheet.Cell(2, 2).Formula("1+1");
+            sheet.Cell(1, 4).Formula("SUM(A1:B2 B2:C3)");
+            sheet.Cell(2, 4).Formula("SUM(Data B2:C3)");
+            sheet.Cell(3, 4).Formula("SUM(A1 (A1:B2))");
+            sheet.Cell(4, 4).Formula("SUM((A1:B2) B2:C3)");
+            sheet.Cell(5, 4).Formula("SUM((A1:B2) (B2:C3))");
+            sheet.Cell(6, 4).Formula("SUM((A1:B2 B2:C3) B2:D2)");
+            sheet.Cell(2, 5).Formula("ROWS(D1:E2 E2:F3)");
+            sheet.Cell(3, 5).Formula("SUM(ROWS((D1:E2 E2:F3)),D1)");
             document.SetNamedRange("Data", "Intersections!A1:B2", save: false);
 
             ExcelSheet structuredSheet = document.AddSheet("Structured Intersections");
-            structuredSheet.Cell(1, 1).SetValue("Amount");
-            structuredSheet.Cell(1, 2).SetValue("Other");
-            structuredSheet.Cell(2, 1).SetFormula("1+1");
-            structuredSheet.Cell(2, 2).SetValue(3d);
-            structuredSheet.Cell(1, 4).SetFormula("SUM(IntersectionData[Amount] A2:B2)");
+            structuredSheet.Cell(1, 1).Value("Amount");
+            structuredSheet.Cell(1, 2).Value("Other");
+            structuredSheet.Cell(2, 1).Formula("1+1");
+            structuredSheet.Cell(2, 2).Value(3d);
+            structuredSheet.Cell(1, 4).Formula("SUM(IntersectionData[Amount] A2:B2)");
             structuredSheet.AddTable(
                 "A1:B2",
                 hasHeader: true,
@@ -279,19 +279,19 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesCurrentRowStructuredReferences() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Current Row");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetFormula("CurrentRowData[@B]");
-            sheet.Cell(2, 2).SetFormula("CurrentRowData[[#This Row],[A]]");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Formula("CurrentRowData[@B]");
+            sheet.Cell(2, 2).Formula("CurrentRowData[[#This Row],[A]]");
             sheet.AddTable("A1:B2", hasHeader: true, name: "CurrentRowData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelSheet crossSource = document.AddSheet("Cross Source");
-            crossSource.Cell(2, 1).SetFormula("CrossRowData[@B]");
+            crossSource.Cell(2, 1).Formula("CrossRowData[@B]");
             ExcelSheet crossTable = document.AddSheet("Cross Table");
-            crossTable.Cell(1, 1).SetValue("A");
-            crossTable.Cell(1, 2).SetValue("B");
-            crossTable.Cell(2, 1).SetValue(1d);
-            crossTable.Cell(2, 2).SetFormula("'Cross Source'!A2");
+            crossTable.Cell(1, 1).Value("A");
+            crossTable.Cell(1, 2).Value("B");
+            crossTable.Cell(2, 1).Value(1d);
+            crossTable.Cell(2, 2).Formula("'Cross Source'!A2");
             crossTable.AddTable("A1:B2", hasHeader: true, name: "CrossRowData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -316,13 +316,13 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesStructuredColumnRanges() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Structured Column Ranges");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("C");
-            sheet.Cell(2, 1).SetFormula("SUM(Sales[[B]:[C]])");
-            sheet.Cell(2, 2).SetFormula("A2");
-            sheet.Cell(2, 3).SetValue(1d);
-            sheet.Cell(2, 5).SetFormula("SUM(Sales[[#Data],[B]:[C]])");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("C");
+            sheet.Cell(2, 1).Formula("SUM(Sales[[B]:[C]])");
+            sheet.Cell(2, 2).Formula("A2");
+            sheet.Cell(2, 3).Value(1d);
+            sheet.Cell(2, 5).Formula("SUM(Sales[[#Data],[B]:[C]])");
             sheet.AddTable("A1:C2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -343,12 +343,12 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesEscapedStructuredReferenceBrackets() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Escaped Structured Brackets");
-            sheet.Cell(1, 1).SetValue("Cost [ old");
-            sheet.Cell(1, 2).SetValue("Cost ] new");
-            sheet.Cell(2, 1).SetValue(1d);
-            sheet.Cell(2, 2).SetValue(2d);
-            sheet.Cell(1, 4).SetFormula("SUM(BracketData[Cost '[ old])");
-            sheet.Cell(2, 4).SetFormula("SUM(BracketData[Cost '] new])");
+            sheet.Cell(1, 1).Value("Cost [ old");
+            sheet.Cell(1, 2).Value("Cost ] new");
+            sheet.Cell(2, 1).Value(1d);
+            sheet.Cell(2, 2).Value(2d);
+            sheet.Cell(1, 4).Formula("SUM(BracketData[Cost '[ old])");
+            sheet.Cell(2, 4).Formula("SUM(BracketData[Cost '] new])");
             sheet.AddTable("A1:B2", hasHeader: true, name: "BracketData", style: ExcelTableStyle.TableStyleMedium2);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -368,23 +368,23 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_ResolvesCurrentRowStructuredReferences() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Structured Evaluation");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("At");
-            sheet.Cell(1, 4).SetValue("Explicit");
-            sheet.Cell(1, 5).SetValue("Unqualified At");
-            sheet.Cell(1, 6).SetValue("Unqualified Plain");
-            sheet.Cell(1, 7).SetValue("Unqualified Compare");
-            sheet.Cell(1, 8).SetValue("Unqualified Direct");
-            sheet.Cell(2, 1).SetValue(10d);
-            sheet.Cell(2, 2).SetValue(20d);
-            sheet.Cell(2, 3).SetFormula("Sales[@B]+1");
-            sheet.Cell(2, 4).SetFormula("SUM(Sales[[#This Row],[B]])");
-            sheet.Cell(2, 5).SetFormula("[@B]+1");
-            sheet.Cell(2, 6).SetFormula("SUM([B])");
-            sheet.Cell(2, 7).SetFormula("IF([@B]>10,1,0)");
-            sheet.Cell(2, 8).SetFormula("[@B]");
-            sheet.Cell(4, 8).SetFormula("[@B]");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("At");
+            sheet.Cell(1, 4).Value("Explicit");
+            sheet.Cell(1, 5).Value("Unqualified At");
+            sheet.Cell(1, 6).Value("Unqualified Plain");
+            sheet.Cell(1, 7).Value("Unqualified Compare");
+            sheet.Cell(1, 8).Value("Unqualified Direct");
+            sheet.Cell(2, 1).Value(10d);
+            sheet.Cell(2, 2).Value(20d);
+            sheet.Cell(2, 3).Formula("Sales[@B]+1");
+            sheet.Cell(2, 4).Formula("SUM(Sales[[#This Row],[B]])");
+            sheet.Cell(2, 5).Formula("[@B]+1");
+            sheet.Cell(2, 6).Formula("SUM([B])");
+            sheet.Cell(2, 7).Formula("IF([@B]>10,1,0)");
+            sheet.Cell(2, 8).Formula("[@B]");
+            sheet.Cell(4, 8).Formula("[@B]");
             sheet.AddTable("A1:H2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
             int calculated = document.Calculate();
@@ -408,18 +408,18 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaStructuredReferences_ResolveWhitespaceAndCombinedItems() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Structured Combined Items");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("C");
-            sheet.Cell(2, 1).SetValue(10d);
-            sheet.Cell(2, 2).SetFormula("1+1");
-            sheet.Cell(2, 3).SetValue(30d);
-            sheet.Cell(3, 1).SetValue(1d);
-            sheet.Cell(3, 2).SetValue(5d);
-            sheet.Cell(3, 3).SetValue(3d);
-            sheet.Cell(1, 5).SetFormula("SUM(Sales[[#Data], [A] : [C]])");
-            sheet.Cell(2, 5).SetFormula("SUM(Sales[[#Headers],[#Data],[B]])");
-            sheet.Cell(3, 5).SetFormula("SUM(Sales[[#Data],[#Totals],[B]])");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("C");
+            sheet.Cell(2, 1).Value(10d);
+            sheet.Cell(2, 2).Formula("1+1");
+            sheet.Cell(2, 3).Value(30d);
+            sheet.Cell(3, 1).Value(1d);
+            sheet.Cell(3, 2).Value(5d);
+            sheet.Cell(3, 3).Value(3d);
+            sheet.Cell(1, 5).Formula("SUM(Sales[[#Data], [A] : [C]])");
+            sheet.Cell(2, 5).Formula("SUM(Sales[[#Headers],[#Data],[B]])");
+            sheet.Cell(3, 5).Formula("SUM(Sales[[#Data],[#Totals],[B]])");
             sheet.AddTable("A1:C3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
@@ -456,21 +456,21 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesUnqualifiedCurrentRowStructuredReferences() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Unqualified Current Row");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("Sales Amount");
-            sheet.Cell(1, 4).SetValue("% Commission");
-            sheet.Cell(1, 5).SetValue("Book.xlsx");
-            sheet.Cell(2, 1).SetFormula("[@B]");
-            sheet.Cell(2, 2).SetFormula("[[#This Row],[A]]");
-            sheet.Cell(2, 3).SetFormula("[% Commission]");
-            sheet.Cell(2, 4).SetFormula("[@[Sales Amount]]");
-            sheet.Cell(2, 6).SetFormula("[@B]");
-            sheet.Cell(3, 1).SetFormula("UnknownTable[[#This Row],[B]]");
-            sheet.Cell(3, 2).SetFormula("[@B]Sheet1!A1");
-            sheet.Cell(3, 3).SetValue(1d);
-            sheet.Cell(3, 4).SetValue(2d);
-            sheet.Cell(3, 5).SetFormula("[Book.xlsx]Sheet1!RemoteName");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("Sales Amount");
+            sheet.Cell(1, 4).Value("% Commission");
+            sheet.Cell(1, 5).Value("Book.xlsx");
+            sheet.Cell(2, 1).Formula("[@B]");
+            sheet.Cell(2, 2).Formula("[[#This Row],[A]]");
+            sheet.Cell(2, 3).Formula("[% Commission]");
+            sheet.Cell(2, 4).Formula("[@[Sales Amount]]");
+            sheet.Cell(2, 6).Formula("[@B]");
+            sheet.Cell(3, 1).Formula("UnknownTable[[#This Row],[B]]");
+            sheet.Cell(3, 2).Formula("[@B]Sheet1!A1");
+            sheet.Cell(3, 3).Value(1d);
+            sheet.Cell(3, 4).Value(2d);
+            sheet.Cell(3, 5).Formula("[Book.xlsx]Sheet1!RemoteName");
             sheet.AddTable(
                 "A1:E3",
                 hasHeader: true,
@@ -521,21 +521,21 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_IgnoresLexicallyScopedNames() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Lexical");
-            sheet.Cell(1, 1).SetFormula("LET(Input,1,Input+1)");
-            sheet.Cell(1, 2).SetFormula("A1");
-            sheet.Cell(2, 1).SetFormula("Input+LET(Input,1,Input+1)");
-            sheet.Cell(2, 2).SetFormula("LAMBDA(Input,Input+1)(1)");
-            sheet.Cell(3, 1).SetFormula("LET(Input,{1,2},SUM(Input))");
-            sheet.Cell(1, 4).SetValue("Amount");
-            sheet.Cell(1, 5).SetValue("Other");
-            sheet.Cell(2, 4).SetValue(1d);
-            sheet.Cell(2, 5).SetValue(2d);
+            sheet.Cell(1, 1).Formula("LET(Input,1,Input+1)");
+            sheet.Cell(1, 2).Formula("A1");
+            sheet.Cell(2, 1).Formula("Input+LET(Input,1,Input+1)");
+            sheet.Cell(2, 2).Formula("LAMBDA(Input,Input+1)(1)");
+            sheet.Cell(3, 1).Formula("LET(Input,{1,2},SUM(Input))");
+            sheet.Cell(1, 4).Value("Amount");
+            sheet.Cell(1, 5).Value("Other");
+            sheet.Cell(2, 4).Value(1d);
+            sheet.Cell(2, 5).Value(2d);
             sheet.AddTable("D1:E2", hasHeader: true, name: "LexicalData", style: ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("LET(Input,LexicalData[[#Headers],[Amount]],Input)");
+            sheet.Cell(4, 1).Formula("LET(Input,LexicalData[[#Headers],[Amount]],Input)");
             ExcelSheet quotedQualifier = document.AddSheet("O'A,B)");
-            quotedQualifier.Cell(1, 1).SetValue(5d);
-            sheet.Cell(5, 1).SetFormula("LET(Input,'O''A,B)'!A1,Input)");
-            sheet.Cell(6, 1).SetFormula("LET(LexicalData,1,SUM(LexicalData[Amount]))");
+            quotedQualifier.Cell(1, 1).Value(5d);
+            sheet.Cell(5, 1).Formula("LET(Input,'O''A,B)'!A1,Input)");
+            sheet.Cell(6, 1).Formula("LET(LexicalData,1,SUM(LexicalData[Amount]))");
             document.SetNamedRange("Input", "Lexical!B1", save: false);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -562,14 +562,14 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyInspection_EvaluatesCrossSheetDependenciesOnOwningSheet() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet source = document.AddSheet("Source");
-            source.Cell(1, 1).SetFormula("Other!C2");
+            source.Cell(1, 1).Formula("Other!C2");
             ExcelSheet other = document.AddSheet("Other");
-            other.Cell(1, 1).SetValue("Amount");
-            other.Cell(1, 2).SetValue("Label");
-            other.Cell(1, 3).SetValue("Result");
-            other.Cell(2, 1).SetValue(2d);
-            other.Cell(2, 2).SetValue("Row");
-            other.Cell(2, 3).SetFormula("OtherSales[@Amount]+1");
+            other.Cell(1, 1).Value("Amount");
+            other.Cell(1, 2).Value("Label");
+            other.Cell(1, 3).Value("Result");
+            other.Cell(2, 1).Value(2d);
+            other.Cell(2, 2).Value("Row");
+            other.Cell(2, 3).Formula("OtherSales[@Amount]+1");
             other.AddTable("A1:C2", hasHeader: true, name: "OtherSales", style: ExcelTableStyle.TableStyleMedium2);
             Assert.Equal(1, other.RecalculateSupportedFormulas());
 
@@ -586,16 +586,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Depth");
-                sheet.Cell(4, 1).SetValue(1d);
-                sheet.Cell(3, 1).SetFormula("A4+1");
-                sheet.Cell(2, 1).SetFormula("A3+1");
-                sheet.Cell(1, 1).SetFormula("A2+1");
+                sheet.Cell(4, 1).Value(1d);
+                sheet.Cell(3, 1).Formula("A4+1");
+                sheet.Cell(2, 1).Formula("A3+1");
+                sheet.Cell(1, 1).Formula("A2+1");
 
                 ExcelSheet dependenciesFirst = document.AddSheet("DependenciesFirst");
-                dependenciesFirst.Cell(1, 1).SetValue(1d);
-                dependenciesFirst.Cell(2, 1).SetFormula("A1+1");
-                dependenciesFirst.Cell(3, 1).SetFormula("A2+1");
-                dependenciesFirst.Cell(4, 1).SetFormula("A3+1");
+                dependenciesFirst.Cell(1, 1).Value(1d);
+                dependenciesFirst.Cell(2, 1).Formula("A1+1");
+                dependenciesFirst.Cell(3, 1).Formula("A2+1");
+                dependenciesFirst.Cell(4, 1).Formula("A3+1");
                 document.Calculation.MaximumDependencyDepth = 2;
 
                 Assert.Equal(4, document.Calculate());
@@ -627,36 +627,36 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet named = document.AddSheet("Named Circular");
-                named.Cell(1, 1).SetFormula("Loop+1");
+                named.Cell(1, 1).Formula("Loop+1");
                 document.SetNamedRange("Loop", "'Named Circular'!A1", save: false);
                 document.SetNamedRange("Amount", "'Named Circular'!A1", save: false);
                 document.SetNamedRange("SUM", "'Named Circular'!A1", save: false);
 
                 ExcelSheet structured = document.AddSheet("Structured");
-                structured.Cell(1, 1).SetValue("Amount");
-                structured.Cell(2, 1).SetFormula("SUM(Sales[Amount])");
-                structured.Cell(1, 2).SetValue("A1");
-                structured.Cell(2, 2).SetValue(2d);
-                structured.Cell(2, 3).SetFormula("SUM(Sales[A1])");
+                structured.Cell(1, 1).Value("Amount");
+                structured.Cell(2, 1).Formula("SUM(Sales[Amount])");
+                structured.Cell(1, 2).Value("A1");
+                structured.Cell(2, 2).Value(2d);
+                structured.Cell(2, 3).Formula("SUM(Sales[A1])");
                 structured.AddTable("A1:B2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
 
                 ExcelSheet sales = document.AddSheet("Sales");
-                sales.Cell(1, 1).SetValue(5d);
+                sales.Cell(1, 1).Value(5d);
                 ExcelSheet salesData = document.AddSheet("Sales Data");
-                salesData.Cell(1, 3).SetValue(7d);
+                salesData.Cell(1, 3).Value(7d);
                 salesData.SetNamedRange("SharedInput", "C1", save: false);
                 ExcelSheet apostropheSales = document.AddSheet("O'Sales");
-                apostropheSales.Cell(1, 3).SetValue(8d);
+                apostropheSales.Cell(1, 3).Value(8d);
                 apostropheSales.SetNamedRange("EscapedInput", "C1", save: false);
 
                 ExcelSheet tokens = document.AddSheet("Tokens");
-                tokens.Cell(1, 1).SetValue(100d);
-                tokens.Cell(1, 2).SetFormula("SUM(A1)");
-                tokens.Cell(1, 3).SetFormula("LOG10(A1)");
-                tokens.Cell(1, 4).SetFormula("Sales!A1+1");
-                tokens.Cell(1, 5).SetFormula("'Sales Data'!C1");
-                tokens.Cell(1, 6).SetFormula("'Sales Data'!SharedInput+1");
-                tokens.Cell(1, 7).SetFormula("'O''Sales'!EscapedInput+1");
+                tokens.Cell(1, 1).Value(100d);
+                tokens.Cell(1, 2).Formula("SUM(A1)");
+                tokens.Cell(1, 3).Formula("LOG10(A1)");
+                tokens.Cell(1, 4).Formula("Sales!A1+1");
+                tokens.Cell(1, 5).Formula("'Sales Data'!C1");
+                tokens.Cell(1, 6).Formula("'Sales Data'!SharedInput+1");
+                tokens.Cell(1, 7).Formula("'O''Sales'!EscapedInput+1");
                 document.SetNamedRange("Sales", "Tokens!A1", save: false);
 
                 ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -710,8 +710,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesDefinedNamesWithQuotedCommas() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sales, East");
-            sheet.Cell(1, 1).SetFormula("B1");
-            sheet.Cell(1, 2).SetFormula("CommaAlias");
+            sheet.Cell(1, 1).Formula("B1");
+            sheet.Cell(1, 2).Formula("CommaAlias");
             document.SetNamedRange("CommaAlias", "'Sales, East'!A1", save: false);
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
@@ -732,11 +732,11 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesWholeRowAndColumnDefinedNames() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet columns = created.AddSheet("Whole Column Name");
-            columns.Cell(1, 1).SetFormula("SUM(AllB)");
-            columns.Cell(1, 2).SetFormula("A1");
+            columns.Cell(1, 1).Formula("SUM(AllB)");
+            columns.Cell(1, 2).Formula("A1");
             ExcelSheet rows = created.AddSheet("Whole Row Name");
-            rows.Cell(1, 1).SetFormula("SUM(AllRows)");
-            rows.Cell(2, 1).SetFormula("A1");
+            rows.Cell(1, 1).Formula("SUM(AllRows)");
+            rows.Cell(2, 1).Formula("A1");
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => AppendDefinedNames(workbookPart,
                 new DefinedName("'Whole Column Name'!B:B") { Name = "AllB" },
                 new DefinedName("'Whole Row Name'!2:2") { Name = "AllRows" }));
@@ -761,10 +761,10 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesBackslashTableAndStructuredDefinedName() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Backslash Table");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetFormula("C2");
-            sheet.Cell(2, 3).SetFormula("SUM(TableAlias)");
-            sheet.Cell(1, 4).SetFormula("SUM(\\Sales[Amount])");
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Formula("C2");
+            sheet.Cell(2, 3).Formula("SUM(TableAlias)");
+            sheet.Cell(1, 4).Formula("SUM(\\Sales[Amount])");
             sheet.AddTable("A1:A2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
@@ -797,9 +797,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ResolvesChainedDefinedNamesAndGuardsNameCycles() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Chained Names");
-            sheet.Cell(1, 1).SetFormula("B1");
-            sheet.Cell(1, 2).SetFormula("Alias");
-            sheet.Cell(1, 3).SetFormula("First");
+            sheet.Cell(1, 1).Formula("B1");
+            sheet.Cell(1, 2).Formula("Alias");
+            sheet.Cell(1, 3).Formula("First");
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => AppendDefinedNames(workbookPart,
                 new DefinedName("'Chained Names'!A1") { Name = "Base" },
                 new DefinedName("Base") { Name = "Alias" },
@@ -827,13 +827,13 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_ExpandsDefinedNameRangeEndpoints() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Named Range Endpoints");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(1, 2).SetFormula("D1");
-            sheet.Cell(1, 3).SetValue(3d);
-            sheet.Cell(1, 4).SetFormula("SUM(Start:End)");
-            sheet.Cell(1, 5).SetFormula("SUM((Start):(End))");
-            sheet.Cell(1, 6).SetFormula("SUM(Start:C1)");
-            sheet.Cell(1, 7).SetFormula("SUM(A1:End)");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(1, 2).Formula("D1");
+            sheet.Cell(1, 3).Value(3d);
+            sheet.Cell(1, 4).Formula("SUM(Start:End)");
+            sheet.Cell(1, 5).Formula("SUM((Start):(End))");
+            sheet.Cell(1, 6).Formula("SUM(Start:C1)");
+            sheet.Cell(1, 7).Formula("SUM(A1:End)");
             document.SetNamedRange("Start", "'Named Range Endpoints'!A1", save: false);
             document.SetNamedRange("End", "'Named Range Endpoints'!C1", save: false);
 
@@ -868,8 +868,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_BoundsAcyclicDefinedNameExpansion() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Bounded Names");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(1, 2).SetFormula("Name000");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(1, 2).Formula("Name000");
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 for (int index = 0; index < 256; index++) {
                     AppendDefinedNames(workbookPart, new DefinedName($"Name{index + 1:000}") {
@@ -894,10 +894,10 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Depth");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetFormula("A1+1");
-                sheet.Cell(3, 1).SetFormula("A2+1");
-                sheet.Cell(4, 1).SetFormula("A3+1");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Formula("A1+1");
+                sheet.Cell(3, 1).Formula("A2+1");
+                sheet.Cell(4, 1).Formula("A3+1");
 
                 document.Calculation.MaximumDependencyDepth = 4;
                 Assert.Equal(3, document.Calculate());
@@ -919,8 +919,8 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Depth");
-            sheet.Cell(1, 1).SetFormula("ISBLANK(A2)");
-            sheet.Cell(2, 1).SetFormula("1+1");
+            sheet.Cell(1, 1).Formula("ISBLANK(A2)");
+            sheet.Cell(2, 1).Formula("1+1");
             document.Calculation.MaximumDependencyDepth = 1;
 
             Assert.Equal(1, document.Calculate());
@@ -933,11 +933,11 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_ChargesDependencyDepthForARangeReadEarlierInThePass() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Depth");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(2, 1).SetFormula("A1+1");
-            sheet.Cell(1, 3).SetFormula("SUMIFS(A1:A2,A1:A2,\">0\")");
-            sheet.Cell(2, 3).SetFormula("C3+1");
-            sheet.Cell(3, 3).SetFormula("SUMIFS(A1:A2,A1:A2,\">0\")");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(2, 1).Formula("A1+1");
+            sheet.Cell(1, 3).Formula("SUMIFS(A1:A2,A1:A2,\">0\")");
+            sheet.Cell(2, 3).Formula("C3+1");
+            sheet.Cell(3, 3).Formula("SUMIFS(A1:A2,A1:A2,\">0\")");
             document.Calculation.MaximumDependencyDepth = 2;
 
             document.Calculate();
@@ -954,9 +954,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_LookupStopsReadingAtItsMatch() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Lookup");
-            sheet.Cell(1, 1).SetValue("a");
-            sheet.Cell(2, 1).SetFormula("B1");
-            sheet.Cell(1, 2).SetFormula("MATCH(\"a\",A1:A2,0)");
+            sheet.Cell(1, 1).Value("a");
+            sheet.Cell(2, 1).Formula("B1");
+            sheet.Cell(1, 2).Formula("MATCH(\"a\",A1:A2,0)");
 
             document.Calculate();
 
@@ -970,8 +970,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet source = document.AddSheet("Source");
             ExcelSheet other = document.AddSheet("Other");
-            source.Cell(1, 1).SetFormula("Other!A1+1");
-            other.Cell(1, 1).SetFormula("1+1");
+            source.Cell(1, 1).Formula("Other!A1+1");
+            other.Cell(1, 1).Formula("1+1");
             document.Calculation.MaximumDependencyDepth = 1;
 
             Assert.Equal(1, document.Calculate());
@@ -984,12 +984,12 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_DoesNotCacheAggregatesAfterDependencyDepthGuard() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Depth");
-            sheet.Cell(1, 1).SetFormula("SUBTOTAL(2,A2)");
-            sheet.Cell(1, 2).SetFormula("COUNTBLANK(B2)");
-            sheet.Cell(1, 3).SetFormula("COUNTIF(C2,\">0\")");
-            sheet.Cell(2, 1).SetFormula("1+1");
-            sheet.Cell(2, 2).SetFormula("1+1");
-            sheet.Cell(2, 3).SetFormula("1+1");
+            sheet.Cell(1, 1).Formula("SUBTOTAL(2,A2)");
+            sheet.Cell(1, 2).Formula("COUNTBLANK(B2)");
+            sheet.Cell(1, 3).Formula("COUNTIF(C2,\">0\")");
+            sheet.Cell(2, 1).Formula("1+1");
+            sheet.Cell(2, 2).Formula("1+1");
+            sheet.Cell(2, 3).Formula("1+1");
             document.Calculation.MaximumDependencyDepth = 1;
 
             Assert.Equal(3, document.Calculate());
@@ -1005,9 +1005,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_CountsCachedUnsupportedFormulaDependenciesTowardDepth() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Depth");
-            sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
-            sheet.Cell(2, 1).SetFormula("SUM(A1)");
-            sheet.Cell(3, 1).SetFormula("SUM(A2)");
+            sheet.Cell(1, 1).Formula("UNSUPPORTED()");
+            sheet.Cell(2, 1).Formula("SUM(A1)");
+            sheet.Cell(3, 1).Formula("SUM(A2)");
 
             ExcelGridCell unsupported = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell =>
                 cell.Reference == "A1");
@@ -1038,12 +1038,12 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("SUM(A1,$A1,A$1,$A$1)");
-                sheet.Cell(1, 3).SetFormula("SUM(B1,$A1,B$1,$A$1)");
-                sheet.Cell(2, 2).SetFormula("SUM(A2,$A2,A$1,$A$1)");
-                sheet.Cell(2, 3).SetFormula("SUM(B2,$A2,B$1,$A$1)");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("SUM(A1,$A1,A$1,$A$1)");
+                sheet.Cell(1, 3).Formula("SUM(B1,$A1,B$1,$A$1)");
+                sheet.Cell(2, 2).Formula("SUM(A2,$A2,A$1,$A$1)");
+                sheet.Cell(2, 3).Formula("SUM(B2,$A2,B$1,$A$1)");
                 Assert.Equal(4, document.Calculate());
                 document.Save();
             }
@@ -1109,11 +1109,11 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Shared Formula Text");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
-                sheet.Cell(2, 2).SetFormula("A2+1");
-                sheet.Cell(1, 3).SetFormula("FORMULATEXT(B2)");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
+                sheet.Cell(2, 2).Formula("A2+1");
+                sheet.Cell(1, 3).Formula("FORMULATEXT(B2)");
                 document.Save();
             }
 
@@ -1155,10 +1155,10 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("Q1");
                 document.AddSheet("Q4");
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 5).SetFormula(masterFormula);
-                sheet.Cell(1, 6).SetFormula(masterFormula);
-                sheet.Cell(2, 5).SetFormula(masterFormula);
-                sheet.Cell(2, 6).SetFormula(masterFormula);
+                sheet.Cell(1, 5).Formula(masterFormula);
+                sheet.Cell(1, 6).Formula(masterFormula);
+                sheet.Cell(2, 5).Formula(masterFormula);
+                sheet.Cell(2, 6).Formula(masterFormula);
                 document.Save();
             }
 
@@ -1248,7 +1248,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaInspection_IgnoresDefinedNamesScopedToMalformedSheets() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet valid = created.AddSheet("Valid");
-            valid.Cell(1, 1).SetFormula("Broken!ScopedValue");
+            valid.Cell(1, 1).Formula("Broken!ScopedValue");
 
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
                 Workbook workbook = workbookPart.Workbook;
@@ -1273,8 +1273,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_IgnoresDefinedNamesInsideErrorLiterals() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Errors");
-            sheet.Cell(1, 1).SetFormula("#NAME?");
-            sheet.Cell(1, 2).SetFormula("A1+1");
+            sheet.Cell(1, 1).Formula("#NAME?");
+            sheet.Cell(1, 2).Formula("A1+1");
             document.SetNamedRange("NAME", "Errors!B1", save: false);
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
@@ -1292,15 +1292,15 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencyGraph_DoesNotTreatExternalOrThreeDimensionalReferencesAsLocal() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue(10d);
+            data.Cell(1, 1).Value(10d);
             ExcelSheet first = document.AddSheet("First");
-            first.Cell(1, 1).SetValue(20d);
+            first.Cell(1, 1).Value(20d);
             ExcelSheet last = document.AddSheet("Last");
-            last.Cell(1, 1).SetValue(30d);
+            last.Cell(1, 1).Value(30d);
             document.AddSheet("Q1");
             document.AddSheet("Q4");
             ExcelSheet tokens = document.AddSheet("Tokens");
-            tokens.Cell(1, 1).SetFormula("[Other.xlsx]Data!A1+First:Last!A1+'First:Last'!A1+Q1:Q4!A1");
+            tokens.Cell(1, 1).Formula("[Other.xlsx]Data!A1+First:Last!A1+'First:Last'!A1+Q1:Q4!A1");
             document.SetNamedRange("Data", "Data!A1", save: false);
             document.SetNamedRange("First", "First!A1", save: false);
 

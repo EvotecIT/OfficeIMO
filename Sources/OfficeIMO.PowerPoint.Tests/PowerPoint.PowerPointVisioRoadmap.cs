@@ -477,7 +477,7 @@ namespace OfficeIMO.Tests {
             slide.PartRef.MarkEdited();
             OfficeXmlNode timing = slide.PartRef.Root.Child(p, "timing");
             byte[] timingBefore = timing.OuterXml();
-            Assert.Throws<InvalidOperationException>(() => video.SetPlaybackOptions(
+            Assert.Throws<InvalidOperationException>(() => video.PlaybackOptions(
                 new PowerPointMediaPlaybackOptions { VolumePercent = 12,
                     Mute = true, Loop = true }));
             Assert.Equal(timingBefore, timing.OuterXml());
@@ -498,7 +498,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointMedia video = slide.AddLinkedVideo(new Uri("https://example.test/video.mp4"));
-                    video.SetPlaybackOptions(new PowerPointMediaPlaybackOptions {
+                    video.PlaybackOptions(new PowerPointMediaPlaybackOptions {
                         VolumePercent = 55, Mute = true, Loop = true,
                         FullScreen = true, TrimStartMilliseconds = 1000,
                         TrimEndMilliseconds = 9000, FadeInMilliseconds = 250

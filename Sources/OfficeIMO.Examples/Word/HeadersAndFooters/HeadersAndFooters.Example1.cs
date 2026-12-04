@@ -17,13 +17,13 @@ namespace OfficeIMO.Examples.Word {
                 var evenHeader = setup.EvenPageHeader;
                 var firstHeader = setup.FirstPageHeader;
 
-                defaultHeader.AddParagraph().SetColor(Color.Red).SetText("Test Header");
+                defaultHeader.AddParagraph().Color(Color.Red).Text("Test Header");
 
                 var defaultFooter = setup.Footer;
                 var evenFooter = setup.EvenPageFooter;
                 var firstFooter = setup.FirstPageFooter;
 
-                defaultFooter.AddParagraph().SetColor(Color.Blue).SetText("Test Footer");
+                defaultFooter.AddParagraph().Color(Color.Blue).Text("Test Footer");
 
                 Console.WriteLine("Header Default Count: " + defaultHeader.Paragraphs.Count);
                 Console.WriteLine("Header Even Count: " + evenHeader.Paragraphs.Count);

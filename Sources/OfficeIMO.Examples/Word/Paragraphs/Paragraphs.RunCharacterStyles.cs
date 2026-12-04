@@ -9,8 +9,8 @@ internal static partial class Paragraphs {
             string filePath = System.IO.Path.Combine(folderPath, "ParagraphRunStylesSimple.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Styled paragraph");
-                paragraph.SetCharacterStyle(WordCharacterStyles.Heading1Char);
-                paragraph.AddText(" with hyperlink style").SetCharacterStyleId("Hyperlink");
+                paragraph.CharacterStyle(WordCharacterStyles.Heading1Char);
+                paragraph.AddText(" with hyperlink style").CharacterStyleId("Hyperlink");
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }
@@ -22,11 +22,11 @@ internal static partial class Paragraphs {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 foreach (WordCharacterStyles style in Enum.GetValues(typeof(WordCharacterStyles))) {
                     var para = document.AddParagraph(style.ToString());
-                    para.SetCharacterStyle(style);
+                    para.CharacterStyle(style);
                 }
                 var advanced = document.AddParagraph("Link example");
                 var run = advanced.AddText(" visit website");
-                run.SetCharacterStyleId("Hyperlink");
+                run.CharacterStyleId("Hyperlink");
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

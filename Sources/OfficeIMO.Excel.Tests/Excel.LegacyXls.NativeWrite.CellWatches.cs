@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("CellWatches");
-                    sheet.Cell(3, 3).SetValue("Watched");
+                    sheet.Cell(3, 3).Value("Watched");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         worksheet.Append(new CellWatches(

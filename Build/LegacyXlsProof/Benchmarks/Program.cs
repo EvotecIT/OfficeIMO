@@ -65,7 +65,7 @@ public class LegacyXlsProjectionBenchmarks {
     public byte[] EditXls() {
         using var stream = new MemoryStream(_binary, writable: false);
         using ExcelDocument document = ExcelDocument.Load(stream);
-        document.Sheets[0].Cell(1, 1).SetValue(EditedText);
+        document.Sheets[0].Cell(1, 1).Value(EditedText);
         return document.ToBytes(_xls);
     }
 

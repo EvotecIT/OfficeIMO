@@ -4,6 +4,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Provides access to the built-in package properties for a PowerPoint presentation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointBuiltinDocumentProperties {
         private readonly PowerPointDocument _document;
         private bool _hasReadOnlyLegacyDateOverrides;

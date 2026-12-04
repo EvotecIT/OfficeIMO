@@ -31,7 +31,7 @@ public sealed partial class IWorkBoundaryTests {
         Verify(sheet, edited: false, sourceToo: true);
         Assert.Equal(20, reopened.Calculate());
         Verify(sheet, edited: false, sourceToo: false);
-        sheet.Cell(2, 3).SetValue(40d);
+        sheet.Cell(2, 3).Value(40d);
         Assert.Equal(20, reopened.Calculate());
         Verify(sheet, edited: true, sourceToo: false);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;

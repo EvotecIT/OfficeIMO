@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
-                    sheet.Cell(2, 1).SetValue(3d);
-                    sheet.ColumnStyleByHeader("Value").SetNumberFormat("0 \"days\"");
+                    sheet.Cell(1, 1).Value("Value");
+                    sheet.Cell(2, 1).Value(3d);
+                    sheet.ColumnStyleByHeader("Value").NumberFormat("0 \"days\"");
                     document.Save();
                 }
 
@@ -35,9 +35,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Duration");
-                    sheet.Cell(2, 1).SetValue(1.5d);
-                    sheet.ColumnStyleByHeader("Duration").SetNumberFormat("[h]:mm");
+                    sheet.Cell(1, 1).Value("Duration");
+                    sheet.Cell(2, 1).Value(1.5d);
+                    sheet.ColumnStyleByHeader("Duration").NumberFormat("[h]:mm");
                     document.Save();
                 }
 
@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Hours");
-                    sheet.Cell(2, 1).SetValue(7d);
-                    sheet.ColumnStyleByHeader("Hours").SetNumberFormat("0\\h");
+                    sheet.Cell(1, 1).Value("Hours");
+                    sheet.Cell(2, 1).Value(7d);
+                    sheet.ColumnStyleByHeader("Hours").NumberFormat("0\\h");
                     document.Save();
                 }
 

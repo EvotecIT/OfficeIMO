@@ -19,14 +19,16 @@ namespace OfficeIMO.Excel {
         /// Hiding the active worksheet activates the nearest visible sheet, as Excel does, when another sheet is visible. Excel shows a
         /// workbook whose active tab is hidden by unhiding that tab.
         /// </remarks>
-        public void SetHidden(bool hidden) => SetVisibility(hidden ? "hidden" : null, moveActiveTab: hidden);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHidden(bool hidden) => SetVisibility(hidden ? "hidden" : null, moveActiveTab: hidden);
 
         /// <summary>
         /// Makes the worksheet very hidden, or restores it to visible.
         /// </summary>
         /// <param name="veryHidden">Whether to set the worksheet to the very hidden workbook state.</param>
         /// <remarks>Making the active worksheet very hidden activates the nearest visible sheet, as <see cref="SetHidden"/> does.</remarks>
-        public void SetVeryHidden(bool veryHidden) => SetVisibility(veryHidden ? "veryHidden" : null, moveActiveTab: veryHidden);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetVeryHidden(bool veryHidden) => SetVisibility(veryHidden ? "veryHidden" : null, moveActiveTab: veryHidden);
 
         /// <summary>
         /// Applies a sheet state read from a source workbook. The source's own workbook view chooses the active

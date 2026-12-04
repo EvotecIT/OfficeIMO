@@ -137,7 +137,7 @@ New-OfficePowerPoint -Path $path -Theme Boardroom -Accent '#008C95' -Seed 'workp
         $chart = PowerPointChart -Type Column -InputObject $chartData -Category Site -Value 'Previous quarter', 'Current quarter' `
             -Title "Tickets: $previous previous / $current current ($changeText)" -PassThru
         # A zero baseline keeps small changes in ticket demand in proportion.
-        $chart.SetValueAxisScale(0, $null, $null, $null, $null, $null, $null) | Out-Null
+        [OfficeIMO.PowerPoint.PowerPointChartFluent]::ValueAxisScale($chart, 0, $null, $null, $null, $null, $null, $null) | Out-Null
         PowerPointNotes 'Both series are ticket counts. A change in demand alone does not establish improved service quality or its cause.'
     }
     PowerPointSlide -Title 'Owners and review dates' {

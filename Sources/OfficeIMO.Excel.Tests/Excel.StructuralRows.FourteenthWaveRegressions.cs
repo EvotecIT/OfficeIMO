@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RejectsCompleteDeletionOfPivotConsolidationSource() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = CreatePivotSheet(created);
-            source.Cell(5, 1).SetValue(1);
-            source.Cell(6, 1).SetValue(2);
+            source.Cell(5, 1).Value(1);
+            source.Cell(6, 1).Value(2);
             using ExcelDocument document = SdkMarkupEdits.EditPivotAndLoad(created, "Data", part => {
                 var rangeSet = new RangeSet { Sheet = "Data", Reference = "A5:A6" };
                 part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheSource = new CacheSource(
@@ -73,10 +73,10 @@ namespace OfficeIMO.Tests {
 
         private static ExcelSheet CreateDrawingSheet(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             return sheet;
         }

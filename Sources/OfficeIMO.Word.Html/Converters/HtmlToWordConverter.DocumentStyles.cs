@@ -40,7 +40,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private void ApplyDefaultParagraphStyle(WordParagraph paragraph, WordTableCell? cell) {
             if (_defaultParagraphStyleId == null || cell != null && cell.Node() != cell.Document.ReadRetainedNode(_insertionCell)) return;
-            paragraph.SetStyleId(_defaultParagraphStyleId);
+            paragraph.StyleId(_defaultParagraphStyleId);
             _defaultStyledParagraphs.Add(paragraph.Node());
         }
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.Html {
                 if (!current.IsW("p")) continue;
                 OfficeXmlNode properties = current.WChild("pPr");
                 if (properties.WChild("pStyle").Exists || properties.WChild("numPr").Exists) continue;
-                doc.ParagraphView(current).SetStyleId(_defaultParagraphStyleId);
+                doc.ParagraphView(current).StyleId(_defaultParagraphStyleId);
             }
         }
 

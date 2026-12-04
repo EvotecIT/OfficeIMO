@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Word
                     image2.Width = OfficeIMO.OfficeLength.Pixels(120);
                     image2.Height = OfficeIMO.OfficeLength.Pixels(120);
                     image2.WrapText = WordImageTextWrapping.Square;
-                    image2.Paragraph.SetAlignment(WordParagraphAlignment.Center);
+                    image2.Paragraph.Alignment(WordParagraphAlignment.Center);
                 }
 
                 document.Save();

@@ -19,15 +19,15 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_ExportsSemanticWorksheetRichContent() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Sales");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(123.45);
-        sheet.Cell(3, 1).SetValue("South");
-        sheet.Cell(3, 2).SetValue(98.20);
-        sheet.Cell(4, 1).SetValue("West");
-        sheet.Cell(4, 2).SetValue(140.00);
-        sheet.Cell(5, 2).SetFormula("SUM(B2:B4)");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(123.45);
+        sheet.Cell(3, 1).Value("South");
+        sheet.Cell(3, 2).Value(98.20);
+        sheet.Cell(4, 1).Value("West");
+        sheet.Cell(4, 2).Value(140.00);
+        sheet.Cell(5, 2).Formula("SUM(B2:B4)");
         sheet.SetComment(2, 2, "Reviewed with finance", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Revenue Trend" });
         sheet.AddImage(7, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -80,12 +80,12 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_ExportsVisualReviewFromSharedSvgRenderer() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Visual");
-        sheet.Cell(1, 1).SetValue("Metric");
-        sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("Ready");
-        sheet.Cell(2, 2).SetValue(12);
-        sheet.Cell(3, 1).SetValue("Done");
-        sheet.Cell(3, 2).SetValue(18);
+        sheet.Cell(1, 1).Value("Metric");
+        sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("Ready");
+        sheet.Cell(2, 2).Value(12);
+        sheet.Cell(3, 1).Value("Done");
+        sheet.Cell(3, 2).Value(18);
         sheet.SetComment(2, 2, "Visual comment proof", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(150), Title = "Visual Chart" });
         sheet.AddImage(3, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -113,11 +113,11 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_VisualWorkbookNamespacesEmbeddedSvgIdsPerWorksheet() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet first = workbook.AddSheet("One");
-        first.Cell(1, 1).SetValue("Shared label");
+        first.Cell(1, 1).Value("Shared label");
         first.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
 
         ExcelSheet second = workbook.AddSheet("Two");
-        second.Cell(1, 1).SetValue("Shared label");
+        second.Cell(1, 1).Value("Shared label");
         second.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -136,13 +136,13 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_CapabilityGalleryWritesSharedManifestForRichWorkbook() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Gallery");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(42);
-        sheet.Cell(3, 1).SetValue("South");
-        sheet.Cell(3, 2).SetValue(57);
-        sheet.Cell(4, 2).SetFormula("SUM(B2:B3)");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(42);
+        sheet.Cell(3, 1).Value("South");
+        sheet.Cell(3, 2).Value(57);
+        sheet.Cell(4, 2).Formula("SUM(B2:B3)");
         sheet.SetComment(2, 2, "Gallery comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(150), Title = "Gallery Chart" });
         sheet.AddImage(6, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -210,15 +210,15 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_LoadsSemanticRichWorkbookBackToNativeWorkbook() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Roundtrip");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("North");
-        sheet.Cell(2, 2).SetValue(123.45);
-        sheet.Cell(3, 1).SetValue("South");
-        sheet.Cell(3, 2).SetValue(98.20);
-        sheet.Cell(4, 1).SetValue("West");
-        sheet.Cell(4, 2).SetValue(140.00);
-        sheet.Cell(5, 2).SetFormula("SUM(B2:B4)");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(123.45);
+        sheet.Cell(3, 1).Value("South");
+        sheet.Cell(3, 2).Value(98.20);
+        sheet.Cell(4, 1).Value("West");
+        sheet.Cell(4, 2).Value(140.00);
+        sheet.Cell(5, 2).Formula("SUM(B2:B4)");
         sheet.SetComment(2, 2, "Reviewed with finance", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(180), Title = "Revenue Trend" });
         sheet.AddImage(7, 1, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -293,12 +293,12 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsImageTransformsAbsoluteAnchorAndDrawingOrder() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Drawings");
-        sheet.Cell(1, 1).SetValue("Category");
-        sheet.Cell(1, 2).SetValue("Value");
-        sheet.Cell(2, 1).SetValue("A");
-        sheet.Cell(2, 2).SetValue(10);
-        sheet.Cell(3, 1).SetValue("B");
-        sheet.Cell(3, 2).SetValue(20);
+        sheet.Cell(1, 1).Value("Category");
+        sheet.Cell(1, 2).Value("Value");
+        sheet.Cell(2, 1).Value("A");
+        sheet.Cell(2, 2).Value(10);
+        sheet.Cell(3, 1).Value("B");
+        sheet.Cell(3, 2).Value(20);
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(140), Title = "Layer base" });
         ExcelImage image = sheet.AddImage(OfficeIMO.OfficeLength.Pixels(33), OfficeIMO.OfficeLength.Pixels(44), OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(52),
@@ -306,7 +306,7 @@ public partial class HtmlOfficeAdapters {
             Name = "Layer image",
             Description = "Absolute layer"
         });
-        image.SetRotation(17.5).SetFlip(horizontal: true, vertical: true).SetCropRatio(0.125D, 0.25D, 0.0625D, 0.1875D);
+        image.Rotation(17.5).Flip(horizontal: true, vertical: true).CropRatio(0.125D, 0.25D, 0.0625D, 0.1875D);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
@@ -346,12 +346,12 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RejectsCropPairsThatConsumeTheWholeImage() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Drawings");
-        sheet.Cell(1, 1).SetValue("Seed");
+        sheet.Cell(1, 1).Value("Seed");
         sheet.AddImage(OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             Width = OfficeIMO.OfficeLength.Pixels(40),
             Height = OfficeIMO.OfficeLength.Pixels(30)
         })
-            .SetCropRatio(0.1D, 0D, 0.1D, 0D);
+            .CropRatio(0.1D, 0D, 0.1D, 0D);
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
         });
@@ -374,7 +374,7 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsTwoCellImageAnchors() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Anchors");
-        sheet.Cell(1, 1).SetValue("Seed");
+        sheet.Cell(1, 1).Value("Seed");
         ExcelImage image = sheet.AddImage("B2:D5", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",
             OffsetX = OfficeIMO.OfficeLength.Pixels(7),
@@ -384,7 +384,7 @@ public partial class HtmlOfficeAdapters {
             Name = "Range image",
             Description = "Two-cell anchor"
         });
-        image.SetRotation(12.5D).SetFlip(horizontal: true, vertical: false);
+        image.Rotation(12.5D).Flip(horizontal: true, vertical: false);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
@@ -419,7 +419,7 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsSameCellTwoCellImageMarkers() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("SameCellAnchor");
-        sheet.Cell(1, 1).SetValue("Seed");
+        sheet.Cell(1, 1).Value("Seed");
         sheet.AddImage("B2:B2", OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions { ContentType = "image/png", Name = "Same-cell image", Description = "Same-cell anchor" })
             .SetTwoCellEndingMarker(2, 2, OfficeIMO.OfficeLength.Pixels(3), OfficeIMO.OfficeLength.Pixels(4));
 
@@ -447,10 +447,10 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_LoadHonorsSemanticRangeOrigin() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Offset");
-        sheet.Cell(2, 2).SetValue("Region");
-        sheet.Cell(2, 3).SetValue("Amount");
-        sheet.Cell(3, 2).SetValue("North");
-        sheet.Cell(3, 3).SetValue(123);
+        sheet.Cell(2, 2).Value("Region");
+        sheet.Cell(2, 3).Value("Amount");
+        sheet.Cell(3, 2).Value("North");
+        sheet.Cell(3, 3).Value(123);
         sheet.SetComment(3, 3, "Aligned comment", "OfficeIMO");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -495,8 +495,8 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_ReportsTruncationWhenRetainedWindowContainsNoUsedCells() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Sparse");
-        sheet.Cell(1, ExcelA1.MaxColumns).SetValue("Far column");
-        sheet.Cell(ExcelA1.MaxRows, 1).SetValue("Far row");
+        sheet.Cell(1, ExcelA1.MaxColumns).Value("Far column");
+        sheet.Cell(ExcelA1.MaxRows, 1).Value("Far row");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
@@ -516,11 +516,11 @@ public partial class HtmlOfficeAdapters {
         ExcelSheet visible = workbook.AddSheet("Visible");
         ExcelSheet hidden = workbook.AddSheet("Hidden");
         ExcelSheet veryHidden = workbook.AddSheet("VeryHidden");
-        visible.Cell(1, 1).SetValue("Visible");
-        hidden.Cell(1, 1).SetValue("Hidden");
-        veryHidden.Cell(1, 1).SetValue("Very hidden");
-        hidden.SetHidden(true);
-        veryHidden.SetVeryHidden(true);
+        visible.Cell(1, 1).Value("Visible");
+        hidden.Cell(1, 1).Value("Hidden");
+        veryHidden.Cell(1, 1).Value("Very hidden");
+        hidden.Hidden(true);
+        veryHidden.VeryHidden(true);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
@@ -546,8 +546,8 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_DoesNotImportEmptyCellTextPlaceholdersAsValues() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Placeholders");
-        sheet.Cell(1, 1).SetValue("Left");
-        sheet.Cell(1, 3).SetValue("Right");
+        sheet.Cell(1, 1).Value("Left");
+        sheet.Cell(1, 3).Value("Right");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables,
@@ -643,14 +643,14 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsSemanticCellValueKinds() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Typed");
-        sheet.Cell(1, 1).SetValue("Label");
-        sheet.Cell(1, 2).SetValue("Value");
-        sheet.Cell(2, 1).SetValue("Numeric text");
-        sheet.Cell(2, 2).SetValue("123");
-        sheet.Cell(3, 1).SetValue("Amount");
-        sheet.Cell(3, 2).SetValue(123.45D);
-        sheet.Cell(4, 1).SetValue("Flag");
-        sheet.Cell(4, 2).SetValue(true);
+        sheet.Cell(1, 1).Value("Label");
+        sheet.Cell(1, 2).Value("Value");
+        sheet.Cell(2, 1).Value("Numeric text");
+        sheet.Cell(2, 2).Value("123");
+        sheet.Cell(3, 1).Value("Amount");
+        sheet.Cell(3, 2).Value(123.45D);
+        sheet.Cell(4, 1).Value("Flag");
+        sheet.Cell(4, 2).Value(true);
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
@@ -677,8 +677,8 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsSemanticErrorCellValueKind() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Errors");
-        sheet.Cell(1, 1).SetValue("Error");
-        sheet.Cell(2, 1).SetError("#DIV/0!");
+        sheet.Cell(1, 1).Value("Error");
+        sheet.Cell(2, 1).Error("#DIV/0!");
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.ExcelSemanticTables
@@ -699,10 +699,10 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_MaxRowsPerSheetFiltersFeatureInventoryToExportedRows() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Limited");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("Visible");
-        sheet.Cell(2, 2).SetFormula("1+1");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("Visible");
+        sheet.Cell(2, 2).Formula("1+1");
         sheet.SetComment(2, 1, "Visible comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Visible Chart" });
         sheet.AddImage(2, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -711,10 +711,10 @@ public partial class HtmlOfficeAdapters {
             Name = "Visible Image",
             Description = "Visible image"
         });
-        sheet.Cell(4, 1).SetValue("Truncated");
-        sheet.Cell(4, 2).SetFormula("99+1");
-        sheet.Cell(5, 1).SetValue("Also truncated");
-        sheet.Cell(5, 2).SetValue(25);
+        sheet.Cell(4, 1).Value("Truncated");
+        sheet.Cell(4, 2).Formula("99+1");
+        sheet.Cell(5, 1).Value("Also truncated");
+        sheet.Cell(5, 2).Value(25);
         sheet.SetComment(4, 1, "Truncated comment", "OfficeIMO");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A4:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 4, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Truncated Chart" });
         sheet.AddImage(4, 3, OnePixelPng, new OfficeIMO.Excel.ExcelImageOptions {
@@ -862,10 +862,10 @@ public partial class HtmlOfficeAdapters {
         ExcelChartDataRange range = chart.DataRange!;
         ExcelSheet dataSheet = workbook[range.SheetName];
 
-        dataSheet.Cell(range.CategoryStartRow, range.CategoryStartColumn).SetValue(3D);
-        dataSheet.Cell(range.CategoryStartRow + 1, range.CategoryStartColumn).SetValue(4D);
-        dataSheet.Cell(range.SeriesStartRow, range.SeriesStartColumn).SetValue(30D);
-        dataSheet.Cell(range.SeriesStartRow + 1, range.SeriesStartColumn).SetValue(40D);
+        dataSheet.Cell(range.CategoryStartRow, range.CategoryStartColumn).Value(3D);
+        dataSheet.Cell(range.CategoryStartRow + 1, range.CategoryStartColumn).Value(4D);
+        dataSheet.Cell(range.SeriesStartRow, range.SeriesStartColumn).Value(30D);
+        dataSheet.Cell(range.SeriesStartRow + 1, range.SeriesStartColumn).Value(40D);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         ExcelChartSeries series = Assert.Single(snapshot.Data.Series);
@@ -953,7 +953,7 @@ public partial class HtmlOfficeAdapters {
         var data = new OfficeChartData(new[] { "1.5", "2.5" }, new[] {
             new OfficeSeries("Forecast", new[] { 10D, 20D }, new[] { 1.5D, 2.5D })
         });
-        slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).SetTitle("Scatter");
+        slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Scatter");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1001,8 +1001,8 @@ public partial class HtmlOfficeAdapters {
                 showMarkerOutline: false)
         });
         slide.AddChart(OfficeChartType.Bubble, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) })
-            .SetTitle("Bubble")
-            .SetBubbleSizing(145U, OfficeChartBubbleSizeMode.Width);
+            .Title("Bubble")
+            .BubbleSizing(145U, OfficeChartBubbleSizeMode.Width);
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1135,7 +1135,7 @@ public partial class HtmlOfficeAdapters {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Actual", new[] { 10D, 20D })
         });
-        slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).SetTitle("Columns");
+        slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Columns");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1163,7 +1163,7 @@ public partial class HtmlOfficeAdapters {
             new OfficeSeries("Forecast", new[] { 10D, 20D, 30D }, new[] { 1D, 2D, 3D }),
             new OfficeSeries("Outliers", new[] { 40D, 50D }, new[] { 4D, 5D })
         });
-        slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).SetTitle("Scatter");
+        slide.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Scatter");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1197,7 +1197,7 @@ public partial class HtmlOfficeAdapters {
         OfficeChartData chartData = new(
             new[] { "Q1", "Q2", "Q3" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 18D, 24D }) });
-        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).SetTitle("Pipeline");
+        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1233,7 +1233,7 @@ public partial class HtmlOfficeAdapters {
         OfficeChartData chartData = new(
             new[] { "Q1", "Q2", "Q3" },
             new[] { new OfficeSeries("Actual", new[] { 8D, 13D, 21D }) });
-        slide.AddChart(type, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).SetTitle("Positioned Pipeline");
+        slide.AddChart(type, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Positioned Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointVisualReview
@@ -1268,7 +1268,7 @@ public partial class HtmlOfficeAdapters {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Hidden", new[] { 10D, 18D }) });
         PowerPointChart hiddenChart = slide.AddChart(OfficeChartType.ColumnClustered, hiddenChartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(120), Top = global::OfficeIMO.OfficeLength.Points(90), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) });
-        hiddenChart.SetTitle("Hidden chart marker");
+        hiddenChart.Title("Hidden chart marker");
         hiddenChart.Hidden = true;
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
@@ -1367,7 +1367,7 @@ public partial class HtmlOfficeAdapters {
         OfficeChartData chartData = new(
             new[] { "Q1", "Q2", "Q3" },
             new[] { new OfficeSeries("Actual", new[] { 8D, 13D, 21D }) });
-        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).SetTitle("Gallery Pipeline");
+        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(180), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Gallery Pipeline");
 
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.HtmlOfficeAdapters", Guid.NewGuid().ToString("N"));
         HtmlCapabilityGalleryManifest manifest = presentation.SaveHtmlCapabilityGallery(directory, new PowerPointHtmlCapabilityGalleryOptions {
@@ -1449,7 +1449,7 @@ public partial class HtmlOfficeAdapters {
         OfficeChartData chartData = new(
             new[] { "Q1", "Q2", "Q3" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 18D, 24D }) });
-        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).SetTitle("Pipeline");
+        slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(180), Top = global::OfficeIMO.OfficeLength.Points(130), Width = global::OfficeIMO.OfficeLength.Points(260), Height = global::OfficeIMO.OfficeLength.Points(150) }).Title("Pipeline");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides
@@ -1532,8 +1532,8 @@ public partial class HtmlOfficeAdapters {
         using (var image = new MemoryStream(OnePixelPng)) {
             PowerPointImage picture = slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(90), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(72));
             // Exercise a deliberately stretched source frame rather than the contain default.
-            picture.SetSize(OfficeLength.Points(120), OfficeLength.Points(72));
-            picture.SetPosition(OfficeLength.Points(80), OfficeLength.Points(90));
+            picture.Size(OfficeLength.Points(120), OfficeLength.Points(72));
+            picture.Position(OfficeLength.Points(80), OfficeLength.Points(90));
             picture.Name = "Transformed picture";
             picture.AltText = "Transformed alt";
             picture.Rotation = 23.5D;
@@ -1602,7 +1602,7 @@ public partial class HtmlOfficeAdapters {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 18D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(120), Top = global::OfficeIMO.OfficeLength.Points(90), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) });
-        chart.SetTitle("Transform chart");
+        chart.Title("Transform chart");
         chart.Rotation = 18.75D;
         chart.HorizontalFlip = true;
         chart.VerticalFlip = true;
@@ -1718,7 +1718,7 @@ public partial class HtmlOfficeAdapters {
         OfficeChartData chartData = new(
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 12D }) });
-        slide.AddChart(OfficeChartType.Line, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).SetTitle("Trend");
+        slide.AddChart(OfficeChartType.Line, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(96), Width = global::OfficeIMO.OfficeLength.Points(240), Height = global::OfficeIMO.OfficeLength.Points(140) }).Title("Trend");
 
         string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
             Profile = OfficeHtmlConversionProfile.PowerPointSemanticSlides

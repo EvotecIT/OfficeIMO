@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Provides a fluent builder for constructing field codes including nested fields.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordFieldBuilder : WordFieldCode {
         private readonly List<object> _parts = new();
 
@@ -66,7 +67,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="format">Format switch to apply.</param>
         /// <returns>The current <see cref="WordFieldBuilder"/>.</returns>
-        public WordFieldBuilder SetFormat(WordFieldFormat format) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordFieldBuilder SetFormat(WordFieldFormat format) {
             Format = format;
             return this;
         }
@@ -76,7 +78,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="format">Custom format string.</param>
         /// <returns>The current <see cref="WordFieldBuilder"/>.</returns>
-        public WordFieldBuilder SetCustomFormat(string format) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordFieldBuilder SetCustomFormat(string format) {
             CustomFormat = format;
             return this;
         }

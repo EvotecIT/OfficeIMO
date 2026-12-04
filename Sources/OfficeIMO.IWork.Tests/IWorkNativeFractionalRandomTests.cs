@@ -44,8 +44,8 @@ public sealed partial class IWorkBoundaryTests {
             }
         }
         // An edit within the supported operand profile produces a fresh result.
-        sheet.Cell(10, 3).SetValue(-2.9d); sheet.Cell(10, 4).SetValue(-1.1d);
-        sheet.Cell(10, 2).SetFormula("RANDBETWEEN(C10,D10)"); reopened.Calculate();
+        sheet.Cell(10, 3).Value(-2.9d); sheet.Cell(10, 4).Value(-1.1d);
+        sheet.Cell(10, 2).Formula("RANDBETWEEN(C10,D10)"); reopened.Calculate();
         Assert.Equal(-2d, sheet.Cell(10, 2).GetValue<double>());
         using var calculated = new MemoryStream(); reopened.Save(calculated); calculated.Position = 0;
         using var final = ExcelDocument.Load(calculated);

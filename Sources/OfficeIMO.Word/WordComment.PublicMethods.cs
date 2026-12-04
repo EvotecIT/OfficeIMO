@@ -4,6 +4,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
+    [PowerForge.Fluent.Fluent]
     public partial class WordComment {
 
         /// <summary>
@@ -137,7 +138,8 @@ namespace OfficeIMO.Word {
         /// Sets the resolved state for this comment in the modern comment metadata part.
         /// </summary>
         /// <param name="resolved">Whether the comment should be marked resolved.</param>
-        public WordComment SetResolved(bool resolved) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordComment SetResolved(bool resolved) {
             SetMetadata(EnsureCommentEx(), "done", resolved ? "true" : "false");
             _document._ownedModel?.MarkChanged();
             return this;

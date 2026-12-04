@@ -50,7 +50,8 @@ namespace OfficeIMO.Word {
         /// Sets the checked state of the paragraph's checkbox.
         /// </summary>
         /// <param name="value">New checked state.</param>
-        public void SetCheckBoxValue(bool value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetCheckBoxValue(bool value) {
             if (this.CheckBox != null) {
                 this.CheckBox.IsChecked = value;
             }

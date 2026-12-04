@@ -246,7 +246,7 @@ public sealed class EarlyBiffLayoutTests {
     public void RowEditingRetainsTheDefaultForAnUnauthoredSheetHeight() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(42.25d);
+        sheet.Cell(1, 1).Value(42.25d);
         Assert.Null(sheet.DefaultRowHeight);
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
         sheet.SetRowHidden(1, false);
@@ -274,11 +274,11 @@ public sealed class EarlyBiffLayoutTests {
         using ExcelDocument document = source == "absent" ? ExcelDocument.Create() : ExcelDocument.Load(input);
         ExcelSheet sheet = source == "absent" ? document.AddSheet("Data") : document.Sheets[0];
         if (source == "absent") {
-            sheet.Cell(1, 1).SetValue(42.25d);
+            sheet.Cell(1, 1).Value(42.25d);
             Assert.Null(sheet.DefaultRowHeight);
         }
 
-        sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(13.25d));
+        sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(13.25d));
 
         using var destination = new MemoryStream();
         XDocument worksheet = SaveWorksheet(document, destination);

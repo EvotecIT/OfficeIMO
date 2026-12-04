@@ -35,6 +35,7 @@ public enum WordThemeFont {
 /// base style or the document defaults. A <see langword="null"/> value inherits; assigning <see langword="null"/>
 /// removes the declaration.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed partial class WordStyle {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
@@ -481,7 +482,8 @@ public sealed partial class WordStyle {
     /// <param name="list">The list to number with, or <see langword="null"/> to remove numbering.</param>
     /// <param name="level">The zero-based list level.</param>
     /// <returns>This style.</returns>
-    public WordStyle SetList(WordList? list, int level = 0) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordStyle SetList(WordList? list, int level = 0) {
         if (level is < 0 or > 8) throw new ArgumentOutOfRangeException(nameof(level), "List level must be between 0 and 8.");
         OfficeXmlNode paragraph = EnsureParagraph();
         if (list == null) {
@@ -510,7 +512,8 @@ public sealed partial class WordStyle {
     /// <param name="size">The border width, rounded to an eighth of a point.</param>
     /// <param name="color">The border colour.</param>
     /// <returns>This style.</returns>
-    public WordStyle SetTableBorders(WordBorderStyle style, OfficeLength size, OfficeColor color) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordStyle SetTableBorders(WordBorderStyle style, OfficeLength size, OfficeColor color) {
         if (Type != WordStyleType.Table) throw new InvalidOperationException($"'{StyleId}' is not a table style.");
         EnsureEditable();
         uint width = WordBorderLengths.ToSize(size) ?? 0;

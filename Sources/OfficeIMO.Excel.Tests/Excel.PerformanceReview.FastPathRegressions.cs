@@ -18,12 +18,12 @@ namespace OfficeIMO.Tests {
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Formula");
-                sheet.Cell(2, 1).SetValue("Id");
-                sheet.Cell(2, 2).SetValue("Active");
-                sheet.Cell(2, 3).SetValue("Expression");
-                sheet.Cell(3, 1).SetFormula("1");
-                sheet.Cell(3, 2).SetFormula("TRUE");
-                sheet.Cell(3, 3).SetFormula("TRUE");
+                sheet.Cell(2, 1).Value("Id");
+                sheet.Cell(2, 2).Value("Active");
+                sheet.Cell(2, 3).Value("Expression");
+                sheet.Cell(3, 1).Formula("1");
+                sheet.Cell(3, 2).Formula("TRUE");
+                sheet.Cell(3, 3).Formula("TRUE");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray(), new ExcelReaderOptions {
@@ -46,15 +46,15 @@ namespace OfficeIMO.Tests {
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Created");
-                sheet.Cell(1, 3).SetValue("Active");
-                sheet.Cell(1, 4).SetValue("Note");
-                sheet.Cell(2, 1).SetValue(42);
-                sheet.Cell(2, 2).SetValue(expectedDate);
-                sheet.Cell(2, 3).SetValue(true);
-                sheet.Cell(2, 4).SetValue("Complete");
-                sheet.Cell(3, 4).SetValue("Missing typed values");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Created");
+                sheet.Cell(1, 3).Value("Active");
+                sheet.Cell(1, 4).Value("Note");
+                sheet.Cell(2, 1).Value(42);
+                sheet.Cell(2, 2).Value(expectedDate);
+                sheet.Cell(2, 3).Value(true);
+                sheet.Cell(2, 4).Value("Complete");
+                sheet.Cell(3, 4).Value("Missing typed values");
             }
 
             byte[] utf16WorksheetPackage = RewriteFirstWorksheetAsUtf16(memory.ToArray());
@@ -191,13 +191,13 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(stream)) {
                     var sheet = document.AddSheet("Data");
                     sheet.AddTable(table, new ExcelTableOptions { Name = "Scores", AutoFit = false }, row: 1, column: 1);
-                    if (loadRowsFirst) sheet.Cell(1, 12).SetValue("note");
+                    if (loadRowsFirst) sheet.Cell(1, 12).Value("note");
                     Assert.True(sheet.TryGetColumnRangeByHeader("Score", null, 0, false, true, out string score));
                     Assert.Equal("B2:B31", score);
-                    sheet.Range(score).SetNumberFormat("#,##0.000");
+                    sheet.Range(score).NumberFormat("#,##0.000");
                     Assert.True(sheet.TryGetColumnRangeByHeader("created", null, 0, true, true, out string created));
                     Assert.Equal("C1:C31", created);
-                    sheet.Range("C2:C31").SetNumberFormat("yyyy-mm-dd hh:mm");
+                    sheet.Range("C2:C31").NumberFormat("yyyy-mm-dd hh:mm");
                     sheet.Range(score).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: OfficeColor.Parse("#F4CCCC"));
                     Assert.Single(sheet.GetTables());
                     sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B31", new ExcelChartOptions { Row = 2, Column = 6 });
@@ -209,7 +209,7 @@ namespace OfficeIMO.Tests {
                             new ExcelPivotDataField("Score", ExcelPivotDataFunction.Average, "Average", numberFormat: "0.0000")
                         }
                     });
-                    if (!loadRowsFirst) sheet.Cell(1, 12).SetValue("note");
+                    if (!loadRowsFirst) sheet.Cell(1, 12).Value("note");
                     document.Save(stream);
                 }
 
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
                     var sheet = document.AddSheet("Data");
                     sheet.AddTable(table, new ExcelTableOptions { Name = "Scores", AutoFit = false }, row: 1, column: 1);
                     if (writeRowsFirst) {
-                        sheet.Cell(1, 10).SetValue("note");
+                        sheet.Cell(1, 10).Value("note");
                         // A cell read loads the rows into the worksheet, so the chart reads the written cells.
                         Assert.True(sheet.TryGetCellText(2, 1, out _));
                     }
@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
                     }
                     // Reading the cache must leave the rows for the direct writer.
                     Assert.Equal(!writeRowsFirst, document.HasUnmaterializedDirectDataSetRows);
-                    if (!writeRowsFirst) sheet.Cell(1, 10).SetValue("note");
+                    if (!writeRowsFirst) sheet.Cell(1, 10).Value("note");
                     document.Save(stream);
                 }
 
@@ -419,8 +419,8 @@ namespace OfficeIMO.Tests {
                 sheet.AddTable(table, new ExcelTableOptions { Name = "Names", AutoFit = false }, row: 1, column: 1);
                 Assert.True(sheet.TryGetCellText(3, 2, out string text));
                 Assert.Equal("n2", text);
-                sheet.Cell(1, 1).SetBold(true);
-                sheet.Cell(5, 2).SetValue("edited");
+                sheet.Cell(1, 1).Bold(true);
+                sheet.Cell(5, 2).Value("edited");
                 sheet.AutoFitColumnsFor(new[] { 1, 2 });
                 document.Save(stream);
             }
@@ -442,14 +442,14 @@ namespace OfficeIMO.Tests {
                     PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
                 })) {
                     var sheet = document.AddSheet("Values");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 1).SetValue("Text");
-                    sheet.Cell(3, 1).SetValue(42.5);
-                    sheet.Cell(4, 1).SetValue(new DateTime(2024, 2, 29));
-                    sheet.Cell(5, 1).SetValue(true);
-                    sheet.Cell(6, 1).SetFormula("1+1");
-                    sheet.Cell(8, 1).SetValue("Text");
-                    sheet.Cell(9, 1).SetValue(-3);
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 1).Value("Text");
+                    sheet.Cell(3, 1).Value(42.5);
+                    sheet.Cell(4, 1).Value(new DateTime(2024, 2, 29));
+                    sheet.Cell(5, 1).Value(true);
+                    sheet.Cell(6, 1).Formula("1+1");
+                    sheet.Cell(8, 1).Value("Text");
+                    sheet.Cell(9, 1).Value(-3);
                 }
 
                 package = stream.ToArray();

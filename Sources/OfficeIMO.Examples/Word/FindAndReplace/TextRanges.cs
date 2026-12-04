@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph terms = document.AddParagraph("The contract value is ");
-                terms.AddText("1,000").SetBold();
+                terms.AddText("1,000").Bold();
                 terms.AddText(" EUR, signed on 01/12/2026. Delivery: TBD.");
                 document.AddParagraph("Read [the guide](https://officeimo.com) before signing.");
                 document.AddParagraph("Total: ").AddCrossReference("Amount", WordCrossReferenceType.Bookmark);
@@ -23,8 +23,8 @@ namespace OfficeIMO.Examples.Word {
                 // A search hit is a range: bookmark it, comment on it and format it.
                 WordRange amount = document.Find("1,000 EUR").Ranges[0];
                 amount.AddBookmark("Amount");
-                amount.AddComment("Przemysław Kłys", "PK", comment => comment.AddText("Confirm with ").AddText("finance").SetBold());
-                document.Find("to be confirmed").Ranges[0].Format(run => run.SetItalic());
+                amount.AddComment("Przemysław Kłys", "PK", comment => comment.AddText("Confirm with ").AddText("finance").Bold());
+                document.Find("to be confirmed").Ranges[0].Format(run => run.Italic());
 
                 // Bookmark text drives REF fields.
                 document.Bookmarks.First(bookmark => bookmark.Name == "Amount").Text = "2,500 EUR";

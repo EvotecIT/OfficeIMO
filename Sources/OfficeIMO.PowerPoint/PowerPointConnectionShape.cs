@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a native PowerPoint connection shape.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class PowerPointConnectionShape : PowerPointShape {
         internal PowerPointConnectionShape(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }

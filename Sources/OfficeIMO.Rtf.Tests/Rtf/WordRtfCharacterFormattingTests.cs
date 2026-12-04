@@ -12,9 +12,9 @@ public class WordRtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("2").FontSize = OfficeIMO.OfficeLength.Points(17.5);
-        paragraph.AddText("nd").SetSuperscript();
+        paragraph.AddText("nd").Superscript();
         paragraph.AddText(" H");
-        paragraph.AddText("2").SetSubscript();
+        paragraph.AddText("2").Subscript();
         paragraph.AddText("O");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -58,9 +58,9 @@ public class WordRtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Double_Strike_And_Caps_Effects() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph.AddText("Double").SetDoubleStrikethrough();
-        paragraph.AddText("Caps").SetCapsStyle(WordCapsStyle.Caps);
-        paragraph.AddText("Small").SetSmallCaps();
+        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText("Caps").CapsStyle(WordCapsStyle.Caps);
+        paragraph.AddText("Small").SmallCaps();
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -99,9 +99,9 @@ public class WordRtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Outline_Shadow_Emboss_And_Imprint_Effects() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph.AddText("Outline").SetOutline();
-        paragraph.AddText("Shadow").SetShadow();
-        paragraph.AddText("Emboss").SetEmboss();
+        paragraph.AddText("Outline").Outline();
+        paragraph.AddText("Shadow").Shadow();
+        paragraph.AddText("Emboss").Emboss();
         WordParagraph imprint = paragraph.AddText("Imprint");
         imprint.EditRun(xml => xml.RunProperties ??= new RunProperties());
         imprint.EditRun(xml => xml.RunProperties.Imprint = new Imprint());
@@ -148,7 +148,7 @@ public class WordRtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Normal ");
-        paragraph.AddText("Marked").SetHighlight(WordHighlightColor.Yellow);
+        paragraph.AddText("Marked").Highlight(WordHighlightColor.Yellow);
         paragraph.AddText(" done");
 
         RtfDocument rtfDocument = word.ToRtf();
@@ -180,7 +180,7 @@ public class WordRtfCharacterFormattingTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         paragraph.AddText("Normal ");
-        paragraph.AddText("Styled").SetFontFamily("Consolas").SetColor(OfficeColor.Parse("4472C4"));
+        paragraph.AddText("Styled").FontFamily("Consolas").Color(OfficeColor.Parse("4472C4"));
         paragraph.AddText(" done");
 
         RtfDocument rtfDocument = word.ToRtf();

@@ -14,14 +14,14 @@ public sealed class PowerPointPdfTableFidelityTests {
         // rows, empty tcPr/bodyPr and unsized runs using Medium Style 2 Accent 1.
         using var saved = new MemoryStream();
         using (var presentation = PowerPointDocument.Create()) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
-            presentation.SetThemeLatinFonts("Helvetica", "Helvetica");
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+            presentation.ThemeLatinFonts("Helvetica", "Helvetica");
             var table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(40));
             table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
             table.FirstRow = true;
             table.BandedRows = true;
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(76),global::OfficeIMO.OfficeLength.Points(56));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(22));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(76),global::OfficeIMO.OfficeLength.Points(56));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(22));
             table.GetCell(0, 0).Text = "Section";
             table.GetCell(0, 1).Text = "Status";
             table.GetCell(1, 0).Text = "Packed";
@@ -63,13 +63,13 @@ public sealed class PowerPointPdfTableFidelityTests {
     [InlineData(24)]
     public void WrappedMergedCellGrowsItsRowsAndKeepsExplicitMarginsAndRunOverrides(int fontSize) {
         using var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
-        presentation.SetThemeLatinFonts("Helvetica", "Helvetica");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
+        presentation.ThemeLatinFonts("Helvetica", "Helvetica");
         var table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(24));
         table.StyleId = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
         table.FirstRow = true;
-        table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(12));
+        table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(12),global::OfficeIMO.OfficeLength.Points(12));
         table.MergeCells(0, 0, 1, 0);
         var cell = table.GetCell(0, 0);
         cell.Text = "Alpha beta gamma delta epsilon zeta";
@@ -104,7 +104,7 @@ public sealed class PowerPointPdfTableFidelityTests {
     [Fact]
     public void PlainTableHasNoPdfPresetFillAndLaterRunsDoNotInheritFirstRunsDirectFormatting() {
         using var presentation = PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Helvetica", "Helvetica");
+        presentation.ThemeLatinFonts("Helvetica", "Helvetica");
         var table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
         table.ApplyStyle(PowerPointTableStylePreset.Plain);
         table.StyleId = null;
@@ -138,7 +138,7 @@ public sealed class PowerPointPdfTableFidelityTests {
     [InlineData(true)]
     public void LegacyTablePreviewRetainsRowsThatGrowBeyondTheAuthoredFrame(bool onMaster) {
         using var presentation = PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Helvetica", "Helvetica");
+        presentation.ThemeLatinFonts("Helvetica", "Helvetica");
         var table = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(12));
         table.StyleId = null;
         var cell = table.GetCell(0, 0);
@@ -148,7 +148,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         if (onMaster) {
             // Legacy export wraps master frames without attaching them to a
             // consuming slide. Theme tokens must resolve through that part.
-            presentation.SetThemeColor(PowerPointThemeColor.Accent2, "112233");
+            presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
             var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(table.OwnerSlide!));
             master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").SetAttribute("accent1", "accent2");
             cell.FontFamily = "+mn-lt";

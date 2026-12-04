@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine(checked((uint)(document.Sections[1].PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
                 Console.WriteLine(checked((uint)(document.Sections[1].PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
 
-                document.Settings.SetBackgroundColor(Color.Azure);
+                document.Settings.BackgroundColor(Color.Azure);
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

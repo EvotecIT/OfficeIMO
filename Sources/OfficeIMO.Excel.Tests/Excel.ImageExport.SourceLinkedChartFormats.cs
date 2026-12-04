@@ -9,8 +9,8 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_InheritsNamedStyleNumberFormat() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Named");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
 
         uint styleIndex = sheet.TryGetExistingCell(2, 2)!.StyleIndex!.Value;
@@ -33,10 +33,10 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_PreservesDeclaredFallbackForUnknownSourceFormats(uint id) {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Unknown");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         var chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        chart.SetValueAxisNumberFormat("0%", sourceLinked: true);
+        chart.ValueAxisNumberFormat("0%", sourceLinked: true);
         using var edited = EditStylesheet(document, stylesheet =>
             stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().Last().NumberFormatId = id);
         var snapshot = edited["Unknown"].Range("A1:J12").CreateVisualSnapshot();
@@ -51,8 +51,8 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_ReportsOverflowingSourceNumberFormatIds(bool custom) {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Overflow");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using var edited = EditStylesheet(document, stylesheet => {
             var id = new DocumentFormat.OpenXml.UInt32Value { InnerText = "4294967296" };
@@ -73,8 +73,8 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_UsesCellThenRowThenColumnNumberFormats(int precedence) {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Inherited");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         uint percentage = sheet.TryGetExistingCell(2, 2)!.StyleIndex!.Value;
         using var edited = SdkPackageSnapshot.EditAndLoad(document, package => {
             var worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
@@ -94,8 +94,8 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_UsesExplicitStyleOnCellWithImplicitReference() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Implicit");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         var cell = sheet.TryGetExistingCell(2, 2)!;
         Assert.NotNull(cell.StyleIndex);
@@ -109,9 +109,9 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_ReportsUnresolvedNumericCategorySourceFormats() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Categories");
-        sheet.Cell(1, 1).SetValue("Fraction"); sheet.Cell(1, 2).SetValue("Count");
-        sheet.Cell(2, 1).SetValue(.94); sheet.Cell(2, 1).SetNumberFormat("0%"); sheet.Cell(2, 2).SetValue(2);
-        sheet.Cell(3, 1).SetValue(.82); sheet.Cell(3, 2).SetValue(3);
+        sheet.Cell(1, 1).Value("Fraction"); sheet.Cell(1, 2).Value("Count");
+        sheet.Cell(2, 1).Value(.94); sheet.Cell(2, 1).NumberFormat("0%"); sheet.Cell(2, 2).Value(2);
+        sheet.Cell(3, 1).Value(.82); sheet.Cell(3, 2).Value(3);
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using var edited = SdkPackageSnapshot.EditAndLoad(document, package => {
             var category = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
@@ -130,8 +130,8 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_ReportsStylesheetsBeyondTheResolutionWorkBound() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Styles");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         using var edited = EditStylesheet(document, stylesheet => {
             var formats = stylesheet.CellFormats!;
@@ -145,9 +145,9 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_ReportsMixedSourceNumberFormats() {
         using var document = ExcelDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx"));
         var sheet = document.AddSheet("Mixed");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
-        sheet.Cell(3, 1).SetValue("South"); sheet.Cell(3, 2).SetValue(.82);
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.82);
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         var result = sheet.Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
@@ -159,11 +159,11 @@ public class ExcelSourceLinkedChartFormatTests {
     public void ChartAxis_UsesSourcePercentageOnlyWhenLinked(OfficeChartType kind, bool sourceLinked) {
         using var document = ExcelDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx"));
         var sheet = document.AddSheet("Source");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(.94); sheet.Cell(2, 2).SetNumberFormat("0%");
-        sheet.Cell(3, 1).SetValue("South"); sheet.Cell(3, 2).SetValue(.82); sheet.Cell(3, 2).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.82); sheet.Cell(3, 2).NumberFormat("0%");
         var chart = sheet.AddChart(kind, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        chart.SetValueAxisNumberFormat("General", sourceLinked);
+        chart.ValueAxisNumberFormat("General", sourceLinked);
         var visual = Assert.Single(sheet.Range("A1:J12").CreateVisualSnapshot().Charts).Snapshot;
         string? format = kind == OfficeChartType.BarClustered ? visual.Layout!.HorizontalAxisNumberFormat : visual.Layout!.VerticalAxisNumberFormat;
         Assert.Equal(sourceLinked ? "0%" : "General", format);

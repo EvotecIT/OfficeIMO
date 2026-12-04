@@ -44,10 +44,10 @@ namespace OfficeIMO.Tests {
         public void LocalizedBuiltInStyles_ReadAsBuiltInAndAreReusedWhenApplied(string heading1, string heading2, string title, string quote, string toc1) {
             using WordDocument document = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1);
             WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
-            document.AddParagraph("Report").SetStyleId(title);
-            document.AddParagraph("Overview").SetStyleId(heading1);
+            document.AddParagraph("Report").StyleId(title);
+            document.AddParagraph("Overview").StyleId(heading1);
             document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
-            document.AddParagraph("Quoted").SetStyleId("Quote");
+            document.AddParagraph("Quoted").StyleId("Quote");
 
             Assert.Equal(WordParagraphStyles.Title, document.Paragraphs.Single(paragraph => paragraph.Text == "Report").Style);
             Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
@@ -70,10 +70,10 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(Cultures))]
         public void LocalizedBuiltInStyles_ConvertToRealHeadingsAndQuotes(string heading1, string heading2, string title, string quote, string toc1) {
             using WordDocument document = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1);
-            document.AddParagraph("Overview").SetStyleId(heading1);
+            document.AddParagraph("Overview").StyleId(heading1);
             document.AddParagraph("Body text");
-            document.AddParagraph("Details").SetStyleId(heading2);
-            document.AddParagraph("Quoted text").SetStyleId(quote);
+            document.AddParagraph("Details").StyleId(heading2);
+            document.AddParagraph("Quoted text").StyleId(quote);
 
             string markdown = document.ToMarkdown().ToMarkdown();
             Assert.Contains("# Overview", markdown, StringComparison.Ordinal);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
                 defaults.PrependChild(new RunFonts { Ascii = "Garamond", HighAnsi = "Garamond" });
             });
             document.InvalidateBuiltInStyleIndex();
-            document.AddParagraph("Body").SetStyleId("Standard");
+            document.AddParagraph("Body").StyleId("Standard");
 
             Assert.Contains("--officeimo-font-body:", document.ToHtml(), StringComparison.Ordinal);
             Assert.Contains("Garamond", document.ToHtml(), StringComparison.Ordinal);
@@ -211,8 +211,8 @@ namespace OfficeIMO.Tests {
         public void LocalizedBuiltInStyles_AreClassifiedWithoutLoadingTheStylesPart(string heading1, string heading2, string title, string quote, string toc1) {
             byte[] package;
             using (WordDocument template = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1)) {
-                template.AddParagraph("Overview").SetStyleId(heading1);
-                template.AddParagraph("Quoted").SetStyleId(quote);
+                template.AddParagraph("Overview").StyleId(heading1);
+                template.AddParagraph("Quoted").StyleId(quote);
                 using var output = new MemoryStream();
                 template.Save(output);
                 package = output.ToArray();
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Paragraph, StyleId = "BodyNote" },
                         new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Table, StyleId = "Titre2" },
                         new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Paragraph, StyleId = "Titre2" }));
-                    source.AddParagraph("Overview").SetStyleId("Titre1");
+                    source.AddParagraph("Overview").StyleId("Titre1");
                     source.Save();
                 }
                 package = output.ToArray();

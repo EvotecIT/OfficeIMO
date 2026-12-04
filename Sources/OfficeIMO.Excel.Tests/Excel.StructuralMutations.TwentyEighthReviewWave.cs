@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() => removed.UpdateData(new ExcelChartData(
                 new[] { "Changed" },
                 new[] { new ExcelChartSeries("Value", new[] { 99d }) })));
-            Assert.Throws<InvalidOperationException>(() => removed.SetTitle("Changed"));
+            Assert.Throws<InvalidOperationException>(() => removed.Title("Changed"));
             Assert.Throws<InvalidOperationException>(() => removed.SetPlacement(2, 2, OfficeLength.Pixels(300), OfficeLength.Pixels(200)));
             Assert.Throws<InvalidOperationException>(() => removed.Name = "Changed");
 
@@ -48,9 +48,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaSearch_ExcludesLetAndLambdaBoundCalls() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("LET(SUM,LAMBDA(x,x),SUM(1))");
-            sheet.Cell(2, 1).SetFormula("LAMBDA(SUM,SUM(1))(LAMBDA(x,x))");
-            sheet.Cell(3, 1).SetFormula("SUM(1)");
+            sheet.Cell(1, 1).Formula("LET(SUM,LAMBDA(x,x),SUM(1))");
+            sheet.Cell(2, 1).Formula("LAMBDA(SUM,SUM(1))(LAMBDA(x,x))");
+            sheet.Cell(3, 1).Formula("SUM(1)");
 
             ExcelFormulaCellInfo match = Assert.Single(sheet.SearchFormulas(
                 new ExcelFormulaSearchOptions { Function = "SUM" }));

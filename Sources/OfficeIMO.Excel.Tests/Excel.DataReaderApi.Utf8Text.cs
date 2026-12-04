@@ -243,9 +243,9 @@ public sealed partial class ExcelUtf8TextTests {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.Utf8Text.{Guid.NewGuid():N}.xlsx");
         using (var document = ExcelDocument.Create(path)) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             if (secondSheet) {
-                document.AddSheet("Second").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Second").Cell(1, 1).Value("Value");
             }
             document.Save();
         }

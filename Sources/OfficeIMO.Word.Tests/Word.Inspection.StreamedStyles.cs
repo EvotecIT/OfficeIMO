@@ -30,9 +30,9 @@ public partial class Word {
                             Type = StyleValues.Character, StyleId = "StreamedCharacter"
                         });
                 });
-                source.AddParagraph("Styled item").SetStyleId("StreamedNumbered");
-                WordParagraph mixed = source.AddParagraph("Inherited caps").SetStyleId("StreamedNumbered");
-                mixed.AddText(" character reset").SetCharacterStyleId("StreamedCharacter");
+                source.AddParagraph("Styled item").StyleId("StreamedNumbered");
+                WordParagraph mixed = source.AddParagraph("Inherited caps").StyleId("StreamedNumbered");
+                mixed.AddText(" character reset").CharacterStyleId("StreamedCharacter");
                 source.AddParagraph("Plain");
                 source.Save();
             }
@@ -75,7 +75,7 @@ public partial class Word {
                             Type = StyleValues.Paragraph, StyleId = "CompatibilityStyle"
                         })));
                 });
-                source.AddParagraph("Alternate").SetStyleId("CompatibilityStyle");
+                source.AddParagraph("Alternate").StyleId("CompatibilityStyle");
                 source.Save();
             }
             package = stream.ToArray();

@@ -22,7 +22,7 @@ public partial class Excel {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfOversizedDrawingAnchor.xlsx");
         using (ExcelDocument source = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Drawings" })) {
             ExcelSheet sheet = source.Sheets[0];
-            sheet.Cell(2, 2).SetValue("Visible cell");
+            sheet.Cell(2, 2).Value("Visible cell");
             sheet.PageSetup.PrintArea = "B2";
             source.Save();
         }
@@ -64,7 +64,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("ImageMarker");
+            sheet.Cell(1, 1).Value("ImageMarker");
             sheet.AddImage(2, 1, imageBytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -112,13 +112,13 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("ImageMarker");
+            sheet.Cell(1, 1).Value("ImageMarker");
             sheet.AddImage(2, 1, imageBytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
                 Height = OfficeIMO.OfficeLength.Pixels(16),
                 Name = "Rotated Logo"
-            }).SetRotation(30);
+            }).Rotation(30);
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -141,8 +141,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("VisibleMarker");
-            sheet.Cell(2, 1).SetValue("HiddenImageMarker");
+            sheet.Cell(1, 1).Value("VisibleMarker");
+            sheet.Cell(2, 1).Value("HiddenImageMarker");
             sheet.AddImage(2, 1, imageBytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -189,7 +189,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult result;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("ImageMarker");
+            sheet.Cell(1, 1).Value("ImageMarker");
             sheet.AddImage(2, 1, invalidPngBytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -219,7 +219,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult result;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("ImageMarker");
+            sheet.Cell(1, 1).Value("ImageMarker");
             sheet.AddImage(2, 1, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/jpeg",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -255,11 +255,11 @@ public partial class Excel {
             nativeFont.FontSize!.Val = 11D;
         })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Label");
-            sheet.Cell(1, 2).SetValue("Visual");
-            sheet.Cell(2, 1).SetValue("BeforeRow");
-            sheet.Cell(3, 1).SetValue("AnchorRow");
-            sheet.Cell(4, 1).SetValue("AfterRow");
+            sheet.Cell(1, 1).Value("Label");
+            sheet.Cell(1, 2).Value("Visual");
+            sheet.Cell(2, 1).Value("BeforeRow");
+            sheet.Cell(3, 1).Value("AnchorRow");
+            sheet.Cell(4, 1).Value("AfterRow");
             sheet.AddImage(3, 2, imageBytes, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(72),
@@ -303,11 +303,11 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Label");
-            sheet.Cell(1, 2).SetValue("Visual");
-            sheet.Cell(2, 1).SetValue("BeforeImageRow");
-            sheet.Cell(3, 1).SetValue("AnchoredImageRow");
-            sheet.Cell(4, 1).SetValue("AfterImageRow");
+            sheet.Cell(1, 1).Value("Label");
+            sheet.Cell(1, 2).Value("Visual");
+            sheet.Cell(2, 1).Value("BeforeImageRow");
+            sheet.Cell(3, 1).Value("AnchoredImageRow");
+            sheet.Cell(4, 1).Value("AfterImageRow");
             sheet.AddImage(3, 2, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(72),
@@ -343,7 +343,7 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
             for (int row = 1; row <= 45; row++) {
-                sheet.Cell(row, 1).SetValue("Row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 1).Value("Row " + row.ToString(CultureInfo.InvariantCulture));
             }
             sheet.AddImage(42, 2, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -374,7 +374,7 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
             ExcelSheet sheet = document.Sheets[0];
             for (int row = 1; row <= 45; row++) {
-                sheet.Cell(row, 1).SetValue("Row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 1).Value("Row " + row.ToString(CultureInfo.InvariantCulture));
             }
             sheet.AddImage(55, 2, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",

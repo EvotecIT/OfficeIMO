@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(path)) {
-                document["Data"].Cell(10, 5).SetValue("Edited");
+                document["Data"].Cell(10, 5).Value("Edited");
                 // A bulk append keeps a worksheet dimension, which must save although the source had none.
                 document["Data"].SetValues(
                     Enumerable.Range(20, 5).SelectMany(row => Enumerable.Range(1, 4).Select(column => (row, column, (object)(row * 10 + column)))),

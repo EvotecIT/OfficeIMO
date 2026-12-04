@@ -19,12 +19,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("Beta");
-                sheet.Cell(3, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("Beta");
+                sheet.Cell(3, 2).Value(20d);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "Scores", style: ExcelTableStyle.TableStyleMedium4);
                 document.Save();
             }
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Metadata");
-                sheet.Cell(1, 1).SetValue("Resource");
+                sheet.Cell(1, 1).Value("Resource");
                 document.Save();
             }
 
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "FeatureReport.Preflight.PivotMetadata.xlsx");
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Metadata").Cell(1, 1).SetValue("Resource");
+                document.AddSheet("Metadata").Cell(1, 1).Value("Resource");
                 document.AddWorkbookSlicerCache(new ExcelSlicerCacheOptions {
                     Name = "RegionSlicer",
                     SourceName = "Region",
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Resource");
+                sheet.Cell(1, 1).Value("Resource");
                 sheet.SetHyperlink(2, 1, "https://example.org/spec", display: "Spec");
                 document.Save();
             }
@@ -134,8 +134,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Resource");
-                sheet.Cell(2, 1).SetValue("Spec");
+                sheet.Cell(1, 1).Value("Resource");
+                sheet.Cell(2, 1).Value("Spec");
                 document.Save();
             }
 
@@ -160,12 +160,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Resource");
-                summary.Cell(2, 1).SetValue("Hidden target");
+                summary.Cell(1, 1).Value("Resource");
+                summary.Cell(2, 1).Value("Hidden target");
 
                 ExcelSheet hidden = document.AddSheet("Hidden Details");
-                hidden.Cell(1, 1).SetValue("Target");
-                hidden.SetHidden(true);
+                hidden.Cell(1, 1).Value("Target");
+                hidden.Hidden(true);
                 document.Save();
             }
 
@@ -191,10 +191,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue("A");
-                sheet.Cell(2, 1).SetValue("B");
-                sheet.Cell(1, 2).SetFormula("UNIQUE(A1:A2)");
-                sheet.Cell(2, 2).SetFormula("B1+1");
+                sheet.Cell(1, 1).Value("A");
+                sheet.Cell(2, 1).Value("B");
+                sheet.Cell(1, 2).Formula("UNIQUE(A1:A2)");
+                sheet.Cell(2, 2).Formula("B1+1");
                 document.Save();
             }
 
@@ -226,9 +226,9 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue("A");
-                sheet.Cell(1, 2).SetFormula("UNIQUE(A1:A1)");
-                sheet.Cell(1, 3).SetFormula("B1+1");
+                sheet.Cell(1, 1).Value("A");
+                sheet.Cell(1, 2).Formula("UNIQUE(A1:A1)");
+                sheet.Cell(1, 3).Formula("B1+1");
                 document.Save();
             }
 
@@ -253,8 +253,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
                 Assert.Equal(1, document.Calculate());
                 document.ConfigureFullCalculationOnOpen();
                 document.Save();
@@ -279,8 +279,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
                 document.ConfigureFullCalculationOnOpen();
                 document.Save();
             }
@@ -305,12 +305,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet visible = document.AddSheet("Report");
-                visible.Cell(1, 1).SetValue("Ready");
+                visible.Cell(1, 1).Value("Ready");
 
                 ExcelSheet hidden = document.AddSheet("Scratch");
-                hidden.Cell(1, 1).SetValue(2d);
-                hidden.Cell(1, 2).SetFormula("A1+1");
-                hidden.SetHidden(true);
+                hidden.Cell(1, 1).Value(2d);
+                hidden.Cell(1, 2).Formula("A1+1");
+                hidden.Hidden(true);
                 document.Save();
             }
 
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Ready");
+                sheet.Cell(1, 1).Value("Ready");
                 document.ConfigureFullCalculationOnOpen();
                 document.Save();
             }
@@ -352,8 +352,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Signed");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Ready");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Ready");
                 document.Save();
             }
 
@@ -378,8 +378,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
                 Assert.Equal(1, document.Calculate());
                 document.InvalidateFormulas();
                 document.Save();
@@ -405,10 +405,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
-                sheet.Cell(1, 3).SetFormula("B1+1");
-                sheet.Cell(1, 4).SetFormula("C1+1");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
+                sheet.Cell(1, 3).Formula("B1+1");
+                sheet.Cell(1, 4).Formula("C1+1");
                 document.Save();
             }
 
@@ -428,8 +428,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetFormula("B1+1");
-                sheet.Cell(1, 2).SetFormula("A1+1");
+                sheet.Cell(1, 1).Formula("B1+1");
+                sheet.Cell(1, 2).Formula("A1+1");
                 document.Save();
             }
 
@@ -460,9 +460,9 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
-                sheet.Cell(1, 3).SetFormula(formula);
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
+                sheet.Cell(1, 3).Formula(formula);
                 document.Save();
             }
 
@@ -488,9 +488,9 @@ namespace OfficeIMO.Tests
         public void FeatureReport_Preflight_AllowsNestedArrayResultsBeforeDependencyCachesExist(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetFormula("A1+1");
-            sheet.Cell(1, 3).SetFormula(formula);
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(1, 2).Formula("A1+1");
+            sheet.Cell(1, 3).Formula(formula);
             var report = document.InspectFeatures();
             Assert.False(report.Can(ExcelPreflightCapability.UseCachedFormulaValues));
             Assert.True(report.Can(ExcelPreflightCapability.CalculateFormulas));
@@ -505,9 +505,9 @@ namespace OfficeIMO.Tests
         public void FeatureReport_Preflight_IgnoresArrayNamesInsideStringLiterals(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetFormula("A1+1");
-            sheet.Cell(1, 3).SetFormula(formula);
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(1, 2).Formula("A1+1");
+            sheet.Cell(1, 3).Formula(formula);
             Assert.True(document.InspectFeatures().Can(ExcelPreflightCapability.CalculateFormulas));
             Assert.Equal(2, document.Calculate());
         }
@@ -518,8 +518,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Calc");
-                sheet.Cell(1, 1).SetValue(7d);
-                sheet.Cell(1, 2).SetFormula("UNIQUE(A1:A1)");
+                sheet.Cell(1, 1).Value(7d);
+                sheet.Cell(1, 2).Formula("UNIQUE(A1:A1)");
                 document.Save();
             }
 
@@ -627,12 +627,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Charts");
-                sheet.Cell(1, 1).SetValue("Zone");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue(12d);
+                sheet.Cell(1, 1).Value("Zone");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value(12d);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Literal Chart" });
                 document.Save();
             }
@@ -657,12 +657,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Charts");
-                sheet.Cell(1, 1).SetValue("Zone");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue(12d);
+                sheet.Cell(1, 1).Value("Zone");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value(12d);
                 ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), Title = "Dangling Chart" });
                 chart.Name = "Dangling chart frame";
                 document.Save();
@@ -688,7 +688,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(1, 1).SetValue("Image");
+                sheet.Cell(1, 1).Value("Image");
                 sheet.AddImage(2, 1, CreateFeatureReportGif(), new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/gif",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -712,8 +712,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(1, 1).SetValue("Image");
-                sheet.PageSetup.Header.Center.SetImage(CreateFeatureReportGif(), "image/gif", width: OfficeLength.Points(24), height: OfficeLength.Points(24));
+                sheet.Cell(1, 1).Value("Image");
+                sheet.PageSetup.Header.Center.Image(CreateFeatureReportGif(), "image/gif", width: OfficeLength.Points(24), height: OfficeLength.Points(24));
                 document.Save();
             }
 
@@ -734,7 +734,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Headers");
-                sheet.Cell(1, 1).SetValue("Report");
+                sheet.Cell(1, 1).Value("Report");
                 sheet.PageSetup.Header.Center.Text = "&UConfidential";
                 document.Save();
             }
@@ -757,10 +757,10 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Top");
-                sheet.Cell(2, 2).SetValue("Area one");
-                sheet.Cell(2, 4).SetValue("Area two");
-                sheet.Cell(5, 5).SetValue("Bottom");
+                sheet.Cell(1, 1).Value("Top");
+                sheet.Cell(2, 2).Value("Area one");
+                sheet.Cell(2, 4).Value("Area two");
+                sheet.Cell(5, 5).Value("Bottom");
                 document.Save();
             }
 
@@ -784,12 +784,12 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue(12d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value(12d);
                 sheet.AddPivotTable("A1:B3", "D1", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Total Sales") }, PivotStyleName = "PivotStyleMedium9" });
                 sheet.AddSparklines("B2:B3", "C2:C3");
                 document.Save();
@@ -813,17 +813,17 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet visible = document.AddSheet("Report");
-                visible.Cell(1, 1).SetValue("Ready");
+                visible.Cell(1, 1).Value("Ready");
                 ExcelSheet hidden = document.AddSheet("Analysis");
-                hidden.Cell(1, 1).SetValue("Region");
-                hidden.Cell(1, 2).SetValue("Sales");
-                hidden.Cell(2, 1).SetValue("North");
-                hidden.Cell(2, 2).SetValue(10d);
-                hidden.Cell(3, 1).SetValue("South");
-                hidden.Cell(3, 2).SetValue(12d);
+                hidden.Cell(1, 1).Value("Region");
+                hidden.Cell(1, 2).Value("Sales");
+                hidden.Cell(2, 1).Value("North");
+                hidden.Cell(2, 2).Value(10d);
+                hidden.Cell(3, 1).Value("South");
+                hidden.Cell(3, 2).Value(12d);
                 hidden.AddPivotTable("A1:B3", "D1", options: new ExcelPivotTableOptions { Name = "HiddenPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Total Sales") } });
                 hidden.AddSparklines("B2:B3", "C2:C3");
-                hidden.SetHidden(true);
+                hidden.Hidden(true);
                 document.Save();
             }
 
@@ -844,7 +844,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Shapes");
-                sheet.Cell(1, 1).SetValue("Callout");
+                sheet.Cell(1, 1).Value("Callout");
                 document.Save();
             }
 
@@ -871,7 +871,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Shapes");
-                sheet.Cell(1, 1).SetValue("Box");
+                sheet.Cell(1, 1).Value("Box");
                 document.Save();
             }
 
@@ -893,8 +893,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(10d);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(10d);
                 document.Save();
             }
 

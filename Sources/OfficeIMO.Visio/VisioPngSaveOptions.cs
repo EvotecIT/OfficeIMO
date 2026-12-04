@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for native dependency-free PNG export from an in-memory Visio page.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioPngSaveOptions {
         /// <summary>
         /// Zero-based page index used when exporting a document. Defaults to the first page.

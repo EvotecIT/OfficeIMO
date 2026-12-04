@@ -33,7 +33,7 @@ public sealed class IWorkNativeCrossTableIntegerTests {
             reopened.Sheets.Select(sheet => sheet.Name));
         Verify(changed ? "changedCells" : "cells", true);
         Assert.Equal(9, reopened.Calculate()); Verify(changed ? "changedCells" : "cells", false);
-        reopened.Sheets.Single(sheet => sheet.Name == "Budget - Data").Cell(2, 2).SetValue(24d);
+        reopened.Sheets.Single(sheet => sheet.Name == "Budget - Data").Cell(2, 2).Value(24d);
         Assert.Equal(9, reopened.Calculate()); Verify("changedCells", false);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;
         using var final = ExcelDocument.Load(finalBytes);

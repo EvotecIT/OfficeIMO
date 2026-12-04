@@ -1,6 +1,7 @@
 namespace OfficeIMO.Word;
 
 /// <summary>An editable node attached to a Word SmartArt diagram.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordSmartArtNode {
     internal WordSmartArtNode(WordSmartArt smartArt, string id) {
         SmartArt = smartArt;

@@ -309,7 +309,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfDefaultFontSlotPrepass.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("Styled serif").SetFontFamily("Georgia");
+            document.AddParagraph("Styled serif").FontFamily("Georgia");
             document.AddParagraph("Default serif");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

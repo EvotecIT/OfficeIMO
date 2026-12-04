@@ -20,9 +20,9 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         PowerPointSlide removed = source.AddSlide();
         PowerPointSlide retainedTarget = source.AddSlide();
         retainedTarget.AddTextBox("Destination");
-        surviving.AddTextBox("First removed link").SetHyperlink(removed);
-        surviving.AddTextBox("Second removed link").SetHyperlink(removed);
-        surviving.AddTextBox("Retained link").SetHyperlink(retainedTarget);
+        surviving.AddTextBox("First removed link").Hyperlink(removed);
+        surviving.AddTextBox("Second removed link").Hyperlink(removed);
+        surviving.AddTextBox("Retained link").Hyperlink(retainedTarget);
         string ownerName = surviving.PartRef.Name;
         string removedName = removed.PartRef.Name;
         using var input = OfficeOpcEditablePackage.Open(new MemoryStream(source.ToBytes()));
@@ -63,7 +63,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         using var source = PowerPointDocument.Create();
         var surviving = source.AddSlide();
         var removed = source.AddSlide();
-        surviving.AddTable(1, 1).GetCell(0, 0).AddText("Go to slide").SetHyperlink(removed);
+        surviving.AddTable(1, 1).GetCell(0, 0).AddText("Go to slide").Hyperlink(removed);
         byte[] bytes = source.ToBytes();
         if (alternate) {
             using var package = OfficeOpcEditablePackage.Open(new MemoryStream(bytes));

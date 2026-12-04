@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(document.FilePath);
 
                 ExcelSheet sheet = retainedSheet ?? document.Sheets.Single();
-                sheet.Cell(1, 1).SetValue("After file failure");
+                sheet.Cell(1, 1).Value("After file failure");
                 retainedBuiltinProperties.Title = "Still editable";
                 if (retainedProperty != null) {
                     retainedProperty.Value = "After file failure";
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             }
 
             retainedSheet = document.AddSheet("Report");
-            retainedSheet.Cell(1, 1).SetValue("Before file failure");
+            retainedSheet.Cell(1, 1).Value("Before file failure");
             retainedProperty = new ExcelCustomProperty("Before file failure");
             document.SetCustomDocumentProperty("Review", retainedProperty);
             if (writer == "extended") {

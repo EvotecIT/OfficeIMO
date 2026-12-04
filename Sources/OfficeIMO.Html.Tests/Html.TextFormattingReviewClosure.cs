@@ -107,7 +107,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         PowerPointThemeScope theme = PowerPointThemeScope.For(slide.PartRef);
         theme.ColorMap.SetAttribute("tx1", "accent2");
         Assert.NotNull(theme.ColorScheme.Tree);
-        source.SetThemeColor(PowerPointThemeColor.Accent2, "336699");
+        source.ThemeColor(PowerPointThemeColor.Accent2, "336699");
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -118,7 +118,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     [Fact]
     public void PowerPointSemanticHtmlResolvesThemeFontTokensToRealFamilies() {
         using PowerPointDocument source = PowerPointDocument.Create();
-        source.SetThemeLatinFonts("Theme Major", "Theme Minor");
+        source.ThemeLatinFonts("Theme Major", "Theme Minor");
         PowerPointTextRun run = source.AddSlide().AddTextBox("Theme font").Paragraphs[0].Runs[0];
         SetFixtureRunProperties(run, new A.RunProperties(new A.LatinFont { Typeface = "+mn-lt" }));
 
@@ -131,7 +131,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     [Fact]
     public void PowerPointSemanticHtmlResolvesEastAsianAndComplexScriptThemeFonts() {
         using PowerPointDocument source = PowerPointDocument.Create();
-        source.SetThemeFontsForAllMasters(new PowerPointThemeFontSet(
+        source.ThemeFontsForAllMasters(new PowerPointThemeFontSet(
             majorLatin: "Major Latin",
             minorLatin: "Minor Latin",
             majorEastAsian: "Major East Asian",
@@ -281,7 +281,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         properties.Append(new DoubleStrike());
         style.Append(properties);
         WordPartXml.EditStyles(source, partXml => partXml.Append(style));
-        source.AddParagraph().AddText("Styled").SetCharacterStyleId("Decorated");
+        source.AddParagraph().AddText("Styled").CharacterStyleId("Decorated");
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true, IncludeDefaultCss = false });
 
@@ -319,7 +319,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             styles.Append(inherited);
             styles.Append(reset);
         });
-        source.AddParagraph().AddText("Baseline").SetCharacterStyleId("ResetScript");
+        source.AddParagraph().AddText("Baseline").CharacterStyleId("ResetScript");
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
 
@@ -342,11 +342,11 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         WordPartXml.EditStyles(source, partXml => partXml.Append(style));
 
         WordParagraph paragraph = source.AddParagraph();
-        paragraph.SetStyleId("ParagraphDecoratedScript");
+        paragraph.StyleId("ParagraphDecoratedScript");
         paragraph.AddText("Inherited");
         WordParagraph reset = paragraph.AddText("Reset")
-            .SetUnderline(WordUnderlineStyle.None)
-            .SetVerticalTextAlignment(WordVerticalTextPosition.Baseline);
+            .Underline(WordUnderlineStyle.None)
+            .VerticalTextAlignment(WordVerticalTextPosition.Baseline);
         reset.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true, IncludeDefaultCss = false });

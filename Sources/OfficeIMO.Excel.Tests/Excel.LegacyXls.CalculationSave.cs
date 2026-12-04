@@ -22,7 +22,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
     public void Save_calculation_policy_preserves_native_chart_and_VBA_graphs(string mode, bool encryptedOutput) {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
-        var sheet = document.Sheets[0]; sheet.Cell(200, 4).SetFormula("1+2");
+        var sheet = document.Sheets[0]; sheet.Cell(200, 4).Formula("1+2");
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D200").ValueText = "99";
         var options = new ExcelSaveOptions {
             EvaluateFormulasBeforeSave = mode == "evaluate", ClearCachedFormulaResultsBeforeSave = mode == "clear",
@@ -51,7 +51,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
     [Fact]
     public void Fresh_workbooks_and_document_level_calculation_settings_apply_to_native_saves() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).SetFormula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));

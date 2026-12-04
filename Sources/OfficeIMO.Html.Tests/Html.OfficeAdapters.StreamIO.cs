@@ -16,7 +16,7 @@ public class HtmlOfficeAdaptersStreamIO {
     [Fact]
     public async Task ExcelHtml_StreamAndAsyncApisUseUtf8WithoutBomAndLeaveStreamsOpen() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("Zażółć");
+        workbook.AddSheet("Data").Cell(1, 1).Value("Zażółć");
         using var htmlStream = new MemoryStream();
 
         await workbook.SaveAsHtmlAsync(htmlStream);

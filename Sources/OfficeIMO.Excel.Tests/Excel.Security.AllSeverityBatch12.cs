@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
 
         private static byte[] CreateBatch12Workbook() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("safe");
+            document.AddSheet("Data").Cell(1, 1).Value("safe");
             return document.ToBytes();
         }
 

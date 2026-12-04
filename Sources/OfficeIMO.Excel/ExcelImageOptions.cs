@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     /// <summary>Controls worksheet image geometry, source ownership and native drawing metadata.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelImageOptions {
         /// <summary>Gets or sets the exact width. Omitted byte-image widths are 96 pixels; loaded sources use detected dimensions.</summary>
         public OfficeLength? Width { get; set; }

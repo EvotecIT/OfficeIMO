@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Options for creating an OfficeIMO-native stencil catalog from a Visio package.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilPackageLoadOptions {
         /// <summary>
         /// Gets or sets the catalog display name. Defaults to the package file name.

@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
         private static void CreateSharedStringWorkbook(string filePath, string sharedStringItemsXml, string count, string uniqueCount) {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("placeholder");
+                sheet.Cell(1, 1).Value("placeholder");
                 document.Save();
             }
 

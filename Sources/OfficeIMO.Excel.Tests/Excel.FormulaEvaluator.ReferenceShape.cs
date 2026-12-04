@@ -10,7 +10,7 @@ public partial class Excel {
         var sheet = document.AddSheet("Shape");
         string[] expressions = { "ROW()", "COLUMN()", "ROW()+COLUMN()", "ROWS(123)", "COLUMNS(\"A1\")", "ROWS(TRUE)", "COLUMNS(FALSE)" };
         double[] expected = { 4, 3, 8, 1, 1, 1, 1 };
-        for (int i = 0; i < expressions.Length; i++) sheet.Cell(4, i + 2).SetFormula(expressions[i]);
+        for (int i = 0; i < expressions.Length; i++) sheet.Cell(4, i + 2).Formula(expressions[i]);
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(expressions.Length, reopened.Calculate());

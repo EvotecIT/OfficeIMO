@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Reading options controlling conversion behavior and execution policy.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelReaderOptions {
         /// <summary>Password used when opening an encrypted workbook.</summary>
         public string? Password { get; set; }

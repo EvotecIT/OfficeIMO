@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// High-level builder for dependency-free network diagrams with zones,
     /// devices, links, and legends.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkDiagramBuilder {
         private sealed class NodeItem {
             public NodeItem(string id, string text, int column, int row, VisioNetworkNodeKind kind, IDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {

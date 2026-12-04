@@ -22,10 +22,10 @@ public partial class Word {
                     Type = StyleValues.Character, StyleId = "InspectionCapsCharacter"
                 });
         });
-        WordParagraph paragraph = document.AddParagraph("Inherited").SetStyleId("InspectionCapsParagraph");
+        WordParagraph paragraph = document.AddParagraph("Inherited").StyleId("InspectionCapsParagraph");
         paragraph.AddText("Reset").EditRun(r => r.RunProperties = new RunProperties(new SmallCaps { Val = false }));
-        paragraph.AddText("Character").SetCharacterStyleId("InspectionCapsCharacter");
-        WordParagraph direct = paragraph.AddText("Direct").SetCharacterStyleId("InspectionCapsCharacter");
+        paragraph.AddText("Character").CharacterStyleId("InspectionCapsCharacter");
+        WordParagraph direct = paragraph.AddText("Direct").CharacterStyleId("InspectionCapsCharacter");
         direct.EditRun(r => r.RunProperties!.Caps = new Caps { Val = false });
         paragraph.AddText("Implicit").EditRun(r => r.RunProperties = new RunProperties(new Caps(), new SmallCaps { Val = false }));
         paragraph.AddText("ForceCaps").EditRun(r => r.RunProperties = new RunProperties(new Caps { Val = true }));

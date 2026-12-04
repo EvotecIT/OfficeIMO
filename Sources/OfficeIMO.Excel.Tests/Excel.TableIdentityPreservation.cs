@@ -69,7 +69,7 @@ public partial class Excel {
 
         input.Position = 0;
         using var document = ExcelDocument.Load(input);
-        document["Data"].Cell(2, 1).SetValue("West");
+        document["Data"].Cell(2, 1).Value("West");
         using var saved = new MemoryStream();
         document.Save(saved, new ExcelSaveOptions { SafePreflight = preflight });
         saved.Position = 0;

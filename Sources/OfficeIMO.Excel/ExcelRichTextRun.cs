@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Describes a run of rich text inside a cell.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelRichTextRun {
         private bool _bold;
         private bool _italic;

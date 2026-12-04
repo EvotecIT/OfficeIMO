@@ -85,7 +85,7 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             using (ExcelDocument document = ExcelDocument.Create(memory)) {
                 ExcelSheet sheet = document.AddSheet("Hidden source");
                 for (int index = 1; index <= 4; index++) {
-                    sheet.Cell(index, 1).SetValue("Hidden source " + index);
+                    sheet.Cell(index, 1).Value("Hidden source " + index);
                     sheet.SetRowHidden(index, true);
                 }
                 document.Save();

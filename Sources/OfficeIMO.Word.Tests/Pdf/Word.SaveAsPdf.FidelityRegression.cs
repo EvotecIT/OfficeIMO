@@ -88,7 +88,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfHeadingEquationAndField.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddTableOfContent();
-            WordParagraph heading = document.AddParagraph("Equation ").SetStyle(WordParagraphStyles.Heading1);
+            WordParagraph heading = document.AddParagraph("Equation ").Style(WordParagraphStyles.Heading1);
             heading.Edit(paragraphXml => {
                 paragraphXml.Append(new M.OfficeMath(new M.Run(new M.Text("math-token"))));
                 paragraphXml.Append(new SimpleField(new Run(new Text(" 2020") { Space = SpaceProcessingModeValues.Preserve })) {
@@ -532,7 +532,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSimpleFieldsListToc.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddTableOfContent();
-            WordParagraph heading = document.AddParagraph("Release ").SetStyle(WordParagraphStyles.Heading1);
+            WordParagraph heading = document.AddParagraph("Release ").Style(WordParagraphStyles.Heading1);
             heading.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("2020") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " DATE \\@ \"yyyy\" "
             }));

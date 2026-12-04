@@ -67,9 +67,9 @@ public sealed class BookManuscriptImporterTests {
     [Fact]
     public async Task WordImportReopensRealDocxAndRetainsNotesAcrossChapterBoundaries() {
         using var word = WordDocument.Create();
-        word.AddParagraph("Opening").SetStyle(WordParagraphStyles.Heading1);
+        word.AddParagraph("Opening").Style(WordParagraphStyles.Heading1);
         word.AddParagraph("The first chapter").AddFootNote("Source note");
-        word.AddParagraph("Closing").SetStyle(WordParagraphStyles.Heading1);
+        word.AddParagraph("Closing").Style(WordParagraphStyles.Heading1);
         word.AddParagraph("The last chapter");
         using var source = new MemoryStream(word.ToBytes());
         using var reopenedSource = WordDocument.Load(source);

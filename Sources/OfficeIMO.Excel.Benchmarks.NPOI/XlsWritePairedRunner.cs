@@ -209,20 +209,20 @@ internal static class XlsWriteBenchmarkScenario {
     }
 
     private static void WriteOfficeImoRows(ExcelSheet sheet, IReadOnlyList<SalesRecord> records) {
-        sheet.Cell(1, 1).SetValue("Id");
-        sheet.Cell(1, 2).SetValue("Region");
-        sheet.Cell(1, 3).SetValue("Owner");
-        sheet.Cell(1, 4).SetValue("Amount");
-        sheet.Cell(1, 5).SetValue("Active");
+        sheet.Cell(1, 1).Value("Id");
+        sheet.Cell(1, 2).Value("Region");
+        sheet.Cell(1, 3).Value("Owner");
+        sheet.Cell(1, 4).Value("Amount");
+        sheet.Cell(1, 5).Value("Active");
 
         for (int index = 0; index < records.Count; index++) {
             int row = index + 2;
             SalesRecord record = records[index];
-            sheet.Cell(row, 1).SetValue(record.Id);
-            sheet.Cell(row, 2).SetValue(record.Region);
-            sheet.Cell(row, 3).SetValue(record.Owner);
-            sheet.Cell(row, 4).SetValue(record.Amount);
-            sheet.Cell(row, 5).SetValue(record.Active);
+            sheet.Cell(row, 1).Value(record.Id);
+            sheet.Cell(row, 2).Value(record.Region);
+            sheet.Cell(row, 3).Value(record.Owner);
+            sheet.Cell(row, 4).Value(record.Amount);
+            sheet.Cell(row, 5).Value(record.Active);
         }
     }
 

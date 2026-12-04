@@ -11,9 +11,9 @@ public class HtmlOfficeAdaptersExcelSemantics {
     public void ExcelHtml_HeaderModeMakesHeaderIntentExplicit() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Not a header");
-        sheet.Cell(2, 1).SetValue("Second row");
-        sheet.Cell(1, 2).SetValue(12);
+        sheet.Cell(1, 1).Value("Not a header");
+        sheet.Cell(2, 1).Value("Second row");
+        sheet.Cell(1, 2).Value(12);
 
         string defaultHtml = workbook.ToHtml();
         string headerHtml = workbook.ToHtml(new ExcelHtmlExportOptions {
@@ -36,8 +36,8 @@ public class HtmlOfficeAdaptersExcelSemantics {
         DateTime expected = new(2026, 7, 11, 14, 15, 16, DateTimeKind.Unspecified);
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Dates");
-        sheet.Cell(1, 1).SetValue("When");
-        sheet.Cell(2, 1).SetValue(expected);
+        sheet.Cell(1, 1).Value("When");
+        sheet.Cell(2, 1).Value(expected);
 
         string html = workbook.ToHtml();
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence();

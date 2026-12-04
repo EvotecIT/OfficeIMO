@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("IgnoredErrors");
-                    sheet.Cell(1, 1).SetValue("1");
-                    sheet.Cell(2, 1).SetValue("2");
-                    sheet.Cell(3, 3).SetValue("3");
+                    sheet.Cell(1, 1).Value("1");
+                    sheet.Cell(2, 1).Value("2");
+                    sheet.Cell(3, 3).Value("3");
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new IgnoredErrors(

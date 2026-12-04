@@ -24,12 +24,12 @@ public sealed class ExcelXlsbStructureEditingTests {
         using (var snapshot = SdkPackageSnapshot.Open(probe.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }))) {
             removedCodeName = snapshot.Worksheet(removedName).Worksheet!.SheetProperties?.CodeName?.Value;
         }
-        var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).SetValue(42D);
+        var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).Value(42D);
         document.ReorderWorksheet(retained, document.Sheets.Count - 1);
         document.RemoveWorksheet(removedName);
         var added = document.AddSheet("Added data");
-        added.Cell(1, 1).SetValue("New worksheet host");
-        added.Cell(2, 1).SetFormula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
+        added.Cell(1, 1).Value("New worksheet host");
+        added.Cell(2, 1).Formula("'Sales Łódź'!A1+1"); added.RecalculateSupportedFormulas();
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(document.Sheets.Select(sheet => sheet.Name), loaded.Sheets.Select(sheet => sheet.Name));
@@ -58,15 +58,15 @@ public sealed class ExcelXlsbStructureEditingTests {
     [Fact]
     public void Removing_named_sheet_keeps_remaining_name_tokens_and_local_scopes_attached() {
         using var seed = ExcelDocument.Create();
-        var first = seed.AddSheet("First"); first.Cell(1, 1).SetValue(10);
-        var second = seed.AddSheet("Second"); second.Cell(1, 1).SetValue(20);
-        var third = seed.AddSheet("Third"); third.Cell(1, 1).SetValue(30);
+        var first = seed.AddSheet("First"); first.Cell(1, 1).Value(10);
+        var second = seed.AddSheet("Second"); second.Cell(1, 1).Value(20);
+        var third = seed.AddSheet("Third"); third.Cell(1, 1).Value(30);
         seed.SetNamedRange("FirstLocal", "A1", first, save: false);
         seed.SetNamedRange("SecondLocal", "A1", second, save: false);
         seed.SetNamedRange("DeletedTarget", "'First'!A1", save: false);
         seed.SetNamedRange("GlobalThird", "'Third'!A1", save: false);
         using var editable = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
-        editable.GetSheet("Third").Cell(2, 1).SetFormula("GlobalThird+1"); editable.RecalculateSupportedFormulas();
+        editable.GetSheet("Third").Cell(2, 1).Formula("GlobalThird+1"); editable.RecalculateSupportedFormulas();
         using var document = ExcelDocument.Load(new MemoryStream(editable.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         document.ReorderWorksheet("Second", 0); document.RemoveWorksheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -79,7 +79,7 @@ public sealed class ExcelXlsbStructureEditingTests {
         Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").TryGetExistingCell(2, 1)?.CellFormula?.Text);
         Assert.Equal(31D, loaded.GetSheet("Third").Cell(2, 1).GetValue<double>());
         Assert.Equal("#REF!", definedNames.Elements<DefinedName>().Single(name => name.Name == "DeletedTarget").Text);
-        document.GetSheet("Third").Cell(3, 1).SetValue("second save");
+        document.GetSheet("Third").Cell(3, 1).Value("second save");
         using var secondSave = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         Assert.Equal("second save", secondSave.GetSheet("Third").Cell(3, 1).GetValue<string>());
     }

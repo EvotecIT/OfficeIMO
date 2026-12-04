@@ -13,13 +13,13 @@ public sealed class PowerPointTextFittingRegressionTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = CreateBox(presentation, "FIRST\nSECOND", 220, 140);
         box.Paragraphs[0].Runs[0].FontSize = global::OfficeIMO.OfficeLength.Points(24);
-        box.Paragraphs[0].Runs[0].SetHyperlink("https://officeimo.com/text-fitting");
+        box.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.com/text-fitting");
         {
             PowerPointTextRun run = box.Paragraphs[0].AddText("TAIL"); run.FontSize = global::OfficeIMO.OfficeLength.Points(16); run.Bold = true;
         }
         if (absoluteLeading) box.Paragraphs[0].LineSpacing = global::OfficeIMO.OfficeLength.Points(30);
         else box.Paragraphs[0].LineSpacingMultiplier = 1.2D;
-        box.SetTextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(50, 20));
+        box.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(50, 20));
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 220, 140, diagnostics);
@@ -43,7 +43,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.Paragraphs[0].SpaceAfter = global::OfficeIMO.OfficeLength.Points(3);
         box.AddParagraph("SECOND");
         box.AddParagraph("THIRD");
-        box.SetTextAutoFit(PowerPointTextAutoFit.Normal,
+        box.TextAutoFit(PowerPointTextAutoFit.Normal,
             new PowerPointTextAutoFitOptions(lineSpaceReductionPercent: storedReduction ? 20 : null));
         string source = box.ReadFixtureTextBodyXml();
 
@@ -81,12 +81,12 @@ public sealed class PowerPointTextFittingRegressionTests {
     [InlineData(PowerPointTextAutoFit.Normal)]
     public void FixedFrameOverflowRetainsEveryParagraphAndReportsOverflowWithoutClaimingOmission(PowerPointTextAutoFit mode) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
         var box = CreateBox(presentation, "FIRST", 220, 15);
         box.AddParagraph("SECOND");
         box.AddParagraph("LAST");
         box.FillColor = OfficeColor.Parse("1264A3");
-        box.SetTextAutoFit(mode, mode == PowerPointTextAutoFit.Normal ? new PowerPointTextAutoFitOptions(100, 0) : null);
+        box.TextAutoFit(mode, mode == PowerPointTextAutoFit.Normal ? new PowerPointTextAutoFitOptions(100, 0) : null);
 
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
@@ -176,7 +176,7 @@ public sealed class PowerPointTextFittingRegressionTests {
     public void UnwrappedTextStaysOnOneLineAndShapeFitGrowsWidth(PowerPointTextAutoFit mode) {
         const string value = "UNWRAPPED TEXT STAYS COMPLETE";
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(200));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(200));
         var box = CreateBox(presentation, value, 80, 60);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = mode;
@@ -215,7 +215,7 @@ public sealed class PowerPointTextFittingRegressionTests {
     [Fact]
     public void UnwrappedShapeFitGrowsBothDimensionsForAuthoredHardBreaks() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(200));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(200));
         var box = CreateBox(presentation, "FIRST LONG LINE\nSECOND LONG LINE", 80, 10);
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
@@ -262,7 +262,7 @@ public sealed class PowerPointTextFittingRegressionTests {
     [Fact]
     public void PartlyOffLeftTextBoxRasterRetainsOverflowBeyondItsOriginalFrame() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
         var slide = presentation.AddSlide();
         var box = slide.AddTextBox("OOOOOOOO",global::OfficeIMO.OfficeLength.Points(-12),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(10));
         box.AddParagraph("OOOOOOOO");

@@ -83,7 +83,7 @@ public sealed class WordPdfLatinFontFallbackTests {
         } else {
             paragraph = document.AddParagraph("Fallback");
             if (layer == "character") paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunStyle { Val = "FallbackStyle" }));
-            else paragraph.SetStyleId("FallbackStyle");
+            else paragraph.StyleId("FallbackStyle");
         }
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
@@ -187,7 +187,7 @@ public sealed class WordPdfLatinFontFallbackTests {
         } else {
             WordParagraph paragraph = document.AddParagraph("Fallback");
             if (type == StyleValues.Character) paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunStyle { Val = "FallbackChild" }));
-            else paragraph.SetStyleId("FallbackChild");
+            else paragraph.StyleId("FallbackChild");
         }
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,

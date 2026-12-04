@@ -7,6 +7,7 @@ namespace OfficeIMO.Word {
     /// Manages the cover page properties custom XML part used by Word's built-in
     /// cover page templates (store item ID: {55AF091B-3C7A-41E3-B477-F2FDAA23CFDA}).
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordCoverPageProperties {
         private const string CoverPagePropsNamespace = "http://schemas.microsoft.com/office/2006/coverPageProps";
         internal const string CoverPagePropsStoreItemId = "{55AF091B-3C7A-41E3-B477-F2FDAA23CFDA}";

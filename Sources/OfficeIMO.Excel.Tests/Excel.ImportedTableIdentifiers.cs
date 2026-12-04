@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ImportedTableIdentifiers.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("Alpha");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("Alpha");
                 sheet.AddTable("A1:A2", name: "Original");
                 document.Save();
             }
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A1:A2", sheet.GetTableRange("_1"));
                 Assert.Null(sheet.GetTableRange("Missing"));
                 Assert.Equal("_1", Assert.Single(sheet.GetTables()).DisplayName);
-                sheet.Cell(2, 1).SetValue("Changed");
+                sheet.Cell(2, 1).Value("Changed");
                 document.Save();
             }
             using var saved = SpreadsheetDocument.Open(path, false);

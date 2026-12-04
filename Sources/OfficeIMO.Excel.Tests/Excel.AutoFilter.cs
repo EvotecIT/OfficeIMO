@@ -13,12 +13,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFilter.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(20d);
                 Dictionary<uint, IEnumerable<string>> criteria = new Dictionary<uint, IEnumerable<string>> {
                     { 0, new[] { "A" } }
                 };
@@ -56,12 +56,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFilter.Concurrent.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(20d);
 
                 var tasks = Enumerable.Range(0, 5)
                     .Select(_ => Task.Run(() => sheet.Range("A1:B3").AutoFilter()))
@@ -88,18 +88,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFilter.BatchHeaders.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Department");
-                sheet.Cell(1, 3).SetValue("Score");
-                sheet.Cell(1, 4).SetValue("Notes");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue("Finance");
-                sheet.Cell(2, 3).SetValue(20d);
-                sheet.Cell(2, 4).SetValue("keep");
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue("Operations");
-                sheet.Cell(3, 3).SetValue(30d);
-                sheet.Cell(3, 4).SetValue("review");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Department");
+                sheet.Cell(1, 3).Value("Score");
+                sheet.Cell(1, 4).Value("Notes");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value("Finance");
+                sheet.Cell(2, 3).Value(20d);
+                sheet.Cell(2, 4).Value("keep");
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value("Operations");
+                sheet.Cell(3, 3).Value(30d);
+                sheet.Cell(3, 4).Value("review");
                 sheet.Range("A1:D3").AutoFilter();
                 sheet.Range("A1:D3").AutoFilter().Column("Region").Equals(new[] { "Old" });
                 sheet.Range("A1:D3").AutoFilter()
@@ -138,26 +138,26 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFilter.CustomHelpers.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Department");
-                sheet.Cell(1, 3).SetValue("Score");
-                sheet.Cell(1, 4).SetValue("Notes");
-                sheet.Cell(1, 5).SetValue("Delta");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue("Finance");
-                sheet.Cell(2, 3).SetValue(10d);
-                sheet.Cell(2, 4).SetValue("keep");
-                sheet.Cell(2, 5).SetValue(5d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue("Operations");
-                sheet.Cell(3, 3).SetValue(20d);
-                sheet.Cell(3, 4).SetValue("review later");
-                sheet.Cell(3, 5).SetValue(10d);
-                sheet.Cell(4, 1).SetValue("East");
-                sheet.Cell(4, 2).SetValue("Support");
-                sheet.Cell(4, 3).SetValue(30d);
-                sheet.Cell(4, 4).SetValue("done");
-                sheet.Cell(4, 5).SetValue(15d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Department");
+                sheet.Cell(1, 3).Value("Score");
+                sheet.Cell(1, 4).Value("Notes");
+                sheet.Cell(1, 5).Value("Delta");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value("Finance");
+                sheet.Cell(2, 3).Value(10d);
+                sheet.Cell(2, 4).Value("keep");
+                sheet.Cell(2, 5).Value(5d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value("Operations");
+                sheet.Cell(3, 3).Value(20d);
+                sheet.Cell(3, 4).Value("review later");
+                sheet.Cell(3, 5).Value(10d);
+                sheet.Cell(4, 1).Value("East");
+                sheet.Cell(4, 2).Value("Support");
+                sheet.Cell(4, 3).Value(30d);
+                sheet.Cell(4, 4).Value("done");
+                sheet.Cell(4, 5).Value(15d);
                 sheet.Range("A1:E4").AutoFilter();
                 sheet.Range("A1:E4").AutoFilter().Column("Region").BeginsWith("No");
                 sheet.Range("A1:E4").AutoFilter().Column("Department").EndsWith("ions");
@@ -216,14 +216,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFilter.CustomRangeHelpers.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Budget");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(5d);
-                sheet.Cell(3, 1).SetValue(20d);
-                sheet.Cell(3, 2).SetValue(15d);
-                sheet.Cell(4, 1).SetValue(30d);
-                sheet.Cell(4, 2).SetValue(25d);
+                sheet.Cell(1, 1).Value("Budget");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value(10d);
+                sheet.Cell(2, 2).Value(5d);
+                sheet.Cell(3, 1).Value(20d);
+                sheet.Cell(3, 2).Value(15d);
+                sheet.Cell(4, 1).Value(30d);
+                sheet.Cell(4, 2).Value(25d);
                 sheet.Range("A1:B4").AutoFilter();
                 sheet.Range("A1:B4").AutoFilter().Column("Budget").Between(12d, 28d);
                 sheet.Range("A1:B4").AutoFilter().Column("Score").NotBetween(10d, 20d);

@@ -149,7 +149,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="summaryBelow">Whether row summaries should appear below grouped rows.</param>
         /// <param name="summaryRight">Whether column summaries should appear to the right of grouped columns.</param>
-        public void SetOutlineSummary(bool? summaryBelow = null, bool? summaryRight = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetOutlineSummary(bool? summaryBelow = null, bool? summaryRight = null) {
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;

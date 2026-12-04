@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 }
                 Assert.Equal(100d, rows.GetPivotData("RowsPivot", "Metric").Value);
                 Assert.Equal(100d, columns.GetPivotData("ColumnsPivot", "Metric").Value);
-                document.GetSheet("Source").Cell(2, 2).SetValue(50d);
+                document.GetSheet("Source").Cell(2, 2).Value(50d);
 
                 var result = rows.MaterializePivotTable("RowsPivot");
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             byte[] rowBefore = CapturePivotWorksheet(rows);
             byte[] columnBefore = CapturePivotWorksheet(columns);
             XElement cacheBefore = PivotCacheContent(rows);
-            document.GetSheet("Source").Cell(2, 2).SetValue(50d);
+            document.GetSheet("Source").Cell(2, 2).Value(50d);
 
             Assert.Throws<InvalidOperationException>(() => rows.MaterializePivotTable("RowsPivot",
                 new ExcelMutationPlanOptions { MaximumAffectedCells = 20 }));
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
             byte[] rowBefore = CapturePivotWorksheet(rows);
             byte[] columnBefore = CapturePivotWorksheet(columns);
             XElement cacheBefore = PivotCacheContent(rows);
-            document.GetSheet("Source").Cell(2, 2).SetValue(50d);
+            document.GetSheet("Source").Cell(2, 2).Value(50d);
 
             Assert.Throws<NotSupportedException>(() => rows.MaterializePivotTable("RowsPivot"));
 

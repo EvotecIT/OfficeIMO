@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a native Visio comment stored in the document comments part.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioComment {
         /// <summary>
         /// Initializes a new comment with the current UTC creation time.
@@ -76,7 +77,8 @@ namespace OfficeIMO.Visio {
         public bool IsReply => ParentCommentId.HasValue;
 
         /// <summary>Changes all author identity fields together.</summary>
-        public void SetAuthor(VisioCommentAuthor author) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetAuthor(VisioCommentAuthor author) {
             ArgumentNullException.ThrowIfNull(author);
             AuthorName = author.Name;
             AuthorInitials = author.Initials;

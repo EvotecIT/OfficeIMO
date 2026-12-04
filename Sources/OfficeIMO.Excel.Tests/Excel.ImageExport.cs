@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Deadline");
-            sheet.Cell(1, 1).SetValue("Deadline");
+            sheet.Cell(1, 1).Value("Deadline");
             var options = new ExcelImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
 
             Assert.Throws<OfficeImageExportTimeoutException>(() =>
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("SheetDeadline");
-            sheet.Cell(1, 1).SetValue("Deadline");
+            sheet.Cell(1, 1).Value("Deadline");
             var options = new ExcelImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
 
             Assert.Throws<OfficeImageExportTimeoutException>(() =>
@@ -42,12 +42,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue(42);
-            sheet.Range("A1:B1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetBold();
-            sheet.Cell(2, 2).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("111827"));
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(42);
+            sheet.Range("A1:B1").FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Bold();
+            sheet.Cell(2, 2).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("111827"));
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -70,9 +70,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Range("A1:B1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetBold();
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Range("A1:B1").FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Bold();
 
             byte[] png = sheet.Range("A1:B1").ToImage(
                 new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D }, out var report).Bytes;
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Friendly Excel image export");
+            sheet.Cell(1, 1).Value("Friendly Excel image export");
 
             byte[] png = sheet.Range("A1:A1")
                 .ToImage(new ExcelImageExportOptions { ShowGridlines = false }).Bytes;
@@ -107,10 +107,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet visible = document.AddSheet("Visible");
-            visible.Cell(1, 1).SetValue("Visible");
+            visible.Cell(1, 1).Value("Visible");
             ExcelSheet hidden = document.AddSheet("Hidden");
-            hidden.Cell(1, 1).SetValue("Hidden");
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value("Hidden");
+            hidden.Hidden(true);
 
             string folder = Path.Combine(Path.GetTempPath(), "officeimo-hidden-sheets-" + Guid.NewGuid().ToString("N"));
             try {
@@ -140,8 +140,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Fonts");
-            sheet.Cell(1, 1).SetValue("Font fallback");
-            sheet.Cell(1, 1).SetFontFamily("OfficeIMO Missing Cell Font");
+            sheet.Cell(1, 1).Value("Font fallback");
+            sheet.Cell(1, 1).FontFamily("OfficeIMO Missing Cell Font");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
@@ -160,8 +160,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ScopedFont");
-            sheet.Cell(1, 1).SetValue("Scoped font");
-            sheet.Cell(1, 1).SetFontFamily("OfficeIMO Scoped Cell Font");
+            sheet.Cell(1, 1).Value("Scoped font");
+            sheet.Cell(1, 1).FontFamily("OfficeIMO Scoped Cell Font");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             var options = new ExcelImageExportOptions { ShowGridlines = false };
             options.Fonts.Add("OfficeIMO Scoped Cell Font", File.ReadAllBytes(fontPath));
@@ -177,8 +177,8 @@ namespace OfficeIMO.Tests {
         public void WorkbookDirectStreamingRejectsPredictableCountBeforeConsumerSideEffects() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
-            document.AddSheet("One").Cell(1, 1).SetValue("One");
-            document.AddSheet("Two").Cell(1, 1).SetValue("Two");
+            document.AddSheet("One").Cell(1, 1).Value("One");
+            document.AddSheet("Two").Cell(1, 1).Value("Two");
             var options = new ExcelImageExportOptions {
                 MaximumOutputCount = 1
             };
@@ -199,7 +199,7 @@ namespace OfficeIMO.Tests {
         public void WorkbookDirectStreamingHonorsPreCanceledTokenBeforeSheetPreflight() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
-            document.AddSheet("One").Cell(1, 1).SetValue("One");
+            document.AddSheet("One").Cell(1, 1).Value("One");
             var options = new ExcelImageExportOptions {
                 SheetNames = new[] { "Missing" }
             };
@@ -222,11 +222,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Formats");
-            sheet.Cell(1, 1).SetValue(5).SetNumberFormat("0 \"days\"");
-            sheet.Cell(1, 2).SetValue(2).SetNumberFormat("0\\h");
-            sheet.Cell(1, 3).SetValue(-3).SetNumberFormat("0 \"up\";0 \"down\";\"flat\"");
-            sheet.Cell(1, 4).SetValue(0).SetNumberFormat("0 \"up\";0 \"down\";\"flat\"");
-            sheet.Cell(1, 5).SetValue(-4).SetNumberFormat("#,##0;(#,##0)");
+            sheet.Cell(1, 1).Value(5).NumberFormat("0 \"days\"");
+            sheet.Cell(1, 2).Value(2).NumberFormat("0\\h");
+            sheet.Cell(1, 3).Value(-3).NumberFormat("0 \"up\";0 \"down\";\"flat\"");
+            sheet.Cell(1, 4).Value(0).NumberFormat("0 \"up\";0 \"down\";\"flat\"");
+            sheet.Cell(1, 5).Value(-4).NumberFormat("#,##0;(#,##0)");
 
             ExcelRange range = sheet.Range("A1:E1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -260,10 +260,10 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
             sheet.SetColumnWidth(4, ExcelColumnWidth.Characters(14));
-            sheet.Cell(1, 1).SetValue(0.1234);
-            sheet.Cell(1, 2).SetValue(-1234);
-            sheet.Cell(1, 3).SetValue(new DateTime(2026, 6, 24).ToOADate());
-            sheet.Cell(1, 4).SetValue(1.5);
+            sheet.Cell(1, 1).Value(0.1234);
+            sheet.Cell(1, 2).Value(-1234);
+            sheet.Cell(1, 3).Value(new DateTime(2026, 6, 24).ToOADate());
+            sheet.Cell(1, 4).Value(1.5);
             using ExcelDocument edited = ApplyBuiltInNumberFormatIds(document, sheet.Name, ("A1", 10U), ("B1", 37U), ("C1", 14U), ("D1", 46U));
             sheet = edited.Sheets[0];
 
@@ -347,9 +347,9 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(16));
-            sheet.Cell(1, 1).SetValue("Label");
-            sheet.Cell(1, 2).SetValue(42);
-            sheet.Cell(1, 3).SetValue(new DateTime(2026, 6, 24).ToOADate()).SetNumberFormat("m/d/yyyy");
+            sheet.Cell(1, 1).Value("Label");
+            sheet.Cell(1, 2).Value(42);
+            sheet.Cell(1, 3).Value(new DateTime(2026, 6, 24).ToOADate()).NumberFormat("m/d/yyyy");
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -371,8 +371,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Wrap");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
-            sheet.Cell(1, 1).SetValue("Alpha\nBeta\nGamma");
-            sheet.Range(1, 1, 1, 1).SetWrapText();
+            sheet.Cell(1, 1).Value("Alpha\nBeta\nGamma");
+            sheet.Range(1, 1, 1, 1).WrapText();
 
             ExcelRange range = sheet.Range("A1:A1");
             OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Clip");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(22)));
-            sheet.Cell(1, 1).SetValue("Visible prefix SECRET-SUFFIX-MUST-NOT-LEAK");
+            sheet.Cell(1, 1).Value("Visible prefix SECRET-SUFFIX-MUST-NOT-LEAK");
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -421,8 +421,8 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 1).SetValue("Plain text spills");
-            sheet.Cell(1, 3).SetValue("Stop");
+            sheet.Cell(1, 1).Value("Plain text spills");
+            sheet.Cell(1, 3).Value("Stop");
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -451,9 +451,9 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(6));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 2).SetValue("Right aligned text spills left");
-            sheet.Cell(1, 3).SetValue("Stop");
-            sheet.Cell(1, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+            sheet.Cell(1, 2).Value("Right aligned text spills left");
+            sheet.Cell(1, 3).Value("Stop");
+            sheet.Cell(1, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(12));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 1).SetValue("Plain text stops before image overlay");
+            sheet.Cell(1, 1).Value("Plain text stops before image overlay");
             sheet.AddImage(1, 2, CreateSolidOpaquePng(24, 18, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -514,13 +514,13 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.Cell(1, 1).SetValue("Plain text stops before chart overlay");
-            sheet.Cell(3, 1).SetValue("Label");
-            sheet.Cell(3, 2).SetValue("Value");
-            sheet.Cell(4, 1).SetValue("North");
-            sheet.Cell(4, 2).SetValue(12);
-            sheet.Cell(5, 1).SetValue("South");
-            sheet.Cell(5, 2).SetValue(18);
+            sheet.Cell(1, 1).Value("Plain text stops before chart overlay");
+            sheet.Cell(3, 1).Value("Label");
+            sheet.Cell(3, 2).Value("Value");
+            sheet.Cell(4, 1).Value("North");
+            sheet.Cell(4, 2).Value(12);
+            sheet.Cell(5, 1).Value("South");
+            sheet.Cell(5, 2).Value(18);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A3:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 2, Width = OfficeLength.Pixels(140), Height = OfficeLength.Pixels(70), Title = "Overlay" });
 
             ExcelRange range = sheet.Range("A1:C2");
@@ -546,7 +546,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(16));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 1).SetValue("Text hidden by image should not spill");
+            sheet.Cell(1, 1).Value("Text hidden by image should not spill");
             sheet.AddImage(1, 1, CreateSolidOpaquePng(48, 18, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(48),
@@ -575,7 +575,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("AnchorOverlay");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 1).SetValue("Covered anchor text should not show fragments");
+            sheet.Cell(1, 1).Value("Covered anchor text should not show fragments");
             sheet.AddImage(1, 1, CreateSolidOpaquePng(120, 32, OfficeColor.FromRgb(37, 99, 235)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(120),
@@ -603,7 +603,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("TransparentOverlay");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 1).SetValue("Visible through transparency");
+            sheet.Cell(1, 1).Value("Visible through transparency");
             sheet.AddImage(1, 1, CreateSolidPng(120, 32, OfficeColor.Transparent), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(120),
@@ -630,7 +630,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 1).SetValue(123456789);
+            sheet.Cell(1, 1).Value(123456789);
 
             ExcelRange range = sheet.Range("A1:B1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -654,7 +654,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Indent");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 1).SetValue("Indented");
+            sheet.Cell(1, 1).Value("Indented");
             using ExcelDocument edited = ApplyCellTextIndentStyle(document, sheet.Name, "A1", 3U);
             sheet = edited.Sheets[0];
 
@@ -682,7 +682,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Theme");
-            sheet.Cell(1, 1).SetValue("Theme");
+            sheet.Cell(1, 1).Value("Theme");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             using ExcelDocument edited = ApplyThemeBackedCellStyle(document, sheet.Name);
@@ -736,9 +736,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Conditional");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue(row);
-                sheet.Cell(row, 2).SetValue(row);
-                sheet.Cell(row, 3).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value(row);
+                sheet.Cell(row, 3).Value(row);
             }
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
@@ -792,9 +792,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("DataBarThresholds");
-                sheet.Cell(1, 1).SetValue(0);
-                sheet.Cell(2, 1).SetValue(50);
-                sheet.Cell(3, 1).SetValue(100);
+                sheet.Cell(1, 1).Value(0);
+                sheet.Cell(2, 1).Value(50);
+                sheet.Cell(3, 1).Value(100);
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
                 sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
                 document.Save();
@@ -827,7 +827,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("PartialDataBar");
             for (int row = 1; row <= 10; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
             }
 
             sheet.Range("A1:A10").ConditionalFormat().DataBar(OfficeColor.Blue);
@@ -845,7 +845,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("PartialColorScale");
             for (int row = 1; row <= 10; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
             }
 
             sheet.Range("A1:A10").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
@@ -859,8 +859,8 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportOmitsConditionalRulesBeyondReferenceLimit() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("OversizedConditional");
-            sheet.Cell(1, 1).SetValue(0D);
-            sheet.Cell(100_001, 1).SetValue(1000D);
+            sheet.Cell(1, 1).Value(0D);
+            sheet.Cell(100_001, 1).Value(1000D);
             sheet.Range("A1:A100001").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
@@ -878,7 +878,7 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportBoundsAggregateConditionalRuleReferences() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("AggregateConditional");
-            sheet.Cell(1, 1).SetValue(0D);
+            sheet.Cell(1, 1).Value(0D);
             sheet.Range("A1:A60000").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
             sheet.Range("A1:A60000").ConditionalFormat().ColorScale(OfficeColor.Blue, OfficeColor.White);
 
@@ -897,7 +897,7 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportBoundsConditionalRuleCount() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("RuleCount");
-            sheet.Cell(1, 1).SetValue(0D);
+            sheet.Cell(1, 1).Value(0D);
             var conditional = new ConditionalFormatting {
                 SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
             };
@@ -1022,7 +1022,7 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportBoundsConditionalRuleCellWork() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("RuleCellWork");
-            sheet.Cell(1, 1).SetValue(0D);
+            sheet.Cell(1, 1).Value(0D);
             var conditional = new ConditionalFormatting {
                 SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
             };
@@ -1128,9 +1128,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StoppedColorScale");
-            sheet.Cell(1, 1).SetValue(0);
-            sheet.Cell(2, 1).SetValue(5);
-            sheet.Cell(3, 1).SetValue(10);
+            sheet.Cell(1, 1).Value(0);
+            sheet.Cell(2, 1).Value(5);
+            sheet.Cell(3, 1).Value(10);
             sheet.Range("A1:A3").ConditionalFormat().Formula("A1=0", stopIfTrue: true);
             sheet.Range("A1:A3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
 
@@ -1145,7 +1145,7 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportAppliesConditionalStrike() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("ConditionalStrike");
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                 Range = "A1",
                 Type = "CellIs",
@@ -1167,9 +1167,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ThreeColor");
-                sheet.Cell(1, 1).SetValue(0);
-                sheet.Cell(2, 1).SetValue(50);
-                sheet.Cell(3, 1).SetValue(100);
+                sheet.Cell(1, 1).Value(0);
+                sheet.Cell(2, 1).Value(50);
+                sheet.Cell(3, 1).Value(100);
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
                 sheet.Range("A1:A3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
                 document.Save();
@@ -1206,7 +1206,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("PercentileColor");
                 int[] values = { 0, 10, 15, 20, 100 };
                 for (int row = 1; row <= values.Length; row++) {
-                    sheet.Cell(row, 1).SetValue(values[row - 1]);
+                    sheet.Cell(row, 1).Value(values[row - 1]);
                 }
 
                 sheet.Range("A1:A5").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
@@ -1240,7 +1240,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("MalformedColor");
                 for (int row = 1; row <= 4; row++) {
-                    sheet.Cell(row, 1).SetValue(row);
+                    sheet.Cell(row, 1).Value(row);
                 }
 
                 sheet.Range("A1:A4").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Green);
@@ -1274,9 +1274,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("IconOnly");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(3);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(3);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
@@ -1306,9 +1306,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("IconThresholds");
-                sheet.Cell(1, 1).SetValue(0);
-                sheet.Cell(2, 1).SetValue(50);
-                sheet.Cell(3, 1).SetValue(100);
+                sheet.Cell(1, 1).Value(0);
+                sheet.Cell(2, 1).Value(50);
+                sheet.Cell(3, 1).Value(100);
                 sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
                 document.Save();
             }
@@ -1343,10 +1343,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("IconPercentiles");
-                sheet.Cell(1, 1).SetValue(1);
-                sheet.Cell(2, 1).SetValue(2);
-                sheet.Cell(3, 1).SetValue(3);
-                sheet.Cell(4, 1).SetValue(100);
+                sheet.Cell(1, 1).Value(1);
+                sheet.Cell(2, 1).Value(2);
+                sheet.Cell(3, 1).Value(3);
+                sheet.Cell(4, 1).Value(100);
                 sheet.Range("A1:A4").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
                 document.Save();
             }
@@ -1380,9 +1380,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("IconPercentiles");
-                    sheet.Cell(1, 1).SetValue(1);
-                    sheet.Cell(2, 1).SetValue(2);
-                    sheet.Cell(3, 1).SetValue(3);
+                    sheet.Cell(1, 1).Value(1);
+                    sheet.Cell(2, 1).Value(2);
+                    sheet.Cell(3, 1).Value(3);
                     sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
                     document.Save();
                 }
@@ -1411,7 +1411,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("DataBarOnly");
-                sheet.Cell(1, 1).SetValue(42);
+                sheet.Cell(1, 1).Value(42);
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Range("A1:A1").ConditionalFormat().DataBar(OfficeColor.Blue);
@@ -1443,8 +1443,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DataBarPriority");
-            sheet.Cell(1, 1).SetValue(20);
-            sheet.Cell(2, 1).SetValue(10);
+            sheet.Cell(1, 1).Value(20);
+            sheet.Cell(2, 1).Value(10);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A2").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A1:A1").ConditionalFormat().DataBar(OfficeColor.Red);
@@ -1466,8 +1466,8 @@ namespace OfficeIMO.Tests {
             var formats = new List<(string, uint)>();
             for (int row = 1; row <= 3; row++) {
                 double value = row / 10D;
-                sheet.Cell(row, 1).SetValue(value);
-                sheet.Cell(row, 2).SetValue(value);
+                sheet.Cell(row, 1).Value(value);
+                sheet.Cell(row, 2).Value(value);
                 formats.Add(("A" + row.ToString(CultureInfo.InvariantCulture), 10U));
                 formats.Add(("B" + row.ToString(CultureInfo.InvariantCulture), 10U));
             }
@@ -1490,11 +1490,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Absolute");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(0);
-            sheet.Cell(3, 1).SetValue(0);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(0);
+            sheet.Cell(3, 1).Value(0);
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 2).SetValue("row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 2).Value("row " + row.ToString(CultureInfo.InvariantCulture));
             }
 
             sheet.Range("B1:B3").ConditionalFormat().Formula("=$A$1>0", stopIfTrue: false, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
@@ -1509,8 +1509,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StopOnly");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetValue(10);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(10);
             sheet.Range("B1:B1").ConditionalFormat().Formula("=$A$1>0", stopIfTrue: true, fillColor: null);
             sheet.Range("B1:B1").ConditionalFormat().Formula("=B1>0", stopIfTrue: false, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
 
@@ -1524,9 +1524,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StopVisuals");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(3);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(3);
             sheet.Range("A2:A2").ConditionalFormat().Formula("=A2>0", stopIfTrue: true, fillColor: null);
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
@@ -1545,7 +1545,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FiveIcons");
             for (int row = 1; row <= 5; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
 
@@ -1579,7 +1579,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FlagIcons");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
 
@@ -1610,12 +1610,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rules");
-            sheet.Cell(1, 1).SetValue(5);
-            sheet.Cell(2, 1).SetValue(20);
-            sheet.Cell(3, 1).SetValue(30);
-            sheet.Cell(1, 2).SetValue(-5);
-            sheet.Cell(2, 2).SetValue(0);
-            sheet.Cell(3, 2).SetValue(5);
+            sheet.Cell(1, 1).Value(5);
+            sheet.Cell(2, 1).Value(20);
+            sheet.Cell(3, 1).Value(30);
+            sheet.Cell(1, 2).Value(-5);
+            sheet.Cell(2, 2).Value(0);
+            sheet.Cell(3, 2).Value(5);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
@@ -1667,9 +1667,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FontRules");
-            sheet.Cell(1, 1).SetValue(5);
-            sheet.Cell(2, 1).SetValue(20);
-            sheet.Cell(3, 1).SetValue(30);
+            sheet.Cell(1, 1).Value(5);
+            sheet.Cell(2, 1).Value(20);
+            sheet.Cell(3, 1).Value(30);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
@@ -1721,8 +1721,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("BorderRules");
-            sheet.Cell(1, 1).SetValue(5);
-            sheet.Cell(2, 1).SetValue(20);
+            sheet.Cell(1, 1).Value(5);
+            sheet.Cell(2, 1).Value(20);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
@@ -1771,7 +1771,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FalseFontRules");
-            sheet.Cell(1, 1).SetValue(20);
+            sheet.Cell(1, 1).Value(20);
             sheet.Range("A1:A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
 
             var bold = new X.Bold();
@@ -1801,7 +1801,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("UnderlineNone");
-            sheet.Cell(1, 1).SetValue(20);
+            sheet.Cell(1, 1).Value(20);
             sheet.Range("A1:A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
 
             uint differentialFormatId = sheet.AppendConditionalDifferentialFormat(OwnedNode(new X.DifferentialFormat(
@@ -1820,10 +1820,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Unsupported");
-            sheet.Cell(1, 1).SetValue("Hot");
-            sheet.Cell(2, 1).SetValue("Warm");
-            sheet.Cell(1, 2).SetValue(2);
-            sheet.Cell(2, 2).SetValue(4);
+            sheet.Cell(1, 1).Value("Hot");
+            sheet.Cell(2, 1).Value("Warm");
+            sheet.Cell(1, 2).Value(2);
+            sheet.Cell(2, 2).Value(4);
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"Hot\"", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
@@ -1859,10 +1859,10 @@ namespace OfficeIMO.Tests {
             string[] beginsValues = { "Ops North", "Dev North", "Ops South", "ops west" };
             string[] endsValues = { "North Ops", "Ops North", "West ops", "Ops" };
             for (int row = 1; row <= containsValues.Length; row++) {
-                sheet.Cell(row, 1).SetValue(containsValues[row - 1]);
-                sheet.Cell(row, 2).SetValue(containsValues[row - 1]);
-                sheet.Cell(row, 3).SetValue(beginsValues[row - 1]);
-                sheet.Cell(row, 4).SetValue(endsValues[row - 1]);
+                sheet.Cell(row, 1).Value(containsValues[row - 1]);
+                sheet.Cell(row, 2).Value(containsValues[row - 1]);
+                sheet.Cell(row, 3).Value(beginsValues[row - 1]);
+                sheet.Cell(row, 4).Value(endsValues[row - 1]);
             }
 
             for (int column = 1; column <= 4; column++) {
@@ -1940,9 +1940,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Averages");
             int[] values = { 1, 2, 3, 4, 5 };
             for (int row = 1; row <= values.Length; row++) {
-                sheet.Cell(row, 1).SetValue(values[row - 1]);
-                sheet.Cell(row, 2).SetValue(values[row - 1]);
-                sheet.Cell(row, 3).SetValue(values[row - 1]);
+                sheet.Cell(row, 1).Value(values[row - 1]);
+                sheet.Cell(row, 2).Value(values[row - 1]);
+                sheet.Cell(row, 3).Value(values[row - 1]);
             }
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
@@ -1995,9 +1995,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("StoppedAverage");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(100);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(100);
             sheet.Range("A3:A3").ConditionalFormat().Formula("=A3>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
             sheet.Range("A1:A3").ConditionalFormat().AboveAverage(fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
 
@@ -2015,8 +2015,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Distinct");
             string[] values = { "Alpha", "Beta", "alpha", string.Empty, "Gamma", "Beta" };
             for (int row = 1; row <= values.Length; row++) {
-                sheet.Cell(row, 1).SetValue(values[row - 1]);
-                sheet.Cell(row, 2).SetValue(values[row - 1]);
+                sheet.Cell(row, 1).Value(values[row - 1]);
+                sheet.Cell(row, 2).Value(values[row - 1]);
             }
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
@@ -2075,9 +2075,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("PartialDistinct");
-            sheet.Cell(1, 1).SetValue("Alpha");
-            sheet.Cell(2, 1).SetValue("Alpha");
-            sheet.Cell(3, 1).SetValue("Beta");
+            sheet.Cell(1, 1).Value("Alpha");
+            sheet.Cell(2, 1).Value("Alpha");
+            sheet.Cell(3, 1).Value("Beta");
             sheet.Range("A1:A3").ConditionalFormat().DuplicateValues(global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
 
             ExcelRangeVisualInfo duplicateSnapshot = sheet.Range("A1:A1").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
@@ -2092,9 +2092,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RawDistinct");
-            sheet.Cell(1, 1).SetValue(1).SetNumberFormat("0.00");
-            sheet.Cell(2, 1).SetValue(1).SetNumberFormat("0");
-            sheet.Cell(3, 1).SetValue(2).SetNumberFormat("0.00");
+            sheet.Cell(1, 1).Value(1).NumberFormat("0.00");
+            sheet.Cell(2, 1).Value(1).NumberFormat("0");
+            sheet.Cell(3, 1).Value(2).NumberFormat("0.00");
             sheet.Range("A1:A3").ConditionalFormat().DuplicateValues(global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
@@ -2116,10 +2116,10 @@ namespace OfficeIMO.Tests {
             int[] topPercentValues = { 1, 5, 3, 5, 2 };
             int[] bottomPercentValues = { 8, 1, 3, 1, 9 };
             for (int row = 1; row <= 5; row++) {
-                sheet.Cell(row, 1).SetValue(topValues[row - 1]);
-                sheet.Cell(row, 2).SetValue(bottomValues[row - 1]);
-                sheet.Cell(row, 3).SetValue(topPercentValues[row - 1]);
-                sheet.Cell(row, 4).SetValue(bottomPercentValues[row - 1]);
+                sheet.Cell(row, 1).Value(topValues[row - 1]);
+                sheet.Cell(row, 2).Value(bottomValues[row - 1]);
+                sheet.Cell(row, 3).Value(topPercentValues[row - 1]);
+                sheet.Cell(row, 4).Value(bottomPercentValues[row - 1]);
             }
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(12));
@@ -2187,7 +2187,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("PartialTop");
             for (int row = 1; row <= 10; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
             }
 
             sheet.Range("A1:A10").ConditionalFormat().TopBottom(1, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
@@ -2204,10 +2204,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Summary");
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(1, 2).SetValue("Score");
-            sheet.Cell(2, 1).SetValue("Quality");
-            sheet.Cell(2, 2).SetValue(98);
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(1, 2).Value("Score");
+            sheet.Cell(2, 1).Value("Quality");
+            sheet.Cell(2, 2).Value(98);
 
             byte[] png = sheet.ToImage().Bytes;
             string svg = System.Text.Encoding.UTF8.GetString(sheet.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg).Bytes);
@@ -2224,8 +2224,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("Logo");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("Logo");
             byte[] badge = CreateSolidPng(12, 10, OfficeColor.FromRgb(220, 38, 38));
             sheet.AddImage(2, 2, badge, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -2329,7 +2329,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 2).SetValue("Visible");
+            sheet.Cell(1, 2).Value("Visible");
             byte[] banner = CreateSolidPng(96, 24, OfficeColor.FromRgb(220, 38, 38));
             sheet.AddImage(1, 1, banner, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
@@ -2360,7 +2360,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Normalize");
-            sheet.Cell(1, 1).SetValue("Normalized");
+            sheet.Cell(1, 1).Value("Normalized");
 
             OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
                 Range = "'Normalize'!$A$1",
@@ -2380,7 +2380,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
-            sheet.Cell(1, 1).SetValue("Merged title");
+            sheet.Cell(1, 1).Value("Merged title");
             sheet.Range("A1:C1").Merge();
 
             ExcelRangeVisualInfo snapshot = sheet.Range("B1:C1").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
@@ -2396,7 +2396,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MergedLimit");
-            sheet.Cell(1, 1).SetValue("Bounded");
+            sheet.Cell(1, 1).Value("Bounded");
             sheet.Range("A1:XFD1048576").Merge();
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
@@ -2412,8 +2412,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MergeBudget");
-            sheet.Cell(1, 1).SetValue("Outside origin");
-            sheet.Cell(1, 3).SetValue("Visible origin");
+            sheet.Cell(1, 1).Value("Outside origin");
+            sheet.Cell(1, 3).Value("Visible origin");
             sheet.Range("A1:B50").Merge();
             sheet.Range("C1:C2").Merge();
 
@@ -2439,7 +2439,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.Cell(1, 1).SetValue("Two-cell");
+                sheet.Cell(1, 1).Value("Two-cell");
                 document.Save();
             }
 
@@ -2470,7 +2470,7 @@ namespace OfficeIMO.Tests {
             byte[] banner = CreateSolidPng(8, 8, OfficeColor.FromRgb(37, 99, 235));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("AnchorOverflow");
-                sheet.Cell(1, 1).SetValue("Anchor");
+                sheet.Cell(1, 1).Value("Anchor");
                 document.Save();
             }
 
@@ -2657,7 +2657,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Jpeg");
-            sheet.Cell(1, 1).SetValue("Photo");
+            sheet.Cell(1, 1).Value("Photo");
             sheet.AddImage(1, 2, CreateMinimalJpegHeader(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/jpeg",
                 Width = OfficeIMO.OfficeLength.Pixels(16),
@@ -2685,7 +2685,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Bitmap");
-            sheet.Cell(1, 1).SetValue("Bitmap");
+            sheet.Cell(1, 1).Value("Bitmap");
             OfficeColor color = OfficeColor.FromRgb(18, 52, 86);
             sheet.AddImage(1, 2, CreateBmp24(2, 2, new[] { color, color, color, color }), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/bmp",
@@ -2718,7 +2718,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("TopDownBitmap");
-            sheet.Cell(1, 1).SetValue("Top-down bitmap");
+            sheet.Cell(1, 1).Value("Top-down bitmap");
             OfficeColor color = OfficeColor.FromRgb(24, 96, 144);
             sheet.AddImage(1, 2, CreateBmp24(2, 2, new[] { color, color, color, color }, topDown: true), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/bmp",
@@ -2747,7 +2747,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("BitmapAlpha");
-            sheet.Cell(1, 1).SetValue("Bitmap alpha");
+            sheet.Cell(1, 1).Value("Bitmap alpha");
             byte[] bmp = CreateBmp32(2, 2, new[] {
                 OfficeColor.FromRgba(255, 0, 0, 128), OfficeColor.FromRgba(255, 0, 0, 128),
                 OfficeColor.FromRgba(255, 0, 0, 128), OfficeColor.FromRgba(255, 0, 0, 128)
@@ -2783,7 +2783,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Gif");
-            sheet.Cell(1, 1).SetValue("GIF");
+            sheet.Cell(1, 1).Value("GIF");
             sheet.AddImage(1, 2, CreateSinglePixelGif(), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/gif",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -2815,7 +2815,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("WorksheetBitmap");
-            sheet.Cell(1, 1).SetValue("Used cell");
+            sheet.Cell(1, 1).Value("Used cell");
             OfficeColor color = OfficeColor.FromRgb(18, 52, 86);
             sheet.AddImage(10, 5, CreateBmp24(2, 2, new[] { color, color, color, color }), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/bmp",
@@ -2838,7 +2838,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("WorksheetPng");
-            sheet.Cell(1, 1).SetValue("Used cell");
+            sheet.Cell(1, 1).Value("Used cell");
             sheet.AddImage(10, 5, CreateTruncatedPngHeader(4, 3), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -2858,7 +2858,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("UnknownImage");
-            sheet.Cell(1, 1).SetValue("Image");
+            sheet.Cell(1, 1).Value("Image");
             sheet.AddImage(1, 2, new byte[] { 1, 2, 3, 4, 5, 6 }, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/bmp",
                 Width = OfficeIMO.OfficeLength.Pixels(16),
@@ -2895,7 +2895,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("CallerCodec");
-            sheet.Cell(1, 1).SetValue("Used cell");
+            sheet.Cell(1, 1).Value("Used cell");
             sheet.AddImage(10, 5, new byte[] { 1, 2, 3, 4 }, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/tiff",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -2929,14 +2929,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Charts");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(220), Height = OfficeLength.Pixels(120), Title = "Revenue Trend" });
 
             ExcelRange range = sheet.Range("A1:G8");
@@ -2963,25 +2963,25 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartStyle");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(160), Title = "Revenue Trend" });
-            chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1));
-            chart.SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(1D));
-            chart.SetLegendTextStyle(bold: true, fontFamily: "Aptos Legend");
-            chart.SetCategoryAxisTitle("Quarter")
-                .SetValueAxisTitle("Revenue")
-                .SetCategoryAxisLabelTextStyle(italic: true, fontFamily: "Aptos Axis Label")
-                .SetValueAxisLabelTextStyle(italic: true, fontFamily: "Aptos Axis Label")
-                .SetCategoryAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title")
-                .SetValueAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title");
-            chart.SetDataLabels(
+            chart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1));
+            chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(1D));
+            chart.LegendTextStyle(bold: true, fontFamily: "Aptos Legend");
+            chart.CategoryAxisTitle("Quarter")
+                .ValueAxisTitle("Revenue")
+                .CategoryAxisLabelTextStyle(italic: true, fontFamily: "Aptos Axis Label")
+                .ValueAxisLabelTextStyle(italic: true, fontFamily: "Aptos Axis Label")
+                .CategoryAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title")
+                .ValueAxisTitleTextStyle(bold: true, fontFamily: "Aptos Axis Title");
+            chart.DataLabels(
                 showValue: true,
                 showCategoryName: true,
                 showSeriesName: false,
@@ -2989,7 +2989,7 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelTextStyle(italic: true, fontFamily: "Aptos Data");
+            chart.DataLabelTextStyle(italic: true, fontFamily: "Aptos Data");
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -3054,17 +3054,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAreaLines");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(160), Title = "Area Lines" });
-            chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(3D));
-            chart.SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(2D));
+            chart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(3D));
+            chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(2D));
             SetFirstChartAreaDash(document, A.PresetLineDashValues.DashDot);
             SetFirstChartPlotAreaDash(document, A.PresetLineDashValues.Dot);
 
@@ -3107,16 +3107,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTitle");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Title Color" });
-            chart.SetTitleTextStyle(color: OfficeColor.Parse("BE123C"));
+            chart.TitleTextStyle(color: OfficeColor.Parse("BE123C"));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
@@ -3149,16 +3149,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTitleTypography");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Title Typography" });
-            chart.SetTitleTextStyle(fontSize: OfficeLength.Points(16D), bold: false, italic: true, color: OfficeColor.Parse("BE123C"), fontFamily: "Aptos Display");
+            chart.TitleTextStyle(fontSize: OfficeLength.Points(16D), bold: false, italic: true, color: OfficeColor.Parse("BE123C"), fontFamily: "Aptos Display");
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -3184,16 +3184,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTitleStyle");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Title Style" });
-            chart.SetTitleTextStyle(color: OfficeColor.Parse("BE123C"));
+            chart.TitleTextStyle(color: OfficeColor.Parse("BE123C"));
             AddFirstChartTitleTextEffect(document);
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
@@ -3209,18 +3209,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartSeries");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(1, 3).SetValue("Forecast");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(2, 3).SetValue(80);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(3, 3).SetValue(110);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
-            sheet.Cell(4, 3).SetValue(130);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(1, 3).Value("Forecast");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(2, 3).Value(80);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(3, 3).Value(110);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
+            sheet.Cell(4, 3).Value(130);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(280), Height = OfficeLength.Pixels(170), Title = "Series Colors" });
             chart.SetSeriesFillColor(0, OfficeColor.Parse("22C55E"));
             chart.SetSeriesFillColor(1, OfficeColor.Parse("F97316"));
@@ -3267,14 +3267,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartPoints");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Point Colors" });
             chart.SetSeriesFillColor(0, OfficeColor.Parse("22C55E"));
             chart.SetSeriesPointFillColor(0, 1, OfficeColor.Parse("A855F7"));
@@ -3310,14 +3310,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartMarkers");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Marker Fill" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, fillColor: OfficeColor.Parse("F97316"));
@@ -3354,14 +3354,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoMarkers");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "No Markers" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             EditFirstChartPart(document, chartPart => chartPart.ChartSpace.Descendants<C.LineChartSeries>().First().RemoveAllChildren<C.Marker>());
@@ -3381,14 +3381,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoSeriesLine");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "No Series Line" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             SetFirstChartSeriesNoLine(document);
@@ -3404,14 +3404,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("SeriesOrder");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Series Order" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             SetFirstChartSeriesIndex(document, 1U);
@@ -3428,8 +3428,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FormulaThresholds");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue(row * 10);
-                sheet.Cell(row, 2).SetValue(row * 10);
+                sheet.Cell(row, 1).Value(row * 10);
+                sheet.Cell(row, 2).Value(row * 10);
             }
 
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
@@ -3452,12 +3452,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("AbsoluteChart");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Actual");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(120);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(180);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Actual");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(120);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(180);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 6, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(160), Title = "Absolute Chart" });
                 document.Save();
             }
@@ -3481,10 +3481,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("BoundedDrawingRange");
-                sheet.Cell(1, 1).SetValue("Category");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Item");
-                sheet.Cell(2, 2).SetValue(1);
+                sheet.Cell(1, 1).Value("Category");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Item");
+                sheet.Cell(2, 2).Value(1);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(140) });
                 document.Save();
             }
@@ -3505,14 +3505,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RadarStandard");
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Quality");
-            sheet.Cell(2, 2).SetValue(7);
-            sheet.Cell(3, 1).SetValue("Speed");
-            sheet.Cell(3, 2).SetValue(5);
-            sheet.Cell(4, 1).SetValue("Cost");
-            sheet.Cell(4, 2).SetValue(8);
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Quality");
+            sheet.Cell(2, 2).Value(7);
+            sheet.Cell(3, 1).Value("Speed");
+            sheet.Cell(3, 2).Value(5);
+            sheet.Cell(4, 1).Value("Cost");
+            sheet.Cell(4, 2).Value(8);
             sheet.AddChart(OfficeChartType.Radar, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Radar" });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
@@ -3529,13 +3529,13 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("TransparentChart");
             for (int row = 1; row <= 10; row++) {
                 for (int column = 1; column <= 8; column++) {
-                    sheet.Cell(row, column).SetValue(row + column);
+                    sheet.Cell(row, column).Value(row + column);
                 }
             }
 
-            sheet.Range("A1:H10").SetFillColor(global::OfficeIMO.OfficeColor.Parse("22C55E"));
+            sheet.Range("A1:H10").FillColor(global::OfficeIMO.OfficeColor.Parse("22C55E"));
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Transparent" });
-            chart.SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"));
+            chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"));
             SetFirstChartAreaNoFill(document);
 
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -3558,14 +3558,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MarkerSize");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Marker Size" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(12), fillColor: OfficeColor.Parse("F97316"));
@@ -3600,14 +3600,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MarkerShape");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Marker Shape" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, size: OfficeLength.Points(12), fillColor: OfficeColor.Parse("F97316"));
@@ -3643,14 +3643,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MarkerX");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Marker X" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.X, size: OfficeLength.Points(14), lineColor: OfficeColor.Parse("7C3AED"), lineWidth: OfficeLength.Points(2D));
@@ -3688,22 +3688,22 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MarkerSymbols");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Dash");
-            sheet.Cell(1, 3).SetValue("Dot");
-            sheet.Cell(1, 4).SetValue("Star");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(2, 3).SetValue(140);
-            sheet.Cell(2, 4).SetValue(110);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(3, 3).SetValue(160);
-            sheet.Cell(3, 4).SetValue(170);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
-            sheet.Cell(4, 3).SetValue(130);
-            sheet.Cell(4, 4).SetValue(150);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Dash");
+            sheet.Cell(1, 3).Value("Dot");
+            sheet.Cell(1, 4).Value("Star");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(2, 3).Value(140);
+            sheet.Cell(2, 4).Value(110);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(3, 3).Value(160);
+            sheet.Cell(3, 4).Value(170);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
+            sheet.Cell(4, 3).Value(130);
+            sheet.Cell(4, 4).Value(150);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:D4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(310), Height = OfficeLength.Pixels(185), Title = "Marker Symbols" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("CBD5E1"));
             chart.SetSeriesLineColor(1, OfficeColor.Parse("CBD5E1"));
@@ -3772,14 +3772,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MarkerOutline");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Marker Outline" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(16), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12"), lineWidth: OfficeLength.Points(3D));
@@ -3816,14 +3816,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("SeriesLineWidth");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Series Width" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"), width: OfficeLength.Points(4D));
 
@@ -3859,14 +3859,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("SeriesLineDash");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Series Dash" });
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"), width: OfficeLength.Points(4D));
             SetFirstChartSeriesDash(document, A.PresetLineDashValues.Dash);
@@ -3905,17 +3905,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartGridlines");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Gridlines" });
-            chart.SetCategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("DC2626"));
-            chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"));
+            chart.CategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("DC2626"));
+            chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -3981,16 +3981,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("MinorGridlines");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Minor Gridlines" });
-            chart.SetValueAxisGridlines(showMajor: false, showMinor: true, lineColor: OfficeColor.Parse("14B8A6"), lineWidth: OfficeLength.Points(1.5D));
+            chart.ValueAxisGridlines(showMajor: false, showMinor: true, lineColor: OfficeColor.Parse("14B8A6"), lineWidth: OfficeLength.Points(1.5D));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -4027,16 +4027,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("GridlineWidth");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Gridline Width" });
-            chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"), lineWidth: OfficeLength.Points(2D));
+            chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"), lineWidth: OfficeLength.Points(2D));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -4072,16 +4072,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("GridlineDash");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Gridline Dash" });
-            chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"), lineWidth: OfficeLength.Points(2D));
+            chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"), lineWidth: OfficeLength.Points(2D));
             SetFirstChartValueGridlineDash(document, A.PresetLineDashValues.Dash);
 
             ExcelRange range = sheet.Range("A1:H9");
@@ -4119,16 +4119,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoGridlines");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "No Gridlines" });
-            chart.SetValueAxisGridlines(showMajor: false);
+            chart.ValueAxisGridlines(showMajor: false);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -4147,17 +4147,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AxisColor");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Axis Color" });
-            chart.SetCategoryAxisLine(lineColor: OfficeColor.Parse("DC2626"));
-            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("2563EB"));
+            chart.CategoryAxisLine(lineColor: OfficeColor.Parse("DC2626"));
+            chart.ValueAxisLine(lineColor: OfficeColor.Parse("2563EB"));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
@@ -4216,17 +4216,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoAxisLines");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "No Axis Lines" });
-            chart.SetCategoryAxisLine(noLine: true);
-            chart.SetValueAxisLine(noLine: true);
+            chart.CategoryAxisLine(noLine: true);
+            chart.ValueAxisLine(noLine: true);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -4244,16 +4244,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AxisWidth");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Axis Width" });
-            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("DC2626"), lineWidth: OfficeLength.Points(2D));
+            chart.ValueAxisLine(lineColor: OfficeColor.Parse("DC2626"), lineWidth: OfficeLength.Points(2D));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -4288,16 +4288,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AxisDash");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Axis Dash" });
-            chart.SetValueAxisLine(lineColor: OfficeColor.Parse("DC2626"), lineWidth: OfficeLength.Points(2D));
+            chart.ValueAxisLine(lineColor: OfficeColor.Parse("DC2626"), lineWidth: OfficeLength.Points(2D));
             SetFirstChartValueAxisDash(document, A.PresetLineDashValues.Dot);
 
             ExcelRange range = sheet.Range("A1:H9");
@@ -4334,14 +4334,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Trendline");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Trendline" });
             chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true, lineColor: OfficeColor.Parse("FF0000"), lineWidth: OfficeLength.Points(1));
 
@@ -4369,9 +4369,9 @@ namespace OfficeIMO.Tests {
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Images-" + Guid.NewGuid().ToString("N"));
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet first = document.AddSheet("First");
-            first.Cell(1, 1).SetValue("One");
+            first.Cell(1, 1).Value("One");
             ExcelSheet second = document.AddSheet("Second");
-            second.Cell(1, 1).SetValue("Two");
+            second.Cell(1, 1).Value("Two");
 
             IReadOnlyList<OfficeImageExportResult> results = document.ToImages(OfficeImageExportFormat.Png);
             OfficeIMO.OfficeConversionReport saved = document.SaveAsImages(folder);
@@ -4390,9 +4390,9 @@ namespace OfficeIMO.Tests {
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Fluent-Images-" + Guid.NewGuid().ToString("N"));
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet first = document.AddSheet("First");
-            first.Cell(1, 1).SetValue("One");
+            first.Cell(1, 1).Value("One");
             ExcelSheet second = document.AddSheet("Second");
-            second.Cell(1, 1).SetValue("Two");
+            second.Cell(1, 1).Value("Two");
 
             OfficeIMO.OfficeConversionReport result = document.SaveAsImages(folder,
                 new ExcelImageExportOptions {
@@ -4415,9 +4415,9 @@ namespace OfficeIMO.Tests {
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Missing-Sheet-" + Guid.NewGuid().ToString("N"));
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet first = document.AddSheet("First");
-            first.Cell(1, 1).SetValue("One");
+            first.Cell(1, 1).Value("One");
             ExcelSheet second = document.AddSheet("Second");
-            second.Cell(1, 1).SetValue("Two");
+            second.Cell(1, 1).Value("Two");
 
             var options = new ExcelImageExportOptions { SheetNames = new[] { "Second", "Missing" } };
             ArgumentException exportException = Assert.Throws<ArgumentException>(() => document.ToImages(OfficeImageExportFormat.Png, options));
@@ -4433,16 +4433,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Align");
-            sheet.Cell(1, 1).SetValue("Top");
-            sheet.Cell(1, 2).SetValue("Mid");
-            sheet.Cell(1, 3).SetValue("Bot");
+            sheet.Cell(1, 1).Value("Top");
+            sheet.Cell(1, 2).Value("Mid");
+            sheet.Cell(1, 3).Value("Bot");
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
-            sheet.Cell(1, 2).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-            sheet.Cell(1, 3).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
+            sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 3).VerticalAlignment(ExcelVerticalAlignment.Bottom);
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4462,15 +4462,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DefaultAlign");
-            sheet.Cell(1, 1).SetValue("Top");
-            sheet.Cell(1, 2).SetValue("Default");
-            sheet.Cell(1, 3).SetValue("Bottom");
+            sheet.Cell(1, 1).Value("Top");
+            sheet.Cell(1, 2).Value("Default");
+            sheet.Cell(1, 3).Value("Bottom");
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(14));
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
-            sheet.Cell(1, 3).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
+            sheet.Cell(1, 3).VerticalAlignment(ExcelVerticalAlignment.Bottom);
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4490,10 +4490,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Wrap");
-            sheet.Cell(1, 1).SetValue("Alpha Beta Gamma Delta");
+            sheet.Cell(1, 1).Value("Alpha Beta Gamma Delta");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(54)));
-            sheet.Range(1, 1, 1, 1).SetWrapText();
+            sheet.Range(1, 1, 1, 1).WrapText();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4514,7 +4514,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Clip");
-            sheet.Cell(1, 1).SetValue("This text is intentionally much too long for the rendered cell");
+            sheet.Cell(1, 1).Value("This text is intentionally much too long for the rendered cell");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(6));
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
@@ -4529,10 +4529,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("FontSize");
-            sheet.Cell(1, 1).SetValue("Small");
-            sheet.Cell(2, 1).SetValue("Large");
-            sheet.Cell(1, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
-            sheet.Cell(2, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+            sheet.Cell(1, 1).Value("Small");
+            sheet.Cell(2, 1).Value("Large");
+            sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(8));
+            sheet.Cell(2, 1).FontSize(global::OfficeIMO.OfficeLength.Points(18));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
             sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
@@ -4560,9 +4560,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Shrink");
-            sheet.Cell(1, 1).SetValue("Shrink To Fit");
+            sheet.Cell(1, 1).Value("Shrink To Fit");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(7));
-            sheet.Cell(1, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetShrinkToFit();
+            sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(14)).ShrinkToFit();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4586,15 +4586,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rotate");
-            sheet.Cell(1, 1).SetValue("Rotated Header");
+            sheet.Cell(1, 1).Value("Rotated Header");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(9));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(86)));
             sheet.Cell(1, 1)
-                .SetTextRotation(90)
-                .SetColor(global::OfficeIMO.OfficeColor.Parse("010203"))
-                .SetBold()
-                .SetItalic()
-                .SetUnderline();
+                .TextRotation(90)
+                .Color(global::OfficeIMO.OfficeColor.Parse("010203"))
+                .Bold()
+                .Italic()
+                .Underline();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4624,11 +4624,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ClipRotate");
-            sheet.Cell(1, 1).SetValue("Rotated Header");
+            sheet.Cell(1, 1).Value("Rotated Header");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(52)));
-            sheet.Cell(1, 1).SetTextRotation(45);
+            sheet.Cell(1, 1).TextRotation(45);
 
             ExcelRange range = sheet.Range("A1:B1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -4645,13 +4645,13 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Stacked");
-            sheet.Cell(1, 1).SetValue("Stacked");
+            sheet.Cell(1, 1).Value("Stacked");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(5));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
             sheet.Cell(1, 1)
-                .SetTextRotation(255)
-                .SetColor(global::OfficeIMO.OfficeColor.Parse("010203"))
-                .SetBold();
+                .TextRotation(255)
+                .Color(global::OfficeIMO.OfficeColor.Parse("010203"))
+                .Bold();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();

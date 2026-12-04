@@ -106,9 +106,9 @@ namespace OfficeIMO.Tests {
                         var next = row % 2 == 0 ? first : second;
                         string child = row == cells ? "1" : next.Name + "!A" + (row + 1);
                         string prefix = parentheses ? new string('(', nesting) : string.Concat(Enumerable.Repeat("ABS(", nesting));
-                        sheet.Cell(row, 1).SetFormula(prefix + child + new string(')', nesting));
+                        sheet.Cell(row, 1).Formula(prefix + child + new string(')', nesting));
                     }
-                    first.Cell(1, 2).SetFormula("40+2");
+                    first.Cell(1, 2).Formula("40+2");
                     Assert.True(document.Calculate() > 0);
                     Assert.True(first.TryGetCachedFormulaValue(1, 2, out string? unrelated));
                     Assert.Equal("42", unrelated);

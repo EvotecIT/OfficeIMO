@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Long piece of text");
-                sheet.Cell(2, 1).SetValue("Second line\nwith newline");
-                sheet.Cell(3, 1).SetValue("Line1\nLine2\nLine3");
+                sheet.Cell(1, 1).Value("Long piece of text");
+                sheet.Cell(2, 1).Value("Second line\nwith newline");
+                sheet.Cell(3, 1).Value("Line1\nLine2\nLine3");
                 sheet.AutoFitColumns();
                 sheet.AutoFitRows();
                 document.Save();
@@ -50,8 +50,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.Empty.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Content");
-                sheet.Cell(2, 1).SetValue(" ");
+                sheet.Cell(1, 1).Value("Content");
+                sheet.Cell(2, 1).Value(" ");
                 sheet.AutoFitRows();
                 document.Save();
             }
@@ -70,14 +70,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.ClearRow.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Content");
+                sheet.Cell(1, 1).Value("Content");
                 sheet.AutoFitRows();
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
                 var sheet = document.Sheets.First();
-                sheet.Cell(1, 1).SetValue(string.Empty);
+                sheet.Cell(1, 1).Value(string.Empty);
                 sheet.AutoFitRows();
                 document.Save();
             }
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RowLayout.Clear.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Line 1\nLine 2");
+                sheet.Cell(1, 1).Value("Line 1\nLine 2");
                 sheet.SetRowLayout(1, new ExcelRowLayoutOptions {
                     Height = ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)),
                     WrapText = true,
@@ -169,14 +169,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.ClearColumn.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Long text");
+                sheet.Cell(1, 1).Value("Long text");
                 sheet.AutoFitColumns();
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
                 var sheet = document.Sheets.First();
-                sheet.Cell(1, 1).SetValue(string.Empty);
+                sheet.Cell(1, 1).Value(string.Empty);
                 sheet.AutoFitColumns();
                 document.Save();
             }
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.FormulaOnly.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 8).SetFormula("=1+1");
+                sheet.Cell(1, 8).Formula("=1+1");
                 sheet.AutoFitColumns();
                 document.Save();
             }
@@ -213,8 +213,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.SingleColumn.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Very long text that should expand the column");
-                sheet.Cell(1, 2).SetValue("Short");
+                sheet.Cell(1, 1).Value("Very long text that should expand the column");
+                sheet.Cell(1, 2).Value("Short");
                 sheet.AutoFitColumn(1);
                 document.Save();
             }
@@ -238,8 +238,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.SplitColumn.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Very long text that should expand the column");
-                sheet.Cell(1, 2).SetValue("Short");
+                sheet.Cell(1, 1).Value("Very long text that should expand the column");
+                sheet.Cell(1, 2).Value("Short");
                 document.Save();
             }
 
@@ -277,9 +277,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.BatchSplitColumn.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Very long text that should expand the first column significantly");
-                sheet.Cell(1, 2).SetValue("Keep");
-                sheet.Cell(1, 3).SetValue("Very long text that should expand the third column significantly");
+                sheet.Cell(1, 1).Value("Very long text that should expand the first column significantly");
+                sheet.Cell(1, 2).Value("Keep");
+                sheet.Cell(1, 3).Value("Very long text that should expand the third column significantly");
                 document.Save();
             }
 
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
             })) {
                 document.Execution.SaveWorksheetAfterAutoFit = false;
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Very long text that should still persist after deferred AutoFit save");
+                sheet.Cell(1, 1).Value("Very long text that should still persist after deferred AutoFit save");
                 sheet.AutoFitColumns();
             }
 
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.MaxWidth.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(new string('A', 5000));
+                sheet.Cell(1, 1).Value(new string('A', 5000));
                 sheet.AutoFitColumns();
                 document.Save();
             }
@@ -370,8 +370,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.SingleRow.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Line1\nLine2\nLine3");
-                sheet.Cell(2, 1).SetValue("Line1\nLine2\nLine3");
+                sheet.Cell(1, 1).Value("Line1\nLine2\nLine3");
+                sheet.Cell(2, 1).Value("Line1\nLine2\nLine3");
                 sheet.AutoFitRow(1);
                 document.Save();
             }
@@ -419,10 +419,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Small");
-                sheet.Cell(2, 1).SetValue("Large text");
-                sheet.Cell(3, 1).SetValue("Short");
-                sheet.Cell(3, 2).SetValue("Tall\nText");
+                sheet.Cell(1, 1).Value("Small");
+                sheet.Cell(2, 1).Value("Large text");
+                sheet.Cell(3, 1).Value("Short");
+                sheet.Cell(3, 2).Value("Tall\nText");
 
                 uint style = 0;
                 using var styled = SdkPackageSnapshot.EditAndLoad(document, package => style = AddFontStyle(package, fontName, 20));
@@ -477,8 +477,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("1234567890.12345");
-                sheet.Cell(1, 2).SetValue("12");
+                sheet.Cell(1, 1).Value("1234567890.12345");
+                sheet.Cell(1, 2).Value("12");
                 sheet.MaterializePendingDirectCellValues();
 
                 uint style = 0;
@@ -508,7 +508,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create()) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1234.5d);
+                sheet.Cell(1, 1).Value(1234.5d);
                 Assert.True(sheet.TryGetCellText(1, 1, out _));
 
                 uint styleIndex = 0;
@@ -549,12 +549,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1234.5).SetNumberFormat("$#,##0.00");
-                sheet.Cell(1, 2).SetValue(1234.5);
-                sheet.Cell(1, 3).SetValue(1.0).SetNumberFormat("0.00%");
-                sheet.Cell(1, 4).SetValue(1.0);
-                sheet.Cell(1, 5).SetValue(date).SetNumberFormat("yyyy-mm-dd");
-                sheet.Cell(1, 6).SetValue(date.ToOADate());
+                sheet.Cell(1, 1).Value(1234.5).NumberFormat("$#,##0.00");
+                sheet.Cell(1, 2).Value(1234.5);
+                sheet.Cell(1, 3).Value(1.0).NumberFormat("0.00%");
+                sheet.Cell(1, 4).Value(1.0);
+                sheet.Cell(1, 5).Value(date).NumberFormat("yyyy-mm-dd");
+                sheet.Cell(1, 6).Value(date.ToOADate());
 
                 sheet.AutoFitColumnsFor(new[] { 1, 2, 3, 4, 5, 6 });
                 document.Save();
@@ -579,10 +579,10 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 document.Execution.OnTiming = (operation, elapsed) => timings.Add((operation, elapsed));
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Long text for timing instrumentation");
-                sheet.Cell(2, 1).SetValue("Repeated shared string text");
-                sheet.Cell(3, 1).SetValue("Repeated shared string text");
-                sheet.Cell(1, 2).SetValue(1234.5);
+                sheet.Cell(1, 1).Value("Long text for timing instrumentation");
+                sheet.Cell(2, 1).Value("Repeated shared string text");
+                sheet.Cell(3, 1).Value("Repeated shared string text");
+                sheet.Cell(1, 2).Value(1234.5);
                 sheet.AutoFitColumns();
                 document.Save();
             }
@@ -600,8 +600,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Very long text that should expand the first column");
-                sheet.Cell(1, 2).SetValue("Short");
+                sheet.Cell(1, 1).Value("Very long text that should expand the first column");
+                sheet.Cell(1, 2).Value("Short");
                 sheet.AutoFitColumns();
                 document.Save();
             }
@@ -624,8 +624,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Tiny HugeWideText");
-                sheet.Cell(1, 2).SetValue("Tiny HugeWideText");
+                sheet.Cell(1, 1).Value("Tiny HugeWideText");
+                sheet.Cell(1, 2).Value("Tiny HugeWideText");
                 sheet.MaterializePendingDirectCellValues();
 
                 ExcelGridCell richCell = sheet.TryGetExistingCell(1, 1)!;
@@ -658,9 +658,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.ConcurrentOperations.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Long piece of text");
-                sheet.Cell(2, 1).SetValue("Second line\nwith newline");
-                sheet.Cell(3, 1).SetValue("Line1\nLine2\nLine3");
+                sheet.Cell(1, 1).Value("Long piece of text");
+                sheet.Cell(2, 1).Value("Second line\nwith newline");
+                sheet.Cell(3, 1).Value("Line1\nLine2\nLine3");
 
                 sheet.AutoFitColumns();
                 sheet.AutoFitRows();
@@ -689,8 +689,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.ConcurrentSingle.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Long piece of text");
-                sheet.Cell(2, 1).SetValue("Line1\nLine2");
+                sheet.Cell(1, 1).Value("Long piece of text");
+                sheet.Cell(2, 1).Value("Line1\nLine2");
 
                 var tasks = Enumerable.Range(0, 10)
                     .SelectMany(_ => new[] {
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 50; row++) {
                     for (int column = 1; column <= 50; column++) {
-                        sheet.Cell(row, column).SetValue($"Row {row} Column {column} {new string('X', 50)}");
+                        sheet.Cell(row, column).Value($"Row {row} Column {column} {new string('X', 50)}");
                     }
                 }
 

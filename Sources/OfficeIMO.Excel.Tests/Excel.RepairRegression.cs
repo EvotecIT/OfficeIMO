@@ -70,10 +70,10 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Label");
-                summary.Cell(1, 2).SetValue("Value");
-                summary.Cell(2, 1).SetValue("Status");
-                summary.Cell(2, 2).SetValue("Open");
+                summary.Cell(1, 1).Value("Label");
+                summary.Cell(1, 2).Value("Value");
+                summary.Cell(2, 1).Value("Status");
+                summary.Cell(2, 2).Value("Open");
                 summary.SetComment(2, 2, "Line 1\nLine 2", author: "Tester", initials: "TT");
                 summary.SetHyperlink(3, 1, "https://example.org", display: "Example");
                 summary.SetInternalLink(4, 1, "'Summary'!A1", display: "Back to top");
@@ -81,26 +81,26 @@ namespace OfficeIMO.Tests
                 summary.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (File.Exists(logoPath))
                 {
-                    summary.PageSetup.Header.Center.SetImage(File.ReadAllBytes(logoPath), "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                    summary.PageSetup.Header.Center.Image(File.ReadAllBytes(logoPath), "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
                 }
 
                 var data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Category");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(1, 3).SetValue("Trend1");
-                data.Cell(1, 4).SetValue("Trend2");
-                data.Cell(2, 1).SetValue("A");
-                data.Cell(2, 2).SetValue(10);
-                data.Cell(2, 3).SetValue(3d);
-                data.Cell(2, 4).SetValue(5d);
-                data.Cell(3, 1).SetValue("B");
-                data.Cell(3, 2).SetValue(20);
-                data.Cell(3, 3).SetValue(4d);
-                data.Cell(3, 4).SetValue(6d);
-                data.Cell(4, 1).SetValue("A");
-                data.Cell(4, 2).SetValue(15);
-                data.Cell(4, 3).SetValue(5d);
-                data.Cell(4, 4).SetValue(7d);
+                data.Cell(1, 1).Value("Category");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(1, 3).Value("Trend1");
+                data.Cell(1, 4).Value("Trend2");
+                data.Cell(2, 1).Value("A");
+                data.Cell(2, 2).Value(10);
+                data.Cell(2, 3).Value(3d);
+                data.Cell(2, 4).Value(5d);
+                data.Cell(3, 1).Value("B");
+                data.Cell(3, 2).Value(20);
+                data.Cell(3, 3).Value(4d);
+                data.Cell(3, 4).Value(6d);
+                data.Cell(4, 1).Value("A");
+                data.Cell(4, 2).Value(15);
+                data.Cell(4, 3).Value(5d);
+                data.Cell(4, 4).Value(7d);
                 data.Range("A1:D4").AutoFilter();
                 data.AddTable("A1:D4", hasHeader: true, name: "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
                 data.AddSparklines("C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
@@ -157,14 +157,14 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("ID");
-                sheet.Cell(1, 2).SetValue("Description");
+                sheet.Cell(1, 1).Value("ID");
+                sheet.Cell(1, 2).Value("Description");
                 for (int r = 2; r <= 6; r++) {
-                    sheet.Cell(r, 1).SetValue($"Row {r}");
-                    sheet.Cell(r, 2).SetValue("Wrapped column should stay narrow even when auto-fit runs on neighbours.");
+                    sheet.Cell(r, 1).Value($"Row {r}");
+                    sheet.Cell(r, 2).Value("Wrapped column should stay narrow even when auto-fit runs on neighbours.");
                 }
 
-                sheet.Range(2, 2, 6, 2).SetWrapText(); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
+                sheet.Range(2, 2, 6, 2).WrapText(); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
                 sheet.AutoFitColumnsFor(new[] { 1 });
                 document.Save();
             }
@@ -189,12 +189,12 @@ namespace OfficeIMO.Tests
             {
                 var composer = document.AddSheet("Report").Report();
                 var sheet = composer.Sheet;
-                sheet.Cell(1, 1).SetValue("Wrap");
-                sheet.Cell(1, 2).SetValue("Auto");
+                sheet.Cell(1, 1).Value("Wrap");
+                sheet.Cell(1, 2).Value("Auto");
                 for (int r = 2; r <= 10; r++)
                 {
-                    sheet.Cell(r, 1).SetValue("Long wrapped content that should stay constrained.");
-                    sheet.Cell(r, 2).SetValue("Extremely long value that benefits from auto-fitting to show full content without manual width tweaks.");
+                    sheet.Cell(r, 1).Value("Long wrapped content that should stay constrained.");
+                    sheet.Cell(r, 2).Value("Extremely long value that benefits from auto-fitting to show full content without manual width tweaks.");
                 }
 
                 composer.ApplyColumnSizing("A1:B10", opts =>
@@ -235,13 +235,13 @@ namespace OfficeIMO.Tests
 
         private static void SeedWideContent(ExcelSheet sheet, string label, ref int tableIndex) {
             // Intentionally write cells out of order across the alphabet boundary to exercise ordering logic.
-            sheet.Cell(1, 1).SetValue($"{label} Report");
-            sheet.Cell(1, 27).SetValue("AA marker");
-            sheet.Cell(1, 28).SetValue("AB marker");
-            sheet.Cell(1, 53).SetValue("BA marker");
-            sheet.Cell(1, 19).SetValue("S marker");
-            sheet.Cell(9, 15).SetValue("Detail O9");
-            sheet.Cell(9, 29).SetValue("Detail AC9");
+            sheet.Cell(1, 1).Value($"{label} Report");
+            sheet.Cell(1, 27).Value("AA marker");
+            sheet.Cell(1, 28).Value("AB marker");
+            sheet.Cell(1, 53).Value("BA marker");
+            sheet.Cell(1, 19).Value("S marker");
+            sheet.Cell(9, 15).Value("Detail O9");
+            sheet.Cell(9, 29).Value("Detail AC9");
 
             var safeLabel = label.Replace(' ', '_');
             AddTable(sheet, 11, 1, 4, 11, $"{safeLabel}_Primary_{tableIndex++}");
@@ -250,12 +250,12 @@ namespace OfficeIMO.Tests
 
         private static void AddTable(ExcelSheet sheet, int startRow, int startColumn, int rows, int columns, string tableName) {
             for (int c = 0; c < columns; c++) {
-                sheet.Cell(startRow, startColumn + c).SetValue($"Header {c + 1}");
+                sheet.Cell(startRow, startColumn + c).Value($"Header {c + 1}");
             }
 
             for (int r = 1; r < rows; r++) {
                 for (int c = 0; c < columns; c++) {
-                    sheet.Cell(startRow + r, startColumn + c).SetValue($"R{r}C{c}");
+                    sheet.Cell(startRow + r, startColumn + c).Value($"R{r}C{c}");
                 }
             }
 

@@ -138,8 +138,8 @@ public partial class Excel {
     public void ValidateDocumentChecksTableStyleNameLength() {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet sheet = created.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Heading");
-        sheet.Cell(2, 1).SetValue(1);
+        sheet.Cell(1, 1).Value("Heading");
+        sheet.Cell(2, 1).Value(1);
         sheet.AddTable("A1:A2", true, "DataTable");
 
         using (ExcelDocument workbook = SdkMarkupEdits.EditTableAndLoad(created, "Data", table => table.TableStyleInfo!.Name = new string('a', 256))) {

@@ -40,7 +40,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                     try {
                         PowerPointListItem -ErrorAction Stop {
                             $rejected = PowerPointText 'Rejected item' -Link 'https://contoso.com/rejected' -PassThru
-                            $rejected.SetClickSound([System.IO.MemoryStream]::new([byte[]](1,2,3,4)), 'discard')
+                            $null = [OfficeIMO.PowerPoint.PowerPointShapeFluent]::ClickSound($rejected, [System.IO.MemoryStream]::new([byte[]](1,2,3,4)), 'discard', 'audio/wav', '.wav')
                             throw 'reject-item'
                         }
                     } catch { $script:itemFailed = $true }
@@ -91,8 +91,8 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                     PowerPointParagraph {
                         PowerPointText $narrative
                         $script:tail = PowerPointText 'Tail interaction.' -PassThru
-                        $tail.SetClickSound([System.IO.MemoryStream]::new($click), 'click')
-                        $tail.SetMouseOverSound([System.IO.MemoryStream]::new($hover), 'hover')
+                        $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($tail, [System.IO.MemoryStream]::new($click), 'click', 'audio/wav', '.wav')
+                        $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::MouseOverSound($tail, [System.IO.MemoryStream]::new($hover), 'hover', 'audio/wav', '.wav')
                     }
                 } else {
                     PowerPointList {
@@ -100,10 +100,10 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                             PowerPointListItem {
                                 $run = PowerPointText "Action $index" -PassThru
                                 if ($index -eq 1 -or $index -eq 42) {
-                                    $run.SetClickSound([System.IO.MemoryStream]::new($click), 'click')
-                                    $run.SetMouseOverSound([System.IO.MemoryStream]::new($hover), 'hover')
+                                    $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::ClickSound($run, [System.IO.MemoryStream]::new($click), 'click', 'audio/wav', '.wav')
+                                    $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::MouseOverSound($run, [System.IO.MemoryStream]::new($hover), 'hover', 'audio/wav', '.wav')
                                     if ($index -eq 1) { $script:head = $run }
-                                    else { $script:tail = $run; $tail.SetHyperlink('https://contoso.com/tail') }
+                                    else { $script:tail = $run; $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($tail, 'https://contoso.com/tail', $null) }
                                 }
                             }
                         }

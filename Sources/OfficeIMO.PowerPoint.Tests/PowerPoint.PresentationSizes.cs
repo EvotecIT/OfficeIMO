@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
                 long height = presentation.SlideSize.Height.ToEmus();
                 Assert.Throws<ArgumentOutOfRangeException>(() => presentation.SlideSize.Width= OfficeIMO.OfficeLength.Emus((long)int.MaxValue + 1));
                 Assert.Throws<ArgumentOutOfRangeException>(() => presentation.SlideSize.Height= OfficeIMO.OfficeLength.Emus((long)int.MinValue - 1));
-                Assert.Throws<ArgumentOutOfRangeException>(() => presentation.SlideSize.SetSize(OfficeLength.Emus(914400), OfficeLength.Emus((long)int.MaxValue + 1)));
+                Assert.Throws<ArgumentOutOfRangeException>(() => presentation.SlideSize.Size(OfficeLength.Emus(914400), OfficeLength.Emus((long)int.MaxValue + 1)));
                 Assert.Equal(width, presentation.SlideSize.Width.ToEmus());
                 Assert.Equal(height, presentation.SlideSize.Height.ToEmus());
             }
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen4x3);
+                presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen4x3);
                 presentation.Save();
             }
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen4x3);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen4x3);
 
                     PowerPointSlide slide1 = presentation.AddSlide();
                     slide1.Notes.Text = "Notes";

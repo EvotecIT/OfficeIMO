@@ -17,7 +17,7 @@ internal static class NativeExcelFutureFunctionStorageSmoke {
         bytes.Position = 0;
         using var reopened = ExcelDocument.Load(bytes);
         Verify(reopened.Sheets[0], reference.Sheets[0]);
-        reopened.Sheets[0].Cell(2, 2).SetValue(50d);
+        reopened.Sheets[0].Cell(2, 2).Value(50d);
         Require(reopened.Calculate() == 32, "Future functions did not recalculate after the operand edit.");
         Verify(reopened.Sheets[0], changedReference.Sheets[0]);
         using var saved = new MemoryStream(); reopened.Save(saved); VerifySavedKinds(saved);
@@ -39,8 +39,8 @@ internal static class NativeExcelFutureFunctionStorageSmoke {
         foreach (bool dynamic in new[] { false, true }) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Limit");
-            sheet.Cell(1, 1).SetValue(17d); sheet.Cell(1, 1).SetFormula("42");
-            sheet.Cell(2, 1).SetValue("keep");
+            sheet.Cell(1, 1).Value(17d); sheet.Cell(1, 1).Formula("42");
+            sheet.Cell(2, 1).Value("keep");
             bool rejected = false;
             try { Set(oversized); } catch (ArgumentException) { rejected = true; }
             Require(rejected && sheet.GetFormulaText(1, 1) == "42"

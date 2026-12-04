@@ -17,11 +17,11 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void ApplyingThemeRetainsNativeLinksAndChangesSubsequentStatusDefaults() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Theme");
-        sheet.Cell(1, 1).SetValue("Linked").SetColor(OfficeColor.Accent1);
+        sheet.Cell(1, 1).Value("Linked").Color(OfficeColor.Accent1);
         var theme = OfficeTheme.Dark.WithPalette(OfficeTheme.Dark.Palette.With(
             accent1: OfficeColor.Parse("#123456"), danger: OfficeColor.Parse("#654321")));
         document.ApplyTheme(theme);
-        sheet.Cell(2, 1).SetValue("Status").SetFillColor(OfficeColor.Danger);
+        sheet.Cell(2, 1).Value("Status").FillColor(OfficeColor.Danger);
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet;
         var part = package.WorkbookPart.WorksheetParts.Single();
@@ -37,11 +37,11 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void CrossSheetPivotCachesSourceRowsAndPlacesThePivotOnItsTarget() {
         using var document = ExcelDocument.Create();
         var source = document.AddSheet("Input");
-        source.Cell(1, 1).SetValue("Group"); source.Cell(1, 2).SetValue("Amount");
-        source.Cell(2, 1).SetValue("North"); source.Cell(2, 2).SetValue(10);
-        source.Cell(3, 1).SetValue("South"); source.Cell(3, 2).SetValue(20);
+        source.Cell(1, 1).Value("Group"); source.Cell(1, 2).Value("Amount");
+        source.Cell(2, 1).Value("North"); source.Cell(2, 2).Value(10);
+        source.Cell(3, 1).Value("South"); source.Cell(3, 2).Value(20);
         var target = document.AddSheet("Pivot");
-        target.Cell(1, 1).SetValue("Wrong target headers"); target.Cell(2, 2).SetValue(999);
+        target.Cell(1, 1).Value("Wrong target headers"); target.Cell(2, 2).Value(999);
         target.AddPivotTable(source, "A1:B3", "D4", new ExcelPivotTableOptions {
             Name = "Summary", RowFields = new[] { "Group" },
             DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) }, SaveSourceData = true
@@ -62,9 +62,9 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void ClearingNamedTableStylePreservesItsFiltersAndVisualFlags() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Table");
-        sheet.Cell(1, 1).SetValue("Id"); sheet.Cell(2, 1).SetValue(7);
+        sheet.Cell(1, 1).Value("Id"); sheet.Cell(2, 1).Value(7);
         sheet.AddTable("A1:A2", name: "Data");
-        sheet.SetTableStyle("Data", ExcelTableStyle.None, showFirstColumn: true, showRowStripes: false);
+        sheet.TableStyle("Data", ExcelTableStyle.None, showFirstColumn: true, showRowStripes: false);
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         var table = package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table;
         Assert.Null(table.TableStyleInfo!.Name);

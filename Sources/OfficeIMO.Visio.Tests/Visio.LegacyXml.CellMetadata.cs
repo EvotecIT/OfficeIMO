@@ -56,7 +56,7 @@ public class VisioLegacyCellMetadataTests {
             var paragraph = shape.GetShapeSheetSections().Single(section => section.Name == "Paragraph");
             paragraph.Rows[0].SetCell("BulletStr", edit == "value" ? "bullet" : "",
                 edit == "formula" ? "\"bullet\"" : "Inh", edit == "unit" ? "IN" : "STR");
-            shape.SetShapeSheetSection(paragraph);
+            shape.ShapeSheetSection(paragraph);
         }
         foreach (var candidate in new[] { document, ReopenPackage(document) }) {
             var xml = Export(candidate);
@@ -116,7 +116,7 @@ public class VisioLegacyCellMetadataTests {
         var shape = document.Pages[0].Shapes[0];
         var scratch = shape.GetShapeSheetSections().Single(section => section.Name == "Scratch");
         scratch.Rows[0].SetCell("X", "2", unit: "IN");
-        shape.SetShapeSheetSection(scratch);
+        shape.ShapeSheetSection(scratch);
         Assert.Null(Export(ReopenPackage(document)).Descendants(Legacy + "Scratch").Single().Element(Legacy + "X")!.Attribute("Err"));
     }
 

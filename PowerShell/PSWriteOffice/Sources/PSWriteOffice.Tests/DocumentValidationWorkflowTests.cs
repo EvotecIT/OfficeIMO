@@ -149,7 +149,7 @@ public sealed class DocumentValidationWorkflowTests {
     [Fact]
     public void LiveBindingConsumesExcelTestOptionsAndTheReadOnlyCommandRejectsWhatIfAndDocumentPasswords() {
         using var workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue(3);
+        workbook.AddSheet("Data").Cell(1, 1).Value(3);
         using var runspace = CreateRunspace();
         runspace.SessionStateProxy.SetVariable("book", workbook);
         using var shell = PowerShell.Create();
@@ -173,7 +173,7 @@ public sealed class DocumentValidationWorkflowTests {
             Assert.True(shell.HadErrors);
             Assert.Contains(shell.Streams.Error, error => error.CategoryInfo.Category == ErrorCategory.InvalidArgument);
         }
-        workbook.Sheets[0].Cell(2, 1).SetValue("Still editable");
+        workbook.Sheets[0].Cell(2, 1).Value("Still editable");
     }
 
     [Fact]

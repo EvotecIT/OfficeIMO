@@ -103,9 +103,9 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Alpha");
-                    sheet.Cell(2, 1).SetValue("Beta");
-                    sheet.Cell(3, 1).SetValue("Gamma");
+                    sheet.Cell(1, 1).Value("Alpha");
+                    sheet.Cell(2, 1).Value("Beta");
+                    sheet.Cell(3, 1).Value("Gamma");
 
                     document.Properties.Title = "Stream Title";
                     document.Properties.Creator = "Stream Creator";
@@ -162,9 +162,9 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Delta");
-                    sheet.Cell(2, 1).SetValue("Epsilon");
-                    sheet.Cell(3, 1).SetValue("Zeta");
+                    sheet.Cell(1, 1).Value("Delta");
+                    sheet.Cell(2, 1).Value("Epsilon");
+                    sheet.Cell(3, 1).Value("Zeta");
 
                     document.Properties.Title = "Async Stream Title";
                     document.Properties.Creator = "Async Stream Creator";
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("AutoSave");
-                    sheet.Cell(1, 1).SetValue("Original");
+                    sheet.Cell(1, 1).Value("Original");
                     document.Save();
                 }
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
                 {
                     Assert.True(document.IsPackageDeferred);
                     var sheet = document.Sheets[0];
-                    sheet.Cell(1, 1).SetValue("Updated");
+                    sheet.Cell(1, 1).Value("Updated");
                 }
 
                 memory.Seek(0, SeekOrigin.Begin);
@@ -262,7 +262,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("AutoSave");
-                    sheet.Cell(1, 1).SetValue("Original Async");
+                    sheet.Cell(1, 1).Value("Original Async");
                     document.Save();
                 }
 
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests
                 await using (var document = await ExcelDocument.LoadAsync(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }))
                 {
                     var sheet = document.Sheets[0];
-                    sheet.Cell(1, 1).SetValue("Updated Async");
+                    sheet.Cell(1, 1).Value("Updated Async");
                 }
 
                 memory.Seek(0, SeekOrigin.Begin);
@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("AutoSave");
-                    sheet.Cell(1, 1).SetValue("Original Settings");
+                    sheet.Cell(1, 1).Value("Original Settings");
                     document.Save();
                 }
 
@@ -315,7 +315,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Load(memory, new ExcelLoadOptions { OpenSettings = openSettings }))
                 {
                     var sheet = document.Sheets[0];
-                    sheet.Cell(1, 1).SetValue("Updated Settings");
+                    sheet.Cell(1, 1).Value("Updated Settings");
                 }
 
                 memory.Seek(0, SeekOrigin.Begin);
@@ -343,7 +343,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("AutoSave");
-                    sheet.Cell(1, 1).SetValue("Original Settings Async");
+                    sheet.Cell(1, 1).Value("Original Settings Async");
                     document.Save();
                 }
 
@@ -356,7 +356,7 @@ namespace OfficeIMO.Tests
                 await using (var document = await ExcelDocument.LoadAsync(memory, new ExcelLoadOptions { OpenSettings = openSettings }))
                 {
                     var sheet = document.Sheets[0];
-                    sheet.Cell(1, 1).SetValue("Updated Settings Async");
+                    sheet.Cell(1, 1).Value("Updated Settings Async");
                 }
 
                 memory.Seek(0, SeekOrigin.Begin);
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests
             byte[] bytes;
             using (var created = ExcelDocument.Create())
             {
-                created.AddSheet("ReadOnly").Cell(1, 1).SetValue("Original");
+                created.AddSheet("ReadOnly").Cell(1, 1).Value("Original");
                 bytes = created.ToBytes();
             }
 
@@ -491,7 +491,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(source))
             {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Saved");
+                sheet.Cell(1, 1).Value("Saved");
                 document.Save();
             }
 
@@ -508,7 +508,7 @@ namespace OfficeIMO.Tests
             await using (var document = ExcelDocument.Create(source))
             {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Saved Async");
+                sheet.Cell(1, 1).Value("Saved Async");
                 await document.SaveAsync();
             }
 
@@ -528,7 +528,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(filePath))
                 {
                     var sheet = document.AddSheet("AutoSave");
-                    sheet.Cell(1, 1).SetValue("Original");
+                    sheet.Cell(1, 1).Value("Original");
                     document.Save();
                 }
 
@@ -538,7 +538,7 @@ namespace OfficeIMO.Tests
                 var ex = Assert.Throws<IOException>(() =>
                 {
                     using var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
-                    document.Sheets[0].Cell(1, 1).SetValue("Updated");
+                    document.Sheets[0].Cell(1, 1).Value("Updated");
                 });
 
                 Assert.Contains("Simulated stream persistence failure.", ex.Message);

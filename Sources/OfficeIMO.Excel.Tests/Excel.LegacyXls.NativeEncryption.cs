@@ -47,8 +47,8 @@ public sealed class ExcelLegacyNativeEncryptionTests {
         Assert.Equal("Native encrypted auxiliary control", document.Properties.Title);
         Assert.Equal("Native encrypted nested storage", document.Properties.Subject);
         Assert.Equal(50, document.Sheets[0].Cell(3, 2).GetValue<double>());
-        document.Sheets[0].Cell(2, 1).SetValue("Edited native embedding");
-        document.Sheets[0].Cell(1, 2).SetFormula("40+2");
+        document.Sheets[0].Cell(2, 1).Value("Edited native embedding");
+        document.Sheets[0].Cell(1, 2).Formula("40+2");
         OfficeCompoundFile plain = ReadCompound(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         Assert.Equal(expectedPackage, plain.Streams[storageName + "/Package"]);
         Assert.Equal(new Guid("00020830-0000-0000-c000-000000000046"),
@@ -73,7 +73,7 @@ public sealed class ExcelLegacyNativeEncryptionTests {
         Assert.Equal("Edited native embedding", reloaded.Sheets[0].Cell(2, 1).GetValue<string>());
         Assert.Equal("Native encrypted auxiliary control", reloaded.Properties.Title);
         Assert.Equal(expectedPackage, ReadCompound(reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })).Streams[storageName + "/Package"]);
-        reloaded.Sheets[0].Cell(2, 1).SetValue("Second protected save");
+        reloaded.Sheets[0].Cell(2, 1).Value("Second protected save");
         using var second = new MemoryStream();
         reloaded.SaveEncrypted(second, "third-password", ExcelFileFormat.Xls);
         Assert.DoesNotContain(ReadCompound(second.ToArray()).Streams.Keys, name => name.StartsWith(storageName + "/", StringComparison.OrdinalIgnoreCase));

@@ -27,7 +27,7 @@ public sealed class WordPdfIdentifierSeparatorTests {
         WordTable table = document.AddTable(1, 2);
         new WordPaperStyle().SetCellText(table.Rows[0].Cells[0], WordPaperText.WithIdentifierBreaks(source, '.', '-'));
         table.Rows[0].Cells[0].Paragraphs[0].FontFamily = "Consolas";
-        table.SetColumnWidthsPercentage(18, 82);
+        table.ColumnWidthsPercentage(18, 82);
         using MemoryStream word = new();
 
         document.Save(word);

@@ -1,4 +1,5 @@
 namespace OfficeIMO.Visio {
+    [PowerForge.Fluent.Fluent]
     public partial class VisioPage {
         /// <summary>
         /// Configures all shapes on the page, including grouped children.

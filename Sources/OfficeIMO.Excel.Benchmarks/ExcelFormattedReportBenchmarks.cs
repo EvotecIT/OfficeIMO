@@ -40,20 +40,20 @@ namespace OfficeIMO.Excel.Benchmarks {
             using (ExcelDocument document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Report");
                 for (int column = 1; column <= Columns; column++) {
-                    sheet.Cell(1, column).SetValue("Header " + column);
-                    sheet.Cell(1, column).SetBold().SetFillColor(OfficeColor.Parse("D9EAF7")).SetColor(OfficeColor.Parse("1F4E79"));
+                    sheet.Cell(1, column).Value("Header " + column);
+                    sheet.Cell(1, column).Bold().FillColor(OfficeColor.Parse("D9EAF7")).Color(OfficeColor.Parse("1F4E79"));
                 }
                 if (StyleInBatch) sheet.Batch(WriteRows); else WriteRows(sheet);
                 sheet.Range("A1:L" + (RowCount + 1)).CreateTable("Report", hasHeader: true, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 sheet.View.Freeze(1, 0);
                 for (int column = 1; column <= Columns; column++) {
                     sheet.SetColumnWidth(column, OfficeIMO.Excel.ExcelColumnWidth.Characters(18 + column));
-                    sheet.Range(1, column, RowCount + 1, column).SetWrapText();
+                    sheet.Range(1, column, RowCount + 1, column).WrapText();
                 }
                 for (int row = 2; row <= RowCount + 1; row++) sheet.SetRowHeight(row, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
                 sheet.View.ShowGridlines = false;
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                sheet.PageSetup.SetMargins(ExcelMarginPreset.Narrow);
+                sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
                 sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0;
                 document.Save(stream, validate ? new ExcelSaveOptions { ValidateOpenXml = true } : null);
             }
@@ -63,9 +63,9 @@ namespace OfficeIMO.Excel.Benchmarks {
         private void WriteRows(ExcelSheet sheet) {
             for (int row = 2; row <= RowCount + 1; row++) {
                 for (int column = 1; column <= Columns; column++) {
-                    sheet.Cell(row, column).SetValue(_values[(row * 31 + column * 7) % _values.Length]);
+                    sheet.Cell(row, column).Value(_values[(row * 31 + column * 7) % _values.Length]);
                 }
-                sheet.Cell(row, 2).SetFillColor(OfficeColor.Parse(Fills[(row / 50) % Fills.Length])).SetBold(true);
+                sheet.Cell(row, 2).FillColor(OfficeColor.Parse(Fills[(row / 50) % Fills.Length])).Bold(true);
             }
         }
 

@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanCountsFormulaRemovedWithDeletedRow() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 1).SetFormula("1+1");
+            sheet.Cell(5, 1).Formula("1+1");
             ExcelGridFormula formula = Assert.Single(ExcelWorksheetScan.CellFormulas(sheet.GetWorksheetGridIncludingPendingCells()));
             formula.CalculateCell = true;
 
@@ -30,14 +30,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet summary = document.AddSheet("Summary");
             ExcelWorksheetGrid grid = summary.GetOrCreateSheetData();
             for (int column = 1; column < 128; column++) {
-                summary.Cell(1, column).SetValue(column);
+                summary.Cell(1, column).Value(column);
             }
             ExcelGridRow row = Assert.Single(grid.Rows);
             row.Append(new ExcelGridCell {
                 Reference = "DX1",
                 CellFormula = new ExcelGridFormula("1+1")
             });
-            summary.Cell(1, 128).SetValue(128);
+            summary.Cell(1, 128).Value(128);
             Assert.True(document.HasPendingDirectCellValues);
             Assert.Single(ExcelWorksheetScan.CellFormulas(grid));
             ExcelSheet data = AddWorksheetWithoutMaterializingPending(document, "Data");
@@ -94,10 +94,10 @@ namespace OfficeIMO.Tests {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalData = original.AddSheet("Data");
             ExcelSheet originalSummary = original.AddSheet("Summary");
-            originalData.Cell(5, 1).SetValue(1);
-            originalData.Cell(6, 1).SetValue(2);
-            originalSummary.Cell(1, 1).SetValue(1);
-            originalSummary.Cell(2, 1).SetValue(2);
+            originalData.Cell(5, 1).Value(1);
+            originalData.Cell(6, 1).Value(2);
+            originalSummary.Cell(1, 1).Value(1);
+            originalSummary.Cell(2, 1).Value(2);
             originalSummary.AddSparklines("'Data'!A5:A6", "B1");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 X14.SparklineGroup group = Assert.Single(
@@ -120,10 +120,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanClassifiesTargetSheetSparklineGroupDateAxisFormula() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue(1);
-            originalSheet.Cell(2, 1).SetValue(2);
-            originalSheet.Cell(5, 1).SetValue(5);
-            originalSheet.Cell(6, 1).SetValue(6);
+            originalSheet.Cell(1, 1).Value(1);
+            originalSheet.Cell(2, 1).Value(2);
+            originalSheet.Cell(5, 1).Value(5);
+            originalSheet.Cell(6, 1).Value(6);
             originalSheet.AddSparklines("A1:A2", "B1");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 Assert.Single(GetWorksheetPartByName(package, "Data").Worksheet.Descendants<X14.SparklineGroup>())
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan plan = original.PlanInsertRows(1);
             document.RemoveWorksheet("Data");
             ExcelSheet replacement = document.AddSheet("Data");
-            replacement.Cell(1, 1).SetValue("Replacement");
+            replacement.Cell(1, 1).Value("Replacement");
 
             InvalidOperationException exception =
                 Assert.Throws<InvalidOperationException>(() => plan.Apply());

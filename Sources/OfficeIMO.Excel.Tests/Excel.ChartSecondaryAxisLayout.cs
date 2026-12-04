@@ -18,7 +18,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         using ExcelDocument edited = EditChart(document, native => {
             var title = native.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
@@ -43,7 +43,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        if (setting == "deleted") chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        if (setting == "deleted") chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         using ExcelDocument edited = EditChart(document, native => {
             var secondary = native.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -67,10 +67,10 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 new OfficeSeries("Ratio", new[] { 1d, 2d }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        chart.SetValueAxisScale(minimum: 0, maximum: 200).SetValueAxisNumberFormat("0.0");
-        chart.SetValueAxisScale(minimum: 0, maximum: 4, majorUnit: 1, axisGroup: OfficeChartAxisGroup.Secondary)
-            .SetValueAxisNumberFormat("0%", false, OfficeChartAxisGroup.Secondary);
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 4,
+        chart.ValueAxisScale(minimum: 0, maximum: 200).ValueAxisNumberFormat("0.0");
+        chart.ValueAxisScale(minimum: 0, maximum: 4, majorUnit: 1, axisGroup: OfficeChartAxisGroup.Secondary)
+            .ValueAxisNumberFormat("0%", false, OfficeChartAxisGroup.Secondary);
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 4,
             majorUnit: 1, minorUnit: 0.5, numberFormat: "0%",
             majorTickMark: OfficeChartAxisTickMark.Cross, minorTickMark: OfficeChartAxisTickMark.Outside)
             .WithTitle("Secondary ratio"));
@@ -98,7 +98,7 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 new OfficeSeries("Ratio", new[] { 2d, 30d, 400d }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D));
 
         Assert.True(chart.TryGetSnapshot(out var snapshot));
         Assert.Equal(10D, snapshot.Layout!.SecondaryValueAxis!.LogBase);
@@ -112,10 +112,10 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     public void SecondaryValueAxis_ResolvesLinkedNumberFormatFromItsWorksheetValues() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Results");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Count"); sheet.Cell(1, 3).SetValue("Ratio");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(100); sheet.Cell(2, 3).SetValue(.5);
-        sheet.Cell(3, 1).SetValue("South"); sheet.Cell(3, 2).SetValue(200); sheet.Cell(3, 3).SetValue(.75);
-        sheet.Cell(2, 3).SetNumberFormat("0%"); sheet.Cell(3, 3).SetNumberFormat("0%");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Count"); sheet.Cell(1, 3).Value("Ratio");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(100); sheet.Cell(2, 3).Value(.5);
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(200); sheet.Cell(3, 3).Value(.75);
+        sheet.Cell(2, 3).NumberFormat("0%"); sheet.Cell(3, 3).NumberFormat("0%");
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South" }, new[] {
                 new OfficeSeries("Count", new[] { 100d, 200d }),
                 new OfficeSeries("Ratio", new[] { .5, .75 }, null, null, null, true,

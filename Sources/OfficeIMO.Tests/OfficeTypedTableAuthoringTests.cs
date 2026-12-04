@@ -28,7 +28,7 @@ public sealed class OfficeTypedTableAuthoringTests {
                     var sheet = document.AddSheet("Products");
                     var table = sheet.AddTable(rows, new OfficeTableOptions { Name = "Products" }, row: 2, column: 3);
                     Assert.Equal("C2:D4", table.Range);
-                    table.SetStyle(ExcelTableStyle.TableStyleMedium9);
+                    table.Style(ExcelTableStyle.TableStyleMedium9);
                     document.Save(output);
                 }
                 break;

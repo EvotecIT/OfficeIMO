@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ValidateDocument.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Test");
+                sheet.Cell(1, 1).Value("Test");
                 document.Save();
             }
 
@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests {
         public void ValidateDocument_ReportsTableWithoutColumnDefinitions(bool emptyCollection) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Heading");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Heading");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:A2", true, "DataTable");
             Assert.Empty(document.ValidateDocument());
 

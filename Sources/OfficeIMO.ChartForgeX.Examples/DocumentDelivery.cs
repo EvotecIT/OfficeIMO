@@ -49,23 +49,23 @@ internal static class DocumentDelivery {
             for (int column = 1; column <= 9; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(12D));
             for (int row = 1; row <= 26; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
             sheet.Range("B1:I2").Merge();
-            sheet.Cell(1, 2).SetValue(Heading(specimen));
-            sheet.Cell(1, 2).SetFontFamily(Style.FontFamily); sheet.Cell(1, 2).SetFontSize(global::OfficeIMO.OfficeLength.Points(Style.HeadingSizePoints));
+            sheet.Cell(1, 2).Value(Heading(specimen));
+            sheet.Cell(1, 2).FontFamily(Style.FontFamily); sheet.Cell(1, 2).FontSize(global::OfficeIMO.OfficeLength.Points(Style.HeadingSizePoints));
             // The picture remains within the authored Letter print width after the half-inch margins.
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
-            sheet.PageSetup.SetMargins(ExcelMarginPreset.Narrow);
+            sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
             sheet.AddVisualArtifact("B4:I18", specimen.Artifact);
             sheet.Range("B21:I23").Merge();
-            sheet.Cell(21, 2).SetValue(specimen.Caption);
-            sheet.Cell(21, 2).SetFontFamily(Style.FontFamily); sheet.Cell(21, 2).SetFontSize(global::OfficeIMO.OfficeLength.Points(Style.CaptionSizePoints));
-            sheet.Cell(21, 2).SetWrapText();
+            sheet.Cell(21, 2).Value(specimen.Caption);
+            sheet.Cell(21, 2).FontFamily(Style.FontFamily); sheet.Cell(21, 2).FontSize(global::OfficeIMO.OfficeLength.Points(Style.CaptionSizePoints));
+            sheet.Cell(21, 2).WrapText();
         }
         document.Save();
     }
 
     private static void WritePowerPoint(string path, IReadOnlyList<VisualSpecimen> specimens) {
         using var presentation = PowerPointDocument.Create(path);
-        presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+        presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
         double slideWidth = presentation.SlideSize.Width.ToPoints(), slideHeight = presentation.SlideSize.Height.ToPoints();
         foreach (var specimen in specimens) {
             var slide = presentation.AddSlide();

@@ -21,7 +21,7 @@ public partial class Word {
             || finding.Code is "doc-word69-footnotes" or "doc-word69-endnotes");
         AssertOpenOfficeWord69Notes(document, oracle.RootElement, edited: false);
 
-        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").SetText("editable bold");
+        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("editable bold");
         using var output = new MemoryStream();
         document.Save(output, new WordSaveOptions { AllowLoss = true });
         output.Position = 0;

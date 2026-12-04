@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Fluent builder for OfficeIMO-native stencil catalogs.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilCatalogBuilder {
         private readonly List<VisioStencilShape> _shapes = new();
         private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);

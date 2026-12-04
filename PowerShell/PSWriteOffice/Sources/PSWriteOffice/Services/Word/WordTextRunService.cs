@@ -72,8 +72,8 @@ internal static class WordTextRunService
     {
         if (hyperlink == null) return;
         foreach (var run in hyperlink.Runs) {
-            if (spec.Bold) run.SetBold();
-            if (spec.Italic) run.SetItalic();
+            if (spec.Bold) run.Bold();
+            if (spec.Italic) run.Italic();
             if (underline.HasValue) run.Underline = underline;
             ApplyAdditionalStyle(run, spec.Strike, spec.Color, spec.BackgroundColor, spec.FontSize, spec.FontName);
             ApplyBaseline(run, spec.Baseline);
@@ -84,13 +84,13 @@ internal static class WordTextRunService
     {
         if (strike)
         {
-            run.SetStrikethrough();
+            run.Strikethrough();
         }
 
         var rgb = OfficeColorUtilities.ToRgbHex(color);
         if (!string.IsNullOrWhiteSpace(rgb))
         {
-            run.SetColor(OfficeIMO.OfficeColor.Parse(rgb!));
+            run.Color(OfficeIMO.OfficeColor.Parse(rgb!));
         }
 
         ApplyBackground(run, backgroundColor);
@@ -102,7 +102,7 @@ internal static class WordTextRunService
 
         if (!string.IsNullOrWhiteSpace(fontName))
         {
-            run.SetFontFamily(fontName!);
+            run.FontFamily(fontName!);
         }
     }
 

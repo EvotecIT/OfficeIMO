@@ -53,7 +53,7 @@ public class HtmlPowerPointHeaderHyperlinkColorTests {
         using var source = PowerPointDocument.Create();
         var run = source.AddSlide().AddTextBox("Source link").Paragraphs.Single().Runs.Single();
         run.Color = OfficeColor.Parse("FFDD00");
-        run.SetHyperlink("https://example.test/source");
+        run.Hyperlink("https://example.test/source");
         run.HyperlinkUsesTextColor = textColor;
         using PowerPointDocument imported = HtmlConversionDocument.Parse(source.ToHtml())
             .ConvertToPowerPointWithEvidence().RequireValue();

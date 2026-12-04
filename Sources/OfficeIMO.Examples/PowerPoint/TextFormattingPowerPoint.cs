@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             }
 
             PowerPointTextBox text = slide.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
-            text.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+            text.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             text.TextAutoFit = PowerPointTextAutoFit.Normal;
 
             PowerPointParagraph heading = text.AddParagraph("Formatting demo", p => {
@@ -36,11 +36,11 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointParagraph line = text.AddParagraph();
             line.AddText("Mix ");
-            line.AddFormattedText("bold", bold: true).SetColor(OfficeColor.Parse("C00000"));
+            line.AddFormattedText("bold", bold: true).Color(OfficeColor.Parse("C00000"));
             line.AddText(", ");
-            line.AddFormattedText("italic", italic: true).SetColor(OfficeColor.Parse("0070C0"));
+            line.AddFormattedText("italic", italic: true).Color(OfficeColor.Parse("0070C0"));
             line.AddText(", and ");
-            line.AddFormattedText("underline", underline: PowerPointUnderlineStyle.Single).SetColor(OfficeColor.Parse("38761D"));
+            line.AddFormattedText("underline", underline: PowerPointUnderlineStyle.Single).Color(OfficeColor.Parse("38761D"));
             line.AddText(" runs in one paragraph.");
 
             PowerPointParagraph nativeStyles = text.AddParagraph();
@@ -50,9 +50,9 @@ namespace OfficeIMO.Examples.PowerPoint {
             decorated.StrikeStyle = PowerPointStrikeStyle.Double;
             decorated.Color = OfficeColor.Parse("7030A0");
             nativeStyles.AddText(" H");
-            nativeStyles.AddText("2").SetSubscript();
+            nativeStyles.AddText("2").Subscript();
             nativeStyles.AddText("O and x");
-            nativeStyles.AddText("2").SetSuperscript();
+            nativeStyles.AddText("2").Superscript();
             PowerPointTextRun caps = nativeStyles.AddText(" small caps");
             caps.Capitalization = PowerPointCapitalization.SmallCaps;
             caps.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.TitleCase);
@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             callout.FillColor = OfficeColor.Parse("E7F7FF");
             callout.OutlineColor = OfficeColor.Parse("5B9BD5");
             callout.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
-            callout.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3));
+            callout.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.3));
             callout.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("1F4E79")));
 
             presentation.Save();

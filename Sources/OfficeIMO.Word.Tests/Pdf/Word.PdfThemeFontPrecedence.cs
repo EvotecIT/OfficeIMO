@@ -39,7 +39,7 @@ public sealed class WordPdfThemeFontPrecedenceTests {
                     Type = layer == "character" ? StyleValues.Character : StyleValues.Paragraph, StyleId = "ThemedStyle"
                 }));
                 if (layer == "character") paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunStyle { Val = "ThemedStyle" }));
-                else paragraph.SetStyleId("ThemedStyle");
+                else paragraph.StyleId("ThemedStyle");
             }
         }
         string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml;

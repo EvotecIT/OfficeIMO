@@ -74,7 +74,7 @@ public partial class Word {
                     Line = "0", LineRule = LineSpacingRuleValues.Exact
                 };
             });
-            if (location != "Normal") paragraph.SetStyleId("ExactZero");
+            if (location != "Normal") paragraph.StyleId("ExactZero");
         }
 
         Assert.False(source.AssessLegacyDocWrite().IsSupported);

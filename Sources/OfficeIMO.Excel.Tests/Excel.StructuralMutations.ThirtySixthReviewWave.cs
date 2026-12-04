@@ -26,12 +26,12 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_RelocatesTotalsCellsToTheNewBottomRow() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(1, 1).SetValue("Region");
-            source.Cell(1, 2).SetValue("Amount");
-            source.Cell(2, 1).SetValue("East");
-            source.Cell(2, 2).SetValue(10d);
-            source.Cell(3, 1).SetValue("West");
-            source.Cell(3, 2).SetValue(20d);
+            source.Cell(1, 1).Value("Region");
+            source.Cell(1, 2).Value("Amount");
+            source.Cell(2, 1).Value("East");
+            source.Cell(2, 2).Value(10d);
+            source.Cell(3, 1).Value("West");
+            source.Cell(3, 2).Value(20d);
             source.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = SdkMarkupEdits.EditTableAndLoad(created, "Data", table => {
                 table.TotalsRowShown = true;
@@ -39,8 +39,8 @@ namespace OfficeIMO.Tests {
                 table.AutoFilter!.Reference = "A1:B3";
             });
             ExcelSheet sheet = document.GetSheet("Data");
-            sheet.Cell(4, 1).SetValue("Total");
-            sheet.Cell(4, 2).SetFormula("SUBTOTAL(109,Sales[Amount])");
+            sheet.Cell(4, 1).Value("Total");
+            sheet.Cell(4, 2).Formula("SUBTOTAL(109,Sales[Amount])");
 
             sheet.ResizeTable("Sales", "A1:B6");
 

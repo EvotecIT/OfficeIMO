@@ -20,8 +20,8 @@ public partial class Excel {
         var data = new ExcelChartData(new[] { "A", "B" }, new[] { new ExcelChartSeries("Values", new[] { 1D, 2D }) });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 2, Column = 2, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(180), Title = "FirstChart" });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = columnBreak ? 2 : 22, Column = columnBreak ? 22 : 2, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(180), Title = "SecondChart" });
-        if (cellPosition == 1) sheet.Cell(1, 1).SetValue("EarlyCell");
-        if (cellPosition == 2) sheet.Cell(columnBreak ? 2 : 31, columnBreak ? 31 : 2).SetValue("LateCell");
+        if (cellPosition == 1) sheet.Cell(1, 1).Value("EarlyCell");
+        if (cellPosition == 2) sheet.Cell(columnBreak ? 2 : 31, columnBreak ? 31 : 2).Value("LateCell");
         sheet.PageSetup.FitToWidth = columnBreak ? 0U : 1U; sheet.PageSetup.FitToHeight = columnBreak ? 1U : 0U;
         if (columnBreak) sheet.AddManualColumnPageBreak(21);
         else sheet.AddManualRowPageBreak(21);
@@ -48,7 +48,7 @@ public partial class Excel {
     public void SaveAsPdf_CompactLeadingChartStaysWhole(bool fit) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Compact");
-        sheet.Cell(5, 1).SetValue("Anchor");
+        sheet.Cell(5, 1).Value("Anchor");
         sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "A", "B" },
             new[] { new ExcelChartSeries("Values", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 2, Column = 2, Width = OfficeLength.Pixels(240), Height = OfficeLength.Pixels(180), Title = "CompactChart" });
         sheet.PageSetup.FitToWidth = fit ? 1U : 0U; sheet.PageSetup.FitToHeight = fit ? 1U : 0U;
@@ -70,14 +70,14 @@ public partial class Excel {
     public void SaveAsPdf_OrdersCellChunksAndMediaTilesTogether(ExcelPageOrder order, bool titles) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Order");
-        sheet.Cell(1, 1).SetValue("LeftCell"); sheet.Cell(1, 2).SetValue("RightCell");
+        sheet.Cell(1, 1).Value("LeftCell"); sheet.Cell(1, 2).Value("RightCell");
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(70)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(70));
         var data = new ExcelChartData(new[] { "A", "B" }, new[] { new ExcelChartSeries("Values", new[] { 1D, 2D }) });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 2, Column = 1, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "TopLeft" });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 2, Column = 2, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "TopRight" });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 22, Column = 1, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "BottomLeft" });
         sheet.AddChart(OfficeChartType.ColumnClustered, data, new ExcelChartOptions { Row = 22, Column = 2, Width = OfficeLength.Pixels(200), Height = OfficeLength.Pixels(180), Title = "BottomRight" });
-        if (titles) sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
+        if (titles) sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
         sheet.AddManualColumnPageBreak(1); sheet.AddManualRowPageBreak(21);
         sheet.PageSetup.FitToWidth = 0U; sheet.PageSetup.FitToHeight = 0U; sheet.PageSetup.PageOrder = order;
         using PdfCore.PdfDocument converted = workbook.ToPdf(new ExcelPdfExportOptions {

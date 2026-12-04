@@ -10,7 +10,7 @@ public sealed class PowerPointPdfTableBorderTests {
     public void Resolved_cell_edges_replace_the_PDF_preset_grid_after_saved_PPTX_reopen() {
         using var saved = new MemoryStream();
         using (var presentation = PowerPointDocument.Create()) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(180));
             var table = presentation.AddSlide().AddTable(2,2,global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(34),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(80));
             table.ApplyStyle(PowerPointTableStylePreset.Plain);
             for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
@@ -18,12 +18,12 @@ public sealed class PowerPointPdfTableBorderTests {
                 cell.Text = row == 0 ? "Plain" : "Body";
                 cell.Color = OfficeColor.Parse("000000");
                 cell.FillColor = OfficeColor.Parse("FFFFFF");
-                cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("000000"), global::OfficeIMO.OfficeLength.Points(2));
+                cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("000000"), global::OfficeIMO.OfficeLength.Points(2));
             }
             table.GetCell(0, 0).HideBorders(PowerPointTableCellBorders.Right);
             table.GetCell(0, 1).HideBorders(PowerPointTableCellBorders.Left);
-            table.GetCell(0, 0).SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("FF3333"), global::OfficeIMO.OfficeLength.Points(3));
-            table.GetCell(1, 0).SetBorders(PowerPointTableCellBorders.Top, OfficeColor.Parse("FF3333"), global::OfficeIMO.OfficeLength.Points(3));
+            table.GetCell(0, 0).Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("FF3333"), global::OfficeIMO.OfficeLength.Points(3));
+            table.GetCell(1, 0).Borders(PowerPointTableCellBorders.Top, OfficeColor.Parse("FF3333"), global::OfficeIMO.OfficeLength.Points(3));
             presentation.Save(saved);
         }
         saved.Position = 0;

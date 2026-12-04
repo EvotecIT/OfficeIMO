@@ -1,5 +1,6 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Options controlling PowerPoint accessibility inspection and CI enforcement.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointAccessibilityOptions {
         private double _minimumTextContrastRatio = 4.5D;
         private double _minimumLargeTextContrastRatio = 3D;

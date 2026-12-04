@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word
                 var image2 = document.AddParagraph().AddImage(System.IO.Path.Combine(imagePaths, "Kulek.jpg"));
                 image2.Width = OfficeIMO.OfficeLength.Pixels(200);
                 image2.Height = OfficeIMO.OfficeLength.Pixels(200);
-                image2.SetCrop(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1));
+                image2.Crop(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1));
                 image2.Rotation = 45;
             }
 

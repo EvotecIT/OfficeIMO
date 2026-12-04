@@ -366,12 +366,12 @@ public sealed class OpenDocumentConversionContracts {
     public void ExcelAndOdsRoundTripTypedCellsFormulaMergeAndSparseLimits() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Amount").SetBold();
-        sheet.Cell(2, 1).SetValue(12.5m);
-        sheet.Cell(2, 2).SetFormula("SUM(A2:A2)");
+        sheet.Cell(1, 1).Value("Amount").Bold();
+        sheet.Cell(2, 1).Value(12.5m);
+        sheet.Cell(2, 2).Formula("SUM(A2:A2)");
         sheet.SetHyperlink(3, 1, "https://example.com", "Example");
         sheet.Range("A4:B4").Merge();
-        sheet.Cell(4, 1).SetValue("Merged");
+        sheet.Cell(4, 1).Value("Merged");
         source.SetNamedRange("Amounts", "'Data'!$A$2:$A$2", save: false);
 
         OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
@@ -486,7 +486,7 @@ public sealed class OpenDocumentConversionContracts {
         sourceParagraphs[0].Runs[0].Bold = true;
         PowerPointTextRun linkedRun = sourceParagraphs[0].AddText(" link");
         linkedRun.Italic = true;
-        linkedRun.SetHyperlink("https://example.com/table");
+        linkedRun.Hyperlink("https://example.com/table");
         sourceParagraphs[1].Runs[0].Underline = true;
 
         OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOpenDocumentWithEvidence();
@@ -635,7 +635,7 @@ public sealed class OpenDocumentConversionContracts {
         PowerPointTextRun run = source.AddSlide().AddTextBox("Linked",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
         run.Bold = true;
-        run.SetHyperlink("https://example.com/path");
+        run.Hyperlink("https://example.com/path");
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdpParagraph paragraph = Assert.Single(Assert.IsType<OdpTextBox>(

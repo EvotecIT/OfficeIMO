@@ -14,8 +14,8 @@ public sealed class ReaderIncrementalTests {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                for (int row = 2; row <= 20; row++) sheet.Cell(row, 1).SetValue("row " + row);
+                sheet.Cell(1, 1).Value("Name");
+                for (int row = 2; row <= 20; row++) sheet.Cell(row, 1).Value("row " + row);
                 workbook.Save();
             }
             var reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions { ChunkRows = 4 }).Build();
@@ -37,11 +37,11 @@ public sealed class ReaderIncrementalTests {
     public void WorkbookChunkRangesCiteOnlyEmittedWorksheetRows(ReaderProjection projection, int expectedChunkCount) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Citations");
-        sheet.Cell(5, 2).SetValue("Line");
-        sheet.Cell(5, 3).SetValue("Details");
+        sheet.Cell(5, 2).Value("Line");
+        sheet.Cell(5, 3).Value("Details");
         for (int row = 6; row <= 9; row++) {
-            sheet.Cell(row, 2).SetValue("Line " + row);
-            sheet.Cell(row, 3).SetValue(new string('x', 140));
+            sheet.Cell(row, 2).Value("Line " + row);
+            sheet.Cell(row, 3).Value(new string('x', 140));
         }
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler(new ReaderExcelOptions {
             A1Range = "B5:C9", ChunkRows = 3, HeadersInFirstRow = true

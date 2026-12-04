@@ -8,16 +8,16 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_HeaderMovedByRowInsertStillOwnsSchema() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("EU");
-            sheet.Cell(2, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("EU");
+            sheet.Cell(2, 2).Value(10);
             sheet.AddTable("A1:B2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(2, 2).SetValue(11);
+            sheet.Cell(2, 2).Value(11);
 
             sheet.InsertRows(1);
-            sheet.Cell(2, 2).SetValue("Net");
-            sheet.Cell(1, 2).SetValue("Note");
+            sheet.Cell(2, 2).Value("Net");
+            sheet.Cell(1, 2).Value("Note");
 
             Assert.Equal(new[] { "Region", "Net" }, Assert.Single(document.GetTables()).Columns.Select(column => column.Name));
         }
@@ -29,19 +29,19 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "HeaderValueOwnership-" + numeric + ".xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(3, 2).SetValue("Region");
-                sheet.Cell(3, 3).SetValue("Amount");
+                sheet.Cell(3, 2).Value("Region");
+                sheet.Cell(3, 3).Value("Amount");
                 for (int row = 4; row <= 164; row++) {
-                    sheet.Cell(row, 2).SetValue("EU");
-                    sheet.Cell(row, 3).SetValue(10);
+                    sheet.Cell(row, 2).Value("EU");
+                    sheet.Cell(row, 3).Value(10);
                 }
                 sheet.AddTable("B3:C164", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-                sheet.Cell(4, 2).SetFormula("[@Amount]*2");
+                sheet.Cell(4, 2).Formula("[@Amount]*2");
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetFormula("SUM(Sales[Amount])");
+                summary.Cell(1, 1).Formula("SUM(Sales[Amount])");
 
-                if (numeric) sheet.Cell(3, 3).SetValue(42);
-                else sheet.Cell(3, 3).SetValue(" Net ");
+                if (numeric) sheet.Cell(3, 3).Value(42);
+                else sheet.Cell(3, 3).Value(" Net ");
 
                 Assert.Equal(expected, sheet.Cell(3, 3).GetValue<string>());
                 Assert.Equal(new[] { "Region", expected }, Assert.Single(document.GetTables()).Columns.Select(column => column.Name));
@@ -66,13 +66,13 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_InvalidHeaderLeavesCellSchemaAndReferencesIntact(string? value) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 2).Value(10);
             sheet.AddTable("A1:B2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(Sales[Amount])");
+            sheet.Cell(4, 1).Formula("SUM(Sales[Amount])");
 
-            Assert.Throws<ArgumentException>(() => sheet.Cell(1, 2).SetValue((object?)value));
+            Assert.Throws<ArgumentException>(() => sheet.Cell(1, 2).Value((object?)value));
 
             Assert.Equal("Amount", sheet.Cell(1, 2).GetValue<string>());
             Assert.Equal(new[] { "Region", "Amount" }, Assert.Single(document.GetTables()).Columns.Select(column => column.Name));
@@ -85,11 +85,11 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_BulkHeadersUseFinalSchema(ExcelExecutionMode mode) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(3, 2).SetValue("Region");
-            sheet.Cell(3, 3).SetValue("Amount");
-            sheet.Cell(4, 3).SetValue(10);
+            sheet.Cell(3, 2).Value("Region");
+            sheet.Cell(3, 3).Value("Amount");
+            sheet.Cell(4, 3).Value(10);
             sheet.AddTable("B3:C23", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(1, 1).SetFormula("SUM(Sales[Amount])");
+            sheet.Cell(1, 1).Formula("SUM(Sales[Amount])");
             var writes = new List<(int Row, int Column, object Value)> {
                 (3, 2, " Amount "), (3, 3, "Region")
             };
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
                     .Elements<QueryTableField>().Select(field => field.Id!.Value).ToArray();
             }
 
-            sheet.Cell(3, 3).SetValue("Net");
+            sheet.Cell(3, 3).Value("Net");
 
             using var snapshot = SdkPackageSnapshot.Open(document);
             var tablePart = Assert.Single(snapshot.Worksheet(sheet.Name).TableDefinitionParts);
@@ -152,11 +152,11 @@ namespace OfficeIMO.Tests {
             string[] expected = resize ? new[] { "Region", "Amount", "Column3" } : new[] { "Territory", "Net" };
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(3, 2).SetValue("Region");
-                sheet.Cell(3, 3).SetValue("Amount");
+                sheet.Cell(3, 2).Value("Region");
+                sheet.Cell(3, 3).Value("Amount");
                 for (int row = 4; row <= 164; row++) {
-                    sheet.Cell(row, 2).SetValue("EU");
-                    sheet.Cell(row, 3).SetValue(row);
+                    sheet.Cell(row, 2).Value("EU");
+                    sheet.Cell(row, 3).Value(row);
                 }
                 sheet.AddTable("B3:C164", true, "Sales", ExcelTableStyle.TableStyleMedium2);
 
@@ -178,15 +178,15 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "RichHeaderOwnership.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(3, 2).SetRichText(new ExcelRichTextRun("Re") { Bold = true }, new ExcelRichTextRun("gion") { Italic = true });
-                sheet.Cell(3, 3).SetValue("Amount");
-                sheet.Cell(4, 3).SetValue(10);
+                sheet.Cell(3, 2).RichText(new ExcelRichTextRun("Re") { Bold = true }, new ExcelRichTextRun("gion") { Italic = true });
+                sheet.Cell(3, 3).Value("Amount");
+                sheet.Cell(4, 3).Value(10);
                 sheet.AddTable("B3:C4", true, "Sales", ExcelTableStyle.TableStyleMedium2);
                 // Keep a rich sibling header after table creation as well.
-                sheet.Cell(3, 2).SetRichText(new ExcelRichTextRun("Re") { Bold = true }, new ExcelRichTextRun("gion") { Italic = true });
-                sheet.Cell(1, 1).SetFormula("SUM(Sales[Amount])");
+                sheet.Cell(3, 2).RichText(new ExcelRichTextRun("Re") { Bold = true }, new ExcelRichTextRun("gion") { Italic = true });
+                sheet.Cell(1, 1).Formula("SUM(Sales[Amount])");
 
-                sheet.Cell(3, 3).SetRichText(new ExcelRichTextRun(" net") { Bold = true }, new ExcelRichTextRun(" Value ") { Italic = true });
+                sheet.Cell(3, 3).RichText(new ExcelRichTextRun(" net") { Bold = true }, new ExcelRichTextRun(" Value ") { Italic = true });
                 Assert.Equal("net Value", sheet.Cell(3, 3).GetValue<string>());
                 Assert.Equal("net", sheet.Cell(3, 3).GetRichText()[0].Text);
                 Assert.Equal(" Value", sheet.Cell(3, 3).GetRichText()[1].Text);
@@ -217,15 +217,15 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_InvalidRichHeaderChangePreservesOriginalRunsAndSchema(bool changeCase) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("i");
-            sheet.Cell(1, 2).SetValue("İ");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("i");
+            sheet.Cell(1, 2).Value("İ");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:B2", true, "Labels", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("i") { Bold = true });
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("i") { Bold = true });
 
             Assert.Throws<ArgumentException>(() => {
                 if (changeCase) sheet.Cell(1, 1).TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.Uppercase, System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
-                else sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("İ") { Italic = true });
+                else sheet.Cell(1, 1).RichText(new ExcelRichTextRun("İ") { Italic = true });
             });
 
             Assert.Equal("i", sheet.Cell(1, 1).GetValue<string>());
@@ -241,18 +241,18 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_NonliteralHeaderWritesFailBeforeMutation(string route) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("outside");
-            sheet.Cell(2, 1).SetValue("Region");
-            sheet.Cell(2, 2).SetValue("Amount");
-            sheet.Cell(3, 1).SetValue("EU");
-            sheet.Cell(3, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("outside");
+            sheet.Cell(2, 1).Value("Region");
+            sheet.Cell(2, 2).Value("Amount");
+            sheet.Cell(3, 1).Value("EU");
+            sheet.Cell(3, 2).Value(10);
             sheet.AddTable("A2:B3", true, "Sales", ExcelTableStyle.TableStyleMedium2);
             Action write = () => {
                 switch (route) {
-                    case "formula": sheet.Cell(2, 1).SetFormula("\"Net\""); break;
+                    case "formula": sheet.Cell(2, 1).Formula("\"Net\""); break;
                     case "array": sheet.SetArrayFormula("A1:A2", "SEQUENCE(2)"); break;
                     case "dynamic": sheet.SetDynamicArrayFormula("A2", "SEQUENCE(2)"); break;
-                    case "error": sheet.Cell(2, 1).SetError("#N/A"); break;
+                    case "error": sheet.Cell(2, 1).Error("#N/A"); break;
                 }
             };
 
@@ -272,11 +272,11 @@ namespace OfficeIMO.Tests {
         public void Test_CellWriteOwnership_ClearRetainsTableLabelsAndSchema(bool wholeRange) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("outside");
-            sheet.Cell(2, 1).SetValue("Region");
-            sheet.Cell(2, 2).SetValue("Amount");
-            sheet.Cell(3, 1).SetValue("EU");
-            sheet.Cell(3, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("outside");
+            sheet.Cell(2, 1).Value("Region");
+            sheet.Cell(2, 2).Value("Amount");
+            sheet.Cell(3, 1).Value("EU");
+            sheet.Cell(3, 2).Value(10);
             sheet.AddTable("A2:B3", true, "Sales", ExcelTableStyle.TableStyleMedium2);
             if (wholeRange) sheet.Range("A1:B3").Clear();
             else sheet.Cell(2, 1).Clear(ExcelClearOptions.Values);
@@ -306,10 +306,10 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ImportedHeaderFormulaOwnership-" + array + ".xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(2, 2).SetValue(1);
-                sheet.Cell(3, 2).SetValue("Region");
-                sheet.Cell(3, 3).SetValue("Amount");
-                sheet.Cell(4, 3).SetValue(10);
+                sheet.Cell(2, 2).Value(1);
+                sheet.Cell(3, 2).Value("Region");
+                sheet.Cell(3, 3).Value("Amount");
+                sheet.Cell(4, 3).Value(10);
                 sheet.AddTable("B3:C4", true, "Sales", ExcelTableStyle.TableStyleMedium2);
                 document.Save();
             }
@@ -348,9 +348,9 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "MergedChildOwnership.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("anchor");
+                sheet.Cell(1, 1).Value("anchor");
                 sheet.Range("A1:B1").Merge();
-                sheet.Cell(1, 2).SetValue("child");
+                sheet.Cell(1, 2).Value("child");
                 document.Save();
             }
             using var reopened = ExcelDocument.Load(path);
@@ -367,7 +367,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
                 sheet.SetArrayFormula("G1:H2", "SEQUENCE(2,2)");
-                sheet.Cell(2, 8).SetValue(99);
+                sheet.Cell(2, 8).Value(99);
                 document.Save();
             }
             using var reopened = ExcelDocument.Load(path);

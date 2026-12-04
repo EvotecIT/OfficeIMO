@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         worksheet.Append(new DataConsolidate {
@@ -65,8 +65,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Region");
-                    sheet.Cell(2, 1).SetValue("North");
+                    sheet.Cell(1, 1).Value("Region");
+                    sheet.Cell(2, 1).Value("North");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         worksheet.Append(new DataConsolidate {
@@ -131,12 +131,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet source = created.AddSheet("Source");
-                    source.Cell(1, 1).SetValue("Region");
-                    source.Cell(2, 1).SetValue("North");
-                    source.Cell(2, 2).SetValue(12d);
+                    source.Cell(1, 1).Value("Region");
+                    source.Cell(2, 1).Value("North");
+                    source.Cell(2, 2).Value(12d);
 
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Consolidated");
+                    sheet.Cell(1, 1).Value("Consolidated");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         worksheet.Append(new DataConsolidate(
@@ -184,13 +184,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet source = created.AddSheet("Source");
-                    source.Cell(1, 1).SetValue("Region");
-                    source.Cell(2, 1).SetValue("North");
-                    source.Cell(2, 2).SetValue(12d);
+                    source.Cell(1, 1).Value("Region");
+                    source.Cell(2, 1).Value("North");
+                    source.Cell(2, 2).Value(12d);
 
 
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Consolidated");
+                    sheet.Cell(1, 1).Value("Consolidated");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         workbookPart.Workbook.DefinedNames ??= new DefinedNames();
@@ -248,13 +248,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet source = created.AddSheet("Source");
-                    source.Cell(1, 1).SetValue("Region");
-                    source.Cell(2, 1).SetValue("North");
-                    source.Cell(2, 2).SetValue(12d);
+                    source.Cell(1, 1).Value("Region");
+                    source.Cell(2, 1).Value("North");
+                    source.Cell(2, 2).Value(12d);
 
 
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Consolidated");
+                    sheet.Cell(1, 1).Value("Consolidated");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         workbookPart.Workbook.DefinedNames ??= new DefinedNames();
@@ -309,7 +309,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Consolidated");
+                    sheet.Cell(1, 1).Value("Consolidated");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         ExternalRelationship relationship = worksheet.WorksheetPart!.AddExternalRelationship(
@@ -372,7 +372,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Consolidation");
-                    sheet.Cell(1, 1).SetValue("Consolidated");
+                    sheet.Cell(1, 1).Value("Consolidated");
 
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
                         ExternalRelationship relationship = worksheet.WorksheetPart!.AddExternalRelationship(
@@ -433,7 +433,7 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument created = ExcelDocument.Create(openXmlPath);
                 ExcelSheet sheet = created.AddSheet("Unsupported");
-                sheet.Cell(1, 1).SetValue("Consolidated");
+                sheet.Cell(1, 1).Value("Consolidated");
                 string oversizedSheetName = new string('\u0100', 33000);
                 using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet => {
                     worksheet.Append(new DataConsolidate(

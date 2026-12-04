@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.Word {
                 styleDetails2.MarginDefaultRight = global::OfficeIMO.OfficeLength.Points(7.5);
 
                 // Add custom borders
-                styleDetails2.SetCustomBorders(
+                styleDetails2.CustomBorders(
                     topStyle: WordBorderStyle.Single, topSize: global::OfficeIMO.OfficeLength.Points(3),
                     bottomStyle: WordBorderStyle.Double, bottomSize: global::OfficeIMO.OfficeLength.Points(3),
                     leftStyle: WordBorderStyle.Single, leftSize: global::OfficeIMO.OfficeLength.Points(3),

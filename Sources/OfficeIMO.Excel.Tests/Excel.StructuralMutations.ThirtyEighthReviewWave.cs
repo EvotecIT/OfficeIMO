@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
             sheet.SetInCellImage(1, 1, TinyPng, altText: "Preserved image");
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-                sheet.Cell(1, 1).SetValue(new string('x', 32_768)));
+                sheet.Cell(1, 1).Value(new string('x', 32_768)));
 
             Assert.Equal("value", exception.ParamName);
-            document.SetWorkbookThemeXml(document.GetWorkbookThemeXml()!);
-            Assert.Throws<InvalidOperationException>(() => sheet.Cell(1, 1).SetRichText(
+            document.WorkbookThemeXml(document.GetWorkbookThemeXml()!);
+            Assert.Throws<InvalidOperationException>(() => sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("First") { Color = OfficeIMO.OfficeColor.Red },
                 new ExcelRichTextRun("Status") { Color = OfficeIMO.OfficeColor.Success }));
             ExcelInCellImage image = Assert.Single(sheet.GetInCellImages());
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Preserved image", reloaded.AltText);
             Assert.Equal(TinyPng, reloaded.Bytes);
             AssertRichImageGraphCounts(reopened, expected: 1);
-            saved.Cell(1, 1).SetRichText(
+            saved.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Literal") { Color = OfficeIMO.OfficeColor.Red },
                 new ExcelRichTextRun("Theme") { Color = OfficeIMO.OfficeColor.Accent1 });
             Assert.Empty(saved.GetInCellImages());
@@ -97,9 +97,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet calculations = document.AddSheet("Calculations");
-            data.Cell(1, 1).SetValue(2d);
-            calculations.Cell(1, 1).SetValue(4d);
-            calculations.Cell(1, 1).SetFormula("Data!A1*2");
+            data.Cell(1, 1).Value(2d);
+            calculations.Cell(1, 1).Value(4d);
+            calculations.Cell(1, 1).Formula("Data!A1*2");
             ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(calculations.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A1");
             formulaCell.CellFormula!.CalculateCell = false;
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             Assert.True(evaluated.State.HasFlag(ExcelFormulaState.Evaluated));
             Assert.False(evaluated.State.HasFlag(ExcelFormulaState.Dirty));
 
-            data.Cell(1, 1).SetValue(5d);
+            data.Cell(1, 1).Value(5d);
 
             ExcelFormulaCellInfo stale = Assert.Single(calculations.GetFormulaCells());
             Assert.Equal("4", stale.CachedValue);

@@ -61,9 +61,9 @@ public sealed class AddOfficePowerPointListCommand : PowerPointTextPlacementCmdl
             void ApplyDefaults(PowerPointParagraph paragraph) {
                 int level = paragraph.Level ?? 0;
                 if (level == 0 && (Numbering.HasValue || fixedPlacement && numbered))
-                    paragraph.SetNumbered(Numbering ?? PowerPointNumberingScheme.ArabicPeriod, number++);
+                    paragraph.Numbered(Numbering ?? PowerPointNumberingScheme.ArabicPeriod, number++);
                 else if (BulletChar != null || fixedPlacement)
-                    paragraph.SetBullet(BulletChar?[0] ?? (level == 0 ? '▪' : '–'));
+                    paragraph.Bullet(BulletChar?[0] ?? (level == 0 ? '▪' : '–'));
                 if (fixedPlacement) PowerPointListParagraphDefaults.Apply(paragraph);
             }
             if (Content != null) {

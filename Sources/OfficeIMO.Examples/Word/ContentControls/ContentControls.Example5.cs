@@ -20,13 +20,13 @@ namespace OfficeIMO.Examples.Word {
 
                 var para2 = document.AddParagraph("Formatted (fluent): ");
                 para2.AddStructuredDocumentTag(text: "Fluent styled", alias: "AliasFluent", tag: "TagFluent")
-                    .SetBold()
-                    .SetItalic()
-                    .SetUnderline(WordUnderlineStyle.Single)
-                    .SetFontFamily("Calibri")
-                    .SetFontSize(global::OfficeIMO.OfficeLength.Points(14))
-                    .SetColor(OfficeColor.Parse("C00000"))
-                    .SetHighlight(WordHighlightColor.LightGray);
+                    .Bold()
+                    .Italic()
+                    .Underline(WordUnderlineStyle.Single)
+                    .FontFamily("Calibri")
+                    .FontSize(global::OfficeIMO.OfficeLength.Points(14))
+                    .Color(OfficeColor.Parse("C00000"))
+                    .Highlight(WordHighlightColor.LightGray);
 
                 document.Save();
                 if (openWord) document.OpenInApplication();
@@ -37,8 +37,8 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine($"Props control: {props.Text} bold={props.Bold} font={props.FontFamily} size={props.FontSize}");
 
                 var fluent = Guard.NotNull(document.GetStructuredDocumentTagByTag("TagFluent"), "Structured document tag 'TagFluent' was not found.");
-                fluent.SetUnderline(WordUnderlineStyle.Double)
-                    .SetColor(OfficeColor.Parse("0070C0"));
+                fluent.Underline(WordUnderlineStyle.Double)
+                    .Color(OfficeColor.Parse("0070C0"));
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

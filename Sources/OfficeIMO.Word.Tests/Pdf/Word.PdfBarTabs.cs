@@ -85,7 +85,7 @@ public sealed class WordPdfBarTabTests {
                 styleProperties.AddChild(numbering, true);
             }
             WordPartXml.EditStyles(document, styles => styles.Append(style));
-            paragraph.SetStyleId("BarTabs");
+            paragraph.StyleId("BarTabs");
         } else SetTabs(paragraph, Tab(origin == "cleared" ? W.TabStopValues.Clear : W.TabStopValues.Bar));
         string sourceXml = paragraph.Xml().OuterXml;
 

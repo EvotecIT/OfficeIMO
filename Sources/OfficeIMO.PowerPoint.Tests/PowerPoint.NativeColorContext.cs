@@ -25,28 +25,28 @@ public sealed class PowerPointNativeColorContextTests {
         cell.Text = "Cell";
         cell.FillColor = role;
         cell.BorderColor = role;
-        cell.SetColor(role);
+        cell.Color(role);
         cell.Runs[0].BackgroundColor = role;
         var box = slide.AddTextBox("Text");
         box.FillColor = role;
         box.OutlineColor = role;
-        box.SetColor(role);
-        box.Paragraphs[0].SetColor(role);
+        box.Color(role);
+        box.Paragraphs[0].Color(role);
         box.ApplyTextStyle(new PowerPointTextStyle(color: role, backgroundColor: role), applyToRuns: true);
-        box.SetShadow(role, transparencyPercent: 0);
-        box.SetGlow(role, transparencyPercent: 0);
-        slide.SetBackgroundColor(role);
+        box.Shadow(role, transparencyPercent: 0);
+        box.Glow(role, transparencyPercent: 0);
+        slide.BackgroundColor(role);
         var gradientSlide = document.AddSlide();
-        gradientSlide.SetBackgroundGradient(role, OfficeColor.Accent3);
+        gradientSlide.BackgroundGradient(role, OfficeColor.Accent3);
         var chart = slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 1d, 2d }) }));
-        chart.SetTitle("Status").SetTitleTextStyle(color: role).SetLegendTextStyle(color: role)
-            .SetChartAreaStyle(fillColor: role, lineColor: role).SetPlotAreaStyle(fillColor: role, lineColor: role)
+        chart.Title("Status").TitleTextStyle(color: role).LegendTextStyle(color: role)
+            .ChartAreaStyle(fillColor: role, lineColor: role).PlotAreaStyle(fillColor: role, lineColor: role)
             .SetSeriesFillColor(0, role).SetSeriesLineColor(0, role)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, fillColor: role, lineColor: role)
-            .SetCategoryAxisLabelTextStyle(color: role).SetValueAxisLabelTextStyle(color: role)
-            .SetValueAxisGridlines(lineColor: role).SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, lineColor: role)
-            .SetDataLabelTextStyle(color: role).SetDataLabelShapeStyle(fillColor: role, lineColor: role)
+            .CategoryAxisLabelTextStyle(color: role).ValueAxisLabelTextStyle(color: role)
+            .ValueAxisGridlines(lineColor: role).SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, lineColor: role)
+            .DataLabelTextStyle(color: role).DataLabelShapeStyle(fillColor: role, lineColor: role)
             .SetSeriesDataLabelTemplate(0, new PowerPointChartDataLabelTemplate { TextColor = role, FillColor = role, LineColor = role });
         document.SetLayoutPlaceholderTextStyle(0, 0, PowerPointPlaceholderType.Body,
             new PowerPointTextStyle(color: role, backgroundColor: role), createIfMissing: true);
@@ -103,9 +103,9 @@ public sealed class PowerPointNativeColorContextTests {
     public void ContrastUsesTheSavedNativeColorMapAndTextInheritance(string scope) {
         using var document = PowerPointDocument.Create();
         var slide = document.AddSlide();
-        document.SetThemeColor(PowerPointThemeColor.Dark1, "000000");
-        document.SetThemeColor(PowerPointThemeColor.Accent1, "000000");
-        document.SetThemeColor(PowerPointThemeColor.Accent2, "FFFFFF");
+        document.ThemeColor(PowerPointThemeColor.Dark1, "000000");
+        document.ThemeColor(PowerPointThemeColor.Accent1, "000000");
+        document.ThemeColor(PowerPointThemeColor.Accent2, "FFFFFF");
         foreach (A.SchemeColorValues slot in new[] { A.SchemeColorValues.Accent1, A.SchemeColorValues.Text1, A.SchemeColorValues.Background1 }) {
             foreach (string source in new[] { "run", "paragraph", "font-reference" }) {
                 var box = slide.AddTextBox(slot + " " + source);
@@ -136,7 +136,7 @@ public sealed class PowerPointNativeColorContextTests {
                 properties.AddChild(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text1 }), true));
         });
         var mappedBackground = slide.AddTextBox("Mapped background");
-        mappedBackground.SetColor(OfficeColor.White).SetFontSize(OfficeLength.Points(12));
+        mappedBackground.Color(OfficeColor.White).FontSize(OfficeLength.Points(12));
         var shapeMarkup = PowerPointPackageFixture.ReadShapeMarkup(mappedBackground);
         shapeMarkup.ShapeProperties!.AddChild(
             new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Background1 }), true);

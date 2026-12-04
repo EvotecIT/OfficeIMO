@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             string filePath = Path.Join(folderPath, "Designer PowerPoint Deck.pptx");
 
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-            presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             PowerPointDesignRecipe recipe = PowerPointDesignRecipe.FindBuiltIn("consulting portfolio")
                 ?? PowerPointDesignRecipe.ConsultingPortfolio;
             IReadOnlyList<PowerPointDeckDesign> alternatives = recipe.CreateAlternativesFromBrand(

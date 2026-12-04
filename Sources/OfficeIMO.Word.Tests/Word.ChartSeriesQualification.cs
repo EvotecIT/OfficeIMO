@@ -76,7 +76,7 @@ public class WordChartSeriesQualificationTests {
         A.Outline Outline() => OutlineOf(WordChartXml.Read(chart));
         Assert.NotNull(Outline().GetFirstChild<A.NoFill>());
         if (zeroWidth) WordChartXml.Edit(document, chart, space => OutlineOf(space).Width = 0);
-        chart.SetData(OfficeChartType.Area, Data(true));
+        chart.Data(OfficeChartType.Area, Data(true));
         Assert.Null(Outline().GetFirstChild<A.NoFill>());
         Assert.NotEqual(0, Outline().Width?.Value);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));

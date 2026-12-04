@@ -45,6 +45,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Options for resolving a signing certificate from the local certificate store.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordPackageCertificateStoreOptions {
         /// <summary>
         /// Gets or sets the certificate store name to inspect.
@@ -70,6 +71,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Options for signing a DOCX package through the cross-platform OPC XML-signature engine.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordPackageSigningOptions {
         /// <summary>
         /// Gets the SHA-256 XML DSig hash algorithm URI used by default.

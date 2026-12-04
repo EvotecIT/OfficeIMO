@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet leftSheet = left.AddSheet("Data");
             ExcelSheet rightSheet = right.AddSheet("Data");
             for (int row = 1; row <= 127; row++) {
-                leftSheet.Cell(row, 1).SetValue(row);
-                rightSheet.Cell(row, 1).SetValue(row);
+                leftSheet.Cell(row, 1).Value(row);
+                rightSheet.Cell(row, 1).Value(row);
             }
-            leftSheet.Cell(128, 1).SetValue(99);
+            leftSheet.Cell(128, 1).Value(99);
 
             ExcelWorkbookDiffReport report = left.CompareWorkbook(right);
 
@@ -30,9 +30,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(leftPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(10);
-                sheet.Cell(1, 2).SetValue(20);
-                sheet.Cell(1, 3).SetFormula("SUM(A1:B1)+NOW()");
+                sheet.Cell(1, 1).Value(10);
+                sheet.Cell(1, 2).Value(20);
+                sheet.Cell(1, 3).Formula("SUM(A1:B1)+NOW()");
                 sheet.Range("A3:B3").Merge();
                 document.SetNamedRange("TotalValue", "'Data'!C1", save: false);
                 document.Save();
@@ -40,9 +40,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(rightPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(11);
-                sheet.Cell(1, 2).SetValue(20);
-                sheet.Cell(1, 3).SetFormula("SUM(A1:B1)");
+                sheet.Cell(1, 1).Value(11);
+                sheet.Cell(1, 2).Value(20);
+                sheet.Cell(1, 3).Formula("SUM(A1:B1)");
                 document.Save();
             }
 
@@ -83,9 +83,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(leftPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("{{CustomerName}}");
-                sheet.Cell(1, 2).SetValue(10);
-                sheet.Cell(1, 3).SetFormula("SUM(B1:B1)");
+                sheet.Cell(1, 1).Value("{{CustomerName}}");
+                sheet.Cell(1, 2).Value(10);
+                sheet.Cell(1, 3).Formula("SUM(B1:B1)");
                 sheet.SetComment("A1", "Needs customer binding", author: "Reviewer", initials: "RV");
                 sheet.AddTable("A1:C1", hasHeader: true, name: "DataTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.SetNamedRange("CustomerCell", "'Data'!A1", save: false);
@@ -107,9 +107,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(rightPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Northwind");
-                sheet.Cell(1, 2).SetValue(10);
-                sheet.Cell(1, 3).SetFormula("SUM(B1:B1)");
+                sheet.Cell(1, 1).Value("Northwind");
+                sheet.Cell(1, 2).Value(10);
+                sheet.Cell(1, 3).Formula("SUM(B1:B1)");
                 sheet.AddTable("A1:C1", hasHeader: true, name: "OtherTable", ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.Save();
             }
@@ -165,8 +165,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
                 document.SetNamedRange("Totals", "'Data'!A1:B1", scope: sheet, save: true);
                 document.Save();
             }
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelWorkbookIntelligence_RepairSaveSkipsMissingDefaultDestination() {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream, new OfficeIMO.Excel.ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
             }
 
             stream.Position = 0;
@@ -224,16 +224,16 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(leftPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("A");
-                sheet.Cell(1, 3).SetValue("C");
+                sheet.Cell(1, 1).Value("A");
+                sheet.Cell(1, 3).Value("C");
                 document.Save();
             }
 
             using (var document = ExcelDocument.Create(rightPath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("A");
-                sheet.Cell(1, 2).SetValue("B");
-                sheet.Cell(1, 3).SetValue("C");
+                sheet.Cell(1, 1).Value("A");
+                sheet.Cell(1, 2).Value("B");
+                sheet.Cell(1, 3).Value("C");
                 document.Save();
             }
 
@@ -251,8 +251,8 @@ namespace OfficeIMO.Tests {
             string parentId;
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Review");
-                sheet.Cell(1, 1).SetValue("Variance");
-                sheet.Cell(1, 2).SetValue(123.45);
+                sheet.Cell(1, 1).Value("Variance");
+                sheet.Cell(1, 2).Value(123.45);
 
                 ExcelThreadedCommentResult parent = sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
                     Address = "B1",
@@ -361,8 +361,8 @@ namespace OfficeIMO.Tests {
 
             using (var right = ExcelDocument.Create(rightPath)) {
                 var sheet = right.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Styled");
-                sheet.Cell(1, 1).SetBold(true);
+                sheet.Cell(1, 1).Value("Styled");
+                sheet.Cell(1, 1).Bold(true);
                 right.Save();
             }
 

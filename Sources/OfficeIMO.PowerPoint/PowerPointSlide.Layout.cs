@@ -22,7 +22,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the slide layout using master and layout indexes.
         /// </summary>
-        public void SetLayout(int masterIndex, int layoutIndex) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLayout(int masterIndex, int layoutIndex) {
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation.");
             PowerPointPartRef layout = document.RequireLayoutPartRef(masterIndex, layoutIndex);
             PartRef.ReplaceRelatedPart(PowerPointPartRef.SlideLayoutRelationshipType, layout);
@@ -42,7 +43,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Moves the slide to another layout of the same presentation. Slide content is kept; placeholders are
         ///     matched to the new layout's by type and index.
         /// </summary>
-        public void SetLayout(PowerPointSlideLayout layout) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLayout(PowerPointSlideLayout layout) {
             ArgumentNullException.ThrowIfNull(layout);
             layout.ThrowIfRemoved();
             if (OwnerDocument == null || !ReferenceEquals(layout.Document, OwnerDocument)) {
@@ -57,7 +59,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the slide layout using a layout type.
         /// </summary>
-        public void SetLayout(PowerPointSlideLayoutType layoutType, int masterIndex = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLayout(PowerPointSlideLayoutType layoutType, int masterIndex = 0) {
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation.");
             SetLayout(masterIndex, document.GetLayoutIndex(layoutType, masterIndex));
         }
@@ -65,7 +68,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the slide layout using a layout name.
         /// </summary>
-        public void SetLayout(string layoutName, int masterIndex = 0, bool ignoreCase = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLayout(string layoutName, int masterIndex = 0, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(layoutName);
             PowerPointDocument document = OwnerDocument ?? throw new InvalidOperationException("The slide is not part of a presentation.");
             SetLayout(masterIndex, document.GetLayoutIndex(layoutName, masterIndex, ignoreCase));

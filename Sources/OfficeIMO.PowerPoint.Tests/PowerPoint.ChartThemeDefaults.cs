@@ -70,7 +70,7 @@ public sealed class PowerPointChartThemeDefaultsTests {
         using var presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = theme });
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 30D, 42D }) }));
-        chart.SetTitle("Sales by region");
+        chart.Title("Sales by region");
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(theme.ChartStyle.AxisFont.Family, snapshot.Style.FontFamily);
         Assert.Equal(theme.Palette.Accent1, snapshot.Data.Series.Single().Color);

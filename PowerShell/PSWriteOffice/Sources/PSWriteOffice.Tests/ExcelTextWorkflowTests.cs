@@ -27,7 +27,7 @@ public sealed class ExcelTextWorkflowTests {
     [Fact]
     public void CellChildrenPersistNativeRunFormattingAndExplicitDisabledValuesOnTheSelectedSheet() {
         using var document = ExcelDocument.Create();
-        document.AddSheet("2").Cell(1, 1).SetValue("Keep");
+        document.AddSheet("2").Cell(1, 1).Value("Keep");
         document.AddSheet("Report");
         var state = InitialSessionState.CreateDefault();
         state.Commands.Add(new SessionStateCmdletEntry("Set-OfficeExcelCell", typeof(SetOfficeExcelCellCommand), null));

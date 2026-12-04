@@ -43,7 +43,7 @@ public partial class Excel {
             }
 
             if (scenario == "twoViews") {
-                document.SetActiveWorksheet(0);
+                document.ActiveWorksheet(0);
                 ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                     package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U }));
                 document.Dispose();
@@ -52,8 +52,8 @@ public partial class Excel {
 
             using (document) {
 
-                if (scenario == "veryHidden") document.Sheets[0].SetVeryHidden(true);
-                else document.Sheets[0].SetHidden(true);
+                if (scenario == "veryHidden") document.Sheets[0].VeryHidden(true);
+                else document.Sheets[0].Hidden(true);
                 Assert.Equal(1, document.ActiveWorksheetIndex);
                 document.Save(path);
             }
@@ -93,10 +93,10 @@ public partial class Excel {
     private static ExcelDocument CreateHiddenActiveWorkbook(string? path, bool freeze) {
         ExcelDocument document = path == null ? ExcelDocument.Create() : ExcelDocument.Create(path);
         ExcelSheet lookup = document.AddSheet("Lookup");
-        lookup.Cell(1, 1).SetValue("hidden");
-        lookup.Cell(2, 1).SetValue(2);
+        lookup.Cell(1, 1).Value("hidden");
+        lookup.Cell(2, 1).Value(2);
         if (freeze) lookup.View.Freeze(topRows: 1);
-        document.AddSheet("Report").Cell(1, 1).SetValue("shown");
+        document.AddSheet("Report").Cell(1, 1).Value("shown");
         return document;
     }
 
@@ -108,12 +108,12 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.AllHidden.{Guid.NewGuid():N}{extension}");
         try {
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("First").Cell(1, 1).SetValue(1);
-                document.AddSheet("Second").Cell(1, 1).SetValue(2);
-                document.Sheets[1].SetHidden(true);
+                document.AddSheet("First").Cell(1, 1).Value(1);
+                document.AddSheet("Second").Cell(1, 1).Value(2);
+                document.Sheets[1].Hidden(true);
                 Assert.Equal(0, document.ActiveWorksheetIndex);
 
-                document.Sheets[0].SetHidden(true);
+                document.Sheets[0].Hidden(true);
 
                 Assert.True(document.Sheets.All(sheet => sheet.Hidden));
                 Assert.Equal(0, document.ActiveWorksheetIndex);
@@ -131,20 +131,20 @@ public partial class Excel {
     [Fact]
     public void HidingASheet_MovesOnlyViewsActiveOnThatSheet() {
         using var document = ExcelDocument.Create();
-        document.AddSheet("First").Cell(1, 1).SetValue(1);
-        document.AddSheet("Second").Cell(1, 1).SetValue(2);
-        document.AddSheet("Third").Cell(1, 1).SetValue(3);
-        document.SetActiveWorksheet(0);
+        document.AddSheet("First").Cell(1, 1).Value(1);
+        document.AddSheet("Second").Cell(1, 1).Value(2);
+        document.AddSheet("Third").Cell(1, 1).Value(3);
+        document.ActiveWorksheet(0);
         // First is hidden last, when no other sheet is visible, so it stays active.
-        document.Sheets[1].SetHidden(true);
-        document.Sheets[2].SetHidden(true);
-        document.Sheets[0].SetHidden(true);
+        document.Sheets[1].Hidden(true);
+        document.Sheets[2].Hidden(true);
+        document.Sheets[0].Hidden(true);
         Assert.Equal(0, document.ActiveWorksheetIndex);
-        document.Sheets[1].SetHidden(false);
-        document.Sheets[2].SetHidden(false);
+        document.Sheets[1].Hidden(false);
+        document.Sheets[2].Hidden(false);
 
         // The active sheet was already hidden; hiding another sheet leaves the activation where it is.
-        document.Sheets[2].SetHidden(true);
+        document.Sheets[2].Hidden(true);
 
         Assert.Equal(0, document.ActiveWorksheetIndex);
         Assert.True(document.Sheets[2].Hidden);
@@ -153,10 +153,10 @@ public partial class Excel {
     [Fact]
     public void HidingTheActiveWorksheet_MovesEachViewAndItsSelection() {
         using var original = ExcelDocument.Create();
-        original.AddSheet("First").Cell(1, 1).SetValue(1);
-        original.AddSheet("Second").Cell(1, 1).SetValue(2);
-        original.AddSheet("Third").Cell(1, 1).SetValue(3);
-        original.SetActiveWorksheet(2);
+        original.AddSheet("First").Cell(1, 1).Value(1);
+        original.AddSheet("Second").Cell(1, 1).Value(2);
+        original.AddSheet("Third").Cell(1, 1).Value(3);
+        original.ActiveWorksheet(2);
         using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
             package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U });
             GetWorksheetPartByName(package, "First").Worksheet.GetFirstChild<SheetViews>()!
@@ -164,7 +164,7 @@ public partial class Excel {
             GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!.Append(new SheetView { WorkbookViewId = 1U });
         });
 
-        document.Sheets[0].SetHidden(true);
+        document.Sheets[0].Hidden(true);
 
         using var snapshot = SdkPackageSnapshot.Open(document);
         BookViews views = snapshot.WorkbookPart.Workbook.GetFirstChild<BookViews>()!;
@@ -182,8 +182,8 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.HiddenChartTab.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue(1);
-                document.AddSheet("Other").Cell(1, 1).SetValue(2);
+                document.AddSheet("Data").Cell(1, 1).Value(1);
+                document.AddSheet("Other").Cell(1, 1).Value(2);
                 document.Save();
             }
 
@@ -201,7 +201,7 @@ public partial class Excel {
             }
 
             using (var document = ExcelDocument.Load(path)) {
-                document.Sheets[0].SetHidden(true);
+                document.Sheets[0].Hidden(true);
                 document.Save();
             }
 
@@ -225,14 +225,14 @@ public partial class Excel {
         try {
             string source = Path.Combine(directory, "source.xlsb");
             using (ExcelDocument created = CreateHiddenActiveWorkbook(source, freeze: true)) {
-                created.Sheets[0].SetHidden(true);
+                created.Sheets[0].Hidden(true);
                 created.Save();
             }
 
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
                 Assert.Equal(1, loaded.ActiveWorksheetIndex);
-                loaded.Sheets[1].Cell(2, 1).SetValue("edited");
+                loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
@@ -251,16 +251,16 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.ViewOrder.{Guid.NewGuid():N}.xlsx");
         try {
             using (var original = ExcelDocument.Create()) {
-                original.AddSheet("First").Cell(1, 1).SetValue(1);
+                original.AddSheet("First").Cell(1, 1).Value(1);
                 ExcelSheet second = original.AddSheet("Second");
-                second.Cell(1, 1).SetValue(2);
+                second.Cell(1, 1).Value(2);
                 second.GroupColumns(2, 3);
                 File.WriteAllBytes(path, SdkPackageSnapshot.Edit(original, package =>
                     GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!.Remove()));
             }
 
             using (var document = ExcelDocument.Load(path)) {
-                document.Sheets[0].SetHidden(true);
+                document.Sheets[0].Hidden(true);
                 document.Save();
             }
 
@@ -287,9 +287,9 @@ public partial class Excel {
         try {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
-                foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).SetValue(name);
-                created.SetActiveWorksheet(2);
-                created.Sheets[0].SetHidden(true);
+                foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).Value(name);
+                created.ActiveWorksheet(2);
+                created.Sheets[0].Hidden(true);
                 created.Save();
             }
             Assert.Equal(new[] { 2U }, ReadXlsbActiveTabs(source));
@@ -297,7 +297,7 @@ public partial class Excel {
             string path = Path.Combine(directory, "result" + extension);
             using (var loaded = ExcelDocument.Load(source)) {
                 Assert.Equal(2, loaded.ActiveWorksheetIndex);
-                loaded.Sheets[1].Cell(2, 1).SetValue("edited");
+                loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
@@ -316,8 +316,8 @@ public partial class Excel {
         try {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
-                created.AddSheet("First").Cell(1, 1).SetValue("a");
-                created.AddSheet("Second").Cell(1, 1).SetValue("b");
+                created.AddSheet("First").Cell(1, 1).Value("a");
+                created.AddSheet("Second").Cell(1, 1).Value("b");
                 created.Save();
             }
             // BOOKVIEWS is optional: remove it, as some producers never write it.
@@ -335,7 +335,7 @@ public partial class Excel {
 
             string path = Path.Combine(directory, "result.xlsb");
             using (var loaded = ExcelDocument.Load(source)) {
-                loaded.Sheets[0].SetHidden(true);
+                loaded.Sheets[0].Hidden(true);
                 loaded.Save(path);
             }
 
@@ -356,8 +356,8 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.RemoveKeepsActive.{Guid.NewGuid():N}{extension}");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                foreach (string name in new[] { "A", "B", "C" }) document.AddSheet(name).Cell(1, 1).SetValue(name);
-                document.SetActiveWorksheet(1);
+                foreach (string name in new[] { "A", "B", "C" }) document.AddSheet(name).Cell(1, 1).Value(name);
+                document.ActiveWorksheet(1);
                 document.RemoveWorksheet("A");
                 Assert.Equal("B", document.ActiveWorksheet!.Name);
                 document.Save();
@@ -375,9 +375,9 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.ViewExtension.{Guid.NewGuid():N}.xlsx");
         try {
             using (var original = ExcelDocument.Create()) {
-                original.AddSheet("First").Cell(1, 1).SetValue(1);
+                original.AddSheet("First").Cell(1, 1).Value(1);
                 ExcelSheet second = original.AddSheet("Second");
-                second.Cell(1, 1).SetValue(2);
+                second.Cell(1, 1).Value(2);
                 File.WriteAllBytes(path, SdkPackageSnapshot.Edit(original, package => {
                     SheetViews views = GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!;
                     views.RemoveAllChildren();
@@ -386,7 +386,7 @@ public partial class Excel {
             }
 
             using (var document = ExcelDocument.Load(path)) {
-                document.Sheets[0].SetHidden(true);
+                document.Sheets[0].Hidden(true);
                 document.Save();
             }
 
@@ -408,8 +408,8 @@ public partial class Excel {
             // Start from an XLSB file so the native workbook view is carried through the XLSB rewrite as well.
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
-                foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).SetValue(name);
-                created.SetActiveWorksheet(2);
+                foreach (string name in new[] { "A", "B", "C" }) created.AddSheet(name).Cell(1, 1).Value(name);
+                created.ActiveWorksheet(2);
                 created.Save();
             }
 
@@ -441,9 +441,9 @@ public partial class Excel {
             // An XLS whose saved window points at a hidden sheet, as other producers can write it.
             string source = Path.Combine(directory, "source.xls");
             using (var created = ExcelDocument.Create(source)) {
-                created.AddSheet("Lookup").Cell(1, 1).SetValue("hidden");
-                created.AddSheet("Report").Cell(1, 1).SetValue("shown");
-                created.SetActiveWorksheet(0);
+                created.AddSheet("Lookup").Cell(1, 1).Value("hidden");
+                created.AddSheet("Report").Cell(1, 1).Value("shown");
+                created.ActiveWorksheet(0);
                 created.Sheets[0].ApplyImportedVisibility(hidden: true, veryHidden: false);
                 created.Save();
             }
@@ -452,7 +452,7 @@ public partial class Excel {
             using (var loaded = ExcelDocument.Load(source)) {
                 Assert.True(loaded.Sheets[0].Hidden);
                 Assert.Equal(1, loaded.ActiveWorksheetIndex);
-                loaded.Sheets[1].Cell(2, 1).SetValue("edited");
+                loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 
@@ -473,16 +473,16 @@ public partial class Excel {
         try {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
-                created.AddSheet("A").Cell(1, 1).SetValue("a");
-                created.AddSheet("B").Cell(1, 1).SetValue("b");
-                created.SetActiveWorksheet(0);
+                created.AddSheet("A").Cell(1, 1).Value("a");
+                created.AddSheet("B").Cell(1, 1).Value("b");
+                created.ActiveWorksheet(0);
                 created.Save();
             }
             Assert.Equal(new[] { true, false }, ReadXlsbTabSelection(source));
 
             string path = Path.Combine(directory, "result.xlsb");
             using (var loaded = ExcelDocument.Load(source)) {
-                loaded.Sheets[0].SetHidden(true);
+                loaded.Sheets[0].Hidden(true);
                 loaded.Save(path);
             }
 
@@ -512,16 +512,16 @@ public partial class Excel {
         try {
             string source = Path.Combine(directory, "source.xlsb");
             using (var created = ExcelDocument.Create(source)) {
-                created.AddSheet("A").Cell(1, 1).SetValue("a");
-                created.AddSheet("B").Cell(1, 1).SetValue("b");
-                created.SetActiveWorksheet(0);
+                created.AddSheet("A").Cell(1, 1).Value("a");
+                created.AddSheet("B").Cell(1, 1).Value("b");
+                created.ActiveWorksheet(0);
                 created.Save();
             }
 
             string path = Path.Combine(directory, "result.xlsb");
             using (var loaded = ExcelDocument.Load(source)) {
-                if (change == "activate") loaded.SetActiveWorksheet(1);
-                else loaded.Sheets[1].Cell(2, 1).SetValue("edited");
+                if (change == "activate") loaded.ActiveWorksheet(1);
+                else loaded.Sheets[1].Cell(2, 1).Value("edited");
                 loaded.Save(path);
             }
 

@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             using var input = File.OpenRead(Path.Combine(corpus, file));
             using ExcelDocument document = encrypted ? ExcelDocument.LoadEncrypted(input, "test-password") : ExcelDocument.Load(input);
             Check(document);
-            document.GetSheet("Data").Cell(10, 4).SetValue("Preserving edit");
+            document.GetSheet("Data").Cell(10, 4).Value("Preserving edit");
             using var output = new MemoryStream(); document.SaveEncrypted(output, "rotated-pass", format);
             using ExcelDocument copy = ExcelDocument.LoadEncrypted(output, "rotated-pass");
             Check(copy);
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument seed = ExcelDocument.Create(); seed.AddSheet("Data"); seed.AddSheet("Formulas");
                 using ExcelDocument document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(format)));
                 if (arrayFormula) document.Sheets[1].SetArrayFormula("D1:D1", expression);
-                else document.Sheets[1].Cell(1, 4).SetFormula(expression);
+                else document.Sheets[1].Cell(1, 4).Formula(expression);
                 byte[] output = document.ToBytes(format);
                 List<byte> operands;
                 if (format == ExcelFileFormat.Xls) {
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
         [InlineData("SUM(IF(1,{1,2},0))")]
         public void Native_control_flow_offsets_land_on_token_boundaries(string expression) {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Formulas").Cell(1, 1).SetFormula(expression);
+            document.AddSheet("Formulas").Cell(1, 1).Formula(expression);
             var native = LegacyXlsWorkbook.Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
             var formula = BiffRecordReader.ReadRecords(native.SourceCompoundFile!.Streams["Workbook"], new()).Single(record => record.Type == 6);
             byte[] bytes = formula.Payload.Skip(22).Take(BiffRecordReader.ReadUInt16(formula.Payload, 20)).ToArray();
@@ -150,11 +150,11 @@ namespace OfficeIMO.Tests {
         public void Native_reference_classes_preserve_function_argument_semantics(string expression, byte expectedReference) {
             using ExcelDocument seed = ExcelDocument.Create();
             ExcelSheet data = seed.AddSheet("Data");
-            data.Cell(1, 1).SetValue(10D); data.Cell(2, 1).SetValue(20D); data.Cell(3, 1).SetValue(30D);
-            seed.AddSheet("Formulas").Cell(1, 1).SetValue(20D);
+            data.Cell(1, 1).Value(10D); data.Cell(2, 1).Value(20D); data.Cell(3, 1).Value(30D);
+            seed.AddSheet("Formulas").Cell(1, 1).Value(20D);
             foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xls, ExcelFileFormat.Xlsb }) {
                 using ExcelDocument document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(format)));
-                document.Sheets[1].Cell(1, 2).SetFormula(expression);
+                document.Sheets[1].Cell(1, 2).Formula(expression);
                 byte[] bytes = document.ToBytes(format);
                 byte[] tokens;
                 if (format == ExcelFileFormat.Xls) {
@@ -177,10 +177,10 @@ namespace OfficeIMO.Tests {
         [InlineData(ExcelFileFormat.Xls)]
         [InlineData(ExcelFileFormat.Xlsb)]
         public void A_range_returning_function_remains_a_reference_inside_SUM(ExcelFileFormat format) {
-            using ExcelDocument seed = ExcelDocument.Create(); seed.AddSheet("Data").Cell(1, 1).SetValue(10D);
+            using ExcelDocument seed = ExcelDocument.Create(); seed.AddSheet("Data").Cell(1, 1).Value(10D);
             seed.AddSheet("Formulas");
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(format)));
-            document.Sheets[1].Cell(1, 1).SetFormula("SUM(OFFSET(Data!A1,0,0,3,1))");
+            document.Sheets[1].Cell(1, 1).Formula("SUM(OFFSET(Data!A1,0,0,3,1))");
             byte[] output = document.ToBytes(format);
             using ExcelDocument copy = ExcelDocument.Load(new MemoryStream(output));
             Assert.Equal("SUM(OFFSET('Data'!A1,0,0,3,1))", copy.Sheets[1].GetFormulaText(1, 1));

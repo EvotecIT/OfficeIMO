@@ -75,7 +75,7 @@ public sealed class ExcelZipPackageAdmissionTests {
 
     private static byte[] CreateWorkbook() {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+        document.AddSheet("Data").Cell(1, 1).Value("Value");
         return document.ToBytes();
     }
 

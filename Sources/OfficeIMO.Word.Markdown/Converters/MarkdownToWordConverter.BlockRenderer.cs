@@ -372,7 +372,7 @@ namespace OfficeIMO.Word.Markdown {
                     ApplyBlockParagraphFormatting(summaryParagraph, _quoteDepth, _alignment, _options);
                     ProcessInlinesOmd(block.Summary.Inlines, summaryParagraph, _options, _document, _converter._currentFootnotes, _pageContentWidthPixels, _listLevel, _quoteDepth);
                     foreach (var run in summaryParagraph.GetRuns()) {
-                        run.SetBold();
+                        run.Bold();
                     }
                 }
 
@@ -386,7 +386,7 @@ namespace OfficeIMO.Word.Markdown {
                 ApplyBlockParagraphFormatting(summaryParagraph, _quoteDepth, _alignment, _options);
                 ProcessInlinesOmd(block.Inlines, summaryParagraph, _options, _document, _converter._currentFootnotes, _pageContentWidthPixels, _listLevel, _quoteDepth);
                 foreach (var run in summaryParagraph.GetRuns()) {
-                    run.SetBold();
+                    run.Bold();
                 }
             }
 
@@ -403,7 +403,7 @@ namespace OfficeIMO.Word.Markdown {
                     ApplyBlockParagraphFormatting(paragraph, _quoteDepth, _alignment, _options);
                     WordParagraph run = AddContextText(paragraph, lines[i], _options);
                     WordXmlEdits.RemoveChild(run.ScopedRunPropertiesNode(), "rFonts");
-                    run.SetFontFamily(monoFont);
+                    run.FontFamily(monoFont);
                     ApplyCodeTheme(paragraph, _options);
                 }
             }
@@ -447,7 +447,7 @@ namespace OfficeIMO.Word.Markdown {
             private void RenderListBlock(IReadOnlyList<Omd.ListItem> items, WordListStyle style, int? startNumber) {
                 var list = _host.CreateList(style);
                 if (startNumber.HasValue && startNumber.Value != 1) {
-                    list.SetStartNumberingValue(startNumber.Value, _listLevel);
+                    list.StartNumberingValue(startNumber.Value, _listLevel);
                 }
 
                 foreach (var item in items) {

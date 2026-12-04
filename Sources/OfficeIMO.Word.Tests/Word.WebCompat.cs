@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             WordTable nested = document.AddTable(1, 1).Rows[0].Cells[0].AddTable(1, 1);
             nested.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-            nested.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil);
+            nested.StyleDetails!.CustomBorders(topStyle: WordBorderStyle.Nil);
 
             document.NormalizeTablesForOnline();
             using var saved = new MemoryStream();

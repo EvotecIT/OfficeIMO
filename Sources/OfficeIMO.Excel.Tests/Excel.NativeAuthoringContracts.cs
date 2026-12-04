@@ -94,11 +94,11 @@ public sealed class ExcelNativeAuthoringContracts {
         Assert.Same(sheet, table.Sheet);
         Assert.Equal(headers ? "A1:B3" : "A1:B2", table.Range);
         // Native totals metadata denotes the final row in the table's current reference.
-        table.Resize(headers ? "A1:B4" : "A1:B3").SetTotals(new Dictionary<string, ExcelTableTotalsFunction> {
+        table.Resize(headers ? "A1:B4" : "A1:B3").Totals(new Dictionary<string, ExcelTableTotalsFunction> {
             ["Revenue"] = ExcelTableTotalsFunction.Sum
         });
-        sheet.Cell(headers ? 4 : 3, 1).SetValue("Total");
-        sheet.Cell(headers ? 4 : 3, 2).SetValue(30d);
+        sheet.Cell(headers ? 4 : 3, 1).Value("Total");
+        sheet.Cell(headers ? 4 : 3, 2).Value(30d);
         sheet.AddChart(OfficeChartType.Column, "RevenueTable", new ExcelChartOptions { IncludeCachedData = cache });
         using var output = Save(workbook);
         using var package = SpreadsheetDocument.Open(output, false);

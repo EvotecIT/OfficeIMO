@@ -58,10 +58,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue("Region");
-            data.Cell(1, 2).SetValue("Sales");
-            data.Cell(2, 1).SetValue("East");
-            data.Cell(2, 2).SetValue(10d);
+            data.Cell(1, 1).Value("Region");
+            data.Cell(1, 2).Value("Sales");
+            data.Cell(2, 1).Value("East");
+            data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using var start = new ManualResetEventSlim(false);
             int successes = 0;
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests
         public async Task Test_GetNamedStyles_WaitsForWorkbookWriter() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetBold();
+            sheet.Cell(1, 1).Bold();
             sheet.DefineNamedStyle("LockedStyle", 1, 1);
             ReaderWriterLockSlim workbookLock = document.EnsureLock();
             workbookLock.EnterWriteLock();

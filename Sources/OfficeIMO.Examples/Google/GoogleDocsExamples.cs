@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Google {
             string filePath = Path.Combine(folderPath, "GoogleDocs.Plan.docx");
 
             using var document = WordDocument.Create(filePath);
-            document.AddParagraph("OfficeIMO Google Docs plan").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("OfficeIMO Google Docs plan").Style(WordParagraphStyles.Heading1);
             document.AddParagraph("This example builds a translation plan before any network calls happen.");
             document.Save();
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.Google {
             string filePath = Path.Combine(folderPath, "GoogleDocs.Export.docx");
 
             using var document = WordDocument.Create(filePath);
-            document.AddParagraph("OfficeIMO Google Docs export").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph("OfficeIMO Google Docs export").Style(WordParagraphStyles.Heading1);
             document.AddParagraph("This export uses session defaults for folder placement and retry behavior.");
             document.Save();
 

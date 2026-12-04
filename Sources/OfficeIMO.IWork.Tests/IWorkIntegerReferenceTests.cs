@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(expected.GetProperty("nativeValue").GetDouble(), sheet.Cell(row, column).GetValue<double>());
         }
         Assert.Equal(39, reopened.Calculate());
-        sheet.Cell(2, 2).SetValue(24d); Assert.Equal(39, reopened.Calculate());
+        sheet.Cell(2, 2).Value(24d); Assert.Equal(39, reopened.Calculate());
         foreach (int column in new[] { 5, 7 }) Assert.Equal(12d, sheet.Cell(2, column).GetValue<double>());
         foreach (int column in new[] { 6, 8 }) Assert.Equal(360d, sheet.Cell(2, column).GetValue<double>());
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;

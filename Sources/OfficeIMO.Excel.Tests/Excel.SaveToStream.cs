@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var sheet = document.AddSheet("StreamData");
-                sheet.Cell(1, 1).SetValue("Hello Stream");
+                sheet.Cell(1, 1).Value("Hello Stream");
 
                 using var memory = new MemoryStream();
                 document.Save(memory, new ExcelSaveOptions { ValidateOpenXml = true });
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var sheet = document.AddSheet("AsyncStream");
-                sheet.Cell(2, 2).SetValue(42);
+                sheet.Cell(2, 2).Value(42);
 
                 using var memory = new MemoryStream();
                 await document.SaveAsync(memory, new ExcelSaveOptions { ValidateOpenXml = true });
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task Test_Save_SyncAndAsync_ToNonSeekableStreams_PackagesAreReadable() {
             using var document = ExcelDocument.Create();
-            document.AddSheet("Response").Cell(1, 1).SetValue("Streamed");
+            document.AddSheet("Response").Cell(1, 1).Value("Streamed");
             using var syncOutput = new NonSeekableReadWriteBuffer(new byte[0]);
             using var asyncOutput = new NonSeekableReadWriteBuffer(new byte[0]);
 
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var sheet = document.AddSheet("StreamData");
-                sheet.Cell(1, 1).SetValue("Fresh");
+                sheet.Cell(1, 1).Value("Fresh");
 
                 using var memory = new MemoryStream();
                 memory.Write(new byte[256], 0, 256);

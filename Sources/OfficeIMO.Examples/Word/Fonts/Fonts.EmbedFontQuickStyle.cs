@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.EmbedFont(fontPath, "DejaVuStyle", "DejaVu Style");
 
-                document.AddParagraph("Paragraph using registered style").SetStyleId("DejaVuStyle");
+                document.AddParagraph("Paragraph using registered style").StyleId("DejaVuStyle");
                 document.AddParagraph("Fallback paragraph");
 
                 document.Save();

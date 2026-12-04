@@ -68,7 +68,7 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "HeaderAliases.xlsx");
         using (var document = ExcelDocument.Create(path)) {
             var sheet = CreateHeaderReplacementTable(document);
-            document["Summary"].Cell(2, 1).SetFormula("SUM(InternalSales[Amount])");
+            document["Summary"].Cell(2, 1).Formula("SUM(InternalSales[Amount])");
             document.Save();
         }
         using (var package = SpreadsheetDocument.Open(path, true)) {
@@ -79,14 +79,14 @@ public partial class Excel {
         }
         using var loaded = ExcelDocument.Load(path);
         var other = loaded.AddSheet("Other");
-        other.Cell(1, 1).SetValue("Item");
-        other.Cell(2, 1).SetValue("value");
+        other.Cell(1, 1).Value("Item");
+        other.Cell(2, 1).Value("value");
         other.AddTable("A1:A2", name: "Sales");
         Assert.Equal("Sales2", Assert.Single(other.GetTables()).Name);
         var source = loaded["Data"];
-        if (route == "cell") source.Cell(1, 2).SetValue("Net");
+        if (route == "cell") source.Cell(1, 2).Value("Net");
         else if (route == "schema") source.SetTableSchema("InternalSales", new[] { "Region", "Net" });
-        else if (route == "rich") source.Cell(1, 2).SetRichText(new ExcelRichTextRun("Net"));
+        else if (route == "rich") source.Cell(1, 2).RichText(new ExcelRichTextRun("Net"));
         else source.ResizeTable("InternalSales", "A1:A2");
         string[] expected = route == "remove" ? new[] { "SUM(#REF!)", "SUM(#REF!)" }
             : new[] { "SUM(Sales[Net])", "SUM(InternalSales[Net])" };
@@ -104,8 +104,8 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "TableAliasLifecycle.xlsx");
         using (var document = ExcelDocument.Create(path)) {
             var data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue("Value");
-            data.Cell(2, 1).SetValue(10);
+            data.Cell(1, 1).Value("Value");
+            data.Cell(2, 1).Value(10);
             data.AddTable("A1:A2", name: "Sales");
             document.AddSheet("Other");
             document.Save();
@@ -118,8 +118,8 @@ public partial class Excel {
         }
         using var loaded = ExcelDocument.Load(path);
         var other = loaded["Other"];
-        other.Cell(1, 1).SetValue("Value");
-        other.Cell(2, 1).SetValue(20);
+        other.Cell(1, 1).Value("Value");
+        other.Cell(2, 1).Value(20);
         other.AddTable("A1:A2", name: "OtherTable");
         if (rename) {
             Assert.Equal("Sales", loaded["Data"].RenameTable("Sales", "Sales"));
@@ -128,8 +128,8 @@ public partial class Excel {
             loaded.RemoveWorksheet("Data");
         }
         string available = rename ? "InternalSales" : "Sales";
-        other.Cell(4, 1).SetValue("Value");
-        other.Cell(5, 1).SetValue(30);
+        other.Cell(4, 1).Value("Value");
+        other.Cell(5, 1).Value(30);
         other.AddTable("A4:A5", name: available);
         Assert.Contains(other.GetTables(), table => table.Name == available);
         Assert.Contains(other.GetTables(), table => table.Name == "OtherTable");
@@ -139,12 +139,12 @@ public partial class Excel {
 
     private static ExcelSheet CreateHeaderReplacementTable(ExcelDocument document) {
         var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Amount");
-        sheet.Cell(2, 1).SetValue("EU");
-        sheet.Cell(2, 2).SetValue(10);
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("EU");
+        sheet.Cell(2, 2).Value(10);
         sheet.AddTable("A1:B2", name: "Sales");
-        document.AddSheet("Summary").Cell(1, 1).SetFormula("SUM(Sales[Amount])");
+        document.AddSheet("Summary").Cell(1, 1).Formula("SUM(Sales[Amount])");
         return sheet;
     }
 }

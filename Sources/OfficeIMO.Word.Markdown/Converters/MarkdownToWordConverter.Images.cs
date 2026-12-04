@@ -437,7 +437,7 @@ namespace OfficeIMO.Word.Markdown {
             var text = AddContextText(paragraph, fallbackText, options, format);
             var defaultFont = ResolveDefaultFontFamily(options);
             if (format.NativeDefaults.IsNone && !string.IsNullOrEmpty(defaultFont)) {
-                text.SetFontFamily(defaultFont!);
+                text.FontFamily(defaultFont!);
             }
         }
 

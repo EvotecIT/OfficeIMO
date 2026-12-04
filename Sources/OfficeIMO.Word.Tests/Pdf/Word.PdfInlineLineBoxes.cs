@@ -20,7 +20,7 @@ public partial class Word {
     public void SaveAsPdf_ShiftedRunKeepsTheParagraphLinePitch(WordVerticalTextPosition position) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta x");
-        paragraph.AddText("2").SetVerticalTextAlignment(position);
+        paragraph.AddText("2").VerticalTextAlignment(position);
         paragraph.AddText(" gamma");
         paragraph.AddBreak();
         paragraph.AddText("Delta");
@@ -39,7 +39,7 @@ public partial class Word {
     public void SaveAsPdf_ShiftedRunTakesItsSizeAndOffsetFromTheFont(WordVerticalTextPosition position, double size, double offset) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta x");
-        paragraph.AddText("2").SetVerticalTextAlignment(position);
+        paragraph.AddText("2").VerticalTextAlignment(position);
 
         // Script size 0.6 em; superscript offset 0.3 em; subscript offset 0.05 em.
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());

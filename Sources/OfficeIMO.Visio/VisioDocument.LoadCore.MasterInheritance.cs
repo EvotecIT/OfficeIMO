@@ -2,6 +2,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Visio;
 
+[PowerForge.Fluent.Fluent]
 public partial class VisioDocument {
     private static void ApplyInheritedMasterProperties(VisioShape shape, XElement element, XNamespace ns, VisioShape source) {
         var cells = new HashSet<string>(element.Elements(ns + "Cell").Attributes("N").Select(attribute => attribute.Value), StringComparer.Ordinal);

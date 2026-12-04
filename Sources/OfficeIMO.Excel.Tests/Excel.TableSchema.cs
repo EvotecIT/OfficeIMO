@@ -9,12 +9,12 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RenamesResizesAndRewritesStructuredReferences() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("EU");
-            sheet.Cell(2, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("EU");
+            sheet.Cell(2, 2).Value(10);
             sheet.AddTable("A1:B2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(Sales[Amount])");
+            sheet.Cell(4, 1).Formula("SUM(Sales[Amount])");
 
             ExcelTable renamed = sheet.Table("Sales").Rename("Ledger");
             renamed.SetSchema(new[] { "Region", "Net" }, "A1:B3");
@@ -31,8 +31,8 @@ namespace OfficeIMO.Tests {
             using var package = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell("A1").SetValue("Amount");
-                sheet.Cell("A2").SetValue(10);
+                sheet.Cell("A1").Value("Amount");
+                sheet.Cell("A2").Value(10);
                 sheet.AddTable("A1:A2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
                 document.Save(package);
             }
@@ -80,10 +80,10 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RejectsDuplicateColumnNamesWithoutMutation() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
 
             Assert.Throws<ArgumentException>(() =>
@@ -95,12 +95,12 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_SwapsColumnNamesWithoutCascadingStructuredReferences() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("DataTable[A]+DataTable[B]");
+            sheet.Cell(4, 1).Formula("DataTable[A]+DataTable[B]");
 
             sheet.SetTableSchema("DataTable", new[] { "B", "A" });
 
@@ -111,10 +111,10 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RejectsResizeOverlappingAnotherTable() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(1, 3).SetValue("B");
-            sheet.Cell(2, 3).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(1, 3).Value("B");
+            sheet.Cell(2, 3).Value(2);
             sheet.AddTable("A1:A2", true, "First", ExcelTableStyle.TableStyleMedium2);
             sheet.AddTable("C1:C2", true, "Second", ExcelTableStyle.TableStyleMedium2);
 
@@ -126,12 +126,12 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_ShrinkInvalidatesRemovedStructuredColumn() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(Sales[B])");
+            sheet.Cell(4, 1).Formula("SUM(Sales[B])");
 
             sheet.ResizeTable("Sales", "A1:A2");
 
@@ -142,10 +142,10 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RenamesRowContextStructuredReference() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:A2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("Sales[@Amount]*2");
+            sheet.Cell(4, 1).Formula("Sales[@Amount]*2");
 
             sheet.SetTableSchema("Sales", new[] { "Net" });
 
@@ -156,8 +156,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_ExpansionGeneratesUnusedColumnName() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Column2");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Column2");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:A2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
 
             sheet.ResizeTable("Sales", "A1:B2");
@@ -169,12 +169,12 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RewritesAndInvalidatesEscapedBracketColumnNames() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
-            sheet.Cell(1, 2).SetValue("Cost [ old");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("Keep");
+            sheet.Cell(1, 2).Value("Cost [ old");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "Table1", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(Table1[Cost '[ old])");
+            sheet.Cell(4, 1).Formula("SUM(Table1[Cost '[ old])");
 
             ExcelFormulaStructuredReferenceSyntax parsed = Assert.Single(
                 ExcelFormulaSyntaxTree.Parse("Table1[Cost '[ old]").Nodes

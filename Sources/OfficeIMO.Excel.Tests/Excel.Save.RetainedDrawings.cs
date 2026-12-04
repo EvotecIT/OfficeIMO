@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 chart.Name = "Retained chart";
-                alias.SetTitle("After save");
+                alias.Title("After save");
                 image.Name = "Retained image";
                 imageAlias.Title = "After save";
                 Assert.Equal("After save", chart.Title);
@@ -74,13 +74,13 @@ namespace OfficeIMO.Tests {
             var (chart, image) = CreateRetainedDrawingWorkbook(document);
             ExcelSheet sheet = document["Report"];
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                chart.SetTitle("Interrupted title");
+                chart.Title("Interrupted title");
                 image.Title = "Interrupted image";
                 throw new InvalidOperationException("Abort transaction");
             }, 0, new ExcelMutationPlanOptions(), default));
             Assert.Equal("Before title", chart.Title);
             Assert.Equal("Before image", image.Title);
-            chart.SetTitle("After rollback");
+            chart.Title("After rollback");
             image.Title = "After rollback";
             using var result = new MemoryStream();
             document.Save(result);
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
             try {
                 string path = Path.Combine(directory, "report.xlsx");
                 document.Save(path);
-                chart.SetTitle("Retained after lookups");
+                chart.Title("Retained after lookups");
                 image.Title = "Retained after lookups";
                 document.Save(path);
                 using var reopened = ExcelDocument.Load(path);
@@ -143,8 +143,8 @@ namespace OfficeIMO.Tests {
 
         private static (ExcelChart Chart, ExcelImage Image) CreateRetainedDrawingWorkbook(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue(42d);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value(42d);
             var range = new ExcelChartDataRange("Report", 1, 1, 1, 1, hasHeaderRow: false);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, range, new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Before title" });
             byte[] imageBytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png"));

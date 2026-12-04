@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
                 SharedMath.Number("1"), SharedMath.Number("0"),
                 SharedMath.Number("0"), SharedMath.Number("1"));
 
-            WordEquation equation = Assert.Single(document.Equations).SetExpression(replacement);
+            WordEquation equation = Assert.Single(document.Equations).Expression(replacement);
 
             Assert.Equal(replacement, equation.ToExpression());
             Assert.Contains("<m:m>", equation.Omml, StringComparison.Ordinal);
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             });
 
             WordEquation equation = Assert.Single(document.Equations);
-            WordEquation returned = equation.SetExpression(SharedMath.Identifier("x"));
+            WordEquation returned = equation.Expression(SharedMath.Identifier("x"));
 
             Paragraph updated = paragraph.Xml();
             OpenXmlElement[] children = updated.ChildElements.ToArray();
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
                 element => element.LocalName == "oMathParaPr");
             string originalProperties = properties.OuterXml;
 
-            Assert.Single(document.Equations).SetExpression(SharedMath.Fraction(
+            Assert.Single(document.Equations).Expression(SharedMath.Fraction(
                 SharedMath.Identifier("a"), SharedMath.Identifier("b")));
 
             mathParagraph = Assert.Single(paragraph.Xml().Descendants(),

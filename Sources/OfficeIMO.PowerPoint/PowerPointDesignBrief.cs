@@ -3,6 +3,7 @@ namespace OfficeIMO.PowerPoint {
     ///     Small deck design brief that can resolve a brand, purpose, identity, and optional custom directions
     ///     into one or more deterministic deck designs.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDesignBrief {
         private readonly List<PowerPointDesignDirection> _directions = new();
         private readonly List<PowerPointDesignMood> _preferredMoods = new();

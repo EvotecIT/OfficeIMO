@@ -8,11 +8,11 @@ namespace OfficeIMO.Examples.Excel {
             string filePath = Path.Combine(folderPath, "Document Inspector.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Revenue");
+                summary.Cell(1, 1).Value("Revenue");
                 summary.SetComment(1, 1, "Numbers are preliminary.", "Jane Doe");
                 ExcelSheet workings = document.AddSheet("Workings");
-                workings.Cell(1, 1).SetValue("Internal margin");
-                workings.SetHidden(true);
+                workings.Cell(1, 1).Value("Internal margin");
+                workings.Hidden(true);
                 document.Properties.Creator = "Jane Doe";
                 document.Save();
             }

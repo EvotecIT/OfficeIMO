@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Creates a deck, saves it, and validates the Open XML package.",                bodyBox);
             intro.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(OfficeColor.Parse("1F4E79")));
             intro.TextAutoFit = PowerPointTextAutoFit.Normal;
-            intro.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+            intro.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
 
             presentation.Save();
             var errors = presentation.ValidateDocument();
@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     o.PinFirst("Check");
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
             table.ApplyStyle(PowerPointTableStylePreset.Default);
-            table.SetColumnWidthsEvenly();
+            table.ColumnWidthsEvenly();
             for (int c = 0; c < table.ColumnCount; c++) {
                 PowerPointTableCell header = table.GetCell(0, c);
                 header.Bold = true;

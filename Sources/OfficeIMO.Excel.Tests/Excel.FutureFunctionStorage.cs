@@ -20,7 +20,7 @@ public sealed class ExcelFutureFunctionStorageTests {
         using var reopened = ExcelDocument.Load(original);
         Verify(reopened.Sheets[0], edited: false);
         Assert.Empty(reopened.ValidateOpenXml());
-        reopened.Sheets[0].Cell(2, 2).SetValue(50d);
+        reopened.Sheets[0].Cell(2, 2).Value(50d);
         Assert.Equal(count, reopened.Calculate());
         Verify(reopened.Sheets[0], edited: true);
         using var changed = new MemoryStream(); reopened.Save(changed); VerifySavedKinds(changed);
@@ -78,7 +78,7 @@ public sealed class ExcelFutureFunctionStorageTests {
                 if (column == 5 && row >= firstFormulaRow) {
                     string formula = cases[row - firstFormulaRow].Item1;
                     if (route == "array") sheet.SetArrayFormula($"E{row}:E{row}", formula);
-                    else sheet.Cell(row, column).SetFormula(formula);
+                    else sheet.Cell(row, column).Formula(formula);
                 } else {
                     object value = (row, column) switch {
                         (1, 1) => "quoted",
@@ -89,7 +89,7 @@ public sealed class ExcelFutureFunctionStorageTests {
                         (4, 2) => 20d,
                         _ => 0d
                     };
-                    sheet.Cell(row, column).SetValue(value);
+                    sheet.Cell(row, column).Value(value);
                 }
             }
         }
@@ -181,9 +181,9 @@ public sealed class ExcelFutureFunctionStorageTests {
                 if (column == 2 && row >= firstFormulaRow) {
                     string formula = cases[row - firstFormulaRow].Formula;
                     if (route == "array") sheet.SetArrayFormula($"B{row}:B{row}", formula);
-                    else sheet.Cell(row, column).SetFormula(formula);
-                } else if (row == 1 && column == 4) sheet.Cell(row, column).SetFormula("1+2");
-                else sheet.Cell(row, column).SetValue(column == 5 ? row : column == 6 ? row * 10 : 0);
+                    else sheet.Cell(row, column).Formula(formula);
+                } else if (row == 1 && column == 4) sheet.Cell(row, column).Formula("1+2");
+                else sheet.Cell(row, column).Value(column == 5 ? row : column == 6 ? row * 10 : 0);
             }
         }
         if (route == "materialized") sheet.Cell(1, 1).GetValue();
@@ -224,10 +224,10 @@ public sealed class ExcelFutureFunctionStorageTests {
         string expression = prefix + new string('x', 8190 - prefix.Length - 2) + "\")";
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue(17d); sheet.Cell(1, 1).SetFormula("42");
-        sheet.Cell(2, 1).SetValue("keep");
+        sheet.Cell(1, 1).Value(17d); sheet.Cell(1, 1).Formula("42");
+        sheet.Cell(2, 1).Value("keep");
         if (array) Assert.Throws<ArgumentException>(() => sheet.SetArrayFormula("A1:A2", expression));
-        else Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).SetFormula(expression));
+        else Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).Formula(expression));
         Assert.Equal("42", sheet.GetFormulaText(1, 1));
         Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? value));
         Assert.Equal("17", value);
@@ -243,8 +243,8 @@ public sealed class ExcelFutureFunctionStorageTests {
         string oversized = prefix + new string('x', 8181 - prefix.Length - 2) + "\")";
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue(17d); sheet.Cell(1, 1).SetFormula("42");
-        sheet.Cell(2, 1).SetValue("keep");
+        sheet.Cell(1, 1).Value(17d); sheet.Cell(1, 1).Formula("42");
+        sheet.Cell(2, 1).Value("keep");
         Assert.Throws<ArgumentException>(() => Set(oversized));
         Assert.Equal("42", sheet.GetFormulaText(1, 1));
         Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? value));

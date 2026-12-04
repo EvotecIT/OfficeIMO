@@ -36,8 +36,8 @@ public class ExcelStyleHeavyWriteBenchmarks {
             for (int row = 1; row <= RowCount; row++) {
                 for (int column = 1; column <= Columns; column++) {
                     (bool bold, bool italic, string fill, string format) = StyleFor(row, column);
-                    sheet.Cell(row, column).SetValue(row * column + 0.25).SetBold(bold).SetItalic(italic)
-                        .SetFillColor(OfficeIMO.OfficeColor.Parse(fill)).SetNumberFormat(format);
+                    sheet.Cell(row, column).Value(row * column + 0.25).Bold(bold).Italic(italic)
+                        .FillColor(OfficeIMO.OfficeColor.Parse(fill)).NumberFormat(format);
                 }
             }
             document.Save(output);

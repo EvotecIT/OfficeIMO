@@ -39,8 +39,8 @@ public sealed class HtmlAllSeverityBatch13SecurityTests {
             Type = StyleValues.Paragraph,
             StyleId = hostileStyle
         }));
-        document.AddParagraph("safe").SetStyleId(hostileStyle);
-        document.AddParagraph().AddText("run-safe").SetCharacterStyleId(hostileStyle);
+        document.AddParagraph("safe").StyleId(hostileStyle);
+        document.AddParagraph().AddText("run-safe").CharacterStyleId(hostileStyle);
 
         string html = document.ToHtml(new WordHtmlExportOptions {
             IncludeDefaultCss = false,

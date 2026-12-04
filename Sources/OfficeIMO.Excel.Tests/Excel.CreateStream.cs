@@ -12,13 +12,13 @@ namespace OfficeIMO.Tests {
         public void Create_ToMemoryStream_ExplicitPersistenceDoesNotWriteUntilSave() {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory)) {
-                document.AddSheet("Explicit").Cell(1, 1).SetValue("Pending");
+                document.AddSheet("Explicit").Cell(1, 1).Value("Pending");
             }
 
             Assert.Equal(0, memory.Length);
 
             using (var document = ExcelDocument.Create(memory)) {
-                document.AddSheet("Explicit").Cell(1, 1).SetValue("Saved");
+                document.AddSheet("Explicit").Cell(1, 1).Value("Saved");
                 document.Save();
             }
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("StreamData");
-                sheet.Cell(1, 1).SetValue("Hello Stream");
+                sheet.Cell(1, 1).Value("Hello Stream");
             }
 
             Assert.True(memory.Length > 0);
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(associated, new ExcelCreateOptions {
                        PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
                    })) {
-                document.AddSheet("Associated").Cell(1, 1).SetValue("Persisted");
+                document.AddSheet("Associated").Cell(1, 1).Value("Persisted");
                 copy = document.ToBytes();
                 Assert.Equal(0, associated.Length);
             }
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             await using (var document = ExcelDocument.Create(associated, new ExcelCreateOptions {
                              PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
                          })) {
-                document.AddSheet("Associated").Cell(1, 1).SetValue("Persisted async");
+                document.AddSheet("Associated").Cell(1, 1).Value("Persisted async");
                 await document.SaveAsync(copy);
                 Assert.Equal(0, associated.Length);
             }
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(input)) {
                 var sheet = document.GetSheet("StreamData");
-                sheet.Cell(2, 1).SetValue("Edited");
+                sheet.Cell(2, 1).Value("Edited");
                 document.Save(output);
             }
 
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(originalBytes, writable: false);
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(input)) {
-                document.SetWorkbookThemeName("Stream Theme");
+                document.WorkbookThemeName("Stream Theme");
                 document.Save(output);
             }
 
@@ -149,12 +149,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Data");
-                document.SetWorkbookThemeName("Original Theme");
+                document.WorkbookThemeName("Original Theme");
                 document.Save();
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                document.SetWorkbookThemeName("Unsaved Theme");
+                document.WorkbookThemeName("Unsaved Theme");
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                document.SetWorkbookThemeName("Saved Theme");
+                document.WorkbookThemeName("Saved Theme");
                 document.Save();
             }
 
@@ -311,8 +311,8 @@ namespace OfficeIMO.Tests {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Links");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("OfficeIMO");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("OfficeIMO");
                 sheet.SetHyperlink(2, 1, "https://github.com/evotecit/OfficeIMO", display: "OfficeIMO", style: false);
             }
 
@@ -460,7 +460,7 @@ namespace OfficeIMO.Tests {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("StreamData");
-                sheet.Cell(1, 1).SetValue("Hello Stream");
+                sheet.Cell(1, 1).Value("Hello Stream");
                 sheet.AutoFitColumns();
             }
 
@@ -498,7 +498,7 @@ namespace OfficeIMO.Tests {
         public void SaveOnDispose_PasswordLoadedWorkbook_PersistsEditsMadeAfterExplicitSave(bool useStream) {
             string path = Path.Combine(_directoryWithFiles, "EncryptedSaveOnDispose" + useStream + ".xlsx");
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("first");
+                document.AddSheet("Data").Cell(1, 1).Value("first");
                 document.Save(new ExcelSaveOptions { Password = "pw" });
             }
 
@@ -511,9 +511,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = useStream ? ExcelDocument.Load(memory, options) : ExcelDocument.Load(path, options)) {
-                document.Sheets[0].Cell(2, 1).SetValue("saved");
+                document.Sheets[0].Cell(2, 1).Value("saved");
                 document.Save();
-                document.Sheets[0].Cell(3, 1).SetValue("after save");
+                document.Sheets[0].Cell(3, 1).Value("after save");
             }
 
             byte[] output = useStream ? memory.ToArray() : File.ReadAllBytes(path);
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests {
         public void Create_FromTemplate_WithoutDestinationExtensionUsesRequestedDocumentType(bool useStream) {
             using var template = new MemoryStream();
             using (var source = ExcelDocument.Create(template, new ExcelCreateOptions { DocumentType = ExcelDocumentType.Template })) {
-                source.AddSheet("Data").Cell(1, 1).SetValue("template");
+                source.AddSheet("Data").Cell(1, 1).Value("template");
                 source.Save();
             }
 

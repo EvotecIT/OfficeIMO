@@ -11,12 +11,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Revenue");
-                sheet.Cell(2, 1).SetValue("EU");
-                sheet.Cell(2, 2).SetValue(100);
-                sheet.Cell(3, 1).SetValue("US");
-                sheet.Cell(3, 2).SetValue(120);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Revenue");
+                sheet.Cell(2, 1).Value("EU");
+                sheet.Cell(2, 2).Value(100);
+                sheet.Cell(3, 1).Value("US");
+                sheet.Cell(3, 2).Value(120);
 
                 ExcelChart chart = sheet.AddDashboardChart(new ExcelDashboardChartOptions {
                     Preset = ExcelDashboardChartPreset.CompactComparison,

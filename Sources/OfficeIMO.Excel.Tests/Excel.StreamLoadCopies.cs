@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests
         private static byte[] CreateStreamLoadWorkbook(string value)
         {
             using var document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue(value);
+            document.AddSheet("Data").Cell(1, 1).Value(value);
             using var output = new MemoryStream();
             document.Save(output);
             return output.ToArray();

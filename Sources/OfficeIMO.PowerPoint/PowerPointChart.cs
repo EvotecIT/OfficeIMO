@@ -38,7 +38,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the chart title text.
         /// </summary>
-        public PowerPointChart SetTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetTitle(string title) {
             ArgumentNullException.ThrowIfNull(title);
 
             OfficeXmlNode chart = ChartNode;
@@ -66,7 +67,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the chart title text style.
         /// </summary>
-        public PowerPointChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateTextStyle(fontSize, color, fontFamily);
 
@@ -144,7 +146,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the legend text style.
         /// </summary>
-        public PowerPointChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateTextStyle(fontSize, color, fontFamily);
 

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Excel {
     /// <summary>Controls reference-aware formula search.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelFormulaSearchOptions {
         /// <summary>Optional formula text fragment, excluding or including a leading equals sign.</summary>
         public string? Text { get; set; }

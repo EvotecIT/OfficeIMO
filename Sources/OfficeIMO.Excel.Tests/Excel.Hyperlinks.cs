@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
             using (var loaded = ExcelDocument.Load(new MemoryStream(malformed))) {
                 ExcelSheet sheet = loaded["Links"];
                 Assert.Equal(Malformed, sheet.GetHyperlinks()["A1"].Target);
-                sheet.Cell(2, 1).SetValue("Edited");
+                sheet.Cell(2, 1).Value("Edited");
                 saved = loaded.ToBytes();
             }
 

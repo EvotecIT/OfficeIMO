@@ -20,6 +20,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>A formatted metric, label and optional change.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLayoutKpi : PowerPointLayoutBlock {
         /// <summary>Creates content for the shared layout engine.</summary>
         public PowerPointLayoutKpi(string value, string label, string? change = null, OfficeColor? color = null) {

@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             if (source == "DataSet") {
                 Assert.True(Assert.Single(sheet.ApplyColumnFormatPlan(new ExcelColumnFormatPlan().AddFormat("Amount", "0.0000"))).Applied);
             } else {
-                sheet.ColumnStyleByHeader("Amount").SetNumberFormat("0.0000");
+                sheet.ColumnStyleByHeader("Amount").NumberFormat("0.0000");
             }
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx,  DisableFastPackageWriter = standardWriter });
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             if (batchWrite) {
                 sheet.SetValues(values);
             } else {
-                foreach (var value in values) sheet.Cell(value.Row, value.Column).SetValue(value.Value);
+                foreach (var value in values) sheet.Cell(value.Row, value.Column).Value(value.Value);
             }
 
             byte[] package = document.ToBytes(format, new ExcelSaveOptions {
@@ -155,10 +155,10 @@ namespace OfficeIMO.Tests {
             document.Execution.Mode = mode;
             ExcelSheet sheet = document.AddSheet("Data");
             document.AddSheet("Other");
-            sheet.Cell(2, 1).SetFormula("123");
-            sheet.Cell(2, 2).SetValue("Previous");
-            sheet.Cell(2, 1).SetNumberFormat("0.0000");
-            sheet.Cell(2, 2).SetNumberFormat("@");
+            sheet.Cell(2, 1).Formula("123");
+            sheet.Cell(2, 2).Value("Previous");
+            sheet.Cell(2, 1).NumberFormat("0.0000");
+            sheet.Cell(2, 2).NumberFormat("@");
             ExcelGridCell inline = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "B2");
             inline.ValueText = null;
             inline.ValueType = ExcelCellValueType.InlineString;
@@ -218,8 +218,8 @@ namespace OfficeIMO.Tests {
             document.Execution.Mode = ExcelExecutionMode.Sequential;
             ExcelSheet sheet = document.AddSheet("Data");
             document.AddSheet("Other");
-            sheet.Cell(2, 1).SetFormula("123");
-            sheet.Cell(2, 1).SetNumberFormat("0.0000");
+            sheet.Cell(2, 1).Formula("123");
+            sheet.Cell(2, 1).NumberFormat("0.0000");
             ExcelGridCell existing = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "A2");
             string original = System.Text.Encoding.UTF8.GetString(existing.Markup.OuterXmlPreservingMarkup());
             string rejected = new string('a', 32768);

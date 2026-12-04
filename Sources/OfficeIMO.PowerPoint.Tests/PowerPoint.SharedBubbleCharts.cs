@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
                     chart.SetSeriesFillColor(0, OfficeColor.Parse("123456"))
                         .SetSeriesLineColor(0, OfficeColor.Parse("654321"), width: OfficeLength.Points(2.5D))
-                        .SetDataLabels(showValue: true)
+                        .DataLabels(showValue: true)
                         .SetSeriesDataLabels(0, showValue: true, numberFormat: "0.0");
                     PowerPointPackageFixture.EditChartSpace(chart, space => {
                         C.BubbleChart authoredBubble = space
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
 
                     chart.UpdateData(updated);
                     Assert.False(chart.TryGetOfficeSnapshot(out _));
-                    chart.SetDataLabels(showValue: false)
+                    chart.DataLabels(showValue: false)
                         .SetSeriesDataLabels(0, showValue: false,
                             numberFormat: "0.0");
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot refreshed));
@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.ManualLayout>().Single().Remove());
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetLegendTextStyle(
+            chart.LegendTextStyle(
                 fontSize: OfficeLength.Points(10D), bold: true,
                 color: OfficeColor.Parse("445566"), fontFamily: "Arial");
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -415,11 +415,11 @@ namespace OfficeIMO.Tests {
                         new[] { 1D, 2D },
                         new[] { 2D, 4D },
                         new[] { 4D, 9D }))
-                .SetTitle("Risk and return")
-                .SetScatterXAxisTitle("Risk")
-                .SetScatterYAxisTitle("Return")
-                .SetScatterXAxisNumberFormat("0.0x")
-                .SetScatterYAxisNumberFormat("0.0y");
+                .Title("Risk and return")
+                .ScatterXAxisTitle("Risk")
+                .ScatterYAxisTitle("Return")
+                .ScatterXAxisNumberFormat("0.0x")
+                .ScatterYAxisNumberFormat("0.0y");
             C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
             C.Chart nativeChart = markup.GetFirstChild<C.Chart>()!;
             nativeChart.GetFirstChild<C.Title>()!
@@ -477,16 +477,16 @@ namespace OfficeIMO.Tests {
                         new[] { 1D },
                         new[] { 2D },
                         new[] { 4D }))
-                .SetScatterXAxisTitle("Risk")
-                .SetScatterYAxisTitle("Return");
-            chart.SetScatterXAxisTitleTextStyle(
+                .ScatterXAxisTitle("Risk")
+                .ScatterYAxisTitle("Return");
+            chart.ScatterXAxisTitleTextStyle(
                 fontSize: OfficeLength.Points(11D), bold: true,
                 color: OfficeColor.Parse("445566"), fontFamily: "Arial");
             Assert.False(chart.TryGetOfficeSnapshot(out _));
             chart.ClearScatterXAxisTitleTextStyle();
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetScatterXAxisLabelTextStyle(
+            chart.ScatterXAxisLabelTextStyle(
                 fontSize: OfficeLength.Points(9D), italic: true,
                 color: OfficeColor.Parse("778899"), fontFamily: "Calibri");
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -658,8 +658,8 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetTitle("Styled title")
-                .SetTitleTextStyle(
+            chart.Title("Styled title")
+                .TitleTextStyle(
                     fontSize: OfficeLength.Points(14D), bold: true,
                     color: OfficeColor.Parse("445566"), fontFamily: "Arial");
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot styledTitle));
@@ -688,7 +688,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("112233"));
+            chart.ChartAreaStyle(fillColor: OfficeColor.Parse("112233"));
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 
             markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -696,7 +696,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.True(chart.TryGetOfficeSnapshot(out _));
 
-            chart.SetPlotAreaStyle(
+            chart.PlotAreaStyle(
                 fillColor: OfficeColor.Parse("445566"), lineColor: OfficeColor.Parse("778899"),
                 lineWidth: OfficeLength.Points(1.5D));
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -752,7 +752,7 @@ namespace OfficeIMO.Tests {
         public void BubbleChart_DrivesPngSvgHtmlAndPdfWithoutFallbackDiagnostics() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(300));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(480),OfficeIMO.OfficeLength.Points(300));
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddChart(OfficeChartType.Bubble, CreateBubbleData(
                     new[] { 1D, 2D, 3D },
@@ -1274,7 +1274,7 @@ namespace OfficeIMO.Tests {
             plotArea.InsertAfter(secondary, original);
 
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            chart.SetBubbleSizing(180U, OfficeChartBubbleSizeMode.Width);
+            chart.BubbleSizing(180U, OfficeChartBubbleSizeMode.Width);
 
             plotArea = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<C.Chart>()!.PlotArea!;
             Assert.Equal(2, plotArea.Elements<C.BubbleChart>().Count());
@@ -1880,8 +1880,8 @@ namespace OfficeIMO.Tests {
         public void BubbleChart_ResolvesThemeColorsInParameterlessSnapshots() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
-            presentation.SetThemeColor(PowerPointThemeColor.Accent3, "2468AC");
-            presentation.SetThemeColor(PowerPointThemeColor.Accent4, "97531B");
+            presentation.ThemeColor(PowerPointThemeColor.Accent3, "2468AC");
+            presentation.ThemeColor(PowerPointThemeColor.Accent4, "97531B");
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble,
                 CreateBubbleData(
@@ -1936,7 +1936,7 @@ namespace OfficeIMO.Tests {
                     new[] { 2D },
                     new[] { 4D },
                     seriesColor: OfficeColor.Parse("#112233")));
-            chart.SetDataLabels(showValue: false);
+            chart.DataLabels(showValue: false);
             C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
             C.BubbleChart nativeChart = markup.Descendants<C.BubbleChart>().Single();
             C.DataLabels labels = nativeChart.GetFirstChild<C.DataLabels>()!;

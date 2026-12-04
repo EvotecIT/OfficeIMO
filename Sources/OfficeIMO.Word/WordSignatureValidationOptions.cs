@@ -2,6 +2,7 @@ using OfficeIMO.Security;
 
 namespace OfficeIMO.Word {
     /// <summary>Trust, revocation, timestamp, and resource policy for OPC XML-signature validation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordSignatureValidationOptions {
         internal const long DefaultMaxTotalCertificateBytes = 64L * 1024 * 1024;
         /// <summary>Gets signer certificate-chain and revocation policy.</summary>

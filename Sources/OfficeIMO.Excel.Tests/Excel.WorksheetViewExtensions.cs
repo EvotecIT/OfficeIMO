@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
         public void WorksheetViewIgnoresShadowViewsInExtensionsAndUnsupportedAlternatives() {
             string path = Path.Combine(_directoryWithFiles, "WorksheetViewExtensions.xlsx");
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("A");
+                document.AddSheet("Data").Cell(1, 1).Value("A");
                 document.Save();
             }
 
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
         public void WorksheetObjectsIgnoreMatchingElementsInUnknownExtensions() {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue(1);
+                document.AddSheet("Data").Cell(1, 1).Value(1);
                 document.Save(source);
             }
 
@@ -308,14 +308,14 @@ namespace OfficeIMO.Tests {
         public void WorksheetViewEditAndPendingCellSurviveFailedSave() {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Original");
+                document.AddSheet("Data").Cell(1, 1).Value("Original");
                 document.Save(source);
             }
 
             source.Position = 0;
             using var reopened = ExcelDocument.Load(source);
             ExcelSheet sheet = reopened["Data"];
-            sheet.Cell(2, 1).SetValue("Pending");
+            sheet.Cell(2, 1).Value("Pending");
             sheet.View.Freeze(2, 1);
             using var failed = new ThrowAfterBytesWriteStream(128);
             Assert.Throws<IOException>(() => reopened.Save(failed));

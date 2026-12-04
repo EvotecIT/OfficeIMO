@@ -49,8 +49,8 @@ namespace OfficeIMO.Tests {
             document.AddSheet("SUM(A1)");
             document.AddSheet("Last Sheet");
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetFormula("'SUM(A1)':'Last Sheet'!B1");
-            summary.Cell(2, 1).SetFormula("SUM(B1)");
+            summary.Cell(1, 1).Formula("'SUM(A1)':'Last Sheet'!B1");
+            summary.Cell(2, 1).Formula("SUM(B1)");
 
             ExcelFormulaCellInfo match = Assert.Single(summary.SearchFormulas(
                 new ExcelFormulaSearchOptions { Function = "SUM" }));
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             if (OperatingSystem.IsWindows()) return;
             string path = Path.Combine(_directoryWithFiles, "FileBackedPrivateStaging.xlsx");
             using (var created = ExcelDocument.Create()) {
-                created.AddSheet("Data").Cell(1, 1).SetValue("private");
+                created.AddSheet("Data").Cell(1, 1).Value("private");
                 created.Save(path);
             }
 

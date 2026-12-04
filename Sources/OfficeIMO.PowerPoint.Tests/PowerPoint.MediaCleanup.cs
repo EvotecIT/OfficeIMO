@@ -17,18 +17,18 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1000000), OfficeIMO.OfficeLength.Emus(500000));
             using (var actionSound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                shape.SetClickSound(actionSound, "Action");
+                shape.ClickSound(actionSound, "Action");
             }
             removed.Transition = PowerPointSlideTransition.Fade;
             using (var transitionSound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                removed.SetTransitionSound(transitionSound, "Transition");
+                removed.TransitionSound(transitionSound, "Transition");
             }
             removed.AddClassicAnimation(shape,
                 PowerPointClassicAnimationEffect.Fade);
             using (var animationSound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                removed.SetClassicAnimationSound(shape, animationSound,
+                removed.ClassicAnimationSound(shape, animationSound,
                     "Animation");
             }
             using (PresentationDocument before = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false)) {
@@ -55,8 +55,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = original.AddSlide();
             using var firstSound = new MemoryStream(sharedWave, writable: false);
             using var secondSound = new MemoryStream(otherWave, writable: false);
-            first.SetTransitionSound(firstSound, "Shared");
-            second.SetTransitionSound(secondSound, "Other");
+            first.TransitionSound(firstSound, "Shared");
+            second.TransitionSound(secondSound, "Other");
             Assert.Equal(otherWave, second.GetTransitionSoundBytes());
 
             using var source = new MemoryStream(original.ToBytes(), writable: false);
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = original.AddSlide();
             if (hasEffect) slide.Transition = PowerPointSlideTransition.Fade;
             using var sound = new MemoryStream(CreateWave(), writable: false);
-            slide.SetTransitionSound(sound, "Chime");
+            slide.TransitionSound(sound, "Chime");
             string slideName = slide.PartRef.Name;
 
             using var input = new MemoryStream(original.ToBytes(), writable: false);
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             using var document = PowerPointDocument.Load(new MemoryStream(input.ToArray()));
             PowerPointSlide actual = Assert.Single(document.Slides);
             Assert.Equal(PowerPointSlideTransition.Morph, actual.Transition);
-            using (var audio = new MemoryStream(CreateWave())) actual.SetTransitionSound(audio, "Morph sound");
+            using (var audio = new MemoryStream(CreateWave())) actual.TransitionSound(audio, "Morph sound");
 
             using var saved = OfficeOpcEditablePackage.Open(new MemoryStream(document.ToBytes()));
             XElement savedRoot = XElement.Parse(Encoding.UTF8.GetString(saved.ReadPartBytes(name)));
@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
 
-            slide.SetTransitionSound(input, "Forward only");
+            slide.TransitionSound(input, "Forward only");
             input.Dispose();
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
 
-            slide.SetTransitionSound(input, "Large sound");
+            slide.TransitionSound(input, "Large sound");
             input.Dispose();
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Load(edited);
             using var sound = new MemoryStream(CreateWave(), writable: false) { Position = 4 };
 
-            Assert.Throws<InvalidDataException>(() => presentation.Slides[0].SetTransitionSound(sound, "Rejected"));
+            Assert.Throws<InvalidDataException>(() => presentation.Slides[0].TransitionSound(sound, "Rejected"));
 
             Assert.Equal(4L, sound.Position);
             Assert.False(presentation.Slides[0].HasTransitionSound);
@@ -312,13 +312,13 @@ namespace OfficeIMO.Tests {
                 .Paragraphs.Single().Runs.Single();
             using (var rowSound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                removedRowRun.SetClickSound(rowSound, "Row");
+                removedRowRun.ClickSound(rowSound, "Row");
             }
             PowerPointTextRun removedColumnRun = table.GetCell(1, 1)
                 .Paragraphs.Single().Runs.Single();
             using (var columnSound = new MemoryStream(CreateWave(),
                        writable: false)) {
-                removedColumnRun.SetMouseOverSound(columnSound, "Column");
+                removedColumnRun.MouseOverSound(columnSound, "Column");
             }
             using var authored = PowerPointPackageFixture.Open(presentation);
             Assert.Equal(2, authored.DataParts.Count());

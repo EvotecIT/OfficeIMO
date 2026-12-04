@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     A slide master: the theme, text styles, shapes and background shared by its layouts and their slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSlideMaster : PowerPointMasterSurface {
         internal PowerPointSlideMaster(PowerPointDocument document, PowerPointPartRef part) : base(document, part) {
         }

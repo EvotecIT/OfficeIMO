@@ -15,7 +15,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
     [Fact]
     public void ExcelHtml_RejectsInvalidExportRowLimit() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("value");
+        workbook.AddSheet("Data").Cell(1, 1).Value("value");
 
         Assert.Throws<ArgumentOutOfRangeException>(() => workbook.ToHtml(new ExcelHtmlExportOptions { MaxRowsPerSheet = -1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => workbook.ToHtml(new ExcelHtmlExportOptions { MaxRowsPerSheet = 0 }));
@@ -25,7 +25,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
     [Fact]
     public void OfficeHtml_ExportsVersionedSemanticEnvelopes() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("value");
+        workbook.AddSheet("Data").Cell(1, 1).Value("value");
         HtmlTextConversionResult export = workbook.ConvertToHtmlWithEvidence();
         string html = export.RequireValue();
 

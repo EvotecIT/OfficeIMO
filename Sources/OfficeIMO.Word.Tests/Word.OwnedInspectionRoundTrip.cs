@@ -46,7 +46,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordFootNote note = document.Paragraphs.Select(paragraph => paragraph.FootNote).OfType<WordFootNote>().First();
         long? noteId = note.ReferenceId;
         WordParagraph noteText = note.Paragraphs!.First(paragraph => !string.IsNullOrWhiteSpace(paragraph.Text));
-        WordParagraph held = document.AddParagraph("Pending inspection text").SetBold();
+        WordParagraph held = document.AddParagraph("Pending inspection text").Bold();
         document.AddSection();
 
         WordDocumentInfo before = document.InspectTextStructure();

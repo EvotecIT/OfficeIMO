@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// High-level builder for block and system diagrams with grid placement,
     /// grouped regions, and semantic data/control flow connectors.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioBlockDiagramBuilder {
         private sealed class BlockItem {
             public BlockItem(string id, string text, int column, int row, VisioBlockShapeKind kind, bool emphasis) {

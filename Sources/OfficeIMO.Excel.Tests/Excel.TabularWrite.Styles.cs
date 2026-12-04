@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
             };
             using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
                 writer.WriteTable("Data", new[] { 12.5 }, new[] { "Short", "Long" }, (row, value) => {
-                    row.SetNextCellStyle("Short").Write(value);
-                    row.SetNextCellStyle("Long").Write(value);
+                    row.NextCellStyle("Short").Write(value);
+                    row.NextCellStyle("Long").Write(value);
                 });
             }
 
@@ -72,12 +72,12 @@ namespace OfficeIMO.Tests {
             using var sync = new MemoryStream();
             using var asyncOutput = new MemoryStream();
             void Write(ExcelDocument.ExcelTabularRowWriter row, int value) {
-                if (value == 2) row.SetRowStyle(null);
+                if (value == 2) row.RowStyle(null);
                 row.Write("β & <text>");
                 row.Write(12.5);
-                if (value == 2) row.SetNextCellStyle("Amount");
+                if (value == 2) row.NextCellStyle("Amount");
                 row.Write(When);
-                if (value == 1) row.SetNextCellStyle("Plain").WriteBlank();
+                if (value == 1) row.NextCellStyle("Plain").WriteBlank();
                 else row.Write((string?)null);
             }
             var destination1 = sync;
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
             };
 
             using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3, leaveOpen: true)) {
-                workbookWriter3.WriteTable(writeOptions3.SheetName, new[] { 1 }, new[] { "Date", "Duration", "Explicit" }, (row, _) => row.Write(When).Write(TimeSpan.FromHours(30)).SetNextCellStyle("Amount").Write(When));
+                workbookWriter3.WriteTable(writeOptions3.SheetName, new[] { 1 }, new[] { "Date", "Duration", "Explicit" }, (row, _) => row.Write(When).Write(TimeSpan.FromHours(30)).NextCellStyle("Amount").Write(When));
             }
 
             if (destination3.CanSeek)
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
             using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6, leaveOpen: true)) {
                 workbookWriter6.WriteTable(writeOptions6.SheetName, Rows(), new[] { "Name", "Amount" }, (row, value) => {
                     callbacks++;
-                    row.SetRowStyle(value == 1 ? "Emphasis" : null).Write("A").Write(value);
+                    row.RowStyle(value == 1 ? "Emphasis" : null).Write("A").Write(value);
                 });
             }
 
@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
         public void StandaloneDefinitionsAreUsableNamedStylesAndReplacementPreservesOtherStyles() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(12.5); sheet.Cell(1, 2).SetValue("Other");
+            sheet.Cell(1, 1).Value(12.5); sheet.Cell(1, 2).Value("Other");
             var definition = new ExcelStyleDefinition { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.00" };
             document.DefineNamedStyle(" Highlight ", definition);
             definition.Bold = false;
@@ -348,10 +348,10 @@ namespace OfficeIMO.Tests {
 
             using (var workbookWriter10 = ExcelDocument.CreateWriter(destination10, writeOptions10, leaveOpen: true)) {
                 workbookWriter10.WriteTable(writeOptions10.SheetName, new[] { 1 }, new[] { "A", "B" }, (row, _) => {
-                    Assert.Throws<KeyNotFoundException>(() => row.SetRowStyle("Missing"));
+                    Assert.Throws<KeyNotFoundException>(() => row.RowStyle("Missing"));
                     row.Write(1);
-                    Assert.Throws<InvalidOperationException>(() => row.SetRowStyle("Plain"));
-                    Assert.Throws<KeyNotFoundException>(() => row.SetNextCellStyle("Missing"));
+                    Assert.Throws<InvalidOperationException>(() => row.RowStyle("Plain"));
+                    Assert.Throws<KeyNotFoundException>(() => row.NextCellStyle("Missing"));
                     row.Write(2);
                 });
             }

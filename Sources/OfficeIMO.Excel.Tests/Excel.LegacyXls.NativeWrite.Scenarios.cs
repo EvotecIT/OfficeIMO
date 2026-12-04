@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Scenarios");
-                    sheet.Cell(1, 1).SetValue("Base");
-                    sheet.Cell(2, 1).SetValue("Other");
+                    sheet.Cell(1, 1).Value("Base");
+                    sheet.Cell(2, 1).Value("Other");
                     SaveAfterPackageEdit(document, xlsOutputPath, package => GetWorksheetPartByName(package, "Scenarios").Worksheet.Append(new Scenarios(
                         new Scenario(
                             new InputCells { CellReference = "A1", Val = "Optimistic" },
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedWorksheetScenarioPayloadsBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterPackageEdit("worksheet scenario payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Scenario value");
+                sheet.Cell(1, 1).Value("Scenario value");
             }, (package, worksheetPart) => {
                 var scenario = new Scenario {
                     Name = "Large scenario",
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedWorksheetScenarioMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterPackageEdit("worksheet scenarios with unsupported metadata", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Scenario value");
+                sheet.Cell(1, 1).Value("Scenario value");
             }, (package, worksheetPart) => {
                 var scenario = new Scenario(
                     new InputCells {

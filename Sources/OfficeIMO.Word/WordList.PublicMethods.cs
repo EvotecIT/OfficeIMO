@@ -107,7 +107,8 @@ namespace OfficeIMO.Word {
         /// list.AddItem("Starts at three");
         /// ]]></code>
         /// </example>
-        public void SetStartNumberingValue(int value, int level = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetStartNumberingValue(int value, int level = 0) {
             ArgumentOutOfRangeException.ThrowIfNegative(level);
 
             var levels = Numbering.Levels;

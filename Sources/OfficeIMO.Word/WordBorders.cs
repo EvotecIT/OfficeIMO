@@ -29,6 +29,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Provides access to page border settings for a section.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordBorders {
         private static readonly string[] Sides = ["top", "left", "bottom", "right"];
         private static readonly OfficeXmlChildOrder EdgeOrder = new([W, W, W, W], Sides);

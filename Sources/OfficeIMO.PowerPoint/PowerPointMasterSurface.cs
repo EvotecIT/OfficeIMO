@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
     ///     Shared editing surface of a slide master and a slide layout. Shapes, placeholders and the background
     ///     placed here are inherited by every slide that uses the master or layout.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public abstract class PowerPointMasterSurface {
         private const int P = OfficeXmlNamespaces.PresentationML;
         private const int D = OfficeXmlNamespaces.DrawingML;
@@ -239,7 +240,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets a stretched background picture.</summary>
-        public void SetBackgroundImage(string imagePath) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundImage(string imagePath) {
             ArgumentNullException.ThrowIfNull(imagePath);
             if (!File.Exists(imagePath)) throw new FileNotFoundException("Image file not found.", imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read);
@@ -247,7 +249,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets a stretched background picture from a stream.</summary>
-        public void SetBackgroundImage(Stream image, OfficeImageFormat imageType) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundImage(Stream image, OfficeImageFormat imageType) {
             ThrowIfRemoved();
             string relationshipId = EmbedImage(image, imageType, out _, out _);
             OfficeXmlNode data = CommonSlideData;

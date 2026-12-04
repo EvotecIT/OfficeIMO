@@ -10,6 +10,7 @@ using OfficeIMO.Security;
 using OfficeIMO.Studio.Features.Scan;
 using OfficeIMO.Studio.Features.Workspace;
 using OfficeIMO.Studio.Native;
+using OfficeIMO.Excel;
 
 namespace OfficeIMO.Studio.Core.Tests;
 
@@ -882,10 +883,10 @@ public sealed class StudioNativeEngineTests : IDisposable {
         string workbook = Path.Combine(_root, "figures.xlsx");
         using (var document = OfficeIMO.Excel.ExcelDocument.Create(workbook)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Quarterly figures");
+            sheet.Cell(1, 1).Value("Quarterly figures");
             sheet.SetColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(40)); // Search validates visible text, not clipped cell overflow.
             sheet.SetRowHeight(1, OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.Cell(1, 1).SetVerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment.Center);
             document.Save();
         }
         string deck = Path.Combine(_root, "deck.pptx");

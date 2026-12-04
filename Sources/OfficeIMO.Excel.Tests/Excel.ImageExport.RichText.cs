@@ -38,10 +38,10 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             sheet.Cell(1, 1)
-                .SetValue("Styled plain cell")
-                .SetUnderline(ExcelUnderlineStyle.Double)
-                .SetStrikethrough()
-                .SetSuperscript();
+                .Value("Styled plain cell")
+                .Underline(ExcelUnderlineStyle.Double)
+                .Strikethrough()
+                .Superscript();
 
             ExcelRange range = sheet.Range("A1:A1");
             OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(26));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Strong") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") }, new ExcelRichTextRun(" note") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" gone") { Strikethrough = true, Color = global::OfficeIMO.OfficeColor.Parse("6B7280"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Strong") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") }, new ExcelRichTextRun(" note") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" gone") { Strikethrough = true, Color = global::OfficeIMO.OfficeColor.Parse("6B7280"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
                     sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(44));
                     sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
                     ExcelCell cell = sheet.Cell(1, 1);
-                    cell.SetBold().SetItalic().SetUnderline().SetStrikethrough();
-                    cell.SetRichText(
+                    cell.Bold().Italic().Underline().Strikethrough();
+                    cell.RichText(
                         new ExcelRichTextRun("Direct off") {
                             Bold = false,
                             Italic = false,
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("RichFont");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(22));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-            sheet.Cell(1, 1).SetRichText(
+            sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Missing run font") {
                     FontFamily = "OfficeIMO Missing Rich Font",
                     Color = global::OfficeIMO.OfficeColor.Parse("0F766E")
@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(44)));
             sheet.Cell(1, 1)
-                .SetRichText(
+                .RichText(
                     new ExcelRichTextRun("Wrapped") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") },
                     new ExcelRichTextRun("\ntext") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1") });
 
@@ -206,8 +206,8 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
             sheet.Cell(1, 1)
-                .SetShrinkToFit()
-                .SetRichText(
+                .ShrinkToFit()
+                .RichText(
                     new ExcelRichTextRun("Shrink") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") },
                     new ExcelRichTextRun(" text") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1"), FontSize = global::OfficeIMO.OfficeLength.Points(18D) });
 
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("RichClip");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.Cell(1, 1).SetRichText(
+            sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Overflowing") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("DC2626"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun(" rich text SECRET-RICH-SUFFIX-MUST-NOT-LEAK") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
@@ -261,10 +261,10 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
-            sheet.Cell(1, 1).SetRichText(
+            sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Rich") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun(" text spills") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
-            sheet.Cell(1, 3).SetValue("Stop");
+            sheet.Cell(1, 3).Value("Stop");
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelImageExportOptions options = new() { ShowGridlines = false };
@@ -296,8 +296,8 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
             sheet.Cell(1, 1)
-                .SetTextRotation(45)
-                .SetRichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
+                .TextRotation(45)
+                .RichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
 
             ExcelRange range = sheet.Range("A1:A1");
             OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
@@ -328,8 +328,8 @@ namespace OfficeIMO.Tests {
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(5));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
             sheet.Cell(1, 1)
-                .SetTextRotation(255)
-                .SetRichText(new ExcelRichTextRun("S") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("V") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun("G") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
+                .TextRotation(255)
+                .RichText(new ExcelRichTextRun("S") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("V") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun("G") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             ExcelRange range = sheet.Range("A1:A1");
             OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });

@@ -13,8 +13,8 @@ public partial class Word {
     public void TransformTextCasePreservesRunFormatting() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "TextCase.docx"));
         WordParagraph run = document.AddParagraph("Styled");
-        run.SetBold().SetItalic().SetUnderline(WordUnderlineStyle.WavyDouble)
-            .SetDoubleStrikethrough().SetSuperscript().SetColor(OfficeColor.FromRgb(51, 102, 153)).SetFontFamily("Aptos");
+        run.Bold().Italic().Underline(WordUnderlineStyle.WavyDouble)
+            .DoubleStrikethrough().Superscript().Color(OfficeColor.FromRgb(51, 102, 153)).FontFamily("Aptos");
 
         run.TransformTextCase(OfficeTextCase.ToggleCase);
 

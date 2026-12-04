@@ -275,7 +275,7 @@ public partial class Excel {
 
     private static byte[] ReplaceParallelIndexWorksheet(string worksheet) {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue("Name");
+        document.AddSheet("Data").Cell(1, 1).Value("Name");
         using var buffer = new MemoryStream();
         byte[] original = document.ToBytes();
         buffer.Write(original, 0, original.Length);
@@ -294,7 +294,7 @@ public partial class Excel {
 
     private static byte[] CreateParallelIndexWorkbook(int invalidSharedStringRow, bool implicitLayout = false, bool formulas = false) {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue("Name");
+        document.AddSheet("Data").Cell(1, 1).Value("Name");
         using var buffer = new MemoryStream();
         byte[] original = document.ToBytes();
         buffer.Write(original, 0, original.Length);

@@ -6,6 +6,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Reusable text style for the full text block of a Visio shape.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioTextStyle {
         private OfficeTextDecorationStyle? _underlineStyle;
         private OfficeTextDecorationStyle? _strikethroughStyle;

@@ -3,6 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word {
     // Represents the shared functionality for headers and footers and
     // provides methods to manipulate their content.
+    [PowerForge.Fluent.Fluent]
     public partial class WordHeaderFooter {
         /// <summary>
         /// Adds a new paragraph with the specified text to the header or footer.

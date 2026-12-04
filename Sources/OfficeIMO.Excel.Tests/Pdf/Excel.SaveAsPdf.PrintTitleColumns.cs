@@ -15,9 +15,9 @@ public partial class Excel {
     public void SaveAsPdf_TitleBlockRepeatsOnlyColumnsBeforeTheCurrentBodySegment(ExcelPdfWorksheetLayoutMode layout, int firstBreak) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        for (int column = 1; column <= 8; column++) sheet.Cell(1, column).SetValue("Column" + column);
+        for (int column = 1; column <= 8; column++) sheet.Cell(1, column).Value("Column" + column);
         sheet.PageSetup.PrintArea = "A1:H2";
-        sheet.PageSetup.SetPrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 4);
+        sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 4);
         sheet.AddManualColumnPageBreak(firstBreak); sheet.AddManualColumnPageBreak(6);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
@@ -41,8 +41,8 @@ public partial class Excel {
     public void ToPdfDocument_GeneralAlignmentUsesCellTypesAndRetainsExplicitAlignment() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue(123.45D); sheet.Cell(1, 2).SetValue("123.45"); sheet.Cell(1, 3).SetValue(true);
-        sheet.Cell(1, 4).SetValue(123.45D); sheet.Cell(1, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Left);
+        sheet.Cell(1, 1).Value(123.45D); sheet.Cell(1, 2).Value("123.45"); sheet.Cell(1, 3).Value(true);
+        sheet.Cell(1, 4).Value(123.45D); sheet.Cell(1, 4).HorizontalAlignment(ExcelHorizontalAlignment.Left);
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         });
@@ -58,9 +58,9 @@ public partial class Excel {
     public void SaveAsPdf_CanvasUsesDefaultBottomAlignmentAndRetainsExplicitTopAlignment() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("DefaultBottom"); sheet.Cell(1, 2).SetValue("ExplicitTop");
+        sheet.Cell(1, 1).Value("DefaultBottom"); sheet.Cell(1, 2).Value("ExplicitTop");
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(40D)));
-        sheet.Cell(1, 2).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+        sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Top);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions { HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         var bottom = Assert.Single(words, word => word.Text == "DefaultBottom");
@@ -75,8 +75,8 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 80; row++) {
-            sheet.Cell(row, 1).SetValue("Row" + row.ToString("D3") + (multiline ? "\nDetail" + row.ToString("D3") : ""));
-            sheet.Cell(row, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
+            sheet.Cell(row, 1).Value("Row" + row.ToString("D3") + (multiline ? "\nDetail" + row.ToString("D3") : ""));
+            sheet.Cell(row, 1).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
             sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20D)));
         }
         sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 2;
@@ -96,12 +96,12 @@ public partial class Excel {
     public void ToPdfDocument_RepeatedColumnsPreserveMergedTitleFormattingAndWidths() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("Merged title");
+        sheet.Cell(1, 1).Value("Merged title");
         sheet.Range("A1:B1").Merge();
-        sheet.Cell(1, 1).SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).SetColor(global::OfficeIMO.OfficeColor.Parse("112233"));
-        sheet.Cell(1, 3).SetValue("First page"); sheet.Cell(1, 5).SetValue("Second page");
+        sheet.Cell(1, 1).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF")).Color(global::OfficeIMO.OfficeColor.Parse("112233"));
+        sheet.Cell(1, 3).Value("First page"); sheet.Cell(1, 5).Value("Second page");
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(10)); sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
-        sheet.PageSetup.SetPrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 2);
+        sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 2);
         sheet.PageSetup.PrintArea = "A1:F2";
         sheet.AddManualColumnPageBreak(3);
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
@@ -128,8 +128,8 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "AutomaticPageGrid-" + order + "-" + fit + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("TopLeft"); sheet.Cell(1, 3).SetValue("TopRight");
-        sheet.Cell(3, 1).SetValue("BottomLeft"); sheet.Cell(3, 3).SetValue("BottomRight");
+        sheet.Cell(1, 1).Value("TopLeft"); sheet.Cell(1, 3).Value("TopRight");
+        sheet.Cell(3, 1).Value("BottomLeft"); sheet.Cell(3, 3).Value("BottomRight");
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(20));
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
         sheet.PageSetup.PageOrder = order; sheet.PageSetup.FitToWidth = fit ? 2U : null; sheet.PageSetup.FitToHeight = fit ? 2U : null;
@@ -155,13 +155,13 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "RepeatedColumns-" + layout + "-" + titlesOutsideArea + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("Corner");
-        sheet.Cell(2, 1).SetValue("Row label");
-        sheet.Cell(1, 3).SetValue("First heading");
-        sheet.Cell(2, 3).SetValue("First value");
-        sheet.Cell(1, 5).SetValue("Second heading");
+        sheet.Cell(1, 1).Value("Corner");
+        sheet.Cell(2, 1).Value("Row label");
+        sheet.Cell(1, 3).Value("First heading");
+        sheet.Cell(2, 3).Value("First value");
+        sheet.Cell(1, 5).Value("Second heading");
         sheet.SetInternalLink(2, 5, "A2", display: "Back to row label");
-        sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
+        sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
         sheet.AddManualColumnPageBreak(3);
         sheet.PageSetup.PrintArea = titlesOutsideArea ? "C2:F3" : "A1:F3";
 

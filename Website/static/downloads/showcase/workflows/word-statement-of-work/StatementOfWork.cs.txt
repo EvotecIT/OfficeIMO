@@ -18,8 +18,8 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 new[] { "Operator handover", "Delivery lead", "Owner completes an unaided run", "Week 4" }
             };
             var table = document.AddTable(rows.Length, 4, WordTableStyle.TableGrid);
-            table.SetWidthPercentage(100);
-            table.SetColumnWidthsPercentage(25, 20, 30, 25);
+            table.WidthPercentage(100);
+            table.ColumnWidthsPercentage(25, 20, 30, 25);
             for (int row = 0; row < rows.Length; row++) {
                 for (int column = 0; column < 4; column++) {
                     var cell = table.Rows[row].Cells[column];

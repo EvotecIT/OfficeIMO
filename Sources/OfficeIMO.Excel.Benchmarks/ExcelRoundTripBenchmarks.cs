@@ -30,11 +30,11 @@ public class ExcelRoundTripBenchmarks {
 
         using (var document = ExcelDocument.Load(input)) {
             var sheet = document["Data"];
-            sheet.Cell(1, 9).SetValue("ReviewStatus");
+            sheet.Cell(1, 9).Value("ReviewStatus");
 
             int limit = Math.Min(RowCount + 1, 101);
             for (int row = 2; row <= limit; row++) {
-                sheet.Cell(row, 9).SetValue("Reviewed");
+                sheet.Cell(row, 9).Value("Reviewed");
             }
 
             document.Save(output);

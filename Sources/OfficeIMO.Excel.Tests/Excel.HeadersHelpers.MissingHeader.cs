@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(filePath)) {
                 var sheet = doc.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Present");
+                sheet.Cell(1, 1).Value("Present");
 
                 sheet.SetByHeader(2, "Missing", "value");
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(filePath)) {
                 var sheet = doc.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
+                sheet.Cell(1, 1).Value("Name");
                 sheet.SetByHeader(2, "Name", null);
 
                 Assert.True(sheet.TryGetCellText(2, 1, out string text));
@@ -62,8 +62,8 @@ namespace OfficeIMO.Tests {
         public void Excel_AutoFilterColumn_MissingHeader_Throws() {
             using var doc = ExcelDocument.Create(new MemoryStream());
             var sheet = doc.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("Alice");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("Alice");
 
             ExcelAutoFilter filter = sheet.UsedRange.AutoFilter();
             ArgumentException error = Assert.Throws<ArgumentException>(() => filter.Column("Missing"));
@@ -79,8 +79,8 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(filePath)) {
                 var sheet = doc.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("Existing");
-                sheet.Cell(2, 1).SetValue("value");
+                sheet.Cell(1, 1).Value("Existing");
+                sheet.Cell(2, 1).Value("value");
 
                 ExcelLinkByHeaderResult result = sheet.LinkByHeader("Missing", ExcelLinkTarget.Url(_ => "https://example.com"),
                     new ExcelLinkByHeaderOptions { FirstRow = 2, LastRow = 2 });
@@ -105,12 +105,12 @@ namespace OfficeIMO.Tests {
 
             using (var doc = ExcelDocument.Create(filePath)) {
                 var sheet = doc.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Existing");
-                sheet.Cell(2, 1).SetValue(10);
+                sheet.Cell(1, 1).Value("Existing");
+                sheet.Cell(2, 1).Value(10);
 
-                sheet.ColumnStyleByHeader("Missing").SetBold().SetItalic(false).SetUnderline(false)
-                    .SetStrikethrough(false).SetColor(OfficeColor.Accent1).SetFillColor(OfficeColor.Accent2)
-                    .SetFontFamily("Aptos").SetHorizontalAlignment(ExcelHorizontalAlignment.Right).Number();
+                sheet.ColumnStyleByHeader("Missing").Bold().Italic(false).Underline(false)
+                    .Strikethrough(false).Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
+                    .FontFamily("Aptos").HorizontalAlignment(ExcelHorizontalAlignment.Right).Number();
                 doc.Save();
             }
 

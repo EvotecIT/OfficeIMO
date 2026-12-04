@@ -73,7 +73,7 @@ public sealed class IWorkFixedDurationCorpusTests {
                 }
                 cells++;
             }
-            target.Cell(5, 3).SetValue(1.75d); // Edit the operand in day serials, retaining the native duration format.
+            target.Cell(5, 3).Value(1.75d); // Edit the operand in day serials, retaining the native duration format.
         }
         Assert.Equal(42, cells);
         Assert.Equal(21, formulas);

@@ -14,8 +14,8 @@ public partial class PowerPointImageExportTests {
     [InlineData(OfficeImageExportFormat.Svg)]
     public void PowerPointSlide_ImageExportPreservesTextTableThemeAndClippedContent(OfficeImageExportFormat format) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
-        presentation.SetThemeColorForAllMasters(PowerPointThemeColor.Accent2, "146C94");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
+        presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent2, "146C94");
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("FFF9E8");
 
@@ -25,11 +25,11 @@ public partial class PowerPointImageExportTests {
             properties.RemoveAllChildren<A.SolidFill>();
             properties.InsertAt(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Accent2 }), 0);
         });
-        title.Paragraphs[0].AddText(" bold").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+        title.Paragraphs[0].AddText(" bold").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(18));
 
         PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(64),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(64));
-        table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(110));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(32));
+        table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(110));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(32),global::OfficeIMO.OfficeLength.Points(32));
         table.GetCell(0, 0).Text = "Region";
         table.GetCell(0, 1).Text = "Revenue";
         table.GetCell(1, 0).Text = "North";

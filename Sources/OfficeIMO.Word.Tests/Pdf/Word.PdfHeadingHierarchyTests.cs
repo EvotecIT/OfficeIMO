@@ -23,7 +23,7 @@ public partial class Word {
         WordParagraphStyles[] styles = { WordParagraphStyles.Heading1, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 };
         int[] levels = { 1, 7, 9 };
         for (int index = 0; index < styles.Length; index++) {
-            WordParagraph heading = document.AddParagraph("SparseHeading" + levels[index]).SetStyle(styles[index]);
+            WordParagraph heading = document.AddParagraph("SparseHeading" + levels[index]).Style(styles[index]);
             heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             // Keep every level at one size and weight so only the outline distinguishes them.
             heading.Bold = false;
@@ -69,7 +69,7 @@ public partial class Word {
         };
         for (int index = 0; index < styles.Length; index++) {
             WordParagraph heading = document.AddParagraph("AuthoredHeading" + (index + 1));
-            heading.SetStyle(styles[index]);
+            heading.Style(styles[index]);
             heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         }
         document.Save();

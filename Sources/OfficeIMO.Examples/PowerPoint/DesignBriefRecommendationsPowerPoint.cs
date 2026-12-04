@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 .First();
 
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-            presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             PowerPointDeckPlan plan = new PowerPointDeckPlan();
 
             plan.AddSection("Design brief recommendations",

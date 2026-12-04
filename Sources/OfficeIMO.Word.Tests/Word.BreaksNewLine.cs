@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph("prefix");
             WordParagraph added = paragraph.AddText(text);
             Assert.NotNull(added);
-            added.SetBold();
+            added.Bold();
             added.AddText("suffix");
 
             using var stream = new MemoryStream(document.ToBytes());

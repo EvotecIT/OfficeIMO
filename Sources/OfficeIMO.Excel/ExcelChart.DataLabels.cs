@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel {
     // Represents a chart on a worksheet.
     public sealed partial class ExcelChart {
         /// <summary>Updates supplied data-label settings for all supported chart families; omitted flags, position and number-format settings remain unchanged.</summary>
-        public ExcelChart SetDataLabels(bool? showValue = null, bool? showCategoryName = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabels(bool? showValue = null, bool? showCategoryName = null,
             bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null,
             OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool? sourceLinked = null) {
             if (numberFormat != null && string.IsNullOrWhiteSpace(numberFormat)) {
@@ -25,7 +26,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets data label text style for all chart labels.
         /// </summary>
-        public ExcelChart SetDataLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateDataLabelTextStyle(fontSize, color, fontFamily);
 
@@ -42,7 +44,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets data label shape styling for all chart labels.
         /// </summary>
-        public ExcelChart SetDataLabelShapeStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabelShapeStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null, OfficeLength? lineWidth = null,
             bool noFill = false, bool noLine = false) {
             ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
@@ -99,7 +102,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Configures data label leader lines for all chart labels.
         /// </summary>
-        public ExcelChart SetDataLabelLeaderLines(bool showLeaderLines = true, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabelLeaderLines(bool showLeaderLines = true, OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             ValidateDataLabelLeaderLines(lineColor, lineWidth);
 
             if (!ForEachDataLabelChartGroup(chartGroup => {
@@ -154,7 +158,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Enables callout-style labels by positioning labels outside with leader lines.
         /// </summary>
-        public ExcelChart SetDataLabelCallouts(bool enabled = true, OfficeChartDataLabelPosition? position = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabelCallouts(bool enabled = true, OfficeChartDataLabelPosition? position = null,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             var resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
             SetDataLabels(showValue: enabled, showCategoryName: false, showSeriesName: false, showLegendKey: false,
@@ -463,7 +468,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the separator for all data labels.
         /// </summary>
-        public ExcelChart SetDataLabelSeparator(string? separator) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetDataLabelSeparator(string? separator) {
             if (!ForEachDataLabelChartGroup(chartGroup => {
                 ApplyDataLabelSeparator(EnsureDataLabels(chartGroup), separator);
             })) {

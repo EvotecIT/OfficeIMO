@@ -45,7 +45,7 @@ public partial class Word {
             style.Append(new StyleName { Val = "Kerning Schema Order" });
             style.StyleRunProperties = formatting;
             WordPartXml.EditStyles(source, styles => styles.Append(style));
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
         }
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));

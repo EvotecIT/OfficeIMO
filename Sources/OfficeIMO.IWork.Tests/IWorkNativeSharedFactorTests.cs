@@ -62,7 +62,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(10, reopened.Calculate());
         foreach (var (row, column, _, expected) in cases)
             Assert.Equal(expected, target.Cell(row, column).GetValue<double>());
-        target.Cell(2, 3).SetValue(30000000d);
+        target.Cell(2, 3).Value(30000000d);
         Assert.Equal(10, reopened.Calculate());
         using var edited = new MemoryStream();
         reopened.Save(edited);

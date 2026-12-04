@@ -17,11 +17,11 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(1, 1).SetValue("Header");
-            data.Cell(2, 1).SetValue(10);
-            data.Cell(3, 1).SetValue(20);
-            data.Cell(1, 3).SetFormula("SUM(A2:A3)");
-            summary.Cell(1, 1).SetFormula("'Data'!A3");
+            data.Cell(1, 1).Value("Header");
+            data.Cell(2, 1).Value(10);
+            data.Cell(3, 1).Value(20);
+            data.Cell(1, 3).Formula("SUM(A2:A3)");
+            summary.Cell(1, 1).Formula("'Data'!A3");
             document.SetNamedRange("DataRows", "'Data'!A2:A3", save: false);
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(2);
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 10; row++) {
-                sheet.Cell(row, 1).SetValue(row);
+                sheet.Cell(row, 1).Value(row);
             }
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -78,10 +78,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var source = ExcelDocument.Create(path)) {
                     ExcelSheet target = source.AddSheet("Target");
-                    target.Cell(1, 1).SetValue("Value");
+                    target.Cell(1, 1).Value("Value");
                     ExcelSheet unrelated = source.AddSheet("Unrelated");
                     for (int row = 1; row <= 100; row++) {
-                        unrelated.Cell(row, 1).SetValue(row);
+                        unrelated.Cell(row, 1).Value(row);
                     }
                     source.Save();
                 }
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanBudgetsCommentVmlBeforeMaterializingIt() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue("Commented");
+            sheet.Cell(2, 1).Value("Commented");
             sheet.SetComment(2, 1, "Review", author: "Tester");
             int baseline = sheet.PlanInsertRows(2).ScannedElements;
 
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var source = ExcelDocument.Create(path)) {
                     ExcelSheet sourceSheet = source.AddSheet("Data");
-                    sourceSheet.Cell(2, 1).SetValue("Commented");
+                    sourceSheet.Cell(2, 1).Value("Commented");
                     sourceSheet.SetComment(2, 1, "Review", author: "Tester");
                     source.Save();
                 }
@@ -214,9 +214,9 @@ namespace OfficeIMO.Tests {
             // The cell buffer serves the model, which a new workbook opens on first use.
             document.OpenDeferredPackage("cell buffer test");
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(3);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(3);
             Assert.True(document.HasPendingDirectCellValues);
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
@@ -253,9 +253,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanRevalidatesBeforeApply() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(3);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(3);
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
             sheet.SetArrayFormula("B1:B3", "A1:A3*2");
 
@@ -303,9 +303,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanUsesImplicitCellCoordinates() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(1, 1).SetValue("Header");
-            source.Cell(2, 1).SetValue(10);
-            source.Cell(3, 1).SetValue(20);
+            source.Cell(1, 1).Value("Header");
+            source.Cell(2, 1).Value(10);
+            source.Cell(3, 1).Value(20);
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
                 foreach (Row row in worksheet.Descendants<Row>()) {
                     row.RowIndex = null;
@@ -328,8 +328,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanResolvesSharedFormulaFollowers() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
             AppendSharedFormulaGroup(sheet, sharedIndex: 41U, anchorReference: "B2:B3");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanUsesPendingFormulaAsAuthoritative() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("A2");
+            sheet.Cell(1, 1).Formula("A2");
             Assert.True(document.HasPendingDirectCellValues);
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
@@ -359,7 +359,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesThreadedComments() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(3, 1).SetValue("Value");
+            sheet.Cell(3, 1).Value("Value");
             sheet.AddThreadedComment("A3", "Review");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(2);
@@ -449,12 +449,12 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
             ExcelSheet authored = created.AddSheet("Summary");
-            source.Cell(5, 1).SetValue(10);
-            source.Cell(6, 1).SetValue(20);
-            authored.Cell(1, 1).SetValue("Label");
-            authored.Cell(1, 2).SetValue("Value");
-            authored.Cell(2, 1).SetValue("One");
-            authored.Cell(2, 2).SetValue(1);
+            source.Cell(5, 1).Value(10);
+            source.Cell(6, 1).Value(20);
+            authored.Cell(1, 1).Value("Label");
+            authored.Cell(1, 2).Value("Value");
+            authored.Cell(2, 1).Value("One");
+            authored.Cell(2, 2).Value(1);
             authored.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Summary", worksheet => {
                 ChartPart chartPart = Assert.Single(worksheet.WorksheetPart!.DrawingsPart!.ChartParts);
@@ -526,7 +526,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanCountsFormulaCellOnceAcrossReferenceAttributes() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 3).SetValue(0);
+            sheet.Cell(2, 3).Value(0);
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(candidate => candidate.Reference == "C2");
             cell.CellFormula = new ExcelGridFormula("1") {
@@ -549,7 +549,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(5, 1).SetValue("Target");
+            data.Cell(5, 1).Value("Target");
             summary.SetInternalLink(1, 1, data, "A5", display: "Target");
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(5);
@@ -565,7 +565,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesOffice2010ValidationAndFormatting() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
             var validation = new X14.DataValidation(
                 new Xm.ReferenceSequence("B2:B3"));
             var formatting = new X14.ConditionalFormatting(
@@ -593,7 +593,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesQueryConnectionParameters() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 1).SetValue(1);
+            sheet.Cell(5, 1).Value(1);
             AttachCellBackedConnection(document, sheet, "A5");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
@@ -609,9 +609,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             for (int column = 1; column <= 128; column++) {
-                sheet.Cell(1, column).SetValue(column);
+                sheet.Cell(1, column).Value(column);
             }
-            sheet.Cell(1, 129).SetFormula($"A{ExcelA1.MaxRows}");
+            sheet.Cell(1, 129).Formula($"A{ExcelA1.MaxRows}");
             Assert.True(document.HasPendingDirectCellValues);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(

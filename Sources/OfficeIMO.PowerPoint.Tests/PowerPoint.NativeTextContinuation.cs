@@ -16,7 +16,7 @@ public sealed class PowerPointNativeTextContinuationTests {
                 body.Box.AddParagraph($"Checkpoint {index:D2} links the control to its owner and evidence.");
             }
             held = body.Box.AddParagraph().AddText("Before relocation");
-            held.SetHyperlink(uri);
+            held.Hyperlink(uri);
             body.Freeze();
             var plan = new PowerPointContentPlanSlide("Live authoring", new PowerPointLayoutBlock[] {
                 new PowerPointLayoutText(body.Box.Text) { NativeBody = body }

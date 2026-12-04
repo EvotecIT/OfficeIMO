@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Word;
 
 /// <summary>Chart series data, optionally attached to an editable native chart.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordChartSeries {
     private const int NsC = OfficeXmlNamespaces.Chart;
     private readonly OfficeSeries? _snapshot;

@@ -48,14 +48,14 @@ namespace OfficeIMO.Tests {
         private static bool CancelNamedStyleApplicationAfterFirstCell() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Style source");
-            sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
+            sheet.Cell(1, 1).Value("Style source");
+            sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.DefineNamedStyle("Input", 1, 1);
-            sheet.Cell(1, 26).SetValue("Probe");
+            sheet.Cell(1, 26).Value("Probe");
             sheet.ApplyNamedStyle("Input", "Z1:Z1");
             uint appliedStyle = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "Z1").StyleIndex!.Value;
-            sheet.Cell(1, 2).SetValue("Keep");
+            sheet.Cell(1, 2).Value("Keep");
             ExcelGridCell observed = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B1");
             uint originalStyle = observed.StyleIndex ?? 0U;

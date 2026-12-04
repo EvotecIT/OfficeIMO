@@ -92,7 +92,7 @@ internal static class RealWorldWorkflowShowcase {
         heading.Style = size > 20 ? WordParagraphStyles.Heading1 : WordParagraphStyles.Heading2;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(size);
         heading.Bold = true;
-        heading.SetColor(OfficeColor.Parse("17365D"));
+        heading.Color(OfficeColor.Parse("17365D"));
         heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
         heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
         return heading;
@@ -102,14 +102,14 @@ internal static class RealWorldWorkflowShowcase {
         WordParagraph label = document.AddParagraph(eyebrow);
         label.FontSize = global::OfficeIMO.OfficeLength.Points(9);
         label.Bold = true;
-        label.SetColor(OfficeColor.Parse("235FB4"));
+        label.Color(OfficeColor.Parse("235FB4"));
         AddHeading(document, title, 28, 4);
-        document.AddParagraph(subtitle).SetColor(OfficeColor.Parse("526179"));
+        document.AddParagraph(subtitle).Color(OfficeColor.Parse("526179"));
     }
 
     private static void AddKpiStrip(WordDocument document, params (string Value, string Label)[] kpis) {
         WordTable strip = document.AddTable(1, kpis.Length, WordTableStyle.TableNormal);
-        strip.SetWidthPercentage(100);
+        strip.WidthPercentage(100);
         for (int i = 0; i < kpis.Length; i++) {
             WordTableCell cell = strip.Rows[0].Cells[i];
             cell.ShadingFillColor = OfficeColor.Parse("EAF1FB");
@@ -118,10 +118,10 @@ internal static class RealWorldWorkflowShowcase {
             cell.Paragraphs[0].Text = kpis[i].Value;
             cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(22);
             cell.Paragraphs[0].Bold = true;
-            cell.Paragraphs[0].SetColor(OfficeColor.Parse("17365D"));
+            cell.Paragraphs[0].Color(OfficeColor.Parse("17365D"));
             WordParagraph label = cell.AddParagraph(kpis[i].Label);
             label.FontSize = global::OfficeIMO.OfficeLength.Points(9);
-            label.SetColor(OfficeColor.Parse("526179"));
+            label.Color(OfficeColor.Parse("526179"));
         }
     }
 
@@ -136,7 +136,7 @@ internal static class RealWorldWorkflowShowcase {
                 if (row == 0) {
                     cell.ShadingFillColor = OfficeColor.Parse("17365D");
                     cell.Paragraphs[0].Bold = true;
-                    cell.Paragraphs[0].SetColor(OfficeColor.Parse("FFFFFF"));
+                    cell.Paragraphs[0].Color(OfficeColor.Parse("FFFFFF"));
                 } else if (column == widths.Length - 1) {
                     cell.ShadingFillColor = OfficeColor.Parse(rows[row][column] is "Accepted" or "Complete" ? "E7F6ED" : "FFF4CC");
                     cell.Paragraphs[0].Bold = true;
@@ -145,8 +145,8 @@ internal static class RealWorldWorkflowShowcase {
                 }
             }
         }
-        grid.SetWidthPercentage(100);
-        grid.SetColumnWidthsPercentage(widths);
+        grid.WidthPercentage(100);
+        grid.ColumnWidthsPercentage(widths);
         return grid;
     }
     private static void CreateRtfChangeApproval(string output) {

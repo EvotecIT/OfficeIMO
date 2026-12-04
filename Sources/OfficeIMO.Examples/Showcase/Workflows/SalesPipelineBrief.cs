@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             var data = new OfficeChartData(new[] { "Qualified", "Discovery", "Proposal", "Negotiation" },
                 new[] { new OfficeSeries("Opportunity value", new double[] { 180, 145, 96, 52 }) });
             pipeline.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(5), Width = global::OfficeIMO.OfficeLength.Centimeters(30), Height = global::OfficeIMO.OfficeLength.Centimeters(11) })
-                .SetTitle("Open value by current stage").SetDataLabels(showValue: true).SetValueAxisTitle("EUR thousands");
+                .Title("Open value by current stage").DataLabels(showValue: true).ValueAxisTitle("EUR thousands");
             pipeline.Notes.Text = "Each opportunity appears in one current stage. Do not add stage percentages or describe this as contracted revenue. Values are synthetic.";
             var actions = deck.AddSlide();
             Text(actions, "Move the right conversations forward", 1.5, 1.5, 30, 2, 30, "17365D");

@@ -64,10 +64,10 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.SmallCaps = new W.SmallCaps();
         });
 
-        source.AddParagraph("Character").SetCharacterStyleId("InheritedCapsCharacter");
+        source.AddParagraph("Character").CharacterStyleId("InheritedCapsCharacter");
         source.AddParagraph().AddHyperLink("Hyperlink", new Uri("https://example.test")).Paragraph
-            .SetCharacterStyleId("InheritedCapsCharacter");
-        source.AddParagraph("Paragraph").SetStyleId("InheritedCapsParagraph");
+            .CharacterStyleId("InheritedCapsCharacter");
+        source.AddParagraph("Paragraph").StyleId("InheritedCapsParagraph");
         source.AddParagraph("Default");
 
         OdtDocument target = source.ToOpenDocument();
@@ -85,7 +85,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             .Paragraphs[0].Runs[0];
         run.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
         run.StrikeStyle = PowerPointStrikeStyle.Double;
-        run.SetSubscript();
+        run.Subscript();
         run.Capitalization = PowerPointCapitalization.SmallCaps;
 
         OdpPresentation persisted = OdpPresentation.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
@@ -109,10 +109,10 @@ public sealed class OpenDocumentTextFormattingConversionTests {
     public void ExcelAndOdsPreserveCellDecorationAndScriptAndApplyDisplayCase() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1)
-            .SetValue("Styled")
-            .SetUnderline(ExcelUnderlineStyle.Double)
-            .SetStrikethrough()
-            .SetSuperscript();
+            .Value("Styled")
+            .Underline(ExcelUnderlineStyle.Double)
+            .Strikethrough()
+            .Superscript();
 
         OdsDocument persisted = OdsDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
         OdsCell odsCell = persisted.Sheets.Single().Cell(0, 0);
@@ -136,7 +136,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
-                created.AddSheet("Data").Cell(1, 1).SetValue("Plain").SetBold();
+                created.AddSheet("Data").Cell(1, 1).Value("Plain").Bold();
                 created.Save();
             }
 

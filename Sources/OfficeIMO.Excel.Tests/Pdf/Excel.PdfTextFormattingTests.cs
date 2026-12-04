@@ -11,15 +11,15 @@ public sealed class ExcelPdfTextFormattingTests {
     public void NativeCellFormattingProjectsToTypedPdfRuns() {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Text").Cell(1, 1)
-            .SetValue("Styled")
-            .SetBold()
-            .SetItalic()
-            .SetUnderline(ExcelUnderlineStyle.Double)
-            .SetStrikethrough()
-            .SetSuperscript()
-            .SetFontFamily("Aptos")
-            .SetFontSize(global::OfficeIMO.OfficeLength.Points(14))
-            .SetColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Value("Styled")
+            .Bold()
+            .Italic()
+            .Underline(ExcelUnderlineStyle.Double)
+            .Strikethrough()
+            .Superscript()
+            .FontFamily("Aptos")
+            .FontSize(global::OfficeIMO.OfficeLength.Points(14))
+            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,

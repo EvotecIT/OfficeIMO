@@ -42,6 +42,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Resource policy for cross-platform VBA signature-part inspection.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordMacroProjectSignatureInspectionOptions {
         /// <summary>Gets the shared ZIP structure, size, compression, and active-content policy applied before Open XML parsing.</summary>
         public OfficePackageSecurityOptions PackageSecurity { get; } = OfficePackageSecurityOptions.SecureDefaults;
@@ -229,6 +230,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Windows Office SIP and validation policy shared by VBA signing and verification.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordMacroProjectSignatureValidationOptions {
         /// <summary>Gets or sets whether a V3 signature part is required for acceptance. Defaults to true.</summary>
         public bool RequireV3Signature { get; set; } = true;
@@ -241,6 +243,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Options for creating the three Microsoft VBA signature profiles on Windows.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordMacroProjectSigningOptions : WordMacroProjectSignatureValidationOptions {
         /// <summary>Gets or sets the path to SignTool.exe. When omitted, SignTool.exe is resolved through PATH.</summary>
         public string? SignToolPath { get; set; }

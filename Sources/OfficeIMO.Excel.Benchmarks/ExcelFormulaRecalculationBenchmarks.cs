@@ -121,34 +121,34 @@ public class ExcelFormulaRecalculationBenchmarks {
             ExcelSheet orders = document.AddSheet("Orders");
             ExcelSheet rates = document.AddSheet("Rates");
             for (int index = 0; index < Regions.Length; index++) {
-                rates.Cell(index + 1, 1).SetValue(Regions[index]);
-                rates.Cell(index + 1, 2).SetValue(Rate(index));
+                rates.Cell(index + 1, 1).Value(Regions[index]);
+                rates.Cell(index + 1, 2).Value(Rate(index));
             }
 
-            orders.Cell(1, 1).SetValue("Id");
-            orders.Cell(1, 2).SetValue("Region");
-            orders.Cell(1, 3).SetValue("Quantity");
-            orders.Cell(1, 4).SetValue("Price");
+            orders.Cell(1, 1).Value("Id");
+            orders.Cell(1, 2).Value("Region");
+            orders.Cell(1, 3).Value("Quantity");
+            orders.Cell(1, 4).Value("Price");
             for (int row = 2; row <= lastRow; row++) {
                 int order = row - 1;
-                orders.Cell(row, 1).SetValue(order);
-                orders.Cell(row, 2).SetValue(Regions[order % Regions.Length]);
-                orders.Cell(row, 3).SetValue(Quantity(order));
-                orders.Cell(row, 4).SetValue(Price(order));
-                orders.Cell(row, 5).SetFormula($"C{row}*D{row}");
-                orders.Cell(row, 6).SetFormula($"IF(E{row}>500,\"High\",\"Low\")");
-                orders.Cell(row, 7).SetFormula($"VLOOKUP(B{row},Rates!$A$1:$B$8,2,FALSE)");
-                orders.Cell(row, 8).SetFormula($"ROUND(E{row}*G{row},2)");
-                orders.Cell(row, 9).SetFormula($"IFERROR(INDEX(Rates!$B$1:$B$8,MATCH(B{row},Rates!$A$1:$A$8,0)),0)");
-                if (conditionalTotals) orders.Cell(row, 10).SetFormula($"SUMIFS($C$2:$C${lastRow},$B$2:$B${lastRow},B{row})");
-                orders.Cell(row, 11).SetFormula($"LEFT(B{row},3)&\"-\"&A{row}");
+                orders.Cell(row, 1).Value(order);
+                orders.Cell(row, 2).Value(Regions[order % Regions.Length]);
+                orders.Cell(row, 3).Value(Quantity(order));
+                orders.Cell(row, 4).Value(Price(order));
+                orders.Cell(row, 5).Formula($"C{row}*D{row}");
+                orders.Cell(row, 6).Formula($"IF(E{row}>500,\"High\",\"Low\")");
+                orders.Cell(row, 7).Formula($"VLOOKUP(B{row},Rates!$A$1:$B$8,2,FALSE)");
+                orders.Cell(row, 8).Formula($"ROUND(E{row}*G{row},2)");
+                orders.Cell(row, 9).Formula($"IFERROR(INDEX(Rates!$B$1:$B$8,MATCH(B{row},Rates!$A$1:$A$8,0)),0)");
+                if (conditionalTotals) orders.Cell(row, 10).Formula($"SUMIFS($C$2:$C${lastRow},$B$2:$B${lastRow},B{row})");
+                orders.Cell(row, 11).Formula($"LEFT(B{row},3)&\"-\"&A{row}");
             }
 
             int totals = lastRow + 2;
-            orders.Cell(totals, 5).SetFormula($"SUM(E2:E{lastRow})");
-            orders.Cell(totals, 6).SetFormula($"COUNTIF(F2:F{lastRow},\"High\")");
-            orders.Cell(totals, 7).SetFormula($"AVERAGE(G2:G{lastRow})");
-            orders.Cell(totals, 8).SetFormula($"MAX(H2:H{lastRow})");
+            orders.Cell(totals, 5).Formula($"SUM(E2:E{lastRow})");
+            orders.Cell(totals, 6).Formula($"COUNTIF(F2:F{lastRow},\"High\")");
+            orders.Cell(totals, 7).Formula($"AVERAGE(G2:G{lastRow})");
+            orders.Cell(totals, 8).Formula($"MAX(H2:H{lastRow})");
             document.Save(output);
         }
 

@@ -19,11 +19,11 @@ public partial class Excel {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Note");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 2).SetNumberFormat("0.00");
-                sheet.Cell(3, 1).SetNumberFormat("@");
-                sheet.Cell(3, 2).SetValue(42);
+                sheet.Cell(1, 1).Value("Note");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 2).NumberFormat("0.00");
+                sheet.Cell(3, 1).NumberFormat("@");
+                sheet.Cell(3, 2).Value(42);
                 workbook.Save();
             }
 
@@ -72,14 +72,14 @@ public partial class Excel {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(2, 1).SetValue(42);
-                sheet.Cell(3, 1).SetNumberFormat("0.00");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(2, 1).Value(42);
+                sheet.Cell(3, 1).NumberFormat("0.00");
                 if (emptyBatch) {
-                    sheet.Cell(6, 1).SetValue(17);
-                    sheet.Cell(7, 1).SetNumberFormat("0.00");
+                    sheet.Cell(6, 1).Value(17);
+                    sheet.Cell(7, 1).NumberFormat("0.00");
                 }
-                sheet.Cell(errorRow, 1).SetValue(99);
+                sheet.Cell(errorRow, 1).Value(99);
                 workbook.Save();
             }
 
@@ -122,10 +122,10 @@ public partial class Excel {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(2, 1).SetValue(42);
-                sheet.Cell(3, 1).SetNumberFormat("0.00");
-                sheet.Cell(500, 1).SetValue(99);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(2, 1).Value(42);
+                sheet.Cell(3, 1).NumberFormat("0.00");
+                sheet.Cell(500, 1).Value(99);
                 workbook.Save();
             }
 

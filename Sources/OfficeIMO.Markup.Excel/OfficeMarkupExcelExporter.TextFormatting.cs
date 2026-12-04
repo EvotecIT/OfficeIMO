@@ -11,42 +11,42 @@ internal sealed partial class OfficeMarkupExcelExporter {
         var fontColor = GetAttribute(attributes,
             "color", "font-color", "fontColor", "text-color", "textColor", "textcolor");
         if (!string.IsNullOrWhiteSpace(fontColor)) {
-            sheet.Cell(row, column).SetColor(OfficeColor.Parse(fontColor!));
+            sheet.Cell(row, column).Color(OfficeColor.Parse(fontColor!));
         }
 
         var fontName = GetAttribute(attributes, "font", "font-name", "fontName", "font-family", "fontFamily");
         if (!string.IsNullOrWhiteSpace(fontName)) {
-            sheet.Cell(row, column).SetFontFamily(fontName!);
+            sheet.Cell(row, column).FontFamily(fontName!);
         }
 
         var fontSize = GetAttribute(attributes, "font-size", "fontSize", "fontsize", "size");
         if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse((fontSize ?? string.Empty).Replace("pt", string.Empty), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedFontSize) && parsedFontSize > 0D) {
-            sheet.Cell(row, column).SetFontSize(global::OfficeIMO.OfficeLength.Points(parsedFontSize));
+            sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(parsedFontSize));
         }
 
         var bold = GetAttribute(attributes, "bold");
         if (TryParseBoolean(bold, out bool parsedBold)) {
-            sheet.Cell(row, column).SetBold(parsedBold);
+            sheet.Cell(row, column).Bold(parsedBold);
         }
 
         var italic = GetAttribute(attributes, "italic");
         if (TryParseBoolean(italic, out bool parsedItalic)) {
-            sheet.Cell(row, column).SetItalic(parsedItalic);
+            sheet.Cell(row, column).Italic(parsedItalic);
         }
 
         var underline = GetAttribute(attributes, "underline", "underline-style", "underlineStyle");
         if (TryParseUnderline(underline, out ExcelUnderlineStyle underlineStyle)) {
-            sheet.Cell(row, column).SetUnderline(underlineStyle);
+            sheet.Cell(row, column).Underline(underlineStyle);
         }
 
         var strike = GetAttribute(attributes, "strike", "strikethrough", "strike-through");
         if (TryParseBoolean(strike, out bool parsedStrike)) {
-            sheet.Cell(row, column).SetStrikethrough(parsedStrike);
+            sheet.Cell(row, column).Strikethrough(parsedStrike);
         }
 
         var baseline = GetAttribute(attributes, "baseline", "script");
         if (TryParseTextBaseline(baseline, out ExcelVerticalTextAlignment textBaseline)) {
-            sheet.Cell(row, column).SetVerticalTextAlignment(textBaseline);
+            sheet.Cell(row, column).VerticalTextAlignment(textBaseline);
         }
 
         var textCase = GetAttribute(attributes, "text-case", "textCase", "case");

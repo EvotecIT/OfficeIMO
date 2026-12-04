@@ -72,6 +72,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>A table with repeated headings and automatic continuation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLayoutTable : PowerPointLayoutBlock {
         /// <summary>Creates content for the shared layout engine.</summary>
         public PowerPointLayoutTable(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows) {
@@ -122,6 +123,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>An editable chart backed by shared chart data.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLayoutChart : PowerPointLayoutBlock {
         internal PowerPointChart? NativeChart { get; set; }
         /// <summary>Creates content for the shared layout engine.</summary>
@@ -141,6 +143,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>An image fitted to its content zone.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLayoutImage : PowerPointLayoutBlock {
         internal PowerPointImage? NativePicture { get; set; }
         /// <summary>Creates content for the shared layout engine.</summary>

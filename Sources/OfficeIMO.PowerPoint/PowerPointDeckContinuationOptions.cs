@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Configures deterministic continuation of semantic deck-plan content.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckContinuationOptions {
         private int _caseStudySectionsPerSlide = PowerPointDeckPlanLimits.MaxCaseStudySections;
         private int _caseStudyMetricsPerSlide = PowerPointDeckPlanLimits.MaxCaseStudyMetrics;

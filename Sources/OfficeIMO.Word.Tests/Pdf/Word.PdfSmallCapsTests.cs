@@ -17,7 +17,7 @@ public sealed class WordPdfSmallCapsTests {
         if (hyperlink) paragraph.AddHyperLink("aB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
             paragraph.Text = "aB";
-            paragraph.SetSmallCaps();
+            paragraph.SmallCaps();
         }
         using var pdf = OpenPdf(document);
         Assert.Equal("AB", pdf.GetPage(1).Text);
@@ -35,7 +35,7 @@ public sealed class WordPdfSmallCapsTests {
         if (hyperlink) paragraph.AddHyperLink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
             paragraph.Text = "AB";
-            paragraph.SetSmallCaps();
+            paragraph.SmallCaps();
         }
         WordPdfExportOptions options = Options();
         options.PdfOptions = new PdfCreateOptions {
@@ -62,7 +62,7 @@ public sealed class WordPdfSmallCapsTests {
         using WordDocument document = CreateDocument();
         WordParagraph run = document.AddParagraph("Aa 1!");
         run.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
-        run.SetSmallCaps();
+        run.SmallCaps();
         using var pdf = OpenPdf(document);
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
         Assert.Equal("AA1!", string.Concat(letters.Select(letter => letter.Value)));
@@ -115,7 +115,7 @@ public sealed class WordPdfSmallCapsTests {
                 Type = source == "character" ? W.StyleValues.Character : W.StyleValues.Paragraph,
                 StyleId = "InheritedSmallCaps"
             }));
-            if (source == "paragraph") paragraph.SetStyleId("InheritedSmallCaps");
+            if (source == "paragraph") paragraph.StyleId("InheritedSmallCaps");
             else foreach (WordParagraph item in new[] { run, reset })
                 item.EditRun(r => (r.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "InheritedSmallCaps" });
         } else if (source is "table" or "conditional") {
@@ -128,8 +128,8 @@ public sealed class WordPdfSmallCapsTests {
                 table!.ConditionalFormattingFirstRow = true;
             }
             WordPartXml.EditStyles(document, styles => styles.Append(tableStyle));
-            table!.SetStyleId("SmallCapsTable");
-        } else run.SetSmallCaps();
+            table!.StyleId("SmallCapsTable");
+        } else run.SmallCaps();
         reset.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         if (route is "header" or "footer" or "header-textbox") document.AddParagraph();
         string before = WordPartXml.Document(document).OuterXml;
@@ -143,7 +143,7 @@ public sealed class WordPdfSmallCapsTests {
     [Fact]
     public void SmallCapsMeasuresReducedGlyphsBeforeWrappingMixedCaseWords() {
         using WordDocument document = CreateDocument();
-        document.AddParagraph("MMMMmmmm Z").SetSmallCaps();
+        document.AddParagraph("MMMMmmmm Z").SmallCaps();
         using var pdf = OpenPdf(document, new PdfPageSize(OfficeIMO.OfficeLength.Points(115),OfficeIMO.OfficeLength.Points(300)));
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
         Assert.Equal("MMMMMMMMZ", string.Concat(letters.Select(letter => letter.Value)));
@@ -160,7 +160,7 @@ public sealed class WordPdfSmallCapsTests {
             Type = W.StyleValues.Paragraph, StyleId = "AllCapsParagraph"
         }));
         WordParagraph paragraph = table ? document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
-        paragraph.SetStyleId("AllCapsParagraph");
+        paragraph.StyleId("AllCapsParagraph");
         WordParagraph run = paragraph.AddText("Aa");
         run.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         using var pdf = OpenPdf(document);

@@ -93,8 +93,8 @@ public class PowerPointUnchangedSaveTests {
         var target = new Uri("https://example.test/strict-slides?view=notes");
         using var author = PowerPointDocument.Create();
         PowerPointTextBox box = author.AddSlide().AddTextBox("Link");
-        box.SetHyperlink(target);
-        box.Paragraphs[0].Runs[0].SetHyperlink(target);
+        box.Hyperlink(target);
+        box.Paragraphs[0].Runs[0].Hyperlink(target);
         byte[] strict = CreateStrictDeck(author.ToBytes());
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(strict));
@@ -735,7 +735,7 @@ public class PowerPointUnchangedSaveTests {
     internal static byte[] CreateDeckWithStaleProperties() {
         byte[] deck;
         using (var presentation = PowerPointDocument.Create(new MemoryStream())) {
-            presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen4x3);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen4x3);
             presentation.AddSlide().AddTextBox("First");
             PowerPointSlide second = presentation.AddSlide();
             second.AddTextBox("Second");

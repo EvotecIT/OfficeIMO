@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for generating OfficeIMO.Visio gallery documents.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioGalleryOptions {
         /// <summary>Whether generated packages should be structurally validated.</summary>
         public bool ValidatePackage { get; set; } = true;

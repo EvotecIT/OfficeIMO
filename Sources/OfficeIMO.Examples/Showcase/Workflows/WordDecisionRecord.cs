@@ -47,8 +47,8 @@ internal static class WordDecisionRecord {
             }
         }
         foreach (WordTable styledTable in document.Tables) {
-            styledTable.SetWidthPercentage(100);
-            styledTable.SetColumnWidthsPercentage(30, 30, 40);
+            styledTable.WidthPercentage(100);
+            styledTable.ColumnWidthsPercentage(30, 30, 40);
             foreach (var row in styledTable.Rows) {
                 foreach (var cell in row.Cells) {
                     cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);

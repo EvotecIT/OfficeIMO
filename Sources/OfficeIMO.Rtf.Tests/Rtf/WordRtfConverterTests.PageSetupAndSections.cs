@@ -40,7 +40,7 @@ public partial class WordRtfConverterTests {
         });
         word.PageSetup.DifferentFirstPage = true;
         word.PageSetup.DifferentOddAndEvenPages = true;
-        word.PageSetup.Header.AddParagraph().AddText("Header ").AddText("bold").SetBold();
+        word.PageSetup.Header.AddParagraph().AddText("Header ").AddText("bold").Bold();
         word.PageSetup.FirstPageHeader.AddParagraph("First header");
         word.PageSetup.EvenPageHeader.AddParagraph("Even header");
         word.PageSetup.Footer.AddParagraph("Footer text");

@@ -12,13 +12,13 @@ public sealed class PowerPointBackgroundColorTests {
     public void SemanticBackgroundKeepsItsNativeThemeReferenceAfterSave() {
         using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
-        slide.SetBackgroundColor(OfficeColor.Accent1);
+        slide.BackgroundColor(OfficeColor.Accent1);
         using var authored = PowerPointPackageFixture.Open(document);
         var fill = authored.PresentationPart!.SlideParts.Single().Slide.CommonSlideData!
             .Background!.BackgroundProperties!.GetFirstChild<A.SolidFill>()!;
         Assert.Equal(A.SchemeColorValues.Accent1, fill.SchemeColor!.Val!.Value);
         Assert.Null(fill.RgbColorModelHex);
-        document.SetThemeColor(PowerPointThemeColor.Accent1, "123456");
+        document.ThemeColor(PowerPointThemeColor.Accent1, "123456");
         Assert.Equal("123456", slide.GetBackground().Color);
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
@@ -31,7 +31,7 @@ public sealed class PowerPointBackgroundColorTests {
     public void LiteralBackgroundRetainsTransparencyThroughTheNativePackage() {
         using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
-        slide.SetBackgroundColor(OfficeColor.FromRgba(17, 34, 51, 128));
+        slide.BackgroundColor(OfficeColor.FromRgba(17, 34, 51, 128));
         Assert.Equal("11223380", slide.GetBackground().Color);
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
@@ -46,12 +46,12 @@ public sealed class PowerPointBackgroundColorTests {
         var slide = document.AddSlide();
         var inherited = document.AddSlide().GetBackground();
         Action[] backgrounds = [
-            () => slide.SetBackgroundColor(OfficeColor.Accent2),
-            () => slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566")),
-            () => slide.SetBackgroundNoFill(),
+            () => slide.BackgroundColor(OfficeColor.Accent2),
+            () => slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566")),
+            () => slide.BackgroundNoFill(),
             () => {
                 using var pixel = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
-                slide.SetBackgroundImage(pixel, OfficeImageFormat.Png);
+                slide.BackgroundImage(pixel, OfficeImageFormat.Png);
             }
         ];
         foreach (var background in backgrounds) {

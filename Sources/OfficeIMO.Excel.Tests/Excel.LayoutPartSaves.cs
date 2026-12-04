@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Report");
                 for (int row = 1; row <= 40; row++) {
-                    sheet.Cell(row, 1).SetValue("Row " + row);
-                    sheet.Cell(row, 2).SetValue(row);
+                    sheet.Cell(row, 1).Value("Row " + row);
+                    sheet.Cell(row, 2).Value(row);
                 }
                 Func<int> saves = TrackPartSaves(sheet.WorksheetPart);
 
@@ -23,16 +23,16 @@ namespace OfficeIMO.Tests {
                 sheet.SetRowHidden(40, true);
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(32));
                 sheet.SetColumnHidden(3, true);
-                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [2] = ExcelColumnWidth.Characters(14) });
+                sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> { [2] = ExcelColumnWidth.Characters(14) });
                 sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
-                sheet.PageSetup.SetMargins(ExcelMarginPreset.Narrow);
+                sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
                 sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0;
                 sheet.View.ShowGridlines = false;
                 sheet.View.ShowRowColumnHeadings = false;
                 sheet.View.ShowZeros = false;
                 sheet.View.RightToLeft = true;
-                sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("FF0000"));
+                sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("FF0000"));
 
                 Assert.Equal(0, saves());
                 document.Save();
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Rows");
-                foreach (int row in new[] { 2, 5, 9 }) sheet.Cell(row, 1).SetValue("Row " + row);
+                foreach (int row in new[] { 2, 5, 9 }) sheet.Cell(row, 1).Value("Row " + row);
                 foreach (int row in new[] { 10, 3, 7, 1, 9, 4, 12, 6 }) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20 + row)));
                 sheet.InsertRows(4, 2);
                 foreach (int row in new[] { 4, 15, 8 }) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50 + row)));
@@ -96,11 +96,11 @@ namespace OfficeIMO.Tests {
             string[] fills = { "#F8D7DA", "#E6F4EA", "#FFF3CD" };
             void WriteRow(ExcelSheet sheet, int row) {
                 for (int column = 1; column <= 3; column++) {
-                    sheet.Cell(row, column).SetValue(row % 7 == 0 && column == 3 ? "Two" + Environment.NewLine + "lines" : "Value " + row);
+                    sheet.Cell(row, column).Value(row % 7 == 0 && column == 3 ? "Two" + Environment.NewLine + "lines" : "Value " + row);
                 }
-                sheet.Cell(row, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse(fills[row % fills.Length])).SetBold(true);
-                sheet.Cell(row, 2).SetItalic(true).SetUnderline(true).SetColor(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
-                sheet.Cell(row, 3).SetBold(row % 2 == 0);
+                sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse(fills[row % fills.Length])).Bold(true);
+                sheet.Cell(row, 2).Italic(true).Underline(true).Color(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
+                sheet.Cell(row, 3).Bold(row % 2 == 0);
             }
             (string Worksheet, string Styles, int StyleSaves) Write(bool batch) {
                 using var stream = new MemoryStream();
@@ -108,8 +108,8 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(stream)) {
                     ExcelSheet sheet = document.AddSheet("Styled");
                     for (int column = 1; column <= 3; column++) {
-                        sheet.Cell(1, column).SetValue("Header " + column);
-                        sheet.Cell(1, column).SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                        sheet.Cell(1, column).Value("Header " + column);
+                        sheet.Cell(1, column).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                     }
                     Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
                     if (batch) {
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
                     } else {
                         for (int row = 2; row <= 60; row++) WriteRow(sheet, row);
                     }
-                    for (int column = 1; column <= 3; column++) sheet.Range(1, column, 60, column).SetWrapText();
+                    for (int column = 1; column <= 3; column++) sheet.Range(1, column, 60, column).WrapText();
                     styleSaves = saves();
                     document.Save(stream);
                 }
@@ -149,18 +149,18 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet data = document.AddSheet("Data");
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Total");
-                summary.Cell(1, 2).SetValue(5);
+                summary.Cell(1, 1).Value("Total");
+                summary.Cell(1, 2).Value(5);
                 // The workbook gets its styles part with the first styled cell.
-                summary.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
+                summary.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
                 Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
 
                 data.Batch(sheet => {
-                    for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).SetValue(row);
+                    for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).Value(row);
                 });
                 Assert.Equal(0, saves());
 
-                data.Batch(_ => summary.Range("A1:B1").SetBold());
+                data.Batch(_ => summary.Range("A1:B1").Bold());
                 // The range styling is applied, and the styles part is written by the document save.
                 Assert.True(summary.Cell(1, 2).GetStyle().Bold);
                 Assert.Equal(0, saves());

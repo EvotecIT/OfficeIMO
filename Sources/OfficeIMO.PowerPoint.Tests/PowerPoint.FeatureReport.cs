@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointTextBox textBox = slide.AddTextBox("Quarterly review");
-                    textBox.Paragraphs.First().Runs.First().SetHyperlink("https://example.com/review");
+                    textBox.Paragraphs.First().Runs.First().Hyperlink("https://example.com/review");
                     slide.AddImage(imagePath);
                     PowerPointTable table = slide.AddTable(2,2);
                     table.GetCell(0, 0).Text = "Metric";
@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().SetBackgroundImage(imagePath);
+                    presentation.AddSlide().BackgroundImage(imagePath);
                     presentation.Save();
                 }
 
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.AddSlide().SetBackgroundImage(imagePath);
+                    presentation.AddSlide().BackgroundImage(imagePath);
                     presentation.Save();
                 }
 

@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an embedded OLE object placed on a slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class PowerPointOleObject : PowerPointShape {
         internal const string DefaultContentType =
             "application/vnd.openxmlformats-officedocument.oleObject";

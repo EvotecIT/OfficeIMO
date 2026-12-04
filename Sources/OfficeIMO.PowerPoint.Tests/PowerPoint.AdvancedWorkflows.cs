@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
         public void ImportedSmartArtRejectsUnknownCategoryBeforeSemanticProjection() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointSmartArt smartArt = slide.AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
@@ -405,11 +405,11 @@ namespace OfficeIMO.Tests {
         public void SemanticSmartArtCarriesThemeColorsAndMinorFont() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1,
+            presentation.ThemeColor(PowerPointThemeColor.Accent1,
                 "C00000");
-            presentation.SetThemeColor(PowerPointThemeColor.Light1,
+            presentation.ThemeColor(PowerPointThemeColor.Light1,
                 "F5F5F5");
-            presentation.SetThemeLatinFonts("Georgia", "Aptos");
+            presentation.ThemeLatinFonts("Georgia", "Aptos");
             PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
                 PowerPointSmartArtType.BasicProcess,
                 new[] { "Discover", "Deliver" });
@@ -433,7 +433,7 @@ namespace OfficeIMO.Tests {
             PowerPointSmartArtType type, OfficeDiagramKind expectedKind) {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
-                presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
+                presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
                 PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(type,
                     new[] { "Discover", "Build", "Validate", "Ship" },
                     OfficeIMO.OfficeLength.Points(20),
@@ -534,7 +534,7 @@ namespace OfficeIMO.Tests {
         public void EmbeddedSmartArtRenderingKeepsSlideBackgroundVisible() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("123456");
             slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
@@ -974,7 +974,7 @@ namespace OfficeIMO.Tests {
         public void DesktopReferenceLaneDerivesExpectedContentFromRenderedPaint() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(100));
 
             PowerPointSlide offCanvas = presentation.AddSlide();
             PowerPointSlide unpainted = presentation.AddSlide();
@@ -1014,14 +1014,14 @@ namespace OfficeIMO.Tests {
         public void DesktopReferenceLaneTreatsSkippedVisibleChartAsExpectedContent() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                     new OfficeSeries("Actual", new[] { 10D, 20D })
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(560), Height = global::OfficeIMO.OfficeLength.Points(280) });
-            chart.SetLegendTextStyle(fontFamily: "Arial")
-                .SetCategoryAxisLabelTextStyle(fontFamily: "Georgia")
-                .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+            chart.LegendTextStyle(fontFamily: "Arial")
+                .CategoryAxisLabelTextStyle(fontFamily: "Georgia")
+                .ValueAxisLabelTextStyle(fontFamily: "Arial");
 
             OfficeImageExportResult rendered = slide.ToImage(
                 OfficeImageExportFormat.Png);

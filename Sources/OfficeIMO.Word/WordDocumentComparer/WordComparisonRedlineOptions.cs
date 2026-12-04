@@ -17,6 +17,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Controls redline document generation for structured Word document comparisons.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordComparisonRedlineOptions {
         /// <summary>
         /// Gets or sets the generated redline document shape.

@@ -1,5 +1,6 @@
 namespace OfficeIMO.Excel {
     // Legend block for ExcelReportBuilder.
+    [PowerForge.Fluent.Fluent]
     public sealed partial class ExcelReportBuilder {
         /// <summary>
         /// Renders a compact legend block with an optional title, column headers, and rows.

@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordBorderStyle.BasicWideOutline, textBox3.Paragraphs[0].Borders.LeftStyle);
                 Assert.Equal(WordBorderStyle.BasicWideOutline, textBox3.Paragraphs[0].Borders.RightStyle);
 
-                textBox3.Paragraphs[0].Borders.SetBorder(WordParagraphBorderType.Left, WordBorderStyle.BasicThinLines, Color.Green, OfficeLength.Points(1.875), false);
+                textBox3.Paragraphs[0].Borders.Border(WordParagraphBorderType.Left, WordBorderStyle.BasicThinLines, Color.Green, OfficeLength.Points(1.875), false);
 
                 Assert.Equal(WordBorderStyle.BasicThinLines, textBox3.Paragraphs[0].Borders.LeftStyle);
                 Assert.Equal(OfficeLength.Points(1.875), textBox3.Paragraphs[0].Borders.LeftSize);

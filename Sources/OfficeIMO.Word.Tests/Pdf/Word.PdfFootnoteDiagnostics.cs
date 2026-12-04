@@ -18,7 +18,7 @@ public partial class Word {
         // exercise the real fallback without treating supported notes as lossy.
         source.Sections[0].ColumnCount = 2;
         WordParagraph paragraph = context == "table"
-            ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].SetText("BODY")
+            ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text("BODY")
             : source.AddParagraph("BODY");
         paragraph.AddFootNote("FOOTNOTEALPHA");
         paragraph.AddFootNote("FOOTNOTEBETA");

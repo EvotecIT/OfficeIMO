@@ -35,7 +35,7 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
             return arguments[0];
         });
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetFormula("ECHOFINITE(1E309)");
+        sheet.Cell(1, 1).Formula("ECHOFINITE(1E309)");
 
         Exception? exception = Record.Exception(() => document.Calculate());
 
@@ -51,7 +51,7 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
         try {
             using ExcelDocument document = ExcelDocument.Create(workbookPath);
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("body");
+            sheet.Cell(1, 1).Value("body");
             sheet.PageSetup.Header.Left.Text = "Path &[Path] &Z";
 
             string defaultSvg = Encoding.UTF8.GetString(Assert.Single(sheet.ToImages(
@@ -81,7 +81,7 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 document.SetCustomDocumentProperty("Valid", "retained");
-                document.AddSheet("Data").Cell(1, 1).SetValue("body");
+                document.AddSheet("Data").Cell(1, 1).Value("body");
                 document.Save();
             }
 

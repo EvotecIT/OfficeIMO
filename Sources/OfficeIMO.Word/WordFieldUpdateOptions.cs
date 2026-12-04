@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Controls deterministic behavior used while refreshing supported Word fields.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordFieldUpdateOptions {
         /// <summary>
         /// Gets an options instance that uses the current local date and time for DATE and TIME fields.

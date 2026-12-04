@@ -34,7 +34,7 @@ public sealed partial class PowerPointContentWorkflowTests {
                 }
                 PowerPointSlide -Title 'Summary' -Layout TitleAndContent { PowerPointParagraph 'Ready for discussion.' }
                 $script:footerRun.Text = 'Contoso edited'
-                $script:footerRun.SetHyperlink('https://example.com/final')
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($script:footerRun, 'https://example.com/final', $null)
             }
             """);
         Assert.Empty(shell.Invoke());

@@ -17,7 +17,7 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
         string initial = run.Xml().OuterXml;
         Assert.Null(run.Spacing);
         Assert.Equal(initial, run.Xml().OuterXml);
-        run.SetSpacing(OfficeLength.Emus(emus));
+        run.Spacing(OfficeLength.Emus(emus));
         Assert.Equal(expectedTwips, run.RunXml()!.RunProperties!.Spacing!.Val!.Value);
         using var stream = new MemoryStream();
         document.Save(stream);
@@ -37,7 +37,7 @@ public sealed class WordCharacterSpacingPhysicalLengthTests {
         string before = run.Xml().OuterXml;
         Assert.Throws<OverflowException>(() => run.Spacing = OfficeLength.Emus(((long)int.MaxValue + 1) * 635));
         Assert.Equal(before, run.Xml().OuterXml);
-        Assert.Throws<OverflowException>(() => run.SetSpacing(OfficeLength.Emus(((long)int.MinValue - 1) * 635)));
+        Assert.Throws<OverflowException>(() => run.Spacing(OfficeLength.Emus(((long)int.MinValue - 1) * 635)));
         Assert.Equal(before, run.Xml().OuterXml);
     }
 }

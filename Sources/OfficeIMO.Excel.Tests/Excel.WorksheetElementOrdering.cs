@@ -136,11 +136,11 @@ namespace OfficeIMO.Tests {
         private static MemoryStream CreateWorksheetOrderingPackage(bool withTable = false) {
             using var seed = ExcelDocument.Create();
             ExcelSheet sheet = seed.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Key");
+            sheet.Cell(1, 1).Value("Key");
             if (withTable) {
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1);
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1);
                 sheet.AddTable("A1:B2", name: "SampleTable");
                 sheet.Range("D1:E1").Merge();
                 sheet.SetComment("C3", "Worksheet note");

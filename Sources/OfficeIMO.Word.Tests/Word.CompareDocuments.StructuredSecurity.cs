@@ -177,14 +177,14 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_table_budget.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordTable table = document.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText(new string('A', 100));
+                table.Rows[0].Cells[0].Paragraphs[0].Text(new string('A', 100));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_table_budget.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 WordTable table = document.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText(new string('B', 100));
+                table.Rows[0].Cells[0].Paragraphs[0].Text(new string('B', 100));
                 document.Save();
             }
 
@@ -219,15 +219,15 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_cell_budget.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordTable table = document.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText(new string('A', 100));
+                table.Rows[0].Cells[0].Paragraphs[0].Text(new string('A', 100));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_cell_budget.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 WordTable table = document.AddTable(1, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText(new string('B', 100));
-                table.Rows[0].Cells[1].Paragraphs[0].SetText(new string('C', 100));
+                table.Rows[0].Cells[0].Paragraphs[0].Text(new string('B', 100));
+                table.Rows[0].Cells[1].Paragraphs[0].Text(new string('C', 100));
                 document.Save();
             }
 

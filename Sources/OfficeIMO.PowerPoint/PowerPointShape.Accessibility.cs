@@ -8,6 +8,7 @@ namespace OfficeIMO.PowerPoint {
         private const string DecorativeNamespace = "http://schemas.microsoft.com/office/drawing/2017/decorative";
 
         /// <summary>Gets or sets the concise accessibility title stored in the shape's non-visual properties.</summary>
+        [PowerForge.Fluent.Fluent("AccessibilityTitle")]
         public string? Title {
             get => NonVisualDrawingElement(create: false).Attribute("title");
             set {
@@ -95,7 +96,8 @@ namespace OfficeIMO.PowerPoint {
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList().AsReadOnly();
 
         /// <summary>Applies a BCP 47 language tag to every text run and paragraph end marker in this shape.</summary>
-        public PowerPointShape SetLanguage(string language) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointShape SetLanguage(string language) {
             string normalized = PowerPointTextRun.NormalizeLanguage(language)
                 ?? throw new ArgumentException("Language cannot be empty.", nameof(language));
             OfficeXmlNode element = XmlElement;

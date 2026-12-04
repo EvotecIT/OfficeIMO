@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                     PowerPointSlide intro = presentation.AddSlide();
                     intro.AddTitle("Product overview",global::OfficeIMO.OfficeLength.Centimeters(1.5),global::OfficeIMO.OfficeLength.Centimeters(1.2),global::OfficeIMO.OfficeLength.Centimeters(22),global::OfficeIMO.OfficeLength.Centimeters(1.4));
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
                     chartSlide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(3.0), Width = global::OfficeIMO.OfficeLength.Centimeters(22), Height = global::OfficeIMO.OfficeLength.Centimeters(9), Accessibility = new PowerPointChartAccessibilityOptions {
                                 AlternativeText = "Quarterly revenue increased from 3.2 to 4.9"
                             } })
-                        .SetTitle("2025 revenue")
+                        .Title("2025 revenue")
                         .SetLegend(OfficeChartLegendPosition.Bottom);
 
                     presentation.Save();

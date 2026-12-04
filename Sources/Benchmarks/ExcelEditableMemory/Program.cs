@@ -84,7 +84,7 @@ internal static class Program {
         using (var document = ExcelDocument.Load(new MemoryStream(input, writable: false))) {
             ExcelSheet sheet = document.Sheets[0];
             int lastRow = sheet.EnumerateCells().Select(cell => cell.Row).DefaultIfEmpty(0).Max();
-            sheet.Cell(lastRow + 1, 1).SetValue("Edited");
+            sheet.Cell(lastRow + 1, 1).Value("Edited");
             document.Save(output);
         }
         using var reloaded = ExcelDocument.Load(new MemoryStream(output.ToArray(), writable: false));
@@ -105,12 +105,12 @@ internal static class Program {
         ExcelSheet sheet = document.AddSheet("Data");
         var start = new DateTime(2026, 1, 1);
         for (int row = 1; row <= WriteRows; row++) {
-            sheet.Cell(row, 1).SetValue("Item " + row.ToString(CultureInfo.InvariantCulture));
-            sheet.Cell(row, 2).SetValue(row * 1.25);
-            sheet.Cell(row, 3).SetValue(start.AddDays(row % 365));
-            sheet.Cell(row, 4).SetValue(row % 2 == 0);
-            sheet.Cell(row, 5).SetValue(row % 7 == 0 ? "North" : "South");
-            sheet.Cell(row, 6).SetValue(row);
+            sheet.Cell(row, 1).Value("Item " + row.ToString(CultureInfo.InvariantCulture));
+            sheet.Cell(row, 2).Value(row * 1.25);
+            sheet.Cell(row, 3).Value(start.AddDays(row % 365));
+            sheet.Cell(row, 4).Value(row % 2 == 0);
+            sheet.Cell(row, 5).Value(row % 7 == 0 ? "North" : "South");
+            sheet.Cell(row, 6).Value(row);
         }
     }
 

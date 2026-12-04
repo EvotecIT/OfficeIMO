@@ -60,7 +60,7 @@ public class ManuscriptToEpubBenchmarks {
             using var word = WordDocument.Create();
             word.Properties.Title = BookCorpus.Title;
             for (int chapter = 1; chapter <= chapters; chapter++) {
-                word.AddParagraph(BookCorpus.ChapterLabel(chapter)).SetStyle(WordParagraphStyles.Heading1);
+                word.AddParagraph(BookCorpus.ChapterLabel(chapter)).Style(WordParagraphStyles.Heading1);
                 for (int paragraph = 0; paragraph < 5; paragraph++) word.AddParagraph(Paragraph);
                 for (int image = 0; image < imagesPerChapter; image++) {
                     int index = (chapter - 1) * imagesPerChapter + image;

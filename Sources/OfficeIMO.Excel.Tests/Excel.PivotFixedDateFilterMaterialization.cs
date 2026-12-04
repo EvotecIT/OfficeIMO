@@ -68,8 +68,8 @@ namespace OfficeIMO.Tests
                 if (date1904)
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                 var source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("OrderDate");
-                source.Cell(1, 2).SetValue("Sales");
+                source.Cell(1, 1).Value("OrderDate");
+                source.Cell(1, 2).Value("Sales");
                 double[] sales =
                 {
                     10d,
@@ -82,11 +82,11 @@ namespace OfficeIMO.Tests
                     int row = index + 2;
                     if (!blank || index != 1)
                     {
-                        source.Cell(row, 1).SetValue(keys[index]);
-                        source.Cell(row, 1).SetNumberFormat("yyyy-mm-dd");
+                        source.Cell(row, 1).Value(keys[index]);
+                        source.Cell(row, 1).NumberFormat("yyyy-mm-dd");
                     }
 
-                    source.Cell(row, 2).SetValue(sales[index]);
+                    source.Cell(row, 2).Value(sales[index]);
                 }
 
                 ExcelPivotFilter filter = caseName switch
@@ -136,10 +136,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Item");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue(1d);
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Item");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value(1d);
+            sheet.Cell(2, 2).Value(10d);
             {
                 var pivotOptions2 = new ExcelPivotTableOptions();
                 pivotOptions2.RowFields.Add("Item");

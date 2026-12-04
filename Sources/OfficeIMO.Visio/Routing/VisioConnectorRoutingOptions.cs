@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for deterministic connector routing around diagram obstacles.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorRoutingOptions {
         /// <summary>Padding added around each obstacle while testing route intersections.</summary>
         public double Padding { get; set; } = 0.15D;

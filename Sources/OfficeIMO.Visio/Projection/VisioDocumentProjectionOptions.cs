@@ -1,6 +1,7 @@
 namespace OfficeIMO.Visio;
 
 /// <summary>Controls projection of a Visio document into the neutral OfficeIMO document model.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class VisioDocumentProjectionOptions {
     /// <summary>Maximum shape-data rows retained per page. The default is 200 rows.</summary>
     public int MaxTableRows { get; set; } = 200;

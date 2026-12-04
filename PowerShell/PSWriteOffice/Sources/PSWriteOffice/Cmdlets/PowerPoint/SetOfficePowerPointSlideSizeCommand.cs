@@ -42,8 +42,8 @@ public sealed class SetOfficePowerPointSlideSizeCommand : OfficeDocumentCmdlet<P
         PowerPointDocument document = GetDocument();
         try {
             var size = document.SlideSize;
-            if (ParameterSetName == "Preset") size.SetPreset(Preset, Portrait.IsPresent);
-            else size.SetSize(Width, Height);
+            if (ParameterSetName == "Preset") size.Preset(Preset, Portrait.IsPresent);
+            else size.Size(Width, Height);
             if (PassThru) WriteObject(size);
         } catch (ArgumentException error) { InvalidArgument(error, document); }
         catch (Exception error) when (error is not (PipelineStoppedException or ActionPreferenceStopException)) {

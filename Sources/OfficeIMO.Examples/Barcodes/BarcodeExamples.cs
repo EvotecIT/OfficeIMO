@@ -29,11 +29,11 @@ namespace OfficeIMO.Examples.Barcodes {
             Console.WriteLine("[*] Excel: product QR codes and an EAN-13 barcode");
             using var workbook = ExcelDocument.Create(path);
             ExcelSheet sheet = workbook.AddSheet("Products");
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Details");
-            sheet.Cell(2, 1).SetValue("Contoso Router X2");
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Details");
+            sheet.Cell(2, 1).Value("Contoso Router X2");
             sheet.AddQrCode("B2", "https://contoso.example/x2", options => options.Width = OfficeLength.Centimeters(2));
-            sheet.Cell(8, 1).SetValue("Retail code");
+            sheet.Cell(8, 1).Value("Retail code");
             sheet.AddBarcode("B8", SymbolFormat.Ean, "590123412345");
             workbook.Save();
         }

@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Shared raster export");
+            sheet.Cell(1, 1).Value("Shared raster export");
 
             OfficeImageExportResult result = sheet.Range("A1:B2").ToImage(format);
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Composed raster export");
+            sheet.Cell(1, 1).Value("Composed raster export");
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(format, new ExcelImageExportOptions {
                 SplitByManualPageBreaks = true
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Format-specific density");
+            sheet.Cell(1, 1).Value("Format-specific density");
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Safety-limited page");
+            sheet.Cell(1, 1).Value("Safety-limited page");
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + System.Guid.NewGuid().ToString("N"));
             using ExcelDocument document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Batch raster export");
+            sheet.Cell(1, 1).Value("Batch raster export");
             try {
                 document.SaveAsImages(folder, new ExcelImageExportOptions { Format = OfficeImageExportFormat.Tiff });
 

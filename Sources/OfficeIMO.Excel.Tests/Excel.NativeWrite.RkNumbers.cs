@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int index = 0; index < RkBoundaryNumbers.Length; index++) {
-                    sheet.Cell(index + 1, 1).SetValue(RkBoundaryNumbers[index]);
+                    sheet.Cell(index + 1, 1).Value(RkBoundaryNumbers[index]);
                 }
                 workbook = document.ToBytes(new ExcelSaveOptions { Format = format });
             }

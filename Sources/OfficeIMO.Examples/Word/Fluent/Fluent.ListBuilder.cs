@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word
                 {
                     var list1 = document.AddList(WordListStyle.Numbered);
                     int level2 = 0;
-                    list1.Numbering.Levels[0].SetStartNumberingValue(3);
+                    list1.Numbering.Levels[0].StartNumberingValue(3);
                     list1.AddItem("First", level2);
                     list1.AddItem("Second", level2);
                     level2 = 1;

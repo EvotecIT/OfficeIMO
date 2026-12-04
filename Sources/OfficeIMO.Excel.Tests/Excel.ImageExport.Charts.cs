@@ -46,10 +46,10 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_ImageExportPreservesOnePixelTwoCellAnchors() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("TinyAnchor");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             ReplaceChartAnchorWithTwoCell(
                 document,
@@ -67,10 +67,10 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_ImageExportRefreshesTwoCellGeometryAfterWorksheetMutation() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("MutableGeometry");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             ReplaceChartAnchorWithTwoCell(
                 document,
@@ -92,10 +92,10 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_ImageExportUsesCustomRowGeometryAfterInitialIndexBudget() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("LateGeometry");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             ReplaceChartAnchorWithTwoCell(
                 document,
@@ -121,18 +121,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ScatterXY");
-            sheet.Cell(1, 1).SetValue("X1");
-            sheet.Cell(1, 2).SetValue("Y1");
-            sheet.Cell(1, 3).SetValue("X2");
-            sheet.Cell(1, 4).SetValue("Y2");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(2, 3).SetValue(100);
-            sheet.Cell(3, 3).SetValue(200);
-            sheet.Cell(2, 4).SetValue(30);
-            sheet.Cell(3, 4).SetValue(40);
+            sheet.Cell(1, 1).Value("X1");
+            sheet.Cell(1, 2).Value("Y1");
+            sheet.Cell(1, 3).Value("X2");
+            sheet.Cell(1, 4).Value("Y2");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(2, 3).Value(100);
+            sheet.Cell(3, 3).Value(200);
+            sheet.Cell(2, 4).Value(30);
+            sheet.Cell(3, 4).Value(40);
             sheet.AddScatterChartFromRanges(
                 new[] {
                     new ExcelChartSeriesRange("First", "A2:A3", "B2:B3"),
@@ -159,20 +159,20 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ScatterVariable");
-            sheet.Cell(1, 1).SetValue("X1");
-            sheet.Cell(1, 2).SetValue("Y1");
-            sheet.Cell(1, 3).SetValue("X2");
-            sheet.Cell(1, 4).SetValue("Y2");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Cell(4, 1).SetValue(3);
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(4, 2).SetValue(30);
-            sheet.Cell(2, 3).SetValue(100);
-            sheet.Cell(3, 3).SetValue(200);
-            sheet.Cell(2, 4).SetValue(40);
-            sheet.Cell(3, 4).SetValue(50);
+            sheet.Cell(1, 1).Value("X1");
+            sheet.Cell(1, 2).Value("Y1");
+            sheet.Cell(1, 3).Value("X2");
+            sheet.Cell(1, 4).Value("Y2");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
+            sheet.Cell(4, 1).Value(3);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(4, 2).Value(30);
+            sheet.Cell(2, 3).Value(100);
+            sheet.Cell(3, 3).Value(200);
+            sheet.Cell(2, 4).Value(40);
+            sheet.Cell(3, 4).Value(50);
             sheet.AddScatterChartFromRanges(
                 new[] {
                     new ExcelChartSeriesRange("First", "A2:A4", "B2:B4"),
@@ -198,12 +198,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ScatterMarkers");
-            sheet.Cell(1, 1).SetValue("X");
-            sheet.Cell(1, 2).SetValue("Y");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("X");
+            sheet.Cell(1, 2).Value("Y");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
             sheet.AddScatterChartFromRanges(
                 new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
                 row: 1,
@@ -223,12 +223,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ScatterMarkerOnly");
-            sheet.Cell(1, 1).SetValue("X");
-            sheet.Cell(1, 2).SetValue("Y");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("X");
+            sheet.Cell(1, 2).Value("Y");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
             sheet.AddScatterChartFromRanges(
                 new[] { new ExcelChartSeriesRange("Points", "A2:A3", "B2:B3") },
                 row: 1,
@@ -329,8 +329,8 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportReferencedNumberReaderPreservesBlankPoints() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("BlankPoints");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(4, 2).SetValue(30);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(4, 2).Value(30);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             System.Reflection.MethodInfo method = utilities.GetMethod("TryReadReferencedNumberValues", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
             object budget = CreateChartDataPointBudget(utilities);
@@ -393,9 +393,9 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportSharesOneAggregateBudgetAcrossChartReferences() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("AggregateBudget");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(1, 2).SetValue(3);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(1, 2).Value(3);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             System.Reflection.MethodInfo method = utilities.GetMethod("TryReadReferencedNumberValues", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
             object budget = CreateChartDataPointBudget(utilities);
@@ -413,15 +413,15 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportDoesNotChargeUnusedSeriesCaches() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("SourceBudget");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("First");
-            sheet.Cell(1, 3).SetValue("Second");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(2, 2).SetValue(10D);
-            sheet.Cell(3, 2).SetValue(20D);
-            sheet.Cell(2, 3).SetValue(30D);
-            sheet.Cell(3, 3).SetValue(40D);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("First");
+            sheet.Cell(1, 3).Value("Second");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(2, 2).Value(10D);
+            sheet.Cell(3, 2).Value(20D);
+            sheet.Cell(2, 3).Value(30D);
+            sheet.Cell(3, 3).Value(40D);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Source budget" });
 
             OfficeIMO.Excel.OpenXml.ExcelPartRef chartPart = GetFirstChartPartRef(document);
@@ -476,12 +476,12 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportRestoresUnusedReadsAfterInvalidChartSourceFallback() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("not-a-number");
-            sheet.Cell(2, 1).SetValue(20D);
-            sheet.Cell(3, 1).SetValue(30D);
-            sheet.Cell(4, 1).SetValue(40D);
-            sheet.Cell(1, 2).SetValue(50D);
-            sheet.Cell(2, 2).SetValue(60D);
+            sheet.Cell(1, 1).Value("not-a-number");
+            sheet.Cell(2, 1).Value(20D);
+            sheet.Cell(3, 1).Value(30D);
+            sheet.Cell(4, 1).Value(40D);
+            sheet.Cell(1, 2).Value(50D);
+            sheet.Cell(2, 2).Value(60D);
             Type utilities = typeof(ExcelDocument).Assembly.GetType("OfficeIMO.Excel.ExcelChartUtils")!;
             System.Reflection.MethodInfo readReference = utilities.GetMethod("TryReadReferencedNumberValues", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
             System.Reflection.MethodInfo readCache = utilities.GetMethod("TryReadNumberPointNodes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
@@ -512,10 +512,10 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportReusesFirstScatterXValuesWithinAggregateBudget() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("ScatterBudget");
-            sheet.Cell(1, 1).SetValue(1D);
-            sheet.Cell(2, 1).SetValue(2D);
-            sheet.Cell(1, 3).SetValue(10D);
-            sheet.Cell(2, 3).SetValue(20D);
+            sheet.Cell(1, 1).Value(1D);
+            sheet.Cell(2, 1).Value(2D);
+            sheet.Cell(1, 3).Value(10D);
+            sheet.Cell(2, 3).Value(20D);
             sheet.AddScatterChartFromRanges(
                 new[] { new ExcelChartSeriesRange("Points", "A1:A2", "C1:C2") },
                 row: 1,
@@ -550,7 +550,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("ScatterXYBudget");
             for (int column = 1; column <= 8; column++) {
-                sheet.Cell(1, column).SetValue(column);
+                sheet.Cell(1, column).Value(column);
             }
             sheet.AddScatterChartFromRanges(
                 new[] {
@@ -591,11 +591,11 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportDoesNotChargeReferencedSeriesNamesToDataPointBudget() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("CaptionBudget");
-            sheet.Cell(1, 1).SetValue(1D);
-            sheet.Cell(2, 1).SetValue(2D);
-            sheet.Cell(1, 2).SetValue("Referenced caption");
-            sheet.Cell(1, 3).SetValue(10D);
-            sheet.Cell(2, 3).SetValue(20D);
+            sheet.Cell(1, 1).Value(1D);
+            sheet.Cell(2, 1).Value(2D);
+            sheet.Cell(1, 2).Value("Referenced caption");
+            sheet.Cell(1, 3).Value(10D);
+            sheet.Cell(2, 3).Value(20D);
             sheet.AddScatterChartFromRanges(
                 new[] { new ExcelChartSeriesRange("Placeholder", "A1:A2", "C1:C2") },
                 row: 1,
@@ -667,18 +667,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("VerticalGap");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Wrong");
-            sheet.Cell(1, 3).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(2, 2).SetValue(999);
-            sheet.Cell(3, 2).SetValue(999);
-            sheet.Cell(4, 2).SetValue(999);
-            sheet.Cell(2, 3).SetValue(10);
-            sheet.Cell(3, 3).SetValue(20);
-            sheet.Cell(4, 3).SetValue(30);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Wrong");
+            sheet.Cell(1, 3).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(2, 2).Value(999);
+            sheet.Cell(3, 2).Value(999);
+            sheet.Cell(4, 2).Value(999);
+            sheet.Cell(2, 3).Value(10);
+            sheet.Cell(3, 3).Value(20);
+            sheet.Cell(4, 3).Value(30);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Vertical Gap" });
             SetFirstBarSeriesValueFormula(document, "VerticalGap!$C$2:$C$4");
 
@@ -693,18 +693,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ComboScatter");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(1, 3).SetValue("Trend");
-            sheet.Cell(1, 4).SetValue("Trend X");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(2, 3).SetValue(30);
-            sheet.Cell(3, 3).SetValue(40);
-            sheet.Cell(2, 4).SetValue(100);
-            sheet.Cell(3, 4).SetValue(200);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(1, 3).Value("Trend");
+            sheet.Cell(1, 4).Value("Trend X");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(2, 3).Value(30);
+            sheet.Cell(3, 3).Value(40);
+            sheet.Cell(2, 4).Value(100);
+            sheet.Cell(3, 4).Value(200);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo Scatter" });
             ConvertSecondBarSeriesToScatter(document);
 
@@ -721,18 +721,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ComboScatter");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(1, 3).SetValue("Trend");
-            sheet.Cell(1, 4).SetValue("Trend X");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(2, 3).SetValue(30);
-            sheet.Cell(3, 3).SetValue(40);
-            sheet.Cell(2, 4).SetValue(100);
-            sheet.Cell(3, 4).SetValue(200);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(1, 3).Value("Trend");
+            sheet.Cell(1, 4).Value("Trend X");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(2, 3).Value(30);
+            sheet.Cell(3, 3).Value(40);
+            sheet.Cell(2, 4).Value(100);
+            sheet.Cell(3, 4).Value(200);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Combo Scatter" });
             ConvertSecondBarSeriesToScatter(document);
 
@@ -750,14 +750,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NumericCats");
-            sheet.Cell(1, 1).SetValue("Week");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
-            sheet.Cell(4, 1).SetValue(3);
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(4, 2).SetValue(30);
+            sheet.Cell(1, 1).Value("Week");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
+            sheet.Cell(4, 1).Value(3);
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(4, 2).Value(30);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Numeric Cats" });
             ReplaceFirstChartCategoryWithNumberReference(document, "NumericCats!$A$2:$A$4", 1D, 2D, 3D);
 
@@ -774,21 +774,21 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RowChart");
-            sheet.Cell(1, 2).SetValue("Jan");
-            sheet.Cell(1, 3).SetValue("Feb");
-            sheet.Cell(1, 4).SetValue("Mar");
-            sheet.Cell(2, 1).SetValue("Actual");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(2, 3).SetValue(20);
-            sheet.Cell(2, 4).SetValue(30);
-            sheet.Cell(5, 1).SetValue("Month");
-            sheet.Cell(5, 2).SetValue("Placeholder");
-            sheet.Cell(6, 1).SetValue("Jan");
-            sheet.Cell(6, 2).SetValue(1);
-            sheet.Cell(7, 1).SetValue("Feb");
-            sheet.Cell(7, 2).SetValue(2);
-            sheet.Cell(8, 1).SetValue("Mar");
-            sheet.Cell(8, 2).SetValue(3);
+            sheet.Cell(1, 2).Value("Jan");
+            sheet.Cell(1, 3).Value("Feb");
+            sheet.Cell(1, 4).Value("Mar");
+            sheet.Cell(2, 1).Value("Actual");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(2, 3).Value(20);
+            sheet.Cell(2, 4).Value(30);
+            sheet.Cell(5, 1).Value("Month");
+            sheet.Cell(5, 2).Value("Placeholder");
+            sheet.Cell(6, 1).Value("Jan");
+            sheet.Cell(6, 2).Value(1);
+            sheet.Cell(7, 1).Value("Feb");
+            sheet.Cell(7, 2).Value(2);
+            sheet.Cell(8, 1).Value("Mar");
+            sheet.Cell(8, 2).Value(3);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A5:B8", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Row Chart" });
             PointFirstChartAtHorizontalData(document);
 
@@ -959,12 +959,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartOverlap");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(170), Title = "Overlap" });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("B1:D8").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
@@ -979,12 +979,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartOffset");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 2, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Offset" });
             SetFirstChartAnchorOffset(document, offsetXPixels: 23, offsetYPixels: 17);
 
@@ -1001,17 +1001,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartBodyText");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Body Text" });
-            chart.SetLegendTextStyle(color: OfficeColor.Parse("0F766E"));
-            chart.SetDataLabels(
+            chart.LegendTextStyle(color: OfficeColor.Parse("0F766E"));
+            chart.DataLabels(
                 showLegendKey: false,
                 showValue: true,
                 showCategoryName: false,
@@ -1019,7 +1019,7 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
+            chart.DataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
@@ -1064,16 +1064,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartLabelBox");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Label Boxes" });
-            chart.SetDataLabels(
+            chart.DataLabels(
                 showLegendKey: false,
                 showValue: true,
                 showCategoryName: false,
@@ -1081,8 +1081,8 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
-            chart.SetDataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
+            chart.DataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
+            chart.DataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
@@ -1131,14 +1131,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartThemeColor");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Theme Series" });
             SetFirstChartSeriesSchemeFill(document, A.SchemeColorValues.Accent2);
 
@@ -1172,21 +1172,21 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisText");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Text" });
-            chart.SetCategoryAxisTitle("Month");
-            chart.SetValueAxisTitle("Actual");
-            chart.SetCategoryAxisLabelTextStyle(color: OfficeColor.Parse("7C3AED"));
-            chart.SetValueAxisLabelTextStyle(color: OfficeColor.Parse("7C3AED"));
-            chart.SetCategoryAxisTitleTextStyle(color: OfficeColor.Parse("DC2626"));
-            chart.SetValueAxisTitleTextStyle(color: OfficeColor.Parse("DC2626"));
+            chart.CategoryAxisTitle("Month");
+            chart.ValueAxisTitle("Actual");
+            chart.CategoryAxisLabelTextStyle(color: OfficeColor.Parse("7C3AED"));
+            chart.ValueAxisLabelTextStyle(color: OfficeColor.Parse("7C3AED"));
+            chart.CategoryAxisTitleTextStyle(color: OfficeColor.Parse("DC2626"));
+            chart.ValueAxisTitleTextStyle(color: OfficeColor.Parse("DC2626"));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
@@ -1231,18 +1231,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTextSizes");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Text Sizes" });
             chart.SetLegend(OfficeChartLegendPosition.Right);
-            chart.SetLegendTextStyle(fontSize: OfficeLength.Points(9D), color: OfficeColor.Parse("0F766E"));
-            chart.SetDataLabels(
+            chart.LegendTextStyle(fontSize: OfficeLength.Points(9D), color: OfficeColor.Parse("0F766E"));
+            chart.DataLabels(
                 showLegendKey: false,
                 showValue: true,
                 showCategoryName: false,
@@ -1250,13 +1250,13 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelTextStyle(fontSize: OfficeLength.Points(11D), color: OfficeColor.Parse("0F766E"));
-            chart.SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
-            chart.SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
-            chart.SetCategoryAxisTitle("Month")
-                .SetValueAxisTitle("Actual")
-                .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10D))
-                .SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10D));
+            chart.DataLabelTextStyle(fontSize: OfficeLength.Points(11D), color: OfficeColor.Parse("0F766E"));
+            chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
+            chart.ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(8D), color: OfficeColor.Parse("7C3AED"));
+            chart.CategoryAxisTitle("Month")
+                .ValueAxisTitle("Actual")
+                .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10D))
+                .ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10D));
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1283,16 +1283,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartFont");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Missing Font" });
-            chart.SetTitleTextStyle(fontFamily: "OfficeIMO Missing Chart Font", color: OfficeColor.Parse("BE123C"));
+            chart.TitleTextStyle(fontFamily: "OfficeIMO Missing Chart Font", color: OfficeColor.Parse("BE123C"));
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
 
@@ -1319,12 +1319,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartFont");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Scoped Font" });
-            chart.SetTitleTextStyle(
+            chart.TitleTextStyle(
                 fontFamily: "OfficeIMO Scoped Chart Font",
                 color: OfficeColor.Parse("BE123C"));
             var options = new ExcelImageExportOptions {
@@ -1367,16 +1367,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisFormat");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(1200);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(1800);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(1600);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(1200);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(1800);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(1600);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Format" });
-            chart.SetValueAxisNumberFormat("#,##0.0");
+            chart.ValueAxisNumberFormat("#,##0.0");
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1401,16 +1401,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartBarAxisFormat");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(1200);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(1800);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(1600);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(1200);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(1800);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(1600);
             ExcelChart chart = sheet.AddChart(OfficeChartType.BarClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Bar Axis Format" });
-            chart.SetValueAxisNumberFormat("#,##0.0");
+            chart.ValueAxisNumberFormat("#,##0.0");
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1462,16 +1462,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisFormatDiag");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(1200);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(1800);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(1600);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(1200);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(1800);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(1600);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Format Diagnostic" });
-            chart.SetValueAxisNumberFormat("0.0\"x");
+            chart.ValueAxisNumberFormat("0.0\"x");
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
 
@@ -1487,16 +1487,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartCategoryFormat");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("1");
-            sheet.Cell(2, 2).SetValue(1200);
-            sheet.Cell(3, 1).SetValue("2");
-            sheet.Cell(3, 2).SetValue(1800);
-            sheet.Cell(4, 1).SetValue("3");
-            sheet.Cell(4, 2).SetValue(1600);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("1");
+            sheet.Cell(2, 2).Value(1200);
+            sheet.Cell(3, 1).Value("2");
+            sheet.Cell(3, 2).Value(1800);
+            sheet.Cell(4, 1).Value("3");
+            sheet.Cell(4, 2).Value(1600);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Category Axis Format" });
-            chart.SetCategoryAxisNumberFormat("0.0");
+            chart.CategoryAxisNumberFormat("0.0");
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1519,16 +1519,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartCategoryFormatDiag");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("1");
-            sheet.Cell(2, 2).SetValue(1200);
-            sheet.Cell(3, 1).SetValue("2");
-            sheet.Cell(3, 2).SetValue(1800);
-            sheet.Cell(4, 1).SetValue("3");
-            sheet.Cell(4, 2).SetValue(1600);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("1");
+            sheet.Cell(2, 2).Value(1200);
+            sheet.Cell(3, 1).Value("2");
+            sheet.Cell(3, 2).Value(1800);
+            sheet.Cell(4, 1).Value("3");
+            sheet.Cell(4, 2).Value(1600);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Category Axis Format Diagnostic" });
-            chart.SetCategoryAxisNumberFormat("0.0\"x");
+            chart.CategoryAxisNumberFormat("0.0\"x");
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
 
@@ -1544,14 +1544,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoCategoryLabels");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "No Category Labels" })
                 .SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
 
@@ -1576,16 +1576,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoValueLabels");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "No Value Labels" })
-                .SetValueAxisNumberFormat("0.0")
+                .ValueAxisNumberFormat("0.0")
                 .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.None);
 
             ExcelRange range = sheet.Range("D1:H9");
@@ -1613,14 +1613,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("NoLegend");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "No Legend" })
                 .HideLegend();
 
@@ -1640,14 +1640,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DeletedAxes");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Deleted Axes" });
             SetFirstChartAxisDeleted<CategoryAxis>(document);
             SetFirstChartAxisDeleted<ValueAxis>(document);
@@ -1675,14 +1675,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisTicks");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Ticks" });
             chart.SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High);
 
@@ -1721,14 +1721,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTickMarks");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Tick Marks" });
             SetFirstChartValueAxisMajorTickMark(document, TickMarkValues.Outside);
 
@@ -1773,14 +1773,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartMinorTicks");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Minor Ticks" });
             SetFirstChartValueAxisMinorTickMark(document, TickMarkValues.Outside);
 
@@ -1826,16 +1826,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisCrossing");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Crossing" });
-            chart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum);
+            chart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1872,16 +1872,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartCategoryCrossing");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Category Crossing" });
-            chart.SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Maximum);
+            chart.CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Maximum);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -1918,17 +1918,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisScale");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Scale" });
-            chart.SetValueAxisScale(minimum: 100D, maximum: 220D, majorUnit: 40D, minorUnit: 20D);
-            chart.SetValueAxisGridlines(showMajor: false, showMinor: true, lineColor: OfficeColor.Parse("14B8A6"), lineWidth: OfficeLength.Points(1.5D));
+            chart.ValueAxisScale(minimum: 100D, maximum: 220D, majorUnit: 40D, minorUnit: 20D);
+            chart.ValueAxisGridlines(showMajor: false, showMinor: true, lineColor: OfficeColor.Parse("14B8A6"), lineWidth: OfficeLength.Points(1.5D));
             SetFirstChartValueAxisMinorTickMark(document, TickMarkValues.Outside);
 
             ExcelRange range = sheet.Range("A1:H9");
@@ -1978,14 +1978,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("AxisBudget");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(20);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(80);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(20);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(80);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Budget" });
-            chart.SetValueAxisScale(minimum: 0D, maximum: 100D, majorUnit: 4D);
+            chart.ValueAxisScale(minimum: 0D, maximum: 100D, majorUnit: 4D);
             SetFirstChartValueAxisMinorTickMark(document, TickMarkValues.Outside);
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(
@@ -2002,16 +2002,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartDisplayUnits");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120000);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180000);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160000);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120000);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180000);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160000);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Display Units" });
-            chart.SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands", showLabel: true);
+            chart.ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands", showLabel: true);
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -2034,16 +2034,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisReverse");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Axis Reverse" });
-            chart.SetCategoryAxisReverseOrder();
+            chart.CategoryAxisReverseOrder();
 
             ExcelRange range = sheet.Range("A1:H9");
             var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
@@ -2080,16 +2080,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("BarOrder");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.BarClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Bar Order" });
-            chart.SetCategoryAxisReverseOrder(false);
+            chart.CategoryAxisReverseOrder(false);
 
             ExcelRange range = sheet.Range("A1:H9");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
@@ -2122,9 +2122,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ConditionalPriority");
-            sheet.Cell(1, 1).SetValue(10);
-            sheet.Cell(2, 1).SetValue(20);
-            sheet.Cell(3, 1).SetValue(30);
+            sheet.Cell(1, 1).Value(10);
+            sheet.Cell(2, 1).Value(20);
+            sheet.Cell(3, 1).Value(30);
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", null,global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), stopIfTrue: true);
 
@@ -2142,17 +2142,17 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartTextConflict");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Actual");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(120);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(180);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(160);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Actual");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(120);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(180);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(160);
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(265), Height = OfficeLength.Pixels(170), Title = "Text Conflict" });
-            chart.SetLegendTextStyle(color: OfficeColor.Parse("0F766E"));
-            chart.SetDataLabels(
+            chart.LegendTextStyle(color: OfficeColor.Parse("0F766E"));
+            chart.DataLabels(
                 showLegendKey: false,
                 showValue: true,
                 showCategoryName: false,
@@ -2160,7 +2160,7 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
+            chart.DataLabelTextStyle(color: OfficeColor.Parse("EA580C"));
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
 

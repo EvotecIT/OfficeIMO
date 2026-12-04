@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Existing");
+                sheet.Cell(1, 1).Value("Existing");
 
                 var source = new ThrowingTabularRowSource();
                 var exception = Assert.Throws<InvalidOperationException>(() =>
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(10, 1).SetValue("Existing");
+                sheet.Cell(10, 1).Value("Existing");
 
                 string range = sheet.InsertTabularRowSourceAsTable(
                     new TypedTabularRowSource(recorded, duration),
@@ -742,10 +742,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Column1");
-                sheet.Cell(1, 2).SetValue("Column2");
-                sheet.Cell(2, 1).SetValue("first");
-                sheet.Cell(2, 2).SetValue("second");
+                sheet.Cell(1, 1).Value("Column1");
+                sheet.Cell(1, 2).Value("Column2");
+                sheet.Cell(2, 1).Value("first");
+                sheet.Cell(2, 2).Value("second");
                 sheet.AddTable("A1:B2", true, "ColumnNamedSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
 
                 var append = new DataTable();
@@ -812,7 +812,7 @@ namespace OfficeIMO.Tests {
                 table.Rows.Add("NA", 100);
                 sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
 
-                sheet.Cell(3, 2).SetFormula("SUM(B2:B2)");
+                sheet.Cell(3, 2).Formula("SUM(B2:B2)");
 
                 var append = new DataTable();
                 append.Columns.Add("Region", typeof(string));
@@ -952,7 +952,7 @@ namespace OfficeIMO.Tests {
                 table.Rows.Add("NA", 100);
                 sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { Name = "SalesTable" }, row: 1, column: 1);
 
-                sheet.Cell(3, 1).SetValue("Existing");
+                sheet.Cell(3, 1).Value("Existing");
 
                 var append = new DataTable();
                 append.Columns.Add("Region", typeof(string));

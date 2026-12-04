@@ -137,7 +137,7 @@ public sealed class ExcelAutoFitCancellationTests {
     public void SequentialAutoFitDoesNotApplyWidthsWhenMeasurementCompletionCancels() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("A long ordinary cell value requiring a wider column");
+        sheet.Cell(1, 1).Value("A long ordinary cell value requiring a wider column");
         var widths = ColumnState(sheet);
         using var cancellation = new CancellationTokenSource();
         document.Execution.OnTiming = (operation, _) => {

@@ -115,14 +115,14 @@ public sealed class SetOfficeExcelCellCommand : PSCmdlet {
         var (row, column) = ExcelHostExtensions.ResolveCellAddress(Row, Column == null ? null : ExcelCommandTargets.Column(Column), Address);
         var cell = sheet.Cell(row, column);
         object? value = OfficeArgumentValue.Unwrap(Value);
-        if (value is ScriptBlock content) cell.SetRichText(ExcelRichTextRunService.ReadContent(content));
-        else if (value is ExcelRichTextRun run) cell.SetRichText(run);
-        else if (value is IEnumerable sequence && value is not string && sequence.Cast<object>().Select(OfficeArgumentValue.Unwrap).ToArray() is var items && items.Length > 0 && items.All(item => item is ExcelRichTextRun)) cell.SetRichText(items.Cast<ExcelRichTextRun>());
-        else if (MyInvocation.BoundParameters.ContainsKey(nameof(Value))) cell.SetValue(PowerShellObjectNormalizer.NormalizeCellValueForTable(value) ?? string.Empty);
-        if (Formula != null) cell.SetFormula(Formula);
-        if (NumberFormat != null) cell.SetNumberFormat(NumberFormat);
-        if (BackgroundColor.HasValue) cell.SetFillColor(BackgroundColor.Value);
-        if (GradientFrom.HasValue) cell.SetGradientFill(GradientFrom.Value, GradientTo!.Value, GradientAngle ?? 0);
+        if (value is ScriptBlock content) cell.RichText(ExcelRichTextRunService.ReadContent(content));
+        else if (value is ExcelRichTextRun run) cell.RichText(run);
+        else if (value is IEnumerable sequence && value is not string && sequence.Cast<object>().Select(OfficeArgumentValue.Unwrap).ToArray() is var items && items.Length > 0 && items.All(item => item is ExcelRichTextRun)) cell.RichText(items.Cast<ExcelRichTextRun>());
+        else if (MyInvocation.BoundParameters.ContainsKey(nameof(Value))) cell.Value(PowerShellObjectNormalizer.NormalizeCellValueForTable(value) ?? string.Empty);
+        if (Formula != null) cell.Formula(Formula);
+        if (NumberFormat != null) cell.NumberFormat(NumberFormat);
+        if (BackgroundColor.HasValue) cell.FillColor(BackgroundColor.Value);
+        if (GradientFrom.HasValue) cell.GradientFill(GradientFrom.Value, GradientTo!.Value, GradientAngle ?? 0);
         if (PassThru) WriteObject(cell);
     }
 

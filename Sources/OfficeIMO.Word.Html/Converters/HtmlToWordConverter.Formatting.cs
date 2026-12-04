@@ -256,7 +256,7 @@ namespace OfficeIMO.Word.Html {
 
             var colorVal = NormalizeColor(GetInlinePropertyValue(declaration, styleAttribute, "color"));
             if (colorVal != null) {
-                paragraph.SetColor(OfficeIMO.OfficeColor.Parse(colorVal));
+                paragraph.Color(OfficeIMO.OfficeColor.Parse(colorVal));
             }
 
             string? paragraphBackground = ResolveParagraphBackground(element, parsed);
@@ -271,7 +271,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (TryConvertToTwipAllowNegative(GetInlinePropertyRawValue(declaration, styleAttribute, "letter-spacing"), out int lsParagraph)) {
-                paragraph.SetSpacing(OfficeLength.Emus((long)lsParagraph * 635));
+                paragraph.Spacing(OfficeLength.Emus((long)lsParagraph * 635));
             }
 
             if (StyleRequestsPageBreakBefore(declaration, styleAttribute) || StyleTextRequestsPageBreak(styleAttribute, "break-before", "page-break-before")) {
@@ -280,7 +280,7 @@ namespace OfficeIMO.Word.Html {
 
             var paragraphTransform = ParseTextTransform(GetInlinePropertyValue(declaration, styleAttribute, "text-transform"));
             if (paragraphTransform.HasValue && !string.IsNullOrEmpty(paragraph.Text)) {
-                paragraph.SetText(ApplyTextTransform(paragraph.Text, paragraphTransform.Value));
+                paragraph.Text(ApplyTextTransform(paragraph.Text, paragraphTransform.Value));
             }
 
             var align = GetInlinePropertyValue(declaration, styleAttribute, "text-align")?.Trim();
@@ -635,36 +635,36 @@ namespace OfficeIMO.Word.Html {
         }
 
         private void ApplyFormatting(WordParagraph run, TextFormatting formatting, HtmlWordExportOptions options) {
-            if (formatting.Bold.HasValue) run.SetBold(formatting.Bold.Value);
-            if (formatting.Italic.HasValue) run.SetItalic(formatting.Italic.Value);
-            if (formatting.Underline.HasValue) run.SetUnderline((formatting.Underline.Value
+            if (formatting.Bold.HasValue) run.Bold(formatting.Bold.Value);
+            if (formatting.Italic.HasValue) run.Italic(formatting.Italic.Value);
+            if (formatting.Underline.HasValue) run.Underline((formatting.Underline.Value
                 ? GetUnderlineValue(formatting) ?? WordUnderlineStyle.Single : WordUnderlineStyle.None));
             if (formatting.Strike.HasValue) {
-                run.SetStrikethrough(formatting.Strike.Value);
+                run.Strikethrough(formatting.Strike.Value);
                 if (!formatting.Strike.Value) WordXmlEdits.ReplaceChild(run.ScopedRunPropertiesNode(), "strike", WRPrView.Order, "false");
             }
             if (formatting.DoubleStrike.HasValue) {
-                run.SetDoubleStrikethrough(formatting.DoubleStrike.Value);
+                run.DoubleStrikethrough(formatting.DoubleStrike.Value);
                 if (!formatting.DoubleStrike.Value) WordXmlEdits.ReplaceChild(run.ScopedRunPropertiesNode(), "dstrike", WRPrView.Order, "false");
             }
-            if (formatting.Superscript) run.SetSuperscript();
-            if (formatting.Subscript) run.SetSubscript();
-            if (!string.IsNullOrEmpty(formatting.ColorHex)) run.SetColor(OfficeIMO.OfficeColor.Parse(formatting.ColorHex!));
-            if (formatting.Highlight.HasValue) run.SetHighlight(formatting.Highlight.Value);
+            if (formatting.Superscript) run.Superscript();
+            if (formatting.Subscript) run.Subscript();
+            if (!string.IsNullOrEmpty(formatting.ColorHex)) run.Color(OfficeIMO.OfficeColor.Parse(formatting.ColorHex!));
+            if (formatting.Highlight.HasValue) run.Highlight(formatting.Highlight.Value);
             ApplyTextBackground(run, formatting, options);
             if (formatting.FontSize.HasValue) SetRunFontSizePoints(run, formatting.FontSize.Value);
-            if (formatting.Caps.HasValue) run.SetCapsStyle(formatting.Caps.Value);
-            if (formatting.LetterSpacing.HasValue) run.SetSpacing(OfficeLength.Emus((long)formatting.LetterSpacing.Value * 635));
-            if (!string.IsNullOrWhiteSpace(formatting.Language)) run.SetLanguage(formatting.Language!);
+            if (formatting.Caps.HasValue) run.CapsStyle(formatting.Caps.Value);
+            if (formatting.LetterSpacing.HasValue) run.Spacing(OfficeLength.Emus((long)formatting.LetterSpacing.Value * 635));
+            if (!string.IsNullOrWhiteSpace(formatting.Language)) run.Language(formatting.Language!);
             if (!string.IsNullOrEmpty(formatting.FontFamily)) {
                 var font = ResolveFontFamily(formatting.FontFamily);
                 if (!string.IsNullOrEmpty(font)) {
-                    run.SetFontFamily(font!);
+                    run.FontFamily(font!);
                 }
             } else if (GetRunFontFamilyOption(options) is { } optionFont) {
                 var font = ResolveFontFamily(optionFont);
                 if (!string.IsNullOrEmpty(font)) {
-                    run.SetFontFamily(font!);
+                    run.FontFamily(font!);
                 }
             }
         }

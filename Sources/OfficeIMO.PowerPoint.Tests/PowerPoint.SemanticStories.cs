@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                     presentation.AddDesignerExecutiveSummarySlide("Executive summary", "Metric lead",
                         CreateExecutiveContent(), options: new PowerPointExecutiveSummarySlideOptions {
                             Variant = PowerPointExecutiveSummaryLayoutVariant.MetricLead

@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents notes for a slide.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointNotes {
         private const int P = OfficeXmlNamespaces.PresentationML;
         private const int D = OfficeXmlNamespaces.DrawingML;

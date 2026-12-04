@@ -86,7 +86,7 @@ public sealed class OfficeDocumentHiddenDataTests {
             case ".xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
                     document.Properties.Creator = "Private Author";
-                    document.AddSheet("Data").Cell(1, 1).SetValue("Shared text");
+                    document.AddSheet("Data").Cell(1, 1).Value("Shared text");
                     document.Save();
                 }
                 break;

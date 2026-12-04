@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// Represents one row in the Visio ShapeSheet Shape Data (Prop) section.
     /// Explicit assignments to string values replace imported native null conditions, even when unchanged.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeDataRow {
         private string? _value, _label, _prompt, _format, _sortKey, _calendar, _langId;
         private readonly HashSet<string> _assignedValues = new(StringComparer.Ordinal);

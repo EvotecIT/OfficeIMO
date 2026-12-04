@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
             using var stream = new System.IO.MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
-                presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(140));
+                presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(140));
                 PowerPointAutoShape shape = presentation.AddSlide().AddCustomGeometry(
                     sharedPath, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(100), "Shared freeform");
                 Assert.Equal("Shared freeform", shape.Name);
@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointShape_OutlineTransparencyPreservesThemeLineReference() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SetThemeColorForAllMasters(
+            presentation.ThemeColorForAllMasters(
                 PowerPointThemeColor.Accent2, "123456");
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointShape_FillTransparencyPreservesThemeFillReference() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SetThemeColorForAllMasters(
+            presentation.ThemeColorForAllMasters(
                 PowerPointThemeColor.Accent2, "123456");
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
@@ -464,7 +464,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointShape_FillTransparencyRejectsTransformedPlaceholderThemeFill() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SetThemeColorForAllMasters(
+            presentation.ThemeColorForAllMasters(
                 PowerPointThemeColor.Accent2, "123456");
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(

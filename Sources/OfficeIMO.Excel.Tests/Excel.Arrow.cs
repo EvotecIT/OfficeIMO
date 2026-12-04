@@ -18,16 +18,16 @@ public partial class Excel {
                    memory,
                    new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Id");
-            sheet.Cell(1, 3).SetValue("Amount");
-            sheet.Cell(1, 4).SetValue("When");
-            sheet.Cell(2, 1).SetValue("Alpha & Beta");
-            sheet.Cell(2, 2).SetValue(7);
-            sheet.Cell(2, 3).SetValue(12.5d);
-            sheet.Cell(2, 4).SetValue(expectedDate);
-            sheet.Cell(3, 1).SetValue("Gamma");
-            sheet.Cell(3, 2).SetValue(8);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Id");
+            sheet.Cell(1, 3).Value("Amount");
+            sheet.Cell(1, 4).Value("When");
+            sheet.Cell(2, 1).Value("Alpha & Beta");
+            sheet.Cell(2, 2).Value(7);
+            sheet.Cell(2, 3).Value(12.5d);
+            sheet.Cell(2, 4).Value(expectedDate);
+            sheet.Cell(3, 1).Value("Gamma");
+            sheet.Cell(3, 2).Value(8);
         }
 
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(memory.ToArray());
@@ -55,8 +55,8 @@ public partial class Excel {
                    memory,
                    new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Text");
-            sheet.Cell(2, 1).SetValue("Placeholder");
+            sheet.Cell(1, 1).Value("Text");
+            sheet.Cell(2, 1).Value("Placeholder");
         }
 
         byte[] workbook = ReplaceArrowTestCellXml(

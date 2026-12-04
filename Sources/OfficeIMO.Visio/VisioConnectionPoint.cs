@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a connection point on a Visio shape.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class VisioConnectionPoint {
         /// <summary>
         /// Initializes a new instance of the <see cref="VisioConnectionPoint"/> class.

@@ -10,8 +10,8 @@ public sealed class ExcelImageOptionsTests {
     public void WorksheetVisualReviewPreservesCellAndEncodedByteLimits() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("One");
-        sheet.Cell(1, 2).SetValue("Two");
+        sheet.Cell(1, 1).Value("One");
+        sheet.Cell(1, 2).Value("Two");
         var options = new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.VisualReview,
             VisualOptions = new ExcelImageExportOptions { MaximumRenderedCells = 1 }

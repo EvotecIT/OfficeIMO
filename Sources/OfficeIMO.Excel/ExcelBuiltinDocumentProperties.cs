@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel {
     /// Built-in (core) document properties for an Excel workbook, such as Title and Author.
     /// The wrapper remains associated with its workbook across saves.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelBuiltinDocumentProperties {
         private readonly ExcelDocument _document;
 

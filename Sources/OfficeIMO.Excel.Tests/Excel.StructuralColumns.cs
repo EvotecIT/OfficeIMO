@@ -13,14 +13,14 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_PlanCommitRemapsCellsFormulasTablesAndSecurityRegions() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(1, 3).SetValue("Tax");
-            sheet.Cell(2, 1).SetValue("EU");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(2, 3).SetValue(2);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(1, 3).Value("Tax");
+            sheet.Cell(2, 1).Value("EU");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(2, 3).Value(2);
             sheet.AddTable("A1:C2", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(Sales[Amount])+C2");
+            sheet.Cell(4, 1).Formula("SUM(Sales[Amount])+C2");
             sheet.Protect(new ExcelSheetProtectionOptions { Password = "secret" });
             sheet.SetAllowedEditRange("Inputs", new[] { "B2:C2" });
             sheet.AddIgnoredErrorRegion(new[] { "B2:C2" }, ExcelIgnoredErrorKind.NumberStoredAsText);
@@ -50,10 +50,10 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_RejectsDeletingEntireTableBeforeMutation() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
 
             Assert.Throws<InvalidOperationException>(() => sheet.PlanDeleteColumns(1, 2));
@@ -64,10 +64,10 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_PlanRevalidatesNewTableBeforeApply() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             ExcelStructuralMutationPlan plan = sheet.PlanDeleteColumns(1, 2);
             sheet.AddTable("A1:B2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
 
@@ -79,10 +79,10 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_ResultUsesRevalidatedAffectedCellCount() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("One");
+            sheet.Cell(1, 1).Value("One");
             ExcelStructuralMutationPlan plan = sheet.PlanInsertColumns(1);
-            sheet.Cell(2, 1).SetValue("Two");
-            sheet.Cell(3, 2).SetValue("Three");
+            sheet.Cell(2, 1).Value("Two");
+            sheet.Cell(3, 2).Value("Three");
 
             ExcelMutationResult result = plan.Apply();
 
@@ -136,12 +136,12 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_InsertionPreservesHeadersAndRemapsFilterColumn() {
             using var created = ExcelDocument.Create();
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("A");
-            createdSheet.Cell(1, 2).SetValue("B");
-            createdSheet.Cell(1, 3).SetValue("C");
-            createdSheet.Cell(2, 1).SetValue(1);
-            createdSheet.Cell(2, 2).SetValue(2);
-            createdSheet.Cell(2, 3).SetValue(3);
+            createdSheet.Cell(1, 1).Value("A");
+            createdSheet.Cell(1, 2).Value("B");
+            createdSheet.Cell(1, 3).Value("C");
+            createdSheet.Cell(2, 1).Value(1);
+            createdSheet.Cell(2, 2).Value(2);
+            createdSheet.Cell(2, 3).Value(3);
             createdSheet.AddTable("A1:C2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 S.AutoFilter tableFilter = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!.AutoFilter!;
@@ -159,12 +159,12 @@ namespace OfficeIMO.Tests
         public void Test_StructuralColumns_DeletionInvalidatesRemovedStructuredColumn() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
             sheet.AddTable("A1:B2", true, "DataTable", ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(4, 1).SetFormula("SUM(DataTable[B])");
+            sheet.Cell(4, 1).Formula("SUM(DataTable[B])");
 
             sheet.DeleteColumns(2);
 
@@ -176,10 +176,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("A");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("A");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddPivotTable("A1:B2", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Category" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } });
             Assert.Throws<System.InvalidOperationException>(() => sheet.PlanDeleteColumns(5));
             S.Location location = Assert.Single(sheet.SdkWorksheetPart().PivotTableParts).PivotTableDefinition!.Location!;

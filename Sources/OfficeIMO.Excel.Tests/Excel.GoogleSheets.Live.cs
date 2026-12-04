@@ -23,9 +23,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var source = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = source.AddSheet("RoundTrip");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("OfficeIMO");
-                    sheet.Cell(2, 2).SetFormula("SUM(1,2)");
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("OfficeIMO");
+                    sheet.Cell(2, 2).Formula("SUM(1,2)");
                     GoogleSpreadsheetReference created = await source.ExportToGoogleSheetsAsync(session, new GoogleSheetsSaveOptions {
                         Title = "OfficeIMO disposable live test " + Guid.NewGuid().ToString("N"),
                         Location = new GoogleDriveFileLocation { FolderId = folderId, DriveId = driveId, SharedDriveAware = true },

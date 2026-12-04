@@ -1,5 +1,6 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
+        [PowerForge.Fluent.Fluent]
         public sealed partial class ExcelTabularRowWriter {
             private ExcelTabularStylePlan? _declaredStyles;
             private ExcelTabularStylePlan.DeclaredStyle? _rowStyle;
@@ -11,7 +12,8 @@ namespace OfficeIMO.Excel {
             /// Selects a declared default for the current row before its first cell. Null clears
             /// the configured row default. The selected complete style overrides column defaults.
             /// </summary>
-            public ExcelTabularRowWriter SetRowStyle(string? name) {
+            [PowerForge.Fluent.FluentMutator]
+            internal ExcelTabularRowWriter SetRowStyle(string? name) {
                 EnsureActiveRow();
                 if (_rowOpened) throw new InvalidOperationException("SetRowStyle must be called before writing the first cell in the row.");
                 _rowStyle = ResolveDeclaredStyle(name);
@@ -22,7 +24,8 @@ namespace OfficeIMO.Excel {
             /// Selects a declared complete style for the next cell only. Null restores normal
             /// row/column inheritance. An empty declared definition explicitly applies Normal formatting.
             /// </summary>
-            public ExcelTabularRowWriter SetNextCellStyle(string? name) {
+            [PowerForge.Fluent.FluentMutator]
+            internal ExcelTabularRowWriter SetNextCellStyle(string? name) {
                 EnsureActiveRow();
                 if (_columnIndex >= _cellReferencePrefixes.Length) throw new InvalidOperationException("The row has no remaining cells to style.");
                 _nextCellStyle = ResolveDeclaredStyle(name);

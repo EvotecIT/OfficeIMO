@@ -56,19 +56,19 @@ public static partial class HtmlExcelConverterExtensions {
         if (kind.Equals("number", StringComparison.OrdinalIgnoreCase)) {
             if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                 && !double.IsNaN(number) && !double.IsInfinity(number)) {
-                sheet.Cell(row, column).SetValue(number);
+                sheet.Cell(row, column).Value(number);
                 preserveValue = true;
                 return true;
             }
             AddInvalidCellValueDiagnostic(row, column, "number", result);
         } else if (kind.Equals("boolean", StringComparison.OrdinalIgnoreCase)) {
             if (rawValue!.Equals("1", StringComparison.OrdinalIgnoreCase) || rawValue.Equals("true", StringComparison.OrdinalIgnoreCase)) {
-                sheet.Cell(row, column).SetValue(true);
+                sheet.Cell(row, column).Value(true);
                 preserveValue = true;
                 return true;
             }
             if (rawValue.Equals("0", StringComparison.OrdinalIgnoreCase) || rawValue.Equals("false", StringComparison.OrdinalIgnoreCase)) {
-                sheet.Cell(row, column).SetValue(false);
+                sheet.Cell(row, column).Value(false);
                 preserveValue = true;
                 return true;
             }
@@ -82,7 +82,7 @@ public static partial class HtmlExcelConverterExtensions {
             // retaining the authored wall clock when metadata has no zone.
             if (TryParseCellDateTime(rawValue!, out DateTime dateTime)
                 && dateTime.Year >= 100) {
-                sheet.Cell(row, column).SetValue(dateTime);
+                sheet.Cell(row, column).Value(dateTime);
                 preserveValue = true;
                 return true;
             }
@@ -102,13 +102,13 @@ public static partial class HtmlExcelConverterExtensions {
                 return TrySetCellTextValue(sheet, row, column, fallbackText, result, budget);
             }
 
-            sheet.Cell(row, column).SetFormula(rawValue!);
+            sheet.Cell(row, column).Formula(rawValue!);
             result.Formulas++;
             preserveValue = true;
             return true;
         } else if (kind.Equals("error", StringComparison.OrdinalIgnoreCase)) {
             if (ExcelErrorCode.IsLiteral(rawValue)) {
-                sheet.Cell(row, column).SetError(rawValue!);
+                sheet.Cell(row, column).Error(rawValue!);
                 preserveValue = true;
                 return true;
             }
@@ -155,16 +155,16 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlSemanticRun? source = runs.FirstOrDefault(run => !string.IsNullOrWhiteSpace(run.Text));
         if (source == null) return;
         ExcelRichTextRun run = ToExcelRun(source);
-        if (run.BoldSpecified) cell.SetBold(run.Bold);
-        if (run.ItalicSpecified) cell.SetItalic(run.Italic);
+        if (run.BoldSpecified) cell.Bold(run.Bold);
+        if (run.ItalicSpecified) cell.Italic(run.Italic);
         if (run.UnderlineSpecified) {
-            if (run.UnderlineStyle.HasValue) cell.SetUnderline(run.UnderlineStyle.Value);
-            else cell.SetUnderline(run.Underline);
+            if (run.UnderlineStyle.HasValue) cell.Underline(run.UnderlineStyle.Value);
+            else cell.Underline(run.Underline);
         }
-        if (run.StrikethroughSpecified) cell.SetStrikethrough(run.Strikethrough);
-        if (run.VerticalTextAlignment.HasValue) cell.SetVerticalTextAlignment(run.VerticalTextAlignment.Value);
-        if (!string.IsNullOrWhiteSpace(run.FontFamily)) cell.SetFontFamily(run.FontFamily!);
-        if (run.FontSize.HasValue) cell.SetFontSize(run.FontSize.Value);
-        if (run.Color.HasValue) cell.SetColor(run.Color.Value);
+        if (run.StrikethroughSpecified) cell.Strikethrough(run.Strikethrough);
+        if (run.VerticalTextAlignment.HasValue) cell.VerticalTextAlignment(run.VerticalTextAlignment.Value);
+        if (!string.IsNullOrWhiteSpace(run.FontFamily)) cell.FontFamily(run.FontFamily!);
+        if (run.FontSize.HasValue) cell.FontSize(run.FontSize.Value);
+        if (run.Color.HasValue) cell.Color(run.Color.Value);
     }
 }

@@ -18,16 +18,16 @@ namespace OfficeIMO.Examples.Word {
 
                 // Default header is created on demand; keep it simple
                 section0.PageSetup.Header
-                       .AddParagraph().SetText("Test Section 0 - Header");
+                       .AddParagraph().Text("Test Section 0 - Header");
 
                 // First/even require toggles; GetOrCreate does the rest
                 section0.PageSetup.DifferentFirstPage = true;
                 section0.PageSetup.FirstPageHeader
-                       .AddParagraph().SetText("Test Section 0 - First Header");
+                       .AddParagraph().Text("Test Section 0 - First Header");
 
                 section0.PageSetup.DifferentOddAndEvenPages = true;
                 section0.PageSetup.EvenPageHeader
-                       .AddParagraph().SetText("Test Section 0 - Even");
+                       .AddParagraph().Text("Test Section 0 - Even");
 
                 document.Sections[0].Paragraphs[0].AddComment("Przemysław Kłys", "PK", "This should be a comment");
 
@@ -60,22 +60,22 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var section1 = document.Sections[1];
                 section1.PageSetup.Header
-                        .AddParagraph().SetText("Test Section 1 - Header");
+                        .AddParagraph().Text("Test Section 1 - Header");
 
                 section1.PageSetup.Footer
-                        .AddParagraph().SetText("Test Section 1 - Header");
+                        .AddParagraph().Text("Test Section 1 - Header");
 
                 section1.PageSetup.DifferentFirstPage = true;
                 section1.PageSetup.FirstPageHeader
-                        .AddParagraph().SetText("Test Section 1 - First Header");
+                        .AddParagraph().Text("Test Section 1 - First Header");
                 section1.PageSetup.FirstPageFooter
-                        .AddParagraph().SetText("Test Section 1 - First Footer");
+                        .AddParagraph().Text("Test Section 1 - First Footer");
 
                 section1.PageSetup.DifferentOddAndEvenPages = true;
                 section1.PageSetup.EvenPageHeader
-                        .AddParagraph().SetText("Test Section 1 - Even Header");
+                        .AddParagraph().Text("Test Section 1 - Even Header");
                 section1.PageSetup.EvenPageFooter
-                        .AddParagraph().SetText("Test Section 1 - Even Footer");
+                        .AddParagraph().Text("Test Section 1 - Even Footer");
 
                 document.Settings.ProtectionPassword = "ThisIsTest";
                 document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;

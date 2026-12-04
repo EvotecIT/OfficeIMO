@@ -7,6 +7,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Represents an editable named slide sequence in a PowerPoint presentation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCustomShow {
         private readonly PowerPointDocument _presentation;
         private readonly PowerPointHeldNode _show;
@@ -31,7 +32,8 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointSlide> Slides => _presentation.ResolveCustomShowSlides(this);
 
         /// <summary>Replaces the custom-show slide sequence.</summary>
-        public PowerPointCustomShow SetSlides(IEnumerable<PowerPointSlide> slides) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointCustomShow SetSlides(IEnumerable<PowerPointSlide> slides) {
             _presentation.SetCustomShowSlides(this, slides);
             return this;
         }

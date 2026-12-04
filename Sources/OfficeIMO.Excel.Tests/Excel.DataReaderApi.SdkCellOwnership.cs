@@ -18,8 +18,8 @@ namespace OfficeIMO.Excel.Tests {
         public void DataReader_BorrowedSdkIgnoresExtensionOwnedCellReferences(string kind, string placement) {
             using var original = ExcelDocument.Create(new MemoryStream());
             var originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue("Number");
-            originalSheet.Cell(2, 1).SetValue(1);
+            originalSheet.Cell(1, 1).Value("Number");
+            originalSheet.Cell(2, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
                 var payload = new OpenXmlUnknownElement("e", "metadata", "urn:officeimo:cell-ownership");
@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Tests {
             Assert.Equal(1, reader.GetInt32(0));
             Assert.False(reader.Read());
             reader.Close();
-            sheet.Cell(3, 1).SetValue(2);
+            sheet.Cell(3, 1).Value(2);
             using (var snapshot = SdkPackageSnapshot.Open(document)) Assert.NotNull(snapshot.WorkbookPart);
         }
 
@@ -76,8 +76,8 @@ namespace OfficeIMO.Excel.Tests {
         public void DataReader_ValidatesLiveGridCellReferences(string kind) {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Number");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Number");
+            sheet.Cell(2, 1).Value(1);
             document.Save();
             ExcelGridRow row = sheet.GetWorksheetGridIncludingPendingCells().Rows.Last();
             var cell = new ExcelGridCell { Reference = "B2", ValueType = ExcelCellValueType.Number, ValueText = "999" };

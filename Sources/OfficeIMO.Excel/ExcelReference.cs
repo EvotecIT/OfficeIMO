@@ -73,6 +73,7 @@ namespace OfficeIMO.Excel {
     /// Parsed, format-neutral Excel cell or range reference. Relative R1C1 endpoints are resolved
     /// against the anchor supplied to <see cref="Parse(string,ExcelReferenceStyle,int,int)"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelReference : IEquatable<ExcelReference> {
         private ExcelReference(
             ExcelReferenceKind kind,

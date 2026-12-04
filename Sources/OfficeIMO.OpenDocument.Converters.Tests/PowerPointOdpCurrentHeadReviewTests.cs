@@ -335,7 +335,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         PowerPointSlide destination = source.AddSlide(PowerPointSlideLayoutType.Blank);
         destination.Name = "Agenda";
         PowerPointTextBox box = source.Slides[0].AddTextBox("Open agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        box.Paragraphs[0].Runs[0].SetHyperlink(destination);
+        box.Paragraphs[0].Runs[0].Hyperlink(destination);
 
         OdpPresentation target = source.ConvertToOpenDocumentWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
@@ -353,7 +353,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         PowerPointSlide destination = source.AddSlide(PowerPointSlideLayoutType.Blank);
         destination.Name = "Agenda";
         source.Slides[0].AddTextBox("Open second agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
-            .Paragraphs[0].Runs[0].SetHyperlink(destination);
+            .Paragraphs[0].Runs[0].Hyperlink(destination);
 
         OdpPresentation target = source.ConvertToOpenDocumentWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
@@ -368,7 +368,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         PowerPointSlide destination = source.AddSlide(PowerPointSlideLayoutType.Blank);
         destination.Name = new string('A', 2048);
         source.Slides[0].AddTextBox("Open slide",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
-            .Paragraphs[0].Runs[0].SetHyperlink(destination);
+            .Paragraphs[0].Runs[0].Hyperlink(destination);
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Slide2", conversion.Value.Slides[1].Name);

@@ -1,5 +1,6 @@
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
+using OfficeIMO.Reader.Pdf;
 
 namespace OfficeIMO.Tool.Commands.Reader;
 
@@ -9,11 +10,17 @@ OfficeIMO.Tool - Reader
 
 Usage:
   officeimo reader read <path|-> [--name <source-name>] [--format markdown|json] [--output <file|->] [--assets <directory>]
-                                [--max-input-bytes <bytes>]
+                                [--max-input-bytes <bytes>] [--force]
   officeimo reader folder <path> --output <directory> [--format markdown|json] [--assets <directory>] [--concurrency <1-64>]
                           [--max-files <count>] [--max-total-bytes <bytes>] [--max-input-bytes <bytes>] [--no-recursive]
+                          [--continue-on-error] [--force]
   officeimo reader capabilities [--format text|json]
 
+'officeimo read' and 'officeimo extract' are shortcuts for 'officeimo reader read'.
+Existing output files and assets are refused unless --force is given.
+Folder --continue-on-error publishes readable files individually and reports per-file outcomes as JSON on stdout.
+Unsafe output roots or collisions between planned destinations stop the batch before per-file export.
+These batch-wide refusals return exit code 6 and report the error on stderr only.
 The dependency-bounded tool does not configure OCR or hosted providers.
 """;
 
@@ -22,8 +29,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
         Stream standardInput,
         TextWriter standardOutput,
         TextWriter standardError,
-        CancellationToken cancellationToken = default,
-        bool overwriteSingleOutput = true) {
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(standardInput);
         ArgumentNullException.ThrowIfNull(standardOutput);
         ArgumentNullException.ThrowIfNull(standardError);
@@ -44,15 +50,19 @@ The dependency-bounded tool does not configure OCR or hosted providers.
 
         try {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .AddAllOfficeIMOHandlers()
+                .AddAllOfficeIMOHandlers(new ReaderAllOptions {
+                    Pdf = parsed.ContinueOnError
+                        ? ReaderPdfOptions.CreateIngestionProfile()
+                        : new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }
+                })
                 .WithMaxConcurrentReads(parsed.Concurrency)
                 .Build();
 
             return parsed.Command switch {
                 ReaderToolCommand.Read => await RunReadAsync(
-                    parsed, reader, standardInput, standardOutput, overwriteSingleOutput, cancellationToken).ConfigureAwait(false),
+                    parsed, reader, standardInput, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
                 ReaderToolCommand.Folder => await RunFolderAsync(
-                    parsed, reader, standardError, cancellationToken).ConfigureAwait(false),
+                    parsed, reader, standardOutput, standardError, cancellationToken).ConfigureAwait(false),
                 ReaderToolCommand.Capabilities => await RunCapabilitiesAsync(
                     parsed, reader, standardOutput).ConfigureAwait(false),
                 _ => (int)OfficeImoToolExitCode.Usage
@@ -84,12 +94,13 @@ The dependency-bounded tool does not configure OCR or hosted providers.
         OfficeDocumentReader reader,
         Stream standardInput,
         TextWriter standardOutput,
-        bool overwriteOutput,
+        TextWriter standardError,
         CancellationToken cancellationToken) {
         var readerOptions = new ReaderOptions { MaxInputBytes = options.MaxInputBytes };
         OfficeDocumentReadResult document;
         string? sourcePath = null;
         if (options.InputPath == "-") {
+            EnsureOutputCanBeWritten(options);
             document = await reader.ReadDocumentAsync(
                 standardInput,
                 options.SourceName,
@@ -110,6 +121,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             if (!string.IsNullOrWhiteSpace(options.OutputPath) && options.OutputPath != "-") {
                 ReaderToolPathSafety.EnsureDistinctFile(sourcePath, options.OutputPath!);
             }
+            EnsureOutputCanBeWritten(options);
             document = await reader.ReadDocumentAsync(sourcePath, readerOptions, cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -121,14 +133,28 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             standardOutput,
             options.AssetsPath,
             sourcePath,
-            overwriteOutput,
+            options.Force,
             cancellationToken).ConfigureAwait(false);
+        if (options.Format == ReaderToolOutputFormat.Markdown) {
+            ReaderToolExtraction extraction = ReaderToolExtraction.FromDocument(document);
+            if (extraction.Status != "read" || extraction.DiagnosticCount > 0) {
+                await standardError.WriteLineAsync(
+                    $"Extraction {extraction.Status}. Diagnostics: {extraction.DiagnosticCount}; OCR candidates: {extraction.OcrCandidateCount}. Use --format json for details.").ConfigureAwait(false);
+            }
+        }
         return (int)OfficeImoToolExitCode.Success;
+    }
+
+    // Checked before reading so a refused overwrite costs no extraction work; publication still refuses a file that appears later.
+    private static void EnsureOutputCanBeWritten(ReaderToolArguments options) {
+        if (string.IsNullOrWhiteSpace(options.OutputPath) || options.OutputPath == "-" || options.Force || !File.Exists(options.OutputPath)) return;
+        throw new ReaderToolOutputException("Output already exists. Use --force to replace it: " + Path.GetFullPath(options.OutputPath!));
     }
 
     private static async Task<int> RunFolderAsync(
         ReaderToolArguments options,
         OfficeDocumentReader reader,
+        TextWriter standardOutput,
         TextWriter standardError,
         CancellationToken cancellationToken) {
         string inputPath = Path.GetFullPath(options.InputPath!);
@@ -142,6 +168,11 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             : Path.GetFullPath(options.AssetsPath!);
         ReaderToolPathSafety.EnsureOutsideInput(inputPath, outputPath, assetsPath);
 
+        if (options.ContinueOnError) {
+            return await ReaderToolFolderExport.RunAsync(options, reader, inputPath, outputPath, assetsPath,
+                standardOutput, cancellationToken).ConfigureAwait(false);
+        }
+
         IReadOnlyList<string> paths = ReaderToolFileDiscovery.FindSupportedFiles(
             inputPath,
             reader,
@@ -154,7 +185,8 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             options: new ReaderOptions { MaxInputBytes = options.MaxInputBytes },
             batchOptions: new ReaderBatchOptions {
                 MaxDegreeOfParallelism = options.Concurrency,
-                MaxDocuments = options.MaxFiles
+                MaxDocuments = options.MaxFiles,
+                MaxTotalBytes = options.MaxTotalBytes
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
@@ -165,10 +197,18 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             paths,
             documents,
             options.Format,
+            options.Force,
             cancellationToken).ConfigureAwait(false);
         await standardError.WriteLineAsync("Converted " + paths.Count + " document(s).").ConfigureAwait(false);
         return (int)OfficeImoToolExitCode.Success;
     }
+
+    /// <summary>The extensions the bundled reader handlers accept, as listed by <c>reader capabilities</c>.</summary>
+    internal static IEnumerable<string> SupportedExtensions() => new OfficeDocumentReaderBuilder()
+        .AddAllOfficeIMOHandlers()
+        .Build()
+        .GetCapabilities()
+        .SelectMany(static capability => capability.Extensions);
 
     private static async Task<int> RunCapabilitiesAsync(
         ReaderToolArguments options,

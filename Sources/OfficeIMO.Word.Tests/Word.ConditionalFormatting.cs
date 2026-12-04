@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
                     WordTextMatchType.Equals,
                     matchFillColor: OfficeColor.Parse("92D050"),
                     noMatchFillColor: OfficeColor.Parse("FF0000"),
-                    matchTextFormat: p => p.SetBold(),
-                    noMatchTextFormat: p => p.SetUnderline(WordUnderlineStyle.Single));
+                    matchTextFormat: p => p.Bold(),
+                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
 
                 document.Save();
             }
@@ -69,8 +69,8 @@ namespace OfficeIMO.Tests {
                     Color.LightPink,
                     Color.Black,
                     highlightColumns: new[] { "Name" },
-                    matchTextFormat: p => p.SetBold(),
-                    noMatchTextFormat: p => p.SetUnderline(WordUnderlineStyle.Single));
+                    matchTextFormat: p => p.Bold(),
+                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
 
                 builder.AddRule(
                     "Status",
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                     Color.Yellow,
                     null,
                     highlightColumns: new[] { "Name" },
-                    matchTextFormat: p => p.SetItalic());
+                    matchTextFormat: p => p.Italic());
 
                 builder.AddRule(
                     new[] {
@@ -90,8 +90,8 @@ namespace OfficeIMO.Tests {
                     Color.LightSkyBlue,
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => {
-                        p.SetBold();
-                        p.SetUnderline(WordUnderlineStyle.Single);
+                        p.Bold();
+                        p.Underline(WordUnderlineStyle.Single);
                     });
 
                 builder.Apply();

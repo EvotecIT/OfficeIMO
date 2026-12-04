@@ -1,5 +1,6 @@
 namespace OfficeIMO.Visio {
     /// <summary>Options for deterministic topology-aware relayout of an imported page.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioWholeDiagramRelayoutOptions {
         /// <summary>Horizontal distance between topology layers, in inches.</summary>
         public double LayerSpacing { get; set; } = 2.0D;

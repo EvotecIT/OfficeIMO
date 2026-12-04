@@ -16,14 +16,14 @@ namespace OfficeIMO.Examples.Visio {
             page.MoveShapesAwayOnDrop = true;
             page.ResizePageToFitLayout = true;
             page.EnableLayoutGrid = true;
-            page.SetLayoutGridSizing(1.2, 0.45);
+            page.LayoutGridSizing(1.2, 0.45);
             page.ConnectorRouteStyle = VisioPageRouteStyle.FlowchartTopToBottom;
             page.ConnectorRouteAppearance = VisioLineRouteExtension.Straight;
             page.LineJumpStyle = VisioLineJumpStyle.Gap;
             page.LineJumpCode = VisioLineJumpCode.DisplayOrder;
             page.HorizontalLineJumpDirection = VisioHorizontalLineJumpDirection.Up;
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
-            page.SetConnectorSpacing(0.25, 0.45);
+            page.ConnectorSpacing(0.25, 0.45);
 
             VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(2), OfficeLength.Inches(6.2), "Intake");
             VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("decision"), "review", OfficeLength.Inches(5.5), OfficeLength.Inches(6.2), "Needs review?");

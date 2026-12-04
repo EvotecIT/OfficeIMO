@@ -161,13 +161,13 @@ public partial class Excel {
     private static byte[] CreateAsyncOpeningWorkbook(ExcelFileFormat format) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(1, 2).SetValue("Id");
-        sheet.Cell(2, 1).SetValue("Alpha");
-        sheet.Cell(2, 2).SetValue(42);
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Id");
+        sheet.Cell(2, 1).Value("Alpha");
+        sheet.Cell(2, 2).Value(42);
         ExcelSheet next = document.AddSheet("Next");
-        next.Cell(1, 1).SetValue("Name");
-        next.Cell(2, 1).SetValue("Beta");
+        next.Cell(1, 1).Value("Name");
+        next.Cell(2, 1).Value("Beta");
         return document.ToBytes(format);
     }
 

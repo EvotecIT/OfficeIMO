@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel.Reports {
     /// <summary>
     /// Options for creating a reusable subtotal summary block from worksheet rows.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSubtotalOptions {
         /// <summary>Header row that contains source labels.</summary>
         public int HeaderRow { get; set; } = 1;

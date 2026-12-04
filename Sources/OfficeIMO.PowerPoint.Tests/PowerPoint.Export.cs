@@ -47,9 +47,9 @@ namespace OfficeIMO.Tests {
                 .Paragraphs.Single().Runs.Single();
             PowerPointSlide linkedTarget = source.AddSlide();
             linkedTarget.AddTitle("Do not export");
-            run.SetHyperlink(linkedTarget);
+            run.Hyperlink(linkedTarget);
             using var sound = new MemoryStream(new byte[] { 1, 2, 3 });
-            run.SetClickSound(sound, "Link sound");
+            run.ClickSound(sound, "Link sound");
             using var destination = new MemoryStream();
 
             source.ExportSlide(0, destination);

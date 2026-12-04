@@ -416,7 +416,7 @@ public partial class Word {
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         Assert.Single(document.Paragraphs, p => p.PictureControl?.Tag == "logo").PictureControl!
-            .SetImage(replacementPath, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
+            .Image(replacementPath, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
 
         using var reopened = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
         MainDocumentPart saved = reopened.MainDocumentPart!;

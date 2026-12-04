@@ -49,9 +49,9 @@ using var workbook = ExcelDocument.Create("Sales.xlsx");
 var sheet = workbook.AddSheet("Q4 Sales");
 
 // Set headers
-sheet.Cell(1, 1).SetValue("Product");
-sheet.Cell(1, 2).SetValue("Units");
-sheet.Cell(1, 3).SetValue("Revenue");
+sheet.Cell(1, 1).Value("Product");
+sheet.Cell(1, 2).Value("Units");
+sheet.Cell(1, 3).Value("Revenue");
 
 // Add data rows
 string[] products = { "Widget A", "Widget B", "Widget C", "Widget D" };
@@ -61,10 +61,10 @@ decimal[] revenue = { 24000m, 17000m, 63000m, 12900m };
 for (int i = 0; i < products.Length; i++)
 {
     int row = i + 2;
-    sheet.Cell(row, 1).SetValue(products[i]);
-    sheet.Cell(row, 2).SetValue(units[i]);
-    sheet.Cell(row, 3).SetValue(revenue[i]);
-    sheet.Cell(row, 3).SetNumberFormat("$#,##0");
+    sheet.Cell(row, 1).Value(products[i]);
+    sheet.Cell(row, 2).Value(units[i]);
+    sheet.Cell(row, 3).Value(revenue[i]);
+    sheet.Cell(row, 3).NumberFormat("$#,##0");
 }
 
 // Create a styled table with a totals row

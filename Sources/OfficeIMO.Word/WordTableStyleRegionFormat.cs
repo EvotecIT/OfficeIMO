@@ -25,6 +25,7 @@ public enum WordTableStyleRegion {
 
 /// <summary>The text and cell formatting a table style applies to one <see cref="WordTableStyleRegion"/>.</summary>
 /// <remarks>As on <see cref="WordStyle"/>, <see langword="null"/> inherits and assigning it removes the declaration.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class WordTableStyleRegionFormat {
     private readonly WordStyle _style;
 

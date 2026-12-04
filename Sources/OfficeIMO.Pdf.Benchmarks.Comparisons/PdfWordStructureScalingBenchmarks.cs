@@ -72,7 +72,7 @@ public class PdfWordStructureScalingBenchmarks {
 
     private static byte[] CreateSource(PdfWordStructureKind structure, int recordCount) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("WORD STRUCTURE PDF BENCHMARK").SetStyle(WordParagraphStyles.Heading1);
+        document.AddParagraph("WORD STRUCTURE PDF BENCHMARK").Style(WordParagraphStyles.Heading1);
 
         switch (structure) {
             case PdfWordStructureKind.List:

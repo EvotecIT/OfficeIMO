@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 sheet.SetRowHeight(2000, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.SetColumnWidth(28, ExcelColumnWidth.Characters(16));
                 sheet.Protect();
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(0.1D);
+                sheet.Cell(1, 1).Value(0.1D);
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(1.23D)));
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(16.25D));
                 ExcelCellInfo cell = Assert.Single(Assert.Single(document.Inspect().Worksheets).Cells);
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests
                 try {
                     using var document = ExcelDocument.Create(path);
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Value");
                     configure?.Invoke(sheet);
                     return GoogleSheetsDiffPlanner.CreateCheckpoint(document).ContentHashes["sheet/Data/cell/1:1"];
                 } finally {
@@ -177,12 +177,12 @@ namespace OfficeIMO.Tests
 
             string baseline = CellHash();
 
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).SetBold()));
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).SetItalic()));
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(18))));
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center)));
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).SetBorder(ExcelBorderStyle.Medium, global::OfficeIMO.OfficeColor.Parse("#FF0000"))));
-            Assert.NotEqual(baseline, CellHash(sheet => sheet.Range(1, 1, 1, 1).SetWrapText()));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).Bold()));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).Italic()));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).FontSize(global::OfficeIMO.OfficeLength.Points(18))));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center)));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Cell(1, 1).Border(ExcelBorderStyle.Medium, global::OfficeIMO.OfficeColor.Parse("#FF0000"))));
+            Assert.NotEqual(baseline, CellHash(sheet => sheet.Range(1, 1, 1, 1).WrapText()));
             Assert.NotEqual(baseline, CellHash(sheet => sheet.SetHyperlink(1, 1, "https://example.test/", display: "Value", style: false)));
         }
 
@@ -192,10 +192,10 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 GoogleSheetsSyncCheckpoint baseline = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
 
-                sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("#336699"));
+                sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("#336699"));
                 GoogleSheetsSyncCheckpoint colored = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
 
                 Assert.NotEqual(baseline.ContentHashes["sheet/Data"], colored.ContentHashes["sheet/Data"]);
@@ -230,15 +230,15 @@ namespace OfficeIMO.Tests
                 try {
                     using var document = ExcelDocument.Create(path);
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Region");
-                    sheet.Cell(2, 1).SetValue("North");
-                    sheet.Cell(3, 1).SetValue("South");
-                    sheet.Cell(1, 3).SetValue("Name");
-                    sheet.Cell(1, 4).SetValue("Value");
-                    sheet.Cell(2, 3).SetValue("A");
-                    sheet.Cell(2, 4).SetValue(1d);
-                    sheet.Cell(3, 3).SetValue("B");
-                    sheet.Cell(3, 4).SetValue(2d);
+                    sheet.Cell(1, 1).Value("Region");
+                    sheet.Cell(2, 1).Value("North");
+                    sheet.Cell(3, 1).Value("South");
+                    sheet.Cell(1, 3).Value("Name");
+                    sheet.Cell(1, 4).Value("Value");
+                    sheet.Cell(2, 3).Value("A");
+                    sheet.Cell(2, 4).Value(1d);
+                    sheet.Cell(3, 3).Value("B");
+                    sheet.Cell(3, 4).Value(2d);
                     sheet.Range(range).AutoFilter().Column(0).Equals(new[] { visibleValue });
                     sheet.Range("C1:D3").CreateTable("DataTable", includeAutoFilter: true);
                     return GoogleSheetsDiffPlanner.CreateCheckpoint(document);
@@ -321,13 +321,13 @@ namespace OfficeIMO.Tests
             {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 3).SetValue("Region");
-                sheet.Cell(1, 4).SetValue("Value");
-                sheet.Cell(2, 3).SetValue("North");
-                sheet.Cell(2, 4).SetValue(10d);
-                sheet.Cell(3, 3).SetValue("South");
-                sheet.Cell(3, 4).SetValue(20d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 3).Value("Region");
+                sheet.Cell(1, 4).Value("Value");
+                sheet.Cell(2, 3).Value("North");
+                sheet.Cell(2, 4).Value(10d);
+                sheet.Cell(3, 3).Value("South");
+                sheet.Cell(3, 4).Value(20d);
                 sheet.AddPivotTable("C1:D3", "AA2000", options: new ExcelPivotTableOptions { Name = "ScopedHeaders", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum, "Total") } });
                 GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
                 GoogleSheetsAddPivotTableRequest pivot = Assert.Single(batch.Requests.OfType<GoogleSheetsAddPivotTableRequest>());

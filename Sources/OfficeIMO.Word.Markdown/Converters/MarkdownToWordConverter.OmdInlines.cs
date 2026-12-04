@@ -47,14 +47,14 @@ namespace OfficeIMO.Word.Markdown {
 
         private static void ApplyInlineRunFormatting(WordParagraph run, InlineFormatState fmt, string? defaultFont, string? defaultTextColorHex) {
             ApplyNativeTableRunDefaults(run, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
-            if (fmt.Bold) run.SetBold();
-            if (fmt.Italic) run.SetItalic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.SetUnderline(fmt.Underline.Value);
-            if (fmt.Strike) run.SetStrikethrough();
-            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) run.SetHighlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) run.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
-            if (!string.IsNullOrEmpty(defaultFont)) run.SetFontFamily(defaultFont!);
-            if (!string.IsNullOrEmpty(defaultTextColorHex)) run.SetColor(OfficeIMO.OfficeColor.Parse(defaultTextColorHex!));
+            if (fmt.Bold) run.Bold();
+            if (fmt.Italic) run.Italic();
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.Underline(fmt.Underline.Value);
+            if (fmt.Strike) run.Strikethrough();
+            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) run.Highlight(fmt.Highlight.Value);
+            if (fmt.VerticalTextAlignment.HasValue) run.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (!string.IsNullOrEmpty(defaultFont)) run.FontFamily(defaultFont!);
+            if (!string.IsNullOrEmpty(defaultTextColorHex)) run.Color(OfficeIMO.OfficeColor.Parse(defaultTextColorHex!));
         }
 
         // Monospace faces have a larger x-height than proportional body fonts, so code at
@@ -79,17 +79,17 @@ namespace OfficeIMO.Word.Markdown {
 
             var wrapper = document.RunView(paragraph, run);
             ApplyNativeTableRunDefaults(wrapper, fmt, omitFont: forceMonospace || !string.IsNullOrEmpty(defaultFont));
-            if (fmt.Bold) wrapper.SetBold();
-            if (fmt.Italic) wrapper.SetItalic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.SetUnderline(fmt.Underline.Value);
-            if (fmt.Strike) wrapper.SetStrikethrough();
-            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) wrapper.SetHighlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) wrapper.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.Bold) wrapper.Bold();
+            if (fmt.Italic) wrapper.Italic();
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.Underline(fmt.Underline.Value);
+            if (fmt.Strike) wrapper.Strikethrough();
+            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) wrapper.Highlight(fmt.Highlight.Value);
+            if (fmt.VerticalTextAlignment.HasValue) wrapper.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
 
             if (forceMonospace) {
-                wrapper.SetFontFamily(WordFontResolver.Resolve("monospace") ?? "Consolas");
+                wrapper.FontFamily(WordFontResolver.Resolve("monospace") ?? "Consolas");
             } else if (!string.IsNullOrEmpty(defaultFont)) {
-                wrapper.SetFontFamily(defaultFont!);
+                wrapper.FontFamily(defaultFont!);
             }
 
             return wrapper;
@@ -402,7 +402,7 @@ namespace OfficeIMO.Word.Markdown {
                 var run = AddRun(_paragraph, inline.Text, _fmt, _defaultFont, _defaultTextColorHex);
                 var mono = WordFontResolver.Resolve("monospace") ?? "Consolas";
                 WordXmlEdits.RemoveChild(run.ScopedRunPropertiesNode(), "rFonts");
-                run.SetFontFamily(mono);
+                run.FontFamily(mono);
                 ApplyInlineCodeSize(run, _paragraph, _document, _fmt.NativeDefaults);
             }
 
@@ -614,15 +614,15 @@ namespace OfficeIMO.Word.Markdown {
 
         private static void ApplyHyperlinkFormattingOmd(WordParagraph hyperlink, InlineFormatState fmt, string? defaultFont, MarkdownWordExportOptions options) {
             ApplyNativeTableRunDefaults(hyperlink, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
-            if (fmt.Bold) hyperlink.SetBold();
-            if (fmt.Italic) hyperlink.SetItalic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.SetUnderline(fmt.Underline.Value);
-            if (fmt.Strike) hyperlink.SetStrikethrough();
-            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) hyperlink.SetHighlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) hyperlink.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
-            if (!string.IsNullOrEmpty(defaultFont)) hyperlink.SetFontFamily(defaultFont!);
+            if (fmt.Bold) hyperlink.Bold();
+            if (fmt.Italic) hyperlink.Italic();
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.Underline(fmt.Underline.Value);
+            if (fmt.Strike) hyperlink.Strikethrough();
+            if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) hyperlink.Highlight(fmt.Highlight.Value);
+            if (fmt.VerticalTextAlignment.HasValue) hyperlink.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (!string.IsNullOrEmpty(defaultFont)) hyperlink.FontFamily(defaultFont!);
             string? accentHex = ResolveLinkColor(options);
-            if (!string.IsNullOrEmpty(accentHex)) hyperlink.SetColor(OfficeIMO.OfficeColor.Parse(accentHex!));
+            if (!string.IsNullOrEmpty(accentHex)) hyperlink.Color(OfficeIMO.OfficeColor.Parse(accentHex!));
         }
 
         private static void ApplyHyperlinkRunFormattingOmd(IEnumerable<WordParagraph> runs, MarkdownWordExportOptions options) {
@@ -632,7 +632,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             foreach (WordParagraph run in runs) {
-                run.SetColor(OfficeIMO.OfficeColor.Parse(accentHex!));
+                run.Color(OfficeIMO.OfficeColor.Parse(accentHex!));
             }
         }
 

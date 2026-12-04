@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "BlankSelection." + tableOwner + ".xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Color");
-                sheet.Cell(2, 1).SetValue("Orange");
-                sheet.Cell(3, 1).SetValue("Red");
-                sheet.Cell(5, 1).SetValue(" ");
-                sheet.Cell(6, 1).SetValue("Blue");
+                sheet.Cell(1, 1).Value("Color");
+                sheet.Cell(2, 1).Value("Orange");
+                sheet.Cell(3, 1).Value("Red");
+                sheet.Cell(5, 1).Value(" ");
+                sheet.Cell(6, 1).Value("Blue");
                 if (tableOwner) sheet.AddTable("A1:A6", name: "Colors");
                 var filter = sheet.Range("A1:A6").AutoFilter();
                 filter.Column("Color").Equals("Orange", "Red");

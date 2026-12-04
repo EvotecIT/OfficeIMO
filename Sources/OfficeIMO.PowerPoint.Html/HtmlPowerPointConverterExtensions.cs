@@ -198,7 +198,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         if (trimmed.StartsWith("#slide-", StringComparison.OrdinalIgnoreCase)
             && Uri.TryCreate(trimmed, UriKind.Relative, out hyperlink)) {
             try {
-                picture.SetHyperlink(hyperlink);
+                picture.Hyperlink(hyperlink);
                 return;
             } catch (ArgumentException) {
                 // The target slide has not been created or the fragment is invalid.
@@ -337,9 +337,9 @@ public static partial class HtmlPowerPointConverterExtensions {
 
             reservation.Commit();
             chart.ApplyPointStyles(data);
-            if (isRadial) chart.SetRadialLayout(radialLayout);
+            if (isRadial) chart.RadialLayout(radialLayout);
             if (isBubble) {
-                chart.SetBubbleSizing(bubbleScale, bubbleSizeMode);
+                chart.BubbleSizing(bubbleScale, bubbleSizeMode);
                 if (showLegend) {
                     chart.SetLegend(
                         ToPowerPointLegendPosition(legendPosition),
@@ -348,7 +348,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                     chart.HideLegend();
                 }
             }
-            chart.SetTitle(title.Length == 0 ? "Imported chart" : title);
+            chart.Title(title.Length == 0 ? "Imported chart" : title);
             ApplyShapeTransforms(item, chart, budget, result);
             result.Charts++;
             if (!string.IsNullOrWhiteSpace(fallbackMessage)) {
@@ -860,9 +860,9 @@ public static partial class HtmlPowerPointConverterExtensions {
             chartKind.Equals("StackedLine100", StringComparison.OrdinalIgnoreCase)) {
             chart = slide.AddLineChartPoints(data, left, top, width, height);
             if (chartKind.Equals("StackedLine", StringComparison.OrdinalIgnoreCase)) {
-                chart.SetLineChartGrouping(PptCore.PowerPointChartGrouping.Stacked);
+                chart.LineChartGrouping(PptCore.PowerPointChartGrouping.Stacked);
             } else if (chartKind.Equals("StackedLine100", StringComparison.OrdinalIgnoreCase)) {
-                chart.SetLineChartGrouping(PptCore.PowerPointChartGrouping.PercentStacked);
+                chart.LineChartGrouping(PptCore.PowerPointChartGrouping.PercentStacked);
             }
 
             return true;

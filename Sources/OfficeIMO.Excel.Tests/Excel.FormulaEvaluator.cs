@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Precision");
-                sheet.Cell(1, 1).SetFormula("1/7");
+                sheet.Cell(1, 1).Formula("1/7");
 
                 Assert.Equal(1, document.Calculate());
                 string cached = Assert.Single(sheet.InspectFormulas().Formulas).CachedValue!;
@@ -28,18 +28,18 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("EU");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("US");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("APAC");
-                sheet.Cell(4, 2).SetValue(30d);
-                sheet.Cell(6, 1).SetFormula("MATCH(\"US\",A2:A4,0)");
-                sheet.Cell(7, 1).SetFormula("INDEX(B2:B4,MATCH(\"APAC\",A2:A4,0))");
-                sheet.Cell(8, 1).SetFormula("INDEX(A2:B4,2,1)");
-                sheet.Cell(9, 1).SetFormula("INDEX(A1:B1,2)");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("EU");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("US");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(4, 1).Value("APAC");
+                sheet.Cell(4, 2).Value(30d);
+                sheet.Cell(6, 1).Formula("MATCH(\"US\",A2:A4,0)");
+                sheet.Cell(7, 1).Formula("INDEX(B2:B4,MATCH(\"APAC\",A2:A4,0))");
+                sheet.Cell(8, 1).Formula("INDEX(A2:B4,2,1)");
+                sheet.Cell(9, 1).Formula("INDEX(A1:B1,2)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(4, before.TotalFormulas);
@@ -67,13 +67,13 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("EU");
-                sheet.Cell(1, 2).SetValue("US");
-                sheet.Cell(2, 1).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(20d);
-                sheet.Cell(4, 1).SetFormula("INDEX(A1:B2,2)");
-                sheet.Cell(5, 1).SetFormula("MATCH(\"US\",A1:B2,0)");
-                sheet.Cell(6, 1).SetFormula("MATCH(\"ZZ\",A1:B1,1)");
+                sheet.Cell(1, 1).Value("EU");
+                sheet.Cell(1, 2).Value("US");
+                sheet.Cell(2, 1).Value(10d);
+                sheet.Cell(2, 2).Value(20d);
+                sheet.Cell(4, 1).Formula("INDEX(A1:B2,2)");
+                sheet.Cell(5, 1).Formula("MATCH(\"US\",A1:B2,0)");
+                sheet.Cell(6, 1).Formula("MATCH(\"ZZ\",A1:B1,1)");
 
                 ExcelFormulaInspection inspection = sheet.InspectFormulas();
 
@@ -93,33 +93,33 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Lookup");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(2, 1).SetValue(20d);
-                sheet.Cell(3, 1).SetValue(30d);
-                sheet.Cell(4, 1).SetValue(40d);
-                sheet.Cell(1, 2).SetValue("Low");
-                sheet.Cell(2, 2).SetValue("Mid");
-                sheet.Cell(3, 2).SetValue("High");
-                sheet.Cell(4, 2).SetValue("Top");
-                sheet.Cell(1, 3).SetValue("East");
-                sheet.Cell(2, 3).SetValue("West");
-                sheet.Cell(3, 3).SetValue("East");
-                sheet.Cell(4, 3).SetValue("North");
-                sheet.Cell(1, 4).SetValue(40d);
-                sheet.Cell(2, 4).SetValue(30d);
-                sheet.Cell(3, 4).SetValue(20d);
-                sheet.Cell(4, 4).SetValue(10d);
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(2, 1).Value(20d);
+                sheet.Cell(3, 1).Value(30d);
+                sheet.Cell(4, 1).Value(40d);
+                sheet.Cell(1, 2).Value("Low");
+                sheet.Cell(2, 2).Value("Mid");
+                sheet.Cell(3, 2).Value("High");
+                sheet.Cell(4, 2).Value("Top");
+                sheet.Cell(1, 3).Value("East");
+                sheet.Cell(2, 3).Value("West");
+                sheet.Cell(3, 3).Value("East");
+                sheet.Cell(4, 3).Value("North");
+                sheet.Cell(1, 4).Value(40d);
+                sheet.Cell(2, 4).Value(30d);
+                sheet.Cell(3, 4).Value(20d);
+                sheet.Cell(4, 4).Value(10d);
 
-                sheet.Cell(1, 5).SetFormula("MATCH(25,A1:A4,1)");
-                sheet.Cell(2, 5).SetFormula("MATCH(25,D1:D4,-1)");
-                sheet.Cell(3, 5).SetFormula("MATCH(30,A1:A4)");
-                sheet.Cell(4, 5).SetFormula("XMATCH(\"East\",C1:C4,0,-1)");
-                sheet.Cell(5, 5).SetFormula("XMATCH(25,A1:A4,-1)");
-                sheet.Cell(6, 5).SetFormula("XMATCH(25,A1:A4,1)");
-                sheet.Cell(7, 5).SetFormula("XLOOKUP(25,A1:A4,B1:B4,\"Missing\",-1)");
-                sheet.Cell(8, 5).SetFormula("XLOOKUP(25,A1:A4,B1:B4,\"Missing\",1)");
-                sheet.Cell(9, 5).SetFormula("XMATCH(25,A1:A4,2)");
-                sheet.Cell(10, 5).SetFormula("MATCH(25,A1:B4,1)");
+                sheet.Cell(1, 5).Formula("MATCH(25,A1:A4,1)");
+                sheet.Cell(2, 5).Formula("MATCH(25,D1:D4,-1)");
+                sheet.Cell(3, 5).Formula("MATCH(30,A1:A4)");
+                sheet.Cell(4, 5).Formula("XMATCH(\"East\",C1:C4,0,-1)");
+                sheet.Cell(5, 5).Formula("XMATCH(25,A1:A4,-1)");
+                sheet.Cell(6, 5).Formula("XMATCH(25,A1:A4,1)");
+                sheet.Cell(7, 5).Formula("XLOOKUP(25,A1:A4,B1:B4,\"Missing\",-1)");
+                sheet.Cell(8, 5).Formula("XLOOKUP(25,A1:A4,B1:B4,\"Missing\",1)");
+                sheet.Cell(9, 5).Formula("XMATCH(25,A1:A4,2)");
+                sheet.Cell(10, 5).Formula("MATCH(25,A1:B4,1)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(10, before.TotalFormulas);
@@ -155,37 +155,37 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Quarter");
-                sheet.Cell(1, 3).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue("Q1");
-                sheet.Cell(2, 3).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue("Q1");
-                sheet.Cell(3, 3).SetValue(15d);
-                sheet.Cell(4, 1).SetValue("East");
-                sheet.Cell(4, 2).SetValue("Q2");
-                sheet.Cell(4, 3).SetValue(20d);
-                sheet.Cell(5, 1).SetValue("East");
-                sheet.Cell(5, 2).SetValue("Q1");
-                sheet.Cell(5, 3).SetValue(30d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Quarter");
+                sheet.Cell(1, 3).Value("Amount");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value("Q1");
+                sheet.Cell(2, 3).Value(10d);
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value("Q1");
+                sheet.Cell(3, 3).Value(15d);
+                sheet.Cell(4, 1).Value("East");
+                sheet.Cell(4, 2).Value("Q2");
+                sheet.Cell(4, 3).Value(20d);
+                sheet.Cell(5, 1).Value("East");
+                sheet.Cell(5, 2).Value("Q1");
+                sheet.Cell(5, 3).Value(30d);
 
-                sheet.Cell(1, 5).SetValue("East");
-                sheet.Cell(2, 5).SetValue("Q1");
-                sheet.Cell(3, 5).SetValue(">15");
+                sheet.Cell(1, 5).Value("East");
+                sheet.Cell(2, 5).Value("Q1");
+                sheet.Cell(3, 5).Value(">15");
 
-                sheet.Cell(1, 6).SetFormula("COUNTIF(A2:A5,E1)");
-                sheet.Cell(2, 6).SetFormula("SUMIF(A2:A5,E1,C2:C5)");
-                sheet.Cell(3, 6).SetFormula("AVERAGEIF(A2:A5,E1,C2:C5)");
-                sheet.Cell(4, 6).SetFormula("COUNTIFS(A2:A5,E1,B2:B5,E2)");
-                sheet.Cell(5, 6).SetFormula("SUMIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
-                sheet.Cell(6, 6).SetFormula("AVERAGEIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
-                sheet.Cell(7, 6).SetFormula("SUMIFS(C2:C5,A2:A5,E1,C2:C5,E3)");
-                sheet.Cell(8, 6).SetFormula("COUNTIF(A2:A5,\"E*\")");
-                sheet.Cell(9, 6).SetFormula("MINIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
-                sheet.Cell(10, 6).SetFormula("MAXIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
-                sheet.Cell(11, 6).SetFormula("MINIFS(C2:C5,A2:A5,\"North\")");
+                sheet.Cell(1, 6).Formula("COUNTIF(A2:A5,E1)");
+                sheet.Cell(2, 6).Formula("SUMIF(A2:A5,E1,C2:C5)");
+                sheet.Cell(3, 6).Formula("AVERAGEIF(A2:A5,E1,C2:C5)");
+                sheet.Cell(4, 6).Formula("COUNTIFS(A2:A5,E1,B2:B5,E2)");
+                sheet.Cell(5, 6).Formula("SUMIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
+                sheet.Cell(6, 6).Formula("AVERAGEIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
+                sheet.Cell(7, 6).Formula("SUMIFS(C2:C5,A2:A5,E1,C2:C5,E3)");
+                sheet.Cell(8, 6).Formula("COUNTIF(A2:A5,\"E*\")");
+                sheet.Cell(9, 6).Formula("MINIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
+                sheet.Cell(10, 6).Formula("MAXIFS(C2:C5,A2:A5,E1,B2:B5,E2)");
+                sheet.Cell(11, 6).Formula("MINIFS(C2:C5,A2:A5,\"North\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(11, before.TotalFormulas);
@@ -223,23 +223,23 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Owner");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(2, 3).SetValue("Alice");
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(3, 3).SetValue("Bob");
-                sheet.Cell(4, 1).SetValue("East");
-                sheet.Cell(4, 2).SetValue(30d);
-                sheet.Cell(4, 3).SetValue("Ann");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Owner");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(2, 3).Value("Alice");
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(3, 3).Value("Bob");
+                sheet.Cell(4, 1).Value("East");
+                sheet.Cell(4, 2).Value(30d);
+                sheet.Cell(4, 3).Value("Ann");
 
-                sheet.Cell(1, 5).SetFormula("XLOOKUP(\"West\",A2:A4,B2:B4,\"Missing\",0)");
-                sheet.Cell(2, 5).SetFormula("XLOOKUP(\"North\",A2:A4,C2:C4,\"Missing\",0)");
-                sheet.Cell(3, 5).SetFormula("XLOOKUP(\"East\",A2:A4,C2:C4,\"Missing\",0,-1)");
-                sheet.Cell(4, 5).SetFormula("XLOOKUP(\"North\",A2:A4,B2:B4,0,0)");
+                sheet.Cell(1, 5).Formula("XLOOKUP(\"West\",A2:A4,B2:B4,\"Missing\",0)");
+                sheet.Cell(2, 5).Formula("XLOOKUP(\"North\",A2:A4,C2:C4,\"Missing\",0)");
+                sheet.Cell(3, 5).Formula("XLOOKUP(\"East\",A2:A4,C2:C4,\"Missing\",0,-1)");
+                sheet.Cell(4, 5).Formula("XLOOKUP(\"North\",A2:A4,B2:B4,0,0)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(4, before.TotalFormulas);
@@ -265,25 +265,25 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Owner");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(2, 3).SetValue("Alice");
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(3, 3).SetValue("Bob");
-                sheet.Cell(4, 1).SetValue("East");
-                sheet.Cell(4, 2).SetValue(30d);
-                sheet.Cell(4, 3).SetValue("Ann");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Owner");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(2, 3).Value("Alice");
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(3, 3).Value("Bob");
+                sheet.Cell(4, 1).Value("East");
+                sheet.Cell(4, 2).Value(30d);
+                sheet.Cell(4, 3).Value("Ann");
 
-                sheet.Cell(1, 5).SetFormula("IF(A2=\"East\",\"Priority\",\"Standard\")");
-                sheet.Cell(2, 5).SetFormula("IF(A3<>\"East\",\"Other\",\"Priority\")");
-                sheet.Cell(3, 5).SetFormula("IF(B2>15,\"High\",\"Low\")");
-                sheet.Cell(4, 5).SetFormula("IFERROR(XLOOKUP(\"North\",A2:A4,C2:C4),\"Missing\")");
-                sheet.Cell(5, 5).SetFormula("IFERROR(XLOOKUP(\"West\",A2:A4,C2:C4),\"Missing\")");
-                sheet.Cell(6, 5).SetFormula("IF(A2=A4,\"Same\",\"Different\")");
+                sheet.Cell(1, 5).Formula("IF(A2=\"East\",\"Priority\",\"Standard\")");
+                sheet.Cell(2, 5).Formula("IF(A3<>\"East\",\"Other\",\"Priority\")");
+                sheet.Cell(3, 5).Formula("IF(B2>15,\"High\",\"Low\")");
+                sheet.Cell(4, 5).Formula("IFERROR(XLOOKUP(\"North\",A2:A4,C2:C4),\"Missing\")");
+                sheet.Cell(5, 5).Formula("IFERROR(XLOOKUP(\"West\",A2:A4,C2:C4),\"Missing\")");
+                sheet.Cell(6, 5).Formula("IF(A2=A4,\"Same\",\"Different\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(6, before.TotalFormulas);
@@ -311,16 +311,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("East");
-                sheet.Cell(1, 2).SetValue(1234.5d);
-                sheet.Cell(1, 3).SetValue(0.257d);
+                sheet.Cell(1, 1).Value("East");
+                sheet.Cell(1, 2).Value(1234.5d);
+                sheet.Cell(1, 3).Value(0.257d);
 
-                sheet.Cell(1, 5).SetFormula("TEXT(B1,\"#,##0.00\")");
-                sheet.Cell(2, 5).SetFormula("TEXT(C1,\"0.0%\")");
-                sheet.Cell(3, 5).SetFormula("TEXT(DATE(2026,5,28),\"yyyy-mm-dd\")");
-                sheet.Cell(4, 5).SetFormula("TEXT(DATE(2026,5,28),\"mmm yyyy\")");
-                sheet.Cell(5, 5).SetFormula("TEXT(TIME(9,5,0),\"hh:mm\")");
-                sheet.Cell(6, 5).SetFormula("TEXT(A1,\"@\")");
+                sheet.Cell(1, 5).Formula("TEXT(B1,\"#,##0.00\")");
+                sheet.Cell(2, 5).Formula("TEXT(C1,\"0.0%\")");
+                sheet.Cell(3, 5).Formula("TEXT(DATE(2026,5,28),\"yyyy-mm-dd\")");
+                sheet.Cell(4, 5).Formula("TEXT(DATE(2026,5,28),\"mmm yyyy\")");
+                sheet.Cell(5, 5).Formula("TEXT(TIME(9,5,0),\"hh:mm\")");
+                sheet.Cell(6, 5).Formula("TEXT(A1,\"@\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(6, before.TotalFormulas);
@@ -349,16 +349,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Labels");
-                sheet.Cell(1, 1).SetValue("north region");
-                sheet.Cell(2, 1).SetValue("Q1-sales review");
-                sheet.Cell(3, 1).SetValue("  MIXED   spacing  ");
+                sheet.Cell(1, 1).Value("north region");
+                sheet.Cell(2, 1).Value("Q1-sales review");
+                sheet.Cell(3, 1).Value("  MIXED   spacing  ");
 
-                sheet.Cell(1, 3).SetFormula("UPPER(A1)");
-                sheet.Cell(2, 3).SetFormula("LOWER(\"READY\")");
-                sheet.Cell(3, 3).SetFormula("PROPER(A2)");
-                sheet.Cell(4, 3).SetFormula("PROPER(TRIM(A3))");
-                sheet.Cell(5, 3).SetFormula("CONCAT(UPPER(LEFT(A1,1)),RIGHT(A1,5))");
-                sheet.Cell(6, 3).SetFormula("PROPER(A1,A2)");
+                sheet.Cell(1, 3).Formula("UPPER(A1)");
+                sheet.Cell(2, 3).Formula("LOWER(\"READY\")");
+                sheet.Cell(3, 3).Formula("PROPER(A2)");
+                sheet.Cell(4, 3).Formula("PROPER(TRIM(A3))");
+                sheet.Cell(5, 3).Formula("CONCAT(UPPER(LEFT(A1,1)),RIGHT(A1,5))");
+                sheet.Cell(6, 3).Formula("PROPER(A1,A2)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(6, before.TotalFormulas);
@@ -389,17 +389,17 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Labels");
-                sheet.Cell(1, 1).SetValue("North - Q1 - Draft");
-                sheet.Cell(2, 1).SetValue("1,234.50");
-                sheet.Cell(3, 1).SetValue("west region");
+                sheet.Cell(1, 1).Value("North - Q1 - Draft");
+                sheet.Cell(2, 1).Value("1,234.50");
+                sheet.Cell(3, 1).Value("west region");
 
-                sheet.Cell(1, 3).SetFormula("SUBSTITUTE(A1,\" - \",\" / \")");
-                sheet.Cell(2, 3).SetFormula("SUBSTITUTE(A1,\" - \",\" | \",2)");
-                sheet.Cell(3, 3).SetFormula("FIND(\"Q1\",A1)");
-                sheet.Cell(4, 3).SetFormula("SEARCH(\"REGION\",A3)");
-                sheet.Cell(5, 3).SetFormula("VALUE(A2)");
-                sheet.Cell(6, 3).SetFormula("CONCATENATE(LEFT(A3,4),\":\",VALUE(\"42\"))");
-                sheet.Cell(7, 3).SetFormula("VALUE(SUBSTITUTE(\"$1,234\",\"$\",\"\"))");
+                sheet.Cell(1, 3).Formula("SUBSTITUTE(A1,\" - \",\" / \")");
+                sheet.Cell(2, 3).Formula("SUBSTITUTE(A1,\" - \",\" | \",2)");
+                sheet.Cell(3, 3).Formula("FIND(\"Q1\",A1)");
+                sheet.Cell(4, 3).Formula("SEARCH(\"REGION\",A3)");
+                sheet.Cell(5, 3).Formula("VALUE(A2)");
+                sheet.Cell(6, 3).Formula("CONCATENATE(LEFT(A3,4),\":\",VALUE(\"42\"))");
+                sheet.Cell(7, 3).Formula("VALUE(SUBSTITUTE(\"$1,234\",\"$\",\"\"))");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(7, before.TotalFormulas);
@@ -433,23 +433,23 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Labels");
-                sheet.Cell(1, 1).SetValue("North - Q1 - Draft");
-                sheet.Cell(2, 1).SetValue("Region=West|Status=Open");
-                sheet.Cell(3, 1).SetValue("alpha-BETA-gamma");
+                sheet.Cell(1, 1).Value("North - Q1 - Draft");
+                sheet.Cell(2, 1).Value("Region=West|Status=Open");
+                sheet.Cell(3, 1).Value("alpha-BETA-gamma");
 
-                sheet.Cell(1, 3).SetFormula("TEXTBEFORE(A1,\" - \")");
-                sheet.Cell(2, 3).SetFormula("TEXTAFTER(A1,\" - \")");
-                sheet.Cell(3, 3).SetFormula("TEXTBEFORE(A1,\" - \",2)");
-                sheet.Cell(4, 3).SetFormula("TEXTAFTER(A1,\" - \",2)");
-                sheet.Cell(5, 3).SetFormula("TEXTBEFORE(A1,\" - \",-1)");
-                sheet.Cell(6, 3).SetFormula("TEXTAFTER(A1,\" - \",-1)");
-                sheet.Cell(7, 3).SetFormula("TEXTBEFORE(A3,\"beta\",1,1)");
-                sheet.Cell(8, 3).SetFormula("TEXTAFTER(A3,\"beta\",1,1)");
-                sheet.Cell(9, 3).SetFormula("TEXTBEFORE(A2,\";\",1,0,FALSE,\"Missing\")");
-                sheet.Cell(10, 3).SetFormula("TEXTBEFORE(A2,\";\",1,0,TRUE)");
-                sheet.Cell(11, 3).SetFormula("TEXTAFTER(A2,\";\",1,0,FALSE,\"Missing\")");
-                sheet.Cell(12, 3).SetFormula("TEXTBEFORE(A1,\"\")");
-                sheet.Cell(13, 3).SetFormula("TEXTAFTER(A1,\" - \",0)");
+                sheet.Cell(1, 3).Formula("TEXTBEFORE(A1,\" - \")");
+                sheet.Cell(2, 3).Formula("TEXTAFTER(A1,\" - \")");
+                sheet.Cell(3, 3).Formula("TEXTBEFORE(A1,\" - \",2)");
+                sheet.Cell(4, 3).Formula("TEXTAFTER(A1,\" - \",2)");
+                sheet.Cell(5, 3).Formula("TEXTBEFORE(A1,\" - \",-1)");
+                sheet.Cell(6, 3).Formula("TEXTAFTER(A1,\" - \",-1)");
+                sheet.Cell(7, 3).Formula("TEXTBEFORE(A3,\"beta\",1,1)");
+                sheet.Cell(8, 3).Formula("TEXTAFTER(A3,\"beta\",1,1)");
+                sheet.Cell(9, 3).Formula("TEXTBEFORE(A2,\";\",1,0,FALSE,\"Missing\")");
+                sheet.Cell(10, 3).Formula("TEXTBEFORE(A2,\";\",1,0,TRUE)");
+                sheet.Cell(11, 3).Formula("TEXTAFTER(A2,\";\",1,0,FALSE,\"Missing\")");
+                sheet.Cell(12, 3).Formula("TEXTBEFORE(A1,\"\")");
+                sheet.Cell(13, 3).Formula("TEXTAFTER(A1,\" - \",0)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(13, before.TotalFormulas);
@@ -486,27 +486,27 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(3d);
-                sheet.Cell(1, 2).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(20d);
-                sheet.Cell(3, 2).SetValue(30d);
-                sheet.Cell(1, 3).SetValue("North");
-                sheet.Cell(2, 3).SetValue(string.Empty);
-                sheet.Cell(3, 3).SetValue("West");
-                sheet.Cell(4, 3).SetValue("East");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(3d);
+                sheet.Cell(1, 2).Value(10d);
+                sheet.Cell(2, 2).Value(20d);
+                sheet.Cell(3, 2).Value(30d);
+                sheet.Cell(1, 3).Value("North");
+                sheet.Cell(2, 3).Value(string.Empty);
+                sheet.Cell(3, 3).Value("West");
+                sheet.Cell(4, 3).Value("East");
 
-                sheet.Cell(1, 5).SetFormula("TEXTJOIN(\"/\",TRUE,C1:C4)");
-                sheet.Cell(2, 5).SetFormula("TEXTJOIN(\"-\",FALSE,C1:C3)");
-                sheet.Cell(3, 5).SetFormula("EXACT(C1,\"North\")");
-                sheet.Cell(4, 5).SetFormula("EXACT(C1,\"north\")");
-                sheet.Cell(5, 5).SetFormula("REPT(\"*\",3)");
-                sheet.Cell(6, 5).SetFormula("CONCAT(REPT(\"0\",2),TEXT(A1,\"0\"))");
-                sheet.Cell(7, 5).SetFormula("SUMPRODUCT(A1:A3,B1:B3)");
-                sheet.Cell(8, 5).SetFormula("SUMPRODUCT(A1:A3)");
-                sheet.Cell(9, 5).SetFormula("SUMPRODUCT(A1:A3,B1:B2)");
-                sheet.Cell(10, 5).SetFormula("REPT(\"x\",-1)");
+                sheet.Cell(1, 5).Formula("TEXTJOIN(\"/\",TRUE,C1:C4)");
+                sheet.Cell(2, 5).Formula("TEXTJOIN(\"-\",FALSE,C1:C3)");
+                sheet.Cell(3, 5).Formula("EXACT(C1,\"North\")");
+                sheet.Cell(4, 5).Formula("EXACT(C1,\"north\")");
+                sheet.Cell(5, 5).Formula("REPT(\"*\",3)");
+                sheet.Cell(6, 5).Formula("CONCAT(REPT(\"0\",2),TEXT(A1,\"0\"))");
+                sheet.Cell(7, 5).Formula("SUMPRODUCT(A1:A3,B1:B3)");
+                sheet.Cell(8, 5).Formula("SUMPRODUCT(A1:A3)");
+                sheet.Cell(9, 5).Formula("SUMPRODUCT(A1:A3,B1:B2)");
+                sheet.Cell(10, 5).Formula("REPT(\"x\",-1)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(10, before.TotalFormulas);
@@ -543,36 +543,36 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Schedule");
-                sheet.Cell(1, 1).SetValue(new DateTime(2026, 5, 28, 9, 5, 7));
-                sheet.Cell(1, 2).SetValue(new DateTime(2026, 5, 27));
+                sheet.Cell(1, 1).Value(new DateTime(2026, 5, 28, 9, 5, 7));
+                sheet.Cell(1, 2).Value(new DateTime(2026, 5, 27));
 
-                sheet.Cell(1, 4).SetFormula("YEAR(A1)");
-                sheet.Cell(2, 4).SetFormula("MONTH(A1)");
-                sheet.Cell(3, 4).SetFormula("DAY(A1)");
-                sheet.Cell(4, 4).SetFormula("HOUR(A1)");
-                sheet.Cell(5, 4).SetFormula("MINUTE(A1)");
-                sheet.Cell(6, 4).SetFormula("SECOND(A1)");
-                sheet.Cell(7, 4).SetFormula("TEXT(EDATE(A1,1),\"yyyy-mm-dd\")");
-                sheet.Cell(8, 4).SetFormula("TEXT(EOMONTH(A1,0),\"yyyy-mm-dd\")");
-                sheet.Cell(9, 4).SetFormula("DAYS(DATE(2026,6,11),DATE(2026,5,28))");
-                sheet.Cell(10, 4).SetFormula("WEEKDAY(DATE(2026,5,31),2)");
-                sheet.Cell(11, 4).SetFormula("NETWORKDAYS(DATE(2026,5,25),DATE(2026,5,29),B1:B1)");
-                sheet.Cell(12, 4).SetFormula("TEXT(TIME(23,75,0),\"hh:mm\")");
-                sheet.Cell(13, 4).SetFormula("TEXT(DATEVALUE(\"2026-05-28\"),\"yyyy-mm-dd\")");
-                sheet.Cell(14, 4).SetFormula("YEAR(DATEVALUE(\"May 28 2026\"))");
-                sheet.Cell(15, 4).SetFormula("TEXT(DATEVALUE(\"5/28/2026\"),\"yyyy-mm-dd\")");
-                sheet.Cell(16, 4).SetFormula("TEXT(TIMEVALUE(\"09:05:07\"),\"hh:mm\")");
-                sheet.Cell(17, 4).SetFormula("SECOND(TIMEVALUE(\"09:05:07\"))");
-                sheet.Cell(18, 4).SetFormula("TEXT(DATEVALUE(TEXT(A1,\"yyyy-mm-dd\")),\"yyyy-mm-dd\")");
-                sheet.Cell(19, 4).SetFormula("DATEVALUE(\"not a date\")");
-                sheet.Cell(20, 4).SetFormula("DATEVALUE(\"2026-05-28\")");
-                sheet.Cell(21, 4).SetFormula("TIMEVALUE(\"09:05:07\")");
-                sheet.Cell(22, 4).SetFormula("WEEKNUM(A1)");
-                sheet.Cell(23, 4).SetFormula("WEEKNUM(A1,2)");
-                sheet.Cell(24, 4).SetFormula("ISOWEEKNUM(DATE(2021,1,1))");
-                sheet.Cell(25, 4).SetFormula("WEEKNUM(DATE(2021,1,1),21)");
-                sheet.Cell(26, 4).SetFormula("DAYS360(DATE(2026,2,28),DATE(2026,3,31))");
-                sheet.Cell(27, 4).SetFormula("DAYS360(DATE(2026,2,28),DATE(2026,3,31),TRUE)");
+                sheet.Cell(1, 4).Formula("YEAR(A1)");
+                sheet.Cell(2, 4).Formula("MONTH(A1)");
+                sheet.Cell(3, 4).Formula("DAY(A1)");
+                sheet.Cell(4, 4).Formula("HOUR(A1)");
+                sheet.Cell(5, 4).Formula("MINUTE(A1)");
+                sheet.Cell(6, 4).Formula("SECOND(A1)");
+                sheet.Cell(7, 4).Formula("TEXT(EDATE(A1,1),\"yyyy-mm-dd\")");
+                sheet.Cell(8, 4).Formula("TEXT(EOMONTH(A1,0),\"yyyy-mm-dd\")");
+                sheet.Cell(9, 4).Formula("DAYS(DATE(2026,6,11),DATE(2026,5,28))");
+                sheet.Cell(10, 4).Formula("WEEKDAY(DATE(2026,5,31),2)");
+                sheet.Cell(11, 4).Formula("NETWORKDAYS(DATE(2026,5,25),DATE(2026,5,29),B1:B1)");
+                sheet.Cell(12, 4).Formula("TEXT(TIME(23,75,0),\"hh:mm\")");
+                sheet.Cell(13, 4).Formula("TEXT(DATEVALUE(\"2026-05-28\"),\"yyyy-mm-dd\")");
+                sheet.Cell(14, 4).Formula("YEAR(DATEVALUE(\"May 28 2026\"))");
+                sheet.Cell(15, 4).Formula("TEXT(DATEVALUE(\"5/28/2026\"),\"yyyy-mm-dd\")");
+                sheet.Cell(16, 4).Formula("TEXT(TIMEVALUE(\"09:05:07\"),\"hh:mm\")");
+                sheet.Cell(17, 4).Formula("SECOND(TIMEVALUE(\"09:05:07\"))");
+                sheet.Cell(18, 4).Formula("TEXT(DATEVALUE(TEXT(A1,\"yyyy-mm-dd\")),\"yyyy-mm-dd\")");
+                sheet.Cell(19, 4).Formula("DATEVALUE(\"not a date\")");
+                sheet.Cell(20, 4).Formula("DATEVALUE(\"2026-05-28\")");
+                sheet.Cell(21, 4).Formula("TIMEVALUE(\"09:05:07\")");
+                sheet.Cell(22, 4).Formula("WEEKNUM(A1)");
+                sheet.Cell(23, 4).Formula("WEEKNUM(A1,2)");
+                sheet.Cell(24, 4).Formula("ISOWEEKNUM(DATE(2021,1,1))");
+                sheet.Cell(25, 4).Formula("WEEKNUM(DATE(2021,1,1),21)");
+                sheet.Cell(26, 4).Formula("DAYS360(DATE(2026,2,28),DATE(2026,3,31))");
+                sheet.Cell(27, 4).Formula("DAYS360(DATE(2026,2,28),DATE(2026,3,31),TRUE)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(27, before.TotalFormulas);
@@ -630,16 +630,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Schedule");
-                sheet.Cell(1, 1).SetValue(new DateTime(2020, 1, 15));
-                sheet.Cell(1, 2).SetValue(new DateTime(2026, 5, 28));
+                sheet.Cell(1, 1).Value(new DateTime(2020, 1, 15));
+                sheet.Cell(1, 2).Value(new DateTime(2026, 5, 28));
 
-                sheet.Cell(1, 4).SetFormula("DATEDIF(A1,B1,\"Y\")");
-                sheet.Cell(2, 4).SetFormula("DATEDIF(A1,B1,\"M\")");
-                sheet.Cell(3, 4).SetFormula("DATEDIF(A1,B1,\"D\")");
-                sheet.Cell(4, 4).SetFormula("DATEDIF(A1,B1,\"YM\")");
-                sheet.Cell(5, 4).SetFormula("DATEDIF(A1,B1,\"YD\")");
-                sheet.Cell(6, 4).SetFormula("DATEDIF(A1,B1,\"MD\")");
-                sheet.Cell(7, 4).SetFormula("DATEDIF(B1,A1,\"D\")");
+                sheet.Cell(1, 4).Formula("DATEDIF(A1,B1,\"Y\")");
+                sheet.Cell(2, 4).Formula("DATEDIF(A1,B1,\"M\")");
+                sheet.Cell(3, 4).Formula("DATEDIF(A1,B1,\"D\")");
+                sheet.Cell(4, 4).Formula("DATEDIF(A1,B1,\"YM\")");
+                sheet.Cell(5, 4).Formula("DATEDIF(A1,B1,\"YD\")");
+                sheet.Cell(6, 4).Formula("DATEDIF(A1,B1,\"MD\")");
+                sheet.Cell(7, 4).Formula("DATEDIF(B1,A1,\"D\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(7, before.TotalFormulas);
@@ -669,19 +669,19 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Schedule");
-                sheet.Cell(1, 1).SetValue(new DateTime(2024, 1, 1));
-                sheet.Cell(1, 2).SetValue(new DateTime(2025, 1, 1));
-                sheet.Cell(2, 1).SetValue(new DateTime(2024, 1, 31));
-                sheet.Cell(2, 2).SetValue(new DateTime(2024, 2, 29));
+                sheet.Cell(1, 1).Value(new DateTime(2024, 1, 1));
+                sheet.Cell(1, 2).Value(new DateTime(2025, 1, 1));
+                sheet.Cell(2, 1).Value(new DateTime(2024, 1, 31));
+                sheet.Cell(2, 2).Value(new DateTime(2024, 2, 29));
 
-                sheet.Cell(1, 4).SetFormula("YEARFRAC(A1,B1)");
-                sheet.Cell(2, 4).SetFormula("YEARFRAC(A1,B1,1)");
-                sheet.Cell(3, 4).SetFormula("YEARFRAC(A1,B1,2)");
-                sheet.Cell(4, 4).SetFormula("YEARFRAC(A1,B1,3)");
-                sheet.Cell(5, 4).SetFormula("YEARFRAC(A2,B2,0)");
-                sheet.Cell(6, 4).SetFormula("YEARFRAC(A2,B2,4)");
-                sheet.Cell(7, 4).SetFormula("YEARFRAC(B1,A1,1)");
-                sheet.Cell(8, 4).SetFormula("YEARFRAC(A1,B1,5)");
+                sheet.Cell(1, 4).Formula("YEARFRAC(A1,B1)");
+                sheet.Cell(2, 4).Formula("YEARFRAC(A1,B1,1)");
+                sheet.Cell(3, 4).Formula("YEARFRAC(A1,B1,2)");
+                sheet.Cell(4, 4).Formula("YEARFRAC(A1,B1,3)");
+                sheet.Cell(5, 4).Formula("YEARFRAC(A2,B2,0)");
+                sheet.Cell(6, 4).Formula("YEARFRAC(A2,B2,4)");
+                sheet.Cell(7, 4).Formula("YEARFRAC(B1,A1,1)");
+                sheet.Cell(8, 4).Formula("YEARFRAC(A1,B1,5)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(8, before.TotalFormulas);
@@ -712,24 +712,24 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Finance");
-                sheet.Cell(1, 1).SetValue(0.05d / 12d);
-                sheet.Cell(2, 1).SetValue(360d);
-                sheet.Cell(3, 1).SetValue(250000d);
-                sheet.Cell(6, 1).SetValue(100d);
-                sheet.Cell(7, 1).SetValue(200d);
-                sheet.Cell(8, 1).SetValue(300d);
+                sheet.Cell(1, 1).Value(0.05d / 12d);
+                sheet.Cell(2, 1).Value(360d);
+                sheet.Cell(3, 1).Value(250000d);
+                sheet.Cell(6, 1).Value(100d);
+                sheet.Cell(7, 1).Value(200d);
+                sheet.Cell(8, 1).Value(300d);
 
-                sheet.Cell(1, 4).SetFormula("PMT(A1,A2,A3)");
-                sheet.Cell(2, 4).SetFormula("PV(A1,A2,PMT(A1,A2,A3))");
-                sheet.Cell(3, 4).SetFormula("FV(A1,60,-200,0)");
-                sheet.Cell(4, 4).SetFormula("NPER(A1,PMT(A1,A2,A3),A3)");
-                sheet.Cell(5, 4).SetFormula("NPV(0.1,A6:A8)");
-                sheet.Cell(6, 4).SetFormula("PMT(0,12,1200)");
-                sheet.Cell(7, 4).SetFormula("PV(0,12,-100)");
-                sheet.Cell(8, 4).SetFormula("FV(0,12,-100)");
-                sheet.Cell(9, 4).SetFormula("PMT(A1,A2,A3,0,1)");
-                sheet.Cell(10, 4).SetFormula("PMT(A1,A2,A3,0,2)");
-                sheet.Cell(11, 4).SetFormula("NPER(A1,0,A3)");
+                sheet.Cell(1, 4).Formula("PMT(A1,A2,A3)");
+                sheet.Cell(2, 4).Formula("PV(A1,A2,PMT(A1,A2,A3))");
+                sheet.Cell(3, 4).Formula("FV(A1,60,-200,0)");
+                sheet.Cell(4, 4).Formula("NPER(A1,PMT(A1,A2,A3),A3)");
+                sheet.Cell(5, 4).Formula("NPV(0.1,A6:A8)");
+                sheet.Cell(6, 4).Formula("PMT(0,12,1200)");
+                sheet.Cell(7, 4).Formula("PV(0,12,-100)");
+                sheet.Cell(8, 4).Formula("FV(0,12,-100)");
+                sheet.Cell(9, 4).Formula("PMT(A1,A2,A3,0,1)");
+                sheet.Cell(10, 4).Formula("PMT(A1,A2,A3,0,2)");
+                sheet.Cell(11, 4).Formula("NPER(A1,0,A3)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(11, before.TotalFormulas);
@@ -769,7 +769,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Stats");
                 document.AddSheet("Data");
-                sheet.Cell(1, 1).SetFormula("COVARIANCE.P(Data!A1:XFD1048576,Data!A1:XFD1048576)");
+                sheet.Cell(1, 1).Formula("COVARIANCE.P(Data!A1:XFD1048576,Data!A1:XFD1048576)");
 
                 ExcelFormulaInspection inspection = sheet.InspectFormulas();
                 Assert.Equal(1, inspection.TotalFormulas);
@@ -791,7 +791,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Stats");
                 document.AddSheet("Data");
-                sheet.Cell(1, 1).SetFormula("COVARIANCE.P(Data!A1:A100000,Data!B1:B100000)");
+                sheet.Cell(1, 1).Formula("COVARIANCE.P(Data!A1:A100000,Data!B1:B100000)");
 
                 ExcelFormulaInspection inspection = sheet.InspectFormulas();
                 Assert.Equal(1, inspection.TotalFormulas);
@@ -813,7 +813,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Lookup");
                 document.AddSheet("Data");
-                sheet.Cell(1, 1).SetFormula("VLOOKUP(\"missing\",Data!A1:A100001,1,FALSE)");
+                sheet.Cell(1, 1).Formula("VLOOKUP(\"missing\",Data!A1:A100001,1,FALSE)");
 
                 ExcelFormulaInspection inspection = sheet.InspectFormulas();
                 Assert.Equal(1, inspection.TotalFormulas);
@@ -834,77 +834,77 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Stats");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(2, 1).SetValue(12d);
-                sheet.Cell(3, 1).SetValue(14d);
-                sheet.Cell(4, 1).SetValue(18d);
-                sheet.Cell(5, 1).SetValue(21d);
-                sheet.Cell(1, 2).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(12d);
-                sheet.Cell(3, 2).SetValue(14d);
-                sheet.Cell(4, 2).SetValue(14d);
-                sheet.Cell(5, 2).SetValue(21d);
-                sheet.Cell(1, 3).SetValue(1d);
-                sheet.Cell(2, 3).SetValue(2d);
-                sheet.Cell(3, 3).SetValue(3d);
-                sheet.Cell(4, 3).SetValue(4d);
-                sheet.Cell(5, 3).SetValue(5d);
-                sheet.Cell(6, 1).SetValue("Text");
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(2, 1).Value(12d);
+                sheet.Cell(3, 1).Value(14d);
+                sheet.Cell(4, 1).Value(18d);
+                sheet.Cell(5, 1).Value(21d);
+                sheet.Cell(1, 2).Value(10d);
+                sheet.Cell(2, 2).Value(12d);
+                sheet.Cell(3, 2).Value(14d);
+                sheet.Cell(4, 2).Value(14d);
+                sheet.Cell(5, 2).Value(21d);
+                sheet.Cell(1, 3).Value(1d);
+                sheet.Cell(2, 3).Value(2d);
+                sheet.Cell(3, 3).Value(3d);
+                sheet.Cell(4, 3).Value(4d);
+                sheet.Cell(5, 3).Value(5d);
+                sheet.Cell(6, 1).Value("Text");
 
-                sheet.Cell(1, 4).SetFormula("VAR.P(A1:A5)");
-                sheet.Cell(2, 4).SetFormula("VAR.S(A1:A5)");
-                sheet.Cell(3, 4).SetFormula("STDEV.P(A1:A5)");
-                sheet.Cell(4, 4).SetFormula("STDEV.S(A1:A5)");
-                sheet.Cell(5, 4).SetFormula("PERCENTILE.INC(A1:A5,0)");
-                sheet.Cell(6, 4).SetFormula("PERCENTILE.INC(A1:A5,0.25)");
-                sheet.Cell(7, 4).SetFormula("PERCENTILE.INC(A1:A5,0.9)");
-                sheet.Cell(8, 4).SetFormula("QUARTILE.INC(A1:A5,2)");
-                sheet.Cell(9, 4).SetFormula("QUARTILE.INC(A1:A5,4)");
-                sheet.Cell(10, 4).SetFormula("PERCENTILE.INC(A1:A5,1.5)");
-                sheet.Cell(11, 4).SetFormula("QUARTILE.INC(A1:A5,5)");
-                sheet.Cell(12, 4).SetFormula("STDEV.S(A1)");
-                sheet.Cell(13, 4).SetFormula("SUMSQ(A1:A5)");
-                sheet.Cell(14, 4).SetFormula("RANK.EQ(18,A1:A5,0)");
-                sheet.Cell(15, 4).SetFormula("RANK.EQ(A3,A1:A5,1)");
-                sheet.Cell(16, 4).SetFormula("RANK.EQ(15,A1:A5)");
-                sheet.Cell(17, 4).SetFormula("RANK.AVG(14,B1:B5,0)");
-                sheet.Cell(18, 4).SetFormula("RANK.AVG(14,B1:B5,1)");
-                sheet.Cell(19, 4).SetFormula("PERCENTRANK.INC(A1:A5,18)");
-                sheet.Cell(20, 4).SetFormula("PERCENTRANK.INC(A1:A5,16)");
-                sheet.Cell(21, 4).SetFormula("PERCENTRANK.INC(A1:A5,5)");
-                sheet.Cell(22, 4).SetFormula("PERCENTILE.EXC(A1:A5,0.25)");
-                sheet.Cell(23, 4).SetFormula("QUARTILE.EXC(A1:A5,3)");
-                sheet.Cell(24, 4).SetFormula("PERCENTRANK.EXC(A1:A5,18)");
-                sheet.Cell(25, 4).SetFormula("PERCENTRANK.EXC(A1:A5,16)");
-                sheet.Cell(26, 4).SetFormula("PERCENTILE.EXC(A1:A5,0.99)");
-                sheet.Cell(27, 4).SetFormula("CORREL(A1:A5,C1:C5)");
-                sheet.Cell(28, 4).SetFormula("SLOPE(A1:A5,C1:C5)");
-                sheet.Cell(29, 4).SetFormula("INTERCEPT(A1:A5,C1:C5)");
-                sheet.Cell(30, 4).SetFormula("RSQ(A1:A5,C1:C5)");
-                sheet.Cell(31, 4).SetFormula("FORECAST.LINEAR(6,A1:A5,C1:C5)");
-                sheet.Cell(32, 4).SetFormula("SLOPE(A1:A5,C1:C4)");
-                sheet.Cell(33, 4).SetFormula("MEDIAN(A1:A5)");
-                sheet.Cell(34, 4).SetFormula("LARGE(A1:A5,2)");
-                sheet.Cell(35, 4).SetFormula("SMALL(A1:A5,3)");
-                sheet.Cell(36, 4).SetFormula("MODE.SNGL(B1:B5)");
-                sheet.Cell(37, 4).SetFormula("MODE(A1:A5)");
-                sheet.Cell(38, 4).SetFormula("GEOMEAN(A1:A5)");
-                sheet.Cell(39, 4).SetFormula("HARMEAN(A1:A5)");
-                sheet.Cell(40, 4).SetFormula("AVERAGEA(A1:A6)");
-                sheet.Cell(41, 4).SetFormula("MINA(A1:A6)");
-                sheet.Cell(42, 4).SetFormula("MAXA(A1:A6)");
-                sheet.Cell(43, 4).SetFormula("COUNTA(A1:A6)");
-                sheet.Cell(44, 4).SetFormula("AVERAGEA(\"skip\",TRUE,FALSE,5)");
-                sheet.Cell(45, 4).SetFormula("AVEDEV(A1:A5)");
-                sheet.Cell(46, 4).SetFormula("DEVSQ(A1:A5)");
-                sheet.Cell(47, 4).SetFormula("SUMXMY2(A1:A5,C1:C5)");
-                sheet.Cell(48, 4).SetFormula("SUMX2MY2(A1:A5,C1:C5)");
-                sheet.Cell(49, 4).SetFormula("SUMX2PY2(A1:A5,C1:C5)");
-                sheet.Cell(50, 4).SetFormula("SUMXMY2(A1:A5,C1:C4)");
-                sheet.Cell(51, 4).SetFormula("COVARIANCE.P(A1:A5,C1:C5)");
-                sheet.Cell(52, 4).SetFormula("COVARIANCE.S(A1:A5,C1:C5)");
-                sheet.Cell(53, 4).SetFormula("COVAR(A1:A5,C1:C5)");
-                sheet.Cell(54, 4).SetFormula("COVARIANCE.P(A1:A5,C1:C4)");
+                sheet.Cell(1, 4).Formula("VAR.P(A1:A5)");
+                sheet.Cell(2, 4).Formula("VAR.S(A1:A5)");
+                sheet.Cell(3, 4).Formula("STDEV.P(A1:A5)");
+                sheet.Cell(4, 4).Formula("STDEV.S(A1:A5)");
+                sheet.Cell(5, 4).Formula("PERCENTILE.INC(A1:A5,0)");
+                sheet.Cell(6, 4).Formula("PERCENTILE.INC(A1:A5,0.25)");
+                sheet.Cell(7, 4).Formula("PERCENTILE.INC(A1:A5,0.9)");
+                sheet.Cell(8, 4).Formula("QUARTILE.INC(A1:A5,2)");
+                sheet.Cell(9, 4).Formula("QUARTILE.INC(A1:A5,4)");
+                sheet.Cell(10, 4).Formula("PERCENTILE.INC(A1:A5,1.5)");
+                sheet.Cell(11, 4).Formula("QUARTILE.INC(A1:A5,5)");
+                sheet.Cell(12, 4).Formula("STDEV.S(A1)");
+                sheet.Cell(13, 4).Formula("SUMSQ(A1:A5)");
+                sheet.Cell(14, 4).Formula("RANK.EQ(18,A1:A5,0)");
+                sheet.Cell(15, 4).Formula("RANK.EQ(A3,A1:A5,1)");
+                sheet.Cell(16, 4).Formula("RANK.EQ(15,A1:A5)");
+                sheet.Cell(17, 4).Formula("RANK.AVG(14,B1:B5,0)");
+                sheet.Cell(18, 4).Formula("RANK.AVG(14,B1:B5,1)");
+                sheet.Cell(19, 4).Formula("PERCENTRANK.INC(A1:A5,18)");
+                sheet.Cell(20, 4).Formula("PERCENTRANK.INC(A1:A5,16)");
+                sheet.Cell(21, 4).Formula("PERCENTRANK.INC(A1:A5,5)");
+                sheet.Cell(22, 4).Formula("PERCENTILE.EXC(A1:A5,0.25)");
+                sheet.Cell(23, 4).Formula("QUARTILE.EXC(A1:A5,3)");
+                sheet.Cell(24, 4).Formula("PERCENTRANK.EXC(A1:A5,18)");
+                sheet.Cell(25, 4).Formula("PERCENTRANK.EXC(A1:A5,16)");
+                sheet.Cell(26, 4).Formula("PERCENTILE.EXC(A1:A5,0.99)");
+                sheet.Cell(27, 4).Formula("CORREL(A1:A5,C1:C5)");
+                sheet.Cell(28, 4).Formula("SLOPE(A1:A5,C1:C5)");
+                sheet.Cell(29, 4).Formula("INTERCEPT(A1:A5,C1:C5)");
+                sheet.Cell(30, 4).Formula("RSQ(A1:A5,C1:C5)");
+                sheet.Cell(31, 4).Formula("FORECAST.LINEAR(6,A1:A5,C1:C5)");
+                sheet.Cell(32, 4).Formula("SLOPE(A1:A5,C1:C4)");
+                sheet.Cell(33, 4).Formula("MEDIAN(A1:A5)");
+                sheet.Cell(34, 4).Formula("LARGE(A1:A5,2)");
+                sheet.Cell(35, 4).Formula("SMALL(A1:A5,3)");
+                sheet.Cell(36, 4).Formula("MODE.SNGL(B1:B5)");
+                sheet.Cell(37, 4).Formula("MODE(A1:A5)");
+                sheet.Cell(38, 4).Formula("GEOMEAN(A1:A5)");
+                sheet.Cell(39, 4).Formula("HARMEAN(A1:A5)");
+                sheet.Cell(40, 4).Formula("AVERAGEA(A1:A6)");
+                sheet.Cell(41, 4).Formula("MINA(A1:A6)");
+                sheet.Cell(42, 4).Formula("MAXA(A1:A6)");
+                sheet.Cell(43, 4).Formula("COUNTA(A1:A6)");
+                sheet.Cell(44, 4).Formula("AVERAGEA(\"skip\",TRUE,FALSE,5)");
+                sheet.Cell(45, 4).Formula("AVEDEV(A1:A5)");
+                sheet.Cell(46, 4).Formula("DEVSQ(A1:A5)");
+                sheet.Cell(47, 4).Formula("SUMXMY2(A1:A5,C1:C5)");
+                sheet.Cell(48, 4).Formula("SUMX2MY2(A1:A5,C1:C5)");
+                sheet.Cell(49, 4).Formula("SUMX2PY2(A1:A5,C1:C5)");
+                sheet.Cell(50, 4).Formula("SUMXMY2(A1:A5,C1:C4)");
+                sheet.Cell(51, 4).Formula("COVARIANCE.P(A1:A5,C1:C5)");
+                sheet.Cell(52, 4).Formula("COVARIANCE.S(A1:A5,C1:C5)");
+                sheet.Cell(53, 4).Formula("COVAR(A1:A5,C1:C5)");
+                sheet.Cell(54, 4).Formula("COVARIANCE.P(A1:A5,C1:C4)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(54, before.TotalFormulas);
@@ -1017,27 +1017,27 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rounding");
-                sheet.Cell(1, 1).SetFormula("MROUND(23,5)");
-                sheet.Cell(2, 1).SetFormula("MROUND(-23,-5)");
-                sheet.Cell(3, 1).SetFormula("CEILING.MATH(23,5)");
-                sheet.Cell(4, 1).SetFormula("FLOOR.MATH(23,5)");
-                sheet.Cell(5, 1).SetFormula("CEILING.MATH(-23,5)");
-                sheet.Cell(6, 1).SetFormula("CEILING.MATH(-23,5,1)");
-                sheet.Cell(7, 1).SetFormula("FLOOR.MATH(-23,5)");
-                sheet.Cell(8, 1).SetFormula("FLOOR.MATH(-23,5,1)");
-                sheet.Cell(9, 1).SetFormula("MROUND(23,-5)");
-                sheet.Cell(10, 1).SetFormula("ROUND(23.456,2)");
-                sheet.Cell(11, 1).SetFormula("ROUND(1234,-2)");
-                sheet.Cell(12, 1).SetFormula("ROUNDUP(23.451,2)");
-                sheet.Cell(13, 1).SetFormula("ROUNDUP(1234,-2)");
-                sheet.Cell(14, 1).SetFormula("ROUNDDOWN(23.459,2)");
-                sheet.Cell(15, 1).SetFormula("ROUNDDOWN(1234,-2)");
-                sheet.Cell(16, 1).SetFormula("TRUNC(23.459,2)");
-                sheet.Cell(17, 1).SetFormula("TRUNC(1234,-2)");
-                sheet.Cell(18, 1).SetFormula("INT(-23.1)");
-                sheet.Cell(19, 1).SetFormula("CEILING(23,5)");
-                sheet.Cell(20, 1).SetFormula("FLOOR(23,5)");
-                sheet.Cell(21, 1).SetFormula("ROUND(23,16)");
+                sheet.Cell(1, 1).Formula("MROUND(23,5)");
+                sheet.Cell(2, 1).Formula("MROUND(-23,-5)");
+                sheet.Cell(3, 1).Formula("CEILING.MATH(23,5)");
+                sheet.Cell(4, 1).Formula("FLOOR.MATH(23,5)");
+                sheet.Cell(5, 1).Formula("CEILING.MATH(-23,5)");
+                sheet.Cell(6, 1).Formula("CEILING.MATH(-23,5,1)");
+                sheet.Cell(7, 1).Formula("FLOOR.MATH(-23,5)");
+                sheet.Cell(8, 1).Formula("FLOOR.MATH(-23,5,1)");
+                sheet.Cell(9, 1).Formula("MROUND(23,-5)");
+                sheet.Cell(10, 1).Formula("ROUND(23.456,2)");
+                sheet.Cell(11, 1).Formula("ROUND(1234,-2)");
+                sheet.Cell(12, 1).Formula("ROUNDUP(23.451,2)");
+                sheet.Cell(13, 1).Formula("ROUNDUP(1234,-2)");
+                sheet.Cell(14, 1).Formula("ROUNDDOWN(23.459,2)");
+                sheet.Cell(15, 1).Formula("ROUNDDOWN(1234,-2)");
+                sheet.Cell(16, 1).Formula("TRUNC(23.459,2)");
+                sheet.Cell(17, 1).Formula("TRUNC(1234,-2)");
+                sheet.Cell(18, 1).Formula("INT(-23.1)");
+                sheet.Cell(19, 1).Formula("CEILING(23,5)");
+                sheet.Cell(20, 1).Formula("FLOOR(23,5)");
+                sheet.Cell(21, 1).Formula("ROUND(23,16)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(21, before.TotalFormulas);
@@ -1090,16 +1090,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Selectors");
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetValue("EU");
-                sheet.Cell(3, 1).SetValue("US");
-                sheet.Cell(4, 1).SetValue("APAC");
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Value("EU");
+                sheet.Cell(3, 1).Value("US");
+                sheet.Cell(4, 1).Value("APAC");
 
-                sheet.Cell(1, 3).SetFormula("CHOOSE(2,10,20,30)");
-                sheet.Cell(2, 3).SetFormula("CHOOSE(A1,\"Draft\",\"Final\",\"Archived\")");
-                sheet.Cell(3, 3).SetFormula("CHOOSE(MATCH(\"US\",A2:A4,0),100,200,300)");
-                sheet.Cell(4, 3).SetFormula("TEXT(CHOOSE(3,0.1,0.2,0.3),\"0%\")");
-                sheet.Cell(5, 3).SetFormula("CHOOSE(4,10,20,30)");
+                sheet.Cell(1, 3).Formula("CHOOSE(2,10,20,30)");
+                sheet.Cell(2, 3).Formula("CHOOSE(A1,\"Draft\",\"Final\",\"Archived\")");
+                sheet.Cell(3, 3).Formula("CHOOSE(MATCH(\"US\",A2:A4,0),100,200,300)");
+                sheet.Cell(4, 3).Formula("TEXT(CHOOSE(3,0.1,0.2,0.3),\"0%\")");
+                sheet.Cell(5, 3).Formula("CHOOSE(4,10,20,30)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(5, before.TotalFormulas);
@@ -1127,18 +1127,18 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Info");
-                sheet.Cell(1, 1).SetValue(42d);
-                sheet.Cell(3, 1).SetValue("Ready");
+                sheet.Cell(1, 1).Value(42d);
+                sheet.Cell(3, 1).Value("Ready");
 
-                sheet.Cell(1, 3).SetFormula("ISBLANK(A2)");
-                sheet.Cell(2, 3).SetFormula("ISNUMBER(A1)");
-                sheet.Cell(3, 3).SetFormula("ISTEXT(A3)");
-                sheet.Cell(4, 3).SetFormula("IF(ISBLANK(A2),\"Missing\",\"Present\")");
-                sheet.Cell(5, 3).SetFormula("IF(ISNUMBER(A1),A1*2,0)");
-                sheet.Cell(6, 3).SetFormula("ISBLANK(\"\")");
-                sheet.Cell(7, 3).SetFormula("ISNUMBER(A3)");
-                sheet.Cell(8, 3).SetFormula("ISTEXT(A2)");
-                sheet.Cell(9, 3).SetFormula("ISBLANK(A2,A3)");
+                sheet.Cell(1, 3).Formula("ISBLANK(A2)");
+                sheet.Cell(2, 3).Formula("ISNUMBER(A1)");
+                sheet.Cell(3, 3).Formula("ISTEXT(A3)");
+                sheet.Cell(4, 3).Formula("IF(ISBLANK(A2),\"Missing\",\"Present\")");
+                sheet.Cell(5, 3).Formula("IF(ISNUMBER(A1),A1*2,0)");
+                sheet.Cell(6, 3).Formula("ISBLANK(\"\")");
+                sheet.Cell(7, 3).Formula("ISNUMBER(A3)");
+                sheet.Cell(8, 3).Formula("ISTEXT(A2)");
+                sheet.Cell(9, 3).Formula("ISBLANK(A2,A3)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(9, before.TotalFormulas);
@@ -1172,22 +1172,22 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Info");
-                sheet.Cell(1, 1).SetValue("East");
-                sheet.Cell(2, 1).SetValue("West");
-                sheet.Cell(1, 2).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(0d);
+                sheet.Cell(1, 1).Value("East");
+                sheet.Cell(2, 1).Value("West");
+                sheet.Cell(1, 2).Value(10d);
+                sheet.Cell(2, 2).Value(0d);
 
-                sheet.Cell(1, 4).SetFormula("ISERROR(XLOOKUP(\"North\",A1:A2,B1:B2))");
-                sheet.Cell(2, 4).SetFormula("ISNA(XLOOKUP(\"North\",A1:A2,B1:B2))");
-                sheet.Cell(3, 4).SetFormula("ISERR(FIND(\"z\",\"abc\"))");
-                sheet.Cell(4, 4).SetFormula("ISERROR(FIND(\"a\",\"abc\"))");
-                sheet.Cell(5, 4).SetFormula("IF(ISERROR(XLOOKUP(\"North\",A1:A2,B1:B2)),\"Missing\",\"Found\")");
-                sheet.Cell(6, 4).SetFormula("IF(ISNA(#N/A),\"NA\",\"Other\")");
-                sheet.Cell(7, 4).SetFormula("IF(ISERR(#DIV/0!),\"Err\",\"Other\")");
-                sheet.Cell(8, 4).SetFormula("ISERROR(B1/B2)");
-                sheet.Cell(9, 4).SetFormula("ISNA(FIND(\"z\",\"abc\"))");
-                sheet.Cell(10, 4).SetFormula("ISERR(#N/A)");
-                sheet.Cell(11, 4).SetFormula("ISERROR(\"text\",A1)");
+                sheet.Cell(1, 4).Formula("ISERROR(XLOOKUP(\"North\",A1:A2,B1:B2))");
+                sheet.Cell(2, 4).Formula("ISNA(XLOOKUP(\"North\",A1:A2,B1:B2))");
+                sheet.Cell(3, 4).Formula("ISERR(FIND(\"z\",\"abc\"))");
+                sheet.Cell(4, 4).Formula("ISERROR(FIND(\"a\",\"abc\"))");
+                sheet.Cell(5, 4).Formula("IF(ISERROR(XLOOKUP(\"North\",A1:A2,B1:B2)),\"Missing\",\"Found\")");
+                sheet.Cell(6, 4).Formula("IF(ISNA(#N/A),\"NA\",\"Other\")");
+                sheet.Cell(7, 4).Formula("IF(ISERR(#DIV/0!),\"Err\",\"Other\")");
+                sheet.Cell(8, 4).Formula("ISERROR(B1/B2)");
+                sheet.Cell(9, 4).Formula("ISNA(FIND(\"z\",\"abc\"))");
+                sheet.Cell(10, 4).Formula("ISERR(#N/A)");
+                sheet.Cell(11, 4).Formula("ISERROR(\"text\",A1)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(11, before.TotalFormulas);
@@ -1223,21 +1223,21 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Info");
-                sheet.Cell(1, 1).SetValue("East");
-                sheet.Cell(2, 1).SetValue("West");
-                sheet.Cell(1, 2).SetValue(10d);
-                sheet.Cell(2, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("East");
+                sheet.Cell(2, 1).Value("West");
+                sheet.Cell(1, 2).Value(10d);
+                sheet.Cell(2, 2).Value(20d);
 
-                sheet.Cell(1, 4).SetFormula("IFNA(XLOOKUP(\"North\",A1:A2,B1:B2),\"Missing\")");
-                sheet.Cell(2, 4).SetFormula("IFNA(XLOOKUP(\"East\",A1:A2,B1:B2),\"Missing\")");
-                sheet.Cell(3, 4).SetFormula("IFNA(#N/A,\"NA\")");
-                sheet.Cell(4, 4).SetFormula("IFNA(#DIV/0!,\"NA\")");
-                sheet.Cell(5, 4).SetFormula("IFERROR(#DIV/0!,\"Any\")");
-                sheet.Cell(6, 4).SetFormula("IFERROR(#N/A,\"Any\")");
-                sheet.Cell(7, 4).SetFormula("IFNA(FIND(\"z\",\"abc\"),\"NA\")");
-                sheet.Cell(8, 4).SetFormula("IFNA(\"ready\",\"NA\")");
-                sheet.Cell(9, 4).SetFormula("IFNA(XLOOKUP(\"North\",A1:A2,B1:B2),A1)");
-                sheet.Cell(10, 4).SetFormula("IFNA(\"text\",A1,B1)");
+                sheet.Cell(1, 4).Formula("IFNA(XLOOKUP(\"North\",A1:A2,B1:B2),\"Missing\")");
+                sheet.Cell(2, 4).Formula("IFNA(XLOOKUP(\"East\",A1:A2,B1:B2),\"Missing\")");
+                sheet.Cell(3, 4).Formula("IFNA(#N/A,\"NA\")");
+                sheet.Cell(4, 4).Formula("IFNA(#DIV/0!,\"NA\")");
+                sheet.Cell(5, 4).Formula("IFERROR(#DIV/0!,\"Any\")");
+                sheet.Cell(6, 4).Formula("IFERROR(#N/A,\"Any\")");
+                sheet.Cell(7, 4).Formula("IFNA(FIND(\"z\",\"abc\"),\"NA\")");
+                sheet.Cell(8, 4).Formula("IFNA(\"ready\",\"NA\")");
+                sheet.Cell(9, 4).Formula("IFNA(XLOOKUP(\"North\",A1:A2,B1:B2),A1)");
+                sheet.Cell(10, 4).Formula("IFNA(\"text\",A1,B1)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(10, before.TotalFormulas);
@@ -1270,26 +1270,26 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source Data");
-                source.Cell(1, 1).SetValue(2d);
-                source.Cell(1, 2).SetValue(3d);
-                source.Cell(1, 3).SetFormula("A1+B1");
+                source.Cell(1, 1).Value(2d);
+                source.Cell(1, 2).Value(3d);
+                source.Cell(1, 3).Formula("A1+B1");
 
                 ExcelSheet sheet = document.AddSheet("Info");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(1, 2).SetValue(5d);
-                sheet.Cell(1, 3).SetFormula("A1+B1");
-                sheet.Cell(2, 3).SetFormula("IF(A1>3,\"High\",\"Low\")");
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(1, 2).Value(5d);
+                sheet.Cell(1, 3).Formula("A1+B1");
+                sheet.Cell(2, 3).Formula("IF(A1>3,\"High\",\"Low\")");
 
-                sheet.Cell(1, 4).SetFormula("ISFORMULA(C1)");
-                sheet.Cell(2, 4).SetFormula("ISFORMULA(A1)");
-                sheet.Cell(3, 4).SetFormula("FORMULATEXT(C1)");
-                sheet.Cell(4, 4).SetFormula("FORMULATEXT(C2)");
-                sheet.Cell(5, 4).SetFormula("IF(ISFORMULA(C2),FORMULATEXT(C2),\"Missing\")");
-                sheet.Cell(6, 4).SetFormula("LEN(FORMULATEXT(C1))");
-                sheet.Cell(7, 4).SetFormula("ISFORMULA('Source Data'!C1)");
-                sheet.Cell(8, 4).SetFormula("FORMULATEXT('Source Data'!C1)");
-                sheet.Cell(9, 4).SetFormula("FORMULATEXT(A1)");
-                sheet.Cell(10, 4).SetFormula("ISFORMULA(A1:B1)");
+                sheet.Cell(1, 4).Formula("ISFORMULA(C1)");
+                sheet.Cell(2, 4).Formula("ISFORMULA(A1)");
+                sheet.Cell(3, 4).Formula("FORMULATEXT(C1)");
+                sheet.Cell(4, 4).Formula("FORMULATEXT(C2)");
+                sheet.Cell(5, 4).Formula("IF(ISFORMULA(C2),FORMULATEXT(C2),\"Missing\")");
+                sheet.Cell(6, 4).Formula("LEN(FORMULATEXT(C1))");
+                sheet.Cell(7, 4).Formula("ISFORMULA('Source Data'!C1)");
+                sheet.Cell(8, 4).Formula("FORMULATEXT('Source Data'!C1)");
+                sheet.Cell(9, 4).Formula("FORMULATEXT(A1)");
+                sheet.Cell(10, 4).Formula("ISFORMULA(A1:B1)");
 
                 ExcelFormulaInspection before = document.InspectFormulas();
                 Assert.Equal(13, before.TotalFormulas);
@@ -1325,16 +1325,16 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("Source Data");
 
                 ExcelSheet sheet = document.AddSheet("Reference");
-                sheet.Cell(1, 4).SetFormula("ROW(A5)");
-                sheet.Cell(2, 4).SetFormula("COLUMN(C1)");
-                sheet.Cell(3, 4).SetFormula("ROWS(A1:B3)");
-                sheet.Cell(4, 4).SetFormula("COLUMNS(A1:B3)");
-                sheet.Cell(5, 4).SetFormula("ROW('Source Data'!D5)");
-                sheet.Cell(6, 4).SetFormula("COLUMN('Source Data'!D5)");
-                sheet.Cell(7, 4).SetFormula("ROWS('Source Data'!B2:D5)");
-                sheet.Cell(8, 4).SetFormula("COLUMNS('Source Data'!B2:D5)");
-                sheet.Cell(9, 4).SetFormula("ROW()");
-                sheet.Cell(10, 4).SetFormula("ROWS(A1,B1)");
+                sheet.Cell(1, 4).Formula("ROW(A5)");
+                sheet.Cell(2, 4).Formula("COLUMN(C1)");
+                sheet.Cell(3, 4).Formula("ROWS(A1:B3)");
+                sheet.Cell(4, 4).Formula("COLUMNS(A1:B3)");
+                sheet.Cell(5, 4).Formula("ROW('Source Data'!D5)");
+                sheet.Cell(6, 4).Formula("COLUMN('Source Data'!D5)");
+                sheet.Cell(7, 4).Formula("ROWS('Source Data'!B2:D5)");
+                sheet.Cell(8, 4).Formula("COLUMNS('Source Data'!B2:D5)");
+                sheet.Cell(9, 4).Formula("ROW()");
+                sheet.Cell(10, 4).Formula("ROWS(A1,B1)");
 
                 ExcelFormulaInspection before = document.InspectFormulas();
                 Assert.Equal(10, before.TotalFormulas);
@@ -1371,16 +1371,16 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Schedule");
-                sheet.Cell(1, 1).SetValue(new DateTime(2026, 5, 28));
-                sheet.Cell(1, 2).SetValue(new DateTime(2026, 5, 29));
-                sheet.Cell(2, 2).SetValue(new DateTime(2026, 6, 1));
+                sheet.Cell(1, 1).Value(new DateTime(2026, 5, 28));
+                sheet.Cell(1, 2).Value(new DateTime(2026, 5, 29));
+                sheet.Cell(2, 2).Value(new DateTime(2026, 6, 1));
 
-                sheet.Cell(1, 4).SetFormula("TEXT(WORKDAY(A1,1),\"yyyy-mm-dd\")");
-                sheet.Cell(2, 4).SetFormula("TEXT(WORKDAY(A1,1,B1:B1),\"yyyy-mm-dd\")");
-                sheet.Cell(3, 4).SetFormula("TEXT(WORKDAY(A1,1,B1:B2),\"yyyy-mm-dd\")");
-                sheet.Cell(4, 4).SetFormula("TEXT(WORKDAY(A1,-3),\"yyyy-mm-dd\")");
-                sheet.Cell(5, 4).SetFormula("TEXT(WORKDAY.INTL(A1,2,\"0000110\"),\"yyyy-mm-dd\")");
-                sheet.Cell(6, 4).SetFormula("TEXT(WORKDAY.INTL(A1,1,11),\"yyyy-mm-dd\")");
+                sheet.Cell(1, 4).Formula("TEXT(WORKDAY(A1,1),\"yyyy-mm-dd\")");
+                sheet.Cell(2, 4).Formula("TEXT(WORKDAY(A1,1,B1:B1),\"yyyy-mm-dd\")");
+                sheet.Cell(3, 4).Formula("TEXT(WORKDAY(A1,1,B1:B2),\"yyyy-mm-dd\")");
+                sheet.Cell(4, 4).Formula("TEXT(WORKDAY(A1,-3),\"yyyy-mm-dd\")");
+                sheet.Cell(5, 4).Formula("TEXT(WORKDAY.INTL(A1,2,\"0000110\"),\"yyyy-mm-dd\")");
+                sheet.Cell(6, 4).Formula("TEXT(WORKDAY.INTL(A1,1,11),\"yyyy-mm-dd\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(6, before.TotalFormulas);
@@ -1410,21 +1410,21 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Audit");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(2, 1).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("North");
-                sheet.Cell(5, 1).SetValue(string.Empty);
-                sheet.Cell(6, 1).SetFormula("A1+A2");
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(2, 1).Value(20d);
+                sheet.Cell(4, 1).Value("North");
+                sheet.Cell(5, 1).Value(string.Empty);
+                sheet.Cell(6, 1).Formula("A1+A2");
 
-                sheet.Cell(1, 3).SetFormula("COUNTBLANK(A1:A6)");
-                sheet.Cell(2, 3).SetFormula("SUBTOTAL(9,A1:A6)");
-                sheet.Cell(3, 3).SetFormula("SUBTOTAL(1,A1:A6)");
-                sheet.Cell(4, 3).SetFormula("SUBTOTAL(2,A1:A6)");
-                sheet.Cell(5, 3).SetFormula("SUBTOTAL(3,A1:A6)");
-                sheet.Cell(6, 3).SetFormula("SUBTOTAL(4,A1:A6)");
-                sheet.Cell(7, 3).SetFormula("SUBTOTAL(5,A1:A6)");
-                sheet.Cell(8, 3).SetFormula("SUBTOTAL(109,A1:A2,A6:A6)");
-                sheet.Cell(9, 3).SetFormula("SUBTOTAL(6,A1:A6)");
+                sheet.Cell(1, 3).Formula("COUNTBLANK(A1:A6)");
+                sheet.Cell(2, 3).Formula("SUBTOTAL(9,A1:A6)");
+                sheet.Cell(3, 3).Formula("SUBTOTAL(1,A1:A6)");
+                sheet.Cell(4, 3).Formula("SUBTOTAL(2,A1:A6)");
+                sheet.Cell(5, 3).Formula("SUBTOTAL(3,A1:A6)");
+                sheet.Cell(6, 3).Formula("SUBTOTAL(4,A1:A6)");
+                sheet.Cell(7, 3).Formula("SUBTOTAL(5,A1:A6)");
+                sheet.Cell(8, 3).Formula("SUBTOTAL(109,A1:A2,A6:A6)");
+                sheet.Cell(9, 3).Formula("SUBTOTAL(6,A1:A6)");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(10, before.TotalFormulas);
@@ -1464,25 +1464,25 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Owner");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(2, 3).SetValue("Alice");
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(3, 3).SetValue("Bob");
-                sheet.Cell(4, 1).SetValue("North");
-                sheet.Cell(4, 2).SetValue(5d);
-                sheet.Cell(4, 3).SetValue("Nina");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Owner");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(2, 3).Value("Alice");
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(3, 3).Value("Bob");
+                sheet.Cell(4, 1).Value("North");
+                sheet.Cell(4, 2).Value(5d);
+                sheet.Cell(4, 3).Value("Nina");
 
-                sheet.Cell(1, 5).SetFormula("IFS(B2>=20,\"High\",B2>=10,\"Medium\",TRUE,\"Low\")");
-                sheet.Cell(2, 5).SetFormula("IFS(B4>=20,\"High\",B4>=10,\"Medium\",TRUE,\"Low\")");
-                sheet.Cell(3, 5).SetFormula("SWITCH(A3,\"East\",\"Priority\",\"West\",\"Standard\",\"Other\")");
-                sheet.Cell(4, 5).SetFormula("SWITCH(XLOOKUP(\"East\",A2:A4,C2:C4),\"Alice\",\"Owner A\",\"Ann\",\"Owner Ann\",\"Other\")");
-                sheet.Cell(5, 5).SetFormula("SWITCH(A4,\"East\",1,\"West\",2,0)");
-                sheet.Cell(6, 5).SetFormula("IFS(A2=\"East\",TEXT(B2,\"0.0\"),TRUE,\"Missing\")");
+                sheet.Cell(1, 5).Formula("IFS(B2>=20,\"High\",B2>=10,\"Medium\",TRUE,\"Low\")");
+                sheet.Cell(2, 5).Formula("IFS(B4>=20,\"High\",B4>=10,\"Medium\",TRUE,\"Low\")");
+                sheet.Cell(3, 5).Formula("SWITCH(A3,\"East\",\"Priority\",\"West\",\"Standard\",\"Other\")");
+                sheet.Cell(4, 5).Formula("SWITCH(XLOOKUP(\"East\",A2:A4,C2:C4),\"Alice\",\"Owner A\",\"Ann\",\"Owner Ann\",\"Other\")");
+                sheet.Cell(5, 5).Formula("SWITCH(A4,\"East\",1,\"West\",2,0)");
+                sheet.Cell(6, 5).Formula("IFS(A2=\"East\",TEXT(B2,\"0.0\"),TRUE,\"Missing\")");
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(6, before.TotalFormulas);
@@ -1512,11 +1512,11 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue(10d);
-                sheet.Cell(1, 2).SetFormula("A1+5");
-                sheet.Cell(1, 3).SetFormula("B1+1");
-                sheet.Cell(1, 4).SetFormula("D1+1");
-                sheet.Cell(1, 5).SetFormula("UNSUPPORTED(B1)");
+                sheet.Cell(1, 1).Value(10d);
+                sheet.Cell(1, 2).Formula("A1+5");
+                sheet.Cell(1, 3).Formula("B1+1");
+                sheet.Cell(1, 4).Formula("D1+1");
+                sheet.Cell(1, 5).Formula("UNSUPPORTED(B1)");
 
                 ExcelFormulaInspection inspection = sheet.InspectFormulas();
 
@@ -1546,12 +1546,12 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sales = document.AddSheet("Sales");
-                sales.Cell(1, 1).SetValue(10d);
-                sales.Cell(1, 2).SetFormula("A1+5");
-                sales.Cell(1, 3).SetFormula("B1+1");
+                sales.Cell(1, 1).Value(10d);
+                sales.Cell(1, 2).Formula("A1+5");
+                sales.Cell(1, 3).Formula("B1+1");
 
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetFormula("Sales!C1*2");
+                summary.Cell(1, 1).Formula("Sales!C1*2");
 
                 ExcelFormulaInspection inspection = document.InspectFormulas();
                 ExcelFormulaDependencyGraph graph = inspection.DependencyGraph;

@@ -92,31 +92,31 @@ namespace OfficeIMO.Examples.Excel
             // Manual legend (no SectionLegend helper)
             overview.Section("Legend");
             int hdr = overview.CurrentRow;
-            overview.Sheet.Cell(hdr, 1).SetValue("Status");
-            overview.Sheet.Cell(hdr, 1).SetBold(true);
-            overview.Sheet.Cell(hdr, 1).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-            overview.Sheet.Cell(hdr, 2).SetValue("Meaning");
-            overview.Sheet.Cell(hdr, 2).SetBold(true);
-            overview.Sheet.Cell(hdr, 2).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-            overview.Sheet.Cell(hdr, 3).SetValue("Recommended Action");
-            overview.Sheet.Cell(hdr, 3).SetBold(true);
-            overview.Sheet.Cell(hdr, 3).SetFillColor(OfficeColor.Parse("#F2F2F2"));
+            overview.Sheet.Cell(hdr, 1).Value("Status");
+            overview.Sheet.Cell(hdr, 1).Bold(true);
+            overview.Sheet.Cell(hdr, 1).FillColor(OfficeColor.Parse("#F2F2F2"));
+            overview.Sheet.Cell(hdr, 2).Value("Meaning");
+            overview.Sheet.Cell(hdr, 2).Bold(true);
+            overview.Sheet.Cell(hdr, 2).FillColor(OfficeColor.Parse("#F2F2F2"));
+            overview.Sheet.Cell(hdr, 3).Value("Recommended Action");
+            overview.Sheet.Cell(hdr, 3).Bold(true);
+            overview.Sheet.Cell(hdr, 3).FillColor(OfficeColor.Parse("#F2F2F2"));
             var pal = ReportStatusColors.Create(OfficeTheme.Default);
-            overview.Sheet.Cell(hdr + 1, 1).SetValue("OK");
+            overview.Sheet.Cell(hdr + 1, 1).Value("OK");
             if (pal.FillMap.TryGetValue("OK", out var ok))
-                overview.Sheet.Cell(hdr + 1, 1).SetFillColor(ok);
-            overview.Sheet.Cell(hdr + 1, 2).SetValue("All checks passed or acceptable");
-            overview.Sheet.Cell(hdr + 1, 3).SetValue("No action required");
-            overview.Sheet.Cell(hdr + 2, 1).SetValue("Warning");
+                overview.Sheet.Cell(hdr + 1, 1).FillColor(ok);
+            overview.Sheet.Cell(hdr + 1, 2).Value("All checks passed or acceptable");
+            overview.Sheet.Cell(hdr + 1, 3).Value("No action required");
+            overview.Sheet.Cell(hdr + 2, 1).Value("Warning");
             if (pal.FillMap.TryGetValue("Warning", out var wr))
-                overview.Sheet.Cell(hdr + 2, 1).SetFillColor(wr);
-            overview.Sheet.Cell(hdr + 2, 2).SetValue("Requires attention; not blocking");
-            overview.Sheet.Cell(hdr + 2, 3).SetValue("Review recommendations");
-            overview.Sheet.Cell(hdr + 3, 1).SetValue("Error");
+                overview.Sheet.Cell(hdr + 2, 1).FillColor(wr);
+            overview.Sheet.Cell(hdr + 2, 2).Value("Requires attention; not blocking");
+            overview.Sheet.Cell(hdr + 2, 3).Value("Review recommendations");
+            overview.Sheet.Cell(hdr + 3, 1).Value("Error");
             if (pal.FillMap.TryGetValue("Error", out var er))
-                overview.Sheet.Cell(hdr + 3, 1).SetFillColor(er);
-            overview.Sheet.Cell(hdr + 3, 2).SetValue("Blocking or invalid configuration");
-            overview.Sheet.Cell(hdr + 3, 3).SetValue("Fix immediately");
+                overview.Sheet.Cell(hdr + 3, 1).FillColor(er);
+            overview.Sheet.Cell(hdr + 3, 2).Value("Blocking or invalid configuration");
+            overview.Sheet.Cell(hdr + 3, 3).Value("Fix immediately");
             overview.Spacer(rows: 4);
             // Finish overview
             overview.Finish(autoFitColumns: false);
@@ -164,38 +164,38 @@ namespace OfficeIMO.Examples.Excel
             // Legend (manual)
             s.SectionWithAnchor("Legend");
             int lhdr = s.CurrentRow;
-            s.Sheet.Cell(lhdr, 1).SetValue("Status");
-            s.Sheet.Cell(lhdr, 1).SetBold(true);
-            s.Sheet.Cell(lhdr, 1).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-            s.Sheet.Cell(lhdr, 2).SetValue("Meaning");
-            s.Sheet.Cell(lhdr, 2).SetBold(true);
-            s.Sheet.Cell(lhdr, 2).SetFillColor(OfficeColor.Parse("#F2F2F2"));
-            s.Sheet.Cell(lhdr, 3).SetValue("Recommended Action");
-            s.Sheet.Cell(lhdr, 3).SetBold(true);
-            s.Sheet.Cell(lhdr, 3).SetFillColor(OfficeColor.Parse("#F2F2F2"));
+            s.Sheet.Cell(lhdr, 1).Value("Status");
+            s.Sheet.Cell(lhdr, 1).Bold(true);
+            s.Sheet.Cell(lhdr, 1).FillColor(OfficeColor.Parse("#F2F2F2"));
+            s.Sheet.Cell(lhdr, 2).Value("Meaning");
+            s.Sheet.Cell(lhdr, 2).Bold(true);
+            s.Sheet.Cell(lhdr, 2).FillColor(OfficeColor.Parse("#F2F2F2"));
+            s.Sheet.Cell(lhdr, 3).Value("Recommended Action");
+            s.Sheet.Cell(lhdr, 3).Bold(true);
+            s.Sheet.Cell(lhdr, 3).FillColor(OfficeColor.Parse("#F2F2F2"));
             var pal = ReportStatusColors.Create(OfficeTheme.Default);
             if (pal.FillMap.TryGetValue("OK", out var ok2))
             {
-                s.Sheet.Cell(lhdr + 1, 1).SetValue("OK");
-                s.Sheet.Cell(lhdr + 1, 1).SetFillColor(ok2);
-                s.Sheet.Cell(lhdr + 1, 2).SetValue("All checks passed or acceptable");
-                s.Sheet.Cell(lhdr + 1, 3).SetValue("No action required");
+                s.Sheet.Cell(lhdr + 1, 1).Value("OK");
+                s.Sheet.Cell(lhdr + 1, 1).FillColor(ok2);
+                s.Sheet.Cell(lhdr + 1, 2).Value("All checks passed or acceptable");
+                s.Sheet.Cell(lhdr + 1, 3).Value("No action required");
             }
 
             if (pal.FillMap.TryGetValue("Warning", out var wr2))
             {
-                s.Sheet.Cell(lhdr + 2, 1).SetValue("Warning");
-                s.Sheet.Cell(lhdr + 2, 1).SetFillColor(wr2);
-                s.Sheet.Cell(lhdr + 2, 2).SetValue("Requires attention; not blocking");
-                s.Sheet.Cell(lhdr + 2, 3).SetValue("Review recommendations");
+                s.Sheet.Cell(lhdr + 2, 1).Value("Warning");
+                s.Sheet.Cell(lhdr + 2, 1).FillColor(wr2);
+                s.Sheet.Cell(lhdr + 2, 2).Value("Requires attention; not blocking");
+                s.Sheet.Cell(lhdr + 2, 3).Value("Review recommendations");
             }
 
             if (pal.FillMap.TryGetValue("Error", out var er2))
             {
-                s.Sheet.Cell(lhdr + 3, 1).SetValue("Error");
-                s.Sheet.Cell(lhdr + 3, 1).SetFillColor(er2);
-                s.Sheet.Cell(lhdr + 3, 2).SetValue("Blocking or invalid configuration");
-                s.Sheet.Cell(lhdr + 3, 3).SetValue("Fix immediately");
+                s.Sheet.Cell(lhdr + 3, 1).Value("Error");
+                s.Sheet.Cell(lhdr + 3, 1).FillColor(er2);
+                s.Sheet.Cell(lhdr + 3, 2).Value("Blocking or invalid configuration");
+                s.Sheet.Cell(lhdr + 3, 3).Value("Fix immediately");
             }
 
             s.Spacer(rows: 4);
@@ -207,7 +207,7 @@ namespace OfficeIMO.Examples.Excel
                 s.BulletedList(d.Recommendations);
                 int end = start + d.Recommendations.Length - 1;
                 for (int r = start; r <= end; r++)
-                    s.Sheet.Cell(r, 1).SetFillColor(OfficeColor.Parse("#FFF4CE"));
+                    s.Sheet.Cell(r, 1).FillColor(OfficeColor.Parse("#FFF4CE"));
             }
 
             // Positives (manual bullet + fill)
@@ -218,7 +218,7 @@ namespace OfficeIMO.Examples.Excel
                 s.BulletedList(d.Positives);
                 int endP = startP + d.Positives.Length - 1;
                 for (int r = startP; r <= endP; r++)
-                    s.Sheet.Cell(r, 1).SetFillColor(OfficeColor.Parse("#E7F4E4"));
+                    s.Sheet.Cell(r, 1).FillColor(OfficeColor.Parse("#E7F4E4"));
             }
 
             if (d.References.Length > 0)

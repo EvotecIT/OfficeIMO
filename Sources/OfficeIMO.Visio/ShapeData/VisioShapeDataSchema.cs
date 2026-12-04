@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Reusable Shape Data schema for applying consistent Visio Prop rows to shapes and connectors.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeDataSchema {
         private readonly List<VisioShapeDataField> _fields = new();
 
@@ -276,6 +277,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes one reusable Shape Data row in a <see cref="VisioShapeDataSchema"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeDataField {
         private IReadOnlyList<string> _allowedValues = Array.Empty<string>();
 

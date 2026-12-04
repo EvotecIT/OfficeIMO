@@ -43,8 +43,8 @@ public class ExcelXStringPersistenceTests {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Text");
             for (int index = 0; index < Literals.Length; index++) {
-                if (route == "Rich") sheet.Cell(index + 1, 1).SetRichText(new ExcelRichTextRun(Literals[index].Value));
-                else sheet.Cell(index + 1, 1).SetValue(Literals[index].Value);
+                if (route == "Rich") sheet.Cell(index + 1, 1).RichText(new ExcelRichTextRun(Literals[index].Value));
+                else sheet.Cell(index + 1, 1).Value(Literals[index].Value);
                 Assert.Equal(Literals[index].Value, sheet.Cell(index + 1, 1).GetValue<string>());
             }
             document.Save(saved, new ExcelSaveOptions { DisableFastPackageWriter = route == "Standard" });
@@ -82,7 +82,7 @@ public class ExcelXStringPersistenceTests {
     [InlineData(true)]
     public void IndependentXStringFixtureDecodesOnceAcrossReaderTransports(bool utf16) {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Text").Cell(1, 1).SetValue("seed");
+        document.AddSheet("Text").Cell(1, 1).Value("seed");
         using var source = new MemoryStream();
         document.Save(source);
         const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -133,8 +133,8 @@ public class ExcelXStringPersistenceTests {
     public void TextPastSharedStringPromotionLimitIsEncodedAndReadAsLiteral() {
         using var document = ExcelDocument.Create(new MemoryStream());
         var sheet = document.AddSheet("Text");
-        for (int row = 1; row <= 4096; row++) sheet.Cell(row, 1).SetValue("Unique" + row.ToString(CultureInfo.InvariantCulture));
-        sheet.Cell(4097, 1).SetValue("_x0041_");
+        for (int row = 1; row <= 4096; row++) sheet.Cell(row, 1).Value("Unique" + row.ToString(CultureInfo.InvariantCulture));
+        sheet.Cell(4097, 1).Value("_x0041_");
         Assert.Equal("_x0041_", sheet.Cell(4097, 1).GetValue<string>());
         using var source = new MemoryStream();
         document.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
@@ -145,7 +145,7 @@ public class ExcelXStringPersistenceTests {
         }
         using var loaded = ExcelDocument.Load(new MemoryStream(source.ToArray()));
         Assert.Equal("_x0041_", loaded.Sheets[0].Cell(4097, 1).GetValue<string>());
-        loaded.Sheets[0].Cell(4097, 1).SetValue("_x005F_");
+        loaded.Sheets[0].Cell(4097, 1).Value("_x005F_");
         Assert.Equal("_x005F_", loaded.Sheets[0].Cell(4097, 1).GetValue<string>());
         using var resaved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes()));
         Assert.Equal("_x005F_", resaved.Sheets[0].Cell(4097, 1).GetValue<string>());
@@ -155,7 +155,7 @@ public class ExcelXStringPersistenceTests {
     public void RichTextCaseTransformsSemanticTextAndReencodesTheResult() {
         using var document = ExcelDocument.Create();
         var cell = document.AddSheet("Text").Cell(1, 1);
-        cell.SetRichText(new ExcelRichTextRun("_x0041_ word"));
+        cell.RichText(new ExcelRichTextRun("_x0041_ word"));
         cell.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.Uppercase, CultureInfo.InvariantCulture);
         Assert.Equal("_X0041_ WORD", cell.GetValue<string>());
         Assert.Equal("_X0041_ WORD", Assert.Single(cell.GetRichText()).Text);
@@ -201,8 +201,8 @@ public class ExcelXStringPersistenceTests {
             ExcelRichTextRun run = Assert.Single(cell.GetRichText());
             Assert.Equal(expected, run.Text);
             Assert.True(run.Bold);
-            sheet.Cell(2, column).SetRichText(run);
-            sheet.Cell(3, column).SetValue(cell.GetValue<string>());
+            sheet.Cell(2, column).RichText(run);
+            sheet.Cell(3, column).Value(cell.GetValue<string>());
         }
 
         using var saved = new MemoryStream();
@@ -237,7 +237,7 @@ public class ExcelXStringPersistenceTests {
     // Independent native payloads exercise semantic consumers without using the encoder under test.
     internal static byte[] CreateNativeStringFixture(string payload) {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Text").Cell(1, 1).SetValue("seed");
+        document.AddSheet("Text").Cell(1, 1).Value("seed");
         using var source = new MemoryStream();
         document.Save(source);
         const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

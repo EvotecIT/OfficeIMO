@@ -169,9 +169,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static void ApplySheetProperties(ExcelSheet sheet, GoogleSheetsNativeSheetProperties properties) {
-            if (properties.Hidden) sheet.SetHidden(true);
+            if (properties.Hidden) sheet.Hidden(true);
             if (properties.RightToLeft) sheet.View.RightToLeft = true;
-            if (properties.TabColor != null) sheet.SetTabColor(OfficeColor.ParseHex(ToHex(properties.TabColor)));
+            if (properties.TabColor != null) sheet.TabColor(OfficeColor.ParseHex(ToHex(properties.TabColor)));
             if (properties.GridProperties != null) {
                 if (properties.GridProperties.FrozenRowCount > 0 || properties.GridProperties.FrozenColumnCount > 0) {
                     sheet.View.Freeze(properties.GridProperties.FrozenRowCount, properties.GridProperties.FrozenColumnCount);
@@ -292,21 +292,21 @@ namespace OfficeIMO.Excel.GoogleSheets {
             GoogleSheetsNativeExtendedValue? effective = cell.EffectiveValue;
             if (!string.IsNullOrWhiteSpace(entered?.FormulaValue)) {
                 string formula = entered!.FormulaValue!;
-                sheet.Cell(row, column).SetFormula(formula.StartsWith("=", StringComparison.Ordinal) ? formula.Substring(1) : formula);
+                sheet.Cell(row, column).Formula(formula.StartsWith("=", StringComparison.Ordinal) ? formula.Substring(1) : formula);
             } else if (entered?.StringValue != null) {
-                sheet.Cell(row, column).SetValue(entered.StringValue);
+                sheet.Cell(row, column).Value(entered.StringValue);
             } else if (entered?.NumberValue is double number) {
-                sheet.Cell(row, column).SetValue(number);
+                sheet.Cell(row, column).Value(number);
             } else if (entered?.BoolValue is bool boolean) {
-                sheet.Cell(row, column).SetValue(boolean);
+                sheet.Cell(row, column).Value(boolean);
             } else if (effective?.StringValue != null) {
-                sheet.Cell(row, column).SetValue(effective.StringValue);
+                sheet.Cell(row, column).Value(effective.StringValue);
             } else if (effective?.NumberValue is double effectiveNumber) {
-                sheet.Cell(row, column).SetValue(effectiveNumber);
+                sheet.Cell(row, column).Value(effectiveNumber);
             } else if (effective?.BoolValue is bool effectiveBoolean) {
-                sheet.Cell(row, column).SetValue(effectiveBoolean);
+                sheet.Cell(row, column).Value(effectiveBoolean);
             } else if (effective?.ErrorValue != null) {
-                sheet.Cell(row, column).SetValue(cell.FormattedValue ?? effective.ErrorValue.Type ?? "#ERROR!");
+                sheet.Cell(row, column).Value(cell.FormattedValue ?? effective.ErrorValue.Type ?? "#ERROR!");
                 report.AddUnique(
                     TranslationSeverity.Warning,
                     "FormulaErrors",
@@ -315,7 +315,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     code: "SHEETS.IMPORT.FORMULA_ERROR",
                     action: TranslationAction.Flatten);
             } else if (!string.IsNullOrEmpty(cell.FormattedValue)) {
-                sheet.Cell(row, column).SetValue(cell.FormattedValue!);
+                sheet.Cell(row, column).Value(cell.FormattedValue!);
             }
 
             ApplyCellFormat(sheet, row, column, cell.UserEnteredFormat);
@@ -350,33 +350,33 @@ namespace OfficeIMO.Excel.GoogleSheets {
             int column,
             GoogleSheetsNativeCellFormat? format) {
             if (format == null) return;
-            if (!string.IsNullOrWhiteSpace(format.NumberFormat?.Pattern)) sheet.Cell(row, column).SetNumberFormat(format.NumberFormat!.Pattern!);
-            if (format.BackgroundColor != null) sheet.Cell(row, column).SetFillColor(OfficeColor.ParseHex(ToHex(format.BackgroundColor)));
+            if (!string.IsNullOrWhiteSpace(format.NumberFormat?.Pattern)) sheet.Cell(row, column).NumberFormat(format.NumberFormat!.Pattern!);
+            if (format.BackgroundColor != null) sheet.Cell(row, column).FillColor(OfficeColor.ParseHex(ToHex(format.BackgroundColor)));
             if (format.TextFormat != null) {
                 GoogleSheetsNativeTextFormat text = format.TextFormat;
-                if (text.Bold == true) sheet.Cell(row, column).SetBold();
-                if (text.Italic == true) sheet.Cell(row, column).SetItalic();
-                if (text.Underline == true) sheet.Cell(row, column).SetUnderline();
-                if (text.Strikethrough == true) sheet.Cell(row, column).SetStrikethrough();
-                if (!string.IsNullOrWhiteSpace(text.FontFamily)) sheet.Cell(row, column).SetFontFamily(text.FontFamily!);
-                if (text.FontSize is int fontSize && fontSize > 0) sheet.Cell(row, column).SetFontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-                if (text.ForegroundColor != null) sheet.Cell(row, column).SetColor(OfficeColor.ParseHex(ToHex(text.ForegroundColor)));
+                if (text.Bold == true) sheet.Cell(row, column).Bold();
+                if (text.Italic == true) sheet.Cell(row, column).Italic();
+                if (text.Underline == true) sheet.Cell(row, column).Underline();
+                if (text.Strikethrough == true) sheet.Cell(row, column).Strikethrough();
+                if (!string.IsNullOrWhiteSpace(text.FontFamily)) sheet.Cell(row, column).FontFamily(text.FontFamily!);
+                if (text.FontSize is int fontSize && fontSize > 0) sheet.Cell(row, column).FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
+                if (text.ForegroundColor != null) sheet.Cell(row, column).Color(OfficeColor.ParseHex(ToHex(text.ForegroundColor)));
             }
 
             switch (format.HorizontalAlignment) {
-                case "LEFT": sheet.Cell(row, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Left); break;
-                case "CENTER": sheet.Cell(row, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Center); break;
-                case "RIGHT": sheet.Cell(row, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Right); break;
-                case "JUSTIFY": sheet.Cell(row, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Justify); break;
+                case "LEFT": sheet.Cell(row, column).HorizontalAlignment(ExcelHorizontalAlignment.Left); break;
+                case "CENTER": sheet.Cell(row, column).HorizontalAlignment(ExcelHorizontalAlignment.Center); break;
+                case "RIGHT": sheet.Cell(row, column).HorizontalAlignment(ExcelHorizontalAlignment.Right); break;
+                case "JUSTIFY": sheet.Cell(row, column).HorizontalAlignment(ExcelHorizontalAlignment.Justify); break;
             }
             switch (format.VerticalAlignment) {
-                case "TOP": sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Top); break;
-                case "MIDDLE": sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center); break;
-                case "BOTTOM": sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Bottom); break;
+                case "TOP": sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Top); break;
+                case "MIDDLE": sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center); break;
+                case "BOTTOM": sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Bottom); break;
             }
-            if (string.Equals(format.WrapStrategy, "WRAP", StringComparison.Ordinal)) sheet.Cell(row, column).SetWrapText();
-            if (format.TextRotation?.Vertical == true) sheet.Cell(row, column).SetTextRotation(255);
-            else if (format.TextRotation?.Angle is int angle) sheet.Cell(row, column).SetTextRotation(angle >= 0 ? angle : 90 - angle);
+            if (string.Equals(format.WrapStrategy, "WRAP", StringComparison.Ordinal)) sheet.Cell(row, column).WrapText();
+            if (format.TextRotation?.Vertical == true) sheet.Cell(row, column).TextRotation(255);
+            else if (format.TextRotation?.Angle is int angle) sheet.Cell(row, column).TextRotation(angle >= 0 ? angle : 90 - angle);
         }
 
         private static void ApplyRichText(
@@ -416,7 +416,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 cursor = endIndex;
             }
 
-            if (projected.Count > 0) sheet.Cell(row, column).SetRichText(projected);
+            if (projected.Count > 0) sheet.Cell(row, column).RichText(projected);
         }
 
         private static bool HasValidTextFormatRunIndexes(IReadOnlyList<GoogleSheetsNativeTextFormatRun> runs, int textLength) {

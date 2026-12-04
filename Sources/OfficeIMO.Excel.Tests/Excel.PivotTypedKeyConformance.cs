@@ -112,9 +112,9 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create();
             document.DateSystem = system;
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Group");
-            sheet.Cell(1, 2).SetValue("Key");
-            sheet.Cell(1, 3).SetValue("Amount");
+            sheet.Cell(1, 1).Value("Group");
+            sheet.Cell(1, 2).Value("Key");
+            sheet.Cell(1, 3).Value("Amount");
             var dates = system == ExcelDateSystem.NineteenHundred ? new[]
             {
                 new DateTime(1900, 1, 1),
@@ -131,13 +131,13 @@ namespace OfficeIMO.Tests
                 new DateTime(2024, 1, 1, 12, 0, 0)
             };
             for (int index = 0; index < dates.Length; index++)
-                sheet.Cell(index + 2, 2).SetValue(dates[index]);
-            sheet.Cell(6, 2).SetError("#DIV/0!");
-            sheet.Cell(7, 2).SetValue("#DIV/0!");
+                sheet.Cell(index + 2, 2).Value(dates[index]);
+            sheet.Cell(6, 2).Error("#DIV/0!");
+            sheet.Cell(7, 2).Value("#DIV/0!");
             for (int row = 2; row <= 7; row++)
             {
-                sheet.Cell(row, 1).SetValue("All");
-                sheet.Cell(row, 3).SetValue((double)row);
+                sheet.Cell(row, 1).Value("All");
+                sheet.Cell(row, 3).Value((double)row);
             }
 
             sheet.AddPivotTable("A1:C7", "E1", options: new ExcelPivotTableOptions { Name = "TypedPivot", RowFields = new[] { "Group", "Key" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue") } });
@@ -162,14 +162,14 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Key");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(1d);
-            sheet.Cell(2, 2).SetValue(7d);
+            sheet.Cell(1, 1).Value("Key");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value(1d);
+            sheet.Cell(2, 2).Value(7d);
             sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = new[] { "Key" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue") } });
             sheet.MaterializePivotTable("Pivot");
             var date = new DateTime(1900, 1, 1);
-            sheet.Cell(2, 1).SetValue(date);
+            sheet.Cell(2, 1).Value(date);
             sheet.MaterializePivotTable("Pivot");
             Assert.Equal(7d, sheet.GetPivotData("Pivot", "Revenue", new Dictionary<string, object?> { ["Key"] = date }).Value);
             var field = sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First();

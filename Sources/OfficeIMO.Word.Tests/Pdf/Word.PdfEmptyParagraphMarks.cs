@@ -62,7 +62,7 @@ public partial class Word {
                 if (kind == "hidden-large") run.RunProperties!.FontSize = new W.FontSize { Val = "96" };
                 blank.Edit(p => p.Append(run));
             }
-            if (kind.EndsWith("style", StringComparison.Ordinal)) blank.SetStyleId("HiddenBlank");
+            if (kind.EndsWith("style", StringComparison.Ordinal)) blank.StyleId("HiddenBlank");
             if (kind is "hidden-mark" or "visible-mark-style") {
                 blank.Edit(p => {
                     p.ParagraphProperties ??= new W.ParagraphProperties();

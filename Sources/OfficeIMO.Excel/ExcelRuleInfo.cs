@@ -15,6 +15,7 @@ namespace OfficeIMO.Excel {
     /// Format-neutral conditional-formatting rule model. Instances returned by a worksheet
     /// are editable snapshots and can be applied through <see cref="ExcelSheet.UpdateConditionalFormattingRule"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalFormattingInfo {
         /// <summary>Gets the SpreadsheetML surface that owns the rule.</summary>
         public ExcelConditionalFormattingSource Source { get; set; }
@@ -136,6 +137,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Threshold metadata for a conditional-formatting value object.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalFormatThreshold {
         /// <summary>Gets or sets the threshold type, such as Min, Max, Number, Percent, Percentile, or Formula.</summary>
         public string Type { get; set; } = string.Empty;
@@ -146,6 +148,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Threshold metadata for a conditional-formatting icon-set rule.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalIconSetThreshold {
         /// <summary>Gets or sets the threshold type, such as Percent, Number, Minimum, or Maximum.</summary>
         public string Type { get; set; } = string.Empty;
@@ -158,6 +161,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Identifies an icon used by a custom Office extension icon-set rule.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalFormatIcon {
         /// <summary>Gets or sets the icon-set family.</summary>
         public string IconSet { get; set; } = string.Empty;
@@ -168,6 +172,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Read-only snapshot of a data validation rule.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelDataValidationInfo {
         /// <summary>Gets or sets the A1 range covered by the validation.</summary>
         public string Range { get; set; } = string.Empty;
@@ -202,6 +207,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// User-facing prompt/error options for data validation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelDataValidationMessageOptions {
         /// <summary>Gets or sets the input prompt title.</summary>
         public string? PromptTitle { get; set; }

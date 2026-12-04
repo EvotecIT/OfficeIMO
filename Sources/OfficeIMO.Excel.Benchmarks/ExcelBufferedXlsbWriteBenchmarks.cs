@@ -22,14 +22,14 @@ public class ExcelBufferedXlsbWriteBenchmarks {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
         for (int column = 0; column < ExcelReaderGeneratedBenchmarks.Headers.Length; column++) {
-            sheet.Cell(1, column + 1).SetValue(ExcelReaderGeneratedBenchmarks.Headers[column]);
+            sheet.Cell(1, column + 1).Value(ExcelReaderGeneratedBenchmarks.Headers[column]);
         }
         for (int index = 0; index < RowCount; index++) {
             var row = ExcelReaderGeneratedBenchmarks.CreateRecord(index);
-            sheet.Cell(index + 2, 1).SetValue(row.Name);
-            sheet.Cell(index + 2, 2).SetValue(row.Id);
-            sheet.Cell(index + 2, 3).SetValue(row.CreatedOn);
-            sheet.Cell(index + 2, 4).SetValue(row.Amount);
+            sheet.Cell(index + 2, 1).Value(row.Name);
+            sheet.Cell(index + 2, 2).Value(row.Id);
+            sheet.Cell(index + 2, 3).Value(row.CreatedOn);
+            sheet.Cell(index + 2, 4).Value(row.Amount);
         }
         return document.ToBytes(ExcelFileFormat.Xlsb);
     }

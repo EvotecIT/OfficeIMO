@@ -453,7 +453,7 @@ namespace OfficeIMO.Tests {
             var orderedCell = table.Rows[0].Cells[1];
             orderedCell.Paragraphs[0].Remove();
             var numbers = orderedCell.AddList(WordListStyle.Numbered);
-            numbers.SetStartNumberingValue(4);
+            numbers.StartNumberingValue(4);
             numbers.AddItem("Number four");
             numbers.AddItem("Number five");
 
@@ -772,7 +772,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ListStartAttribute() {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.Numbered);
-            list.Numbering.Levels[0].SetStartNumberingValue(4);
+            list.Numbering.Levels[0].StartNumberingValue(4);
             list.AddItem("Four");
             list.AddItem("Five");
 
@@ -920,7 +920,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var list = doc.AddList(WordListStyle.ArticleSections);
             list.Numbering.Levels[0].NumberFormat = WordNumberFormat.DecimalZero;
-            list.Numbering.Levels[0].SetStartNumberingValue(3);
+            list.Numbering.Levels[0].StartNumberingValue(3);
             list.AddItem("three");
             list.AddItem("four");
 
@@ -1235,7 +1235,7 @@ namespace OfficeIMO.Tests {
             paragraph.Edit(xml => xml.Append(new SimpleField(new Run(new Text("2020-01-02"))) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
             }));
-            paragraph.AddText(" confirmed").SetItalic();
+            paragraph.AddText(" confirmed").Italic();
 
             string html = document.ToHtml();
 
@@ -1502,7 +1502,7 @@ namespace OfficeIMO.Tests {
             runProperties.Append(new Color { Val = "auto" });
             style.Append(runProperties);
             WordPartXml.EditStyles(doc, partXml => partXml.Append(style));
-            doc.AddParagraph("Automatic color").SetStyleId("AutoColorStyle");
+            doc.AddParagraph("Automatic color").StyleId("AutoColorStyle");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true });
 

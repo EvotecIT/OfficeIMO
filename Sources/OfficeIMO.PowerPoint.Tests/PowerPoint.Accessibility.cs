@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
                     PowerPointTextBox text = slide.AddTextBox("Accessible documentation",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(30));
                     text.Title = "Slide title";
                     text.AltText = "Documentation link";
-                    text.SetLanguage("en-GB");
+                    text.Language("en-GB");
                     PowerPointTextRun run = text.Paragraphs.Single().Runs.Single();
-                    run.SetHyperlink("https://example.test/docs", "Open the documentation");
+                    run.Hyperlink("https://example.test/docs", "Open the documentation");
 
                     Assert.Equal(1, text.ReadingOrder);
                     text.MoveToReadingOrder(0);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             link.Color = OfficeColor.Parse("D0D0D0");
             link.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             link.FillColor = OfficeColor.Parse("FFFFFF");
-            link.Paragraphs.Single().Runs.Single().SetHyperlink("https://example.test");
+            link.Paragraphs.Single().Runs.Single().Hyperlink("https://example.test");
             PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(60));
             table.GetCell(0, 0).Text = "Metric";
             table.GetCell(0, 1).Text = "Value";
@@ -96,11 +96,11 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
             PowerPointTextBox link = presentation.AddSlide().AddTextBox("Open",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(28));
             PowerPointParagraph paragraph = link.Paragraphs.Single();
-            paragraph.Runs.Single().SetHyperlink("https://openai.com");
+            paragraph.Runs.Single().Hyperlink("https://openai.com");
             {
                 PowerPointTextRun run = paragraph.AddText("AI");
                 run.Bold = true;
-                run.SetHyperlink("https://openai.com");
+                run.Hyperlink("https://openai.com");
             }
 
             OfficeAccessibilityReport report = presentation.InspectAccessibility();

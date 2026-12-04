@@ -49,9 +49,9 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
             using var stream = new MemoryStream(bytes, writable: false);
             if (shape is PowerPointTable soundTable) {
                 PowerPointTextRun run = SoundRun(soundTable);
-                if (mouseOver) run.SetMouseOverSound(stream, "Sound"); else run.SetClickSound(stream, "Sound");
-            } else if (mouseOver) shape.SetMouseOverSound(stream, "Sound");
-            else shape.SetClickSound(stream, "Sound");
+                if (mouseOver) run.MouseOverSound(stream, "Sound"); else run.ClickSound(stream, "Sound");
+            } else if (mouseOver) shape.MouseOverSound(stream, "Sound");
+            else shape.ClickSound(stream, "Sound");
         }
     }
 
@@ -75,7 +75,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         bool table = operation is "row" or "column" or "merge";
         PowerPointShape inherited = CreateSoundConsumer(presentation, master, table);
         PowerPointTextRun run = table ? SoundRun((PowerPointTable)inherited) : ((PowerPointTextBox)inherited).Paragraphs[0].Runs[0];
-        using (var audio = new MemoryStream(SoundWave(), writable: false)) run.SetClickSound(audio, "Discarded");
+        using (var audio = new MemoryStream(SoundWave(), writable: false)) run.ClickSound(audio, "Discarded");
         switch (operation) {
             case "row": ((PowerPointTable)inherited).RemoveRow(1); break;
             case "column": ((PowerPointTable)inherited).RemoveColumn(1); break;

@@ -63,7 +63,7 @@ public sealed class HtmlWordChartTests {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
         var paragraph = document.Paragraphs.Single();
-        paragraph.SetStyleId(style);
+        paragraph.StyleId(style);
         using var edited = EditPackage(document, package =>
             BodyParagraphs(package).Single().Elements<W.Run>().Single().Append(new W.Text(" chart text")));
         var html = new HtmlParser().ParseDocument(edited.ToHtml());

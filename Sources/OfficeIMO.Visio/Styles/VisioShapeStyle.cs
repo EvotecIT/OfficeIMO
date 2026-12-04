@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Reusable visual style for Visio shapes.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeStyle {
         /// <summary>
         /// Initializes a new shape style.

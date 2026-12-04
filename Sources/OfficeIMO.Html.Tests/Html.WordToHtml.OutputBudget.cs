@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
             for (int index = 0; index < 64; index++) {
-                paragraph.AddText("x").SetFontSize(global::OfficeIMO.OfficeLength.Points(12));
+                paragraph.AddText("x").FontSize(global::OfficeIMO.OfficeLength.Points(12));
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false
@@ -178,11 +178,11 @@ namespace OfficeIMO.Tests {
             if (insideTable) {
                 WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
                 for (int index = 0; index < 8192; index++) {
-                    cell.AddParagraph().SetStyleId("HTMLPreformatted");
+                    cell.AddParagraph().StyleId("HTMLPreformatted");
                 }
             } else {
                 for (int index = 0; index < 8192; index++) {
-                    document.AddParagraph().SetStyleId("HTMLPreformatted");
+                    document.AddParagraph().StyleId("HTMLPreformatted");
                 }
             }
 
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId
                 }));
-            document.AddParagraph("Styled content").SetStyleId(styleId);
+            document.AddParagraph("Styled content").StyleId(styleId);
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {

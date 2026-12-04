@@ -3,6 +3,7 @@ using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
+    [PowerForge.Fluent.Fluent]
     public partial class WordTableCell {
         /// <summary>Gets or sets whether text wraps within the cell.</summary>
         public bool WrapText {

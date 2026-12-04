@@ -3,25 +3,29 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
         //     Represents a chart on a slide.
+        [PowerForge.Fluent.Fluent]
         public partial class PowerPointChart : PowerPointShape {
         /// <summary>
         ///     Sets the category axis title.
         /// </summary>
-        public PowerPointChart SetCategoryAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisTitle(string title) {
             return SetAxisTitle(CategoryAxisName, title);
         }
 
         /// <summary>
         ///     Sets the value axis title.
         /// </summary>
-        public PowerPointChart SetValueAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisTitle(string title) {
             return SetAxisTitle(ValueAxisName, title);
         }
 
         /// <summary>
         ///     Sets the category axis title text style.
         /// </summary>
-        public PowerPointChart SetCategoryAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             return SetAxisTitleTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily);
         }
@@ -36,7 +40,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the value axis title text style.
         /// </summary>
-        public PowerPointChart SetValueAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             return SetAxisTitleTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily);
         }
@@ -51,7 +56,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the category axis label text style.
         /// </summary>
-        public PowerPointChart SetCategoryAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             return SetAxisLabelTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily);
         }
@@ -66,7 +72,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the value axis label text style.
         /// </summary>
-        public PowerPointChart SetValueAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             return SetAxisLabelTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily);
         }
@@ -81,35 +88,40 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the category axis label rotation in degrees (-90..90).
         /// </summary>
-        public PowerPointChart SetCategoryAxisLabelRotation(double rotationDegrees) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisLabelRotation(double rotationDegrees) {
             return SetAxisLabelRotation(CategoryAxisName, rotationDegrees);
         }
 
         /// <summary>
         ///     Sets the value axis label rotation in degrees (-90..90).
         /// </summary>
-        public PowerPointChart SetValueAxisLabelRotation(double rotationDegrees) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisLabelRotation(double rotationDegrees) {
             return SetAxisLabelRotation(ValueAxisName, rotationDegrees);
         }
 
         /// <summary>
         ///     Sets the category axis tick label position.
         /// </summary>
-        public PowerPointChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
             return SetAxisTickLabelPosition(CategoryAxisName, position);
         }
 
         /// <summary>
         ///     Sets the value axis tick label position.
         /// </summary>
-        public PowerPointChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
             return SetAxisTickLabelPosition(ValueAxisName, position);
         }
 
         /// <summary>
         ///     Sets category axis gridlines visibility and optional styling.
         /// </summary>
-        public PowerPointChart SetCategoryAxisGridlines(bool showMajor = true, bool showMinor = false,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisGridlines(bool showMajor = true, bool showMinor = false,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             return SetAxisGridlines(CategoryAxisName, showMajor, showMinor, lineColor, lineWidth);
         }
@@ -124,7 +136,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets value axis gridlines visibility and optional styling.
         /// </summary>
-        public PowerPointChart SetValueAxisGridlines(bool showMajor = true, bool showMinor = false,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisGridlines(bool showMajor = true, bool showMinor = false,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             return SetAxisGridlines(ValueAxisName, showMajor, showMinor, lineColor, lineWidth);
         }
@@ -139,7 +152,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets scatter chart X-axis gridlines visibility and optional styling.
         /// </summary>
-        public PowerPointChart SetScatterXAxisGridlines(bool showMajor = true, bool showMinor = false,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisGridlines(bool showMajor = true, bool showMinor = false,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
@@ -163,7 +177,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets scatter chart Y-axis gridlines visibility and optional styling.
         /// </summary>
-        public PowerPointChart SetScatterYAxisGridlines(bool showMajor = true, bool showMinor = false,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisGridlines(bool showMajor = true, bool showMinor = false,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
@@ -187,7 +202,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart X-axis title.
         /// </summary>
-        public PowerPointChart SetScatterXAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisTitle(string title) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
             }
@@ -198,7 +214,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis title.
         /// </summary>
-        public PowerPointChart SetScatterYAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisTitle(string title) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
             }
@@ -209,7 +226,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart X-axis title text style.
         /// </summary>
-        public PowerPointChart SetScatterXAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
@@ -222,7 +240,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis title text style.
         /// </summary>
-        public PowerPointChart SetScatterYAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
@@ -257,7 +276,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart X-axis label text style.
         /// </summary>
-        public PowerPointChart SetScatterXAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
@@ -281,7 +301,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis label text style.
         /// </summary>
-        public PowerPointChart SetScatterYAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
             bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
@@ -305,7 +326,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart X-axis label rotation in degrees (-90..90).
         /// </summary>
-        public PowerPointChart SetScatterXAxisLabelRotation(double rotationDegrees) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisLabelRotation(double rotationDegrees) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
             }
@@ -316,7 +338,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis label rotation in degrees (-90..90).
         /// </summary>
-        public PowerPointChart SetScatterYAxisLabelRotation(double rotationDegrees) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisLabelRotation(double rotationDegrees) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
             }
@@ -327,7 +350,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart X-axis tick label position.
         /// </summary>
-        public PowerPointChart SetScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
             }
@@ -338,7 +362,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis tick label position.
         /// </summary>
-        public PowerPointChart SetScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
             }
@@ -349,7 +374,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets how the value axis crosses between categories.
         /// </summary>
-        public PowerPointChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between) {
             OfficeXmlNode axis = FindAxis(ValueAxisName, null);
             if (axis.IsNone) {
                 return this;
@@ -363,21 +389,24 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the category axis number format.
         /// </summary>
-        public PowerPointChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             return SetAxisNumberFormat(CategoryAxisName, formatCode, sourceLinked);
         }
 
         /// <summary>
         ///     Sets the value axis number format.
         /// </summary>
-        public PowerPointChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             return SetAxisNumberFormat(ValueAxisName, formatCode, sourceLinked);
         }
 
         /// <summary>
         ///     Sets the scatter chart X-axis number format.
         /// </summary>
-        public PowerPointChart SetScatterXAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
             }
@@ -389,7 +418,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the scatter chart Y-axis number format.
         /// </summary>
-        public PowerPointChart SetScatterYAxisNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisNumberFormat(string formatCode, bool sourceLinked = false) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
             }
@@ -401,7 +431,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets display units for the scatter chart X-axis.
         /// </summary>
-        public PowerPointChart SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
             }
@@ -412,7 +443,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets display units for the scatter chart X-axis with custom label text.
         /// </summary>
-        public PowerPointChart SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
             if (!CanResolveScatterAxis(ResolveScatterXAxis)) {
                 return this;
@@ -424,7 +456,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the scatter chart X-axis.
         /// </summary>
-        public PowerPointChart SetScatterXAxisDisplayUnits(double customUnit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisDisplayUnits(double customUnit, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
@@ -438,7 +471,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the scatter chart X-axis with custom label text.
         /// </summary>
-        public PowerPointChart SetScatterXAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
@@ -464,7 +498,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets display units for the scatter chart Y-axis.
         /// </summary>
-        public PowerPointChart SetScatterYAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
             }
@@ -475,7 +510,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets display units for the scatter chart Y-axis with custom label text.
         /// </summary>
-        public PowerPointChart SetScatterYAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
             if (!CanResolveScatterAxis(ResolveScatterYAxis)) {
                 return this;
@@ -487,7 +523,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the scatter chart Y-axis.
         /// </summary>
-        public PowerPointChart SetScatterYAxisDisplayUnits(double customUnit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisDisplayUnits(double customUnit, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
@@ -501,7 +538,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the scatter chart Y-axis with custom label text.
         /// </summary>
-        public PowerPointChart SetScatterYAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
@@ -527,14 +565,16 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets display units for the value axis.
         /// </summary>
-        public PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
             return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel);
         }
 
         /// <summary>
         ///     Sets display units for the value axis with custom label text.
         /// </summary>
-        public PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
 
             return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel, labelText);
@@ -543,7 +583,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the value axis.
         /// </summary>
-        public PowerPointChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
@@ -554,7 +595,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets custom display units for the value axis with custom label text.
         /// </summary>
-        public PowerPointChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }

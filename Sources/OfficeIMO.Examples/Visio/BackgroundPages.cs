@@ -15,13 +15,13 @@ namespace OfficeIMO.Examples.Visio {
             background.AddRectangle(OfficeLength.Inches(5.5), OfficeLength.Inches(0.35), OfficeLength.Inches(10.5), OfficeLength.Inches(0.25), string.Empty).FillColor = Color.LightGray;
 
             VisioPage architecture = document.AddPage("Architecture", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            architecture.SetBackgroundPage(background);
+            architecture.BackgroundPage(background);
             VisioShape api = architecture.AddRectangle(OfficeLength.Inches(3.5), OfficeLength.Inches(4.8), OfficeLength.Inches(2.2), OfficeLength.Inches(1), "API");
             VisioShape worker = architecture.AddRectangle(OfficeLength.Inches(7.5), OfficeLength.Inches(4.8), OfficeLength.Inches(2.2), OfficeLength.Inches(1), "Worker");
             architecture.AddConnector(api, worker, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).Label = "queue";
 
             VisioPage operations = document.AddPage("Operations", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            operations.SetBackgroundPage(background);
+            operations.BackgroundPage(background);
             operations.AddRectangle(OfficeLength.Inches(5.5), OfficeLength.Inches(4.8), OfficeLength.Inches(2.2), OfficeLength.Inches(1), "Runbook");
 
             document.Save();

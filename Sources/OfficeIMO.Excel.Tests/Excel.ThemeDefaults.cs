@@ -87,8 +87,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeTheme.Default.ChartStyle.BarGapPercent, space.Descendants<C.GapWidth>().Single().Val!.Value);
                 Assert.Empty(new OpenXmlValidator().Validate(package));
             }
-            chart.SetTitleTextStyle(fontSize: OfficeLength.Points(17D), fontFamily: "Georgia");
-            chart.SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(10D), fontFamily: "Courier New");
+            chart.TitleTextStyle(fontSize: OfficeLength.Points(17D), fontFamily: "Georgia");
+            chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(10D), fontFamily: "Courier New");
             using var saved = new MemoryStream(document.ToBytes());
             using SpreadsheetDocument reopened = SpreadsheetDocument.Open(saved, false);
             C.ChartSpace result = reopened.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                 sheet.WriteData(new[] { 30D, 42D }, ("Sales", static _ => _));
                 sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "East", "West" }, new[] { new ExcelChartSeries("Sales", new[] { 30D, 42D }) }), new ExcelChartOptions { Row = 5, Column = 3 });
             } else {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Europe");
+                document.AddSheet("Data").Cell(1, 1).Value("Europe");
             }
 
             using var stream = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = disableFastWriter }));

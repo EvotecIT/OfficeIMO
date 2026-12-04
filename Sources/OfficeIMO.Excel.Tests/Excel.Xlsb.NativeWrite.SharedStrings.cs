@@ -61,19 +61,19 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.DateSystem = ExcelDateSystem.NineteenFour;
             ExcelSheet first = document.AddSheet("First");
-            first.Cell(1, 1).SetValue("Alpha");
-            first.Cell(1, 1).SetBold();
-            first.Cell(2, 1).SetValue(date);
-            first.Cell(3, 1).SetValue(12.5m);
-            first.Cell(3, 1).SetNumberFormat("0.0000");
-            first.Cell(4, 1).SetFormula("\"Alpha\"");
+            first.Cell(1, 1).Value("Alpha");
+            first.Cell(1, 1).Bold();
+            first.Cell(2, 1).Value(date);
+            first.Cell(3, 1).Value(12.5m);
+            first.Cell(3, 1).NumberFormat("0.0000");
+            first.Cell(4, 1).Formula("\"Alpha\"");
             ExcelGridCell formula = ExcelWorksheetScan.Cells(first.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A4");
             formula.ValueType = ExcelCellValueType.String;
             formula.ValueText = "Alpha";
             ExcelSheet second = document.AddSheet("Second");
-            second.Cell(1, 1).SetValue("Alpha");
-            second.Cell(2, 1).SetValue("alpha");
+            second.Cell(1, 1).Value("Alpha");
+            second.Cell(2, 1).Value("alpha");
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = true });
 
@@ -96,8 +96,8 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Alpha");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value("Alpha");
                 await document.SaveAsync(path, new ExcelSaveOptions { XlsbUseSharedStrings = true });
                 byte[] original = File.ReadAllBytes(path);
                 byte[] originalTable = PackageEntries.ReadBytes(original, "xl/sharedStrings.bin");
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                 document.Save(unchanged, ExcelFileFormat.Xlsb);
                 Assert.Equal(original, unchanged.ToArray());
 
-                sheet.Cell(2, 1).SetValue("Beta");
+                sheet.Cell(2, 1).Value("Beta");
                 document.Save();
 
                 byte[] rewritten = File.ReadAllBytes(path);
@@ -127,10 +127,10 @@ namespace OfficeIMO.Tests {
         [InlineData(false, true)]
         public async Task Xlsb_StringStorage_RejectsImportedOverridesBeforeMutatingStreamOrFile(bool sharedStrings, bool asynchronous) {
             using ExcelDocument source = ExcelDocument.Create();
-            source.AddSheet("Data").Cell(1, 1).SetValue("Alpha");
+            source.AddSheet("Data").Cell(1, 1).Value("Alpha");
             byte[] package = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = true });
             using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(package, writable: false));
-            if (!sharedStrings) imported.Sheets[0].Cell(1, 1).SetValue("Edited");
+            if (!sharedStrings) imported.Sheets[0].Cell(1, 1).Value("Edited");
             var options = new ExcelSaveOptions { XlsbUseSharedStrings = sharedStrings };
             byte[] sentinel = { 1, 2, 3, 4 };
             using var destination = new MemoryStream();
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         public async Task Xlsb_StringStorage_RejectsOtherOutputFormatsAndEncryptedOutput(bool sharedStrings) {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("Alpha");
+            document.AddSheet("Data").Cell(1, 1).Value("Alpha");
             var options = new ExcelSaveOptions { XlsbUseSharedStrings = sharedStrings };
             using var destination = new MemoryStream();
             destination.WriteByte(42);
@@ -178,8 +178,8 @@ namespace OfficeIMO.Tests {
             string text = new string('A', 2_047) + char.ConvertFromUtf32(0x1F680) + new string('Z', 32_767 - 2_049);
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue(text);
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(2, 1).Value(text);
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = true });
             AssertXlsbStringStorage(package, true, 2, new[] { "Value", text });
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(package);
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_SharedStrings_AllowAnEmptyTableForNumericOnlyWorkbooks() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Numbers").Cell(1, 1).SetValue(42);
+            document.AddSheet("Numbers").Cell(1, 1).Value(42);
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = true });
             AssertXlsbStringStorage(package, true, 0, Array.Empty<string>());
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
@@ -212,13 +212,13 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Text");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(3, 1).SetValue("Alpha");
-                sheet.Cell(4, 1).SetValue("alpha");
+                sheet.Cell(1, 1).Value("Text");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(3, 1).Value("Alpha");
+                sheet.Cell(4, 1).Value("alpha");
                 if (standardWriter) {
-                    sheet.Cell(1, 1).SetBold();
-                    sheet.Cell(5, 1).SetFormula("\"Alpha\"");
+                    sheet.Cell(1, 1).Bold();
+                    sheet.Cell(5, 1).Formula("\"Alpha\"");
                 }
                 document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, DisableFastPackageWriter = standardWriter });
                 AssertWorkbookOpensViaExcelComWhenAvailable(path,
@@ -238,9 +238,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument source = ExcelDocument.Create()) {
                     ExcelSheet sheet = source.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Text");
-                    sheet.Cell(2, 1).SetValue("Alpha");
-                    sheet.Cell(3, 1).SetValue("Alpha");
+                    sheet.Cell(1, 1).Value("Text");
+                    sheet.Cell(2, 1).Value("Alpha");
+                    sheet.Cell(3, 1).Value("Alpha");
                     source.Save(sourcePath);
                 }
                 ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {

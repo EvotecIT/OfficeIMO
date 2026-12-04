@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             await using (WordDocument loaded = await WordDocument.LoadAsync(source, new WordLoadOptions {
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
-                Assert.Single(loaded.Paragraphs).SetText("After");
+                Assert.Single(loaded.Paragraphs).Text("After");
             }
 
             Assert.True(source.CanRead);
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument loaded = WordDocument.Load(source)) {
                 Assert.Equal(originalPosition, source.Position);
-                Assert.Single(loaded.Paragraphs).SetText("After");
+                Assert.Single(loaded.Paragraphs).Text("After");
             }
 
             Assert.Equal(originalBytes, source.ToArray());
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument loaded = WordDocument.Load(source, new WordLoadOptions {
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
-                Assert.Single(loaded.Paragraphs).SetText("After");
+                Assert.Single(loaded.Paragraphs).Text("After");
             }
 
             Assert.True(source.CanRead);

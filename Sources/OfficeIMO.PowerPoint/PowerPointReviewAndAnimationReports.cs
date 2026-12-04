@@ -195,6 +195,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Safety limits for inspecting untrusted presentation timing trees.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointAnimationInspectionOptions {
         /// <summary>Maximum XML elements visited across all slide timing trees.</summary>
         public int MaxXmlElements { get; set; } = 100_000;

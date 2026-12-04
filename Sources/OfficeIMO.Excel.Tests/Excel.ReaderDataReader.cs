@@ -16,18 +16,18 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Created");
-                sheet.Cell(1, 4).SetValue("Active");
-                sheet.Cell(1, 5).SetValue("Note");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue(12.5d);
-                sheet.Cell(2, 3).SetValue(expectedDate);
-                sheet.Cell(2, 4).SetValue(true);
-                sheet.Cell(2, 5).SetValue("Alpha");
-                sheet.Cell(3, 1).SetValue(2);
-                sheet.Cell(3, 4).SetValue(false);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Created");
+                sheet.Cell(1, 4).Value("Active");
+                sheet.Cell(1, 5).Value("Note");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value(12.5d);
+                sheet.Cell(2, 3).Value(expectedDate);
+                sheet.Cell(2, 4).Value(true);
+                sheet.Cell(2, 5).Value("Alpha");
+                sheet.Cell(3, 1).Value(2);
+                sheet.Cell(3, 4).Value(false);
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -61,12 +61,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(1, 2).SetValue("Status");
-                sheet.Cell(1, 3).SetValue("");
-                sheet.Cell(2, 1).SetValue("OK");
-                sheet.Cell(2, 2).SetValue("Warning");
-                sheet.Cell(2, 3).SetValue("Generated");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(1, 2).Value("Status");
+                sheet.Cell(1, 3).Value("");
+                sheet.Cell(2, 1).Value("OK");
+                sheet.Cell(2, 2).Value("Warning");
+                sheet.Cell(2, 3).Value("Generated");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_RejectsRangesBeyondBufferedCellBudget() {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Header");
+                document.AddSheet("Data").Cell(1, 1).Value("Header");
             }
             using var reader = ExcelDocumentReader.Open(memory.ToArray(), new ExcelReaderOptions {
                 MaxDataReaderBufferedCells = 2
@@ -105,8 +105,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(source, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 4; row++) {
-                    sheet.Cell(row, 1).SetValue(row);
-                    sheet.Cell(row, 2).SetValue(row * 10);
+                    sheet.Cell(row, 1).Value(row);
+                    sheet.Cell(row, 2).Value(row * 10);
                 }
             }
 
@@ -147,8 +147,8 @@ namespace OfficeIMO.Tests {
                            PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
                        })) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(1_000, 1_000).SetValue("Tail");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(1_000, 1_000).Value("Tail");
             }
 
             using var reader = ExcelDocumentReader.Open(
@@ -172,9 +172,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(1, 3).SetValue(10);
-                sheet.Cell(3, 2).SetValue("Beta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(1, 3).Value(10);
+                sheet.Cell(3, 2).Value("Beta");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -207,14 +207,14 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Alpha");
-                sheet.Cell(3, 1).SetValue(2);
-                sheet.Cell(3, 2).SetValue("Beta");
-                sheet.Cell(4, 1).SetValue(3);
-                sheet.Cell(4, 2).SetValue("Gamma");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Alpha");
+                sheet.Cell(3, 1).Value(2);
+                sheet.Cell(3, 2).Value("Beta");
+                sheet.Cell(4, 1).Value(3);
+                sheet.Cell(4, 2).Value("Gamma");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -240,12 +240,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Alpha");
-                sheet.Cell(4098, 1).SetValue(4097);
-                sheet.Cell(4098, 2).SetValue("Gamma");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Alpha");
+                sheet.Cell(4098, 1).Value(4097);
+                sheet.Cell(4098, 2).Value("Gamma");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -291,8 +291,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("First");
-                sheet.Cell(5000, 1000).SetValue("Last");
+                sheet.Cell(1, 1).Value("First");
+                sheet.Cell(5000, 1000).Value("Last");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -310,12 +310,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Created");
-                sheet.Cell(1, 3).SetValue("Active");
-                sheet.Cell(2, 1).SetValue(7);
-                sheet.Cell(2, 2).SetValue(expectedDate);
-                sheet.Cell(2, 3).SetValue(true);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Created");
+                sheet.Cell(1, 3).Value("Active");
+                sheet.Cell(2, 1).Value(7);
+                sheet.Cell(2, 2).Value(expectedDate);
+                sheet.Cell(2, 3).Value(true);
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -341,10 +341,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("DateAsDouble");
-                sheet.Cell(1, 2).SetValue("DateAsInt32");
-                sheet.Cell(2, 1).SetValue(expectedDate);
-                sheet.Cell(2, 2).SetValue(expectedDate);
+                sheet.Cell(1, 1).Value("DateAsDouble");
+                sheet.Cell(1, 2).Value("DateAsInt32");
+                sheet.Cell(2, 1).Value(expectedDate);
+                sheet.Cell(2, 2).Value(expectedDate);
             }
 
             using var reader = ExcelDocumentReader.Open(
@@ -369,18 +369,18 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 string[] headers = { "Id", "Direct", "Shared", "Created", "Formula", "Active", "Error", "Lines" };
                 for (int column = 0; column < headers.Length; column++) {
-                    sheet.Cell(1, column + 1).SetValue(headers[column]);
+                    sheet.Cell(1, column + 1).Value(headers[column]);
                 }
 
-                sheet.Cell(2, 1).SetValue(7);
-                sheet.Cell(2, 2).SetValue("A & B < C");
-                sheet.Cell(2, 3).SetValue("Padded shared");
-                sheet.Cell(2, 4).SetValue(expectedDate);
-                sheet.Cell(2, 5).SetValue(3);
-                sheet.Cell(2, 6).SetValue(true);
-                sheet.Cell(2, 7).SetValue("#DIV/0!");
-                sheet.Cell(2, 8).SetValue("Line 1\r\nLine 2");
-                sheet.Cell(4098, 1).SetValue(4097);
+                sheet.Cell(2, 1).Value(7);
+                sheet.Cell(2, 2).Value("A & B < C");
+                sheet.Cell(2, 3).Value("Padded shared");
+                sheet.Cell(2, 4).Value(expectedDate);
+                sheet.Cell(2, 5).Value(3);
+                sheet.Cell(2, 6).Value(true);
+                sheet.Cell(2, 7).Value("#DIV/0!");
+                sheet.Cell(2, 8).Value("Line 1\r\nLine 2");
+                sheet.Cell(4098, 1).Value(4097);
             }
 
             memory.Position = 0;
@@ -440,15 +440,15 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Shared");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("Active");
-                sheet.Cell(1, 4).SetValue("Created");
-                sheet.Cell(2, 1).SetValue("Expected shared value");
-                sheet.Cell(2, 2).SetValue(1.5d);
-                sheet.Cell(2, 3).SetValue(true);
-                sheet.Cell(2, 4).SetValue(expectedDate);
-                sheet.Cell(4098, 1).SetValue("Last");
+                sheet.Cell(1, 1).Value("Shared");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("Active");
+                sheet.Cell(1, 4).Value("Created");
+                sheet.Cell(2, 1).Value("Expected shared value");
+                sheet.Cell(2, 2).Value(1.5d);
+                sheet.Cell(2, 3).Value(true);
+                sheet.Cell(2, 4).Value(expectedDate);
+                sheet.Cell(4098, 1).Value("Last");
             }
 
             byte[] workbook = RewriteWorksheetCellValue(
@@ -478,11 +478,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Placeholder");
-                sheet.Cell(4098, 1).SetValue(4097);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Placeholder");
+                sheet.Cell(4098, 1).Value(4097);
             }
 
             memory.Position = 0;
@@ -511,11 +511,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Placeholder");
-                sheet.Cell(4098, 1).SetValue(4097);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Placeholder");
+                sheet.Cell(4098, 1).Value(4097);
             }
 
             memory.Position = 0;
@@ -546,8 +546,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue("Padded");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value("Padded");
             }
 
             memory.Position = 0;
@@ -575,15 +575,15 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(1, 3).SetValue("Note");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Alpha");
-                sheet.Cell(2, 3).SetValue("First note");
-                sheet.Cell(4098, 1).SetValue(4097);
-                sheet.Cell(4098, 2).SetValue("Gamma");
-                sheet.Cell(4098, 3).SetValue("Last note");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(1, 3).Value("Note");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Alpha");
+                sheet.Cell(2, 3).Value("First note");
+                sheet.Cell(4098, 1).Value(4097);
+                sheet.Cell(4098, 2).Value("Gamma");
+                sheet.Cell(4098, 3).Value("Last note");
             }
 
             using var reader = ExcelDocumentReader.Open(memory.ToArray());
@@ -616,16 +616,16 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(1, 3).SetValue("Note");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Alpha");
-                sheet.Cell(2, 3).SetValue("First note");
-                sheet.Cell(3, 1).SetValue(2);
-                sheet.Cell(3, 2).SetValue("Beta");
-                sheet.Cell(3, 3).SetValue("Second note");
-                sheet.Cell(4098, 1).SetValue(4097);
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(1, 3).Value("Note");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Alpha");
+                sheet.Cell(2, 3).Value("First note");
+                sheet.Cell(3, 1).Value(2);
+                sheet.Cell(3, 2).Value("Beta");
+                sheet.Cell(3, 3).Value("Second note");
+                sheet.Cell(4098, 1).Value(4097);
             }
 
             memory.Position = 0;
@@ -662,10 +662,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("First");
-                    sheet.Cell(2049, 1).SetValue("Middle");
-                    sheet.Cell(4097, 1).SetValue("Last");
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("First");
+                    sheet.Cell(2049, 1).Value("Middle");
+                    sheet.Cell(4097, 1).Value("Last");
                     document.Save();
                 }
 
@@ -711,10 +711,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("First");
-                    sheet.Cell(4097, 1).SetValue("Last in range");
-                    sheet.Cell(5000, 1).SetValue("Outside range");
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("First");
+                    sheet.Cell(4097, 1).Value("Last in range");
+                    sheet.Cell(5000, 1).Value("Outside range");
                     document.Save();
                 }
 

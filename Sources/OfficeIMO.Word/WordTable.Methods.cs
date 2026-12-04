@@ -6,6 +6,7 @@ using System.Globalization;
 namespace OfficeIMO.Word {
     // Represents a table in a Word document and provides methods for
     // manipulating its content and formatting.
+    [PowerForge.Fluent.Fluent]
     public partial class WordTable {
         /// <summary>
         /// Add comment to a Table
@@ -238,7 +239,8 @@ namespace OfficeIMO.Word {
         /// <param name="style">A table style from <see cref="WordDocument.Styles"/>.</param>
         /// <returns>The current <see cref="WordTable"/> instance.</returns>
         /// <exception cref="ArgumentException">The style is not a table style of this document.</exception>
-        public WordTable SetStyle(WordStyle style) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordTable SetStyle(WordStyle style) {
             ArgumentNullException.ThrowIfNull(style);
             if (!ReferenceEquals(style.Document, _document)) throw new ArgumentException("The style belongs to another document.", nameof(style));
             if (style.Type != WordStyleType.Table) throw new ArgumentException($"'{style.StyleId}' is not a table style.", nameof(style));
@@ -250,7 +252,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="styleId">Identifier of the table style to apply.</param>
         /// <returns>The current <see cref="WordTable"/> instance.</returns>
-        public WordTable SetStyleId(string styleId) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordTable SetStyleId(string styleId) {
             if (!string.IsNullOrEmpty(styleId)) {
                 _document.EnsureStyleDefinition(styleId);
                 CheckTableProperties();
@@ -379,7 +382,8 @@ namespace OfficeIMO.Word {
         /// Sets the table to Fixed Width with the specified percentage
         /// </summary>
         /// <param name="percentage">Width percentage (0-100)</param>
-        public WordTable SetFixedWidth(int percentage) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordTable SetFixedWidth(int percentage) {
             if (percentage < 0) percentage = 0;
             if (percentage > 100) percentage = 100;
 
@@ -398,7 +402,8 @@ namespace OfficeIMO.Word {
         /// Sets column widths using percentages. Values are scaled proportionally when they don't sum to 100.
         /// </summary>
         /// <param name="percentages">Column percentages in any positive ratio.</param>
-        public WordTable SetColumnWidthsPercentage(params int[] percentages) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordTable SetColumnWidthsPercentage(params int[] percentages) {
             ArgumentNullException.ThrowIfNull(percentages);
 
             if (Rows.Count == 0 || Rows[0].Cells.Count == 0) {
@@ -475,7 +480,8 @@ namespace OfficeIMO.Word {
         /// Sets the table width to a percentage of the window width
         /// </summary>
         /// <param name="percentage">Width percentage (0-100)</param>
-        public WordTable SetWidthPercentage(int percentage) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordTable SetWidthPercentage(int percentage) {
             if (percentage < 0) percentage = 0;
             if (percentage > 100) percentage = 100;
             this.Width = WordTableWidth.Percent(percentage);

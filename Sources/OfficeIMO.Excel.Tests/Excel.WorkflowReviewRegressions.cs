@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(source)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Ready");
+                sheet.Cell(1, 1).Value("Ready");
 
                 document.SetNamedRange("Anchor", "A1", sheet);
                 document.Save(destination);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.DirectCollection.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.CustomProperties["Direct"] = new ExcelCustomProperty("Tracked");
                 document.Save();
             }
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PageBreaks.ConvertAutomatic.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save();
             }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(new DateTime(2026, 6, 22));
+                sheet.Cell(1, 1).Value(new DateTime(2026, 6, 22));
                 sheet.Range("A1:A3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today);
                 document.Save();
             }
@@ -165,8 +165,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
 
                 sheet.PageSetup.ApplyLayout(new ExcelPrintLayoutOptions {
                     Preset = ExcelPrintLayoutPreset.Worksheet
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
         public void Test_EnsureWorkbookTheme_SavesEnsuredPartsForStreamWorkbook() {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save(source);
             }
 
@@ -258,9 +258,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("One");
-                sheet.Cell(2, 1).SetValue("Two");
-                sheet.Cell(3, 1).SetValue("Three");
+                sheet.Cell(1, 1).Value("One");
+                sheet.Cell(2, 1).Value("Two");
+                sheet.Cell(3, 1).Value("Three");
                 document.Save();
             }
 
@@ -436,10 +436,10 @@ namespace OfficeIMO.Tests {
         public void Test_DashboardChart_RejectsOutOfBoundsAnchorsAndDimensions() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("EU");
-            sheet.Cell(2, 2).SetValue(10);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("EU");
+            sheet.Cell(2, 2).Value(10);
 
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddDashboardChart(new ExcelDashboardChartOptions { Range = "A1:B2", Row = ExcelA1.MaxRows + 1, Column = 1 }));
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddDashboardChart(new ExcelDashboardChartOptions { Range = "A1:B2", Row = 1, Column = ExcelA1.MaxColumns + 1 }));
@@ -455,7 +455,7 @@ namespace OfficeIMO.Tests {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Region");
+                sheet.Cell(1, 1).Value("Region");
                 document.Save(source);
             }
 
@@ -464,7 +464,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(source)) {
                 ExcelSheet sheet = document["Report"];
                 sheet.PageSetup.PrintArea = "A1:B2";
-                sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
+                sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
                 document.Save(destination);
             }
 

@@ -81,14 +81,14 @@ namespace OfficeIMO.Tests {
             using var original = ExcelDocument.Create(new MemoryStream());
             original.AddSheet("Data");
             ExcelSheet originalSummary = original.AddSheet("Summary");
-            originalSummary.Cell(1, 1).SetValue("Value");
-            originalSummary.Cell(2, 1).SetValue(1);
+            originalSummary.Cell(1, 1).Value("Value");
+            originalSummary.Cell(2, 1).Value(1);
             originalSummary.AddTable(
                 "A1:A2",
                 hasHeader: true,
                 name: "SummaryTable",
                 style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            originalSummary.Cell(2, 2).SetValue(1);
+            originalSummary.Cell(2, 2).Value(1);
             originalSummary.AddSparklines("A2:B2", "C2");
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 WorksheetPart summaryPart = GetWorksheetPartByName(package, "Summary");

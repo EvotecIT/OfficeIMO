@@ -233,7 +233,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(1, 1).SetValue("Logo sheet");
+                sheet.Cell(1, 1).Value("Logo sheet");
                 sheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -242,7 +242,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Description = "Company logo"
                 });
                 ExcelSheet otherSheet = document.AddSheet("Other");
-                otherSheet.Cell(1, 1).SetValue("Other sheet");
+                otherSheet.Cell(1, 1).Value("Other sheet");
                 otherSheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -301,7 +301,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(1, 1).SetValue("Plain workbook");
+                sheet.Cell(1, 1).Value("Plain workbook");
                 sheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -404,8 +404,8 @@ public sealed class ReaderDocumentReadResultAssetTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Inside");
-                sheet.Cell(5, 5).SetValue("Outside");
+                sheet.Cell(1, 1).Value("Inside");
+                sheet.Cell(5, 5).Value("Outside");
                 sheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),

@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Provides access to extended application properties for a PowerPoint presentation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointApplicationProperties {
         private readonly PowerPointDocument _document;
 

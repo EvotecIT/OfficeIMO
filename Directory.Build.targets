@@ -97,6 +97,15 @@
     <CompatibilitySuppressionFilePath>$(MSBuildProjectDirectory)/CompatibilitySuppressions.xml</CompatibilitySuppressionFilePath>
   </PropertyGroup>
 
+  <!-- Fluent methods of the [Fluent] models are generated at build time by PowerForge.Generators and compiled into the
+       assembly. The generator is a build-time tool only: not referenced at run time and not a package dependency. -->
+  <PropertyGroup Condition="'$(OfficeIMOFluent)' == 'true'">
+    <DefineConstants>$(DefineConstants);OFFICEIMO_FLUENT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OfficeIMOFluent)' == 'true'">
+    <PackageReference Include="PowerForge.Generators" Version="[$(PowerForgeGeneratorsVersion)]" PrivateAssets="all" />
+  </ItemGroup>
+
   <!-- Keep intentional Tier 1 public API changes visible in source control. -->
   <Import Project="$(MSBuildThisFileDirectory)Build/ApiMap/PublicApi.targets" />
 </Project>

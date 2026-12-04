@@ -20,7 +20,8 @@ namespace OfficeIMO.PowerPoint {
             .Child(TransitionPresentationNamespace, "endSnd").Exists;
 
         /// <summary>Sets an embedded WAV or AIFF transition sound from a file.</summary>
-        public void SetTransitionSound(string audioPath, bool loop = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetTransitionSound(string audioPath, bool loop = false) {
             ArgumentNullException.ThrowIfNull(audioPath);
             if (!File.Exists(audioPath)) throw new FileNotFoundException("Audio file not found.", audioPath);
             using FileStream input = new(audioPath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -28,7 +29,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets an embedded WAV or AIFF transition sound.</summary>
-        public void SetTransitionSound(Stream audio, string name, string contentType = "audio/wav",
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetTransitionSound(Stream audio, string name, string contentType = "audio/wav",
             string extension = ".wav", bool loop = false) {
             if (string.IsNullOrWhiteSpace(name)) {
                 throw new ArgumentException("A transition sound name is required.", nameof(name));

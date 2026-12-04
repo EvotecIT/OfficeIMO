@@ -154,7 +154,7 @@ public sealed class WordSharedPageLayoutTests {
             new StyleRunProperties(new FontSize { Val = "41" }, new Bold())) {
                 Type = StyleValues.Paragraph, StyleId = "SharedHeading"
             }));
-        document.AddParagraph("Shared heading").SetStyleId("SharedHeading");
+        document.AddParagraph("Shared heading").StyleId("SharedHeading");
         document.AddParagraph(string.Join(" ", Enumerable.Repeat("Full paragraph wraps onto the following page.", 160)) + " END_OF_LONG_PARAGRAPH");
         WordTable table = document.AddTable(2, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = string.Join(" ", Enumerable.Repeat("A table cell wraps completely.", 100)) + " END_OF_TABLE_CELL";

@@ -23,11 +23,11 @@ namespace OfficeIMO.Tests {
                 WordParagraph red = paragraph.AddText("CellRed");
                 red.Color = OfficeColor.Parse("FF0000");
                 paragraph.AddText(" ");
-                paragraph.AddText("CellBold").SetBold();
+                paragraph.AddText("CellBold").Bold();
                 paragraph.AddText(" ");
-                paragraph.AddText("CellMarked").SetHighlight(WordHighlightColor.Yellow);
+                paragraph.AddText("CellMarked").Highlight(WordHighlightColor.Yellow);
                 paragraph.AddText(" ");
-                paragraph.AddText("CellLarge").SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+                paragraph.AddText("CellLarge").FontSize(global::OfficeIMO.OfficeLength.Points(18));
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

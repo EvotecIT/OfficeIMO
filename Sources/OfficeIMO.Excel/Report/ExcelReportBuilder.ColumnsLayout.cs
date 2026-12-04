@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
         /// Column-scoped composer used by <see cref="Columns"/> to
         /// write simple sections into a single column while keeping track of vertical position.
         /// </summary>
+        [PowerForge.Fluent.Fluent]
         public sealed class ColumnComposer {
             private readonly ExcelSheet _sheet;
             private readonly ExcelReportOptions _theme;

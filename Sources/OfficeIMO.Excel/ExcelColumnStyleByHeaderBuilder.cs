@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Builder for applying styles/number formats to a column resolved by header.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelColumnStyleByHeaderBuilder {
         private readonly ExcelSheet _sheet;
         private readonly int _colIndex;
@@ -90,69 +91,85 @@ namespace OfficeIMO.Excel {
         public ExcelColumnStyleByHeaderBuilder Text() => ApplyFormat(ExcelNumberFormats.Get(ExcelNumberPreset.Text));
 
         /// <summary>Applies a custom number format without materializing a pending direct tabular export.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetNumberFormat(string format) => ApplyFormat(format);
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetNumberFormat(string format) => ApplyFormat(format);
 
         /// <summary>Sets or clears bold text.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetBold(bool bold = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetBold(bool bold = true) =>
             Apply((row, column) => _sheet.CellBold(row, column, bold));
 
         /// <summary>Sets or clears italic text.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetItalic(bool italic = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetItalic(bool italic = true) =>
             Apply((row, column) => _sheet.CellItalic(row, column, italic));
 
         /// <summary>Applies single underline.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetUnderline() => SetUnderline(true);
+        internal ExcelColumnStyleByHeaderBuilder SetUnderline() => SetUnderline(true);
 
         /// <summary>Sets or clears single underline.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetUnderline(bool underline) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetUnderline(bool underline) =>
             Apply((row, column) => _sheet.CellUnderline(row, column, underline));
 
         /// <summary>Sets the native Excel underline style.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetUnderline(ExcelUnderlineStyle underlineStyle) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetUnderline(ExcelUnderlineStyle underlineStyle) =>
             Apply((row, column) => _sheet.CellUnderline(row, column, underlineStyle));
 
         /// <summary>Sets or clears strikethrough.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetStrikethrough(bool strikethrough = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetStrikethrough(bool strikethrough = true) =>
             Apply((row, column) => _sheet.CellStrikethrough(row, column, strikethrough));
 
         /// <summary>Sets the typeface family name.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetFontFamily(string fontFamily) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetFontFamily(string fontFamily) =>
             Apply((row, column) => _sheet.CellFontName(row, column, fontFamily));
 
         /// <summary>Sets a positive physical font size.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetFontSize(OfficeLength fontSize) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetFontSize(OfficeLength fontSize) =>
             Apply((row, column) => _sheet.CellFontSize(row, column, fontSize));
 
         /// <summary>Sets the literal or theme-based text color.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetColor(OfficeColor color) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetColor(OfficeColor color) =>
             Apply((row, column) => _sheet.CellFontColor(row, column, color));
 
         /// <summary>Sets the literal or theme-based solid fill color.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetFillColor(OfficeColor color) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetFillColor(OfficeColor color) =>
             Apply((row, column) => _sheet.CellBackground(row, column, color));
 
         /// <summary>Sets horizontal alignment.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetHorizontalAlignment(ExcelHorizontalAlignment alignment) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetHorizontalAlignment(ExcelHorizontalAlignment alignment) =>
             Apply((row, column) => _sheet.CellAlign(row, column, alignment));
 
         /// <summary>Sets vertical alignment.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetVerticalAlignment(ExcelVerticalAlignment alignment) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetVerticalAlignment(ExcelVerticalAlignment alignment) =>
             Apply((row, column) => _sheet.CellVerticalAlign(row, column, alignment));
 
         /// <summary>Sets baseline, superscript or subscript text alignment.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) =>
             Apply((row, column) => _sheet.CellVerticalTextAlignment(row, column, alignment));
 
         /// <summary>Sets or clears text wrapping.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetWrapText(bool wrapText = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetWrapText(bool wrapText = true) =>
             Apply((row, column) => _sheet.CellWrapText(row, column, wrapText));
 
         /// <summary>Sets text colors by matching cell text to a color map.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetColorByTextMap(IDictionary<string, OfficeColor> map, bool caseInsensitive = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetColorByTextMap(IDictionary<string, OfficeColor> map, bool caseInsensitive = true) =>
             ApplyColorMap(map, caseInsensitive, (row, column, color) => _sheet.CellFontColor(row, column, color));
 
         /// <summary>Sets a fill where cell text equals the given value. Comparison is case-insensitive by default.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetFillColorWhenTextEquals(string text, OfficeColor color, bool caseInsensitive = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetFillColorWhenTextEquals(string text, OfficeColor color, bool caseInsensitive = true) {
             if (string.IsNullOrEmpty(text)) return this;
             var comparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             return Apply((row, column) => {
@@ -162,11 +179,13 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Sets fill colors by matching cell text to a color map.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetFillColorByTextMap(IDictionary<string, OfficeColor> map, bool caseInsensitive = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetFillColorByTextMap(IDictionary<string, OfficeColor> map, bool caseInsensitive = true) =>
             ApplyColorMap(map, caseInsensitive, (row, column, color) => _sheet.CellBackground(row, column, color));
 
         /// <summary>Sets or clears bold where cell text equals the given value.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetBoldWhenTextEquals(string text, bool bold = true, bool caseInsensitive = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetBoldWhenTextEquals(string text, bool bold = true, bool caseInsensitive = true) {
             if (string.IsNullOrEmpty(text)) return this;
             var comparison = caseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             return Apply((row, column) => {
@@ -176,7 +195,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Sets or clears bold where cell text is in the given set.</summary>
-        public ExcelColumnStyleByHeaderBuilder SetBoldByTextSet(ISet<string> values, bool bold = true, bool caseInsensitive = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelColumnStyleByHeaderBuilder SetBoldByTextSet(ISet<string> values, bool bold = true, bool caseInsensitive = true) {
             if (values == null || values.Count == 0) return this;
             var set = new HashSet<string>(values, caseInsensitive ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
             return Apply((row, column) => {

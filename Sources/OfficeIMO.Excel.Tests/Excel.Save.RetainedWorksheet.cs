@@ -15,17 +15,17 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(stream);
             document.SheetCachingEnabled = sheetCaching;
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Notes");
-            sheet.Cell(2, 1).SetValue(123.45).SetNumberFormat("0.00");
-            sheet.Cell(2, 1).SetBold();
-            sheet.Cell(2, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+            sheet.Cell(1, 1).Value("Notes");
+            sheet.Cell(2, 1).Value(123.45).NumberFormat("0.00");
+            sheet.Cell(2, 1).Bold();
+            sheet.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Right);
             var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter, ValidateOpenXml = true };
             document.Save(stream, options);
 
             // Keep the original handle and another alias alive across another package replacement.
             ExcelSheet alias = document.Sheets[0];
-            sheet.Cell(2, 1).SetWrapText();
-            alias.Cell(3, 1).SetValue("Added after save");
+            sheet.Cell(2, 1).WrapText();
+            alias.Cell(3, 1).Value("Added after save");
             alias.SetColumnWidth(1, ExcelColumnWidth.Characters(32));
             document.Save(stream, options);
             Assert.True(sheet.Cell(2, 1).GetStyle().WrapText);
@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(savedStyle.Alignment!.WrapText!.Value);
             }
 
-            sheet.Cell(2, 1).SetWrapText(false);
-            sheet.Cell(4, 1).SetValue(new DateTime(2026, 10, 16));
+            sheet.Cell(2, 1).WrapText(false);
+            sheet.Cell(4, 1).Value(new DateTime(2026, 10, 16));
             document.Save(stream, options);
             using var package = SpreadsheetDocument.Open(stream, false);
             Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
@@ -64,10 +64,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Report");
-                    sheet.Cell(1, 1).SetValue("Before");
+                    sheet.Cell(1, 1).Value("Before");
                     document.Save();
-                    sheet.Cell(1, 1).SetValue("After");
-                    sheet.Cell(1, 1).SetWrapText();
+                    sheet.Cell(1, 1).Value("After");
+                    sheet.Cell(1, 1).WrapText();
                     document.Save();
                     using var readback = ExcelDocument.Load(path);
                     Assert.Equal("After", readback.Sheets[0].Cell(1, 1).GetValue<string>());
@@ -85,10 +85,10 @@ namespace OfficeIMO.Tests {
             document.SheetCachingEnabled = false;
             document.AddSheet("Keep");
             ExcelSheet original = document.AddSheet("Original");
-            original.Cell(1, 1).SetValue("Original");
+            original.Cell(1, 1).Value("Original");
             using var cancellation = new System.Threading.CancellationTokenSource();
             Assert.ThrowsAny<OperationCanceledException>(() => original.ApplyTransactionalMutation(token => {
-                original.Cell(2, 1).SetValue("Interrupted");
+                original.Cell(2, 1).Value("Interrupted");
                 cancellation.Cancel();
                 token.ThrowIfCancellationRequested();
                 return 1;
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             uint originalId = OfficeIMO.Excel.OpenXml.ExcelPartRef.SheetId(original)!.Value;
             document.RemoveWorksheet("Original");
             ExcelSheet replacement = document.AddSheet("Original");
-            replacement.Cell(1, 1).SetValue("Replacement");
+            replacement.Cell(1, 1).Value("Replacement");
             Assert.Equal(originalId, OfficeIMO.Excel.OpenXml.ExcelPartRef.SheetId(replacement)!.Value);
             document.Save(stream);
 

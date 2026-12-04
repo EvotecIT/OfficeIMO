@@ -21,7 +21,7 @@ public sealed class WordPdfPaperChartsTests {
         WordChart chart = document.AddChart("Outcome counts");
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         chart.AddBar("Checks", new[] { count, 1 }, OfficeColor.ParseHex("276749"));
-        chart.SetCountAxis().SetCountAxis().SetPaperStyle();
+        chart.CountAxis().CountAxis().PaperStyle();
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.NotNull(snapshot);
         Assert.Equal(0D, snapshot!.Layout.VerticalAxisMinimum ?? snapshot.Layout.HorizontalAxisMinimum);
@@ -42,8 +42,8 @@ public sealed class WordPdfPaperChartsTests {
         chart.AddCategories(new[] { "Passed", "Failed" }.ToList());
         chart.AddBar("Checks", new[] { 4, 1 }, OfficeColor.Blue);
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.Chart>()!.PlotArea!.AddChild(new C.DataTable(), true));
-        if (countAxis) chart.SetCountAxis();
-        else chart.SetPaperStyle();
+        if (countAxis) chart.CountAxis();
+        else chart.PaperStyle();
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.Equal(2, Assert.Single(snapshot!.Data.Series).Values.Count);
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
@@ -74,7 +74,7 @@ public sealed class WordPdfPaperChartsTests {
                 _ => C.BarGroupingValues.Clustered
             });
         }
-        chart.SetPaperStyle().SetPaperStyle();
+        chart.PaperStyle().PaperStyle();
         Assert.NotEmpty(WordChartXml.Read(chart).Descendants<C.DataLabels>());
         Assert.All(WordChartXml.Read(chart).Descendants<C.DataLabels>(), labels => {
             if (outsideEnd) Assert.Equal(C.DataLabelPositionValues.OutsideEnd, labels.GetFirstChild<C.DataLabelPosition>()!.Val!.Value);
@@ -90,7 +90,7 @@ public sealed class WordPdfPaperChartsTests {
         WordChart chart = document.AddChart("Outcomes");
         chart.AddPie("Passed", 2);
         chart.AddPie("Failed", 1);
-        chart.SetPaperStyle(percentageLabels: true);
+        chart.PaperStyle(percentageLabels: true);
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var snapshot, out string? warning), warning);
         Assert.False(snapshot!.Style.ShowBorder);
         Assert.False(snapshot.Style.ShowBackground);

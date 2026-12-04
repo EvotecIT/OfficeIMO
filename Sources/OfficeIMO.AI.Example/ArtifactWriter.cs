@@ -59,14 +59,14 @@ internal static class ArtifactWriter {
                 var sheet = workbook.AddSheet(table.Name);
                 for (int column = 0; column < table.Columns.Count; column++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    sheet.Cell(1, column + 1).SetValue(table.Columns[column]);
+                    sheet.Cell(1, column + 1).Value(table.Columns[column]);
                 }
                 for (int row = 0; row < table.Rows.Count; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     csv.AddRow(table.Rows[row].Cast<object>().ToArray());
                     for (int column = 0; column < table.Columns.Count; column++) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        sheet.Cell(row + 2, column + 1).SetValue(table.Rows[row][column]);
+                        sheet.Cell(row + 2, column + 1).Value(table.Rows[row][column]);
                     }
                 }
                 using var csvBytes = new MemoryStream();

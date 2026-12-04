@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RewritesClassicChartExtensionFormulasOnOtherSheets() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            original.AddSheet("Data").Cell(5, 1).Value(1);
             ExcelSheet originalSummary = original.AddSheet("Summary");
-            originalSummary.Cell(1, 1).SetValue("Category");
-            originalSummary.Cell(1, 2).SetValue("Value");
-            originalSummary.Cell(2, 1).SetValue("One");
-            originalSummary.Cell(2, 2).SetValue(1);
+            originalSummary.Cell(1, 1).Value("Category");
+            originalSummary.Cell(1, 2).Value("Value");
+            originalSummary.Cell(2, 1).Value("One");
+            originalSummary.Cell(2, 2).Value(1);
             originalSummary.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
                 ChartPart chartPart = Assert.Single(GetWorksheetPartByName(package, "Summary").DrawingsPart!.ChartParts);
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsCrossSheetFormControlLinksAtomically() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue("Keep");
+            original.AddSheet("Data").Cell(5, 1).Value("Keep");
             original.AddSheet("Summary");
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XNamespace x = "urn:schemas-microsoft-com:office:excel";
@@ -74,8 +74,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemovesScenariosWhenResultRangeIsDeleted() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 2).SetValue(1);
-            originalSheet.Cell(5, 1).SetValue(2);
+            originalSheet.Cell(1, 2).Value(1);
+            originalSheet.Cell(5, 1).Value(2);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(
                     new Scenarios(new Scenario(
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet other = document.AddSheet("Other");
-            other.Cell(1, 1).SetValue("Delete");
+            other.Cell(1, 1).Value("Delete");
             ExcelWorksheetGrid grid = data.GetOrCreateSheetData();
             var ownerRow = new ExcelGridRow { RowIndex = (uint)(ExcelA1.MaxRows - 1) };
             ownerRow.Append(

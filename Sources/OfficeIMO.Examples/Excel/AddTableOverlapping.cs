@@ -11,12 +11,12 @@ namespace OfficeIMO.Examples.Excel {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(20d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(20d);
                 sheet.AddTable("A1:B3", true, "Table1", ExcelTableStyle.TableStyleMedium9);
 
                 try {

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                     Task.Run(() => sheet.SetValues(col1, ExcelExecutionMode.Parallel)),
                     Task.Run(() => {
                         for (int i = 1; i <= 1000; i++) {
-                            sheet.Cell(i, 2).SetValue($"R{i}C2");
+                            sheet.Cell(i, 2).Value($"R{i}C2");
                         }
                     })
                 );

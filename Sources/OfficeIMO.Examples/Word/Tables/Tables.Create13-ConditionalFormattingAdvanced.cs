@@ -35,8 +35,8 @@ namespace OfficeIMO.Examples.Word {
                     Color.LightPink,
                     Color.Black,
                     highlightColumns: new[] { "Name" },
-                    matchTextFormat: p => p.SetBold(),
-                    noMatchTextFormat: p => p.SetUnderline(WordUnderlineStyle.Single));
+                    matchTextFormat: p => p.Bold(),
+                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
 
                 // rule 2: highlight pending tasks using a color object
                 builder.AddRule(
@@ -46,7 +46,7 @@ namespace OfficeIMO.Examples.Word {
                     Color.Yellow,
                     null,
                     highlightColumns: new[] { "Name" },
-                    matchTextFormat: p => p.SetItalic());
+                    matchTextFormat: p => p.Italic());
 
                 // rule 3: highlight row when task is done and name starts with Task4
                 builder.AddRule(
@@ -58,8 +58,8 @@ namespace OfficeIMO.Examples.Word {
                     Color.LightSkyBlue,
                     highlightColumns: new[] { "Name" },
                     matchTextFormat: p => {
-                        p.SetBold();
-                        p.SetUnderline(WordUnderlineStyle.Single);
+                        p.Bold();
+                        p.Underline(WordUnderlineStyle.Single);
                     });
 
                 builder.Apply();

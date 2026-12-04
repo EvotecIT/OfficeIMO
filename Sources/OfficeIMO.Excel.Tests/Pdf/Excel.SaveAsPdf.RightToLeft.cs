@@ -17,10 +17,10 @@ public partial class Excel {
     public void SaveAsPdf_RightToLeftReversesPhysicalColumnsWithTheirWidths(ExcelPdfWorksheetLayoutMode layout, double secondWidth) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("ColumnA");
-        sheet.Cell(1, 2).SetValue("ColumnB");
-        sheet.Cell(1, 1).SetFillColor(OfficeColor.Parse("FF0000"));
-        sheet.Cell(1, 2).SetFillColor(OfficeColor.Parse("0000FF"));
+        sheet.Cell(1, 1).Value("ColumnA");
+        sheet.Cell(1, 2).Value("ColumnB");
+        sheet.Cell(1, 1).FillColor(OfficeColor.Parse("FF0000"));
+        sheet.Cell(1, 2).FillColor(OfficeColor.Parse("0000FF"));
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(secondWidth));
         var options = CreateDirectionPdfOptions(layout);
@@ -49,16 +49,16 @@ public partial class Excel {
     public void SaveAsPdf_RightToLeftKeepsMergeAnchorsAndRepeatedTitlesOnTheStartingEdge(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("Title");
-        sheet.Cell(1, 2).SetValue("Hidden");
-        sheet.Cell(1, 3).SetValue("Merged");
+        sheet.Cell(1, 1).Value("Title");
+        sheet.Cell(1, 2).Value("Hidden");
+        sheet.Cell(1, 3).Value("Merged");
         sheet.Range("C1:D1").Merge();
-        sheet.Cell(1, 5).SetValue("BodyEnd");
+        sheet.Cell(1, 5).Value("BodyEnd");
         for (int column = 1; column <= 5; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(14D));
         sheet.SetColumnHidden(2, true);
         sheet.View.RightToLeft = true;
         sheet.PageSetup.PrintArea = "A1:E1";
-        sheet.PageSetup.SetPrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
+        sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
         sheet.AddManualColumnPageBreak(4);
         using PdfPigDocument pdf = PdfPigDocument.Open(workbook.ToPdf(CreateDirectionPdfOptions(layout)).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
 
@@ -74,9 +74,9 @@ public partial class Excel {
     public void SaveAsPdf_RightToLeftMirrorsImagePlacementWithoutChangingItsSize() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("ImageColumn");
-        sheet.Cell(1, 2).SetValue("OtherColumn");
-        sheet.Cell(1, 1).SetFillColor(OfficeColor.Parse("FF0000"));
+        sheet.Cell(1, 1).Value("ImageColumn");
+        sheet.Cell(1, 2).Value("OtherColumn");
+        sheet.Cell(1, 1).FillColor(OfficeColor.Parse("FF0000"));
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18D));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(28D));
         sheet.PageSetup.PrintArea = "A1:B3";
@@ -104,8 +104,8 @@ public partial class Excel {
     public void SaveAsPdf_RightToLeftOversizedImageKeepsTheSameContinuationPageCount() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("ColumnA");
-        sheet.Cell(1, 2).SetValue("ColumnB");
+        sheet.Cell(1, 1).Value("ColumnA");
+        sheet.Cell(1, 2).Value("ColumnB");
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14D));
         sheet.AddImage(1, 1, CreateMinimalRgbPng(), new ExcelImageOptions {
@@ -128,10 +128,10 @@ public partial class Excel {
     public void SaveAsPdf_RightToLeftBoxedTableStyleKeepsVerticalBordersOnItsOutline(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(1, 2).SetValue("Value");
-        sheet.Cell(2, 1).SetValue("Item");
-        sheet.Cell(2, 2).SetValue(1);
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Value");
+        sheet.Cell(2, 1).Value("Item");
+        sheet.Cell(2, 2).Value(1);
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(14D));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(14D));
         sheet.AddTable("A1:B2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleLight9);
@@ -166,8 +166,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument workbook = ExcelDocument.Create()) {
             ExcelSheet sheet = workbook.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("ColumnA");
-            sheet.Cell(1, 2).SetValue("ColumnB");
+            sheet.Cell(1, 1).Value("ColumnA");
+            sheet.Cell(1, 2).Value("ColumnB");
             sheet.View.RightToLeft = true;
             bytes = workbook.ToBytes();
         }

@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         public void DuplicateLegacyComments_DoNotCrashStructuralRowRemapping() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(3, 1).SetValue("Value");
+            authored.Cell(3, 1).Value("Value");
             authored.SetComment(3, 1, "Duplicate", author: "Tester");
             using ExcelDocument document = ReloadWithDuplicateComment(created);
             ExcelSheet sheet = document["Data"];
@@ -27,12 +27,12 @@ namespace OfficeIMO.Tests {
         public void DuplicateLegacyComments_DoNotCrashSortedRowRemapping() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(1, 1).SetValue("Name");
-            authored.Cell(1, 2).SetValue("Score");
-            authored.Cell(2, 1).SetValue("High");
-            authored.Cell(2, 2).SetValue(10D);
-            authored.Cell(3, 1).SetValue("Low");
-            authored.Cell(3, 2).SetValue(1D);
+            authored.Cell(1, 1).Value("Name");
+            authored.Cell(1, 2).Value("Score");
+            authored.Cell(2, 1).Value("High");
+            authored.Cell(2, 2).Value(10D);
+            authored.Cell(3, 1).Value("Low");
+            authored.Cell(3, 2).Value(1D);
             authored.SetComment(2, 1, "Duplicate", author: "Tester");
             using ExcelDocument document = ReloadWithDuplicateComment(created);
             ExcelSheet sheet = document["Data"];

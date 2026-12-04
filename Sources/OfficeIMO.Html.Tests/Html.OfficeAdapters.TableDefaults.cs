@@ -18,14 +18,14 @@ public partial class HtmlOfficeAdapters {
             OfficeLength.Points(200), OfficeLength.Points(40));
         foreach (var cell in repeated.Rows[0].Cells) {
             cell.Text = "Repeated";
-            cell.SetBorders(PowerPointTableCellBorders.Left | PowerPointTableCellBorders.Top,
+            cell.Borders(PowerPointTableCellBorders.Left | PowerPointTableCellBorders.Top,
                 OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
-            cell.SetBorders(PowerPointTableCellBorders.DiagonalDown, OfficeColor.Black);
+            cell.Borders(PowerPointTableCellBorders.DiagonalDown, OfficeColor.Black);
         }
         var single = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(80),
             OfficeLength.Points(100), OfficeLength.Points(40));
         single.Rows[0].Cells[0].Text = "Single";
-        single.Rows[0].Cells[0].SetBorders(PowerPointTableCellBorders.Bottom,
+        single.Rows[0].Cells[0].Borders(PowerPointTableCellBorders.Bottom,
             OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
 
         string html = document.ToHtml(null, out OfficeConversionReport report);
@@ -54,12 +54,12 @@ public partial class HtmlOfficeAdapters {
         using var document = PowerPointDocument.Create();
         var table = document.AddSlide().AddTable(1, 2,
             OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(80));
-        table.SetColumnWidths(OfficeLength.Points(80), OfficeLength.Points(120));
+        table.ColumnWidths(OfficeLength.Points(80), OfficeLength.Points(120));
         table.SetRowHeight(0, OfficeLength.Points(36));
         var cell = table.Rows[0].Cells[0];
         cell.Text = "Authored";
         cell.FillColor = OfficeColor.Parse("#123456");
-        cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("#654321"), OfficeLength.Points(2));
+        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("#654321"), OfficeLength.Points(2));
         cell.PaddingLeft = OfficeLength.Zero;
         cell.HorizontalAlignment = PowerPointTextAlignment.Right;
         cell.VerticalAlignment = PowerPointTextVerticalAlignment.Bottom;
@@ -88,7 +88,7 @@ public partial class HtmlOfficeAdapters {
     [Fact]
     public void PowerPointInheritedNoFillKeepsTheSlideBackground() {
         using var document = PowerPointDocument.Create();
-        document.SlideSize.SetSize(OfficeLength.Points(180), OfficeLength.Points(100));
+        document.SlideSize.Size(OfficeLength.Points(180), OfficeLength.Points(100));
         var slide = document.AddSlide();
         slide.BackgroundColor = OfficeColor.Yellow;
         var table = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(20),
@@ -122,7 +122,7 @@ public partial class HtmlOfficeAdapters {
         table.FirstRow = false;
         table.LastRow = true;
         table.BandedRows = false;
-        table.SetRowHeights(OfficeLength.Points(30), OfficeLength.Points(30));
+        table.RowHeights(OfficeLength.Points(30), OfficeLength.Points(30));
 
         var html = new HtmlParser().ParseDocument(document.ToHtml());
         Assert.Contains("border-top:4pt double", html.QuerySelectorAll("td")[1].GetAttribute("style"));
@@ -152,8 +152,8 @@ public partial class HtmlOfficeAdapters {
         } else {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Qty");
-            sheet.Cell(2, 1).SetValue(12);
+            sheet.Cell(1, 1).Value("Qty");
+            sheet.Cell(2, 1).Value(12);
             plain = document.ToHtml();
             styled = document.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         }

@@ -18,7 +18,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         var profile = new OfficeRenderingProfile("native-text-regression", fonts, managedShaping ? OfficeManagedTextShapingProvider.Instance : null);
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.ClearThemeTextDefaults();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(440),OfficeIMO.OfficeLength.Points(260));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(440),OfficeIMO.OfficeLength.Points(260));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox plain = slide.AddTextBox("PLAIN baseline",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(15),global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(44));
         plain.FontFamily = "NativeFixture";
@@ -32,7 +32,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         PowerPointTextBox linked = slide.AddTextBox("LINKONE LINKTWO LINKTHREE ",global::OfficeIMO.OfficeLength.Points(230),global::OfficeIMO.OfficeLength.Points(15),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
         linked.FontFamily = "NativeFixture";
         linked.FontSize = global::OfficeIMO.OfficeLength.Points(13);
-        linked.Paragraphs[0].Runs[0].SetHyperlink("https://officeimo.net/native-layout");
+        linked.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/native-layout");
         linked.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
         linked.Paragraphs[0].Alignment = PowerPointTextAlignment.Center;
         linked.Paragraphs[0].AddText("TAIL").Bold = true;
@@ -41,7 +41,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         spaced.FontFamily = "NativeFixture";
         spaced.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         spaced.Paragraphs[0].Runs[0].Underline = true;
-        spaced.Paragraphs[0].SetSpaceAfter(global::OfficeIMO.OfficeLength.Points(9));
+        spaced.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(9));
         PowerPointParagraph second = spaced.AddParagraph("SECOND");
         second.Runs[0].Underline = true;
         second.Alignment = PowerPointTextAlignment.Right;

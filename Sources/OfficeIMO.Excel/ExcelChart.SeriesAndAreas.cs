@@ -193,7 +193,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets chart area fill/line styling.
         /// </summary>
-        public ExcelChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
             ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
@@ -213,7 +214,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets plot area fill/line styling.
         /// </summary>
-        public ExcelChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
             ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 

@@ -106,9 +106,9 @@ public sealed class VisioPageSheetNativeUnitsTests {
 
         original.Width = OfficeLength.Centimeters(12.7);
         original.DefaultUnit = VisioMeasurementUnit.Centimeters;
-        original.SetMargins(OfficeLength.Centimeters(1.27));
-        original.SetLayoutGridSizing(25.4, 50.8, 12.7, 6.35, VisioMeasurementUnit.Millimeters);
-        original.SetConnectorSpacing(2.54, 5.08, 1.27, 0.635, VisioMeasurementUnit.Centimeters);
+        original.Margins(OfficeLength.Centimeters(1.27));
+        original.LayoutGridSizing(25.4, 50.8, 12.7, 6.35, VisioMeasurementUnit.Millimeters);
+        original.ConnectorSpacing(2.54, 5.08, 1.27, 0.635, VisioMeasurementUnit.Centimeters);
         original.PageScale = new VisioScaleSetting(2.54, VisioMeasurementUnit.Centimeters);
         original.DrawingScale = new VisioScaleSetting(50.8, VisioMeasurementUnit.Millimeters);
         foreach (VisioDocument candidate in new[] { document, Reopen(document), ReloadLegacy(document) }) {

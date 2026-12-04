@@ -60,8 +60,8 @@ public class HtmlArtifactRoundTrips {
     public void SemanticHtml_ProducesReopenableXlsxAndPptxArtifacts() {
         using ExcelDocument sourceWorkbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sourceSheet = sourceWorkbook.AddSheet("Evidence");
-        sourceSheet.Cell(1, 1).SetValue("Label");
-        sourceSheet.Cell(2, 1).SetValue(Marker);
+        sourceSheet.Cell(1, 1).Value("Label");
+        sourceSheet.Cell(2, 1).Value(Marker);
         sourceSheet.Range("A2:B2").Merge();
         HtmlToExcelResult excelResult = OfficeIMO.Html.HtmlConversionDocument.Parse(sourceWorkbook.ToHtml()).ConvertToExcelWithEvidence();
         using var xlsx = new MemoryStream();

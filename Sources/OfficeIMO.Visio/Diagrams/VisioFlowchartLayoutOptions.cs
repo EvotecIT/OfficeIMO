@@ -3,6 +3,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// Layout dimensions used by <see cref="VisioFlowchartBuilder"/>. Visual styling is owned by
     /// <see cref="VisioStyleTheme"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioFlowchartLayoutOptions {
         /// <summary>Default process width in page units.</summary>
         public double ProcessWidth { get; set; } = 2.35;

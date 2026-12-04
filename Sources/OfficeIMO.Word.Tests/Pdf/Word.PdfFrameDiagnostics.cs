@@ -187,7 +187,7 @@ public partial class Word {
                 new W.Style(new W.StyleParagraphProperties(frame)) {
                     Type = W.StyleValues.Paragraph, StyleId = "PositionedFrame"
                 }));
-            paragraph.SetStyleId("PositionedFrame");
+            paragraph.StyleId("PositionedFrame");
         } else {
             paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(frame, true));
         }

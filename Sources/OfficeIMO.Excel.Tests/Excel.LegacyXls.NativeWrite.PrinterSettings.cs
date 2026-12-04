@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("PrinterSettings");
-                    sheet.Cell(1, 1).SetValue("Printer settings");
+                    sheet.Cell(1, 1).Value("Printer settings");
 
                     OfficeIMO.Excel.OpenXml.ExcelPartRef printerSettingsPart = sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.PrinterSettings);
                     using var stream = new MemoryStream(new byte[] { 0x01, 0x02, 0x03, 0x04 });
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream();
             using (ExcelDocument authored = ExcelDocument.Create()) {
                 ExcelSheet sheet = authored.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 OfficeIMO.Excel.OpenXml.ExcelPartRef printer = sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.PrinterSettings);
                 using var settings = new MemoryStream(new byte[] { 1, 2, 3, 4 });
                 printer.Feed(settings);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedWorksheetPrinterSettingsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("printer settings payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Oversized printer settings");
+                sheet.Cell(1, 1).Value("Oversized printer settings");
 
                 OfficeIMO.Excel.OpenXml.ExcelPartRef printerSettingsPart = sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.PrinterSettings);
                 using var stream = new MemoryStream(new byte[65534]);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksMultipleWorksheetPrinterSettingsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("multiple worksheet printer settings parts", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Multiple printer settings");
+                sheet.Cell(1, 1).Value("Multiple printer settings");
 
                 OfficeIMO.Excel.OpenXml.ExcelPartRef firstPrinterSettingsPart = sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.PrinterSettings);
                 using var firstStream = new MemoryStream(new byte[] { 0x01, 0x02 });

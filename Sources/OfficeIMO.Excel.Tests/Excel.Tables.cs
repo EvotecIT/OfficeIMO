@@ -14,10 +14,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
                 sheet.AddTable("A1:B2", true, "MyTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.GetOrCreateSheet("Data", ExcelSheetNameValidationMode.Sanitize);
                 string range = sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { Name = "Sales", Style = ExcelTableStyle.TableStyleMedium9 }, row: 1, column: 1).Range!;
-                sheet.SetTableStyle(
+                sheet.TableStyle(
                     range,
                     ExcelTableStyle.TableStyleMedium9,
                     showFirstColumn: true,
@@ -69,12 +69,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.NumericHeaders.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Product");
-                sheet.Cell(1, 2).SetValue(2024d);
-                sheet.Cell(1, 3).SetValue(2025d);
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(100d);
-                sheet.Cell(2, 3).SetValue(120d);
+                sheet.Cell(1, 1).Value("Product");
+                sheet.Cell(1, 2).Value(2024d);
+                sheet.Cell(1, 3).Value(2025d);
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(100d);
+                sheet.Cell(2, 3).Value(120d);
                 sheet.AddTable("A1:C2", true, "RevenueTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -103,10 +103,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.NoHeader.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Product");
-                sheet.Cell(1, 2).SetValue(2024d);
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(100d);
+                sheet.Cell(1, 1).Value("Product");
+                sheet.Cell(1, 2).Value(2024d);
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(100d);
                 sheet.AddTable("A1:B2", false, "RevenueTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -128,8 +128,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.MissingCells.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
                 sheet.AddTable("A1:B2", true, "MyTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -149,12 +149,12 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 for (int i = 0; i < 5; i++) {
                     int rowStart = 1 + i * 3;
-                    sheet.Cell(rowStart, 1).SetValue("Name");
-                    sheet.Cell(rowStart, 2).SetValue("Value");
-                    sheet.Cell(rowStart + 1, 1).SetValue("A");
-                    sheet.Cell(rowStart + 1, 2).SetValue(1d);
-                    sheet.Cell(rowStart + 2, 1).SetValue("B");
-                    sheet.Cell(rowStart + 2, 2).SetValue(2d);
+                    sheet.Cell(rowStart, 1).Value("Name");
+                    sheet.Cell(rowStart, 2).Value("Value");
+                    sheet.Cell(rowStart + 1, 1).Value("A");
+                    sheet.Cell(rowStart + 1, 2).Value(1d);
+                    sheet.Cell(rowStart + 2, 1).Value("B");
+                    sheet.Cell(rowStart + 2, 2).Value(2d);
                 }
 
                 var start = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -183,12 +183,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.Overlap.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 1).SetValue("B");
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 1).Value("B");
+                sheet.Cell(3, 2).Value(2d);
                 sheet.AddTable("A1:B3", true, "Table1", ExcelTableStyle.TableStyleMedium9);
 
                 Assert.Throws<InvalidOperationException>(() =>
@@ -223,10 +223,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.TotalsCaseInsensitive.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
                 sheet.AddTable("A1:B2", true, "MyTable", ExcelTableStyle.TableStyleMedium9);
                 sheet.SetTableTotals("A1:B2", new Dictionary<string, ExcelTableTotalsFunction> {
                     ["name"] = ExcelTableTotalsFunction.Count,
@@ -253,12 +253,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.TotalsMixedCase.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("nAmE");
-                sheet.Cell(1, 2).SetValue("AMOUNT");
-                sheet.Cell(1, 3).SetValue("balance");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
-                sheet.Cell(2, 3).SetValue(3d);
+                sheet.Cell(1, 1).Value("nAmE");
+                sheet.Cell(1, 2).Value("AMOUNT");
+                sheet.Cell(1, 3).Value("balance");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
+                sheet.Cell(2, 3).Value(3d);
                 sheet.AddTable("A1:C2", true, "MyTable", ExcelTableStyle.TableStyleMedium9);
                 sheet.SetTableTotals("A1:C2", new Dictionary<string, ExcelTableTotalsFunction> {
                     ["NAME"] = ExcelTableTotalsFunction.Count,
@@ -287,10 +287,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.TotalsByName.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
                 sheet.AddTable("A1:B2", true, "SalesTable", ExcelTableStyle.TableStyleMedium9);
 
                 sheet.SetTableTotalsByName("SalesTable", new Dictionary<string, ExcelTableTotalsFunction> {
@@ -318,10 +318,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.TotalsRestore.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
                 sheet.AddTable("A1:B2", true, "SalesTable", ExcelTableStyle.TableStyleMedium9);
 
                 sheet.SetTableTotalsByName("SalesTable", new Dictionary<string, ExcelTableTotalsFunction> {
@@ -353,13 +353,13 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.StyleByName.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
                 sheet.AddTable("A1:B2", true, "SalesTable", ExcelTableStyle.TableStyleMedium9);
 
-                sheet.SetTableStyle(
+                sheet.TableStyle(
                     "SalesTable",
                     ExcelTableStyle.TableStyleLight11,
                     showFirstColumn: true,
@@ -387,10 +387,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Table.StyleBeforeExtensionList.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("A");
-                sheet.Cell(2, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("A");
+                sheet.Cell(2, 2).Value(2d);
                 sheet.AddTable("A1:B2", true, "SalesTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();
             }
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                document.GetSheet("Data").SetTableStyle("SalesTable", ExcelTableStyle.TableStyleLight11);
+                document.GetSheet("Data").TableStyle("SalesTable", ExcelTableStyle.TableStyleLight11);
                 document.Save();
             }
 

@@ -159,9 +159,9 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         if (bold.HasValue) run.Bold = bold.Value;
         if (italic.HasValue) run.Italic = italic.Value;
         if (strike.HasValue) run.Strikethrough = strike.Value;
-        if (underline.HasValue) run.SetUnderline(underline.Value);
+        if (underline.HasValue) run.Underline(underline.Value);
         if (size.HasValue) run.FontSize = size;
-        if (!string.IsNullOrWhiteSpace(font)) run.SetFontFamily(font!);
+        if (!string.IsNullOrWhiteSpace(font)) run.FontFamily(font!);
         if (color.HasValue) run.Color = color;
         if (backgroundBound) {
             if (background.HasValue && background.Value.IsThemeRole) {

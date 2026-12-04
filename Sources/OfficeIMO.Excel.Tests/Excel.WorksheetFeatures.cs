@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.SetComment(1, 1, "First comment", author: "Tester", initials: "TT");
                 Assert.True(sheet.HasComment(1, 1));
                 document.Save();
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Comments");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.SetComment(1, 1, "Line 1\nLine 2", author: "Tester", initials: "TT");
                 document.Save();
             }
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Threaded");
-                sheet.Cell(1, 1).SetValue("Revenue");
+                sheet.Cell(1, 1).Value("Revenue");
                 document.Save();
             }
 
@@ -247,9 +247,9 @@ namespace OfficeIMO.Tests
                     Name = "Logo",
                     Description = "Company logo"
                 });
-                image.SetAltText("Updated company logo", "Logo title")
+                image.AltText("Updated company logo", "Logo title")
                     .LockAspectRatio(false)
-                    .SetSize(OfficeLength.Pixels(24), OfficeLength.Pixels(18));
+                    .Size(OfficeLength.Pixels(24), OfficeLength.Pixels(18));
 
                 Assert.Equal("Logo", sheet.GetImage("Logo")?.Name);
                 Assert.Single(sheet.Images);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Sparklines");
                 for (int i = 0; i < 6; i++)
                 {
-                    sheet.Cell(2, 2 + i).SetValue((double)(i + 1));
+                    sheet.Cell(2, 2 + i).Value((double)(i + 1));
                 }
 
                 sheet.AddSparklines("B2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
@@ -376,7 +376,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Sparklines");
                 for (int i = 0; i < 6; i++)
                 {
-                    sheet.Cell(2, 2 + i).SetValue((double)(i + 1));
+                    sheet.Cell(2, 2 + i).Value((double)(i + 1));
                 }
 
                 sheet.AddSparklines("B2:G2", "H2:H2", ExcelSparklineType.Column, displayMarkers: true, displayHighLow: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("4472C4"));
@@ -415,8 +415,8 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Sparklines");
                 for (int row = 2; row <= 4; row++)
                 {
-                    sheet.Cell(row, 3).SetValue((double)row);
-                    sheet.Cell(row, 4).SetValue((double)(row + 10));
+                    sheet.Cell(row, 3).Value((double)row);
+                    sheet.Cell(row, 4).Value((double)(row + 10));
                 }
 
                 sheet.AddSparklines("C2:D4", "E2:E4", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
@@ -450,8 +450,8 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Sparklines");
                 for (int row = 2; row <= 4; row++)
                 {
-                    sheet.Cell(row, 3).SetValue((double)row);
-                    sheet.Cell(row, 4).SetValue((double)(row + 10));
+                    sheet.Cell(row, 3).Value((double)row);
+                    sheet.Cell(row, 4).Value((double)(row + 10));
                 }
 
                 sheet.AddSparklines("C2:D4", "C5:D5", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.ParseHex("#FF0000"));
@@ -494,7 +494,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Gridlines");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.View.ShowGridlines = false;
                 document.Save();
             }
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("RTL");
-                sheet.Cell(1, 1).SetValue("RTL");
+                sheet.Cell(1, 1).Value("RTL");
                 sheet.View.RightToLeft = true;
                 Assert.True(sheet.View.RightToLeft);
                 document.Save();
@@ -571,9 +571,9 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Rows");
-                sheet.Cell(1, 1).SetValue("Default height");
-                sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)));
-                sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(12.25d));
+                sheet.Cell(1, 1).Value("Default height");
+                sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)));
+                sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(12.25d));
                 Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), sheet.DefaultRowHeight);
                 Assert.False(sheet.DefaultRowsHidden);
                 Assert.Equal(ExcelColumnWidth.Characters(12.25d), sheet.DefaultColumnWidth);
@@ -597,8 +597,8 @@ namespace OfficeIMO.Tests
                 var sheet = document.Sheets.First();
                 Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), sheet.DefaultRowHeight);
                 Assert.Equal(ExcelColumnWidth.Characters(12.25d), sheet.DefaultColumnWidth);
-                sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)),hidden: true);
-                sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(14d));
+                sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)),hidden: true);
+                sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(14d));
                 Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)), sheet.DefaultRowHeight);
                 Assert.True(sheet.DefaultRowsHidden);
                 Assert.Equal(ExcelColumnWidth.Characters(14d), sheet.DefaultColumnWidth);
@@ -625,7 +625,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Outlines");
-                sheet.Cell(1, 1).SetValue("Grouped");
+                sheet.Cell(1, 1).Value("Grouped");
                 sheet.SetRowOutline(3, 2, collapsed: true);
                 sheet.SetColumnOutline(2, 1, collapsed: true);
                 document.Save();
@@ -670,8 +670,8 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Colored");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("#336699"));
+                sheet.Cell(1, 1).Value("Header");
+                sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("#336699"));
                 document.Save();
             }
 
@@ -704,8 +704,8 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Internal");
-                sheet.Cell(1, 1).SetValue("Hidden");
-                sheet.SetVeryHidden(true);
+                sheet.Cell(1, 1).Value("Hidden");
+                sheet.VeryHidden(true);
                 Assert.True(sheet.Hidden);
                 Assert.True(sheet.VeryHidden);
                 document.Save();
@@ -722,7 +722,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.Sheets.First();
                 Assert.True(sheet.Hidden);
                 Assert.True(sheet.VeryHidden);
-                sheet.SetVeryHidden(false);
+                sheet.VeryHidden(false);
                 Assert.False(sheet.Hidden);
                 Assert.False(sheet.VeryHidden);
                 document.Save();
@@ -742,7 +742,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("View");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.View.Freeze(2, 1);
                 sheet.View.ShowGridlines = false;
                 document.Save();
@@ -771,7 +771,7 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("View");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.View.ShowGridlines = false;
                 sheet.View.RightToLeft = true;
                 sheet.View.ZoomScale = 125;
@@ -815,7 +815,7 @@ namespace OfficeIMO.Tests
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("View");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
                 sheet.View.ShowGridlines = false;
                 sheet.View.RightToLeft = true;
             }
@@ -834,19 +834,19 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Summary");
+                summary.Cell(1, 1).Value("Summary");
                 var details = document.AddSheet("Details");
-                details.Cell(1, 1).SetValue("Details");
+                details.Cell(1, 1).Value("Details");
                 var archive = document.AddSheet("Archive");
-                archive.Cell(1, 1).SetValue("Archive");
+                archive.Cell(1, 1).Value("Archive");
                 Assert.Equal(0, document.ActiveWorksheetIndex);
                 Assert.Equal("Summary", document.ActiveWorksheet!.Name);
-                document.SetActiveWorksheet(details);
+                document.ActiveWorksheet(details);
                 Assert.Equal(1, document.ActiveWorksheetIndex);
                 Assert.Equal("Details", document.ActiveWorksheet!.Name);
-                document.SetActiveWorksheet(2);
+                document.ActiveWorksheet(2);
                 Assert.Equal("Archive", document.ActiveWorksheet!.Name);
-                document.SetActiveWorksheet("Details");
+                document.ActiveWorksheet("Details");
                 document.Save();
             }
 
@@ -886,9 +886,9 @@ namespace OfficeIMO.Tests
         public void Test_WorkbookActiveWorksheetReadsStoredActiveTab(uint? activeTab, int expectedIndex, string expectedName) {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("First").Cell(1, 1).SetValue("First");
-                document.AddSheet("Second").Cell(1, 1).SetValue("Second");
-                document.AddSheet("Third").Cell(1, 1).SetValue("Third");
+                document.AddSheet("First").Cell(1, 1).Value("First");
+                document.AddSheet("Second").Cell(1, 1).Value("Second");
+                document.AddSheet("Third").Cell(1, 1).Value("Third");
                 document.Save(stream);
             }
 
@@ -927,9 +927,9 @@ namespace OfficeIMO.Tests
         public void Test_WorkbookActiveWorksheetResolvesMixedWorkbookTabs(bool cacheSheets, uint? activeTab, int expectedIndex, string? expectedName) {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("First").Cell(1, 1).SetValue("First value");
-                document.AddSheet("Second").Cell(1, 1).SetValue("Second value");
-                document.AddSheet("Third").Cell(1, 1).SetValue("Third value");
+                document.AddSheet("First").Cell(1, 1).Value("First value");
+                document.AddSheet("Second").Cell(1, 1).Value("Second value");
+                document.AddSheet("Third").Cell(1, 1).Value("Third value");
                 document.Save(stream);
             }
 
@@ -972,7 +972,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(expectedName + " value", loaded.ActiveWorksheet!.Cell(1, 1).GetValue<string>());
             }
 
-            loaded.SetActiveWorksheet("Second");
+            loaded.ActiveWorksheet("Second");
             Assert.Equal(1, loaded.ActiveWorksheetIndex);
             Assert.Equal("Second", loaded.ActiveWorksheet!.Name);
             Assert.Equal("Second value", loaded.ActiveWorksheet.Cell(1, 1).GetValue<string>());
@@ -996,13 +996,13 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Outline");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(1, 2).SetValue("Q1");
-                sheet.Cell(1, 3).SetValue("Q2");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(1, 2).Value("Q1");
+                sheet.Cell(1, 3).Value("Q2");
 
-                sheet.SetOutlineSummary(summaryBelow: true, summaryRight: true);
+                sheet.OutlineSummary(summaryBelow: true, summaryRight: true);
                 sheet.GroupRows(2, 3, outlineLevel: 1, collapsed: true);
                 sheet.GroupColumns(2, 3, outlineLevel: 1, collapsed: true);
                 Assert.Throws<ArgumentOutOfRangeException>(() => sheet.GroupRows(ExcelA1.MaxRows, ExcelA1.MaxRows, outlineLevel: 1, collapsed: true));

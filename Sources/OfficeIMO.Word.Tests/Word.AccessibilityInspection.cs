@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 data.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 document.AddTable(1, 3);
                 document.AddHyperLink("click here", new Uri("https://evotec.xyz"));
-                document.AddParagraph("Pale text").SetColor(OfficeColor.Parse("#DDDDDD"));
+                document.AddParagraph("Pale text").Color(OfficeColor.Parse("#DDDDDD"));
                 document.AddParagraph();
                 document.AddParagraph();
                 document.AddParagraph("After the gap");
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_InspectAccessibility_UsesStyleBoldForTheLargeTextThreshold() {
             using WordDocument document = WordDocument.Create();
-            WordParagraph label = document.AddParagraph("Section label").SetColor(OfficeColor.Parse("#888888")).SetFontSize(OfficeLength.Points(14));
+            WordParagraph label = document.AddParagraph("Section label").Color(OfficeColor.Parse("#888888")).FontSize(OfficeLength.Points(14));
             WordPartXml.EditStyles(document, styles => styles.Append(new DocumentFormat.OpenXml.Wordprocessing.Style(
                 new DocumentFormat.OpenXml.Wordprocessing.StyleName { Val = "Strong label" },
                 new DocumentFormat.OpenXml.Wordprocessing.StyleRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Bold())) {
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_InspectAccessibility_UsesWordHighlightPaletteForContrast() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("Highlighted").SetColor(OfficeColor.Parse("#FFFFFF")).SetHighlight(WordHighlightColor.Green);
+            document.AddParagraph("Highlighted").Color(OfficeColor.Parse("#FFFFFF")).Highlight(WordHighlightColor.Green);
 
             OfficeAccessibilityFinding contrast = Assert.Single(document.InspectAccessibility().Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityLowContrast);
             Assert.True(contrast.MeasuredValue < 1.5D);

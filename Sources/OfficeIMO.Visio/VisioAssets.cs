@@ -33,6 +33,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Lightweight info about a master available inside a Visio package.
         /// </summary>
+        [PowerForge.Fluent.Fluent]
         public sealed class MasterInfo {
             /// <summary>Master identifier from masters.xml.</summary>
             public string Id { get; set; } = string.Empty;
@@ -49,6 +50,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Full master payload (MasterContents plus the masters.xml element) for importing.
         /// </summary>
+        [PowerForge.Fluent.Fluent]
         public sealed class MasterContent {
             /// <summary>Master identifier.</summary>
             public string Id { get; set; } = string.Empty;
@@ -65,6 +67,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// A relationship from a master part to another package part or external target.
         /// </summary>
+        [PowerForge.Fluent.Fluent]
         public sealed class MasterRelationshipContent {
             /// <summary>Relationship id from the source master part.</summary>
             public string Id { get; set; } = string.Empty;
@@ -85,6 +88,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Visual context from a Visio package document part that imported masters may inherit.
         /// </summary>
+        [PowerForge.Fluent.Fluent]
         public sealed class PackageVisualContext {
             /// <summary>Raw visio/document.xml from the source package.</summary>
             public XDocument? DocumentXml { get; set; }

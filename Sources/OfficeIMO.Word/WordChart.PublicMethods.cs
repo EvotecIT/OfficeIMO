@@ -5,7 +5,8 @@ namespace OfficeIMO.Word {
     // Partial class containing public methods for building chart content.
     public partial class WordChart {
         /// <summary>Sets the chart frame width and, when supplied, its height.</summary>
-        public WordChart SetSize(OfficeLength width, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetSize(OfficeLength width, OfficeLength? height = null) {
             long widthEmus = width.ToEmus();
             long? heightEmus = height?.ToEmus();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(widthEmus, nameof(width));
@@ -18,7 +19,8 @@ namespace OfficeIMO.Word {
         public bool TryGetLayoutSnapshot(out WordDrawingLayoutInfo snapshot) => TryReadDrawingLayout(out snapshot);
 
         /// <summary>Fits chart width to its owning section or cell, optionally adjusting its height.</summary>
-        public WordChart SetWidthToPageContent(double fraction = 1.0, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetWidthToPageContent(double fraction = 1.0, OfficeLength? height = null) {
             if (_paragraph == null) return this;
             try {
                 var width = _paragraph.GetContentWidth()
@@ -229,7 +231,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="title">Axis title text.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
-        public WordChart SetXAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetXAxisTitle(string title) {
             _xAxisTitle = title;
             UpdateAxisTitles();
             return this;
@@ -240,7 +243,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="title">Axis title text.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
-        public WordChart SetYAxisTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetYAxisTitle(string title) {
             _yAxisTitle = title;
             UpdateAxisTitles();
             return this;
@@ -253,7 +257,8 @@ namespace OfficeIMO.Word {
         /// <param name="fontSize">Font size in points.</param>
         /// <param name="color">Text color.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
-        public WordChart SetAxisTitleFormat(string fontFamily, global::OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetAxisTitleFormat(string fontFamily, global::OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color) {
             _axisTitleFontName = fontFamily;
             _axisTitleFontSize = checked((int)Math.Round(fontSize.ToPoints() * 100D, MidpointRounding.AwayFromZero));
             _axisTitleColor = color;

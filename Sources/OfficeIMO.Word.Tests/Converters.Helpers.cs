@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddFormattedText("Italic", italic: true);
                 paragraph.AddFormattedText("Strike").Strikethrough = true;
                 var codeRun = paragraph.AddFormattedText("Code");
-                codeRun.SetFontFamily(WordFontResolver.Resolve("monospace")!);
+                codeRun.FontFamily(WordFontResolver.Resolve("monospace")!);
                 paragraph.AddHyperLink("Link", new Uri("https://example.com/"));
                 paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
@@ -77,13 +77,13 @@ namespace OfficeIMO.Tests {
             using MemoryStream ms = new MemoryStream();
             using (var document = WordDocument.Create(ms)) {
                 var romanList = document.AddCustomList();
-                var romanLevel = new WordListLevel(WordListLevelKind.UpperRomanDot).SetStartNumberingValue(3);
+                var romanLevel = new WordListLevel(WordListLevelKind.UpperRomanDot).StartNumberingValue(3);
                 romanList.Numbering.AddLevel(romanLevel);
                 var romanItem1 = romanList.AddItem("Roman 1");
                 var romanItem2 = romanList.AddItem("Roman 2");
 
                 var letterList = document.AddCustomList();
-                var letterLevel = new WordListLevel(WordListLevelKind.LowerLetterDot).SetStartNumberingValue(2);
+                var letterLevel = new WordListLevel(WordListLevelKind.LowerLetterDot).StartNumberingValue(2);
                 letterList.Numbering.AddLevel(letterLevel);
                 var letterItem1 = letterList.AddItem("Letter 1");
                 var letterItem2 = letterList.AddItem("Letter 2");
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
                 for (int index = 0; index < 40; index++) {
                     int start = index + 1;
                     var list = document.AddCustomList();
-                    var level = new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(start);
+                    var level = new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(start);
                     list.Numbering.AddLevel(level);
 
                     WordParagraph first = list.AddItem($"List {index} first");

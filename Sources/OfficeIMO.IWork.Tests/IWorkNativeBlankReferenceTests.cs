@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
         VerifyCells(native, sourceToo: true, afterOperandEdit: false);
         Assert.Equal(qualified, reopened.Calculate());
         VerifyCells(native, sourceToo: false, afterOperandEdit: false);
-        reopened.Sheets[0].Cell(4, 3).SetValue(18d);
+        reopened.Sheets[0].Cell(4, 3).Value(18d);
         Assert.Equal(qualified, reopened.Calculate());
         VerifyCells(edited, sourceToo: false, afterOperandEdit: true);
         using var finalBytes = new MemoryStream(); reopened.Save(finalBytes); finalBytes.Position = 0;

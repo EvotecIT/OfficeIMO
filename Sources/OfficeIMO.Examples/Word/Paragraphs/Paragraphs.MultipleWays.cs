@@ -22,7 +22,7 @@ internal static partial class Paragraphs {
             paragraph2.Bold = true;
             paragraph2.Spacing = OfficeLength.Emus((long)(200) * 635);
 
-            document.AddParagraph().SetText("4th Fourth paragraph with text").Bold = true;
+            document.AddParagraph().Text("4th Fourth paragraph with text").Bold = true;
 
             WordParagraph paragraph1 = new WordParagraph() {
                 Text = "Fifth paragraph",

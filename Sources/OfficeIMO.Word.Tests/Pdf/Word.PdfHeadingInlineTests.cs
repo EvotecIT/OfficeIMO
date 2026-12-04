@@ -17,7 +17,7 @@ public partial class Word {
         const string uri = "https://example.com/heading-reference";
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;
-        WordParagraph heading = document.AddParagraph("PlainMarker ").SetStyle(style);
+        WordParagraph heading = document.AddParagraph("PlainMarker ").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         heading.AddText("ItalicMarker ").Italic = true;
         heading.AddHyperLink("LinkedMarker", new Uri(uri), tooltip: "Heading link metadata");
@@ -45,7 +45,7 @@ public partial class Word {
         string source = Path.Combine(_directoryWithFiles, $"NoteHeading{style}{columns}.{extension}");
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;
-        WordParagraph heading = document.AddParagraph("HeadingNoteMarker").SetStyle(style);
+        WordParagraph heading = document.AddParagraph("HeadingNoteMarker").Style(style);
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         heading.AddFootNote("FootnoteBodyMarker");
         heading.AddEndNote("EndnoteBodyMarker");

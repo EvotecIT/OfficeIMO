@@ -10,14 +10,14 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsOuterShadowThroughSharedDrawingImageExport() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
 
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
             shape.FillColor = OfficeColor.Parse("E0F2FE");
             shape.OutlineColor = OfficeColor.Parse("0284C7");
-            shape.SetShadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, transparencyPercent: 0);
+            shape.Shadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, transparencyPercent: 0);
 
             OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { Scale = 1D });
             // The 4 pt blur is a native SVG Gaussian with a 2 pt standard deviation. The SVG reader approximates
@@ -42,14 +42,14 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ProjectsGlowThroughSharedDrawingImageExport() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
 
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(32), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(48), OfficeIMO.OfficeLength.Points(28));
             shape.FillColor = OfficeColor.Parse("E0F2FE");
             shape.OutlineColor = OfficeColor.Parse("0284C7");
-            shape.SetGlow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(6), transparencyPercent: 25);
+            shape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(6), transparencyPercent: 25);
 
             OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { Scale = 1D });
             OfficeRasterImage svgImage = ReadSvgOutput(svg);

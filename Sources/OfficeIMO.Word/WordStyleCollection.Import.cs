@@ -39,6 +39,7 @@ public sealed class WordStyleImportReport {
     public IReadOnlyDictionary<string, string> Renamed { get; }
 }
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class WordStyleCollection {
     /// <summary>
     /// Copies styles from another document, together with the styles they are based on, link to or are followed by,

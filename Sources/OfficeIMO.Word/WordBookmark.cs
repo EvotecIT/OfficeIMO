@@ -4,6 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a bookmark within a Word document.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordBookmark : WordElement {
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _paragraph;

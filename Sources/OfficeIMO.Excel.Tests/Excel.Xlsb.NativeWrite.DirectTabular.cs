@@ -31,9 +31,9 @@ namespace OfficeIMO.Tests {
                 ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet data = document.AddSheet("Data");
                 for (int row = 1; row <= 64; row++) {
-                    data.Cell(row, 1).SetValue(row + 2.5D);
-                    data.Cell(row, 2).SetValue("row " + row);
-                    data.Cell(row, 3).SetValue(row % 2 == 0);
+                    data.Cell(row, 1).Value(row + 2.5D);
+                    data.Cell(row, 2).Value("row " + row);
+                    data.Cell(row, 3).Value(row % 2 == 0);
                 }
                 return document;
             }
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             string text = new string('A', 32_767);
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            for (int row = 1; row <= 192; row++) sheet.Cell(row, 1).SetValue(text);
+            for (int row = 1; row <= 192; row++) sheet.Cell(row, 1).Value(text);
             if (openSdk) document.OpenDeferredPackage("Test the standard native tabular writer");
 
             using var destination = new MemoryStream();
@@ -79,19 +79,19 @@ namespace OfficeIMO.Tests {
         public void Xlsb_DirectTabularSave_WritesSupportedScalarValuesThroughPublicApi(bool sharedStrings) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Text");
-            sheet.Cell(1, 2).SetValue("Integer");
-            sheet.Cell(1, 3).SetValue("Decimal");
-            sheet.Cell(1, 4).SetValue("Boolean");
-            sheet.Cell(2, 1).SetValue("Zażółć gęślą");
-            sheet.Cell(2, 2).SetValue(42);
-            sheet.Cell(2, 3).SetValue(12.5m);
-            sheet.Cell(2, 4).SetValue(true);
+            sheet.Cell(1, 1).Value("Text");
+            sheet.Cell(1, 2).Value("Integer");
+            sheet.Cell(1, 3).Value("Decimal");
+            sheet.Cell(1, 4).Value("Boolean");
+            sheet.Cell(2, 1).Value("Zażółć gęślą");
+            sheet.Cell(2, 2).Value(42);
+            sheet.Cell(2, 3).Value(12.5m);
+            sheet.Cell(2, 4).Value(true);
             for (int row = 3; row <= 256; row++) {
-                sheet.Cell(row, 1).SetValue("Row " + row);
-                sheet.Cell(row, 2).SetValue(row);
-                sheet.Cell(row, 3).SetValue(row + 0.5m);
-                sheet.Cell(row, 4).SetValue((row & 1) == 0);
+                sheet.Cell(row, 1).Value("Row " + row);
+                sheet.Cell(row, 2).Value(row);
+                sheet.Cell(row, 3).Value(row + 0.5m);
+                sheet.Cell(row, 4).Value((row & 1) == 0);
             }
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = sharedStrings });
@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
             DateTime expected = new DateTime(2026, 8, 10, 14, 30, 0, DateTimeKind.Unspecified);
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("When");
-            sheet.Cell(2, 1).SetValue(expected);
+            sheet.Cell(1, 1).Value("When");
+            sheet.Cell(2, 1).Value(expected);
 
             byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -171,8 +171,8 @@ namespace OfficeIMO.Tests {
             static ExcelDocument CreateDocument() {
                 ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                for (int row = 2; row <= 256; row++) sheet.Cell(row, 1).SetValue(row - 1);
+                sheet.Cell(1, 1).Value("Value");
+                for (int row = 2; row <= 256; row++) sheet.Cell(row, 1).Value(row - 1);
                 return document;
             }
 
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
                 AssertWorkbookOpensViaExcelComWhenAvailable(
                     path,
                     "The directly generated XLSB workbook failed to open in desktop Excel.");
-                fileDocument.Sheets[0].Cell(2, 1).SetValue(2);
+                fileDocument.Sheets[0].Cell(2, 1).Value(2);
                 fileDocument.Save();
                 AssertSingleValue(File.ReadAllBytes(path), 2);
             } finally {
@@ -210,8 +210,8 @@ namespace OfficeIMO.Tests {
         public async Task Xlsb_DirectTabularSave_HonorsPreCanceledAsyncStreamWrite() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(2, 1).Value(1);
             using var destination = new MemoryStream();
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();

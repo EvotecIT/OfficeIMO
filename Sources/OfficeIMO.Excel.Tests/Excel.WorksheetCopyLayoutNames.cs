@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -72,8 +72,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, $"ValuesCopyExternalTarget-{merge}-{copyExternalWorkbookReferences}-{externalNameOnly}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet data = createdSource.AddSheet("Data");
-                data.Cell(1, 1).SetValue(1);
-                data.Cell(2, 1).SetValue(2);
+                data.Cell(1, 1).Value(1);
+                data.Cell(2, 1).Value(2);
                 createdSource.Save();
             }
 
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests {
             // The layout fixture copies four names: AllowedValues, PrintRows, the print area and the print titles.
             CreateLayoutSource(sourcePath);
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, $"ImplicitRowsSource-{editedSource}.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, $"ImplicitRowsTarget-{editedSource}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
-                createdSource.AddSheet("Data").Cell(1, 1).SetValue("Header");
+                createdSource.AddSheet("Data").Cell(1, 1).Value("Header");
                 createdSource.Save();
             }
 
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
             }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 if (editedSource) {
-                    sourceDocument["Data"].Cell(1, 1).SetValue("Header");
+                    sourceDocument["Data"].Cell(1, 1).Value("Header");
                 }
 
                 targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy");
@@ -259,8 +259,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, $"ThresholdNameTarget-{mode}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet data = createdSource.AddSheet("Data");
-                for (int row = 1; row <= 3; row++) data.Cell(row, 1).SetValue(row);
-                data.Cell(1, 3).SetValue(2);
+                for (int row = 1; row <= 3; row++) data.Cell(row, 1).Value(row);
+                data.Cell(1, 3).Value(2);
                 createdSource.Save();
             }
 
@@ -278,7 +278,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -306,14 +306,14 @@ namespace OfficeIMO.Tests {
         public void Test_WorksheetValuesCopy_KeepsDefaultWidthColumnsFollowingTheDefault(bool sameWorkbook) {
             using var source = ExcelDocument.Create();
             ExcelSheet original = source.AddSheet("Data");
-            original.Cell(1, 1).SetValue("Value");
+            original.Cell(1, 1).Value("Value");
             original.GroupColumns(2, 3);
             using var other = ExcelDocument.Create();
-            other.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+            other.AddSheet("Existing").Cell(1, 1).Value("Existing");
             ExcelDocument target = sameWorkbook ? source : other;
 
             ExcelSheet copy = target.CopyWorksheetFrom(source, "Data", "Copy");
-            copy.SetDefaultColumnWidth(ExcelColumnWidth.Characters(20));
+            copy.DefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
             Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.SdkWorksheetPart().Worksheet!.GetFirstChild<Columns>()!.Elements<Column>()
                 .Select(column => (column.Min!.Value, column.Width!.Value)).ToArray());

@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
         public void Integer_aggregates_replace_caches_and_preserve_saved_numbers_and_errors(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Integers");
-            sheet.Cell(1, 1).SetValue(42d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(42d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -39,15 +39,15 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var source = document.AddSheet("Source data");
             var sheet = document.AddSheet("Integers");
-            source.Cell(1, 1).SetValue(24d); source.Cell(2, 1).SetFormula("18*2");
-            source.Cell(4, 1).SetValue("24"); source.Cell(5, 1).SetValue(true);
+            source.Cell(1, 1).Value(24d); source.Cell(2, 1).Formula("18*2");
+            source.Cell(4, 1).Value("24"); source.Cell(5, 1).Value(true);
             string[] formulas = { "GCD('Source data'!A1:A3)", "LCM('Source data'!A1:A3)",
                 "LCM('Source data'!A1:A2)", "LCM('Source data'!A4,'Source data'!A2)", "GCD('Source data'!A5,12)" };
-            for (int row = 0; row < formulas.Length; row++) sheet.Cell(row + 1, 1).SetFormula(formulas[row]);
+            for (int row = 0; row < formulas.Length; row++) sheet.Cell(row + 1, 1).Formula(formulas[row]);
             Assert.Equal(6, document.Calculate());
             string[] expected = { "12", "0", "72", "72", "#VALUE!" };
             for (int row = 0; row < expected.Length; row++) AssertCache(sheet, row + 1, expected[row]);
-            source.Cell(1, 1).SetValue(60d); source.Cell(2, 1).SetFormula("16*3");
+            source.Cell(1, 1).Value(60d); source.Cell(2, 1).Formula("16*3");
             Assert.Equal(6, document.Calculate());
             AssertCache(sheet, 1, "12"); AssertCache(sheet, 2, "0");
             AssertCache(sheet, 3, "240"); AssertCache(sheet, 4, "48");
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
         public void Unqualified_integer_aggregate_inputs_preserve_existing_caches(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Bounds");
-            sheet.Cell(1, 4).SetValue(42d); sheet.Cell(1, 4).SetFormula(formula);
+            sheet.Cell(1, 4).Value(42d); sheet.Cell(1, 4).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal("42", Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
         }
@@ -75,9 +75,9 @@ namespace OfficeIMO.Tests {
         public void Integer_aggregates_enforce_the_argument_budget_before_flattening() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Bounds");
-            sheet.Cell(1, 1).SetFormula("GCD(" + string.Join(",", Enumerable.Repeat("12", 255)) + ")");
-            sheet.Cell(2, 1).SetValue(42d);
-            sheet.Cell(2, 1).SetFormula("LCM(" + string.Join(",", Enumerable.Repeat("12", 256)) + ")");
+            sheet.Cell(1, 1).Formula("GCD(" + string.Join(",", Enumerable.Repeat("12", 255)) + ")");
+            sheet.Cell(2, 1).Value(42d);
+            sheet.Cell(2, 1).Formula("LCM(" + string.Join(",", Enumerable.Repeat("12", 256)) + ")");
             Assert.Equal(1, document.Calculate());
             AssertCache(sheet, 1, "12"); AssertCache(sheet, 2, "42");
         }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var inputs = document.AddSheet("Source data");
             var checks = document.AddSheet("Checks");
-            inputs.Cell(1, 1).SetValue(30d); inputs.Cell(3, 1).SetValue(0d);
+            inputs.Cell(1, 1).Value(30d); inputs.Cell(3, 1).Value(0d);
             string[] formulas = {
                 "GCD('Source data'!$A$2,6)", "LCM('Source data'!$A$2,6)",
                 "GCD('Source data'!$A$1:$A$2)", "LCM('Source data'!$A$1:$A$2)",
@@ -104,14 +104,14 @@ namespace OfficeIMO.Tests {
                 "IFERROR(LCM('Source data'!$A$2),99)"
             };
             for (int row = 0; row < formulas.Length; row++) {
-                checks.Cell(row + 1, 1).SetValue(42d); checks.Cell(row + 1, 1).SetFormula(formulas[row]);
+                checks.Cell(row + 1, 1).Value(42d); checks.Cell(row + 1, 1).Formula(formulas[row]);
             }
             Assert.Equal(formulas.Length, document.Calculate());
             string[] blank = { "6", "6", "30", "0", "0", "0", "#VALUE!", "#VALUE!", "#VALUE!", "#VALUE!", "99" };
             for (int row = 0; row < blank.Length; row++) AssertCache(checks, row + 1, blank[row]);
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
-            reopened.Sheets[0].Cell(2, 1).SetValue(18d);
+            reopened.Sheets[0].Cell(2, 1).Value(18d);
             Assert.Equal(formulas.Length, reopened.Calculate());
             string[] filled = { "6", "18", "6", "90", "18", "0", "18", "18", "18", "18", "18" };
             for (int row = 0; row < filled.Length; row++) {

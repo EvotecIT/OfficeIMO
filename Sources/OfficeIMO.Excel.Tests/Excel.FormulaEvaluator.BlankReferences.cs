@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_BlankReferenceFunctionsRetainContextUntilCellEvaluation(string caseId, string reference) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("References");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(3, 1).SetValue(3d);
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(3, 1).Value(3d);
             document.SetNamedRange("EmptyCell", "'References'!$A$2");
             document.SetNamedFormula("EmptyLookup", "XLOOKUP(2,{1;2;3},'References'!A1:A3)", save: false);
             (string Formula, string Expected)[] cases = {
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                 ("IF(TRUE,,7)", "0"),
                 ("IF(FALSE,7)", "0")
             };
-            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).SetFormula(cases[index].Formula);
+            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).Formula(cases[index].Formula);
             Assert.True(document.Calculate() == cases.Length, caseId);
             for (int index = 0; index < cases.Length; index++) AssertFormulaCache(sheet, index + 1, 4, cases[index].Expected);
         }
@@ -55,11 +55,11 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_BlankReferencesCoerceAtNumericAndCriteriaConsumers(string reference) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Consumers");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(3, 1).SetValue(3d);
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(3, 1).Value(3d);
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 2).SetValue(row - 1d);
-                sheet.Cell(row, 3).SetValue(row * 10d);
+                sheet.Cell(row, 2).Value(row - 1d);
+                sheet.Cell(row, 3).Value(row * 10d);
             }
             (string Formula, string Expected)[] cases = {
                 ($"SQRT({reference})", "0"),
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 ($"IPMT({reference},1,2,100)", "0"),
                 ($"PPMT({reference},1,2,100)", "-50")
             };
-            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 5).SetFormula(cases[index].Formula);
+            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 5).Formula(cases[index].Formula);
             Assert.Equal(cases.Length, document.Calculate());
             for (int index = 0; index < cases.Length; index++) AssertFormulaCache(sheet, index + 1, 5, cases[index].Expected);
         }
@@ -88,11 +88,11 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_BlankCriteriaReferencesUseZeroRatherThanFormulaText(string reference) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Criteria");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(3, 1).SetValue(3d);
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(3, 1).Value(3d);
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 2).SetValue(row - 1d);
-                sheet.Cell(row, 3).SetValue(row * 10d);
+                sheet.Cell(row, 2).Value(row - 1d);
+                sheet.Cell(row, 3).Value(row * 10d);
             }
             (string Formula, string Expected)[] cases = {
                 ($"COUNTIF(B1:B3,{reference})", "1"),
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 ($"COUNTIFS(B1:B3,{reference})", "1"),
                 ($"SUMIFS(C1:C3,B1:B3,{reference})", "10")
             };
-            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 5).SetFormula(cases[index].Formula);
+            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 5).Formula(cases[index].Formula);
             Assert.Equal(cases.Length, document.Calculate());
             for (int index = 0; index < cases.Length; index++) AssertFormulaCache(sheet, index + 1, 5, cases[index].Expected);
         }
@@ -115,21 +115,21 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Keys");
             document.SetNamedRange("EmptyKey", "Keys!$H$1", save: false);
-            sheet.Cell(2, 1).SetValue(5d);
-            sheet.Cell(3, 1).SetValue(0d);
-            sheet.Cell(4, 1).SetValue("0");
-            sheet.Cell(5, 1).SetValue(false);
-            sheet.Cell(1, 2).SetValue(100d);
-            sheet.Cell(2, 2).SetValue(500d);
-            sheet.Cell(3, 2).SetValue(200d);
-            sheet.Cell(1, 5).SetValue(5d);
-            sheet.Cell(1, 6).SetValue(0d);
-            sheet.Cell(2, 4).SetValue(100d);
-            sheet.Cell(2, 5).SetValue(500d);
-            sheet.Cell(2, 6).SetValue(200d);
+            sheet.Cell(2, 1).Value(5d);
+            sheet.Cell(3, 1).Value(0d);
+            sheet.Cell(4, 1).Value("0");
+            sheet.Cell(5, 1).Value(false);
+            sheet.Cell(1, 2).Value(100d);
+            sheet.Cell(2, 2).Value(500d);
+            sheet.Cell(3, 2).Value(200d);
+            sheet.Cell(1, 5).Value(5d);
+            sheet.Cell(1, 6).Value(0d);
+            sheet.Cell(2, 4).Value(100d);
+            sheet.Cell(2, 5).Value(500d);
+            sheet.Cell(2, 6).Value(200d);
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 10).SetValue((row - 2) * 5d);
-                sheet.Cell(row, 12).SetValue((2 - row) * 5d);
+                sheet.Cell(row, 10).Value((row - 2) * 5d);
+                sheet.Cell(row, 12).Value((2 - row) * 5d);
             }
             (string Formula, string Expected)[] cases = {
                 ($"MATCH({key},A1:A3,0)", "3"),
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
                 ("MATCH(\"0\",A1:A5,0)", "4"),
                 ("MATCH(FALSE,A1:A5,0)", "5")
             };
-            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 14).SetFormula(cases[index].Formula);
+            for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 14).Formula(cases[index].Formula);
             Assert.Equal(cases.Length, document.Calculate());
             for (int index = 0; index < cases.Length; index++) AssertFormulaCache(sheet, index + 1, 14, cases[index].Expected);
         }
@@ -161,11 +161,11 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_ArrayBlankOutputsReplaceCachesWithNumericZero(bool dynamic) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(2, 1).SetValue(9d);
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(2, 1).Value(9d);
             if (dynamic) sheet.SetDynamicArrayFormula("G1", "A1:A2");
             else sheet.SetArrayFormula("G1:G2", "A1:A2");
-            sheet.Cell(1, 10).SetFormula("ISBLANK(G2)");
+            sheet.Cell(1, 10).Formula("ISBLANK(G2)");
             Assert.Equal(2, document.Calculate());
             Assert.Equal(9d, sheet.Cell(2, 7).GetValue().Value);
             sheet.Cell(2, 1).Clear();

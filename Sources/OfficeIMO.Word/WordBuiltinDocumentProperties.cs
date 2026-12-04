@@ -4,6 +4,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Provides access to the built-in document properties such as title, creator and keywords.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordBuiltinDocumentProperties {
         private readonly WordDocument _document;
 

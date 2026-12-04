@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <see cref="ExcelDocument.SaveAsync(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> to strengthen
     /// robustness and CI validation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSaveOptions {
         /// <summary>Returns an independent copy, preserving whether an output password was explicitly assigned.</summary>
         public ExcelSaveOptions Clone() => (ExcelSaveOptions)MemberwiseClone();

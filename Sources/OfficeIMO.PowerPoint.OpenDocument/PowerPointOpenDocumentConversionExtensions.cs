@@ -294,7 +294,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         CopyOdpMetadata(source, target, report);
         int unsupportedMeasurements = 0;
         if (source.PageWidth.TryToPoints(out double pageWidth) && source.PageHeight.TryToPoints(out double pageHeight)) {
-            target.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(pageWidth),OfficeIMO.OfficeLength.Points(pageHeight));
+            target.SlideSize.Size(OfficeIMO.OfficeLength.Points(pageWidth),OfficeIMO.OfficeLength.Points(pageHeight));
         } else {
             unsupportedMeasurements++;
         }
@@ -505,7 +505,7 @@ public static partial class PowerPointOpenDocumentConversionExtensions {
         }
 
         foreach ((PowerPointTextRun run, int slideIndex) in pendingInternalLinks) {
-            run.SetHyperlink(target.Slides[slideIndex]);
+            run.Hyperlink(target.Slides[slideIndex]);
         }
 
         AddConverted(report, "slides", source.Slides.Count);

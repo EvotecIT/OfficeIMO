@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for conditional-formatting icon sets applied to a column.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelIconSetOptions {
         /// <summary>Icon set type (e.g., ThreeTrafficLights1).</summary>
         public ExcelIconSet IconSet { get; set; } = ExcelIconSet.ThreeTrafficLights1;
@@ -20,6 +21,7 @@ namespace OfficeIMO.Excel {
     /// Declarative visual options for tables produced by ExcelReportBuilder.AddTable.
     /// Keeps the API generic so callers can style by header names without project-specific code.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelTableVisualOptions {
         /// <summary>Freeze through the header row for easier scrolling.</summary>
         public bool FreezeHeaderRow { get; set; } = true;

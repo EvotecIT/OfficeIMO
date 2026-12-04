@@ -14,15 +14,15 @@ namespace OfficeIMO.Tests {
             using (var source = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet a = source.AddSheet("A");
                 ExcelSheet xa = source.AddSheet("X - A");
-                a.Cell(1, 1).SetValue(1);
-                a.Cell(1, 2).SetFormula("'X - A'!A1");
-                a.Cell(2, 2).SetFormula("SUM(A!A1,'X - A'!A1)+SUM(A:'X - A'!A1)+Lookup");
-                a.Cell(1, 3).SetFormula("'X - A'!A1");
-                a.Cell(2, 3).SetFormula("'X - A'!A2");
+                a.Cell(1, 1).Value(1);
+                a.Cell(1, 2).Formula("'X - A'!A1");
+                a.Cell(2, 2).Formula("SUM(A!A1,'X - A'!A1)+SUM(A:'X - A'!A1)+Lookup");
+                a.Cell(1, 3).Formula("'X - A'!A1");
+                a.Cell(2, 3).Formula("'X - A'!A2");
                 a.SetInternalLink(3, 1, "'X - A'!A1", "Go");
 
-                xa.Cell(1, 1).SetValue(2);
-                xa.Cell(1, 2).SetFormula("A!A1");
+                xa.Cell(1, 1).Value(2);
+                xa.Cell(1, 2).Formula("A!A1");
                 xa.Range("C1").Validation().CustomFormula("COUNTIF(A!$A$1:$A$1,\">0\")>0");
                 source.Save();
             }
@@ -82,11 +82,11 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookMerge.TargetNamesQuoting.Target.xlsx");
 
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Data's Sheet").Cell(1, 1).SetValue(5);
-                source.AddSheet("Plain").Cell(1, 1).SetValue(6);
+                source.AddSheet("Data's Sheet").Cell(1, 1).Value(5);
+                source.AddSheet("Plain").Cell(1, 1).Value(6);
                 ExcelSheet summary = source.AddSheet("Summary");
-                summary.Cell(1, 1).SetFormula("'Data''s Sheet'!A1&\"'Data''s Sheet'!A1\"");
-                summary.Cell(2, 1).SetFormula("Plain!A1&\"Plain!A1\"&\"\"\"Plain!A1\"\"\"");
+                summary.Cell(1, 1).Formula("'Data''s Sheet'!A1&\"'Data''s Sheet'!A1\"");
+                summary.Cell(2, 1).Formula("Plain!A1&\"Plain!A1\"&\"\"\"Plain!A1\"\"\"");
                 source.Save();
             }
 
@@ -121,12 +121,12 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookMerge.TargetNamesTable.Target.xlsx");
 
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Rates").Cell(1, 1).SetValue(0.2);
+                source.AddSheet("Rates").Cell(1, 1).Value(0.2);
                 ExcelSheet orders = source.AddSheet("Orders");
-                orders.Cell(1, 1).SetValue("Amount");
-                orders.Cell(1, 2).SetValue("Tax");
-                orders.Cell(2, 1).SetValue(100);
-                orders.Cell(2, 2).SetFormula("OrderLines[[#This Row],[Amount]]*Rates!$A$1");
+                orders.Cell(1, 1).Value("Amount");
+                orders.Cell(1, 2).Value("Tax");
+                orders.Cell(2, 1).Value(100);
+                orders.Cell(2, 2).Formula("OrderLines[[#This Row],[Amount]]*Rates!$A$1");
                 orders.AddTable("A1:B2", hasHeader: true, name: "OrderLines", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.Save();
             }
@@ -162,8 +162,8 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelWorkbookMerge_UnmappedSheetsKeepPrefixedNames() {
             using var sourceStream = new MemoryStream();
             using (var source = ExcelDocument.Create(sourceStream)) {
-                source.AddSheet("North").Cell(1, 1).SetValue("North value");
-                source.AddSheet("South").Cell(1, 1).SetValue("South value");
+                source.AddSheet("North").Cell(1, 1).Value("North value");
+                source.AddSheet("South").Cell(1, 1).Value("South value");
                 source.Save(sourceStream);
             }
 
@@ -208,8 +208,8 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelWorkbookMerge_StrictTargetSheetNamesFailBeforeImporting() {
             using var sourceStream = new MemoryStream();
             using (var source = ExcelDocument.Create(sourceStream)) {
-                source.AddSheet("A").Cell(1, 1).SetValue(1);
-                source.AddSheet("B").Cell(1, 1).SetValue(2);
+                source.AddSheet("A").Cell(1, 1).Value(1);
+                source.AddSheet("B").Cell(1, 1).Value(2);
                 source.Save(sourceStream);
             }
 
@@ -249,11 +249,11 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "ExcelWorkbookMerge.TargetNamesSanitize.Source.xlsx");
 
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("A").Cell(1, 1).SetValue(1);
+                source.AddSheet("A").Cell(1, 1).Value(1);
                 ExcelSheet b = source.AddSheet("B");
-                b.Cell(1, 1).SetFormula("A!A1");
+                b.Cell(1, 1).Formula("A!A1");
                 ExcelSheet c = source.AddSheet("C");
-                c.Cell(1, 1).SetFormula("B!A1");
+                c.Cell(1, 1).Formula("B!A1");
                 source.Save();
             }
 
@@ -287,8 +287,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookMerge.TabSelection.Target.xlsx");
 
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("One").Cell(1, 1).SetValue(1);
-                source.AddSheet("Two").Cell(1, 1).SetValue(2);
+                source.AddSheet("One").Cell(1, 1).Value(1);
+                source.AddSheet("Two").Cell(1, 1).Value(2);
                 source.Save();
             }
 
@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests {
             using (var target = ExcelDocument.Create(targetPath))
             using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 target.AddSheet("Summary");
-                target.SetActiveWorksheet("Summary");
+                target.ActiveWorksheet("Summary");
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save();
             }

@@ -30,7 +30,7 @@ public partial class Word {
         string authoredTocXml = authoredToc.OuterXml;
         using var input = CreateCaseDistinctStyleDocument(child, parent, body, authoredToc);
         using WordDocument document = WordDocument.Load(input);
-        document.AddParagraph("Authored lowercase body").SetStyleId("heading1");
+        document.AddParagraph("Authored lowercase body").StyleId("heading1");
         WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
 
         WordTableOfContentRefreshReport report = toc.RefreshEntries();
@@ -105,10 +105,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(input);
         document.AddParagraph("Figure ").AddField(WordFieldType.Seq,
             parameters: new List<string> { "Figure", "\\s 1" });
-        document.AddParagraph("Authored lowercase body").SetStyleId("heading1");
+        document.AddParagraph("Authored lowercase body").StyleId("heading1");
         document.AddParagraph("Figure ").AddField(WordFieldType.Seq,
             parameters: new List<string> { "Figure", "\\s 1" });
-        document.AddParagraph("Chapter two").SetStyleId("Heading1");
+        document.AddParagraph("Chapter two").StyleId("Heading1");
         document.AddParagraph("Figure ").AddField(WordFieldType.Seq,
             parameters: new List<string> { "Figure", "\\s 1" });
 

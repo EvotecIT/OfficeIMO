@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authoredData = created.AddSheet("Data");
             ExcelSheet authoredSummary = created.AddSheet("Summary");
-            authoredData.Cell(5, 1).SetValue(1);
-            authoredData.Cell(6, 1).SetValue(2);
+            authoredData.Cell(5, 1).Value(1);
+            authoredData.Cell(6, 1).Value(2);
             authoredSummary.AddSparklines("'Data'!A5:A6", "A1");
             using var document = EditSheetPartAndLoad(created, "Summary", part =>
                 Assert.Single(part.Worksheet.Descendants<X14.SparklineGroup>()).Formula = new Xm.Formula("'Data'!A5:A6"));
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsMacroSheetsAtomically() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue("Keep");
+            created.AddSheet("Data").Cell(2, 1).Value("Keep");
             using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
                 package.WorkbookPart!.AddNewPart<MacroSheetPart>());
             ExcelSheet sheet = document["Data"];
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsLegacyRevisionTrackingAtomically() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue("Keep");
+            created.AddSheet("Data").Cell(2, 1).Value("Keep");
             using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
                 package.WorkbookPart!.AddNewPart<WorkbookRevisionHeaderPart>());
             ExcelSheet sheet = document["Data"];
@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data\"Set");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(5, 1).SetValue(1);
-            summary.Cell(1, 1).SetFormula("'Data\"Set'!A5");
+            data.Cell(5, 1).Value(1);
+            summary.Cell(1, 1).Formula("'Data\"Set'!A5");
 
             data.InsertRows(5);
 
@@ -183,10 +183,10 @@ namespace OfficeIMO.Tests {
 
         private static void AddEleventhWaveChartSheet(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
         }
 

@@ -20,7 +20,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         Assert.Equal(4, ExcelPartRef.ChartsheetParts(document).Count());
         Assert.True(document.HasMacros);
         Assert.Contains(document.ReadVbaProject()!.Modules, item => item.Name == "PreservationNotes");
-        document.Sheets[0].Cell(1, 1).SetValue("Edited inert preservation value");
+        document.Sheets[0].Cell(1, 1).Value("Edited inert preservation value");
         using var destination = new MemoryStream();
         if (asynchronous) await document.SaveAsync(destination, ExcelFileFormat.Xlsb);
         else document.Save(destination, ExcelFileFormat.Xlsb);
@@ -57,7 +57,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         using var document = ExcelDocument.Load(Fixture);
         ExcelSheet sheet = document.Sheets[0];
         _ = sheet.GetOrCreateSheetData();
-        sheet.Cell(1, 1).SetValue("Edited cell");
+        sheet.Cell(1, 1).Value("Edited cell");
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
         Assert.Equal("Edited cell", reloaded.Sheets[0].Cell(1, 1).GetValue<string>());

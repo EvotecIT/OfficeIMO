@@ -61,8 +61,8 @@ Describe 'Consolidated document reading' {
         $path = Join-Path $TestDrive 'sheets.xlsx'
         $workbook = [OfficeIMO.Excel.ExcelDocument]::Create()
         try {
-            $null = $workbook.AddSheet('2').Cell(1, 1).SetValue('Named sheet evidence')
-            $null = $workbook.AddSheet('Evidence').Cell(1, 1).SetValue('Second sheet evidence')
+            $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($workbook.AddSheet('2').Cell(1, 1), 'Named sheet evidence')
+            $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($workbook.AddSheet('Evidence').Cell(1, 1), 'Second sheet evidence')
             $workbook.Save($path)
         } finally { $workbook.Dispose() }
         Read-OfficeDocument $path -Sheet 2 -NoHeaderRow -As Text | Should -Match 'Second sheet evidence'
@@ -82,8 +82,8 @@ Describe 'Consolidated document reading' {
         $workbook = [OfficeIMO.Excel.ExcelDocument]::Create()
         try {
             $sheet = $workbook.AddSheet('Evidence')
-            $null = $sheet.Cell(1, 1).SetValue('Item')
-            $null = $sheet.Cell(2, 1).SetValue('Delivery')
+            $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($sheet.Cell(1, 1), 'Item')
+            $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($sheet.Cell(2, 1), 'Delivery')
             $workbook.Save($path)
         } finally { $workbook.Dispose() }
         $text = Read-OfficeDocument $path -As Text

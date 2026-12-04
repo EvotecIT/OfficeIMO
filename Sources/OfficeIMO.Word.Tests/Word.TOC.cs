@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.PageBreaks.Count == 2, "All page breaks should be shown");
 
                 // we loaded document, lets add some text to continue 
-                document.AddParagraph().SetColor(Color.CornflowerBlue).SetText("This is some text");
+                document.AddParagraph().Color(Color.CornflowerBlue).Text("This is some text");
 
                 // we loaded document, lets add page break to continue
                 document.AddPageBreak();

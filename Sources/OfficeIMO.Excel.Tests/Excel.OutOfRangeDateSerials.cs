@@ -71,7 +71,7 @@ public partial class Excel {
     private static string CreateOutOfRangeDateWorkbook(bool utf16 = false) {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.OutOfRangeDate.{Guid.NewGuid():N}.xlsx");
         using (var document = ExcelDocument.Create(path)) {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Date");
+            document.AddSheet("Data").Cell(1, 1).Value("Date");
             document.Save();
         }
 

@@ -212,16 +212,16 @@ namespace OfficeIMO.Tests
 
         private static void PopulateThreeLevelPivotSource(ExcelSheet source,
             (string Region, string Product, string Channel, double Sales)[] rows) {
-            source.Cell(1, 1).SetValue("Region");
-            source.Cell(1, 2).SetValue("Product");
-            source.Cell(1, 3).SetValue("Channel");
-            source.Cell(1, 4).SetValue("Sales");
+            source.Cell(1, 1).Value("Region");
+            source.Cell(1, 2).Value("Product");
+            source.Cell(1, 3).Value("Channel");
+            source.Cell(1, 4).Value("Sales");
             for (int index = 0; index < rows.Length; index++) {
                 var row = rows[index];
-                source.Cell(index + 2, 1).SetValue(row.Region);
-                source.Cell(index + 2, 2).SetValue(row.Product);
-                source.Cell(index + 2, 3).SetValue(row.Channel);
-                source.Cell(index + 2, 4).SetValue(row.Sales);
+                source.Cell(index + 2, 1).Value(row.Region);
+                source.Cell(index + 2, 2).Value(row.Product);
+                source.Cell(index + 2, 3).Value(row.Channel);
+                source.Cell(index + 2, 4).Value(row.Sales);
             }
         }
 

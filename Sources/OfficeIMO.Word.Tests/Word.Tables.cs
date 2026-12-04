@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Text == "More text which means another paragraph 2");
 
                 wordTable2.Rows[2].Cells[2].Paragraphs[2].Text = "Change me";
-                wordTable2.Rows[2].Cells[2].Paragraphs[2].SetColor(Color.Green);
+                wordTable2.Rows[2].Cells[2].Paragraphs[2].Color(Color.Green);
 
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Text == "Change me");
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Color == Color.Green);
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Text == "More text which means another paragraph 2");
 
                 wordTable2.Rows[2].Cells[2].Paragraphs[2].Text = "Change me";
-                wordTable2.Rows[2].Cells[2].Paragraphs[2].SetColor(Color.Green);
+                wordTable2.Rows[2].Cells[2].Paragraphs[2].Color(Color.Green);
 
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Text == "Change me");
                 Assert.True(wordTable2.Rows[2].Cells[2].Paragraphs[2].Color == Color.Green);
@@ -1142,7 +1142,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph();
                 document.AddParagraph("Table 6 - 50%");
                 WordTable wordTable6 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
-                wordTable6.SetWidthPercentage(50);
+                wordTable6.WidthPercentage(50);
 
                 Assert.True(wordTable6.Width?.ToNativeValue() == 2500);
                 Assert.True(wordTable6.Width?.Kind == WordTableWidthKind.Percent);
@@ -1151,7 +1151,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph();
                 document.AddParagraph("Table 6 - 75%");
                 WordTable wordTable7 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
-                wordTable7.SetWidthPercentage(75);
+                wordTable7.WidthPercentage(75);
 
                 Assert.True(wordTable7.Width?.ToNativeValue() == 3750);
                 Assert.True(wordTable7.Width?.Kind == WordTableWidthKind.Percent);
@@ -1261,7 +1261,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Table1");
 
                 WordTable wordTable1 = document.AddTable(4, 3);
-                wordTable1.SetStyleId(WordTableStyle.TableNormal.ToString());
+                wordTable1.StyleId(WordTableStyle.TableNormal.ToString());
 
                 document.AddParagraph("Table2");
 

@@ -35,7 +35,7 @@ public partial class HtmlWordGapClosure {
                 StyleId = "StyledHighlight"
             }));
         WordParagraph run = document.AddParagraph("Layered");
-        run.SetCharacterStyleId("StyledHighlight");
+        run.CharacterStyleId("StyledHighlight");
         run.BackgroundColor = OfficeColor.Parse("FF0000");
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true });

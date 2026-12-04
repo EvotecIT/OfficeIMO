@@ -33,6 +33,7 @@ namespace OfficeIMO.Word {
     /// Represents a footer in a Word document and allows manipulation
     /// of its contents.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class WordFooter : WordHeaderFooter {
         private readonly WordSection _section;
 

@@ -21,10 +21,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Key");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("A");
-            sheet.Cell(2, 2).SetValue(1d);
+            sheet.Cell(1, 1).Value("Key");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("A");
+            sheet.Cell(2, 2).Value(1d);
             Assert.Throws<ArgumentException>(() => sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = new[] { "Key" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "revenue") } }));
             Assert.Empty(sheet.SdkWorksheetPart().PivotTableParts);
         }
@@ -37,12 +37,12 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Channel");
-            sheet.Cell(1, 3).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue("Retail");
-            sheet.Cell(2, 3).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Channel");
+            sheet.Cell(1, 3).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value("Retail");
+            sheet.Cell(2, 3).Value(10d);
             var measures = new List<ExcelPivotDataField>
             {
                 new("Sales", ExcelPivotDataFunction.Sum, "Metric")
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests
                 for (int row = 1; row <= 9; row++)
                     for (int column = 1; column <= 4; column++)
                         if (source[row - 1, column - 1] != null)
-                            sheet.Cell(row, column).SetValue(source[row - 1, column - 1]);
+                            sheet.Cell(row, column).Value(source[row - 1, column - 1]);
                 sheet.AddPivotTable("A1:D9", "F1", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, ColumnFields = new[] { "Product" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Units", ExcelPivotDataFunction.Average, "AvgUnits"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "Entries") }, Layout = ExcelPivotLayout.Tabular, DataOnRows = valuesOnRows });
                 Assert.True(Assert.Single(sheet.GetPivotTables()).HasValuesAxisField);
                 var result = sheet.MaterializePivotTable("SalesPivot");

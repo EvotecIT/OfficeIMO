@@ -30,10 +30,10 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_ImageExportSkipsWorksheetGeometryForOneCellAnchors() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("OneCell");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                 X.Row invalidRow = new X.Row();
@@ -51,10 +51,10 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_ImageExportBoundsDuplicateRowDefinitionWork() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("DuplicateRows");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                 DocumentFormat.OpenXml.Packaging.WorksheetPart worksheetPart = package.WorkbookPart!.WorksheetParts.Single();

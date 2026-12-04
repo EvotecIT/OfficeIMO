@@ -3,6 +3,7 @@ namespace OfficeIMO.Excel {
     /// Options for clamping column widths and enabling wrapping by header.
     /// Preset defaults use character units; each width also accepts a physical length.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelColumnSizingOptions {
         /// <summary>
         /// Character or physical width used for headers registered in <see cref="ShortHeaders"/>.

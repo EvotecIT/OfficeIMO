@@ -101,12 +101,12 @@ namespace OfficeIMO.Tests {
             byte[] baseline;
             using (var seed = ExcelDocument.Create()) {
                 ExcelSheet data = seed.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Category");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(2, 1).SetValue("A");
-                data.Cell(2, 2).SetValue(12);
-                data.Cell(3, 1).SetValue("B");
-                data.Cell(3, 2).SetValue(34);
+                data.Cell(1, 1).Value("Category");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(2, 1).Value("A");
+                data.Cell(2, 2).Value(12);
+                data.Cell(3, 1).Value("B");
+                data.Cell(3, 2).Value(34);
                 data.AddChart(chartType, "A1:B3", new ExcelChartOptions { Row = 4, Column = 1 });
                 baseline = seed.ToBytes();
             }
@@ -145,8 +145,8 @@ namespace OfficeIMO.Tests {
         public void RenameWorksheetPersistsRegisteredWorksheetExtensionFormulasAndPreservesVendorMarkup() {
             using var original = ExcelDocument.Create();
             ExcelSheet originalData = original.AddSheet("Data");
-            originalData.Cell(1, 1).SetValue(1);
-            originalData.Cell(2, 1).SetValue(2);
+            originalData.Cell(1, 1).Value(1);
+            originalData.Cell(2, 1).Value(2);
             ExcelSheet summary = original.AddSheet("Summary");
             summary.AddSparklines("'Data'!A1:A2", "A1");
             const string validationUri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";

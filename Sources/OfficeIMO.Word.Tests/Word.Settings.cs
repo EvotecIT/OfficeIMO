@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Settings.Language == "pl-PL");
 
-                document.Settings.SetBackgroundColor(Color.BlueViolet);
+                document.Settings.BackgroundColor(Color.BlueViolet);
 
                 Assert.True(document.Settings.BackgroundColor == OfficeColor.Parse("8A2BE2"));
 
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Settings.BackgroundColor == OfficeColor.Parse("8A2BE2"));
 
-                document.Settings.SetBackgroundColor(OfficeColor.Parse("FFA07A"));
+                document.Settings.BackgroundColor(OfficeColor.Parse("FFA07A"));
 
                 Assert.True(document.Settings.ZoomPercentage == 150);
 

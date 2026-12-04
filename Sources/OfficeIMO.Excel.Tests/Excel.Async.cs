@@ -55,13 +55,13 @@ namespace OfficeIMO.Tests {
 
             await using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Sheet1");
-                sheet.Cell(1, 1).SetValue("Original");
+                sheet.Cell(1, 1).Value("Original");
                 await document.SaveAsync();
             }
 
             await using (var document = await ExcelDocument.LoadAsync(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.Sheets[0];
-                sheet.Cell(1, 1).SetValue("Updated");
+                sheet.Cell(1, 1).Value("Updated");
             }
 
             await using (var document = await ExcelDocument.LoadAsync(filePath)) {

@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, $"LiteralNameSource-{merge}.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, $"LiteralNameTarget-{merge}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
-                createdSource.AddSheet("Data").Cell(1, 1).SetValue("Red");
+                createdSource.AddSheet("Data").Cell(1, 1).Value("Red");
                 createdSource.Save();
             }
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -158,14 +158,14 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, $"PrintAliasTarget-{mode}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet data = createdSource.AddSheet("Data");
-                for (int row = 1; row <= 3; row++) data.Cell(row, 1).SetValue(row);
+                for (int row = 1; row <= 3; row++) data.Cell(row, 1).Value(row);
                 createdSource.Save();
             }
 
             AddDefinedName(sourcePath, "PrintRegion", "Data!$A$1:$A$3");
             AddDefinedName(sourcePath, "_xlnm.Print_Area", "PrintRegion", localSheetId: 0U);
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
 
             using (var reloaded = ExcelDocument.Load(targetPath)) {
                 // A later edit and save runs the save cleanup again.
-                reloaded["Copy"].Cell(5, 1).SetValue("Later");
+                reloaded["Copy"].Cell(5, 1).Value("Later");
                 reloaded.Save(new ExcelSaveOptions { SafePreflight = true });
             }
 
@@ -203,8 +203,8 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, $"QualifiedLambdaSource-{mode}.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, $"QualifiedLambdaTarget-{mode}.xlsx");
             using (var createdSource = ExcelDocument.Create(sourcePath)) {
-                createdSource.AddSheet("Functions").Cell(1, 1).SetValue("Helpers");
-                createdSource.AddSheet("Data").Cell(1, 1).SetValue(4);
+                createdSource.AddSheet("Functions").Cell(1, 1).Value("Helpers");
+                createdSource.AddSheet("Data").Cell(1, 1).Value(4);
                 createdSource.Save();
             }
 
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -249,12 +249,12 @@ namespace OfficeIMO.Tests {
         private static void CreateFormulaMatrixSource(string path) {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet data = document.AddSheet("My Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(2, 1).SetValue("North");
-                data.Cell(2, 2).SetValue(10);
-                data.Cell(3, 1).SetValue("South");
-                data.Cell(3, 2).SetValue(20);
+                data.Cell(1, 1).Value("Region");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(2, 1).Value("North");
+                data.Cell(2, 2).Value(10);
+                data.Cell(3, 1).Value("South");
+                data.Cell(3, 2).Value(20);
                 data.AddTable("A1:B3", hasHeader: true, name: "Sales");
                 document.Save();
             }

@@ -17,7 +17,7 @@ public sealed class WordChartRadialLayoutTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Surrounding document content");
         WordChart chart = document.AddChart(OfficeChartType.Doughnut,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }) }))
-            .SetRadialLayout(OfficeChartRadialLayout.Default);
+            .RadialLayout(OfficeChartRadialLayout.Default);
         WordChartXml.Edit(document, chart, space => {
             var native = space.Descendants<C.DoughnutChart>().Single();
             native.GetFirstChild<C.FirstSliceAngle>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", angle));
@@ -37,13 +37,13 @@ public sealed class WordChartRadialLayoutTests {
     public void RadialGeometry_PersistsThroughReopenAndDataUpdate(OfficeChartType kind) {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 7d, 3d }) });
         using WordDocument authored = WordDocument.Create();
-        authored.AddChart(kind,data).SetRadialLayout(new OfficeChartRadialLayout(135, 75));
+        authored.AddChart(kind,data).RadialLayout(new OfficeChartRadialLayout(135, 75));
         using var bytes = new MemoryStream();
         authored.Save(bytes);
         bytes.Position = 0;
         using WordDocument reopened = WordDocument.Load(bytes);
         WordChart chart = reopened.Charts.Single();
-        chart.SetData(kind, data);
+        chart.Data(kind, data);
         Assert.True(chart.TryGetSnapshot(out WordChartInfo snapshot));
         Assert.Equal(135, snapshot.RadialLayout.FirstSliceAngleDegrees);
         Assert.Equal(kind == OfficeChartType.Doughnut ? 75 : 50, snapshot.RadialLayout.DoughnutHolePercent);

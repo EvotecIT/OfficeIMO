@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets chart area fill/line styling.
         /// </summary>
-        public PowerPointChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
             ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
@@ -29,7 +30,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets plot area fill/line styling.
         /// </summary>
-        public PowerPointChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
             ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
@@ -160,7 +162,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the category axis orientation (normal or reversed order).
         /// </summary>
-        public PowerPointChart SetCategoryAxisReverseOrder(bool reverseOrder = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisReverseOrder(bool reverseOrder = true) {
             OfficeXmlNode axis = FindAxis(CategoryAxisName, null);
             if (axis.IsNone) {
                 return this;
@@ -175,7 +178,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets value axis scale parameters.
         /// </summary>
-        public PowerPointChart SetValueAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, double? logBase = null,
             bool? reverseOrder = null, bool? logScale = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
@@ -193,7 +197,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets where the category axis crosses the value axis.
         /// </summary>
-        public PowerPointChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
@@ -211,7 +216,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets where the value axis crosses the category axis.
         /// </summary>
-        public PowerPointChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetValueAxisCrossing(OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
@@ -230,7 +236,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets scatter chart X-axis scale (bottom value axis).
         /// </summary>
-        public PowerPointChart SetScatterXAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
             bool? logScale = null, double? logBase = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
@@ -253,7 +260,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets scatter chart Y-axis scale (left value axis).
         /// </summary>
-        public PowerPointChart SetScatterYAxisScale(double? minimum = null, double? maximum = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisScale(double? minimum = null, double? maximum = null,
             double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null,
             bool? logScale = null, double? logBase = null) {
             ValidateAxisScale(minimum, maximum, majorUnit, minorUnit, logScale, logBase);
@@ -276,7 +284,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets where the scatter X-axis crosses the Y-axis.
         /// </summary>
-        public PowerPointChart SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }
@@ -300,7 +309,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets where the scatter Y-axis crosses the X-axis.
         /// </summary>
-        public PowerPointChart SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) {
             if (crossesAt != null && (double.IsNaN(crossesAt.Value) || double.IsInfinity(crossesAt.Value))) {
                 throw new ArgumentOutOfRangeException(nameof(crossesAt));
             }

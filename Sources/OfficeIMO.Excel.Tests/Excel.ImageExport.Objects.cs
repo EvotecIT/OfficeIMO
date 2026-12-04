@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         public void ExcelRange_ImageExportToleratesMalformedDrawingTextAttributes() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("MalformedShape").Cell(1, 1).SetValue("Anchor");
+                document.AddSheet("MalformedShape").Cell(1, 1).Value("Anchor");
                 document.Save();
             }
 
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.Cell(1, 1).SetValue("Visible through shape");
+                sheet.Cell(1, 1).Value("Visible through shape");
                 document.Save();
             }
 
@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Objects");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 2).SetValue("Reviewed");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 2).Value("Reviewed");
             sheet.SetComment("B2", "Needs design review", "Reviewer");
             sheet.SetComment("C3", "Outside export", "Reviewer");
 
@@ -98,8 +98,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("CommentBody");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 2).SetValue("Reviewed");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 2).Value("Reviewed");
             sheet.SetCommentRichText("B2", new[] {
                 new ExcelRichTextRun("Needs ") { Color = global::OfficeIMO.OfficeColor.Parse("C00000"), Bold = true },
                 new ExcelRichTextRun("design review") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB") },
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("CommentBreaks");
-                sheet.Cell(2, 2).SetValue("Reviewed");
+                sheet.Cell(2, 2).Value("Reviewed");
                 sheet.SetCommentRichText("B2", new[] {
                     new ExcelRichTextRun("Line one"),
                     new ExcelRichTextRun("line two") { Bold = true }
@@ -225,13 +225,13 @@ namespace OfficeIMO.Tests {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
             }
 
-            sheet.Cell(4, 1).SetValue("Month");
-            sheet.Cell(4, 2).SetValue("Score");
-            sheet.Cell(5, 1).SetValue("Jan");
-            sheet.Cell(5, 2).SetValue(120);
-            sheet.Cell(6, 1).SetValue("Feb");
-            sheet.Cell(6, 2).SetValue(180);
-            sheet.Cell(2, 4).SetValue("Review");
+            sheet.Cell(4, 1).Value("Month");
+            sheet.Cell(4, 2).Value("Score");
+            sheet.Cell(5, 1).Value("Jan");
+            sheet.Cell(5, 2).Value(120);
+            sheet.Cell(6, 1).Value("Feb");
+            sheet.Cell(6, 2).Value(180);
+            sheet.Cell(2, 4).Value("Review");
             sheet.SetComment("D2", "This note should avoid the chart when rendered.", "Reviewer");
             sheet.AddChart(OfficeChartType.ColumnClustered, "A4:B6", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(260), Height = OfficeLength.Pixels(120), Title = "Trend" });
 
@@ -259,9 +259,9 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Threaded");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Reviewed");
-                sheet.Cell(1, 4).SetValue("Outside");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Reviewed");
+                sheet.Cell(1, 4).Value("Outside");
                 document.Save();
             }
 
@@ -325,9 +325,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Shapes");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Reviewed");
-                sheet.Cell(1, 4).SetValue("Outside");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Reviewed");
+                sheet.Cell(1, 4).Value("Outside");
                 document.Save();
             }
 
@@ -355,8 +355,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ShapeVisual");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Reviewed");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Reviewed");
                 document.Save();
             }
 
@@ -393,7 +393,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ShapeShaping");
-                sheet.Cell(1, 1).SetValue("Name");
+                sheet.Cell(1, 1).Value("Name");
                 document.Save();
             }
 
@@ -436,7 +436,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ShapeOnly");
-                sheet.Cell(1, 1).SetValue("Only cell");
+                sheet.Cell(1, 1).Value("Only cell");
                 document.Save();
             }
 
@@ -469,7 +469,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("UnsupportedOnly");
-                sheet.Cell(1, 1).SetValue("Only cell");
+                sheet.Cell(1, 1).Value("Only cell");
                 document.Save();
             }
 
@@ -496,7 +496,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8D));
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8D));
                 sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(8D));
-                sheet.Cell(1, 1).SetValue("Only cell");
+                sheet.Cell(1, 1).Value("Only cell");
                 document.Save();
             }
 
@@ -526,7 +526,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-                sheet.Cell(1, 2).SetValue("Shape area");
+                sheet.Cell(1, 2).Value("Shape area");
                 document.Save(filePath);
             }
 
@@ -556,8 +556,8 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.EnsureWorkbookTheme();
                 ExcelSheet sheet = document.AddSheet("ThemeShape");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Themed shape");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Themed shape");
                 document.Save();
             }
 
@@ -601,8 +601,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("OutlineStyle");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Styled outline");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Styled outline");
                 document.Save();
             }
 
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("BoundedOutline");
-                sheet.Cell(1, 1).SetValue("Shape");
+                sheet.Cell(1, 1).Value("Shape");
                 document.Save();
             }
 
@@ -661,8 +661,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ShapeEffects");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Styled effects");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Styled effects");
                 document.Save();
             }
 
@@ -747,8 +747,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("ShapeBreaks");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Shape breaks");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Shape breaks");
                 document.Save();
             }
 
@@ -769,8 +769,8 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.EnsureWorkbookTheme();
                 ExcelSheet sheet = document.AddSheet("DefaultStyle");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Default styled shape");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Default styled shape");
                 document.Save();
             }
 
@@ -797,8 +797,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("PresetShape");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Shared heart");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Shared heart");
                 document.Save();
             }
 
@@ -855,8 +855,8 @@ namespace OfficeIMO.Tests {
                 string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("FlowchartShape");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 2).SetValue(expectedName);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 2).Value(expectedName);
                     document.Save();
                 }
 
@@ -890,8 +890,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("RotatedShape");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Rotated heart");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Rotated heart");
                 document.Save();
             }
 
@@ -938,8 +938,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("RotatedText");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Rotated label");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Rotated label");
                 document.Save();
             }
 
@@ -976,8 +976,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("AlignedText");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Aligned label");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Aligned label");
                 document.Save();
             }
 
@@ -1015,8 +1015,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("TextColor");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Colored label");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Colored label");
                 document.Save();
             }
 
@@ -1052,8 +1052,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("TextFont");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 2).SetValue("Styled label");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 2).Value("Styled label");
                 document.Save();
             }
 
@@ -1359,8 +1359,8 @@ namespace OfficeIMO.Tests {
             byte[] redBadge = CreateSolidPng(120, 48, OfficeColor.FromRgb(220, 38, 38));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("LayerOrder");
-                sheet.Cell(1, 1).SetValue("Layer order");
-                sheet.Cell(2, 2).SetValue("Overlap");
+                sheet.Cell(1, 1).Value("Layer order");
+                sheet.Cell(2, 2).Value("Overlap");
                 if (imageFirst) {
                     sheet.AddImage(2, 2, redBadge, new OfficeIMO.Excel.ExcelImageOptions {
                         ContentType = "image/png",

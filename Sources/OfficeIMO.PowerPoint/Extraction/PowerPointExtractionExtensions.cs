@@ -10,6 +10,7 @@ public static class PowerPointExtractionExtensions {
     /// <summary>
     /// Options controlling PowerPoint extraction behavior.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointExtractOptions {
         /// <summary>
         /// When true, include speaker notes in output. Default: true.

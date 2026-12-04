@@ -26,27 +26,27 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(dateOffset);
-                sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd hh:mm");
-                sheet.Cell(2, 1).SetValue(time);
-                sheet.Cell(2, 1).SetNumberFormat("hh:mm:ss");
-                sheet.Cell(3, 1).SetValue(ui);
-                sheet.Cell(3, 1).SetNumberFormat("000000");
-                sheet.Cell(4, 1).SetValue(ul);
-                sheet.Cell(5, 1).SetValue(us);
-                sheet.Cell(6, 1).SetValue(by);
+                sheet.Cell(1, 1).Value(dateOffset);
+                sheet.Cell(1, 1).NumberFormat("yyyy-mm-dd hh:mm");
+                sheet.Cell(2, 1).Value(time);
+                sheet.Cell(2, 1).NumberFormat("hh:mm:ss");
+                sheet.Cell(3, 1).Value(ui);
+                sheet.Cell(3, 1).NumberFormat("000000");
+                sheet.Cell(4, 1).Value(ul);
+                sheet.Cell(5, 1).Value(us);
+                sheet.Cell(6, 1).Value(by);
                 sheet.Cell(7, 1).SetValue(nullableInt);
-                sheet.Cell(7, 1).SetNumberFormat("0");
+                sheet.Cell(7, 1).NumberFormat("0");
                 sheet.Cell(8, 1).SetValue(nullableNull);
                 sheet.Cell(9, 1).SetValue(nullableDto);
-                sheet.Cell(9, 1).SetNumberFormat("yyyy-mm-dd hh:mm");
+                sheet.Cell(9, 1).NumberFormat("yyyy-mm-dd hh:mm");
                 sheet.Cell(10, 1).SetValue(nullableTs);
-                sheet.Cell(10, 1).SetNumberFormat("hh:mm:ss");
+                sheet.Cell(10, 1).NumberFormat("hh:mm:ss");
 #if NET6_0_OR_GREATER
-                sheet.Cell(11, 1).SetValue(dateOnly);
-                sheet.Cell(11, 1).SetNumberFormat("yyyy-mm-dd");
-                sheet.Cell(12, 1).SetValue(timeOnly);
-                sheet.Cell(12, 1).SetNumberFormat("hh:mm:ss");
+                sheet.Cell(11, 1).Value(dateOnly);
+                sheet.Cell(11, 1).NumberFormat("yyyy-mm-dd");
+                sheet.Cell(12, 1).Value(timeOnly);
+                sheet.Cell(12, 1).NumberFormat("hh:mm:ss");
 #endif
                 document.Save();
             }
@@ -120,8 +120,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(new DateOnly(2026, 5, 22));
-                sheet.Cell(2, 1).SetValue(new TimeOnly(14, 30, 0));
+                sheet.Cell(1, 1).Value(new DateOnly(2026, 5, 22));
+                sheet.Cell(2, 1).Value(new TimeOnly(14, 30, 0));
                 document.Save();
             }
 
@@ -155,8 +155,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(largeUnsigned);
-                sheet.Cell(2, 1).SetValue((object)largeSigned);
+                sheet.Cell(1, 1).Value(largeUnsigned);
+                sheet.Cell(2, 1).Value((object)largeSigned);
                 document.Save();
             }
 
@@ -192,8 +192,8 @@ namespace OfficeIMO.Tests {
             {
                 document.DateTimeOffsetWriteMode = ExcelDateTimeOffsetWriteMode.Serial;
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(positive);
-                sheet.Cell(2, 1).SetValue(negative);
+                sheet.Cell(1, 1).Value(positive);
+                sheet.Cell(2, 1).Value(negative);
                 document.Save();
             }
 
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             {
                 document.DateTimeOffsetWriteStrategy = dto => dto.UtcDateTime;
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(value);
+                sheet.Cell(1, 1).Value(value);
                 document.Save();
             }
 
@@ -249,7 +249,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(historical);
+                sheet.Cell(1, 1).Value(historical);
                 document.Save();
             }
 
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
                 document.DateTimeOffsetWriteStrategy = _ => throw new InvalidOperationException("boom");
                 var sheet = document.AddSheet("Data");
 
-                var ex = Assert.Throws<InvalidOperationException>(() => sheet.Cell(1, 1).SetValue(value));
+                var ex = Assert.Throws<InvalidOperationException>(() => sheet.Cell(1, 1).Value(value));
                 Assert.Contains("DateTimeOffset write strategy", ex.Message);
                 Assert.IsType<InvalidOperationException>(ex.InnerException);
             }
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(duration);
+                sheet.Cell(1, 1).Value(duration);
                 sheet.Cell(2, 1).SetValue((TimeSpan?)duration);
                 document.Save();
             }

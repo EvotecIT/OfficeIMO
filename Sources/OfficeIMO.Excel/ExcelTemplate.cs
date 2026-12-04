@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options used when applying workbook or worksheet template markers.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelTemplateOptions {
         /// <summary>Format provider used by built-in aliases and custom formatters.</summary>
         public IFormatProvider? FormatProvider { get; set; }

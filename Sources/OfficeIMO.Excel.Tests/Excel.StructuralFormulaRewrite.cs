@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 document.AddSheet("Other");
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(20, formulaColumn).SetFormula(formula);
+                sheet.Cell(20, formulaColumn).Formula(formula);
                 edit(sheet);
                 document.Save(stream);
             }

@@ -23,7 +23,7 @@ public class PowerPointClassicCommentReassignmentBenchmarks {
 
     private byte[] ReassignAndSave(PowerPointCommentAuthor author) {
         using var deck = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
-        deck.GetClassicComments(deck.Slides[11])[0].SetAuthor(author);
+        deck.GetClassicComments(deck.Slides[11])[0].Author(author);
         return deck.ToBytes();
     }
 

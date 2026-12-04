@@ -7,33 +7,33 @@ namespace OfficeIMO.Tests {
         public static IEnumerable<object[]> BufferedCellShapes() {
             yield return new object[] { "trailing total", (Action<ExcelSheet>)(sheet => {
                 WriteBufferedRows(sheet, firstRow: 1, rows: 100);
-                sheet.Cell(101, 1).SetValue("Total");
-                sheet.Cell(101, 2).SetFormula("SUM(B1:B100)");
+                sheet.Cell(101, 1).Value("Total");
+                sheet.Cell(101, 2).Formula("SUM(B1:B100)");
             }) };
             yield return new object[] { "title above data", (Action<ExcelSheet>)(sheet => {
-                sheet.Cell(2, 2).SetValue("Title");
+                sheet.Cell(2, 2).Value("Title");
                 WriteBufferedRows(sheet, firstRow: 4, rows: 100);
             }) };
             yield return new object[] { "rows and columns with gaps", (Action<ExcelSheet>)(sheet => {
                 for (int row = 2; row <= 400; row += 3) {
                     for (int column = 2; column <= 12; column += 4) {
-                        sheet.Cell(row, column).SetValue(row * column);
+                        sheet.Cell(row, column).Value(row * column);
                     }
                 }
             }) };
             yield return new object[] { "explicit blanks", (Action<ExcelSheet>)(sheet => {
                 for (int row = 1; row <= 70; row++) {
-                    sheet.Cell(row, 1).SetValue((object?)null);
-                    sheet.Cell(row, 3).SetValue("kept");
+                    sheet.Cell(row, 1).Value((object?)null);
+                    sheet.Cell(row, 3).Value("kept");
                 }
             }) };
         }
 
         private static void WriteBufferedRows(ExcelSheet sheet, int firstRow, int rows) {
             for (int index = 0; index < rows; index++) {
-                sheet.Cell(firstRow + index, 1).SetValue("name " + index);
-                sheet.Cell(firstRow + index, 2).SetValue(index * 1.5);
-                sheet.Cell(firstRow + index, 3).SetValue(new DateTime(2024, 1, 1).AddDays(index));
+                sheet.Cell(firstRow + index, 1).Value("name " + index);
+                sheet.Cell(firstRow + index, 2).Value(index * 1.5);
+                sheet.Cell(firstRow + index, 3).Value(new DateTime(2024, 1, 1).AddDays(index));
             }
         }
 
@@ -73,10 +73,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet summary = document.AddSheet("Summary");
             ExcelSheet data = document.AddSheet("Data");
             document.AddSheet("Empty");
-            summary.Cell(1, 1).SetValue("Total");
-            summary.Cell(1, 2).SetFormula("SUM(Data!B1:B100)");
+            summary.Cell(1, 1).Value("Total");
+            summary.Cell(1, 2).Formula("SUM(Data!B1:B100)");
             WriteBufferedRows(data, firstRow: 1, rows: 100);
-            data.Cell(101, 1).SetValue("line one\nline two");
+            data.Cell(101, 1).Value("line one\nline two");
             Assert.True(document.HasPendingDirectCellValues);
         };
 
@@ -114,8 +114,8 @@ namespace OfficeIMO.Tests {
                 ExcelSheet plain = document.AddSheet("Plain");
                 ExcelSheet styled = document.AddSheet("Styled");
                 WriteBufferedRows(plain, firstRow: 1, rows: 100);
-                styled.Cell(1, 1).SetValue("Header");
-                styled.Cell(1, 1).SetBold();
+                styled.Cell(1, 1).Value("Header");
+                styled.Cell(1, 1).Bold();
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
             using MemoryStream output = SaveCells(
                 sheet => {
                     WriteBufferedRows(sheet, firstRow: 1, rows: 100);
-                    sheet.Cell(101, 1).SetValue("line one\nline two");
+                    sheet.Cell(101, 1).Value("line one\nline two");
                 },
                 options: null,
                 ExcelSavePackageWriter.ExtendedPackage);
@@ -174,9 +174,9 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument document = CreateBufferedWorkbook();
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 5000; row++) {
-                    sheet.Cell(row, 1).SetValue("item number " + row + (row % 97 == 0 ? " WWWWWWWW" : string.Empty));
-                    sheet.Cell(row, 2).SetValue(row * 1.25);
-                    sheet.Cell(row, 3).SetValue(new DateTime(2024, 1, 1).AddDays(row));
+                    sheet.Cell(row, 1).Value("item number " + row + (row % 97 == 0 ? " WWWWWWWW" : string.Empty));
+                    sheet.Cell(row, 2).Value(row * 1.25);
+                    sheet.Cell(row, 3).Value(new DateTime(2024, 1, 1).AddDays(row));
                 }
 
                 if (materializeFirst) {
@@ -210,13 +210,13 @@ namespace OfficeIMO.Tests {
             using MemoryStream output = SaveWorkbook(document => {
                 ExcelSheet styled = document.AddSheet("Styled");
                 ExcelSheet plain = document.AddSheet("Plain");
-                styled.Cell(1, 1).SetValue("Header");
-                styled.Cell(1, 1).SetBold();
+                styled.Cell(1, 1).Value("Header");
+                styled.Cell(1, 1).Bold();
                 WriteBufferedRows(styled, firstRow: 2, rows: 200);
-                styled.Cell(150, 2).SetNumberFormat("0.000");
-                styled.Cell(150, 3).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#DDEBF7"));
-                styled.Cell(160, 1).SetBold();
-                styled.Cell(160, 1).SetValue("overwritten");
+                styled.Cell(150, 2).NumberFormat("0.000");
+                styled.Cell(150, 3).FillColor(global::OfficeIMO.OfficeColor.Parse("#DDEBF7"));
+                styled.Cell(160, 1).Bold();
+                styled.Cell(160, 1).Value("overwritten");
                 WriteBufferedRows(plain, firstRow: 1, rows: 100);
                 Assert.True(document.HasPendingDirectCellValues);
             }, options: null);
@@ -237,10 +237,10 @@ namespace OfficeIMO.Tests {
             const int rows = 15000;
             using MemoryStream output = SaveWorkbook(document => {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(1, 1).SetBold();
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(1, 1).Bold();
                 WriteBufferedRows(sheet, firstRow: 2, rows);
-                sheet.Cell(rows + 1, 2).SetNumberFormat("0.000");
+                sheet.Cell(rows + 1, 2).NumberFormat("0.000");
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
@@ -255,8 +255,8 @@ namespace OfficeIMO.Tests {
             using MemoryStream output = SaveWorkbook(document => {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= formats; row++) {
-                    sheet.Cell(row, 1).SetValue(row);
-                    sheet.Cell(row, 1).SetNumberFormat("0\"" + row + "\"");
+                    sheet.Cell(row, 1).Value(row);
+                    sheet.Cell(row, 1).NumberFormat("0\"" + row + "\"");
                 }
 
                 Assert.True(document.HasPendingDirectCellValues);
@@ -276,9 +276,9 @@ namespace OfficeIMO.Tests {
         public void CellValueBuffer_RowSettingsTablesRulesChartsAndPropertiesStayOutOfTheDom() {
             using MemoryStream output = SaveWorkbook(document => {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(1, 3).SetValue("When");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(1, 3).Value("When");
                 WriteBufferedRows(sheet, firstRow: 2, rows: 200);
                 sheet.SetRowHeight(150, ExcelColumnWidth.Characters(30));
                 sheet.SetRowHidden(151, true);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
         public void CellValueBuffer_FarSparseCellsLeaveTheRectangleWriters() {
             Action<ExcelSheet> write = sheet => {
                 WriteBufferedRows(sheet, firstRow: 1, rows: 100);
-                sheet.Cell(ExcelA1.MaxRows, ExcelA1.MaxColumns).SetValue("corner");
+                sheet.Cell(ExcelA1.MaxRows, ExcelA1.MaxColumns).Value("corner");
             };
 
             using MemoryStream output = SaveCells(write, options: null, expectedWriter: null);
@@ -366,23 +366,23 @@ namespace OfficeIMO.Tests {
 
         private static void WriteMixedBufferedCells(ExcelSheet sheet) {
             for (int row = 1; row <= 80; row++) {
-                sheet.Cell(row, 1).SetValue("text " + row);
-                sheet.Cell(row, 2).SetValue(row * 1.25);
-                sheet.Cell(row, 3).SetValue(row);
-                sheet.Cell(row, 4).SetValue(9_007_199_254_740_993L + row);
-                sheet.Cell(row, 5).SetValue(row % 2 == 0);
-                sheet.Cell(row, 6).SetValue(new DateTime(2024, 1, 1, 6, 30, 0).AddDays(row));
+                sheet.Cell(row, 1).Value("text " + row);
+                sheet.Cell(row, 2).Value(row * 1.25);
+                sheet.Cell(row, 3).Value(row);
+                sheet.Cell(row, 4).Value(9_007_199_254_740_993L + row);
+                sheet.Cell(row, 5).Value(row % 2 == 0);
+                sheet.Cell(row, 6).Value(new DateTime(2024, 1, 1, 6, 30, 0).AddDays(row));
             }
 
-            sheet.Cell(81, 1).SetValue("  padded  ");
-            sheet.Cell(81, 2).SetValue("   ");
-            sheet.Cell(81, 3).SetValue("line\nbreak");
-            sheet.Cell(81, 4).SetValue(1.5m);
-            sheet.Cell(81, 5).SetValue(TimeSpan.FromHours(30));
-            sheet.Cell(81, 6).SetValue((object?)null);
-            sheet.Cell(81, 7).SetFormula("SUM(B1:B80)");
-            sheet.Cell(82, 1).SetValue(3d);
-            sheet.Cell(82, 1).SetNumberFormat("yyyy-mm-dd");
+            sheet.Cell(81, 1).Value("  padded  ");
+            sheet.Cell(81, 2).Value("   ");
+            sheet.Cell(81, 3).Value("line\nbreak");
+            sheet.Cell(81, 4).Value(1.5m);
+            sheet.Cell(81, 5).Value(TimeSpan.FromHours(30));
+            sheet.Cell(81, 6).Value((object?)null);
+            sheet.Cell(81, 7).Formula("SUM(B1:B80)");
+            sheet.Cell(82, 1).Value(3d);
+            sheet.Cell(82, 1).NumberFormat("yyyy-mm-dd");
         }
 
         [Fact]
@@ -390,13 +390,13 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 200; row++) {
-                sheet.Cell(row, 1).SetValue(row * 2d);
-                sheet.Cell(row, 2).SetValue(row % 2 == 0);
+                sheet.Cell(row, 1).Value(row * 2d);
+                sheet.Cell(row, 2).Value(row % 2 == 0);
             }
             // Row 1 is among the cells also written to the DOM; row 150 lives only in the buffer.
             foreach (int row in new[] { 1, 150 }) {
-                sheet.Cell(row, 1).SetFormula("A2*0");
-                sheet.Cell(row, 2).SetFormula("NOT(TRUE)");
+                sheet.Cell(row, 1).Formula("A2*0");
+                sheet.Cell(row, 2).Formula("NOT(TRUE)");
             }
 
             using var output = new MemoryStream();
@@ -439,8 +439,8 @@ namespace OfficeIMO.Tests {
 
             using (var cells = sheet.EnumerateCells().GetEnumerator()) {
                 Assert.True(cells.MoveNext());
-                sheet.Cell(100, 1).SetValue("changed");
-                sheet.Cell(101, 1).SetValue("added");
+                sheet.Cell(100, 1).Value("changed");
+                sheet.Cell(101, 1).Value("added");
                 int count = 1;
                 object? lastName = null;
                 while (cells.MoveNext()) {
@@ -463,7 +463,7 @@ namespace OfficeIMO.Tests {
             WriteBufferedRows(sheet, firstRow: 1, rows: 30_000);
 
             for (int read = 1; read <= 20; read++) {
-                sheet.Cell(30_000 + read, 1).SetValue(read);
+                sheet.Cell(30_000 + read, 1).Value(read);
                 Assert.Equal(90_000 + read, sheet.EnumerateCells().Count());
             }
 
@@ -492,9 +492,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(records[149].Name, second.EnumerateCells().Single(cell => cell.Row == 151 && cell.Column == 1).Value);
                 Assert.Equal(records.Length * 4 + 4, second.EnumerateCells().Count());
 
-                second.Cell(200, 2).SetValue("edited");
-                second.Cell(250, 4).SetBold();
-                second.Cell(303, 1).SetValue("after");
+                second.Cell(200, 2).Value("edited");
+                second.Cell(250, 4).Bold();
+                second.Cell(303, 1).Value("after");
                 document.Save(output);
             }
 

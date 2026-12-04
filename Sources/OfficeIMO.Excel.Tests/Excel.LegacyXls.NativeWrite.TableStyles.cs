@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("TableStyles");
-                    sheet.Cell(1, 1).SetValue("Default table style names");
-                    sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+                    sheet.Cell(1, 1).Value("Default table style names");
+                    sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         WorkbookPart workbookPart = package.WorkbookPart!;
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
         [InlineData("1")]
         public void LegacyXls_NativeSave_ReportsInvalidTableStyleCountsDuringPreflight(string count) {
             using var document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("Default table styles");
+            document.AddSheet("Data").Cell(1, 1).Value("Default table styles");
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                 Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("TableStyles");
-                    sheet.Cell(1, 1).SetValue("Custom workbook table style");
+                    sheet.Cell(1, 1).Value("Custom workbook table style");
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         WorkbookPart workbookPart = package.WorkbookPart!;

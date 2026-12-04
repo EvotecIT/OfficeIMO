@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(2, 1).SetValue("EU");
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(2, 1).Value("EU");
 
                 sheet.PageSetup.ApplyLayout(new ExcelPrintLayoutOptions {
                     Preset = ExcelPrintLayoutPreset.Report,
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Region");
+                sheet.Cell(1, 1).Value("Region");
                 sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
                 sheet.PageSetup.ApplyLayout(new ExcelPrintLayoutOptions {
                     Preset = ExcelPrintLayoutPreset.Worksheet

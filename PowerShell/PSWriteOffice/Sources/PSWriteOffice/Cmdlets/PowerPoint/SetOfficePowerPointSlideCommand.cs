@@ -60,10 +60,10 @@ public sealed class SetOfficePowerPointSlideCommand : OfficeCmdlet {
             if (BackgroundImage != null) {
                 image = OfficePath.ResolveInput(SessionState, BackgroundImage, literal: true)[0];
             }
-            if (image != null) slide.SetBackgroundImage(image);
+            if (image != null) slide.BackgroundImage(image);
             else if (ClearBackground) slide.ClearBackground();
-            else if (MyInvocation.BoundParameters.ContainsKey(nameof(Background))) slide.SetBackgroundColor(Background);
-            if (layout != null) slide.SetLayout(layout.MasterIndex, layout.LayoutIndex);
+            else if (MyInvocation.BoundParameters.ContainsKey(nameof(Background))) slide.BackgroundColor(Background);
+            if (layout != null) slide.Layout(layout.MasterIndex, layout.LayoutIndex);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) {
                 var title = slide.GetPlaceholder(PowerPointPlaceholderType.Title) ?? slide.GetPlaceholder(PowerPointPlaceholderType.CenteredTitle);
                 if (title != null) title.Text = Title ?? string.Empty;

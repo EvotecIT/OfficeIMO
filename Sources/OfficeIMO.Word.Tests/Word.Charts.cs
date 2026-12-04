@@ -360,9 +360,9 @@ namespace OfficeIMO.Tests {
                 var chart = document.AddChart();
                 chart.AddCategories(categories);
                 chart.AddBar("Data", new List<int> { 1, 2 }, Color.Blue);
-                chart.SetXAxisTitle("X Axis");
-                chart.SetYAxisTitle("Y Axis");
-                chart.SetAxisTitleFormat("Arial", global::OfficeIMO.OfficeLength.Points(14), Color.Red);
+                chart.XAxisTitle("X Axis");
+                chart.YAxisTitle("Y Axis");
+                chart.AxisTitleFormat("Arial", global::OfficeIMO.OfficeLength.Points(14), Color.Red);
 
                 document.Save();
             }

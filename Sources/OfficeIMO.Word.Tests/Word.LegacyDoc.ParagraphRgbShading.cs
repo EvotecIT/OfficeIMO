@@ -106,7 +106,7 @@ public partial class Word {
                 Val = ShadingPatternValues.Clear, Color = "auto", Fill = "E5EFF7"
             };
         });
-        source.AddParagraph("StyleShaded").SetStyleId(styleId);
+        source.AddParagraph("StyleShaded").StyleId(styleId);
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Styles loadedStyles = WordPartXml.Styles(loaded);

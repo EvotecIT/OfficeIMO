@@ -83,11 +83,11 @@ public class PdfOfficeDocumentScalingBenchmarks {
         document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark header");
         document.PageSetup.GetFooter(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark footer");
         for (int page = 1; page <= pages; page++) {
-            document.AddParagraph(CreateMarker(page) + " section heading").SetStyle(WordParagraphStyles.Heading1);
+            document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyles.Heading1);
             WordParagraph body = document.AddParagraph("Body text with ");
-            body.AddText("bold").SetBold();
+            body.AddText("bold").Bold();
             body.AddText(" and ");
-            body.AddText("italic").SetItalic();
+            body.AddText("italic").Italic();
             body.AddText(" runs that wrap across the line. Zażółć gęślą jaźń. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.");
 
             WordTable table = document.AddTable(8, 4);

@@ -55,10 +55,10 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void ExcelAlignmentAndWrapRoundTripThroughOdsCellStyle() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Layout");
-        sheet.Cell(1, 1).SetValue("Wrapped text");
-        sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
-        sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-        sheet.Cell(1, 1).SetWrapText();
+        sheet.Cell(1, 1).Value("Wrapped text");
+        sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Right);
+        sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+        sheet.Cell(1, 1).WrapText();
 
         OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(toOds.Report.Mappings, mapping => mapping.Feature == "cell-format-details" &&
@@ -111,8 +111,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void UnsupportedAlignmentTokensRemainExplicitLoss() {
         using ExcelDocument excel = ExcelDocument.Create();
         ExcelSheet sheet = excel.AddSheet("Layout");
-        sheet.Cell(1, 1).SetValue("Across selection");
-        sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.CenterContinuous);
+        sheet.Cell(1, 1).Value("Across selection");
+        sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.CenterContinuous);
         OdfConversionResult<OdsDocument> toOds = excel.ConvertToOpenDocumentWithEvidence();
         Assert.Contains(toOds.Report.Mappings, mapping => mapping.Feature == "cell-format-details" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);

@@ -50,7 +50,7 @@ public sealed class VisioShapeSheetSectionPreservationTests {
         Assert.Equal("9", (string?)scratch.Attribute("IX"));
         Assert.Equal("4", scratch.Element(Legacy + "X")!.Value);
 
-        void Set(VisioShapeSheetSection value) { if (shape != null) shape.SetShapeSheetSection(value); else edge!.SetShapeSheetSection(value); }
+        void Set(VisioShapeSheetSection value) { if (shape != null) shape.ShapeSheetSection(value); else edge!.ShapeSheetSection(value); }
         XElement XmlShape(bool throughPackage) {
             var candidate = throughPackage ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
             return XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single();
@@ -72,7 +72,7 @@ public sealed class VisioShapeSheetSectionPreservationTests {
         var row = character.Rows.FirstOrDefault() ?? character.GetOrAddRow("New");
         row.Name = null; row.Index ??= 0;
         row.SetCell("Size", "0.25", unit: "PT");
-        selected.shape.SetShapeSheetSection(character);
+        selected.shape.ShapeSheetSection(character);
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
             var master = xml.Descendants(Legacy + "Master").Single(m => (string?)m.Attribute("NameU") == selected.master.NameU);

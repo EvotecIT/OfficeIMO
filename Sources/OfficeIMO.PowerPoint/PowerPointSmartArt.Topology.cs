@@ -6,6 +6,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>One editable node in an imported SmartArt topology.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSmartArtNode {
         /// <summary>Creates a topology node.</summary>
         public PowerPointSmartArtNode(string id, string text, string? parentId,
@@ -39,6 +40,7 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointSmartArtNode> Nodes { get; }
     }
 
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointSmartArt {
         /// <summary>
         /// Tries to project imported layout and parent/child connections into a

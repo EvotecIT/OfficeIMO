@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 slide.Transition = PowerPointSlideTransition.Fade;
                 using var transitionSound = new MemoryStream(wave,
                     writable: false);
-                slide.SetTransitionSound(transitionSound, "Native WAV");
+                slide.TransitionSound(transitionSound, "Native WAV");
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
                 slide.Transition = PowerPointSlideTransition.Fade;
                 using (var audio = new MemoryStream(wave,
                            writable: false)) {
-                    slide.SetTransitionSound(audio, "Media WAV");
+                    slide.TransitionSound(audio, "Media WAV");
                 }
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Media carrier"),
@@ -253,7 +253,7 @@ namespace OfficeIMO.Tests {
                 slide.Transition = PowerPointSlideTransition.Cut;
                 using (var audio = new MemoryStream(wave,
                            writable: false)) {
-                    slide.SetTransitionSound(audio, "Preserved WAV");
+                    slide.TransitionSound(audio, "Preserved WAV");
                 }
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Preservation carrier"),
@@ -410,7 +410,7 @@ namespace OfficeIMO.Tests {
                 slide.Transition = PowerPointSlideTransition.Cut;
                 using (var audio = new MemoryStream(wave,
                            writable: false)) {
-                    slide.SetTransitionSound(audio, "Flags WAV");
+                    slide.TransitionSound(audio, "Flags WAV");
                 }
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Flags carrier"),

@@ -30,7 +30,7 @@ public sealed class WordBorderTabPhysicalLengthTests {
         page.TopSize = null;
         page.TopSpace = null;
         page.BottomStyle = WordBorderStyle.Single;
-        borders.SetBorder(WordParagraphBorderType.Left, WordBorderStyle.Single, OfficeColor.Red,
+        borders.Border(WordParagraphBorderType.Left, WordBorderStyle.Single, OfficeColor.Red,
             OfficeLength.Points(1.1), false);
         borders.LeftSpace = OfficeLength.Points(2.5);
         borders.RightSize = OfficeLength.Zero;
@@ -174,9 +174,9 @@ public sealed class WordBorderTabPhysicalLengthTests {
             }
             foreach (WordParagraphBorderType side in new[] { WordParagraphBorderType.Left,
                 WordParagraphBorderType.Right, WordParagraphBorderType.Top, WordParagraphBorderType.Bottom }) {
-                Assert.Throws<ArgumentOutOfRangeException>(() => borders.SetBorder(side,
+                Assert.Throws<ArgumentOutOfRangeException>(() => borders.Border(side,
                     WordBorderStyle.Double, OfficeColor.Blue, OfficeLength.Emus(-1), true));
-                Assert.Throws<OverflowException>(() => borders.SetBorder(side,
+                Assert.Throws<OverflowException>(() => borders.Border(side,
                     WordBorderStyle.Double, OfficeColor.Blue, OfficeLength.Emus(long.MaxValue), true));
                 Assert.Equal(paragraphBefore, paragraph.Xml().OuterXml);
             }

@@ -98,27 +98,27 @@ namespace OfficeIMO.Tests {
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartAxisLabels");
 
-            sheet.Cell(1, 1).SetValue("Chart Axis Label Density");
+            sheet.Cell(1, 1).Value("Chart Axis Label Density");
             sheet.Range("A1:H1").Merge();
-            sheet.Range("A1:H1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(2, 1).SetValue("Month");
-            sheet.Cell(2, 2).SetValue("Actual");
-            sheet.Cell(3, 1).SetValue("Jan");
-            sheet.Cell(3, 2).SetValue(1200);
-            sheet.Cell(4, 1).SetValue("Feb");
-            sheet.Cell(4, 2).SetValue(1800);
-            sheet.Cell(5, 1).SetValue("Mar");
-            sheet.Cell(5, 2).SetValue(1600);
-            sheet.Cell(6, 1).SetValue("Apr");
-            sheet.Cell(6, 2).SetValue(2000);
-            sheet.Range("A2:B2").SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetBold();
-            sheet.Range("A3:B6").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Cell(2, 1).Value("Month");
+            sheet.Cell(2, 2).Value("Actual");
+            sheet.Cell(3, 1).Value("Jan");
+            sheet.Cell(3, 2).Value(1200);
+            sheet.Cell(4, 1).Value("Feb");
+            sheet.Cell(4, 2).Value(1800);
+            sheet.Cell(5, 1).Value("Mar");
+            sheet.Cell(5, 2).Value(1600);
+            sheet.Cell(6, 1).Value("Apr");
+            sheet.Cell(6, 2).Value(2000);
+            sheet.Range("A2:B2").FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Bold();
+            sheet.Range("A3:B6").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A2:B6", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(340), Height = OfficeLength.Pixels(220), Title = "Axis Label Density" });
-            chart.SetValueAxisNumberFormat("#,##0");
+            chart.ValueAxisNumberFormat("#,##0");
             chart.SetLegend(OfficeChartLegendPosition.Bottom);
 
             for (int column = 1; column <= 8; column++) {
@@ -132,8 +132,8 @@ namespace OfficeIMO.Tests {
 
             for (int row = 1; row <= 10; row++) {
                 for (int column = 1; column <= 8; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
@@ -145,25 +145,25 @@ namespace OfficeIMO.Tests {
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("ChartLabelBoxes");
 
-            sheet.Cell(1, 1).SetValue("Data Label Box Fidelity");
+            sheet.Cell(1, 1).Value("Data Label Box Fidelity");
             sheet.Range("A1:H1").Merge();
-            sheet.Range("A1:H1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
-            sheet.Cell(2, 1).SetValue("Month");
-            sheet.Cell(2, 2).SetValue("Actual");
-            sheet.Cell(3, 1).SetValue("Jan");
-            sheet.Cell(3, 2).SetValue(120);
-            sheet.Cell(4, 1).SetValue("Feb");
-            sheet.Cell(4, 2).SetValue(180);
-            sheet.Cell(5, 1).SetValue("Mar");
-            sheet.Cell(5, 2).SetValue(160);
-            sheet.Range("A2:B2").SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetBold();
-            sheet.Range("A3:B5").SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+            sheet.Cell(2, 1).Value("Month");
+            sheet.Cell(2, 2).Value("Actual");
+            sheet.Cell(3, 1).Value("Jan");
+            sheet.Cell(3, 2).Value(120);
+            sheet.Cell(4, 1).Value("Feb");
+            sheet.Cell(4, 2).Value(180);
+            sheet.Cell(5, 1).Value("Mar");
+            sheet.Cell(5, 2).Value(160);
+            sheet.Range("A2:B2").FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Bold();
+            sheet.Range("A3:B5").FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
 
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A2:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Width = OfficeLength.Pixels(340), Height = OfficeLength.Pixels(220), Title = "Data Label Boxes" });
-            chart.SetDataLabels(
+            chart.DataLabels(
                 showValue: true,
                 showCategoryName: false,
                 showSeriesName: false,
@@ -171,8 +171,8 @@ namespace OfficeIMO.Tests {
                 showPercent: false,
                 position: OfficeChartDataLabelPosition.OutsideEnd,
                 numberFormat: "0");
-            chart.SetDataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
-            chart.SetDataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
+            chart.DataLabelShapeStyle(fillColor: OfficeColor.Parse("FDE68A"), lineColor: OfficeColor.Parse("B45309"), lineWidth: OfficeLength.Points(1.5D));
+            chart.DataLabelTextStyle(color: OfficeColor.Parse("7C2D12"), bold: true);
             chart.SetLegend(OfficeChartLegendPosition.Bottom);
 
             for (int column = 1; column <= 8; column++) {
@@ -183,8 +183,8 @@ namespace OfficeIMO.Tests {
             for (int row = 2; row <= 10; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 for (int column = 1; column <= 8; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 

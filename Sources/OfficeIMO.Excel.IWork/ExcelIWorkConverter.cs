@@ -194,7 +194,7 @@ public static partial class ExcelIWorkConverter {
                             };
                             ExcelCell targetCell = sheet.Cell(cell.Row, cell.Column);
                             // Reconstructed worksheets start unfilled; explicit no-fill keeps that state.
-                            if (cell.Fill?.Color is { } fillColor) targetCell.SetFillColor(OfficeColor.FromRgba(fillColor.Red, fillColor.Green, fillColor.Blue, fillColor.Alpha));
+                            if (cell.Fill?.Color is { } fillColor) targetCell.FillColor(OfficeColor.FromRgba(fillColor.Red, fillColor.Green, fillColor.Blue, fillColor.Alpha));
                             bool formulaWritten = false;
                             bool hasErrorValue = cell.Kind == IWorkCellKind.Error
                                 || cell.Kind == IWorkCellKind.Formula
@@ -202,7 +202,7 @@ public static partial class ExcelIWorkConverter {
                             if (hasErrorValue) {
                                 string errorText = ErrorText(cell);
                                 if (IsNativeExcelError(errorText)) {
-                                    sheet.Cell(cell.Row, cell.Column).SetError(errorText);
+                                    sheet.Cell(cell.Row, cell.Column).Error(errorText);
                                 } else if (cell.Kind == IWorkCellKind.Formula
                                     && formula != null
                                     && !string.IsNullOrEmpty(formula)) {
@@ -210,7 +210,7 @@ public static partial class ExcelIWorkConverter {
                                         formula!, errorText);
                                     formulaWritten = true;
                                 } else {
-                                    targetCell.SetValue(errorText);
+                                    targetCell.Value(errorText);
                                 }
                             } else if (cell.Kind == IWorkCellKind.Formula
                                 && cell.ValueKind == IWorkCellKind.Text
@@ -225,7 +225,7 @@ public static partial class ExcelIWorkConverter {
                                 && (cell.Kind != IWorkCellKind.Formula
                                     || cell.Value != null && cell.CachedValueIsComplete)) {
                                 // SetValue(null) writes empty text; source empty cells must retain blank semantics.
-                                targetCell.SetValue(value);
+                                targetCell.Value(value);
                             }
                             if (cell.Kind != IWorkCellKind.Formula
                                 && cell.RichText is { Paragraphs.Count: > 0 } richText) {
@@ -234,29 +234,29 @@ public static partial class ExcelIWorkConverter {
                                     sheet.SetHyperlink(cell.Row, cell.Column, hyperlink,
                                         display: null, style: false);
                                 }
-                                targetCell.SetRichText(ToExcelRichTextRuns(richText, false, cancellationToken, defaultStyle?.TextStyle));
+                                targetCell.RichText(ToExcelRichTextRuns(richText, false, cancellationToken, defaultStyle?.TextStyle));
                             }
                             if (cell.Kind == IWorkCellKind.Formula && formula != null
                                 && !string.IsNullOrEmpty(formula) && !formulaWritten) {
-                                targetCell.SetFormula(formula!);
+                                targetCell.Formula(formula!);
                             }
                             if (cell.Kind == IWorkCellKind.Formula && cell.RichText is { } formulaText) {
                                 ApplyUniformFormulaTextStyle(sheet, targetCell, formulaText,
                                     false, defaultStyle);
                             }
-                            if (cell.VerticalAlignment is { } vertical) sheet.Cell(cell.Row, cell.Column).SetVerticalAlignment(vertical switch {
+                            if (cell.VerticalAlignment is { } vertical) sheet.Cell(cell.Row, cell.Column).VerticalAlignment(vertical switch {
                                 IWorkCellVerticalAlignment.Top => ExcelVerticalAlignment.Top,
                                 IWorkCellVerticalAlignment.Middle => ExcelVerticalAlignment.Center,
                                 _ => ExcelVerticalAlignment.Bottom
                             });
-                            if (isDuration && cell.Value is double) targetCell.SetNumberFormat(ExcelNumberFormats.Get(ExcelNumberPreset.DurationHours));
+                            if (isDuration && cell.Value is double) targetCell.NumberFormat(ExcelNumberFormats.Get(ExcelNumberPreset.DurationHours));
                             if (cell.NumberFormat is { } numberFormat)
-                                sheet.Cell(cell.Row, cell.Column).SetNumberFormat(numberFormat.ToSpreadsheetFormatCode());
+                                sheet.Cell(cell.Row, cell.Column).NumberFormat(numberFormat.ToSpreadsheetFormatCode());
                         }
                         foreach (var merge in table.ResolveMergedBorders(cancellationToken)) {
                             var anchor = sheet.Cell(merge.Range.FirstRow, merge.Range.FirstColumn);
                             // An absent perimeter edge must clear any physical interior edge already applied to this anchor.
-                            anchor.SetBorder(ExcelCellBorders.All, ExcelBorderStyle.None);
+                            anchor.Border(ExcelCellBorders.All, ExcelBorderStyle.None);
                             ApplyTableBorders(anchor, merge.Borders);
                         }
                         foreach (IWorkTableMergeRange merge in table.MergedRanges) {

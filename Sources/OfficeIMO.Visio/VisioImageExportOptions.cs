@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 /// <summary>Options for format-neutral dependency-free Visio image export.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class VisioImageExportOptions : OfficeImageExportOptions {
     /// <summary>Zero-based first page index used by document export.</summary>
     public int PageIndex { get; set; }

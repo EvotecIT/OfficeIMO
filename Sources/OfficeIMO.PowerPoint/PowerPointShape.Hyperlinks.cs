@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Sets an external or internal-slide click hyperlink on this shape.</summary>
         /// <param name="uri">Absolute hyperlink target or a valid <c>#slide-N</c> fragment.</param>
         /// <param name="tooltip">Optional screen tip.</param>
-        public void SetHyperlink(Uri uri, string? tooltip = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHyperlink(Uri uri, string? tooltip = null) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri && OwnerSlide?.OwnerDocument is { } document
                 && PowerPointHyperlinkResolver.ResolveSlideFragment(document, uri) is { IsNone: false } target) {
@@ -31,7 +32,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Sets an internal click hyperlink to another slide in the same presentation.</summary>
         /// <param name="targetSlide">Target slide.</param>
         /// <param name="tooltip">Optional screen tip.</param>
-        public void SetHyperlink(PowerPointSlide targetSlide,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHyperlink(PowerPointSlide targetSlide,
             string? tooltip = null) {
             ArgumentNullException.ThrowIfNull(targetSlide);
             SetInternalHyperlink(targetSlide.PartRef, tooltip);

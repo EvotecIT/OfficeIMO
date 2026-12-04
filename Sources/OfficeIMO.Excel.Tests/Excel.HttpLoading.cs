@@ -383,8 +383,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Legacy");
-                    sheet.Cell(1, 1).SetValue("Id");
-                    sheet.Cell(2, 1).SetValue(7);
+                    sheet.Cell(1, 1).Value("Id");
+                    sheet.Cell(2, 1).Value(7);
                     document.Save();
                 }
 
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Remote");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
             }
 
             return memory.ToArray();

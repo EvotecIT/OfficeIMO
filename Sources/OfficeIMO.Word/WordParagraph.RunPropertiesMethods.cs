@@ -10,7 +10,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isBold">Whether the text should be bold.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetBold(bool isBold = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetBold(bool isBold = true) {
             this.Bold = isBold;
             return this;
         }
@@ -19,7 +20,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isItalic">Whether the text should be italic.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetItalic(bool isItalic = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetItalic(bool isItalic = true) {
             this.Italic = isItalic;
             return this;
         }
@@ -28,7 +30,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="underline">Underline style.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetUnderline(WordUnderlineStyle underline) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetUnderline(WordUnderlineStyle underline) {
             this.Underline = underline;
             return this;
         }
@@ -37,7 +40,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="spacing">Signed character spacing, or null to remove the local value.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetSpacing(OfficeLength? spacing) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetSpacing(OfficeLength? spacing) {
             this.Spacing = spacing;
             return this;
         }
@@ -46,7 +50,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="strikethrough">Whether the text should be struck through.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetStrikethrough(bool strikethrough = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetStrikethrough(bool strikethrough = true) {
             this.Strikethrough = strikethrough;
             return this;
         }
@@ -55,7 +60,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="doubleStrikethrough">Whether the text should be double struck.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetDoubleStrikethrough(bool doubleStrikethrough = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetDoubleStrikethrough(bool doubleStrikethrough = true) {
             this.DoubleStrikethrough = doubleStrikethrough;
             return this;
         }
@@ -65,7 +71,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isOutline">Whether the text should be outlined.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetOutline(bool isOutline = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetOutline(bool isOutline = true) {
             this.Outline = isOutline;
             return this;
         }
@@ -75,7 +82,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isShadow">Whether the text should have a shadow.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetShadow(bool isShadow = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetShadow(bool isShadow = true) {
             this.Shadow = isShadow;
             return this;
         }
@@ -85,7 +93,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isEmboss">Whether the text should be embossed.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetEmboss(bool isEmboss = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetEmboss(bool isEmboss = true) {
             this.Emboss = isEmboss;
             return this;
         }
@@ -95,7 +104,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="isSmallCaps">Whether the text should use small caps.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetSmallCaps(bool isSmallCaps = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetSmallCaps(bool isSmallCaps = true) {
             this.CapsStyle = isSmallCaps ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
             return this;
         }
@@ -104,7 +114,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="fontSize">Font size in points.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
             this.FontSize = fontSize;
             return this;
         }
@@ -113,7 +124,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="fontFamily">Name of the font family.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetFontFamily(string fontFamily) {
             this.FontFamily = fontFamily;
             return this;
         }
@@ -122,7 +134,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="language">Language tag, such as <c>en-US</c> or <c>pl-PL</c>.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetLanguage(string language) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetLanguage(string language) {
             this.Language = language;
             return this;
         }
@@ -131,7 +144,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="color">The color to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetColor(OfficeIMO.OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetColor(OfficeIMO.OfficeColor color) {
             this.Color = color;
             return this;
         }
@@ -140,7 +154,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="alignment">Alignment value.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetAlignment(WordParagraphAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetAlignment(WordParagraphAlignment alignment) {
             this.ParagraphAlignment = alignment;
             return this;
         }
@@ -150,7 +165,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="highlight">Highlight color.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetHighlight(WordHighlightColor highlight) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetHighlight(WordHighlightColor highlight) {
             this.Highlight = highlight;
             return this;
         }
@@ -159,7 +175,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="capsStyle">Capitalization style.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetCapsStyle(WordCapsStyle capsStyle) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetCapsStyle(WordCapsStyle capsStyle) {
             this.CapsStyle = capsStyle;
             return this;
         }
@@ -168,7 +185,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">The text content.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetText(string text) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetText(string text) {
             this.Text = text;
             return this;
         }
@@ -240,7 +258,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">The style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetStyle(WordParagraphStyles style) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetStyle(WordParagraphStyles style) {
             this.Style = style;
             return this;
         }
@@ -251,7 +270,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="styleId">The style identifier.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetStyleId(string styleId) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetStyleId(string styleId) {
             if (!string.IsNullOrEmpty(styleId)) {
                 if (_document != null) styleId = WordInlineStyles.Use(_document, styleId);
                 EditParagraphProperties().GetOrAddChild(W, "pStyle", WPPrView.Order).SetAttribute(W, "val", styleId);
@@ -263,7 +283,8 @@ namespace OfficeIMO.Word {
         /// <param name="style">A paragraph style from <see cref="WordDocument.Styles"/>.</param>
         /// <returns>The current paragraph instance.</returns>
         /// <exception cref="ArgumentException">The style is not a paragraph style of this document.</exception>
-        public WordParagraph SetStyle(WordStyle style) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetStyle(WordStyle style) {
             RequireOwnStyle(style, WordStyleType.Paragraph);
             return SetStyleId(style.StyleId);
         }
@@ -272,7 +293,8 @@ namespace OfficeIMO.Word {
         /// <param name="style">A character style from <see cref="WordDocument.Styles"/>.</param>
         /// <returns>The current paragraph instance.</returns>
         /// <exception cref="ArgumentException">The style is not a character style of this document.</exception>
-        public WordParagraph SetCharacterStyle(WordStyle style) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetCharacterStyle(WordStyle style) {
             RequireOwnStyle(style, WordStyleType.Character);
             return SetCharacterStyleId(style.StyleId);
         }
@@ -288,7 +310,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">Character style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetCharacterStyle(WordCharacterStyles style) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetCharacterStyle(WordCharacterStyles style) {
             CharacterStyle = style;
             return this;
         }
@@ -298,7 +321,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="styleId">The style identifier.</param>
         /// <returns>The current paragraph instance.</returns>
-        public WordParagraph SetCharacterStyleId(string styleId) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetCharacterStyleId(string styleId) {
             CharacterStyleId = styleId;
             return this;
         }
@@ -308,7 +332,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="verticalPositionValue"></param>
         /// <returns></returns>
-        public WordParagraph SetVerticalTextAlignment(WordVerticalTextPosition? verticalPositionValue) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetVerticalTextAlignment(WordVerticalTextPosition? verticalPositionValue) {
             VerticalTextAlignment = verticalPositionValue;
             return this;
         }
@@ -317,7 +342,8 @@ namespace OfficeIMO.Word {
         /// Set the text as subscript
         /// </summary>
         /// <returns></returns>
-        public WordParagraph SetSubscript() {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetSubscript() {
             VerticalTextAlignment = WordVerticalTextPosition.Subscript;
             return this;
         }
@@ -326,7 +352,8 @@ namespace OfficeIMO.Word {
         /// Set the text as superscript
         /// </summary>
         /// <returns></returns>
-        public WordParagraph SetSuperscript() {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetSuperscript() {
             VerticalTextAlignment = WordVerticalTextPosition.Superscript;
             return this;
         }

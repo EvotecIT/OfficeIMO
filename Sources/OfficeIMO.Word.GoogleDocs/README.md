@@ -19,7 +19,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.GoogleDocs;
 
 using var document = WordDocument.Create("proposal.docx");
-document.AddParagraph("Quarterly business review").SetStyle(WordParagraphStyles.Heading1);
+document.AddParagraph("Quarterly business review").Style(WordParagraphStyles.Heading1);
 document.AddParagraph("Highlights and next steps.");
 
 var receipts = new List<GoogleWorkspaceOperationReceipt>();

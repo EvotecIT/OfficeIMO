@@ -3,6 +3,7 @@ namespace OfficeIMO.Visio {
     /// Controls where connector text is placed. Coordinates, offsets and dimensions use
     /// the page's drawing units; image export applies the page's drawing scale.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorLabelPlacement {
         /// <summary>
         /// Initializes label placement at the center of the connector.

@@ -65,8 +65,8 @@ public sealed class AgentRankedSearchTests {
         string path = Path.Combine(temporary.Path, "workbook.xlsx");
         using (ExcelDocument workbook = ExcelDocument.Create(path)) {
             ExcelSheet sheet = workbook.AddSheet("PeriodDetail");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 1).SetValue("Budgetmarker");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 1).Value("Budgetmarker");
             workbook.Save();
         }
         var service = new OfficeImoAgentService();

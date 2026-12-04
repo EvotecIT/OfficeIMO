@@ -409,7 +409,7 @@ namespace OfficeIMO.Excel.Tests {
             try {
                 if (multipleSheets) {
                     using var document = ExcelDocument.Load(path);
-                    document.AddSheet("Other").Cell(1, 1).SetValue(1);
+                    document.AddSheet("Other").Cell(1, 1).Value(1);
                     document.Save();
                 }
                 string headers = headerCells ?? string.Concat(Enumerable.Range(0, columns).Select(column =>

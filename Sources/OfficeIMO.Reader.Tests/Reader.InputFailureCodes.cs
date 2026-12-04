@@ -75,7 +75,7 @@ public sealed class ReaderInputFailureCodeTests {
             // A legacy workbook reports a wrong password as an engine diagnostic, not a decryption exception.
             string workbook = Path.Combine(root, "book.xls");
             using (ExcelDocument document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Legacy");
+                document.AddSheet("Data").Cell(1, 1).Value("Legacy");
                 File.WriteAllBytes(workbook, document.ToBytes(new ExcelSaveOptions {
                     Format = ExcelFileFormat.Xls, Password = Password, LossPolicy = OfficeConversionLossPolicy.Allow
                 }));
@@ -222,7 +222,7 @@ public sealed class ReaderInputFailureCodeTests {
         switch (extension) {
             case ".xlsx": {
                 using ExcelDocument document = ExcelDocument.Create();
-                document.AddSheet("Data").Cell(1, 1).SetValue("Damaged");
+                document.AddSheet("Data").Cell(1, 1).Value("Damaged");
                 return document.ToBytes();
             }
             case ".pptx": {

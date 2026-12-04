@@ -37,6 +37,7 @@ public sealed class LegacySpreadsheetDetection {
 }
 
 /// <summary>Options for safe read-only legacy-spreadsheet import.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LegacySpreadsheetImportOptions {
     /// <summary>Gets or sets hard resource limits.</summary>
     public OfficeLegacyImportLimits Limits { get; set; } = new();

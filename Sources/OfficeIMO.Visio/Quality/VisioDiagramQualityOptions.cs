@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options controlling dependency-free diagram visual quality analysis.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioDiagramQualityOptions {
         /// <summary>Whether to include nested group children when analyzing shape bounds.</summary>
         public bool IncludeGroupChildren { get; set; }

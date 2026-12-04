@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal("=" + (function == 58 ? "GCD" : "LCM") + "(" + reference + ",6)", result.Text);
             using var destination = ExcelDocument.Create();
             var sheet = destination.AddSheet("Inputs");
-            sheet.Cell(1, 2).SetFormula(result.Text);
+            sheet.Cell(1, 2).Formula(result.Text);
             using var bytes = new MemoryStream(); destination.Save(bytes); bytes.Position = 0;
             using var reopened = ExcelDocument.Load(bytes);
             Assert.Equal(1, reopened.Calculate());

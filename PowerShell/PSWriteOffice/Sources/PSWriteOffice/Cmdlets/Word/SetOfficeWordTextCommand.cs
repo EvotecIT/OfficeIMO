@@ -105,8 +105,8 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
         }
 
         if (IsBound(nameof(Text))) text.Text = Text ?? string.Empty;
-        if (Style.HasValue) text.SetCharacterStyle(Style.Value);
-        if (!string.IsNullOrWhiteSpace(StyleId)) text.SetCharacterStyleId(StyleId!);
+        if (Style.HasValue) text.CharacterStyle(Style.Value);
+        if (!string.IsNullOrWhiteSpace(StyleId)) text.CharacterStyleId(StyleId!);
         if (BoundSwitch(nameof(Bold)) is bool bold) text.Bold = bold;
         if (BoundSwitch(nameof(Italic)) is bool italic) text.Italic = italic;
         if (Underline.HasValue) text.Underline = Underline.Value;

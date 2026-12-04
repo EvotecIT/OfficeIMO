@@ -5,6 +5,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 /// <summary>Represents a DrawingML or VML text box and its contents.</summary>
+[PowerForge.Fluent.Fluent]
 public partial class WordTextBox : WordElement {
     private readonly WordDocument _document;
     private readonly WordParagraph _paragraph;

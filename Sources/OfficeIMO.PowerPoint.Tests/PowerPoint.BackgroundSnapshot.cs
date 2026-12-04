@@ -16,7 +16,7 @@ public class PowerPointBackgroundSnapshotTests {
         Assert.Equal(PowerPointSlideBackgroundKind.SolidColor, solid.Kind);
         Assert.Equal("112233", solid.Color);
 
-        slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
+        slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
         PowerPointSlideBackground gradient = slide.GetBackground();
         Assert.Equal(PowerPointSlideBackgroundKind.LinearGradient, gradient.Kind);
         Assert.Equal("112233", gradient.GradientStartColor);
@@ -24,7 +24,7 @@ public class PowerPointBackgroundSnapshotTests {
         Assert.Equal(45D, gradient.GradientAngleDegrees);
 
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
-        slide.SetBackgroundImage(imagePath);
+        slide.BackgroundImage(imagePath);
         PowerPointSlideBackground image = slide.GetBackground();
         Assert.Equal(PowerPointSlideBackgroundKind.Image, image.Kind);
         Assert.Equal("image/png", image.ImageContentType);
@@ -45,8 +45,8 @@ public class PowerPointBackgroundSnapshotTests {
             new DocumentFormat.OpenXml.Presentation.Background(
                 new DocumentFormat.OpenXml.Presentation.BackgroundProperties(
                     new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" }))));
-        slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
-        slide.SetBackgroundNoFill();
+        slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"));
+        slide.BackgroundNoFill();
         Assert.Equal(PowerPointSlideBackgroundKind.None, slide.GetBackground().Kind);
         Assert.Empty(presentation.ValidateWithSchema());
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
@@ -61,7 +61,7 @@ public class PowerPointBackgroundSnapshotTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         PowerPointSlide slide = presentation.AddSlide();
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
-        slide.SetBackgroundImage(imagePath);
+        slide.BackgroundImage(imagePath);
         var background = PowerPointPackageFixture.ReadSlideMarkup(slide).CommonSlideData!.Background!;
         A.BlipFill blipFill = background.BackgroundProperties!.GetFirstChild<A.BlipFill>()!;
         blipFill.SourceRectangle = new A.SourceRectangle {

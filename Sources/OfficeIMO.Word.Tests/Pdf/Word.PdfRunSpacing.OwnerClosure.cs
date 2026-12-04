@@ -55,10 +55,10 @@ public partial class Word {
                 first = envelope.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
                 if (route == "nested-textbox-surrounded") ApplyClosureSpacing(envelope.AddText("CD"), characterStyle, scale, tracking);
             }
-            if (reset) outer.SetStyleId("ExpandedParagraph");
+            if (reset) outer.StyleId("ExpandedParagraph");
         } else first = first.AddText(route.StartsWith("join", StringComparison.Ordinal) ? "MM" : "MMMMX");
-        first.SetStyleId("Normal");
-        if (reset) first.SetStyleId("ExpandedParagraph");
+        first.StyleId("Normal");
+        if (reset) first.StyleId("ExpandedParagraph");
         ApplyClosureSpacing(first, characterStyle, scale, tracking);
         // Empty structural runs must not replace the visible text's typography.
         if (!route.Contains("textbox", StringComparison.Ordinal))
@@ -66,8 +66,8 @@ public partial class Word {
         if (route.StartsWith("join", StringComparison.Ordinal)) {
             HideJoinMark(first, true);
             WordParagraph second = story.AddParagraph("MMX");
-            second.SetStyleId("Normal");
-            if (reset) second.SetStyleId("ExpandedParagraph");
+            second.StyleId("Normal");
+            if (reset) second.StyleId("ExpandedParagraph");
             ApplyClosureSpacing(second, characterStyle, scale, tracking);
             second.Edit(p => p.InsertAfter(new W.Run(), p.ParagraphProperties));
         }

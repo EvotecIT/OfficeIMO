@@ -72,15 +72,15 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_MonospaceRunsBecomeInlineCodeAndCellsStayInline() {
             using WordDocument document = WordDocument.Create();
             var paragraph = document.AddParagraph("Settings live in ");
-            paragraph.AddText("lumen.json").SetFontFamily("Consolas");
+            paragraph.AddText("lumen.json").FontFamily("Consolas");
             paragraph.AddText(" at the root.");
             var table = document.AddTable(1, 2);
             table.RepeatHeaderRowAtTheTopOfEachPage = false;
-            table.Rows[0].Cells[0].Paragraphs[0].AddText("title").SetFontFamily("Consolas");
+            table.Rows[0].Cells[0].Paragraphs[0].AddText("title").FontFamily("Consolas");
             table.Rows[0].Cells[1].Paragraphs[0].AddText("string");
             var block = document.AddParagraph(string.Empty);
             block.AddText(string.Empty).Text = "line one\n    line two";
-            foreach (var run in block.GetRuns()) run.SetFontFamily("Courier New");
+            foreach (var run in block.GetRuns()) run.FontFamily("Courier New");
 
             var html = new HtmlParser().ParseDocument(document.ToHtml());
 

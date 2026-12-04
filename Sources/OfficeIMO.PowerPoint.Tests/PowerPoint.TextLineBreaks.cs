@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("Lead ").Paragraphs[0];
 
-            PowerPointTextRun run = paragraph.AddText("One\nTwo").SetBold();
+            PowerPointTextRun run = paragraph.AddText("One\nTwo").Bold();
             run.Color = OfficeColor.Parse("445566");
 
             Assert.False(paragraph.Runs[0].Bold);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph chained = box.AddParagraph(string.Empty);
             chained.AddText("Three");
             chained.AddLineBreak();
-            chained.AddText("Four\nFive").SetItalic();
+            chained.AddText("Four\nFive").Italic();
             Assert.False(chained.Runs.First(run => run.Text == "Three").Italic);
             Assert.All(chained.Runs.Where(run => run.Text is "Four" or "Five"), run => Assert.True(run.Italic));
         }
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream());
             PowerPointParagraph paragraph = presentation.AddSlide().AddTextBox("x").Paragraphs[0];
 
-            paragraph.AddText("One\nTwo").SetHyperlink("https://example.com/", "tip");
+            paragraph.AddText("One\nTwo").Hyperlink("https://example.com/", "tip");
 
             Assert.All(paragraph.ReadFixtureParagraph().Elements<A.Run>().Skip(1), run =>
                 Assert.NotNull(run.RunProperties?.GetFirstChild<A.HyperlinkOnClick>()));
@@ -242,8 +242,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
                 PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
                     new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1D }) }));
-                chart.SetTitle("One\vTwo");
-                chart.SetTitleTextStyle(bold: true);
+                chart.Title("One\vTwo");
+                chart.TitleTextStyle(bold: true);
                 presentation.Save();
             }
 

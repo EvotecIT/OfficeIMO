@@ -15,7 +15,7 @@ public sealed class ExcelTextJoinStorageTests {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         if (kind.EndsWith("cache", StringComparison.Ordinal)) sheet.CellFormulaWithTextCache(1, 1, "UNSUPPORTED()", "#N/A");
-        else sheet.Cell(1, 1).SetValue("#N/A");
+        else sheet.Cell(1, 1).Value("#N/A");
         sheet.Cell(1, 1).GetValue();
         var source = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
         if (kind == "inline") {
@@ -24,9 +24,9 @@ public sealed class ExcelTextJoinStorageTests {
             source.InlineString = ExcelGridMarkup.Parse(new DocumentFormat.OpenXml.Spreadsheet.InlineString(new DocumentFormat.OpenXml.Spreadsheet.Text("#N/A")).OuterXml);
         }
         if (kind == "error-cache") source.ValueType = ExcelCellValueType.Error;
-        sheet.Cell(1, 2).SetFormula("TEXTJOIN(\",\",FALSE,A1,\"tail\")");
-        sheet.Cell(2, 2).SetFormula("CONCAT(A1,\"tail\")");
-        sheet.Cell(3, 2).SetFormula("CONCATENATE(A1,\"tail\")");
+        sheet.Cell(1, 2).Formula("TEXTJOIN(\",\",FALSE,A1,\"tail\")");
+        sheet.Cell(2, 2).Formula("CONCAT(A1,\"tail\")");
+        sheet.Cell(3, 2).Formula("CONCATENATE(A1,\"tail\")");
         using var input = new MemoryStream(); document.Save(input); input.Position = 0;
         using var reopened = ExcelDocument.Load(input);
         Assert.True(reopened.Calculate() >= 3);
@@ -45,13 +45,13 @@ public sealed class ExcelTextJoinStorageTests {
     public void TextJoin_storage_prefixes_nested_calls_and_preserves_literal_and_qualified_text(bool materialized) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("a");
-        sheet.Cell(2, 1).SetValue("b");
-        document.AddSheet("O'Brien, TEXTJOIN(").Cell(1, 1).SetValue("quoted");
+        sheet.Cell(1, 1).Value("a");
+        sheet.Cell(2, 1).Value("b");
+        document.AddSheet("O'Brien, TEXTJOIN(").Cell(1, 1).Value("quoted");
         if (materialized) sheet.Cell(1, 1).GetValue();
         const string authored = "IF(TRUE,TEXTJOIN(\",\",TRUE,A1:A2,\"TEXTJOIN(\",'O''Brien, TEXTJOIN('!A1),_xlfn.TEXTJOIN(\"\",FALSE,\"x\"))";
         const string stored = "IF(TRUE,_xlfn.TEXTJOIN(\",\",TRUE,A1:A2,\"TEXTJOIN(\",'O''Brien, TEXTJOIN('!A1),_xlfn.TEXTJOIN(\"\",FALSE,\"x\"))";
-        sheet.Cell(1, 2).SetFormula(authored);
+        sheet.Cell(1, 2).Formula(authored);
         using var output = new MemoryStream(); document.Save(output); output.Position = 0;
         using (var archive = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true)) {
             using var part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -74,9 +74,9 @@ public sealed class ExcelTextJoinStorageTests {
     public void Joining_text_propagates_errors_as_typed_errors(string expression) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetFormula("IFNA(#N/A,#N/A)");
-        sheet.Cell(2, 1).SetValue("tail");
-        sheet.Cell(1, 2).SetFormula(expression);
+        sheet.Cell(1, 1).Formula("IFNA(#N/A,#N/A)");
+        sheet.Cell(2, 1).Value("tail");
+        sheet.Cell(1, 2).Formula(expression);
         Assert.True(document.Calculate() > 0);
         using var output = new MemoryStream(); document.Save(output); output.Position = 0;
         using var archive = new ZipArchive(output, ZipArchiveMode.Read);
@@ -91,9 +91,9 @@ public sealed class ExcelTextJoinStorageTests {
     public void TextJoin_result_above_the_cell_text_limit_remains_a_typed_error() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue(new string('x', 20000));
-        sheet.Cell(2, 1).SetValue(new string('y', 20000));
-        sheet.Cell(1, 2).SetFormula("TEXTJOIN(\",\",FALSE,A1:A2)");
+        sheet.Cell(1, 1).Value(new string('x', 20000));
+        sheet.Cell(2, 1).Value(new string('y', 20000));
+        sheet.Cell(1, 2).Formula("TEXTJOIN(\",\",FALSE,A1:A2)");
         Assert.Equal(1, document.Calculate());
         using var output = new MemoryStream(); document.Save(output); output.Position = 0;
         using var archive = new ZipArchive(output, ZipArchiveMode.Read);
@@ -109,6 +109,6 @@ public sealed class ExcelTextJoinStorageTests {
         string expression = "TEXTJOIN(\"\",FALSE,\"" + new string('x', 8190 - "TEXTJOIN(\"\",FALSE,\"\")".Length) + "\")";
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).SetFormula(expression));
+        Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).Formula(expression));
     }
 }

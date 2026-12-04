@@ -220,8 +220,8 @@ public sealed class VisioTextSectionOwnershipTests {
     private static IReadOnlyList<VisioShapeSheetSection> Sections(VisioDocument document, bool connector) => connector
         ? document.Pages[0].Connectors[0].GetShapeSheetSections() : document.Pages[0].Shapes[0].GetShapeSheetSections();
     private static void Set(VisioDocument document, bool connector, VisioShapeSheetSection section) {
-        if (connector) document.Pages[0].Connectors[0].SetShapeSheetSection(section);
-        else document.Pages[0].Shapes[0].SetShapeSheetSection(section);
+        if (connector) document.Pages[0].Connectors[0].ShapeSheetSection(section);
+        else document.Pages[0].Shapes[0].ShapeSheetSection(section);
     }
     private static bool Remove(VisioDocument document, bool connector, string name) => connector
         ? document.Pages[0].Connectors[0].RemoveShapeSheetSection(name) : document.Pages[0].Shapes[0].RemoveShapeSheetSection(name);

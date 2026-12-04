@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         public void OwnedPackageEditsSurviveThemeAndSheetChangesAndDiscardDeclinedWrites() {
             using var document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(2, 1).SetValue("first");
+            data.Cell(2, 1).Value("first");
             const string partName = "/custom/content.bin";
             const string relationshipType = "urn:officeimo:test-declined";
             OfficeOpcEditablePackage? owner = null;
@@ -55,11 +55,11 @@ namespace OfficeIMO.Tests {
             }));
 
             document.Properties.Title = "Owned title";
-            document.SetWorkbookThemeName("Owned theme");
+            document.WorkbookThemeName("Owned theme");
             Assert.Equal("Owned title", document.Properties.Title);
             Assert.Equal("Owned theme", document.GetWorkbookTheme().Name);
-            document.AddSheet("Second").Cell(1, 1).SetValue("second");
-            data.Cell(1, 1).SetValue("earlier");
+            document.AddSheet("Second").Cell(1, 1).Value("second");
+            data.Cell(1, 1).Value("earlier");
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Empty(document.DeferredPackageOpenings);
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Visible");
             ExcelSheet selected = document.AddSheet("Selected");
             Assert.Equal(0, document.ActiveWorksheetIndex);
-            document.SetActiveWorksheet(selected);
+            document.ActiveWorksheet(selected);
             Assert.Equal("Selected", document.ActiveWorksheet?.Name);
             using var output = new MemoryStream();
             document.Save(output);
@@ -188,9 +188,9 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = createWorkbook ? document.AddSheet("Data") : document.Sheets[0];
                 var originalDate = new DateTime(2022, 8, 1, 12, 0, 0, DateTimeKind.Utc);
                 document.Properties.Modified = originalDate;
-                sheet.Cell(2, 1).SetValue("Pending for copy");
+                sheet.Cell(2, 1).Value("Pending for copy");
                 document.SaveCopy(path, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, ValidateOpenXml = validate });
-                sheet.Cell(2, 2).SetValue("Later edit");
+                sheet.Cell(2, 2).Value("Later edit");
 
                 Assert.Equal(originalDate, document.Properties.Modified);
                 Assert.Empty(document.DeferredPackageOpenings);
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
         [InlineData(2, 1, "Renamed")]
         public void AValueEditDropsTheCalculationChainAsTheSdkSaveDoes(int row, int column, object value) {
             byte[] source = CreateWorkbookWithCalculationChain();
-            Action<ExcelDocument> edit = document => document.Sheets[0].Cell(row, column).SetValue(value);
+            Action<ExcelDocument> edit = document => document.Sheets[0].Cell(row, column).Value(value);
 
             byte[] saved = SaveWithoutSdk(source, edit, out bool owned);
 
@@ -239,12 +239,12 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook();
             byte[] expected = SaveThroughSdk(source, document => {
                 ApplyEdits(document);
-                document.Sheets[0].Cell(6, 6).SetFormula("=1+1");
+                document.Sheets[0].Cell(6, 6).Formula("=1+1");
             });
             byte[] actual;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
                 ApplyEdits(document);
-                document.Sheets[0].Cell(6, 6).SetFormula("=1+1");
+                document.Sheets[0].Cell(6, 6).Formula("=1+1");
                 Assert.Single(document.DeferredPackageOpenings);
                 using var output = new MemoryStream();
                 document.Save(output);
@@ -264,9 +264,9 @@ namespace OfficeIMO.Tests {
             }
 
             using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
-            document.Sheets[0].Cell(2, 1).SetValue("first edit");
-            document.Sheets[0].Cell(3, 1).SetValue("second edit");
-            document.Sheets[1].Cell(6, 1).SetValue(9.5);
+            document.Sheets[0].Cell(2, 1).Value("first edit");
+            document.Sheets[0].Cell(3, 1).Value("second edit");
+            document.Sheets[1].Cell(6, 1).Value(9.5);
             using var reread = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal("first edit", reread.Sheets[0].Cell(2, 1).GetValue().Value);
             Assert.Equal("second edit", reread.Sheets[0].Cell(3, 1).GetValue().Value);
@@ -315,9 +315,9 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook();
             void AddAndFill(ExcelDocument document) {
                 ExcelSheet added = document.AddSheet("Added");
-                added.Cell(1, 1).SetValue("Name").SetBold();
-                added.Cell(2, 1).SetValue(12.5);
-                document.Sheets[0].Cell(2, 1).SetValue("Changed");
+                added.Cell(1, 1).Value("Name").Bold();
+                added.Cell(2, 1).Value(12.5);
+                document.Sheets[0].Cell(2, 1).Value("Changed");
             }
             byte[] owned = SaveWithoutSdk(source, AddAndFill, out bool stayedOwned);
             Assert.True(stayedOwned);
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
                 string output = Path.Combine(folder, "output.xlsx");
                 using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { Template = template })) {
                     ExcelSheet added = document.GetOrCreateSheet("Added", ExcelSheetNameValidationMode.Sanitize);
-                    added.Cell(1, 1).SetValue(100);
+                    added.Cell(1, 1).Value(100);
                     Assert.True(document.HasWorksheets);
                     document.Save(output);
                     Assert.Empty(document.DeferredPackageOpenings);
@@ -356,7 +356,7 @@ namespace OfficeIMO.Tests {
         public void RowsAddedBesideLocallyDeclaredPrefixesStayWellFormed(string sheetData) {
             byte[] source = PackageEntries.Replace(CreateWorkbook(), "xl/worksheets/sheet1.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" + sheetData + "</worksheet>");
-            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetValue(5), out bool owned);
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).Value(5), out bool owned);
 
             Assert.True(owned);
             using var reread = ExcelDocument.Load(new MemoryStream(saved));
@@ -375,7 +375,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DisablingTheFastPackageWriterSavesThroughTheModel() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
             document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true });
 
@@ -385,7 +385,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task AsyncSavesUseTheOwnedPath() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
             await document.SaveAsync(output);
 
@@ -404,8 +404,8 @@ namespace OfficeIMO.Tests {
             source = PackageEntries.Replace(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => {
-                document.Sheets[0].Cell(6, 1).SetValue("Alpha");
-                document.Sheets[0].Cell(7, 1).SetValue("Beta");
+                document.Sheets[0].Cell(6, 1).Value("Alpha");
+                document.Sheets[0].Cell(7, 1).Value("Beta");
             }, out bool owned);
 
             Assert.True(owned);
@@ -428,7 +428,7 @@ namespace OfficeIMO.Tests {
                 new XElement(mc + "AlternateContent", new XElement(mc + "Fallback", new XElement(Main + "r", new XElement(Main + "t", "Beta"))))));
             source = PackageEntries.Replace(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
 
-            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(6, 1).SetValue("Alpha"), out bool owned);
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(6, 1).Value("Alpha"), out bool owned);
 
             Assert.True(owned);
             XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
             byte[] source = PackageEntries.Replace(CreateWorkbook(), "xl/worksheets/sheet1.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + "<sheetData><row r=\"99\"><c r=\"&#90;99\"><v>7</v></c></row></sheetData></worksheet>");
-            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetValue(5), out _);
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).Value(5), out _);
 
             using var reread = ExcelDocument.Load(new MemoryStream(saved));
             Assert.Equal(5d, reread.Sheets[0].Cell(1, 1).GetValue().Value);
@@ -463,7 +463,7 @@ namespace OfficeIMO.Tests {
                 new XElement(mc + "Fallback", new XElement(Main + "left", new XAttribute("style", "thick")))));
             source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
-            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetBorder(ExcelBorderStyle.Thin), out bool owned);
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).Border(ExcelBorderStyle.Thin), out bool owned);
 
             Assert.False(owned);
             using var reread = ExcelDocument.Load(new MemoryStream(saved));
@@ -473,7 +473,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ASaveOverTheInMemoryLimitWritesNothingAndKeepsTheChanges() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
 
             Assert.Throws<InvalidDataException>(() => document.Save(output, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
@@ -489,7 +489,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AFailedDestinationDoesNotReportTheOwnedSave() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             var output = new CallbackStream { OnWrite = () => throw new IOException("The destination is full.") };
 
             Assert.Throws<IOException>(() => document.Save(output));
@@ -526,7 +526,7 @@ namespace OfficeIMO.Tests {
             styles.Root!.Add(extension);
             source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
-            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(2, 1).SetNumberFormat(editFormat), out bool owned);
+            byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(2, 1).NumberFormat(editFormat), out bool owned);
 
             Assert.True(owned);
             XElement root = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/styles.xml"))).Root!;
@@ -557,8 +557,8 @@ namespace OfficeIMO.Tests {
             byte[]? saved = null;
             try {
                 saved = SaveWithoutSdk(source, document => {
-                    document.Sheets[0].Cell(5, 1).SetValue(1).SetNumberFormat("0.0000");
-                    document.Sheets[0].Cell(6, 1).SetValue(2).SetNumberFormat("0.00000");
+                    document.Sheets[0].Cell(5, 1).Value(1).NumberFormat("0.0000");
+                    document.Sheets[0].Cell(6, 1).Value(2).NumberFormat("0.00000");
                 }, out _);
             } catch (OverflowException) {
                 // No ID is left for the second format; refusing the save is a valid outcome.
@@ -575,13 +575,13 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets[0];
             int before = sheet.EnumerateCells().Count();
             for (int row = 10; row < 110; row++) {
-                sheet.Cell(row, 1).SetValue("Name " + row);
-                sheet.Cell(row, 2).SetValue(row * 1.5);
-                sheet.Cell(row, 3).SetValue(new DateTime(2024, 1, 1).AddDays(row));
+                sheet.Cell(row, 1).Value("Name " + row);
+                sheet.Cell(row, 2).Value(row * 1.5);
+                sheet.Cell(row, 3).Value(new DateTime(2024, 1, 1).AddDays(row));
             }
 
             Assert.Equal(before + 300, sheet.EnumerateCells().Count());
-            sheet.Cell(110, 1).SetValue("Name 110");
+            sheet.Cell(110, 1).Value("Name 110");
             Assert.Equal("Name 110", Assert.Single(sheet.EnumerateCells(), cell => cell.Row == 110 && cell.Column == 1).Value);
             Assert.Empty(document.DeferredPackageOpenings);
             Assert.Equal("A109", sheet.FindFirst("Name 109"));
@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
             OfficeTheme theme = OfficeTheme.Classic;
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { Theme = theme })) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Themed");
+                document.AddSheet("Data").Cell(1, 1).Value("Themed");
                 document.Save();
                 Assert.Empty(document.DeferredPackageOpenings);
             }
@@ -613,7 +613,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(output)) {
                 document.ApplyTheme(OfficeTheme.Dark);
                 ExcelSheet sheet = document.AddSheet("Data");
-                for (int row = 1; row <= 200; row++) sheet.Cell(row, 1).SetValue(row * 1.5);
+                for (int row = 1; row <= 200; row++) sheet.Cell(row, 1).Value(row * 1.5);
                 document.Save();
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose };
             IReadOnlyList<string> fallbacks;
             using (ExcelDocument document = toFile ? ExcelDocument.Create(path, options) : ExcelDocument.Create(destination, options)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Saved on dispose");
+                document.AddSheet("Data").Cell(1, 1).Value("Saved on dispose");
                 fallbacks = document.DeferredPackageOpenings;
                 Assert.Empty(fallbacks);
             }
@@ -650,7 +650,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { TemplateStream = new MemoryStream(CreateWorkbook()), Theme = OfficeTheme.Dark })) {
                 Assert.True(document.IsPackageDeferred);
-                document.Sheets[0].Cell(10, 1).SetValue("From template");
+                document.Sheets[0].Cell(10, 1).Value("From template");
                 document.Save();
                 Assert.Empty(document.DeferredPackageOpenings);
             }
@@ -671,7 +671,7 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(path)) {
                     // Enough plain values for the tabular writer, which declares an XLSX workbook, so the type must survive it.
                     ExcelSheet sheet = document.AddSheet("Data");
-                    for (int row = 1; row <= 200; row++) sheet.Cell(row, 1).SetValue(row);
+                    for (int row = 1; row <= 200; row++) sheet.Cell(row, 1).Value(row);
                     document.Save();
                     Assert.Empty(document.DeferredPackageOpenings);
                 }
@@ -692,16 +692,16 @@ namespace OfficeIMO.Tests {
                     if (throughSdk) document.OpenDeferredPackage("test");
                     foreach (string name in new[] { "First", "Second" }) {
                         ExcelSheet sheet = document.AddSheet(name);
-                        sheet.Cell(1, 1).SetValue("Header");
-                        sheet.Cell(1, 1).SetBold();
+                        sheet.Cell(1, 1).Value("Header");
+                        sheet.Cell(1, 1).Bold();
                         for (int row = 2; row <= 300; row++) {
-                            sheet.Cell(row, 1).SetValue("Item " + row);
-                            sheet.Cell(row, 2).SetValue(row * 1.5);
-                            sheet.Cell(row, 3).SetValue(new DateTime(2024, 1, 1).AddDays(row));
-                            sheet.Cell(row, 4).SetValue(row % 2 == 0);
-                            sheet.Cell(row, 5).SetValue(row * 0.01m);
+                            sheet.Cell(row, 1).Value("Item " + row);
+                            sheet.Cell(row, 2).Value(row * 1.5);
+                            sheet.Cell(row, 3).Value(new DateTime(2024, 1, 1).AddDays(row));
+                            sheet.Cell(row, 4).Value(row % 2 == 0);
+                            sheet.Cell(row, 5).Value(row * 0.01m);
                         }
-                        sheet.Cell(2, 2).SetNumberFormat("#,##0.00");
+                        sheet.Cell(2, 2).NumberFormat("#,##0.00");
                     }
                     document.Save();
                 }
@@ -719,12 +719,12 @@ namespace OfficeIMO.Tests {
                     if (throughSdk) document.OpenDeferredPackage("test");
                     ExcelSheet sheet = document.AddSheet("Data");
                     for (int row = 1; row <= 200; row++) {
-                        sheet.Cell(row, 1).SetValue("Item " + row);
-                        sheet.Cell(row, 2).SetValue(row * 0.5m);
+                        sheet.Cell(row, 1).Value("Item " + row);
+                        sheet.Cell(row, 2).Value(row * 0.5m);
                     }
-                    sheet.Cell(5, 1).SetBold();
-                    sheet.Cell(3, 2).SetValue("Replaced");
-                    sheet.Cell(201, 1).SetValue(new DateTime(2024, 5, 6));
+                    sheet.Cell(5, 1).Bold();
+                    sheet.Cell(3, 2).Value("Replaced");
+                    sheet.Cell(201, 1).Value(new DateTime(2024, 5, 6));
                     document.Save();
                     if (!throughSdk) Assert.Empty(document.DeferredPackageOpenings);
                 }
@@ -762,7 +762,7 @@ namespace OfficeIMO.Tests {
             source = PackageEntries.Replace(source, "xl/worksheets/sheet1.xml", grid.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => {
-                document.Sheets[0].Cell(2, 1).SetValue("Edited");
+                document.Sheets[0].Cell(2, 1).Value("Edited");
                 document.DateSystem = ExcelDateSystem.NineteenFour;
             }, out bool owned);
             Assert.True(owned);
@@ -783,9 +783,9 @@ namespace OfficeIMO.Tests {
             using var original = new MemoryStream();
             using (var workbook = ExcelDocument.Create(original)) {
                 ExcelSheet sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Kept");
-                sheet.Cell(2, 2).SetValue(17);
-                sheet.Cell(2, 2).SetBold();
+                sheet.Cell(1, 1).Value("Kept");
+                sheet.Cell(2, 2).Value(17);
+                sheet.Cell(2, 2).Bold();
                 workbook.Save();
             }
 
@@ -822,14 +822,14 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(output)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 200; row++) {
-                    sheet.Cell(row, 1).SetValue(row * 1.25);
-                    sheet.Cell(row, 2).SetValue("Name " + row);
+                    sheet.Cell(row, 1).Value(row * 1.25);
+                    sheet.Cell(row, 2).Value("Name " + row);
                 }
                 document.Save();
                 Assert.Empty(document.DeferredPackageOpenings);
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
                 // The package the tabular writer produced is the workbook's state, so later edits and saves work on it.
-                sheet.Cell(201, 1).SetValue("After");
+                sheet.Cell(201, 1).Value("After");
                 document.Save();
             }
 
@@ -841,7 +841,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task ACanceledAsyncSaveWritesNothing() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             using var output = new MemoryStream();
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
@@ -857,7 +857,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task AsyncSavesWriteToDestinationsThatOnlyWriteAsynchronously() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             var output = new CallbackStream { RejectSynchronousWrites = true };
             await document.SaveAsync(output);
 
@@ -869,7 +869,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ADestinationThatOpensTheSdkPackageWhileWritingSeesTheSavedChanges() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
+            document.Sheets[0].Cell(2, 1).Value("Changed");
             object? seen = null;
             var output = new CallbackStream {
                 OnWrite = () => {
@@ -918,9 +918,9 @@ namespace OfficeIMO.Tests {
         public void ASecondSaveStartsFromTheFirst() {
             byte[] source = CreateWorkbook();
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            document.Sheets[0].Cell(2, 2).SetValue("first");
+            document.Sheets[0].Cell(2, 2).Value("first");
             using (var first = new MemoryStream()) document.Save(first);
-            document.Sheets[0].Cell(3, 2).SetValue("second");
+            document.Sheets[0].Cell(3, 2).Value("second");
             using var second = new MemoryStream();
             document.Save(second);
             Assert.Empty(document.DeferredPackageOpenings);
@@ -1014,26 +1014,26 @@ namespace OfficeIMO.Tests {
 
         private static void ApplyEdits(ExcelDocument document) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 5).SetValue("Status");
-            sheet.Cell(2, 5).SetValue("Reviewed");
-            sheet.Cell(3, 5).SetValue("Reviewed");
-            sheet.Cell(2, 2).SetValue(42.5);
-            sheet.Cell(3, 3).SetValue(new DateTime(2025, 3, 4));
-            sheet.Cell(4, 1).SetValue(true);
-            sheet.Cell(10, 2).SetValue(12345678901L);
-            sheet.Cell(10, 1).SetValue(7m);
-            sheet.Cell(12, 3).SetValue((object)"boxed");
-            sheet.Cell(1, 1).SetBold().SetFillColor(OfficeColor.ParseHex("DDEBF7"));
-            sheet.Cell(1, 2).SetBold();
-            sheet.Cell(2, 2).SetNumberFormat("0.000");
-            sheet.Cell(3, 1).SetItalic().SetFontSize(OfficeLength.Points(14)).SetColor(OfficeColor.ParseHex("C00000"));
-            sheet.Cell(4, 1).SetBorder(ExcelBorderStyle.Thin).SetUnderline(ExcelUnderlineStyle.Double);
-            sheet.Cell(4, 2).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.ParseHex("1F4E79"));
-            sheet.Cell(5, 5).SetHorizontalAlignment(ExcelHorizontalAlignment.Center).SetWrapText();
-            sheet.Cell(3, 3).SetVerticalAlignment(ExcelVerticalAlignment.Top).SetStrikethrough().SetFontFamily("Arial");
-            sheet.Cell(2, 1).SetTextRotation(45).SetShrinkToFit().SetSuperscript();
-            sheet.Cell(13, 1).SetNumberFormat("#,##0.00").SetValue(1234.5);
-            sheet.Cell(14, 1).SetValue(new DateTime(2025, 1, 2)).SetBold();
+            sheet.Cell(1, 5).Value("Status");
+            sheet.Cell(2, 5).Value("Reviewed");
+            sheet.Cell(3, 5).Value("Reviewed");
+            sheet.Cell(2, 2).Value(42.5);
+            sheet.Cell(3, 3).Value(new DateTime(2025, 3, 4));
+            sheet.Cell(4, 1).Value(true);
+            sheet.Cell(10, 2).Value(12345678901L);
+            sheet.Cell(10, 1).Value(7m);
+            sheet.Cell(12, 3).Value((object)"boxed");
+            sheet.Cell(1, 1).Bold().FillColor(OfficeColor.ParseHex("DDEBF7"));
+            sheet.Cell(1, 2).Bold();
+            sheet.Cell(2, 2).NumberFormat("0.000");
+            sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).Color(OfficeColor.ParseHex("C00000"));
+            sheet.Cell(4, 1).Border(ExcelBorderStyle.Thin).Underline(ExcelUnderlineStyle.Double);
+            sheet.Cell(4, 2).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.ParseHex("1F4E79"));
+            sheet.Cell(5, 5).HorizontalAlignment(ExcelHorizontalAlignment.Center).WrapText();
+            sheet.Cell(3, 3).VerticalAlignment(ExcelVerticalAlignment.Top).Strikethrough().FontFamily("Arial");
+            sheet.Cell(2, 1).TextRotation(45).ShrinkToFit().Superscript();
+            sheet.Cell(13, 1).NumberFormat("#,##0.00").Value(1234.5);
+            sheet.Cell(14, 1).Value(new DateTime(2025, 1, 2)).Bold();
         }
 
         private static readonly HashSet<string> CorpusEditReferences = new(StringComparer.Ordinal) { "A1", "B2", "C3", "D4", "A5", "C2000", "B6", "C7" };
@@ -1043,16 +1043,16 @@ namespace OfficeIMO.Tests {
 
         private static void ApplyCorpusEdits(ExcelDocument document) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Edited A1");
-            sheet.Cell(2, 2).SetValue(3.25);
-            sheet.Cell(3, 3).SetValue(new DateTime(2024, 2, 29));
-            sheet.Cell(4, 4).SetValue(false);
-            sheet.Cell(5, 1).SetValue("Edited A1");
-            sheet.Cell(2000, 3).SetValue("New row");
-            sheet.Cell(1, 1).SetBold();
-            sheet.Cell(2, 2).SetNumberFormat("0.0%");
-            sheet.Cell(6, 2).SetFillColor(OfficeColor.ParseHex("FFF2CC")).SetBorder(ExcelBorderStyle.Thin);
-            sheet.Cell(7, 3).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+            sheet.Cell(1, 1).Value("Edited A1");
+            sheet.Cell(2, 2).Value(3.25);
+            sheet.Cell(3, 3).Value(new DateTime(2024, 2, 29));
+            sheet.Cell(4, 4).Value(false);
+            sheet.Cell(5, 1).Value("Edited A1");
+            sheet.Cell(2000, 3).Value("New row");
+            sheet.Cell(1, 1).Bold();
+            sheet.Cell(2, 2).NumberFormat("0.0%");
+            sheet.Cell(6, 2).FillColor(OfficeColor.ParseHex("FFF2CC")).Border(ExcelBorderStyle.Thin);
+            sheet.Cell(7, 3).HorizontalAlignment(ExcelHorizontalAlignment.Right);
         }
 
         private static byte[] SaveWithoutSdk(byte[] source, Action<ExcelDocument> edit, out bool owned) {
@@ -1092,7 +1092,7 @@ namespace OfficeIMO.Tests {
 
             using var document = ExcelDocument.Load(new MemoryStream(workbook));
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(5, 1).SetValue(42);
+            sheet.Cell(5, 1).Value(42);
 
             Assert.Equal(1, Assert.Single(sheet.GetRowDefinitions()).Index);
             Assert.Equal("A5:B5", Assert.Single(sheet.GetMergedRanges(1)).A1Range);
@@ -1115,7 +1115,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(workbook));
             ExcelSheet sheet = document.Sheets[0];
             if (batch) {
-                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(11) });
+                sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(11) });
             } else {
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(11));
             }
@@ -1141,17 +1141,17 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Name");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(1, 3).SetValue("Date");
+                data.Cell(1, 1).Value("Name");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(1, 3).Value("Date");
                 for (int row = 2; row <= 4; row++) {
-                    data.Cell(row, 1).SetValue("Item " + row);
-                    data.Cell(row, 2).SetValue(row * 1.5);
-                    data.Cell(row, 3).SetValue(new DateTime(2024, 1, row));
+                    data.Cell(row, 1).Value("Item " + row);
+                    data.Cell(row, 2).Value(row * 1.5);
+                    data.Cell(row, 3).Value(new DateTime(2024, 1, row));
                 }
-                data.Cell(2, 2).SetNumberFormat("#,##0.00");
+                data.Cell(2, 2).NumberFormat("#,##0.00");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Untouched");
+                second.Cell(1, 1).Value("Untouched");
                 document.Save();
             }
             return stream.ToArray();
@@ -1162,10 +1162,10 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Name");
-                data.Cell(2, 1).SetValue("Item");
-                data.Cell(2, 2).SetValue(10d);
-                data.Cell(3, 2).SetFormula("SUM(B2)");
+                data.Cell(1, 1).Value("Name");
+                data.Cell(2, 1).Value("Item");
+                data.Cell(2, 2).Value(10d);
+                data.Cell(3, 2).Formula("SUM(B2)");
                 document.Save();
             }
             using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, true)) {

@@ -897,8 +897,8 @@ namespace OfficeIMO.Tests {
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source.ToArray(), writable: false));
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[1]));
-            held.SetAuthor(bob);
-            held.SetAuthor(bob);
+            held.Author(bob);
+            held.Author(bob);
             Assert.Equal("Bob", held.Author.Name);
             Assert.Equal(2U, held.Index);
             Assert.Equal("Reassign me", held.Text);
@@ -941,7 +941,7 @@ namespace OfficeIMO.Tests {
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
-            held.SetAuthor(new PowerPointCommentAuthor("New", "N"));
+            held.Author(new PowerPointCommentAuthor("New", "N"));
             byte[] saved = actual.ToBytes();
             Assert.Equal("New", held.Author.Name);
             Assert.Equal("N", held.Author.Initials);
@@ -968,7 +968,7 @@ namespace OfficeIMO.Tests {
                 main.DeletePart(main.CommentAuthorsPart!);
             });
             PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
-            held.SetAuthor(new PowerPointCommentAuthor("Replacement"));
+            held.Author(new PowerPointCommentAuthor("Replacement"));
             Assert.Equal("Replacement", held.Author.Name);
             Assert.Equal(1U, held.Index);
             Assert.Equal(0U, GetClassicAuthor(actual, "Replacement").LastIndex!.Value);
@@ -990,7 +990,7 @@ namespace OfficeIMO.Tests {
                 first.Text = "Updated review";
                 first.X = global::OfficeIMO.OfficeLength.Points(-25 / 8D);
                 first.Y = global::OfficeIMO.OfficeLength.Points(900 / 8D);
-                first.SetAuthor(bob);
+                first.Author(bob);
                 removed.Remove();
 
                 PowerPointClassicComment current = Assert.Single(
@@ -1028,7 +1028,7 @@ namespace OfficeIMO.Tests {
             PowerPointClassicComment third = presentation.AddClassicComment(
                 slide, alice, "Third");
 
-            third.SetAuthor(bob);
+            third.Author(bob);
             Assert.Equal(2U, GetClassicAuthor(presentation, "Alice").LastIndex!.Value);
 
             second.Remove();
@@ -1345,7 +1345,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("I", comment.Author.Initials);
 
-            comment.SetAuthor(comment.Author);
+            comment.Author(comment.Author);
 
             OfficeXmlNode retained = PowerPointDocument.ModernReviewChildren(authors.Root, "author").Single();
             Assert.Equal(id, retained.Attribute("id"));
@@ -1374,7 +1374,7 @@ namespace OfficeIMO.Tests {
             PowerPointCommentAuthor imported = comment.Author;
             Assert.Equal("I", imported.Initials);
 
-            comment.SetAuthor(imported);
+            comment.Author(imported);
 
             using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false);
             P.CommentAuthor retained = Assert.Single(saved.PresentationPart!.CommentAuthorsPart!
@@ -1503,7 +1503,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointClassicComment comment = presentation.AddClassicComment(
                 slide, new PowerPointCommentAuthor("Valid", "V"), "Review");
-            Assert.Throws<ArgumentException>(() => comment.SetAuthor(longName));
+            Assert.Throws<ArgumentException>(() => comment.Author(longName));
             Assert.Equal("Valid", comment.Author.Name);
         }
 
@@ -1604,7 +1604,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidOperationException>(() => reply.Status =
                 PowerPointModernCommentStatus.Resolved);
             Assert.Throws<InvalidOperationException>(() =>
-                reply.SetAuthor(new PowerPointCommentAuthor("Other", "O")));
+                reply.Author(new PowerPointCommentAuthor("Other", "O")));
         }
 
         [Fact]
@@ -1625,7 +1625,7 @@ namespace OfficeIMO.Tests {
                 comment.Text = "Updated modern review";
                 comment.Status = PowerPointModernCommentStatus.Resolved;
                 comment.X = global::OfficeIMO.OfficeLength.Emus(321);
-                comment.SetAuthor(bob);
+                comment.Author(bob);
                 reply.Text = "Updated reply";
                 reply.Status = PowerPointModernCommentStatus.Closed;
                 removed.Remove();
@@ -1822,9 +1822,9 @@ namespace OfficeIMO.Tests {
                 slide, alice, "Review");
             PowerPointModernCommentReply reply = comment.AddReply(alice, "Reply");
 
-            comment.SetAuthor(bob);
+            comment.Author(bob);
             Assert.Equal(new[] { "Alice", "Bob" }, GetModernAuthorNames(presentation));
-            reply.SetAuthor(bob);
+            reply.Author(bob);
             Assert.Equal(new[] { "Bob" }, GetModernAuthorNames(presentation));
 
             comment.Remove();

@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
             ExcelSheet crossSheet = document.AddSheet("CrossSheet");
-            sheet.Cell(2, 1).SetFormula("A1+1");
-            crossSheet.Cell(1, 1).SetFormula("Calc!A1+1");
+            sheet.Cell(2, 1).Formula("A1+1");
+            crossSheet.Cell(1, 1).Formula("Calc!A1+1");
             ExcelGridCell dependent = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A2");
             dependent.ValueText = "1";
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(baseline.State.HasFlag(ExcelFormulaState.Dirty));
             });
 
-            sheet.Cell(1, 1).SetFormula("2+2");
+            sheet.Cell(1, 1).Formula("2+2");
 
             ExcelFormulaCellInfo authored = sheet.GetFormulaCells().Single(item => item.CellReference == "A1");
             ExcelFormulaCellInfo stale = sheet.GetFormulaCells().Single(item => item.CellReference == "A2");
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaInspection_BoundsUnloadedCellMetadataBeforeMaterialization() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetFormula("1+1");
+            sheet.Cell(1, 1).Formula("1+1");
             ExcelPartRef metadataPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.CellMetadata);
             using (var payload = new MemoryStream(new byte[16 * 1024 * 1024 + 1], writable: false)) {
                 metadataPart.Feed(payload);
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
         public void Test_FileBackedValidationOwner_ObservesCancellationToken() {
             string path = Path.Combine(_directoryWithFiles, "FileBackedValidationCancellation.xlsx");
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("value");
+                document.AddSheet("Data").Cell(1, 1).Value("value");
                 document.Save(path);
             }
             using var cancellation = new CancellationTokenSource();
@@ -138,12 +138,12 @@ namespace OfficeIMO.Tests {
             string expectedFilterRange) {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("A");
-            sheet.Cell(2, 2).SetValue(1);
-            sheet.Cell(3, 1).SetValue("B");
-            sheet.Cell(3, 2).SetValue(2);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("A");
+            sheet.Cell(2, 2).Value(1);
+            sheet.Cell(3, 1).Value("B");
+            sheet.Cell(3, 2).Value(2);
             sheet.AddTable(
                 "A1:B3",
                 hasHeader: true,
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             workbookLock.EnterWriteLock();
             Task<ExcelModernChart>? mutation = null;
             try {
-                mutation = Task.Run(() => chart.SetTitle("Blocked title"));
+                mutation = Task.Run(() => chart.Title("Blocked title"));
                 Assert.True(SpinWait.SpinUntil(
                     () => workbookLock.WaitingWriteCount > 0 || mutation.IsCompleted,
                     TimeSpan.FromSeconds(10)));

@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for authoring workbook-level slicer cache metadata.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSlicerCacheOptions {
         /// <summary>Slicer cache name.</summary>
         public string Name { get; set; } = "SlicerCache";
@@ -38,6 +39,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for authoring workbook-level timeline cache metadata.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelTimelineCacheOptions {
         /// <summary>Timeline cache name.</summary>
         public string Name { get; set; } = "TimelineCache";

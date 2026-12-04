@@ -64,7 +64,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         string path = Path.Combine(_directory, "code128.xlsx");
         using (ExcelDocument workbook = ExcelDocument.Create(path)) {
             ExcelSheet sheet = workbook.AddSheet("Labels");
-            sheet.Cell(1, 1).SetValue("Order");
+            sheet.Cell(1, 1).Value("Order");
             sheet.AddBarcode("B2", SymbolFormat.Code128, payload, options => options.Width = OfficeLength.Millimeters(60));
             workbook.Save();
         }

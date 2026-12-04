@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             };
             using var firstStream = new MemoryStream();
             using PowerPointDocument firstPresentation = PowerPointDocument.Create(firstStream);
-            firstPresentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+            firstPresentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide firstSlide = firstPresentation.AddSlide();
             firstSlide.AddRectangle(OfficeIMO.OfficeLength.Points(500), OfficeIMO.OfficeLength.Points(500), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Outside slide bounds");
 
@@ -47,13 +47,13 @@ namespace OfficeIMO.Tests {
                     slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
                     PowerPointTextBox title = slide.AddTextBox("Shared fidelity proof",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(36),global::OfficeIMO.OfficeLength.Points(480),global::OfficeIMO.OfficeLength.Points(46));
                     title.Title = "Slide title";
-                    title.SetLanguage("en-US");
+                    title.Language("en-US");
                     title.Color = OfficeColor.Parse("172033");
                     title.FontSize = global::OfficeIMO.OfficeLength.Points(28);
                     PowerPointTextBox body = slide.AddTextBox(
                         "One OfficeDrawing scene feeds PNG, SVG, positioned HTML, and faithful PDF.",                        global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(560),global::OfficeIMO.OfficeLength.Points(60));
                     body.Title = "Fidelity statement";
-                    body.SetLanguage("en-US");
+                    body.Language("en-US");
                     body.Color = OfficeColor.Parse("30343B");
                     body.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                     PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(205), OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(18), "Decorative accent");

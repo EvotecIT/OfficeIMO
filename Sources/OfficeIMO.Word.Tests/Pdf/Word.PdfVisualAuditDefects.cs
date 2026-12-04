@@ -171,7 +171,7 @@ public partial class Word {
     public void SaveAsPdf_RepeatingSectionItemsRenderAndUseWordItemControls() {
         using WordDocument document = WordDocument.Create();
         WordRepeatingSection section = document.AddParagraph("Tasks:").AddRepeatingSection("Tasks", "Tasks", "Tasks");
-        section.SetTextItems(new[] { "Collect source", "Generate document", "Validate output" });
+        section.TextItems(new[] { "Collect source", "Generate document", "Validate output" });
 
         Assert.Equal(new[] { "Collect source", "Generate document", "Validate output" }, section.TextItems);
         var items = WordPartXml.Body(document).Descendants<SdtRun>()

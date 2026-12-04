@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a custom property value stored in a Word document.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordCustomProperty {
         //public string Name;
         /// <summary>

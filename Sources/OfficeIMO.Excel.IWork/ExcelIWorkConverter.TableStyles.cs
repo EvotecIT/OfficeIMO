@@ -20,11 +20,11 @@ public static partial class ExcelIWorkConverter {
         for (int row = 1; row <= table.RowCount; row++) {
             token.ThrowIfCancellationRequested();
             for (int column = 1; column <= table.ColumnCount; column++) {
-                if (table.GetFill(row, column)?.Color is { } fill) sheet.Cell(row, column).SetFillColor(OfficeColor.FromRgba(fill.Red, fill.Green, fill.Blue, fill.Alpha));
+                if (table.GetFill(row, column)?.Color is { } fill) sheet.Cell(row, column).FillColor(OfficeColor.FromRgba(fill.Red, fill.Green, fill.Blue, fill.Alpha));
                 var borders = table.GetBorders(row, column);
                 if (borders.Left.HasValue || borders.Top.HasValue || borders.Right.HasValue || borders.Bottom.HasValue)
                     ApplyTableBorders(sheet.Cell(row, column), borders);
-                if (table.GetVerticalAlignment(row, column) is { } vertical) sheet.Cell(row, column).SetVerticalAlignment(vertical switch {
+                if (table.GetVerticalAlignment(row, column) is { } vertical) sheet.Cell(row, column).VerticalAlignment(vertical switch {
                     IWorkCellVerticalAlignment.Top => ExcelVerticalAlignment.Top,
                     IWorkCellVerticalAlignment.Middle => ExcelVerticalAlignment.Center,
                     _ => ExcelVerticalAlignment.Bottom
@@ -32,14 +32,14 @@ public static partial class ExcelIWorkConverter {
                 if (table.GetParagraphStyle(row, column) is not { } style) continue;
                 ExcelCell cell = sheet.Cell(row, column);
                 IWorkTextStyle text = style.TextStyle;
-                if (text.Bold.HasValue) cell.SetBold(text.Bold.Value);
-                if (text.Italic.HasValue) sheet.Cell(row, column).SetItalic(text.Italic.Value);
-                if (text.Underline.HasValue) sheet.Cell(row, column).SetUnderline(text.Underline.Value);
-                if (text.Strikethrough.HasValue) sheet.Cell(row, column).SetStrikethrough(text.Strikethrough.Value);
-                if (text.FontSizePoints.HasValue) cell.SetFontSize(global::OfficeIMO.OfficeLength.Points(text.FontSizePoints.Value));
-                if (!string.IsNullOrWhiteSpace(text.FontName)) cell.SetFontFamily(text.FontName!);
-                if (text.Color != null) cell.SetColor(OfficeColor.FromRgba(text.Color.Red, text.Color.Green, text.Color.Blue, text.Color.Alpha));
-                if (style.Alignment is { } alignment) sheet.Cell(row, column).SetHorizontalAlignment(alignment switch {
+                if (text.Bold.HasValue) cell.Bold(text.Bold.Value);
+                if (text.Italic.HasValue) sheet.Cell(row, column).Italic(text.Italic.Value);
+                if (text.Underline.HasValue) sheet.Cell(row, column).Underline(text.Underline.Value);
+                if (text.Strikethrough.HasValue) sheet.Cell(row, column).Strikethrough(text.Strikethrough.Value);
+                if (text.FontSizePoints.HasValue) cell.FontSize(global::OfficeIMO.OfficeLength.Points(text.FontSizePoints.Value));
+                if (!string.IsNullOrWhiteSpace(text.FontName)) cell.FontFamily(text.FontName!);
+                if (text.Color != null) cell.Color(OfficeColor.FromRgba(text.Color.Red, text.Color.Green, text.Color.Blue, text.Color.Alpha));
+                if (style.Alignment is { } alignment) sheet.Cell(row, column).HorizontalAlignment(alignment switch {
                     IWorkTextAlignment.Center => ExcelHorizontalAlignment.Center,
                     IWorkTextAlignment.Right => ExcelHorizontalAlignment.Right,
                     IWorkTextAlignment.Justified => ExcelHorizontalAlignment.Justify,

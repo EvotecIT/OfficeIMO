@@ -193,7 +193,7 @@ namespace OfficeIMO.Pdf.Excel {
                                 out int decimalPlaces)) {
                             continue;
                         }
-                        sheet.Cell(rowIndex + 2, columnIndex + 1).SetNumberFormat(
+                        sheet.Cell(rowIndex + 2, columnIndex + 1).NumberFormat(
                             BuildCurrencyNumberFormat(
                                 currencyTokens[columnIndex]!,
                                 currencyAffixPositions[columnIndex]!.Value,
@@ -305,7 +305,7 @@ namespace OfficeIMO.Pdf.Excel {
 
         private static void AddEmptyWorkbookSheet(ExcelDocument workbook, PdfExcelExportOptions options) {
             ExcelSheet sheet = workbook.AddSheet(options.EmptyWorkbookSheetName, ExcelSheetNameValidationMode.Sanitize, options.CancellationToken);
-            sheet.Cell(1, 1).SetValue("No PDF tables detected.");
+            sheet.Cell(1, 1).Value("No PDF tables detected.");
         }
 
         private static (

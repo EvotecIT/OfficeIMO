@@ -79,9 +79,9 @@ public sealed class HtmlExcelNamedTableLossTests {
     public void VisualNamedTableDiagnosticsFollowSelectedAndHiddenSheetScope(string? selectedSheet, bool includeHidden, int omissionCount) {
         using var workbook = ExcelDocument.Create();
         var orders = AddTableSheet(workbook, "Orders", "OrderItems");
-        orders.SetHidden(true);
+        orders.Hidden(true);
         var plain = workbook.AddSheet("Plain");
-        plain.Cell(1, 1).SetValue("Selected plain value");
+        plain.Cell(1, 1).Value("Selected plain value");
         var result = workbook.ConvertToHtmlWithEvidence(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.VisualReview,
             VisualOptions = new ExcelImageExportOptions {
@@ -123,7 +123,7 @@ public sealed class HtmlExcelNamedTableLossTests {
         using var workbook = ExcelDocument.Create();
         AddTableSheet(workbook, "Orders", "OrderItems");
         var plain = workbook.AddSheet("Plain");
-        plain.Cell(1, 1).SetValue("Preserved plain value");
+        plain.Cell(1, 1).Value("Preserved plain value");
         var result = plain.ConvertToHtmlWithEvidence();
         Assert.False(result.Report.HasLoss);
         Assert.DoesNotContain(result.Report.NativeDiagnostics, d => d.Source?.StartsWith("excel:table:", StringComparison.Ordinal) == true);
@@ -149,10 +149,10 @@ public sealed class HtmlExcelNamedTableLossTests {
 
     private static ExcelSheet AddTableSheet(ExcelDocument workbook, string sheetName, string tableName) {
         var sheet = workbook.AddSheet(sheetName);
-        sheet.Cell(1, 1).SetValue("Item");
-        sheet.Cell(1, 2).SetValue("Count");
-        sheet.Cell(2, 1).SetValue("Alpha");
-        sheet.Cell(2, 2).SetValue(2);
+        sheet.Cell(1, 1).Value("Item");
+        sheet.Cell(1, 2).Value("Count");
+        sheet.Cell(2, 1).Value("Alpha");
+        sheet.Cell(2, 2).Value(2);
         sheet.AddTable("A1:B2", true, tableName, ExcelTableStyle.TableStyleMedium9);
         return sheet;
     }

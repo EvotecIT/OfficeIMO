@@ -17,11 +17,11 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue(10);
-                sheet.Cell(3, 1).SetValue(20);
+                sheet.Cell(1, 1).Value("Amount");
+                sheet.Cell(2, 1).Value(10);
+                sheet.Cell(3, 1).Value(20);
                 sheet.AddTable("A1:A3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
-                sheet.Cell(2, 3).SetFormula("SUM(Sales[Amount])");
+                sheet.Cell(2, 3).Formula("SUM(Sales[Amount])");
                 document.Save(filePath, new ExcelSaveOptions { SafePreflight = true });
             }
 
@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(10);
-                sheet.Cell(1, 2).SetFormula("A1*2");
+                sheet.Cell(1, 1).Value(10);
+                sheet.Cell(1, 2).Formula("A1*2");
                 document.Save(filePath, new ExcelSaveOptions { ForceFullCalculationOnOpen = true });
             }
 
@@ -57,15 +57,15 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Trend");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(12);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(18);
-                sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Trend", IncludeCachedData = true, HasHeaders = true }).SetCategoryAxisScale(majorUnit: 2, minorUnit: 1, reverseOrder: true);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(12);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(18);
+                sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Trend", IncludeCachedData = true, HasHeaders = true }).CategoryAxisScale(majorUnit: 2, minorUnit: 1, reverseOrder: true);
                 document.Save();
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 document.AddSheet("Data");
-                document.SetWriteReservation(new ExcelWorkbookWriteReservationOptions {
+                document.WriteReservation(new ExcelWorkbookWriteReservationOptions {
                     ReadOnlyRecommended = true,
                     UserName = "Reviewer",
                     LegacyPasswordHash = "CAFE"
@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Rows");
-                sheet.Cell(3, 1).SetValue("Tall");
-                sheet.Cell(4, 1).SetValue("Normal");
+                sheet.Cell(3, 1).Value("Tall");
+                sheet.Cell(4, 1).Value("Normal");
                 sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42D)));
                 document.Save();
             }
@@ -245,11 +245,11 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Report");
-                sheet.Cell(2, 1).SetValue("Value");
-                sheet.Cell(2, 2).SetValue("  Value  ");
-                sheet.Cell(3, 1).SetValue(10);
-                sheet.Cell(3, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Report");
+                sheet.Cell(2, 1).Value("Value");
+                sheet.Cell(2, 2).Value("  Value  ");
+                sheet.Cell(3, 1).Value(10);
+                sheet.Cell(3, 2).Value(20);
 
                 var exactPlan = new ExcelColumnFormatPlan().Add("  Value  ", ExcelNumberPreset.Integer);
                 IReadOnlyList<ExcelColumnFormatResult> exactResults = sheet.ApplyColumnFormatPlan(
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(3, 1).SetValue(42);
+                sheet.Cell(3, 1).Value(42);
 
                 IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(
                     new ExcelColumnFormatPlan().Add("Column1", ExcelNumberPreset.Integer),
@@ -304,8 +304,8 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("  Value  ");
-                sheet.Cell(2, 1).SetValue(42);
+                sheet.Cell(1, 1).Value("  Value  ");
+                sheet.Cell(2, 1).Value(42);
 
                 IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(
                     new ExcelColumnFormatPlan().Add("  Value  ", ExcelNumberPreset.Integer));
@@ -362,8 +362,8 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { IncludeHeaders = true, Name = "Rows", Style = ExcelTableStyle.TableStyleMedium2 }, row: 1, column: 1);
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 2).SetValue(42);
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 2).Value(42);
 
                 IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(
                     new ExcelColumnFormatPlan().Add("Score", ExcelNumberPreset.Integer));

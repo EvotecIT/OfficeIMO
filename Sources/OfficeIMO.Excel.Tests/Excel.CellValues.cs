@@ -15,13 +15,13 @@ namespace OfficeIMO.Tests {
             var date = new DateTime(2024, 1, 2);
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Hello");
-                sheet.Cell(2, 1).SetValue(123.45);
-                sheet.Cell(3, 1).SetValue(678.90m);
-                sheet.Cell(4, 1).SetValue(date);
-                sheet.Cell(5, 1).SetValue(true);
-                sheet.Cell(6, 1).SetFormula("SUM(A2:A3)");
-                sheet.Cell(7, 1).SetValue(1.23).SetFormula("A2+1").SetNumberFormat("0.00");
+                sheet.Cell(1, 1).Value("Hello");
+                sheet.Cell(2, 1).Value(123.45);
+                sheet.Cell(3, 1).Value(678.90m);
+                sheet.Cell(4, 1).Value(date);
+                sheet.Cell(5, 1).Value(true);
+                sheet.Cell(6, 1).Formula("SUM(A2:A3)");
+                sheet.Cell(7, 1).Value(1.23).Formula("A2+1").NumberFormat("0.00");
                 document.Save();
             }
 
@@ -79,10 +79,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue((object?)null);
-                sheet.Cell(2, 1).SetValue(DBNull.Value);
-                sheet.Cell(3, 1).SetValue((string?)null!);
-                sheet.Cell(4, 1).SetValue(string.Empty);
+                sheet.Cell(1, 1).Value((object?)null);
+                sheet.Cell(2, 1).Value(DBNull.Value);
+                sheet.Cell(3, 1).Value((string?)null!);
+                sheet.Cell(4, 1).Value(string.Empty);
                 document.Save();
             }
 
@@ -266,8 +266,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 70; row++) {
-                    sheet.Cell(row, 1).SetValue("Name " + row.ToString(CultureInfo.InvariantCulture));
-                    sheet.Cell(row, 2).SetValue(row);
+                    sheet.Cell(row, 1).Value("Name " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 2).Value(row);
                 }
 
                 Assert.True(sheet.TryGetCellText(2, 1, out string visibleText));
@@ -303,10 +303,10 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Formulas");
                 for (int row = 1; row <= 70; row++) {
-                    sheet.Cell(row, 1).SetValue((double)row);
-                    sheet.Cell(row, 2).SetValue((double)(row % 17));
-                    sheet.Cell(row, 3).SetValue((double)(row % 29));
-                    sheet.Cell(row, 4).SetFormula($"=SUM(A{row}:C{row})");
+                    sheet.Cell(row, 1).Value((double)row);
+                    sheet.Cell(row, 2).Value((double)(row % 17));
+                    sheet.Cell(row, 3).Value((double)(row % 29));
+                    sheet.Cell(row, 4).Formula($"=SUM(A{row}:C{row})");
                 }
 
                 document.Save();
@@ -331,8 +331,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 70; row++) {
-                    sheet.Cell(row, 1).SetValue("Name " + row.ToString(CultureInfo.InvariantCulture));
-                    sheet.Cell(row, 2).SetValue(row == 70 ? "Needle Pending" : "Value " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Name " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 2).Value(row == 70 ? "Needle Pending" : "Value " + row.ToString(CultureInfo.InvariantCulture));
                 }
 
                 Assert.Equal("B70", sheet.FindFirst("needle"));
@@ -351,8 +351,8 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 70; row++) {
-                    sheet.Cell(row, 1).SetValue("Name " + row.ToString(CultureInfo.InvariantCulture));
-                    sheet.Cell(row, 2).SetValue("Status New " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Name " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 2).Value("Status New " + row.ToString(CultureInfo.InvariantCulture));
                 }
 
                 Assert.Equal(70, sheet.ReplaceAll("new", "Processed"));
@@ -372,7 +372,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Header");
+                sheet.Cell(1, 1).Value("Header");
 
                 Assert.False(sheet.TryGetCellText(10, 5, out _));
 
@@ -393,8 +393,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(5, 1).SetValue("Later");
-                sheet.Cell(2, 1).SetValue("Target");
+                sheet.Cell(5, 1).Value("Later");
+                sheet.Cell(2, 1).Value("Target");
 
                 ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
                 ExcelGridRow row2 = grid.Rows.Single(row => row.RowIndex == 2U);
@@ -417,8 +417,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 3).SetValue("Later");
-                sheet.Cell(1, 1).SetValue("Target");
+                sheet.Cell(1, 3).Value("Later");
+                sheet.Cell(1, 1).Value("Target");
 
                 ExcelGridRow row1 = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
                 ExcelGridCell cellA1 = row1.Cells().Single(cell => cell.Reference == "A1");
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(10, 1).SetValue("Existing row");
+                sheet.Cell(10, 1).Value("Existing row");
 
                 ExcelCellData value = sheet.Cell(10, 5).GetValue();
 
@@ -463,23 +463,23 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(2, 1).SetValue("Beta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(2, 1).Value("Beta");
 
                 Assert.True(sheet.TryGetCellText(1, 1, out var first));
                 Assert.Equal("Alpha", first);
                 Assert.Equal("A2", sheet.FindFirst("Beta"));
 
-                sheet.Cell(3, 1).SetValue("Gamma");
+                sheet.Cell(3, 1).Value("Gamma");
 
                 Assert.True(sheet.TryGetCellText(3, 1, out var appended));
                 Assert.Equal("Gamma", appended);
                 Assert.Equal("A3", sheet.FindFirst("Gamma"));
                 Assert.Equal("A2", sheet.FindFirst("Beta"));
-                sheet.Cell(2, 1).SetValue("Delta");
+                sheet.Cell(2, 1).Value("Delta");
                 Assert.Null(sheet.FindFirst("Beta"));
                 Assert.Equal("A2", sheet.FindFirst("Delta"));
-                sheet.Cell(4, 1).SetValue("Beta");
+                sheet.Cell(4, 1).Value("Beta");
                 Assert.Equal("A4", sheet.FindFirst("Beta"));
                 document.Save();
             }
@@ -497,7 +497,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 string tooLong = new string('A', 32_768);
 
-                var exception = Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).SetValue(tooLong));
+                var exception = Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).Value(tooLong));
                 Assert.Contains("32,767", exception.Message, StringComparison.Ordinal);
             }
 
@@ -510,8 +510,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Alpha");
-                sheet.Cell(2, 1).SetValue("Beta");
+                sheet.Cell(1, 1).Value("Alpha");
+                sheet.Cell(2, 1).Value("Beta");
 
                 Assert.Equal("A2", sheet.FindFirst("Beta"));
                 Assert.Null(sheet.FindFirst("Gamma"));
@@ -545,9 +545,9 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Formula("SUM(A1:A2)");
 
                 Assert.Null(sheet.FindFirst("3"));
 
@@ -571,10 +571,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Status New");
-                sheet.Cell(2, 1).SetValue("Status Old");
-                sheet.Cell(3, 1).SetValue("Status New");
-                sheet.Cell(4, 1).SetValue(123);
+                sheet.Cell(1, 1).Value("Status New");
+                sheet.Cell(2, 1).Value("Status Old");
+                sheet.Cell(3, 1).Value("Status New");
+                sheet.Cell(4, 1).Value(123);
 
                 Assert.Equal("A2", sheet.FindFirst("old"));
                 Assert.Equal(2, sheet.ReplaceAll("new", "Processed"));

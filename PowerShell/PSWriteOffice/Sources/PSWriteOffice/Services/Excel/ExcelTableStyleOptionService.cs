@@ -29,7 +29,7 @@ internal static class ExcelTableStyleOptionService
             return;
         }
 
-        sheet.SetTableStyle(
+        sheet.TableStyle(
             tableOrRange!,
             style,
             showFirstColumn: showFirstColumn,

@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(1, 3, WordTableStyle.PlainTable1);
-                table.SetColumnWidthsPercentage(10, 30, 60);
+                table.ColumnWidthsPercentage(10, 30, 60);
                 document.Save();
             }
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(1, 3, WordTableStyle.PlainTable1);
-                table.SetColumnWidthsPercentage(1, 1, 8);
+                table.ColumnWidthsPercentage(1, 1, 8);
                 document.Save();
             }
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 var table = document.AddTable(1, 2, WordTableStyle.PlainTable1);
-                Assert.Throws<ArgumentException>(() => table.SetColumnWidthsPercentage(10, 20, 70));
+                Assert.Throws<ArgumentException>(() => table.ColumnWidthsPercentage(10, 20, 70));
             }
         }
 
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 var table = document.AddTable(2, 3, WordTableStyle.PlainTable1);
                 table.Rows[1].Cells[2].Remove();
 
-                table.SetColumnWidthsPercentage(20, 30, 50);
+                table.ColumnWidthsPercentage(20, 30, 50);
                 document.Save();
             }
 
