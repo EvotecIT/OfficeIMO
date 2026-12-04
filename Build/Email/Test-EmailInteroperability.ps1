@@ -12,8 +12,8 @@ param(
     [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
         'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
     [string[]] $Lane = @('Managed'),
-    [ValidateSet('net8.0', 'net10.0', 'net472')]
-    [string] $Framework = 'net8.0',
+    [ValidateSet('net10.0', 'net472')]
+    [string] $Framework = 'net10.0',
     [string] $Configuration = 'Release',
     [string] $OutputPath = '',
     [string] $ArtifactsPath,

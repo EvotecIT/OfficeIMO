@@ -11,7 +11,7 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.4 or newer.</summary>
+/// <summary>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.</summary>
 /// <para>PDF files are printed directly; other documents are converted to PDF in memory first, and conversion warnings are written as warnings. Send-OfficePdfPrinter remains an alias of this command. PrinterName accepts an installed queue name or an ipp:// or ipps:// printer URI.</para>
 /// <para>Without PaperSize, sheets use the printer's default media. The returned receipt proves queue acceptance, not physical delivery. Follow it with Get-OfficePrintJob, and check the queue after an interrupted submission before retrying.</para>
 /// <example><summary>Print selected PDF pages as two pages per sheet.</summary><prefix>PS&gt; </prefix>
@@ -74,7 +74,7 @@ public sealed class SendOfficePrinterCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
-        throw new PlatformNotSupportedException("Printer delivery requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Printer delivery requires PowerShell 7.6 or newer.");
 #else
         bool literal = ParameterSetName == "LiteralPath";
         var inputs = OfficePath.ResolveInputs(this, literal ? LiteralPath : Path, literal);

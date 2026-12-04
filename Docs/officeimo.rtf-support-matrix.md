@@ -37,7 +37,7 @@ Reader chunks <------ RTF <-------------> Word/DOCX
 | PDF | `OfficeIMO.Rtf.Pdf` | Visual export and extractive import through `OfficeIMO.Pdf`. |
 | Reader | `OfficeIMO.Reader.Rtf` | Bounded chunk, table, visual, warning, and provenance extraction. |
 
-The packages target `netstandard2.0`, .NET 8, and .NET 10; Windows builds also target .NET Framework 4.7.2.
+The packages target `netstandard2.0` and .NET 10; Windows builds also target .NET Framework 4.7.2.
 
 ## P0: safe and diagnosable ingestion
 
@@ -150,16 +150,16 @@ Use strict mode when the workflow must reject any degradation. For display or ex
 
 ```powershell
 # Validate every benchmark case without collecting publication measurements.
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --filter "*" --job Dry --noOverwrite
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --filter "*" --job Dry --noOverwrite
 
 # Enforce the committed small/medium/large regression ceilings.
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --verify-budgets --json .\artifacts\rtf-budget-report.json
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --verify-budgets --json .\artifacts\rtf-budget-report.json
 
 # Recheck the external producer records without redistributing their source bytes.
 pwsh .\Build\Test-RtfExternalProducerEvidence.ps1
 
 # Collect focused BenchmarkDotNet measurements.
-dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --filter "*RtfCoreBenchmarks*" --job Short --noOverwrite
+dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Rtf.Benchmarks\OfficeIMO.Rtf.Benchmarks.csproj -- --filter "*RtfCoreBenchmarks*" --job Short --noOverwrite
 ```
 
 Budget ceilings are regression safeguards, not competitor claims. Use the same runtime, corpus, and hardware when comparing historical results.

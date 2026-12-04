@@ -286,7 +286,7 @@ var chunks = reader.EnumerateFolder("KnowledgeBase", new ReaderFolderOptions {
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`.
+- Targets: `netstandard2.0`, `net10.0`.
 - License: MIT.
 
 ## Dependency footprint

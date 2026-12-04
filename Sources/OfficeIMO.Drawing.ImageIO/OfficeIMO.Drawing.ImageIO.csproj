@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Description>Optional Apple system ImageIO raster codec for OfficeIMO.Drawing.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <IsAotCompatible>true</IsAotCompatible>
     <Company>Evotec</Company>

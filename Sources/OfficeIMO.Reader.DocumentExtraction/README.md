@@ -6,7 +6,7 @@ abstraction. Word, Excel, PowerPoint, PDF, HTML, EPUB, email, OpenDocument and t
 extracted in process, with no Office installation, service or model call, into the shared `ExtractionDocument` model.
 
 The Microsoft packages are previews and their APIs are marked experimental (`EXTEXP0019`, `MEDE0001`), so code that
-uses `ExtractionDocument` needs to suppress those diagnostics. This package targets `net8.0` and `net10.0`.
+uses `ExtractionDocument` needs to suppress those diagnostics. This package targets `net10.0`.
 
 ## Install
 

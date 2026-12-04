@@ -104,13 +104,13 @@ visible instead of modifying DocX output inside the timed operation.
 Run every implementation once at both sizes and reject unequal output:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- validate
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- validate
 ```
 
 Run a dry BenchmarkDotNet smoke test:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*Word*ComparisonBenchmarks*' --job Dry
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*Word*ComparisonBenchmarks*' --job Dry
 ```
 
 `Dry` proves execution only. Its single cold-start observation is not a
@@ -118,7 +118,7 @@ performance result. Run the normal job on an otherwise idle machine before
 drawing conclusions:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*Word*ComparisonBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*Word*ComparisonBenchmarks*'
 ```
 
 On Windows the project also builds for `net472`, the runtime of Windows
@@ -138,7 +138,7 @@ checks the assessment result; setup checks the payload bytes and shared relation
 is recorded without a timing or memory threshold in correctness CI.
 
 ```powershell
-dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net10.0
 Import-Module PSPublishModule
 Invoke-BenchmarkSuite -Path ./Build/Benchmarks/word-shared-clone.benchmark.ps1 -OutputRoot ./.benchmark-artifacts/word-shared-clone
 ```
@@ -172,7 +172,7 @@ The shared repository runner adds provenance capture and PowerForge-normalized
 JSON/CSV/Markdown evidence. `word` expands to the four comparison workloads:
 
 ```powershell
-.\Build\Run-LibraryComparisonBenchmarks.ps1 -Workload word -Profile full -Framework net8.0
+.\Build\Run-LibraryComparisonBenchmarks.ps1 -Workload word -Profile full -Framework net10.0
 ```
 
 Use `-Profile diagnostic` only for a clean-source smoke run. The isolated benchmark
@@ -213,7 +213,7 @@ mail merge, structured comparison, VBA signature inspection, package load, and
 Word-to-HTML over loaded and one-shot documents:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordWorkflowBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordWorkflowBenchmarks*'
 ```
 
 Those workflows have no directly equivalent public API in every comparison
@@ -226,7 +226,7 @@ heading, list and table survives each direction. Compare the two sizes: each
 lane should grow about four times, not sixteen.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordMarkdownConversionBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordMarkdownConversionBenchmarks*'
 ```
 
 `WordHtmlImportBenchmarks` converts generated HTML to Word in three shapes:
@@ -236,7 +236,7 @@ every block, table and list item reaches the document. As above, the larger
 size should take about four times as long.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordHtmlImportBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordHtmlImportBenchmarks*'
 ```
 
 `WordLoadBenchmarks` loads a DOCX of 50 or 500 distinct images (about 1 MB and
@@ -245,7 +245,7 @@ checks the image count; allocation divided by the input size shows how many
 copies of the package a load makes.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordLoadBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordLoadBenchmarks*'
 ```
 
 `WordRunEnumerationBenchmarks` loads a document of 1,000 or 4,000 two-run
@@ -254,7 +254,7 @@ entry of `Paragraphs`. Setup checks the run count. Four times the paragraphs
 should cost about four times as much.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordRunEnumerationBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordRunEnumerationBenchmarks*'
 ```
 
 `WordSectionCollectionBenchmarks` reads the document-wide lists (`Paragraphs`,
@@ -266,5 +266,5 @@ check box and a footnote. Setup checks the lists against the sections. Four time
 as much.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordSectionCollectionBenchmarks*'
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Word.Benchmarks -- --filter '*WordSectionCollectionBenchmarks*'
 ```

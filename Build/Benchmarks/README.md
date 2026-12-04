@@ -19,7 +19,7 @@ The separate [iWork runtime lane](../../Sources/OfficeIMO.IWork.Benchmarks/READM
 Build the opt-in workload and run it from a fresh PowerShell 7 process with PSPublishModule installed:
 
 ```powershell
-dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
 ./Build/Benchmarks/Run-PdfRedactionRuntimeBenchmarks.ps1 -OutputRoot ./Ignore/Benchmarks/PdfRedactionRuntime
 ```
 

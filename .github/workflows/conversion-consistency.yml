@@ -50,17 +50,16 @@ jobs:
       run:
         shell: pwsh
     env:
-      TOOL: Build/ConversionConsistency/bin/Release/net8.0/OfficeIMO.ConversionConsistency.Tool.dll
+      TOOL: Build/ConversionConsistency/bin/Release/net10.0/OfficeIMO.ConversionConsistency.Tool.dll
       EVIDENCE: .artifacts/conversion-consistency
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Build the comparison tool
-        run: dotnet build Build/ConversionConsistency/OfficeIMO.ConversionConsistency.Tool.csproj -c Release -f net8.0
+        run: dotnet build Build/ConversionConsistency/OfficeIMO.ConversionConsistency.Tool.csproj -c Release -f net10.0
       - name: Cache the HtmlTinkerX Chromium installation
         uses: actions/cache@v6
         with:

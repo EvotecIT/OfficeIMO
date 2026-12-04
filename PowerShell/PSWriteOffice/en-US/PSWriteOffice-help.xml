@@ -90313,7 +90313,7 @@ $notebook | Get-OfficeNotebookCell -Index 2 | Get-OfficeNotebookOutput |
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Requires PowerShell 7.4. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</maml:para>
+      <maml:para>Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="View">
@@ -108957,7 +108957,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:verb>Get</command:verb>
       <command:noun>OfficePrinter</command:noun>
       <maml:description>
-        <maml:para>Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.4 or newer.</maml:para>
+        <maml:para>Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -109078,7 +109078,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:verb>Get</command:verb>
       <command:noun>OfficePrinterCapability</command:noun>
       <maml:description>
-        <maml:para>Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.4 or newer.</maml:para>
+        <maml:para>Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -109155,7 +109155,7 @@ Use PdfExternalValidationResult.PassedForArtifact or FromExitCodeForArtifact wit
       <command:verb>Get</command:verb>
       <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.4 or newer.</maml:para>
+        <maml:para>Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -137729,7 +137729,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.4 or newer.</maml:para>
+      <maml:para>Authenticates the requested scopes through the native JWT credential source. The returned session owns no browser or persistent token store. Dispose its CredentialSource when finished. Service-account PEM import requires PowerShell 7.6 or newer.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="ServiceAccount">
@@ -188594,7 +188594,7 @@ document through the writer.</maml:para>
       <command:verb>Send</command:verb>
       <command:noun>OfficePrinter</command:noun>
       <maml:description>
-        <maml:para>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.4 or newer.</maml:para>
+        <maml:para>Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -220076,7 +220076,7 @@ signature and preservation policies. Only the selected files are written; other 
       <command:verb>Stop</command:verb>
       <command:noun>OfficePrintJob</command:noun>
       <maml:description>
-        <maml:para>Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.4 or newer.</maml:para>
+        <maml:para>Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>

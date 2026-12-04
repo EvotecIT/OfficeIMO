@@ -34,12 +34,12 @@ The source corpus covers HTML, PDF, DOCX, XLSX, PPTX, ODT, ODS, ODP, OneNote, em
 
 ## Run locally
 
-Use .NET 8 or later, PowerShell 7, Poppler's `pdftoppm` on `PATH`, and the Chromium build installed through HtmlTinkerX. Run from the repository root:
+Use .NET 10, PowerShell 7.6, Poppler's `pdftoppm` on `PATH`, and the Chromium build installed through HtmlTinkerX. Run from the repository root:
 
 ```powershell
-dotnet build Build/ConversionConsistency/OfficeIMO.ConversionConsistency.Tool.csproj -c Release -f net8.0
+dotnet build Build/ConversionConsistency/OfficeIMO.ConversionConsistency.Tool.csproj -c Release -f net10.0
 
-$tool = 'Build/ConversionConsistency/bin/Release/net8.0/OfficeIMO.ConversionConsistency.Tool.dll'
+$tool = 'Build/ConversionConsistency/bin/Release/net10.0/OfficeIMO.ConversionConsistency.Tool.dll'
 $evidence = '.artifacts/conversion-consistency'
 
 dotnet $tool install-browser

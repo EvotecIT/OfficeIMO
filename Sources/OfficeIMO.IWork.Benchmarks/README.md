@@ -35,7 +35,7 @@ not establish portable performance budgets.
 Build from the repository root using the pinned SDK:
 
 ```powershell
-dotnet build Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net10.0
 ./Build/Benchmarks/Run-IWorkRuntimeBenchmarks.ps1 -Plan
 ./Build/Benchmarks/Run-IWorkRuntimeBenchmarks.ps1 -OutputRoot $env:EVOTEC_SCRATCH_ROOT/iwork-runtime
 ```
@@ -74,7 +74,7 @@ measurement. The timer callback is joined before its resources are released.
 
 These timer-dependent cases are opt-in and stay outside the ordinary correctness
 command below. To validate them once without collecting a benchmark, run
-`dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net8.0 -- --validate-phase-cancellation`.
+`dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net10.0 -- --validate-phase-cancellation`.
 
 `NativeLarge` also supports `CancelDuringProjection` against the preloaded
 Apple-produced 512-slide source. Recovery checks every ordered native identity,
@@ -83,7 +83,7 @@ reading. Native encoding cancellation requires `NativeCreated`.
 
 ```powershell
 ./Build/Benchmarks/Run-IWorkRuntimeBenchmarks.ps1 -Scale NativeLarge -Kind Keynote -Operation CancelDuringProjection -OutputRoot $env:EVOTEC_SCRATCH_ROOT/iwork-native-phase-cancellation
-dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net8.0 -- --validate-native-phase-cancellation Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus
+dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net10.0 -- --validate-native-phase-cancellation Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus
 ```
 
 A run fails if it finishes before cancellation, reaches stream
@@ -134,7 +134,7 @@ they do not establish large native-package budgets or new rendering/font coverag
 Validate the pinned native workload and active cancellation without measuring performance:
 
 ```powershell
-dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net8.0 -- --validate Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus
+dotnet run --project Sources/OfficeIMO.IWork.Benchmarks/OfficeIMO.IWork.Benchmarks.csproj -c Release -f net10.0 -- --validate Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus
 ```
 
 The [iWork runtime evidence workflow](../../.github/workflows/iwork-runtime-evidence.yml)

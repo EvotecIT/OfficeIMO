@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Stop-OfficePrintJob
 ## SYNOPSIS
-Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.4 or newer.
+Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Default (Default)

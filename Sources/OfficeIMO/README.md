@@ -141,7 +141,7 @@ OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Review.docx", 
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows, so .NET Framework applications get the same conversion routes.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows, so .NET Framework applications get the same conversion routes.
 - Dependencies: the Word, Excel, PowerPoint, PDF, Markdown and Reader packages and their converters.
 - License: MIT.
 

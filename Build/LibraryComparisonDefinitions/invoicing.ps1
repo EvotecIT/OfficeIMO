@@ -1,4 +1,4 @@
-param([ValidateSet('net8.0', 'net10.0')] [string] $Framework = 'net10.0')
+param([ValidateSet('net10.0')] [string] $Framework = 'net10.0')
 
 # OfficeIMO's electronic invoice operations. Rules validation (InvoiceRulesValidationBenchmarks) needs a pinned local
 # Java, Saxon and rule-bundle authority, so the runner selects only the self-contained operations by category.

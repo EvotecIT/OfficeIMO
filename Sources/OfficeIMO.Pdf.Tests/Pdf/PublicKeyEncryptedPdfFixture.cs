@@ -48,7 +48,7 @@ public static class PublicKeyEncryptedPdfFixture {
     }
 
     internal static X509Certificate2 LoadPfx(byte[] pfx, string password) {
-#pragma warning disable SYSLIB0057 // The PKCS#12 constructor keeps the fixture loader identical on net8.0 and net10.0.
+#pragma warning disable SYSLIB0057 // The PKCS#12 constructor keeps the fixture loader identical on every target.
         return new X509Certificate2(pfx, password, X509KeyStorageFlags.Exportable);
 #pragma warning restore SYSLIB0057
     }

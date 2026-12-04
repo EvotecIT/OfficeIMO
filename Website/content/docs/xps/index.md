@@ -15,7 +15,7 @@ dotnet add package OfficeIMO.Xps
 dotnet add package OfficeIMO.Xps.Pdf
 ```
 
-Both packages target `netstandard2.0`, `net8.0`, `net10.0` and `net472` on Windows.
+Both packages target `netstandard2.0`, `net10.0` and `net472` on Windows.
 
 ## Read and convert pages
 

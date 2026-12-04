@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficePrintJob
 ## SYNOPSIS
-Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.4 or newer.
+Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Default (Default)

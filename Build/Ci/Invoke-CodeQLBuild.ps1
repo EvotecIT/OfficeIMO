@@ -34,8 +34,7 @@ dotnet new sln --name OfficeIMO.CodeQL --output $workRoot --format sln
 dotnet sln $codeqlSolution add @($projects.FullName)
 
 # CodeQL needs a representative production build, not every target framework.
-# Every selected production project supports net10; this also captures Studio/AI
-# without forcing their source into an unsupported net8 target.
+# Every selected production project supports net10, Studio and the AI projects included.
 # Keep the normal test/build workflow responsible for the full TFM matrix.
 # Keep the original full restore: legacy targets still need their packages.
 # Framework selection applies to compilation, after assets are available.

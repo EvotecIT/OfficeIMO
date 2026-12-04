@@ -16,7 +16,7 @@ Extension filters accept `docx` or `.docx` and compare without regard to case. C
 
 ## Choose the PowerShell operation
 
-Use `-Executable` to select routes registered by the conversion runner in the current host. Windows PowerShell 5.1 can inspect the catalog; general conversion jobs require PowerShell 7.4 or newer.
+Use `-Executable` to select routes registered by the conversion runner in the current host. Windows PowerShell 5.1 can inspect the catalog; general conversion jobs require PowerShell 7.6 or newer.
 
 ```powershell
 Get-OfficeDocumentCapability -Conversion -Executable -To Pdf |

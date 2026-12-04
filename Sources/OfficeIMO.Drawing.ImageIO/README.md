@@ -4,7 +4,7 @@ Apple system raster decoding for OfficeIMO.Drawing, including HEIC/HEIF still-im
 
 Registration is always the .NET caller's job. The package does not register itself, and the Workflows library does not register it on the application's behalf. Call `OfficeImageIOCodec.Register()` explicitly or set `ImageCodec` on a decode request.
 
-The `net8.0` and `net10.0` assemblies use the same framework imports on macOS and iOS. Building this library needs no Apple workload. Running it requires macOS 10.13+, iOS 11+, or Mac Catalyst 13.1+; the device and installed OS determine which HEVC profiles decode. iOS execution needs qualification in the consuming app.
+The `net10.0` assemblies use the same framework imports on macOS and iOS. Building this library needs no Apple workload. Running it requires macOS 10.13+, iOS 11+, or Mac Catalyst 13.1+; the device and installed OS determine which HEVC profiles decode. iOS execution needs qualification in the consuming app.
 
 ```csharp
 using OfficeIMO.Drawing;
@@ -56,7 +56,7 @@ Run the dedicated tests on macOS; native cases skip on other operating systems:
 ```sh
 MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
   dotnet test Sources/OfficeIMO.Drawing.ImageIO.Tests/OfficeIMO.Drawing.ImageIO.Tests.csproj \
-  -c Release -f net8.0 -m:1 -nodeReuse:false -p:UseSharedCompilation=false
+  -c Release -f net10.0 -m:1 -nodeReuse:false -p:UseSharedCompilation=false
 ```
 
 `Sources/OfficeIMO.Drawing.ImageIO.Tests/AppleImageIOReference.cs` is a test-only file that can be linked into verification programs. `DecodeFullFile` uses the native primary image with orientation/HEIF transforms and an sRGB destination, independently of Core composition and this codec. It forces decoding from the original image rather than an embedded preview. `DescribeStoredImage` records the native source space, depth and bitmap layout before drawing. `CreateColorfulHeic` encodes an original 32×24 pattern through `CGImageDestination`; `WriteColorfulHeic(path)` writes it without overwriting an existing file. Generated originals contain no camera metadata and may be retained as MIT fixtures; encoded bytes can vary across OS versions. The helper uses only Apple frameworks and is excluded from the production package.

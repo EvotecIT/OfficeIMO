@@ -66,7 +66,7 @@ Formula evaluation covers arithmetic, references and common functions; external 
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `OfficeIMO.Core` only. Signing uses a provider you pass in, such as the optional `OfficeIMO.Security`.
 - License: MIT.
 

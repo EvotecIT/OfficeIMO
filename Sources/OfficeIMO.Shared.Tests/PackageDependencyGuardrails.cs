@@ -852,7 +852,6 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.False(string.IsNullOrWhiteSpace(condition));
         Assert.Contains("netstandard2.0", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("net472", condition!, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("net8.0", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("net10.0", condition!, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -1043,7 +1042,6 @@ public sealed class PackageDependencyGuardrailTests {
         var condition = (string?)parentItemGroup!.Attribute("Condition");
         Assert.False(string.IsNullOrWhiteSpace(condition));
         Assert.Contains("net472", condition!, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("net8.0", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("net10.0", condition!, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("netstandard2.0", condition!, StringComparison.OrdinalIgnoreCase);
     }

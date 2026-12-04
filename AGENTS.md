@@ -37,7 +37,7 @@ build and test the area you changed.
 
 ```powershell
 dotnet build OfficeIMO.Word.slnf -c Release
-dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0 --filter "Category!=Performance"
+dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net10.0 --filter "Category!=Performance"
 dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
 ./Build/Build-Module.ps1 -IncludePackages:$false                          # unsigned PSWriteOffice build
 ./Build/Build-Module.ps1 -RunMode Documentation -IncludePackages:$false   # regenerate cmdlet docs

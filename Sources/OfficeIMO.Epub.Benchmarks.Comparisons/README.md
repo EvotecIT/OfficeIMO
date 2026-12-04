@@ -19,7 +19,7 @@ workflows expose.
 Run the semantic preflight without collecting timings:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\epub\comparison-validation.json
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\epub\comparison-validation.json
 ```
 
 The validator checks title, creator, language, chapter count and order, exact
@@ -33,15 +33,15 @@ OfficeIMO.Epub exposes a read/extraction API rather than a package writer.
 Start with a dry execution check:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --job Dry --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --job Dry --noOverwrite
 ```
 
 Use the short job while changing a workload, then the default job for recorded
 evidence:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --job Short --noOverwrite
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --job Short --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --filter '*EpubReadComparisonBenchmarks*' --noOverwrite
 ```
 
 BenchmarkDotNet artifacts and validation JSON are environment-specific. Keep
@@ -58,7 +58,7 @@ validates equivalent output before measurement and rejects fingerprint or
 input-size differences across probes.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --evidence --repeat 3 --json .benchmark-artifacts\epub\comparison-evidence.json
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Epub.Benchmarks.Comparisons -- --evidence --repeat 3 --json .benchmark-artifacts\epub\comparison-evidence.json
 ```
 
 The runner reports OfficeIMO divided by VersOne.Epub ratios. A ratio at or

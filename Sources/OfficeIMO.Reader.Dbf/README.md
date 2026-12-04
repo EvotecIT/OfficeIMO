@@ -108,5 +108,5 @@ acceptance or NativeAOT qualification.
 Runtime dependencies are `OfficeIMO.Reader.Core` and `DBAClientX.Dbf`. Older
 target frameworks use the codec's Microsoft code-page compatibility package.
 Python tools are fixture-generation tools only and are absent from shipped
-packages and normal tests. Targets are `netstandard2.0`, `net8.0`, `net10.0`, and
+packages and normal tests. Targets are `netstandard2.0`, `net10.0`, and
 `net472` on Windows. License: MIT.

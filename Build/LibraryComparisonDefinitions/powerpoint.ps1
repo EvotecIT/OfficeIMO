@@ -1,6 +1,6 @@
 # PowerPoint (PPTX) suites beyond the create and edit comparisons in LibraryComparisonDefinitions.ps1.
 param(
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0'
 )
 

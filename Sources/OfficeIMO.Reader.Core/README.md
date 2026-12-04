@@ -67,7 +67,7 @@ Extracted text follows each format's logical order, which isn't always the origi
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `System.Text.Json` only; no format engine. Public types are in the `OfficeIMO.Reader` namespace.
 - License: MIT.
 

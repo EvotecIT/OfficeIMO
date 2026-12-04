@@ -5,7 +5,7 @@
 . (Join-Path $PSScriptRoot 'BenchmarkLibraryPolicy.ps1')
 . (Join-Path $PSScriptRoot 'LibraryComparisonDefinitions.ps1')
 
-$script:BenchmarkDeclarationFrameworks = @('net8.0', 'net10.0')
+$script:BenchmarkDeclarationFrameworks = @('net10.0')
 
 # Methods whose name does not follow the "<Library><Case>" pattern the library and case are derived from.
 # Keys are workload|method; values are library|case, with the library named as in the comparison's Libraries.

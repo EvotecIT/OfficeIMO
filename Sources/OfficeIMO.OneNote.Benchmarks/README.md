@@ -5,7 +5,7 @@ This permanent BenchmarkDotNet suite tracks how native desktop `.one` reading, w
 Validate the suite quickly:
 
 ```powershell
-dotnet run -c Release --framework net8.0 -- --filter "*OneNoteReadWriteBenchmarks*" --job Dry --noOverwrite
+dotnet run -c Release --framework net10.0 -- --filter "*OneNoteReadWriteBenchmarks*" --job Dry --noOverwrite
 ```
 
 For measurements, use `--job Short` while iterating and the default job for recorded release evidence. Keep benchmark artifacts outside the repository or delete them after summarizing the result.

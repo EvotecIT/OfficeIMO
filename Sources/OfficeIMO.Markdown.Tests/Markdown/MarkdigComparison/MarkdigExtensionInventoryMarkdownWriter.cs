@@ -24,7 +24,7 @@ internal static class MarkdigExtensionInventoryMarkdownWriter {
         sb.AppendLine();
         sb.AppendLine("```powershell");
         sb.AppendLine("$env:OFFICEIMO_UPDATE_MARKDIG_INVENTORY = '1'");
-        sb.AppendLine("dotnet test Sources\\OfficeIMO.Markdown.Tests\\OfficeIMO.Markdown.Tests.csproj --framework net8.0 --filter \"FullyQualifiedName~Markdown_Markdig_Extension_Inventory_Tests\"");
+        sb.AppendLine("dotnet test Sources\\OfficeIMO.Markdown.Tests\\OfficeIMO.Markdown.Tests.csproj --framework net10.0 --filter \"FullyQualifiedName~Markdown_Markdig_Extension_Inventory_Tests\"");
         sb.AppendLine("Remove-Item Env:\\OFFICEIMO_UPDATE_MARKDIG_INVENTORY");
         sb.AppendLine("```");
         sb.AppendLine();

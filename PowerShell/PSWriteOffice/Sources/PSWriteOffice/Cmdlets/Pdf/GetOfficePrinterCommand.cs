@@ -5,7 +5,7 @@ using OfficeIMO.Workflows;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.4 or newer.</summary>
+/// <summary>Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.</summary>
 /// <para>Use Get-OfficePrinterCapability for media, duplex, color and resolution details of a queue or IPP printer.</para>
 /// <example><summary>Discover queues and trays.</summary><prefix>PS&gt; </prefix>
 /// <code>Get-OfficePrinter
@@ -30,7 +30,7 @@ public sealed class GetOfficePrinterCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
 #if FRAMEWORK
         await Task.CompletedTask;
-        throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Printer discovery requires PowerShell 7.6 or newer.");
 #else
         var service = new PdfPrinterService();
         if (PaperSource) {

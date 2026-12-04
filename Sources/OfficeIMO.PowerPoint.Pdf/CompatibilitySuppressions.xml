@@ -168,4 +168,11 @@
     <Target>T:OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportWarning</Target>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.PowerPoint.Pdf.PowerPointPdfPageLayout</Target>
+    <Left>lib/net8.0/OfficeIMO.PowerPoint.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.PowerPoint.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

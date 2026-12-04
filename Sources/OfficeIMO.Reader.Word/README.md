@@ -177,6 +177,6 @@ defines the shared record/character ceilings and terminal resource failures.
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
+- Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
 - OfficeIMO dependencies: `OfficeIMO.Reader.Core`, `OfficeIMO.Word`, and `OfficeIMO.Core`.
 - License: MIT.

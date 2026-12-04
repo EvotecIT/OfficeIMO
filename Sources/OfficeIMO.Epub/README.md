@@ -73,7 +73,7 @@ EPUB packages are read within size and entry limits, and encrypted resources are
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `OfficeIMO.Core` and `OfficeIMO.Html` (which brings AngleSharp) for content inspection. Container, OPF, navigation and chapter parsing are first-party.
 - License: MIT.
 

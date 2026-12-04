@@ -1,5 +1,5 @@
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net10.0/OfficeIMO.Project.Verification.dll'
 
 New-BenchmarkSuite 'project-assess-save' -OutputRoot (Join-Path $repository 'artifacts/project/save-benchmark') {
     Set-BenchmarkPolicy -Warmup 1 -Iterations 3 -Order Rotated -OutlierMode None

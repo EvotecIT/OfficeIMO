@@ -1,6 +1,6 @@
 param(
     [string] $Configuration = "Debug",
-    [string] $Framework = "net8.0",
+    [string] $Framework = "net10.0",
     [ValidateSet("Full", "Smoke", "Architecture")]
     [string] $Suite = "Full",
     [switch] $NoRestore,

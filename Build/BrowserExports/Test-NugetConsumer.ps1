@@ -15,7 +15,7 @@ $consumerProject = Join-Path $consumer 'Consumer.csproj'
 Copy-Item -LiteralPath (Join-Path $repository 'global.json') -Destination $consumer
 @"
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFrameworks>net8.0;net10.0</TargetFrameworks><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFrameworks>net10.0</TargetFrameworks><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup><PackageReference Include="OfficeIMO.JavaScript.Assets" Version="$version" /></ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath $consumerProject -Encoding utf8
@@ -70,7 +70,7 @@ $restoredArchive = Join-Path $packageCache "officeimo.javascript.assets/$version
 if ((Get-FileHash -LiteralPath $archive).Hash -ne (Get-FileHash -LiteralPath $restoredArchive).Hash) {
     throw 'The consumer did not restore the freshly packed local archive.'
 }
-foreach ($framework in 'net8.0','net10.0') {
+foreach ($framework in 'net10.0') {
     & dotnet run --project $consumerProject -c Release -f $framework --no-restore -p:UseSharedCompilation=false -- (Join-Path $repository 'Sources/OfficeIMO.JavaScript/bundles')
     if ($LASTEXITCODE -ne 0) { throw "Packed consumer failed: $framework" }
 }

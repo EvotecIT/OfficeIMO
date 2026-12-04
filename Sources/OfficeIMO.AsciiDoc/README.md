@@ -98,7 +98,7 @@ Path and stream loads share bounded, BOM-aware decoding. Caller-selected encodin
 
 See the [AsciiDoc support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.asciidoc-support-matrix.md) for the feature-level contract.
 
-Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
+Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
 
 ## Dependency footprint
 

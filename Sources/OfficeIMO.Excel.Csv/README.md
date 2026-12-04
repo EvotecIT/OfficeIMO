@@ -60,7 +60,7 @@ it does not contain another CSV parser or Excel engine.
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
+- Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
 - OfficeIMO dependencies: `OfficeIMO.CSV` and `OfficeIMO.Excel`.
 - External dependencies: none beyond those format packages.
 - License: MIT.

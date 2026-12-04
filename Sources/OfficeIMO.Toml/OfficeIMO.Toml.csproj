@@ -4,12 +4,12 @@
     <Description>A dependency-free TOML 1.1 engine for OfficeIMO: a low-allocation pull reader, a lossless document model that saves unchanged input byte for byte and edits with minimal diffs, a writer, and an object serializer with a NativeAOT source generator.</Description>
 
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0;net472</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0;net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
 
-    <PackageTags>toml;pyproject;cargo;config;parser;reader;writer;netstandard2.0;net8.0;net10.0;aot</PackageTags>
+    <PackageTags>toml;pyproject;cargo;config;parser;reader;writer;netstandard2.0;net10.0;aot</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <DelaySign>False</DelaySign>
@@ -25,7 +25,7 @@
     <LangVersion>Latest</LangVersion>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>

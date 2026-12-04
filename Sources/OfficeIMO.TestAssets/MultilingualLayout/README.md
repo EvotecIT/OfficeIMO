@@ -9,7 +9,7 @@ The eight cases cover Polish/German/English and Hebrew/Arabic/English documents 
 Native reconstruction needs the .NET SDK and the checked-in fixtures:
 
 ```sh
-dotnet run --project Build/PdfQualityCorpus -c Release -f net8.0 -- layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-layout native
+dotnet run --project Build/PdfQualityCorpus -c Release -f net10.0 -- layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-layout native
 ```
 
 To include OCR and searchable readback, omit `native`. Install Tesseract with `eng`, `pol`, `deu`, `heb`, and `ara` trained data. The runner uses 300 DPI, page segmentation mode 3, zero minimum confidence, explicit labelled quarter-turn correction, and `ReconstructLayout = true`. It does not use the expected text to correct provider output.
@@ -23,7 +23,7 @@ The output directory contains per-mode text, searchable PDFs, provider text, and
 
 Missing segments cannot establish a correct reading-order pair. Exact-table scoring requires a single table with the expected row count and compares cells at their labelled row and column positions. Extra tables or rows, duplicated rows, and rows collected across several tables cannot receive a perfect score. Provider errors, including text recognized inside the figure, remain in the results. Full-page scans lack separate figure objects, so caption text can be retained without caption classification. Native figure-caption geometry is tested separately.
 
-Run the scoring and runner contracts with `dotnet run --project Build/PdfQualityCorpus -c Release -f net8.0 -- verify-runner-contracts`.
+Run the scoring and runner contracts with `dotnet run --project Build/PdfQualityCorpus -c Release -f net10.0 -- verify-runner-contracts`.
 
 The [English layout qualification](../EnglishLayout/README.md) adds a ReportLab/Poppler producer family with explicit acceptance limits for columns, isolated closing text, and a borderless ledger. This Pango/Cairo manifest retains measurement-only status: it does not declare a general OCR quality pass.
 
@@ -34,10 +34,10 @@ The [recorded comparison](../../../Docs/quality/multilingual-layout/2026-09-08-l
 ```sh
 baseline_root="$(mktemp -d)/baseline"
 git worktree add --detach "$baseline_root" 316af053340445f7d9933b8560c7f729ff98d8af
-dotnet build "$baseline_root/OfficeIMO.Pdf.Ocr/OfficeIMO.Pdf.Ocr.csproj" -c Release -f net8.0
-dotnet build "$baseline_root/OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj" -c Release -f net8.0
+dotnet build "$baseline_root/OfficeIMO.Pdf.Ocr/OfficeIMO.Pdf.Ocr.csproj" -c Release -f net10.0
+dotnet build "$baseline_root/OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj" -c Release -f net10.0
 dotnet build Build/PdfLayoutBaseline -c Release -p:PdfLayoutBaselineRoot="$baseline_root"
-dotnet Build/PdfLayoutBaseline/bin/Release/net8.0/OfficeIMO.PdfLayoutBaseline.dll layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-baseline
+dotnet Build/PdfLayoutBaseline/bin/Release/net10.0/OfficeIMO.PdfLayoutBaseline.dll layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-baseline
 ```
 
 Stop if any build or measurement fails. The baseline host links the same scoring source and uses the older product's default OCR layout behavior; its compile symbol omits the `ReconstructLayout` option, which did not exist in that revision. It has no product fallback logic. Both runs use the same provider settings and independently labelled input. Retain the report and source assembly hashes before removing the clean detached worktree with `git worktree remove "$baseline_root"`.

@@ -130,7 +130,7 @@ The engine advertises `SupportsOrientationDetection`. Set `OcrRequest.Operation`
 
 ## Targets and licenses
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0` (`net472` is also included on Windows builds).
+- Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
 - OfficeIMO provider license: MIT.
 - Tesseract is an external dependency distributed under its own Apache 2.0 license.
 

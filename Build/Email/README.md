@@ -3,7 +3,7 @@
 Run selected lanes from the repository root with PowerShell:
 
 ```powershell
-./Build/Email/Test-EmailInteroperability.ps1 -Lane Managed -Framework net8.0
+./Build/Email/Test-EmailInteroperability.ps1 -Lane Managed -Framework net10.0
 
 # Windows with Microsoft Inbox Repair Tool installed. No Outlook profile is opened.
 ./Build/Email/Test-EmailInteroperability.ps1 -Lane ScanPst
@@ -16,7 +16,7 @@ $env:OFFICEIMO_EMAIL_STORE_LIBPFF_WSL = 'Ubuntu'
 
 `OutputPath` must be new or empty. The default creates a unique temporary directory.
 `NoBuild` and `NoRestore` are available for an already built test assembly. Supported
-frameworks are `net8.0`, `net10.0`, and Windows `net472`.
+frameworks are `net10.0`, and Windows `net472`.
 `ArtifactsPath` forwards the SDK's build-output option; use a separate directory
 when Windows and Linux validate the same mounted source checkout.
 
@@ -168,8 +168,8 @@ folders and a deterministic 64 KiB attachment on every eighth message.
 ```powershell
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-mailbox-scale-' + [Guid]::NewGuid().ToString('N'))
 $compiled = Join-Path $scratch 'compiled'
-dotnet build Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj -c Release -f net8.0 --artifacts-path $compiled
-$probe = Join-Path $compiled 'bin/OfficeIMO.Email.Benchmarks.Comparisons/release_net8.0/OfficeIMO.Email.Benchmarks.Comparisons.dll'
+dotnet build Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj -c Release -f net10.0 --artifacts-path $compiled
+$probe = Join-Path $compiled 'bin/OfficeIMO.Email.Benchmarks.Comparisons/release_net10.0/OfficeIMO.Email.Benchmarks.Comparisons.dll'
 ./Build/Email/Measure-ThunderbirdMailboxMigration.ps1 -ProbeAssembly $probe -OutputRoot (Join-Path $scratch 'evidence') -Case Baseline
 ```
 

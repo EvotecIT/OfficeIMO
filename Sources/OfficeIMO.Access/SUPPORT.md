@@ -4,7 +4,7 @@ The public contract covers a typed model, bounded native reading and application
 
 ## Qualified foundation
 
-The library builds for `netstandard2.0`, `net8.0`, `net10.0`, and Windows `net472`. The synthetic Jet 4/ACE 12 corpus comes from the installed Microsoft DAO 16 engine, independently reopens read-only, and exports typed schema and values. Its manifest records byte lengths, SHA-256, producer, profile, fixture license and limitations. The separate [Jet 3 corpus](../OfficeIMO.Access.Tests/Fixtures/Jet3/sources.json) contains Apache-2.0 fixture copies from a pinned Jackcess revision and observations from an independent reader.
+The library builds for `netstandard2.0`, `net10.0`, and Windows `net472`. The synthetic Jet 4/ACE 12 corpus comes from the installed Microsoft DAO 16 engine, independently reopens read-only, and exports typed schema and values. Its manifest records byte lengths, SHA-256, producer, profile, fixture license and limitations. The separate [Jet 3 corpus](../OfficeIMO.Access.Tests/Fixtures/Jet3/sources.json) contains Apache-2.0 fixture copies from a pinned Jackcess revision and observations from an independent reader.
 
 Foundation tests cover stream ownership and position, byte/page budgets, malformed and unknown headers, cancellation, rollback identity, detached objects, omitted versus null values, binary ownership, reader leases, typed relationships, source replacement and stale reports. They also prove that unsupported saves leave nonexistent destinations and existing streams untouched. A separate public consumer exercises these contracts without internal access.
 

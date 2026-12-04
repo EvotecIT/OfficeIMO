@@ -7,23 +7,23 @@
 Run the complete suite from the repository root:
 
 ```powershell
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0
 ```
 
 Run the stage or output lanes separately:
 
 ```powershell
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlRenderingStageBenchmarks*
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlRenderingOutputBenchmarks*
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlPagedPurchaseTableBenchmarks*
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlLongDocumentBenchmarks*
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlStaticStandardsBenchmarks*
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --filter *HtmlRenderingStageBenchmarks*
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --filter *HtmlRenderingOutputBenchmarks*
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --filter *HtmlPagedPurchaseTableBenchmarks*
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --filter *HtmlLongDocumentBenchmarks*
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --filter *HtmlStaticStandardsBenchmarks*
 ```
 
 For a quick harness and allocation smoke, use BenchmarkDotNet's dry job:
 
 ```powershell
-dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net8.0 -- --job Dry
+dotnet run --project Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 -- --job Dry
 ```
 
 ## Coverage

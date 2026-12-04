@@ -23,7 +23,6 @@ public sealed class BibliographyDependencyGuardrailTests {
             string? condition = (string?)reference.Parent?.Attribute("Condition");
             Assert.Contains("netstandard2.0", condition, StringComparison.Ordinal);
             Assert.Contains("net472", condition, StringComparison.Ordinal);
-            Assert.DoesNotContain("net8.0", condition, StringComparison.Ordinal);
             Assert.DoesNotContain("net10.0", condition, StringComparison.Ordinal);
         }
     }

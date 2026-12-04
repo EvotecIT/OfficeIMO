@@ -486,7 +486,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -535,7 +534,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -577,7 +575,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -622,7 +619,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -735,7 +731,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -960,7 +955,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -998,7 +992,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1030,7 +1023,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1063,7 +1055,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1094,7 +1085,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1125,7 +1115,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1218,7 +1207,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1292,7 +1280,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1447,7 +1434,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1574,7 +1560,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1701,7 +1686,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -1806,7 +1790,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2056,7 +2039,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2263,7 +2245,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2296,7 +2277,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2386,7 +2366,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2419,7 +2398,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2452,7 +2430,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2485,7 +2462,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -2910,7 +2886,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -2949,7 +2924,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -3028,7 +3002,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -3342,7 +3315,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -3374,7 +3346,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -3426,7 +3397,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4151,7 +4121,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4208,7 +4177,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4251,7 +4219,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4299,7 +4266,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4332,7 +4298,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4356,7 +4321,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -4909,7 +4873,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -4947,7 +4910,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5033,7 +4995,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5121,7 +5082,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5151,7 +5111,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5183,7 +5142,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5217,7 +5175,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5247,7 +5204,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -5278,7 +5234,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5321,7 +5276,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5364,7 +5318,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5402,7 +5355,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5462,7 +5414,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -5590,7 +5541,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -10109,7 +10059,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10142,7 +10091,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10174,7 +10122,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10206,7 +10153,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10236,7 +10182,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10274,7 +10219,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10298,7 +10242,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10321,7 +10264,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10344,7 +10286,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -10396,7 +10337,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -10435,7 +10375,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -11702,7 +11641,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11777,7 +11715,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11812,7 +11749,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11873,7 +11809,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11915,7 +11850,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11957,7 +11891,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -11992,7 +11925,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12041,7 +11973,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12081,7 +12012,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12122,7 +12052,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12209,7 +12138,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12245,7 +12173,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12287,7 +12214,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12369,7 +12295,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12416,7 +12341,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12452,7 +12376,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12514,7 +12437,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12541,7 +12463,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12569,7 +12490,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12605,7 +12525,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12641,7 +12560,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -12908,7 +12826,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12943,7 +12860,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -12978,7 +12894,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13013,7 +12928,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ]
     },
@@ -13051,7 +12965,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13092,7 +13005,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13128,7 +13040,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13162,7 +13073,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13200,7 +13110,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {
@@ -13240,7 +13149,6 @@
         "macos"
       ],
       "frameworks": [
-        "net8.0",
         "net10.0"
       ],
       "eligibility": {

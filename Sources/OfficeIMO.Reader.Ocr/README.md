@@ -90,7 +90,7 @@ Candidate selection, materialized input bytes, newly accepted text, spans and sp
 
 ## Targets and dependency footprint
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0` (`net472` is also included on Windows builds).
+- Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
 - OfficeIMO dependencies: `OfficeIMO.Ocr` and `OfficeIMO.Reader.Core`.
 - Not dependencies: PDF, Tesseract, process execution, cloud SDKs, native runtimes, or other Reader format packages.
 - License: MIT.

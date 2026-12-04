@@ -98,7 +98,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
     [Fact]
     public void RecipientCertificateWithoutPrivateKeyReportsADecryptionFailure() {
         byte[] pdf = Fixture.Create(new Fixture.Settings(), _recipient);
-#pragma warning disable SYSLIB0057 // Public certificate only, loaded the same way on net8.0 and net10.0.
+#pragma warning disable SYSLIB0057 // Public certificate only, loaded the same way on every target.
         using var publicOnly = new X509Certificate2(_recipient.Export(X509ContentType.Cert));
 #pragma warning restore SYSLIB0057
 

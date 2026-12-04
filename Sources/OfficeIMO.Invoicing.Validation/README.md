@@ -1,7 +1,7 @@
 # OfficeIMO.Invoicing.Validation
 
 Validate exact CII or UBL invoice bytes against an explicit schema and business-rule
-release. The package runs on .NET 8 and .NET 10. It makes no network requests.
+release. The package runs on .NET 10. It makes no network requests.
 
 ## Install
 

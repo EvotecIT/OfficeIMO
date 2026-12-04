@@ -14,7 +14,7 @@ do not acquire it.
 Run the semantic preflight without collecting timings:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\rtf\validation.json
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\rtf\validation.json
 ```
 
 The report records UTF-8 input and output bytes, visible record count, tables,
@@ -26,15 +26,15 @@ smaller output is useful evidence only after the semantic checks pass.
 Start with a dry execution check:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --job Dry --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --job Dry --noOverwrite
 ```
 
 Use the short job while changing the workload, then the default job for a
 recorded comparison:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --job Short --noOverwrite
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --job Short --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.Rtf.Benchmarks.Comparisons -- --filter '*RtfToHtmlComparisonBenchmarks*' --noOverwrite
 ```
 
 BenchmarkDotNet artifacts and the validation JSON are machine-specific. Keep
@@ -46,5 +46,5 @@ the semantic/size preflight and stores `validated-size-evidence.json` under the
 same provenance capture:
 
 ```powershell
-.\Build\Run-LibraryComparisonBenchmarks.ps1 -Workload rtfhtml -Profile full -Framework net8.0
+.\Build\Run-LibraryComparisonBenchmarks.ps1 -Workload rtfhtml -Profile full -Framework net10.0
 ```

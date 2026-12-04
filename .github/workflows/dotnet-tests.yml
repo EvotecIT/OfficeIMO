@@ -86,7 +86,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -122,7 +122,7 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
         include:
           - os: windows-latest
             framework: net472
@@ -132,7 +132,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test bounded Cabinet and passive MSI extraction
@@ -181,12 +180,11 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test compiled archives, conversions, and rich Reader projection
@@ -211,12 +209,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test bounded legacy import and conversion contracts
@@ -244,7 +241,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Cache HtmlTinkerX browser installations
@@ -326,12 +322,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Install the CUPS IPP Everywhere reference printer
@@ -382,7 +377,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Test document AI
@@ -417,7 +411,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Check Studio translations
@@ -482,7 +475,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - uses: actions/setup-java@v6
@@ -529,7 +521,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -620,7 +611,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -629,7 +619,7 @@ jobs:
         run: ./Build/Test-HtmlPackages.ps1
 
       - name: Test the HTML PDF workbench
-        run: dotnet test Tools/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 -m:2 --logger trx
+        run: dotnet test Tools/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 -m:2 --logger trx
 
   typography-package-consumers:
     needs: changes
@@ -648,7 +638,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -679,7 +668,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -704,7 +692,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -852,7 +839,7 @@ jobs:
             }
           }
           dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net472 --no-restore @smokeProperties
-          dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net8.0 --no-restore @smokeProperties
+          dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore @smokeProperties
           dotnet run --project Build/PackageSmoke/OfficeIMO.Email/OfficeIMO.Email.PackageSmoke.csproj --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore @smokeProperties
 
   google-workspace-package-consumers:
@@ -868,7 +855,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -889,7 +875,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -912,7 +897,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -922,12 +906,12 @@ jobs:
       - name: Build OpenDocument schema probe
         run: |
           dotnet restore Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
-          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Emit representative ODF packages
         env:
           OFFICEIMO_ODF_SCHEMA_OUTPUT: ${{ runner.temp }}/officeimo-odf-artifacts
-        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=OpenDocumentSchemaArtifact
+        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=OpenDocumentSchemaArtifact
 
       - name: Validate pinned OASIS schemas
         run: bash Build/validate-opendocument-schema.sh "${{ runner.temp }}/officeimo-odf-artifacts" "${{ runner.temp }}/officeimo-odf-schema"
@@ -941,7 +925,7 @@ jobs:
       - name: Reopen LibreOffice outputs and verify semantics
         env:
           OFFICEIMO_ODF_INTEROP_INPUT: ${{ runner.temp }}/officeimo-odf-libreoffice
-        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=OpenDocumentLibreOfficeArtifact
+        run: dotnet test Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=OpenDocumentLibreOfficeArtifact
 
   binary-powerpoint-libreoffice:
     needs: changes
@@ -958,7 +942,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -968,12 +951,12 @@ jobs:
       - name: Build binary PowerPoint interoperability probe
         run: |
           dotnet restore Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Emit representative PPT, POT, and PPS files
         env:
           OFFICEIMO_LEGACY_PPT_INTEROP_OUTPUT: ${{ runner.temp }}/officeimo-binary-powerpoint
-        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=LegacyPptLibreOfficeArtifact
+        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=LegacyPptLibreOfficeArtifact
 
       - name: Report LibreOffice test-oracle version
         run: soffice --version
@@ -984,7 +967,7 @@ jobs:
       - name: Reopen LibreOffice outputs and verify semantics
         env:
           OFFICEIMO_LEGACY_PPT_INTEROP_INPUT: ${{ runner.temp }}/officeimo-binary-powerpoint-libreoffice/roundtrip
-        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-build --filter Category=LegacyPptLibreOfficeReopen
+        run: dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-build --filter Category=LegacyPptLibreOfficeReopen
 
   office-corpus-libreoffice:
     needs: changes
@@ -1001,7 +984,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1041,7 +1023,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1114,7 +1095,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1222,7 +1202,7 @@ jobs:
             $env:OFFICEIMO_VBA_INTEROP_CORPUS = $corpusRoot
             dotnet test Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj `
               --configuration $env:BUILD_CONFIGURATION `
-              --framework net8.0 `
+              --framework net10.0 `
               --no-restore `
               --filter 'FullyQualifiedName~ManagedProfilesMatchFrozenCorpusAndMicrosoftOfficeSipAcrossHosts' `
               --blame-hang `
@@ -1258,7 +1238,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1753,7 +1732,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1809,7 +1787,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1821,14 +1798,14 @@ jobs:
 
       - name: Build test project
         run: |
-          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Run Excel image visual gate
         shell: pwsh
         env:
           OFFICEIMO_EXCEL_IMAGE_STRICT_CROSS_PLATFORM_BASELINES: '1'
-        run: ./Build/Test-ExcelImageVisualGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net8.0 -Suite Smoke -NoRestore -NoBuild
+        run: ./Build/Test-ExcelImageVisualGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net10.0 -Suite Smoke -NoRestore -NoBuild
 
   office-interoperability-gate:
     needs: changes
@@ -1843,7 +1820,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -1864,21 +1840,21 @@ jobs:
 
       - name: Build interoperability test projects
         run: |
-          dotnet build Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
-          dotnet build Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0 --no-restore
+          dotnet build Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
+          dotnet build Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --no-restore
 
       - name: Run Office interoperability gate
         shell: pwsh
-        run: ./Build/Test-OfficeInteroperabilityGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net8.0 -Suite Full -NoRestore -NoBuild
+        run: ./Build/Test-OfficeInteroperabilityGate.ps1 -Configuration ${{ env.BUILD_CONFIGURATION }} -Framework net10.0 -Suite Full -NoRestore -NoBuild
 
   test-ubuntu:
     name: 'Ubuntu'
@@ -1926,7 +1902,7 @@ jobs:
     name: 'macOS platform smoke'
     if: github.event_name != 'pull_request' && needs.changes.outputs.managed == 'true'
     runs-on: macos-latest
-    # Linux covers the full net8.0/net10.0 solution test contract. Hosted macOS
+    # Linux covers the full net10.0 solution test contract. Hosted macOS
     # runners are scarce for the organization, so keep this lane to one focused
     # platform smoke that proves macOS restore/build/test execution still works.
     # Full runs compile the whole macOS solution in build-matrix. Keep this
@@ -1938,7 +1914,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - framework: ${{ needs.changes.outputs.full == 'true' && 'net8.0' || 'net10.0' }}
+          - framework: net10.0
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -1946,7 +1922,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2067,7 +2042,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2075,14 +2049,13 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore OfficeIMO.slnx
 
-      - name: Run AOT/Trim analyzers (net8.0)
+      - name: Run AOT/Trim analyzers (net10.0)
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          # Studio, the AI projects and the CLI tool target net10 only. Preserve
-          # the existing net8 analyzer lane for every compatible solution project.
+          # Build Studio on its own to avoid concurrent Avalonia generation through Studio and Studio.Tests.
           $projects = dotnet sln OfficeIMO.slnx list | Where-Object {
-            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.(Studio(\.Core|\.Native)?(\.Tests)?|AI(\.IntelligenceX|\.Tests|\.Example)?|Tool(\.Tests)?)[\\/]'
+            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.Studio(\.Tests)?[\\/]'
           } | ForEach-Object {
             (Resolve-Path -LiteralPath $_).Path
           }
@@ -2090,22 +2063,6 @@ jobs:
           $analyzerSolution = Join-Path $env:RUNNER_TEMP 'OfficeIMO.Aot.slnx'
           dotnet new sln --name OfficeIMO.Aot --output $env:RUNNER_TEMP --format slnx
           dotnet sln $analyzerSolution add @($projects)
-          $framework = '-p:OfficeIMOBuildTargetFramework=net8.0'
-          dotnet restore $analyzerSolution $framework
-          dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
-
-      - name: Run AOT/Trim analyzers (net10.0)
-        shell: pwsh
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          # The preceding net8 restore replaces shared project.assets.json files.
-          # Restore the complete graph, then use the filtered solution to avoid
-          # concurrent Avalonia generation through Studio and Studio.Tests.
-          dotnet restore OfficeIMO.slnx
-          $analyzerSolution = Join-Path $env:RUNNER_TEMP 'OfficeIMO.Aot.slnx'
-          # The PSWriteOffice module projects target net8.0 (and net472) only.
-          dotnet sln $analyzerSolution remove PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj PowerShell/PSWriteOffice/Sources/PSWriteOffice.Tests/PSWriteOffice.Tests.csproj
-          dotnet sln $analyzerSolution add Sources/OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj Sources/OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj Sources/OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj Sources/OfficeIMO.AI/OfficeIMO.AI.csproj Sources/OfficeIMO.AI.IntelligenceX/OfficeIMO.AI.IntelligenceX.csproj Sources/OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj Sources/OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
           $framework = '-p:OfficeIMOBuildTargetFramework=net10.0'
           dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
           dotnet build Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
@@ -2124,9 +2081,6 @@ jobs:
             label: libraries
             framework: ''
           - group: iwork
-            label: iwork / net8.0
-            framework: net8.0
-          - group: iwork
             label: iwork / net10.0
             framework: net10.0
           - group: surfaces
@@ -2143,7 +2097,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2257,9 +2210,6 @@ jobs:
             label: libraries
             framework: ''
           - group: iwork
-            label: iwork / net8.0
-            framework: net8.0
-          - group: iwork
             label: iwork / net10.0
             framework: net10.0
           - group: surfaces
@@ -2272,7 +2222,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
 
@@ -2315,7 +2264,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        framework: ${{ fromJSON(needs.changes.outputs.full == 'true' && '["net8.0","net10.0"]' || '["net10.0"]') }}
+        framework: [net10.0]
         include:
           - os: windows-latest
             framework: net472
@@ -2325,7 +2274,6 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
       - name: Read independent DBF fixtures and reopen CSV/XLSX output

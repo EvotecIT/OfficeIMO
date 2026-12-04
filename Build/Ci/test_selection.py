@@ -65,11 +65,11 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(["net10.0"], [r["framework"] for r in result["ubuntu"]["include"]])
         self.assertEqual(["Word"], [r["name"] for r in result["windows"]["include"]])
 
-    def test_full_run_restores_every_partition_and_both_modern_tfms(self):
+    def test_full_run_restores_every_partition_on_net10(self):
         result = self.choose(full=True)
         self.assertTrue(result["full"])
-        self.assertEqual(4, len(result["ubuntu"]["include"]))
-        self.assertEqual({"net8.0", "net10.0"}, {r["framework"] for r in result["ubuntu"]["include"]})
+        self.assertEqual(2, len(result["ubuntu"]["include"]))
+        self.assertEqual({"net10.0"}, {r["framework"] for r in result["ubuntu"]["include"]})
         self.assertEqual(2, len(result["windows"]["include"]))
         self.assertCountEqual(result["windows"]["include"],
                               [p for s in result["windows_shards"]["include"] for p in s["projects"]])

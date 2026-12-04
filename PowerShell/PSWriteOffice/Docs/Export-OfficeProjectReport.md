@@ -15,7 +15,7 @@ Export-OfficeProjectReport [-Path] <string> -View <ProjectView> [-NoClobber] [-P
 ```
 
 ## DESCRIPTION
-Requires PowerShell 7.4. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.
+Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.
 
 ## EXAMPLES
 

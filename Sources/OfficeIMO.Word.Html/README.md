@@ -209,7 +209,7 @@ budget can be rejected before their bodies are read.
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`; `net472` is included when building on Windows.
+- Targets: `netstandard2.0`, `net10.0`; `net472` is included when building on Windows.
 - License: MIT.
 - Repository: [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO)
 

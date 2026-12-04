@@ -5,7 +5,7 @@ These two controlled documents cover aligned prose columns with a centered closi
 `manifest.json` records producer versions, input hashes, recorded Tesseract TSV hashes, and acceptance limits declared before measurement. The TSV supplies repeatable provider geometry for the normal regression suite. The opt-in runner separately invokes the installed Tesseract engine and saves searchable PDFs for readback.
 
 ```sh
-dotnet run --project Build/PdfQualityCorpus -c Release -f net8.0 -- layout Sources/OfficeIMO.TestAssets/EnglishLayout artifacts/english-layout
+dotnet run --project Build/PdfQualityCorpus -c Release -f net10.0 -- layout Sources/OfficeIMO.TestAssets/EnglishLayout artifacts/english-layout
 ```
 
 Tesseract needs the `eng` model. The runner uses 300 DPI, page segmentation mode 3, zero minimum confidence, and `ReconstructLayout = true`. Each document must have zero normalized character and word error, complete labelled reading order, and exactly the expected table structure in native, OCR, and searchable-PDF readback modes. Unexpected tables also fail qualification. Exit code 1 means a declared acceptance limit failed; exit code 2 means execution or input validation failed. Cases in other manifests without acceptance limits remain measurements and report `Qualified = null`.

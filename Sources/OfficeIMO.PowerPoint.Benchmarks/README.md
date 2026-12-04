@@ -21,7 +21,7 @@ Verify the deterministic package workflows against allocation, managed-heap,
 process-peak, output-size, and gross elapsed-time ceilings:
 
 ```powershell
-dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net8.0 -- --verify-budgets
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --verify-budgets
 ```
 
 For a ShapeCrawler comparison, add `--corpus-dir <path>` to this command,

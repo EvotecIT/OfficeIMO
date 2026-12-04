@@ -132,7 +132,7 @@ Exceeding a limit throws `TomlLimitExceededException` with the limit's name. Loa
 | `OfficeIMO.Reader.Toml` | `OfficeIMO.Reader.Core`, `OfficeIMO.Toml` | Path/type/value chunks and Markdown projection |
 | `OfficeIMO.Markdown` | `OfficeIMO.Core`, `OfficeIMO.Yaml`, `OfficeIMO.Toml` | `+++` front matter read, edited and saved through `TomlDocument` on the same `FrontMatterBlock` as YAML front matter |
 
-Targets: netstandard2.0, net472, net8.0 and net10.0, with `System.Memory` and `System.Buffers` as the only polyfills.
+Targets: netstandard2.0, net472 and net10.0, with `System.Memory` and `System.Buffers` as the only polyfills.
 
 ## Qualification
 

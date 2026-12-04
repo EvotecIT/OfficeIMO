@@ -23,7 +23,7 @@ OfficeIMO is designed for COM-free document automation and does **not** require 
 | OfficeIMO.Excel.Pdf | Yes | Yes | Yes | Yes (Windows build) |
 | OfficeIMO.Pdf | Yes | Yes | Yes | Yes (Windows build) |
 
-The `.NET Framework 4.7.2` target is included for some packages only when building on Windows. The `netstandard2.0`, `net8.0`, and `net10.0` targets are the main cross-platform story.
+The `.NET Framework 4.7.2` target is included for some packages only when building on Windows. The `netstandard2.0` and `net10.0` targets are the main cross-platform story.
 
 ## Operating System Support
 

@@ -39,7 +39,7 @@ Typed head getters return direct text. Setters preserve embedded markup and its 
 - Validation and conversion retain at most 100 detailed diagnostics per code by default, followed by one occurrence summary. Override the budget with `OpmlValidationOptions` or `OpmlConversionOptions`.
 - Reader integration is provided by `OfficeIMO.Reader.Opml`.
 
-The implemented vocabulary follows the [OPML 2.0 specification](https://opml.org/spec2.opml). Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
+The implemented vocabulary follows the [OPML 2.0 specification](https://opml.org/spec2.opml). Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
 
 ## Dependency footprint
 

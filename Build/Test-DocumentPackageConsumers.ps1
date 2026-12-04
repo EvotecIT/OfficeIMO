@@ -93,7 +93,7 @@ try {
             Properties = @("-p:OfficeIMODocumentPackageVersion=$PackageVersion")
         }
     )
-    $frameworks = @('net8.0', 'net10.0')
+    $frameworks = @('net10.0')
     if ($IsWindows) { $frameworks += 'net472' }
     $consumerBuild = Join-Path $runPath 'consumer-build'
     foreach ($consumer in $consumers) {

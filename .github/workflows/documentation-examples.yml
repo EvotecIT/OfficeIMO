@@ -39,14 +39,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: .tools/powerforge-docs/global.json
-          dotnet-version: '8.0.x'
       - name: Check README code blocks
         working-directory: .tools/powerforge-docs
         run: dotnet run --project PowerForge.Cli/PowerForge.Cli.csproj -c Release -f net10.0 -- docs sync --config "$GITHUB_WORKSPACE/Build/docs-sync.json"
       - name: Run current-source quick starts
         shell: bash
         run: |
-          for framework in net8.0 net10.0; do
+          for framework in net10.0; do
             output="$RUNNER_TEMP/officeimo-documentation-examples/source-$framework"
             mkdir -p "$output"
             cd "$output"
@@ -70,8 +69,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/officeimo-documentation-examples/published"
           cd "$RUNNER_TEMP/officeimo-documentation-examples/published"
-          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Word/Word.csproj" -c Release -f net8.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
-          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Excel/Excel.csproj" -c Release -f net8.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
-          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Pdf/Pdf.csproj" -c Release -f net8.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
+          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Word/Word.csproj" -c Release -f net10.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
+          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Excel/Excel.csproj" -c Release -f net10.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
+          dotnet run --project "$GITHUB_WORKSPACE/Build/DocumentationExamples/Pdf/Pdf.csproj" -c Release -f net10.0 -p:OfficeIMODocumentationUsePublishedPackages=true --artifacts-path "$RUNNER_TEMP/officeimo-documentation-published-build"
           python3 "$GITHUB_WORKSPACE/Build/DocumentationExamples/verify.py" .
           python3 -m unittest discover -s "$GITHUB_WORKSPACE/Build/DocumentationExamples" -p 'test_verify.py'

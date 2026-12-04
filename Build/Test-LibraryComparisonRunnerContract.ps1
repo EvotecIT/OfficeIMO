@@ -245,10 +245,6 @@ $singleLibrary = @(& $runner -Workload pdfnative -Profile full -Publish -PlanOnl
 if ($singleLibrary[0].Publish -or -not $singleLibrary[0].WillCatalog) {
     throw 'A single-library comparison must be recorded without publication.'
 }
-$net8Xlsx = @(& $runner -Workload xlsx -Profile full -Framework net8.0 -PlanOnly)
-if ($net8Xlsx[0].CanRun -or 'net8.0' -in @($net8Xlsx[0].DeclaredFrameworks)) {
-    throw 'XLSX reading must not run on net8.0, where ExcelReader.NET resolves another version than the declared one.'
-}
 $diagnosticPublishBlocked = $false
 try {
     & $runner -Workload csv -Profile diagnostic -Publish -PlanOnly | Out-Null
@@ -288,14 +284,14 @@ foreach ($library in @($policy.libraries)) {
         throw "Benchmark library '$($library.id)' requires acceptance but does not say what the caller supplies."
     }
 }
-foreach ($framework in @('net8.0', 'net10.0')) {
+foreach ($framework in @('net10.0')) {
     foreach ($entry in (Get-LibraryComparisonDefinitions -Framework $framework).GetEnumerator()) {
         foreach ($name in @($entry.Value.Libraries)) {
             $null = Resolve-BenchmarkLibrary -Policy $policy -Name $name
         }
     }
 }
-foreach ($framework in @('net8.0', 'net10.0')) {
+foreach ($framework in @('net10.0')) {
     $publishedPlan = @(& $runner -Workload all -Profile full -Framework $framework -Publish -PlanOnly)
     foreach ($item in @($publishedPlan | Where-Object Publish)) {
         $restricted = @($item.Libraries | ForEach-Object { Resolve-BenchmarkLibrary -Policy $policy -Name $_ } |
@@ -318,14 +314,14 @@ if (-not $wordPlan[0].Publish -or 'DocX' -in @($wordPlan[0].Libraries) -or
 }
 $docxIncludeRejected = $false
 try {
-    & $runner -Workload wordcreate -Profile full -Framework net8.0 -IncludeLibrary docx -PlanOnly | Out-Null
+    & $runner -Workload wordcreate -Profile full -Framework net10.0 -IncludeLibrary docx -PlanOnly | Out-Null
 } catch {
     $docxIncludeRejected = $true
 }
 if (-not $docxIncludeRejected) {
     throw 'DocX must need -AcceptLibraryLicense docx, not only -IncludeLibrary.'
 }
-$localDocX = @(& $runner -Workload wordcreate -Profile full -Framework net8.0 -AcceptLibraryLicense docx -PlanOnly)
+$localDocX = @(& $runner -Workload wordcreate -Profile full -Framework net10.0 -AcceptLibraryLicense docx -PlanOnly)
 if ($localDocX[0].CatalogEligible -or $localDocX[0].Publish -or $localDocX[0].Environment.OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES -ne 'docx') {
     throw 'Accepting DocX must keep the Word run local.'
 }

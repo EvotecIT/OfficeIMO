@@ -156,7 +156,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       - name: Install .NET WebAssembly workload
@@ -246,7 +245,7 @@ jobs:
           $parameters = @{
             OutputDirectory = '${{ env.PROOF_PATH }}'
             Configuration = '${{ env.BUILD_CONFIGURATION }}'
-            Framework = 'net8.0'
+            Framework = 'net10.0'
             NoRestore = $true
           }
 
@@ -312,7 +311,7 @@ jobs:
           OFFICEIMO_PDF_ENGINE_PROOF_OUTPUT="$(pwd)/${PROOF_PATH}/engine" \
             dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
               --configuration "${BUILD_CONFIGURATION}" \
-              --framework net8.0 \
+              --framework net10.0 \
               --no-restore \
               -m:4 \
               --filter 'FullyQualifiedName~PdfExternalEngineProofTests' \
@@ -324,11 +323,11 @@ jobs:
           set -euo pipefail
           export OFFICEIMO_PDF_COMPLIANCE_PROOF_OUTPUT="$(pwd)/${PROOF_PATH}"
           dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
-            --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore -m:4 \
+            --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore -m:4 \
             --filter 'FullyQualifiedName~PdfStandardsProofTests|FullyQualifiedName~PdfPadesProofTests' \
             --verbosity minimal
           dotnet test Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj \
-            --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore -m:4 \
+            --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore -m:4 \
             --filter 'FullyQualifiedName~PdfInvoiceExternalProofTests|FullyQualifiedName~PdfOptimizerExternalProofTests' --verbosity minimal
 
       - name: Compare the accessibility check with veraPDF PDF/UA-1
@@ -341,7 +340,7 @@ jobs:
           OFFICEIMO_VERAPDF_ARGS='--flavour ua1 --format xml {pdf}' \
           OFFICEIMO_REQUIRE_PDF_COMPLIANCE_VALIDATORS='1' \
             dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj \
-              --configuration "${BUILD_CONFIGURATION}" --framework net8.0 --no-restore \
+              --configuration "${BUILD_CONFIGURATION}" --framework net10.0 --no-restore \
               --filter 'FullyQualifiedName~PdfAccessibilityCheckTests' \
               --verbosity minimal
 

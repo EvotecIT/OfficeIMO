@@ -126,7 +126,7 @@ headroom to catch gross stalls and runaway memory without turning workstation
 noise into a throughput claim.
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.PowerPoint.Benchmarks -- --verify-budgets
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.PowerPoint.Benchmarks -- --verify-budgets
 ```
 
 Use repeated same-machine comparisons for smaller timing changes. The checked-in

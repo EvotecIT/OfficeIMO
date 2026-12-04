@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">net472;$(TargetFrameworks)</TargetFrameworks>
     <EnableOfficeIMOHtmlPdfBrowserPackageSmoke Condition="'$(EnableOfficeIMOHtmlPdfBrowserPackageSmoke)' == ''">false</EnableOfficeIMOHtmlPdfBrowserPackageSmoke>
     <OfficeIMOHtmlPdfBrowserPackageVersion Condition="'$(OfficeIMOHtmlPdfBrowserPackageVersion)' == ''">3.3.0</OfficeIMOHtmlPdfBrowserPackageVersion>

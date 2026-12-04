@@ -10,7 +10,7 @@ using OfficeIMO.Workflows;
 namespace PSWriteOffice.Cmdlets.Project;
 
 /// <summary>Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.</summary>
-/// <para>Requires PowerShell 7.4. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</para>
+/// <para>Requires PowerShell 7.6. The destination extension selects the report adapter. Rendering and editable document composition remain in OfficeIMO.Workflows.</para>
 /// <example>
 ///   <summary>Create an editable report and a vector PDF from the same schedule view.</summary>
 ///   <code>$view = $project | Get-OfficeProjectView -Kind Gantt
@@ -39,7 +39,7 @@ public sealed class ExportOfficeProjectReportCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
 #if FRAMEWORK
-        throw new PlatformNotSupportedException("Project report export requires PowerShell 7.4 or newer.");
+        throw new PlatformNotSupportedException("Project report export requires PowerShell 7.6 or newer.");
 #else
         string path = OfficeFileCommandUtilities.ResolvePath(this, Path);
         if (!ShouldProcess(path, "Export project report")) return;

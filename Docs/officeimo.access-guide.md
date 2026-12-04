@@ -241,4 +241,4 @@ dotnet build Sources/OfficeIMO.Access/OfficeIMO.Access.csproj -c Release
 dotnet run --project Sources/OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- Sources/OfficeIMO.Access.Tests/Fixtures
 ```
 
-The verification executable compiles the public examples and checks them against synthetic files independently produced and consumed by Microsoft Access/DAO. The library targets `netstandard2.0`, `net8.0`, `net10.0` and Windows `net472`.
+The verification executable compiles the public examples and checks them against synthetic files independently produced and consumed by Microsoft Access/DAO. The library targets `netstandard2.0`, `net10.0` and Windows `net472`.

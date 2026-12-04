@@ -86,5 +86,5 @@ Conflicts are never sent to the operation. Lossy actions require both an `Accept
 - This package owns cursor consumption and common plan/apply outcomes.
 - The application owns checkpoint persistence, selection/approval UI, schedules, and the actual mutation callback.
 
-Targets: `netstandard2.0`, `net8.0`, `net10.0`, plus `net472` on Windows. License: MIT.
+Targets: `netstandard2.0`, `net10.0`, plus `net472` on Windows. License: MIT.
 Every `GoogleWorkspaceSyncPlan` requires a `GoogleWorkspaceOperationPolicy`, and every item requires an explicit target resource and expected revision decision. Dry-run remains the default. Apply results include a decision receipt for planned, applied, blocked, failed, and canceled items, so partial progress and policy decisions remain inspectable without misrepresenting those decisions as network receipts.

@@ -76,7 +76,7 @@ OfficeIMO.Html doesn't run scripts. The [HTML support matrix](https://github.com
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `OfficeIMO.Core`, `OfficeIMO.Html.Core` and `OfficeIMO.Html.AngleSharp`, with [AngleSharp](https://github.com/AngleSharp/AngleSharp) and AngleSharp.Css for parsing and `System.Text.Encoding.CodePages` for legacy web encodings.
 - License: MIT.
 

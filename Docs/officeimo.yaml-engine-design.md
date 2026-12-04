@@ -38,7 +38,7 @@ The C# rules and PowerShell rules in the [API design](officeimo.api-design.md) a
 - **Diagnostics:** recoverable findings are `OfficeDiagnostic` values whose codes come from the Core diagnostic catalog. Exceptions keep their stable `YamlErrorCodes` for syntax and limit failures.
 - **Positions:** C# indexes are 0-based like every .NET collection; PowerShell positions are 1-based like every PSWriteOffice command.
 - **Visibility:** public only what the README and examples use. The public API analyzer baseline (`PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` through `Build/ApiMap/PublicApi.targets`) makes every surface change deliberate.
-- **AOT:** `IsAotCompatible` and the trimming analyzers are on for net8.0 and net10.0.
+- **AOT:** `IsAotCompatible` and the trimming analyzers are on for net10.0.
 
 PSWriteOffice's YAML commands are built on the same public API, with `Yaml` as the format name:
 
@@ -308,7 +308,7 @@ Exceeding a limit throws `YamlLimitExceededException` with the limit's name and 
 | `OfficeIMO.Reader.Yaml` | `OfficeIMO.Reader.Core`, `OfficeIMO.Yaml` | Chunking and Markdown projection only |
 | `OfficeIMO.Markdown` | `OfficeIMO.Core`, `OfficeIMO.Yaml`, `OfficeIMO.Toml` | YAML front matter parsed and written through `YamlDocument`, TOML front matter through `TomlDocument` |
 
-- Targets: netstandard2.0, net8.0, net10.0 and net472, matching `OfficeIMO.CSV`. On netstandard2.0/net472 the only polyfill package is `System.Buffers`/`System.Memory`.
+- Targets: netstandard2.0, net10.0 and net472, matching `OfficeIMO.CSV`. On netstandard2.0/net472 the only polyfill package is `System.Buffers`/`System.Memory`.
 - Third-party YAML libraries (YamlDotNet, SharpYaml, others) appear only in `OfficeIMO.Yaml.Tests` and `OfficeIMO.Yaml.Benchmarks`, as oracles and comparison lanes.
 
 ## Performance
@@ -352,4 +352,4 @@ The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md) explains 
   - output from OfficeIMO parses to the same data in YamlDotNet and SharpYaml, plus PyYAML/ruamel.yaml in an opt-in run, because independent readers accept what we write.
 - **Large corpus** (opt-in): about 13,000 real-world files from CI systems, Kubernetes and Helm, Compose, OpenAPI, Ansible, CloudFormation and SAM, Home Assistant, front matter and application configuration, pinned in `Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json` and fetched into a local cache that is never committed. Every file goes through the parse, value-equivalence, byte-exact round-trip and default-versus-`Strict` checks, and every Helm values file through the merge checks. The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md#large-real-world-corpus) has the commands.
 - **Hostile input:** limit tests at the parser boundary, plus an opt-in, seeded mutation run over the large corpus in which only `YamlException`, `YamlLimitExceededException` or `OperationCanceledException` may escape, nothing may hang and allocation stays within budget.
-- **Targets:** net472/net8.0/net10.0 test lanes, an AotSmoke consumer for the reader, model and generated serializer, and a package consumer for the final package.
+- **Targets:** net472/net10.0 test lanes, an AotSmoke consumer for the reader, model and generated serializer, and a package consumer for the final package.

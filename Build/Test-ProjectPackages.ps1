@@ -186,7 +186,7 @@ try {
         '<Project Sdk="Microsoft.NET.Sdk">',
         '  <PropertyGroup>',
         '    <OutputType>Exe</OutputType>',
-        '    <TargetFramework>net8.0</TargetFramework>',
+        '    <TargetFramework>net10.0</TargetFramework>',
         '    <ImplicitUsings>enable</ImplicitUsings>',
         '    <Nullable>enable</Nullable>',
         '  </PropertyGroup>',
@@ -439,7 +439,7 @@ internal sealed class ReleaseGeneratedRow
     $iWorkProperties = @('-p:EnableOfficeIMOIWorkPackageSmoke=true', "-p:OfficeIMOIWorkPackageVersion=$Version")
     $iWorkArtifacts = Join-Path $workingPath 'iwork-artifacts'
     Invoke-DotNet restore $iWorkProject @iWorkProperties --configfile $nugetConfigPath --packages $packagesPath --artifacts-path $iWorkArtifacts --no-cache --force-evaluate
-    foreach ($framework in @('net8.0', 'net10.0')) {
+    foreach ($framework in @('net10.0')) {
         Invoke-DotNet run --project $iWorkProject --configuration Release --framework $framework --no-restore @iWorkProperties --artifacts-path $iWorkArtifacts
     }
 
@@ -447,7 +447,7 @@ internal sealed class ReleaseGeneratedRow
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net472;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net472;net10.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -503,7 +503,7 @@ finally
     Set-Content -LiteralPath $visioPdfProgramPath -Value $visioPdfProgramSource -Encoding utf8
     Invoke-DotNet restore $visioPdfProjectPath --configfile $nugetConfigPath --packages $packagesPath --no-cache --force-evaluate
     Invoke-DotNet build $visioPdfProjectPath --configuration Release --no-restore
-    Invoke-DotNet run --project $visioPdfProjectPath --configuration Release --framework net8.0 --no-build
+    Invoke-DotNet run --project $visioPdfProjectPath --configuration Release --framework net10.0 --no-build
 
     foreach ($toolPackage in $toolPackages) {
         Invoke-DotNet tool install $toolPackage.Id --version $Version --tool-path $toolPath --configfile $nugetConfigPath --no-cache
