@@ -430,47 +430,55 @@ internal sealed class Ledger {
 
     /// <summary>
     /// What PowerForge.Generators produces for the member once its receiver is marked <c>[Fluent]</c>: <c>generated</c>,
-    /// <c>generated-configure</c> and <c>generated-collection</c> need nothing more; an attribute name says what the member
-    /// needs (<c>[Fluent("Verb")]</c>, <c>[Fluent("Name")]</c>, <c>[NoFluent]</c>); <c>gap:...</c> is something it cannot
-    /// generate yet. Null when the generator does not touch the member.
+    /// <c>generated-configure</c>, <c>generated-collection</c> and <c>configure</c> need nothing more; <c>PFF015</c> is left
+    /// out by the generator itself; an attribute name says what the member needs (<c>[FluentMutator]</c>, <c>[Fluent]</c>,
+    /// <c>[Fluent("Verb")]</c>, <c>[Fluent("Name")]</c>, <c>[Child("Name")]</c>); <c>gap:...</c> is something it cannot
+    /// generate. Null when the generator does not touch the member.
     /// </summary>
     private static string? PowerForgeForm(INamedTypeSymbol receiver, ISymbol member, string treatment, string? proposed, IReadOnlyList<string> flags) {
         bool collides = flags.Contains("name-collision");
-        string? Shape() => receiver.TypeKind == TypeKind.Struct ? Gaps.ValueHandle : !PowerForgeReceiver(receiver) ? Gaps.ReceiverShape : null;
+        bool handle = receiver.TypeKind == TypeKind.Struct;
+        string? Shape() => !PowerForgeReceiver(receiver) ? Gaps.ReceiverShape : null;
         switch (member) {
             case IPropertySymbol { IsIndexer: false, IsStatic: false } property:
-                if (treatment == Treatments.GenerateVerb) return Shape() ?? "[Fluent(\"Verb\")]";
+                // A struct's properties get no methods: setting one on the receiver would change a copy.
+                if (handle) return null;
+                // An unnamed delegate property is set through the shared Configure(x => x.Prop = ...).
+                if (treatment == Treatments.GenerateVerb) return Shape() ?? "configure";
                 if (IsPublicSetter(property) && (treatment == Treatments.Generate || collides)) {
                     if (Shape() is { } gap) return gap;
                     if (collides) return "[Fluent(\"Name\")]";
-                    if (IsNullableBoolean(property.Type)) return Gaps.NullableBool;
                     // A configured rename differs from the name the generator derives from the property.
                     return flags.Contains("property-rename") ? "[Fluent(\"Name\")]" : "generated";
                 }
                 if (treatment == Treatments.GenerateNested || flags.Contains("getter-copies") || flags.Contains("getter-wraps")) {
                     if (Shape() is { } gap) return gap;
-                    if (property.Type is not INamedTypeSymbol option || !PowerForgeSettings(option)) return treatment == Treatments.GenerateNested ? Gaps.SettingsShape : null;
-                    // A read-only settings property is always configured in place, so a copying getter must be left out.
-                    return treatment == Treatments.GenerateNested ? "generated-configure" : "[NoFluent]";
+                    if (property.Type is not INamedTypeSymbol option || !PowerForgeSettings(option)) return null;
+                    // The generator leaves a getter that builds a new object out (PFF015); a live view over the receiver needs [Fluent] to opt back in.
+                    if (flags.Contains("getter-copies")) return "PFF015";
+                    if (flags.Contains("getter-wraps")) return null;
+                    return flags.Contains("getter-view") ? "[Fluent]" : "generated-configure";
                 }
                 if (CollectionItem(property.Type) != null && property.GetMethod is { DeclaredAccessibility: Accessibility.Public } && Shape() == null) {
-                    // Adding to a computed or read-only collection would be lost or throw.
-                    if (flags.Contains("getter-computed") || IsReadOnlyCollection(property.Type)) return "[NoFluent]";
+                    // Adding to a computed or read-only collection would be lost or throw; the generator leaves both out.
+                    if (flags.Contains("getter-computed") || IsReadOnlyCollection(property.Type)) return "PFF015";
                     return flags.Contains("collection-collision") ? "[Child(\"Name\")]" : "generated-collection";
                 }
                 return null;
             case IMethodSymbol method when treatment == Treatments.Rename || collides && IsSetMethod(method):
                 if (Shape() is { } shape) return shape;
                 if (proposed == null || proposed.IndexOf('(') is var open && open < 0) return null;
+                // A value-type handle writes through its mutators: by-value extensions returning the same handle.
+                if (handle) return method.IsGenericMethod ? Gaps.GenericMutator : "[FluentMutator]";
                 // SetEnabled(bool) configures IsEnabled, whose generated method is Enabled(bool value = true).
                 string named = proposed[..open];
                 var target = FindProperty(receiver, named);
                 if (target == null && FindProperty(receiver, "Is" + named) is { Type.SpecialType: SpecialType.System_Boolean } flag) target = flag;
-                if (target != null && IsPublicSetter(target)) {
-                    if (collides) return "[Fluent(\"Name\")]";
-                    return IsNullableBoolean(target.Type) ? Gaps.NullableBool : "generated";
-                }
-                return flags.Contains("multi-value") ? Gaps.MultiValue : Gaps.Mutator;
+                if (target != null && IsPublicSetter(target) && method.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, target.Type))
+                    return collides ? "[Fluent(\"Name\")]" : "generated";
+                // A write path without a public setter, or several values at once: the generated method calls the Set... method.
+                if (method.IsGenericMethod || method.IsStatic) return Gaps.GenericMutator;
+                return collides ? "[FluentMutator(\"Name\")]" : "[FluentMutator]";
             default:
                 return null;
         }
@@ -479,22 +487,29 @@ internal sealed class Ledger {
     private static bool IsSetMethod(IMethodSymbol method) => method.Name.StartsWith("Set", StringComparison.Ordinal);
 
     internal static class Gaps {
-        internal const string Mutator = "gap:mutator";
-        internal const string MultiValue = "gap:multi-value";
-        internal const string ValueHandle = "gap:value-handle";
-        internal const string NullableBool = "gap:nullable-bool";
+        /// <summary>A generic or static Set... method: [FluentMutator] takes only non-generic instance methods (PFF013).</summary>
+        internal const string GenericMutator = "gap:generic-mutator";
+        /// <summary>A static, generic non-sealed, or non-public type, or a nested type inside a generic or non-public type (PFF014).</summary>
         internal const string ReceiverShape = "gap:receiver-shape";
-        internal const string SettingsShape = "gap:settings-shape";
     }
 
-    /// <summary>A type PowerForge.Generators writes methods for: a public, top-level class, not static, generic only when sealed.</summary>
-    private static bool PowerForgeReceiver(INamedTypeSymbol type) =>
-        type.TypeKind == TypeKind.Class && !type.IsStatic && (!type.IsGenericType || type.IsSealed)
-        && type.DeclaredAccessibility == Accessibility.Public && type.ContainingType == null;
+    /// <summary>
+    /// A type PowerForge.Generators writes methods for: a public class or struct, not static, generic only when sealed.
+    /// A nested type needs <c>[Fluent]</c> of its own and public, non-generic containing types.
+    /// </summary>
+    private static bool PowerForgeReceiver(INamedTypeSymbol type) {
+        if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct or TypeKind.Interface) || type.IsStatic) return false;
+        if (type.TypeKind == TypeKind.Class && type.IsGenericType && !type.IsSealed) return false;
+        for (var current = type; current != null; current = current.ContainingType) {
+            if (current.DeclaredAccessibility != Accessibility.Public) return false;
+            if (!SymbolEqualityComparer.Default.Equals(current, type) && current.IsGenericType) return false;
+        }
+        return true;
+    }
 
-    /// <summary>A settings type it configures through <c>X(o =&gt; ...)</c>: a concrete receiver-shaped class with a public setter or a collection.</summary>
+    /// <summary>A settings type it configures through <c>X(o =&gt; ...)</c>: a receiver-shaped class with a public setter or a collection (an abstract one is configured only when already set).</summary>
     private static bool PowerForgeSettings(INamedTypeSymbol type) =>
-        PowerForgeReceiver(type) && !type.IsAbstract
+        PowerForgeReceiver(type) && type.TypeKind == TypeKind.Class
         && SelfAndBases(type).SelectMany(t => t.GetMembers()).OfType<IPropertySymbol>().Any(p => IsPublicSetter(p) || IsPublic(p) && !p.IsStatic && CollectionItem(p.Type) != null);
 
     /// <summary>The item type of a mutable collection the way PowerForge.Generators reads it: <c>ICollection&lt;T&gt;</c>, not a dictionary, array or string.</summary>
@@ -514,9 +529,6 @@ internal sealed class Ledger {
         string name = type.OriginalDefinition.ToDisplayString();
         return name.StartsWith("System.Collections.ObjectModel.ReadOnly", StringComparison.Ordinal) || name.StartsWith("System.Collections.Immutable.", StringComparison.Ordinal);
     }
-
-    private static bool IsNullableBoolean(ITypeSymbol type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable && nullable.TypeArguments[0].SpecialType == SpecialType.System_Boolean;
 
     /// <summary>PowerForge.Generators' singular rule for a collection's one-item methods.</summary>
     private static string Singular(string name) {
