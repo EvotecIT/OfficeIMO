@@ -110,8 +110,8 @@ internal static class CrystalSavedIndex {
     }
 
     private static object ReadAbsentValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot) {
-        if (slot.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Int32)) {
-            throw new NotSupportedException("An absent Crystal saved field is outside the qualified string and Int32 profiles.");
+        if (slot.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Int32 or CrystalSavedFieldType.DateTime)) {
+            throw new NotSupportedException("An absent Crystal saved field is outside the qualified string, Int32 and date profiles.");
         }
 
         for (int i = 0; i < slot.Width; i++) {

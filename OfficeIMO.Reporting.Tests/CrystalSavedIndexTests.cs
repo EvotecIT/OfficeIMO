@@ -17,6 +17,11 @@ public sealed class CrystalSavedIndexTests {
     // Two 67-byte rows with an uncompressed six-byte string and a second string compacted from twelve to four bytes.
     private const string SparseStringBatch =
         "MkIIc9AP+jGXOD0gcNerSNj3lJfyHR7eywBilyS6krCuIetntYv1/To1III93O459ASPoQ96tm6tTkpZgvWvHPeYjctQ7sz+UHOfU88fcOJkocKvQATmkz5G49RRx9YNqBZCZjw=";
+    // A compacted 512-byte string slot and a date present in the first row and absent in the second.
+    private const string ExtendedStringAndDateBatch =
+        "uevdWC13nsJJjHnwvu9kCDbNyoivbLVH1SnUFxe888jUnpMyCSIorH4KyY2Ny9sGAPCn63fFzV+U5oiMvpCg8AF+PyoJxtGBcg==";
+    private const string AbsentDateWithPayload =
+        "uevdWC13nsJJjHnwvu9kCDbNyoivbLVH1SnUFxe888jUnpMyCSIorH4KyY2Ny9sGAPCn63fFzV+U5oiMvpCPRK/yVlmk+GnFgQmb";
 
     [Fact]
     public void ReadsSecondPresenceByteNullsAndPreservesSignedIntegers() {
@@ -76,6 +81,42 @@ public sealed class CrystalSavedIndexTests {
     }
 
     [Fact]
+    public void ReadsCompactedExtendedStringsAndKeepsAbsentDatesNull() {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(ExtendedStringAndDateBatch));
+        var catalog = CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true, extendedStringAndDate: true);
+        using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
+
+        Assert.Equal(2, rows.Rows.Count);
+        Assert.Equal("α", rows.Rows[1]["Table.Field6"]);
+        Assert.Equal("Z", rows.Rows[1]["Table.Field8"]);
+        Assert.Equal(new DateTime(2001, 5, 26), Assert.IsType<DateTime>(rows.Rows[0]["Table.Field9"]));
+        Assert.True(rows.Rows[1].IsNull("Table.Field9"));
+        Assert.Equal(short.MinValue, rows.Rows[1]["Table.Field15"]);
+    }
+
+    [Fact]
+    public void RejectsNonzeroPayloadForAnAbsentDate() {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(AbsentDateWithPayload));
+        var catalog = CreateCatalog((int)stream.Length, limits, packedWidth: 71, sparseStrings: true, extendedStringAndDate: true);
+
+        var error = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+
+        Assert.Contains("unqualified payload data", error.Message);
+    }
+
+    [Theory]
+    [InlineData(512)]
+    [InlineData(128)]
+    public void ReportsAnExtendedStringWithoutAnExplicitBoundaryAsUnsupported(int inlineWidth) {
+        int length = Convert.FromBase64String(ExtendedStringAndDateBatch).Length;
+        var error = Assert.Throws<NotSupportedException>(() => CreateCatalog(length, new OfficeLegacyImportLimits(),
+            packedWidth: 71, sparseStrings: true, extendedStringAndDate: true, omitExtendedBoundary: true, extendedInlineWidth: inlineWidth));
+        Assert.Contains("packed column metadata layout", error.Message);
+    }
+
+    [Fact]
     public void RejectsACompactedStringBoundaryThatDisagreesWithItsDeclaration() {
         int length = Convert.FromBase64String(SparseStringBatch).Length;
         var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(length, new OfficeLegacyImportLimits(),
@@ -113,7 +154,8 @@ public sealed class CrystalSavedIndexTests {
 
     private static CrystalSavedIndexCatalog CreateCatalog(int compressedLength, OfficeLegacyImportLimits limits,
         int packedColumnValues = 3, int? packedWidth = null, int spanAdjustment = 0, bool sparseStrings = false,
-        int boundaryAdjustment = 0, byte trailerMarker = 0) {
+        int boundaryAdjustment = 0, byte trailerMarker = 0, bool extendedStringAndDate = false,
+        bool omitExtendedBoundary = false, int extendedInlineWidth = 512) {
         var definition = new List<byte>();
         var catalog = new List<byte>();
         int offset = 3;
@@ -124,16 +166,25 @@ public sealed class CrystalSavedIndexTests {
             byte type = isString ? (byte)11 : ordinal == 15 ? (byte)2 : (byte)4;
             int width = ordinal == 15 ? 2 : sparseStrings && isString ? (ordinal == 6 ? 6 : 12) : 4;
             byte[] attributes = isString && sparseStrings ? [.. UInt16(width / 2), 0, 0, 0, 1, 0, 0, 0, .. UInt16(width)] : [];
+            if (extendedStringAndDate && ordinal == 8) {
+                width = extendedInlineWidth;
+                attributes = [.. UInt16(255), 0, 0, 0, 1, 0, 0, 0, .. UInt16(10002)];
+            }
+            if (extendedStringAndDate && ordinal == 9) {
+                type = 15;
+                width = 8;
+            }
             definition.AddRange(Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name(name), [type], attributes))));
             byte[] reference = Frame(0x40, 0x0701, Name("Table." + name), [0], UInt16(ordinal), UInt16(ordinal));
             catalog.AddRange(Frame(0x07, 0x0701, Frame(0x41, 0x0701, reference, [0, 0], UInt16(offset))));
             offset += width;
-            if (ordinal == 8) stringBoundary = offset;
+            if (ordinal == (omitExtendedBoundary ? 6 : 8)) stringBoundary = offset;
         }
 
+        int compactedBytes = omitExtendedBoundary ? 0 : extendedStringAndDate ? 508 : sparseStrings ? 8 : 0;
         byte[] columnDirectory = packedColumnValues == 3
             ? [.. Int32(stringBoundary + boundaryAdjustment), .. Int32(sparseStrings ? offset - stringBoundary : 0),
-                .. Int32(stringBoundary - (sparseStrings ? 8 : 0))]
+                .. Int32(stringBoundary - compactedBytes)]
             : [];
         byte[] batch = Frame(0x6d, 0x0800, Int32(2), Int32(packedWidth ?? offset), Int32(0), Int32(compressedLength), UInt16(packedColumnValues),
             columnDirectory, sparseStrings ? [trailerMarker, 0, 0, 0, 0, 0, 0, 0, 0, 0] : []);

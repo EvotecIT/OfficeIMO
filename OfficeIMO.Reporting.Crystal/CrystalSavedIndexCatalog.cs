@@ -65,7 +65,7 @@ internal sealed class CrystalSavedIndexCatalog {
         if (definition.Name.Length == 0 || !name.EndsWith("." + definition.Name, StringComparison.Ordinal)) {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
-        return new Field(name, offset, definition.Type, definition.FixedStringWidth);
+        return new Field(name, offset, definition.Type, definition.FixedStringWidth, definition.RequiresSavedStringBoundary);
     }
 
     private static (string Name, int Pool, int Index, int InlineOrdinal, int Offset) ReadFieldHeader(CrystalRecordReader record,
@@ -242,15 +242,21 @@ internal sealed class CrystalSavedIndexCatalog {
             var field = fields[index];
             if (field.Type != CrystalSavedFieldType.String) continue;
             int declaredEnd = field.Offset + field.FixedStringWidth;
-            if (declaredEnd > (index + 1 == fields.Count ? width : fields[index + 1].Offset)) {
+            int unpackedEnd = declaredEnd - compactedBytes;
+            int suffixWidth = width - declaredEnd;
+            int slotEnd = index + 1 == fields.Count ? width : fields[index + 1].Offset;
+            bool hasBoundary = input < stored.Length && stored[input + 1] == suffixWidth;
+            // An extended declaration is qualified only by a matching, in-bounds directory entry.
+            if (field.RequiresSavedStringBoundary && (!hasBoundary || declaredEnd > slotEnd || stored[input] != unpackedEnd)) {
+                return null;
+            }
+            if (declaredEnd > slotEnd) {
                 throw new InvalidDataException("A Crystal saved string exceeds its declared field slot.");
             }
 
-            int unpackedEnd = declaredEnd - compactedBytes;
-            int suffixWidth = width - declaredEnd;
             int packedEnd = unpackedEnd;
             // The second word gives the original suffix width and identifies which string this triple compacts.
-            if (input < stored.Length && stored[input + 1] == suffixWidth) {
+            if (hasBoundary) {
                 packedEnd = stored[input + 2];
                 int packedStart = field.Offset - compactedBytes;
                 if (stored[input] != unpackedEnd || packedEnd <= packedStart || packedEnd > unpackedEnd || (packedEnd - packedStart) % 2 != 0) {
@@ -272,7 +278,8 @@ internal sealed class CrystalSavedIndexCatalog {
     }
 
     internal sealed class Field : CrystalDatabaseField {
-        internal Field(string name, int offset, CrystalSavedFieldType type, int fixedStringWidth = 0) : base(name, type, fixedStringWidth) => Offset = offset;
+        internal Field(string name, int offset, CrystalSavedFieldType type, int fixedStringWidth = 0,
+            bool requiresSavedStringBoundary = false) : base(name, type, fixedStringWidth, requiresSavedStringBoundary) => Offset = offset;
         internal int Offset { get; }
     }
 

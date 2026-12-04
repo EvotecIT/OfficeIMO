@@ -4,12 +4,14 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>A qualified, typed binding from the native field definition.</summary>
 internal class CrystalDatabaseField {
-    internal CrystalDatabaseField(string name, CrystalSavedFieldType type, int fixedStringWidth = 0) =>
-        (Name, Type, FixedStringWidth) = (name, type, fixedStringWidth);
+    internal CrystalDatabaseField(string name, CrystalSavedFieldType type, int fixedStringWidth = 0,
+        bool requiresSavedStringBoundary = false) =>
+        (Name, Type, FixedStringWidth, RequiresSavedStringBoundary) = (name, type, fixedStringWidth, requiresSavedStringBoundary);
 
     internal string Name { get; }
     internal CrystalSavedFieldType Type { get; }
     internal int FixedStringWidth { get; }
+    internal bool RequiresSavedStringBoundary { get; }
     internal bool IsSingleCharacter => FixedStringWidth == 4;
 #if NET8_0_OR_GREATER
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
@@ -37,19 +39,21 @@ internal class CrystalDatabaseField {
             var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
             string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             var type = (CrystalSavedFieldType)field.ReadNarrow();
-            int fixedStringWidth = type == CrystalSavedFieldType.String ? ReadFixedStringWidth(field) : 0;
-            fields.Add(new CrystalDatabaseField(name, type, fixedStringWidth));
+            var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
+            fields.Add(new CrystalDatabaseField(name, type, width, requiresBoundary));
         }
         return fields;
     }
 
-    private static int ReadFixedStringWidth(CrystalRecordReader field) {
-        if (field.Remaining != 11) return 0;
+    private static (int Width, bool RequiresBoundary) ReadStringStorage(CrystalRecordReader field) {
+        if (field.Remaining != 11) return (0, false);
         int characters = field.ReadUInt16();
-        if (!field.Consume([0, 0, 0, 1, 0, 0, 0])) return 0;
+        if (!field.Consume([0, 0, 0, 1, 0, 0, 0])) return (0, false);
         int bytes = field.ReadUInt16();
         // A fixed UTF-16 slot declares a character capacity including the terminator and its byte width.
-        return bytes == characters * sizeof(char) ? bytes : 0;
+        if (bytes == characters * sizeof(char)) return (bytes, false);
+        // The capped declaration can describe more text than the 512-byte inline saved slot. Confirm it in the batch.
+        return characters == 255 && bytes is 512 or 1002 or 10002 ? (512, true) : (0, false);
     }
 
     internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
@@ -95,7 +99,8 @@ internal class CrystalDatabaseField {
         if (names.Any(name => name is null)) ReadEmbeddedBindings();
         if (names.Length == 0 || names.Any(name => name is null)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
-        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type, field.FixedStringWidth)).ToArray();
+        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type,
+            field.FixedStringWidth, field.RequiresSavedStringBoundary)).ToArray();
 
         void ReadBinding(CrystalRecordReader record) {
             string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
