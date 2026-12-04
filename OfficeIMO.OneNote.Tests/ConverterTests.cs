@@ -354,6 +354,26 @@ public sealed class ConverterTests {
     }
 
     [Fact]
+    public void LinksToOtherNotesSurviveWritingAndReachHtmlAndMarkdown() {
+        const string target = "onenote:#Plans&section-id={A1B2C3D4-0000-0000-0000-000000000001}&page-id={A1B2C3D4-0000-0000-0000-000000000002}&end";
+        var section = new OneNoteSection { Name = "Links" };
+        var page = new OneNotePage { Title = "Index" };
+        var paragraph = new OneNoteParagraph();
+        paragraph.Runs.Add(new OneNoteTextRun { Text = "Plans", Hyperlink = target });
+        page.DirectContent.Add(paragraph);
+        section.Pages.Add(page);
+
+        OneNoteSection roundTrip = OneNoteSection.Load(new System.IO.MemoryStream(section.ToBytes()));
+        string html = roundTrip.ToHtml(new OneNoteHtmlExportOptions { Fragment = true });
+        string markdown = roundTrip.ToMarkdown().ToMarkdown();
+
+        Assert.Equal(target, Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children.OfType<OneNoteParagraph>().Single().Runs[0].Hyperlink);
+        Assert.Contains("<a href=\"onenote:#Plans&amp;section-id=", html, StringComparison.Ordinal);
+        Assert.Contains(">Plans</a>", html, StringComparison.Ordinal);
+        Assert.Matches(@"\[Plans\]\(<?onenote:#Plans&section-id=\{A1B2C3D4-0000-0000-0000-000000000001\}&page-id=", markdown);
+    }
+
+    [Fact]
     public void VisualPdfMarksAGlyphNoFontCoversAndKeepsTheRestSearchable() {
         // U+0378 is unassigned, so no installed font on any host has a glyph for it.
         var section = new OneNoteSection { Name = "Uncovered" };

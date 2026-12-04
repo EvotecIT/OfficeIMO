@@ -38,7 +38,7 @@ public static class OneNoteMarkdownProjection {
         OneNoteMarkdownModelValidator.ValidatePageContent(page, new OneNoteMarkdownExportOptions().CloneValidated());
         var builder = new StringBuilder();
         builder.AppendLine(PageTitle(page));
-        foreach (OneNoteElement element in PageRoots(page)) AppendText(builder, element);
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(PageRoots(page))) AppendText(builder, element);
         return builder.ToString().Trim();
     }
 
@@ -61,7 +61,7 @@ public static class OneNoteMarkdownProjection {
     /// <summary>Projects a section, optionally including conflict and historical pages.</summary>
     public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(section);
-        OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).CloneValidated();
+        OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
@@ -74,12 +74,18 @@ public static class OneNoteMarkdownProjection {
     /// <summary>Projects a notebook and its section-group hierarchy.</summary>
     public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(notebook);
-        OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).CloneValidated();
+        OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
         AppendHierarchy(builder, notebook.Sections, notebook.SectionGroups, Math.Min(6, operation.HeadingLevel + 1), operation);
         return builder.ToString().TrimEnd();
+    }
+
+    private static OneNoteMarkdownExportOptions WithEmbedding(OneNoteMarkdownExportOptions operation) {
+        operation.AssetUriResolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedImages);
+        operation.EmbedImages = false;
+        return operation;
     }
 
     private static void AppendGroup(StringBuilder builder, OneNoteSectionGroup group, int headingLevel, OneNoteMarkdownExportOptions options) {
@@ -139,7 +145,7 @@ public static class OneNoteMarkdownProjection {
         Func<OneNoteBinaryElement, string?>? assetUriResolver) {
         string title = PageTitle(page);
         AppendHeading(builder, headingLevel, string.IsNullOrEmpty(prefix) ? title : prefix + ": " + title);
-        foreach (OneNoteElement element in PageRoots(page)) AppendMarkdown(builder, element, assetUriResolver);
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(PageRoots(page))) AppendMarkdown(builder, element, assetUriResolver);
     }
 
     private static void AppendHeading(StringBuilder builder, int level, string title) {
@@ -157,9 +163,9 @@ public static class OneNoteMarkdownProjection {
                 builder.Append(TextTagPrefix(paragraph));
                 builder.AppendLine(text);
             }
-            foreach (OneNoteElement child in paragraph.Children) AppendText(builder, child);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) AppendText(builder, child);
         } else if (element is OneNoteOutline outline) {
-            foreach (OneNoteElement child in outline.Children) AppendText(builder, child);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) AppendText(builder, child);
         } else if (element is OneNoteTable table) {
             foreach (OneNoteTableRow row in table.Rows) builder.AppendLine(string.Join(" | ", row.Cells.Select(CellText)));
         } else if (element is OneNoteImage image) {
@@ -170,8 +176,8 @@ public static class OneNoteMarkdownProjection {
             builder.AppendLine(OneNoteTextProjection.Normalize(math.Text));
         } else if (element is OneNoteMedia media) {
             builder.AppendLine("[Media: " + OneNoteTextProjection.Normalize(media.FileName ?? "recording") + "]");
-        } else if (element is OneNoteInk) {
-            builder.AppendLine("[Ink]");
+        } else if (element is OneNoteInk ink) {
+            builder.AppendLine("[" + InkLabel(ink) + "]");
         }
     }
 
@@ -194,9 +200,9 @@ public static class OneNoteMarkdownProjection {
                 builder.AppendLine(MarkdownTagPrefix(paragraph, task) + HighlightTagged(paragraph, content));
                 builder.AppendLine();
             }
-            foreach (OneNoteElement child in paragraph.Children) AppendMarkdown(builder, child, assetUriResolver);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) AppendMarkdown(builder, child, assetUriResolver);
         } else if (element is OneNoteOutline outline) {
-            foreach (OneNoteElement child in outline.Children) AppendMarkdown(builder, child, assetUriResolver);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) AppendMarkdown(builder, child, assetUriResolver);
         } else if (element is OneNoteTable table) {
             AppendTable(builder, table, assetUriResolver);
         } else if (element is OneNoteImage image) {
@@ -218,7 +224,10 @@ public static class OneNoteMarkdownProjection {
         } else if (element is OneNoteMedia media) {
             AppendBinaryLink(builder, media, media.FileName ?? "recording", assetUriResolver);
         } else if (element is OneNoteInk ink) {
-            AppendBinaryLink(builder, ink, "Ink", assetUriResolver);
+            string label = Escape(InkLabel(ink));
+            string? uri = ResolveAssetUri(ink, assetUriResolver);
+            builder.AppendLine(uri == null ? "[" + label + "]" : "![" + label + "](" + EscapeDestination(uri) + ")");
+            builder.AppendLine();
         }
     }
 
@@ -262,7 +271,7 @@ public static class OneNoteMarkdownProjection {
 
     private static string CellMarkdown(OneNoteTableCell cell, Func<OneNoteBinaryElement, string?>? resolver) {
         var parts = new List<string>();
-        foreach (OneNoteElement element in cell.Content) {
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(cell.Content)) {
             string value = InlineMarkdown(element, resolver);
             if (!string.IsNullOrWhiteSpace(value)) parts.Add(value);
         }
@@ -274,13 +283,13 @@ public static class OneNoteMarkdownProjection {
             var parts = new List<string>();
             string text = string.Concat(OneNoteFieldCodes.ResolveRuns(paragraph.Runs).Select(FormatRun));
             if (!string.IsNullOrWhiteSpace(text) || paragraph.Tags.Count > 0) parts.Add(MarkdownTagPrefix(paragraph, null) + HighlightTagged(paragraph, text));
-            foreach (OneNoteElement child in paragraph.Children) {
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) {
                 string nested = InlineMarkdown(child, resolver);
                 if (!string.IsNullOrWhiteSpace(nested)) parts.Add(nested);
             }
             return string.Join("<br>", parts);
         }
-        if (element is OneNoteOutline outline) return string.Join("<br>", outline.Children.Select(child => InlineMarkdown(child, resolver)).Where(value => !string.IsNullOrWhiteSpace(value)));
+        if (element is OneNoteOutline outline) return string.Join("<br>", OneNoteInkGroups.Group(outline.Children).Select(child => InlineMarkdown(child, resolver)).Where(value => !string.IsNullOrWhiteSpace(value)));
         if (element is OneNoteTable table) return string.Join("; ", table.Rows.SelectMany(row => row.Cells).Select(cell => CellMarkdown(cell, resolver)));
         if (element is OneNoteImage image) {
             string label = Escape(image.AltText ?? image.FileName ?? "image");
@@ -288,8 +297,13 @@ public static class OneNoteMarkdownProjection {
             string value = uri == null ? "[Image: " + label + "]" : "![" + label + "](" + EscapeDestination(uri) + ")";
             return string.IsNullOrWhiteSpace(image.Hyperlink) ? value : "[" + value + "](" + EscapeDestination(image.Hyperlink!) + ")";
         }
+        if (element is OneNoteInk ink) {
+            string label = Escape(InkLabel(ink));
+            string? uri = ResolveAssetUri(ink, resolver);
+            return uri == null ? "[" + label + "]" : "![" + label + "](" + EscapeDestination(uri) + ")";
+        }
         if (element is OneNoteBinaryElement binary) {
-            string label = Escape(binary is OneNoteInk ? "Ink" : binary.FileName ?? "attachment");
+            string label = Escape(binary.FileName ?? "attachment");
             string? uri = ResolveAssetUri(binary, resolver);
             return uri == null ? "[" + label + "]" : "[" + label + "](" + EscapeDestination(uri) + ")";
         }
@@ -299,7 +313,7 @@ public static class OneNoteMarkdownProjection {
 
     private static string CellText(OneNoteTableCell cell) {
         var builder = new StringBuilder();
-        foreach (OneNoteElement element in cell.Content) AppendText(builder, element);
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(cell.Content)) AppendText(builder, element);
         return builder.ToString().Trim();
     }
 
@@ -350,8 +364,17 @@ public static class OneNoteMarkdownProjection {
         return prefix.ToString();
     }
 
+    // Ink carries decoded strokes rather than a payload, so a resolver can still place a rendering of it (see OneNoteInk.ToSvg).
     private static string? ResolveAssetUri(OneNoteBinaryElement element, Func<OneNoteBinaryElement, string?>? resolver) =>
-        element.Payload == null || resolver == null ? null : resolver(element);
+        resolver == null || (element.Payload == null && element is not OneNoteInk) ? null : resolver(element);
+
+    internal static string InkLabel(OneNoteInk ink) {
+        string recognized = string.Join(" ", ink.Strokes
+            .Select(stroke => stroke.RecognizedText)
+            .Where(text => !string.IsNullOrWhiteSpace(text))
+            .Distinct(StringComparer.Ordinal));
+        return string.IsNullOrWhiteSpace(recognized) ? "Ink" : "Ink: " + OneNoteTextProjection.Normalize(recognized);
+    }
 
     private static IEnumerable<OneNoteElement> PageRoots(OneNotePage page) => page.Outlines.Cast<OneNoteElement>().Concat(page.DirectContent);
     private static string PageTitle(OneNotePage page) => string.IsNullOrWhiteSpace(page.Title) ? "Untitled page" : OneNoteTextProjection.Normalize(page.Title);

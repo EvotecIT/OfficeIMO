@@ -92,7 +92,7 @@ internal static class OneNoteSemanticHtmlRenderer {
                 AppendBinary(html, media, media.FileName ?? "recording", options.AssetUriResolver);
                 break;
             case OneNoteInk ink:
-                AppendBinary(html, ink, "Ink", options.AssetUriResolver);
+                AppendInk(html, ink, options.AssetUriResolver);
                 break;
             case OneNoteMath math:
                 html.Append("<pre class=\"officeimo-onenote-math\"><code>").Append(Text(math.Latex ?? math.Text ?? math.MathMl)).Append("</code></pre>");
@@ -118,11 +118,11 @@ internal static class OneNoteSemanticHtmlRenderer {
         OneNoteMarkdownExportOptions options,
         int depth) {
         if (depth >= options.MaxContentDepth) return;
-        OneNoteElement[] items = elements.ToArray();
-        for (int index = 0; index < items.Length;) {
+        IReadOnlyList<OneNoteElement> items = OneNoteInkGroups.Group(elements);
+        for (int index = 0; index < items.Count;) {
             if (items[index] is OneNoteParagraph paragraph && paragraph.List != null) {
                 var group = new List<OneNoteParagraph>();
-                while (index < items.Length
+                while (index < items.Count
                        && items[index] is OneNoteParagraph candidate
                        && candidate.List != null) {
                     group.Add(candidate);
@@ -344,6 +344,13 @@ internal static class OneNoteSemanticHtmlRenderer {
         if (hyperlink.Length > 0) html.Append("</a>");
     }
 
+    private static void AppendInk(StringBuilder html, OneNoteInk ink, Func<OneNoteBinaryElement, string?>? resolver) {
+        string label = OneNoteMarkdownProjection.InkLabel(ink);
+        string source = ResolveResourceUri(resolver?.Invoke(ink));
+        if (source.Length == 0) html.Append("<span class=\"officeimo-onenote-ink-placeholder\">[").Append(Text(label)).Append("]</span>");
+        else html.Append("<img class=\"officeimo-onenote-ink\" src=\"").Append(Attribute(source)).Append("\" alt=\"").Append(Attribute(label)).Append("\">");
+    }
+
     private static void AppendBinary(StringBuilder html, OneNoteBinaryElement element, string label, Func<OneNoteBinaryElement, string?>? resolver) {
         string target = element.Payload == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(element));
         if (target.Length == 0) html.Append("<span class=\"officeimo-onenote-attachment\">[").Append(Text(label)).Append("]</span>");
@@ -376,7 +383,13 @@ internal static class OneNoteSemanticHtmlRenderer {
         html.Append('<').Append(tag).Append('>').Append(Text(value)).Append("</").Append(tag).Append('>');
     }
 
-    private static string SafeLink(string? value) => HtmlUrlPolicyEvaluator.ResolveUrl(EncodeUrl(value), null, HtmlUrlPolicy.CreateHyperlinkProfile());
+    private static string SafeLink(string? value) => HtmlUrlPolicyEvaluator.ResolveUrl(EncodeUrl(value), null, CreateLinkPolicy());
+
+    private static HtmlUrlPolicy CreateLinkPolicy() {
+        HtmlUrlPolicy policy = HtmlUrlPolicy.CreateHyperlinkProfile();
+        policy.AllowedUrlSchemes.Add(OneNoteHtmlConverterExtensions.OneNoteLinkScheme);
+        return policy;
+    }
     internal static string ResolveResourceUri(string? value) =>
         HtmlUrlPolicyEvaluator.ResolveUrl(EncodeUrl(value), null, HtmlUrlPolicy.CreateOfficeIMOProfile());
     private static string Name(string? value, string fallback) => OneNoteTextProjection.Normalize(string.IsNullOrWhiteSpace(value) ? fallback : value);

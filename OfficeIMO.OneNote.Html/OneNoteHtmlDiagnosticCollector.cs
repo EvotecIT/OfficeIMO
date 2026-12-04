@@ -47,10 +47,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
                 lossKind: OfficeConversionLossKind.Approximation);
         }
 
-        foreach (OneNoteOutline outline in page.Outlines) {
-            foreach (HtmlDiagnostic diagnostic in InspectAssetUris(outline, options, 0)) yield return diagnostic;
-        }
-        foreach (OneNoteElement element in page.DirectContent) {
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(page.Outlines.Cast<OneNoteElement>().Concat(page.DirectContent))) {
             foreach (HtmlDiagnostic diagnostic in InspectAssetUris(element, options, 0)) yield return diagnostic;
         }
 
@@ -101,7 +98,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
         int depth) {
         if (depth >= options.MaxContentDepth) yield break;
         if (element is OneNoteBinaryElement binary
-            && binary.Payload != null
+            && (binary.Payload != null || binary is OneNoteInk)
             && options.AssetUriResolver != null) {
             string? candidate = options.AssetUriResolver(binary);
             if (!string.IsNullOrWhiteSpace(candidate)
@@ -117,17 +114,17 @@ internal static class OneNoteHtmlDiagnosticCollector {
         }
 
         if (element is OneNoteOutline outline) {
-            foreach (OneNoteElement child in outline.Children) {
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) {
                 foreach (HtmlDiagnostic diagnostic in InspectAssetUris(child, options, depth + 1)) yield return diagnostic;
             }
         } else if (element is OneNoteParagraph paragraph) {
-            foreach (OneNoteElement child in paragraph.Children) {
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) {
                 foreach (HtmlDiagnostic diagnostic in InspectAssetUris(child, options, depth + 1)) yield return diagnostic;
             }
         } else if (element is OneNoteTable table) {
             foreach (OneNoteTableRow row in table.Rows) {
                 foreach (OneNoteTableCell cell in row.Cells) {
-                    foreach (OneNoteElement child in cell.Content) {
+                    foreach (OneNoteElement child in OneNoteInkGroups.Group(cell.Content)) {
                         foreach (HtmlDiagnostic diagnostic in InspectAssetUris(child, options, depth + 1)) yield return diagnostic;
                     }
                 }

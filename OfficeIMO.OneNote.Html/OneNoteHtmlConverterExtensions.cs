@@ -6,20 +6,24 @@ namespace OfficeIMO.OneNote.Html;
 
 /// <summary>Converts typed offline OneNote models to HTML through the shared Markdown model.</summary>
 public static partial class OneNoteHtmlConverterExtensions {
-    private static MarkdownHtmlExportOptions WholeDocument(MarkdownHtmlExportOptions? options) {
-        var copy = options?.CloneForRender() ?? new MarkdownHtmlExportOptions();
-        copy.Kind = MarkdownHtmlKind.Document;
+    private static MarkdownHtmlExportOptions RenderOptions(OneNoteHtmlExportOptions? options) {
+        var copy = options?.HtmlOptions?.CloneForRender() ?? new MarkdownHtmlExportOptions();
+        if (options?.Fragment != true) copy.Kind = MarkdownHtmlKind.Document;
+        // Links to other pages, sections and paragraphs use the onenote: scheme; keep them so a host can map them.
+        if (!copy.AdditionalAllowedLinkSchemes.Contains(OneNoteLinkScheme, StringComparer.OrdinalIgnoreCase)) copy.AdditionalAllowedLinkSchemes.Add(OneNoteLinkScheme);
         return copy;
     }
+
+    internal const string OneNoteLinkScheme = "onenote";
     internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this OneNoteSection section, OneNoteHtmlExportOptions? options) {
         ArgumentNullException.ThrowIfNull(section);
-        PreparedHtml projection = Prepare(section, options?.ProjectionOptions);
+        PreparedHtml projection = Prepare(section, options?.ProjectionOptions, options?.EmbedImages ?? true);
         return new HtmlTextConversionResult(Render(projection, options), CreateHtmlDiagnostics(projection, section));
     }
 
     internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this OneNoteNotebook notebook, OneNoteHtmlExportOptions? options) {
         ArgumentNullException.ThrowIfNull(notebook);
-        PreparedHtml projection = Prepare(notebook, options?.ProjectionOptions);
+        PreparedHtml projection = Prepare(notebook, options?.ProjectionOptions, options?.EmbedImages ?? true);
         return new HtmlTextConversionResult(Render(projection, options), CreateHtmlDiagnostics(projection, notebook));
     }
 
@@ -32,27 +36,29 @@ public static partial class OneNoteHtmlConverterExtensions {
         notebook.ConvertToHtmlWithEvidence(new OneNoteHtmlExportOptions { ProjectionOptions = projectionOptions, HtmlOptions = htmlOptions, Fragment = fragment });
 
     private static string Render(PreparedHtml projection, OneNoteHtmlExportOptions? options) =>
-        projection.Document.ToHtml(options?.Fragment == true ? options.HtmlOptions : WholeDocument(options?.HtmlOptions));
+        projection.Document.ToHtml(RenderOptions(options));
 
     private static byte[] Utf8(string value) => new UTF8Encoding(false).GetBytes(value);
 
-    private static PreparedHtml Prepare(OneNoteSection section, OneNoteMarkdownExportOptions? options) {
+    private static PreparedHtml Prepare(OneNoteSection section, OneNoteMarkdownExportOptions? options, bool embedImages) {
         ArgumentNullException.ThrowIfNull(section);
-        OneNoteMarkdownExportOptions operation = CreateCachedOptions(options);
+        OneNoteMarkdownExportOptions operation = CreateCachedOptions(options, embedImages);
         OneNoteMarkdownConversionResult projection = section.ConvertToMarkdownWithEvidence(operation);
         return new PreparedHtml(OneNoteSemanticHtmlRenderer.CreateDocument(section, operation), projection, operation);
     }
 
-    private static PreparedHtml Prepare(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options) {
+    private static PreparedHtml Prepare(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options, bool embedImages) {
         ArgumentNullException.ThrowIfNull(notebook);
-        OneNoteMarkdownExportOptions operation = CreateCachedOptions(options);
+        OneNoteMarkdownExportOptions operation = CreateCachedOptions(options, embedImages);
         OneNoteMarkdownConversionResult projection = notebook.ConvertToMarkdownWithEvidence(operation);
         return new PreparedHtml(OneNoteSemanticHtmlRenderer.CreateDocument(notebook, operation), projection, operation);
     }
 
-    private static OneNoteMarkdownExportOptions CreateCachedOptions(OneNoteMarkdownExportOptions? options) {
+    private static OneNoteMarkdownExportOptions CreateCachedOptions(OneNoteMarkdownExportOptions? options, bool embedImages) {
         OneNoteMarkdownExportOptions operation = (options ?? new OneNoteMarkdownExportOptions()).Clone();
-        Func<OneNoteBinaryElement, string?>? resolver = operation.AssetUriResolver;
+        Func<OneNoteBinaryElement, string?>? resolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, embedImages || operation.EmbedImages);
+        operation.EmbedImages = false;
+        operation.AssetUriResolver = resolver;
         if (resolver == null) return operation;
         var cache = new Dictionary<OneNoteBinaryElement, string?>();
         operation.AssetUriResolver = element => {

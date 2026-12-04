@@ -208,6 +208,21 @@ public sealed class ReaderOneNoteModularTests {
     }
 
     [Fact]
+    public void OneNoteAdapter_ProjectsToDoStateAndReadsPositionedInkAsOneDrawing() {
+        OfficeDocumentReadResult tags = OneNoteReaderAdapter.ReadDocument(FixturePath("tags-and-todo.one"));
+        OfficeDocumentReadResult ink = OneNoteReaderAdapter.ReadDocument(FixturePath("handwriting_recognition.one"));
+
+        string tagText = string.Join("\n", tags.Chunks.Select(chunk => chunk.Text));
+        string tagMarkdown = string.Join("\n", tags.Chunks.Select(chunk => chunk.Markdown));
+        Assert.Contains("[ ] Todo", tagText, StringComparison.Ordinal);
+        Assert.Contains("[x] Done", tagText, StringComparison.Ordinal);
+        Assert.Contains("- [x] Done", tagMarkdown, StringComparison.Ordinal);
+        string inkText = string.Join("\n", ink.Chunks.Select(chunk => chunk.Text));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(inkText, @"\[Ink\b"));
+        Assert.Contains("[Ink: Hello World]", inkText, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OneNoteAdapter_ChunksTextAndMarkdownAtSharedSemanticBoundaries() {
         var section = new OneNoteSection { Name = "Chunked" };
         var page = new OneNotePage { Title = "Chunked page" };

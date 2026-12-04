@@ -35,6 +35,12 @@ public sealed class OneNoteMarkdownExportOptions {
     /// </summary>
     public Func<OneNoteBinaryElement, string?>? AssetUriResolver { get; set; }
 
+    /// <summary>
+    /// Embeds images and ink that <see cref="AssetUriResolver"/> does not place as <c>data:</c> URIs, so the output
+    /// is self-contained. Images are embedded when their content is PNG, JPEG, GIF, BMP, or WebP; ink is embedded as SVG.
+    /// </summary>
+    public bool EmbedImages { get; set; }
+
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
@@ -54,6 +60,7 @@ public sealed class OneNoteMarkdownExportOptions {
             MaxPageRelationshipDepth = MaxPageRelationshipDepth,
             MaxContentDepth = MaxContentDepth,
             AssetUriResolver = AssetUriResolver,
+            EmbedImages = EmbedImages,
             FailOnLoss = FailOnLoss
         };
     }

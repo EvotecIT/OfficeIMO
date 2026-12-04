@@ -126,8 +126,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         AddOpaqueDiagnostic(diagnostics, page.UnknownObjects.Count, source);
 
         var state = new PageProjectionState();
-        foreach (OneNoteOutline outline in page.Outlines) InspectElement(outline, options, resolvedAssets, state);
-        foreach (OneNoteElement element in page.DirectContent) InspectElement(element, options, resolvedAssets, state);
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(page.Outlines.Cast<OneNoteElement>().Concat(page.DirectContent))) InspectElement(element, options, resolvedAssets, state);
         if (page.Width.HasValue || page.Height.HasValue) state.HasPositionedLayout = true;
 
         if (state.HasPositionedLayout) {
@@ -177,7 +176,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         if (element.Author != null || HasUnrepresentedTags(element)) state.SimplifiedFormattingCount++;
 
         if (element is OneNoteOutline outline) {
-            foreach (OneNoteElement child in outline.Children) InspectElement(child, options, resolvedAssets, state);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) InspectElement(child, options, resolvedAssets, state);
         } else if (element is OneNoteParagraph paragraph) {
             if (paragraph.Style.Alignment.HasValue || paragraph.Style.SpaceBefore.HasValue || paragraph.Style.SpaceAfter.HasValue || paragraph.Style.ExactLineSpacing.HasValue) {
                 state.SimplifiedFormattingCount++;
@@ -190,19 +189,19 @@ internal static class OneNoteMarkdownDiagnosticCollector {
                 }
                 state.OpaqueItemCount += run.UnknownProperties.Count;
             }
-            foreach (OneNoteElement child in paragraph.Children) InspectElement(child, options, resolvedAssets, state);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) InspectElement(child, options, resolvedAssets, state);
         } else if (element is OneNoteTable table) {
             foreach (OneNoteTableRow row in table.Rows) {
                 foreach (OneNoteTableCell cell in row.Cells) {
                     if (cell.ShadingColorArgb.HasValue) state.SimplifiedFormattingCount++;
                     state.OpaqueItemCount += cell.UnknownProperties.Count;
-                    foreach (OneNoteElement child in cell.Content) InspectElement(child, options, resolvedAssets, state);
+                    foreach (OneNoteElement child in OneNoteInkGroups.Group(cell.Content)) InspectElement(child, options, resolvedAssets, state);
                 }
             }
         } else if (element is OneNoteBinaryElement binary) {
-            bool resolved = binary.Payload != null && resolvedAssets.Contains(binary);
+            bool resolved = resolvedAssets.Contains(binary);
             if (!resolved) state.PlaceholderAssetCount++;
-            else if (binary is not OneNoteImage) state.LinkedBinaryCount++;
+            else if (binary is not OneNoteImage && binary is not OneNoteInk) state.LinkedBinaryCount++;
         }
     }
 

@@ -18,9 +18,9 @@ internal static partial class OneNoteReaderAdapter {
             OneNoteMarkdownProjection.ToMarkdown(heading, headingLevel, resolver)));
 
         foreach (OneNoteOutline outline in page.Outlines) {
-            foreach (OneNoteElement child in outline.Children) AddElementUnits(child, resolver, maxChars, units);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) AddElementUnits(child, resolver, maxChars, units);
         }
-        foreach (OneNoteElement element in page.DirectContent) AddElementUnits(element, resolver, maxChars, units);
+        foreach (OneNoteElement element in OneNoteInkGroups.Group(page.DirectContent)) AddElementUnits(element, resolver, maxChars, units);
 
         return PackUnits(units, maxChars);
     }
@@ -42,7 +42,7 @@ internal static partial class OneNoteReaderAdapter {
         int maxChars,
         ICollection<ProjectionPart> units) {
         if (element is OneNoteOutline outline) {
-            foreach (OneNoteElement child in outline.Children) AddElementUnits(child, resolver, maxChars, units);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(outline.Children)) AddElementUnits(child, resolver, maxChars, units);
             return;
         }
 
@@ -58,7 +58,7 @@ internal static partial class OneNoteReaderAdapter {
                 AddRunUnits(run, firstRun ? paragraph.List : null, resolver, maxChars, units);
                 firstRun = false;
             }
-            foreach (OneNoteElement child in paragraph.Children) AddElementUnits(child, resolver, maxChars, units);
+            foreach (OneNoteElement child in OneNoteInkGroups.Group(paragraph.Children)) AddElementUnits(child, resolver, maxChars, units);
             return;
         }
 
