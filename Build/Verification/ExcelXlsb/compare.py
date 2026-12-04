@@ -18,7 +18,8 @@ import zipfile
 
 
 HERE = Path(__file__).resolve().parent
-READER = Path("Sources/OfficeIMO.Excel/Xlsb/XlsbWorkbookReader.cs")
+READER = Path("OfficeIMO.Excel/Xlsb/XlsbWorkbookReader.cs")
+TEST_PROJECT = Path("OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj")
 CAPTURE = """            string? captureDirectory = Environment.GetEnvironmentVariable("OFFICEIMO_XLSB_CORPUS");
             if (!string.IsNullOrEmpty(captureDirectory)) {
                 using var hash = System.Security.Cryptography.SHA256.Create();
@@ -52,9 +53,15 @@ def run_locked(command, cwd, build_lock, **kwargs):
     return run(command, cwd, **kwargs)
 
 
+def source_path(checkout, relative):
+    """Projects live under Sources; revisions before that move keep them at the repository root."""
+    moved = checkout / "Sources" / relative
+    return moved if moved.exists() else checkout / relative
+
+
 def capture_test_inputs(checkout, destination, build_lock):
     destination.mkdir(parents=True)
-    reader = checkout / READER
+    reader = source_path(checkout, READER)
     source = reader.read_text()
     anchor = READER_SIGNATURE + "\n" + CAPTURE_INSERTION
     if source.count(anchor) != 1:
@@ -62,7 +69,7 @@ def capture_test_inputs(checkout, destination, build_lock):
     field = "        private static readonly object CaptureCorpusLock = new();\n\n"
     reader.write_text(source.replace(anchor, field + anchor + "\n" + CAPTURE, 1))
     try:
-        project = "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+        project = str(source_path(checkout, TEST_PROJECT))
         run_locked(["dotnet", "build", project, "-c", "Release", "-f", "net10.0", "-m:2"], checkout, build_lock)
         run_locked(["dotnet", "test", project, "-c", "Release", "-f", "net10.0", "--no-build", "-m:2",
                     "--filter", "FullyQualifiedName~Xlsb&Category!=Performance"], checkout, build_lock,
