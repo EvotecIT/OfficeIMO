@@ -6,4 +6,4 @@ Application readback JSON retains selected task/assignment/lookup semantics and 
 
 `report-pages.json` records portable pagination for all layouts and the 75-task cases. The three images show the corrected terminal milestone, the final native PowerPoint dependency page, and Excel's printed date/time values. Microsoft Office readback establishes the sampled native report behavior, not arbitrary fonts, printer drivers, or native Project view fidelity.
 
-Use [the verification guide](../../../README.md) to reproduce the cases and [the support matrix](../../../../../OfficeIMO.Project/SUPPORT.md) to interpret their boundaries.
+Use [the verification guide](../../../README.md) to reproduce the cases and [the support matrix](../../../../../Sources/OfficeIMO.Project/SUPPORT.md) to interpret their boundaries.

@@ -44,7 +44,7 @@ suite passed 3,220/3,220 tests on .NET 10.
 
 Reproduce from the saved archives with `html-mhtml-evidence --mhtml <archive>
 --output <new-directory> --replay-browser --require-clean-source`, as documented
-in the [comparison runner](../../../../../OfficeIMO.Pdf.Benchmarks.Comparisons/README.md).
+in the [comparison runner](../../../../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/README.md).
 This is diagnostic evidence from two documentation pages, not an H10 corpus
 acceptance claim or a general PeachPDF parity claim. The open corpus, editable
 format, resource-report and cross-platform gates remain in the

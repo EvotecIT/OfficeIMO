@@ -8,6 +8,6 @@ Application readbacks identify the Microsoft Project build and input hash. They 
 
 `cancellation.json` records cooperative load/save cancellation and preservation of the destination and modified model. Its timings are single-run response checks, not benchmark distributions. Offline schema validation passed for authored and resource-authored XML against the Microsoft Project 2013 SDK schema using the verifier's explicit namespace alias. The vendor schema is not redistributed.
 
-The seed-free minimal native-container experiment was rejected by Microsoft Project. Native MPP authoring, general native editing, legacy producer families, and cost-resource application amount fidelity remain unqualified. See the [support matrix](../../../../OfficeIMO.Project/SUPPORT.md) for the current public contract.
+The seed-free minimal native-container experiment was rejected by Microsoft Project. Native MPP authoring, general native editing, legacy producer families, and cost-resource application amount fidelity remain unqualified. See the [support matrix](../../../../Sources/OfficeIMO.Project/SUPPORT.md) for the current public contract.
 
 Bulky scale inputs, reexports, local package feeds, SDK extraction files, and intermediate binaries were removed after retaining these results. Reproduction creates new output directories through the verification tools.
