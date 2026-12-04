@@ -85,7 +85,7 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding,
         ReportCrossTabItem? matrix) {
         const string location = "Crystal section";
-        double width = section.Width - section.LeftMargin - section.RightMargin;
+        double width = section.PrintableWidth;
         int headerCount = pageBands.FirstPageHeader.Count - pageBands.Header.Count;
         if (headerCount < 0 || !pageBands.FirstPageHeader.Skip(headerCount).SequenceEqual(pageBands.Header)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
@@ -209,7 +209,7 @@ internal sealed partial class RdlWriter {
                 foreach (var field in binding.PageRecordFields) items.Add(WritePageRecordSource(binding, field.Key, field.Value));
             }
             var cell = new XElement(_ns + "Rectangle", new XAttribute("Name", bandName), new XElement(_ns + "KeepTogether", true),
-                WriteOptionalReportItems(items));
+                WriteOptionalReportItems(items), WriteBandBackground(band, scope));
             rows.Add(new XElement(_ns + "TablixRow", Size("Height", bandHeight, bandName, positive: true),
                 new XElement(_ns + "TablixCells", new XElement(_ns + "TablixCell", new XElement(_ns + "CellContents", cell)))));
             hierarchy.Add(member);
@@ -234,10 +234,30 @@ internal sealed partial class RdlWriter {
         foreach (var entry in bands) {
             _token.ThrowIfCancellationRequested();
             var band = RequireBand(entry, scope);
+            if (WriteBandBackground(band, scope) is { } style) {
+                string name = AnonymousName("BandBackground");
+                items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
+                    new XElement(_ns + "DataElementOutput", "NoOutput"),
+                    new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, BandHeight(band)), name)));
+            }
             items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
             top += BandHeight(band);
         }
         return items;
+    }
+
+    private XElement? WriteBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
+        string? value = band.Background switch {
+            null => band.BackgroundRgb is int rgb ? Color(rgb) : null,
+            { Definition: ReportExpressionDefinition.ColorLiteral literal } => literal.Rgb < 0 ? null : Color(literal.Rgb),
+            { Definition: ReportExpressionDefinition.RecordNumberColor condition } when scope == PositionedScope.Detail =>
+                FormattableString.Invariant($"=If(RowNumber(Nothing) Mod {condition.Divisor} {(condition.Negate ? "<>" : "=")} {condition.Remainder}, {SectionColor(condition.TrueRgb)}, {SectionColor(condition.FalseRgb)})"),
+            _ => throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
+                "The Crystal section background has no qualified RDL translation.")
+        };
+        return value is null ? null : new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", value));
+
+        static string SectionColor(int rgb) => rgb < 0 ? "Nothing" : VbString(Color(rgb));
     }
 
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {

@@ -13,8 +13,23 @@ internal static partial class ReportPaginator {
         }
 
         foreach (var deferred in deferredBands) PlaceDeferredPageBands(pages, deferred, scope, logicalPages, cancellationToken);
+        PlaceSectionBackgroundsBelowAnchoredDrawings(pages, scope, cancellationToken);
 
         return pages;
+    }
+
+    private static void PlaceSectionBackgroundsBelowAnchoredDrawings(List<ReportPage> pages, ReportScope scope, CancellationToken token) {
+        for (int index = 0; index < pages.Count; index++) {
+            token.ThrowIfCancellationRequested();
+            var page = pages[index];
+            if (page.LeadingAnchoredDrawings == 0 || !page.Items.Any(IsSectionBackground)) continue;
+            // Deferred page bands are already present, so their backgrounds join the same paint layer as the body fills.
+            scope.SpendWork(2L * page.Items.Count);
+            var items = page.Items.Where(IsSectionBackground).Concat(page.Items.Where(item => !IsSectionBackground(item))).ToArray();
+            pages[index] = page with { Items = items, LeadingAnchoredDrawings = 0 };
+        }
+
+        static bool IsSectionBackground(PlacedReportItem item) => item is PlacedReportFilledBox { IsSectionBackground: true };
     }
 
     private static int AddSection(ReportSection section, ReportScope scope, List<ReportPage> pages,
@@ -256,6 +271,7 @@ internal static partial class ReportPaginator {
             items.Add(item with { Rectangle = position with {
                 Left = section.LeftMargin + position.Left,
                 Top = section.TopMargin + top + position.Top,
+                Width = item is PlacedReportFilledBox { IsSectionBackground: true } ? section.PrintableWidth : position.Width,
             } });
         }
     }

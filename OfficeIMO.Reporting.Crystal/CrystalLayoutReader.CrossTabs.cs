@@ -187,6 +187,7 @@ internal sealed partial class CrystalLayoutReader {
         if (headers[0].Items[0] is not ReportCrossTabItem matrix) {
             throw Unsupported("The authored cross-tab was not placed in the printable report header.");
         }
+        Require(headers[0].Background is null && headers[0].BackgroundRgb is null, "Cross-tab section background");
         double bodyHeight = headers[0].Rectangle.Height;
         Require(matrix.Rectangle.Top + matrix.Rectangle.Height <= bodyHeight + 0.001, "Cross-tab report header height");
         var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);

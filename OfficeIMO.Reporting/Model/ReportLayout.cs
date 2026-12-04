@@ -11,7 +11,8 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
     internal double? DeclaredBodyWidth { get; init; }
     internal double RightMarginOverlap { get; init; }
-    internal double MeasurementWidth => Width - LeftMargin - RightMargin + RightMarginOverlap;
+    internal double PrintableWidth => Width - LeftMargin - RightMargin;
+    internal double MeasurementWidth => PrintableWidth + RightMarginOverlap;
     internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
 }

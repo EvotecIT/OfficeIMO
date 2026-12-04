@@ -9,6 +9,7 @@ internal sealed partial class CrystalReportProgram {
         var property = (selector, name) switch {
             (1, "Font_Color") => CrystalPrintProperty.FontColor,
             (2, "Back_Color") => CrystalPrintProperty.BackgroundColor,
+            (2, "Section_Back_Color") => CrystalPrintProperty.SectionBackgroundColor,
             (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
             (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
             (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
@@ -26,6 +27,10 @@ internal sealed partial class CrystalReportProgram {
             case CrystalPrintProperty.BackgroundColor:
                 Require(references.Length == 0 && source.Length != 0
                     && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && IsAttributes(), "Conditional background attributes");
+                break;
+            case CrystalPrintProperty.SectionBackgroundColor:
+                Require(metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
+                    && (references.Length == 0 ? IsAttributes() : IsAttributes(5, 15)), "Conditional section background attributes");
                 break;
             case CrystalPrintProperty.FontColor:
                 Require(source.Length != 0 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
@@ -46,7 +51,7 @@ internal sealed partial class CrystalReportProgram {
             token.ThrowIfCancellationRequested();
             var condition = _printConditions[ordinal];
             if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
-                or CrystalPrintProperty.FontColor)) continue;
+                or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor)) continue;
             try {
                 _printConditions[ordinal] = BindPrintCondition(condition);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
@@ -73,6 +78,12 @@ internal sealed partial class CrystalReportProgram {
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, counter) => {
             bool declared = references.TryGetValue(symbol, out var reference);
+            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && counter) {
+                Require(declared && reference is ("Record Number", 3, 13), "Unqualified section background record number");
+                used.Add(symbol);
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
+                    (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);
+            }
             Require(declared && !counter && reference.Pool is 0 or 1 or 5, "Undeclared or unqualified print condition dependency");
             used.Add(symbol);
             return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)

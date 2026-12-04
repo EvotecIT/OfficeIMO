@@ -13,13 +13,67 @@ internal sealed partial class CrystalDeclarativeFormula {
             Operand result = property switch {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadSuppression(),
                 CrystalPrintProperty.FontColor => ReadTextColor(),
+                CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
             };
             // This wire profile allows a bound calculated dependency on CurrentDate, not direct use by the print formula.
+            if (property == CrystalPrintProperty.SectionBackgroundColor) Take(TokenKind.Symbol, ";");
             Require(_current.Kind == TokenKind.End && !_usesCurrentDate && result.PageUsage == PageFields.None,
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;
+        }
+
+        private Operand ReadSectionBackground() {
+            if (!Take(TokenKind.Word, "If")) {
+                int rgb = ReadSectionColor();
+                return new Operand(CrystalSavedFieldType.Number, false, (_, _) => rgb,
+                    Definition: new ReportExpressionDefinition.ColorLiteral(rgb));
+            }
+
+            bool parenthesized = Take(TokenKind.Symbol, "(");
+            Expect(TokenKind.Word, "RecordNumber");
+            var recordNumber = _resolve("Record Number", true);
+            Expect(TokenKind.Word, "Mod");
+            int divisor = ReadInteger();
+            Require(divisor > 0, "The section background divisor must be positive.");
+            bool negate = Take(TokenKind.Symbol, "<>");
+            if (!negate) Expect(TokenKind.Symbol, "=");
+            int remainder = ReadInteger();
+            if (parenthesized) Expect(TokenKind.Symbol, ")");
+            Expect(TokenKind.Word, "Then");
+            int positive = ReadSectionColor();
+            Expect(TokenKind.Word, "Else");
+            int negative = ReadSectionColor();
+            return new Operand(CrystalSavedFieldType.Number, true, Evaluate, 2,
+                Definition: new ReportExpressionDefinition.RecordNumberColor(divisor, remainder, negate, positive, negative));
+
+            object? Evaluate(ReportScope scope, CancellationToken token) =>
+                recordNumber.Value(scope, token) is int number
+                    ? ((number % divisor == remainder) != negate ? positive : negative) : null;
+        }
+
+        private int ReadSectionColor() {
+            if (Take(TokenKind.Word, "Color")) {
+                Expect(TokenKind.Symbol, "(");
+                int red = ReadColorComponent();
+                Expect(TokenKind.Symbol, ",");
+                int green = ReadColorComponent();
+                Expect(TokenKind.Symbol, ",");
+                int blue = ReadColorComponent();
+                Expect(TokenKind.Symbol, ")");
+                return (red << 16) | (green << 8) | blue;
+            }
+            if (Take(TokenKind.Word, "crNoColor")) return -1;
+            if (Take(TokenKind.Word, "crWhite")) return 0xffffff;
+            if (Take(TokenKind.Word, "crSilver")) return 0xc0c0c0;
+            return ReadColor();
+        }
+
+        private int ReadColorComponent() {
+            int value = ReadInteger();
+            Require(value is >= 0 and <= 255, "The Crystal color component must be between 0 and 255.");
+            return value;
         }
 
         private Operand ReadSuppression() {

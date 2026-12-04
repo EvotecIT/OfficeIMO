@@ -5,7 +5,8 @@ internal enum CrystalPrintProperty {
     BackgroundColor = 2,
     NewPageBefore = 22,
     ObjectVisibility,
-    SectionVisibility
+    SectionVisibility,
+    SectionBackgroundColor
 }
 
 /// <summary>Source text and wire identity for a formula attached to a print property.</summary>

@@ -67,6 +67,7 @@ internal sealed partial class CrystalLayoutReader {
                 }
                 Require(sectionFormat.Suppression?.RequiresDetailRows != true || (tag != 0x0093 && BindRecordScope(tag)),
                     "Section suppression record scope");
+                Require(sectionFormat.Background?.RequiresDetailRows != true || tag == 0x0095, "Section background record scope");
                 var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) {
                     if (ReadObject(records, tag, countBefore + i) is { } item) {
@@ -83,7 +84,9 @@ internal sealed partial class CrystalLayoutReader {
                     anchorId: tag is 0x008d or 0x008f or 0x0091 or 0x0095 ? tag : null,
                     suppress: sectionFormat.Suppression, suppressedByDefault: sectionFormat.Suppressed) {
                     PageBreakBefore = sectionFormat.PageBreakBefore,
-                    RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter
+                    RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,
+                    BackgroundRgb = sectionFormat.BackgroundRgb,
+                    Background = sectionFormat.Background
                 });
             }
         }
@@ -124,7 +127,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank, CrystalDeclarativeFormula? Suppression,
-        ReportPageBreak PageBreakBefore, bool RestartPageNumberAfter);
+        ReportPageBreak PageBreakBefore, bool RestartPageNumberAfter, int? BackgroundRgb, CrystalDeclarativeFormula? Background);
 
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
         var wrapper = records.ReadRecord(0x00ff, Schema);
@@ -154,7 +157,8 @@ internal sealed partial class CrystalLayoutReader {
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
         int atBottom = format.ReadUInt16();
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1)) && format.ReadUInt16() == 0, "Conditional band layout");
-        Require(format.ReadSignedInt32() == -1, "Band background color");
+        int backgroundRgb = format.ReadSignedInt32();
+        Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         if (group) {
             Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Extended group band properties");
@@ -165,6 +169,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(format.ReadInt32() == 0, "Per-page record limit");
         }
         CrystalPrintCondition? visibility = null;
+        CrystalPrintCondition? background = null;
         if (groupAreaBreak) {
             ReadUnsetReferences(wrapper, 2);
             var reference = ReadFieldReference(wrapper);
@@ -178,7 +183,9 @@ internal sealed partial class CrystalLayoutReader {
             ReadUnsetReferences(wrapper, 14);
         } else {
             visibility = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionVisibility);
-            ReadUnsetReferences(wrapper, 13);
+            ReadUnsetReferences(wrapper, 8);
+            background = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionBackgroundColor);
+            ReadUnsetReferences(wrapper, 4);
         }
         Require(wrapper.Remaining == 0, "Extra conditional band properties");
         Require(!groupSectionBreak || (_betweenGroups == ReportPageBreak.None && suppressBlank == 0 && visibility is null),
@@ -186,6 +193,7 @@ internal sealed partial class CrystalLayoutReader {
         bool suppressed = populated && visible == 0 && show == 1 && !areaLevel && (visibility is not null || band is 0x0091 or 0x008f);
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
         return new SectionFormat(suppressed, suppressBlank == 1, visibility?.Formula,
-            groupSectionBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None, groupSectionBreak && reset == 1);
+            groupSectionBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None, groupSectionBreak && reset == 1,
+            backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }
 }

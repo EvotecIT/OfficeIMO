@@ -10,6 +10,9 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record Comparison(ReportExpressionDefinition Left, ReportExpressionDefinition Right,
         ReportComparisonOperator Operator, bool IsOrdinalText) : ReportExpressionDefinition;
     internal sealed record ConditionalColor(Comparison Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
+    internal sealed record ColorLiteral(int Rgb) : ReportExpressionDefinition;
+    internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int TrueRgb, int FalseRgb)
+        : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;

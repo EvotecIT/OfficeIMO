@@ -53,6 +53,13 @@ internal sealed class ReportScope {
 
     internal object? CurrentRecordField(string name) => Rows.SingleOrDefault() is { } row ? Field(row, name) : null;
 
+    internal int? CurrentRecordNumber() {
+        if (Rows.Count != 1) return null;
+        var row = Rows[0];
+        int index = row.Table.Rows.IndexOf(row);
+        return index < 0 ? null : index + 1;
+    }
+
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>

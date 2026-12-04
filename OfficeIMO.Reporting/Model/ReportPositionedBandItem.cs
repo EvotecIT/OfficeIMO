@@ -27,11 +27,14 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
         new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId,
             _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset) {
-            PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter
+            PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter,
+            BackgroundRgb = BackgroundRgb, Background = Background
         };
 
     internal ReportPageBreak PageBreakBefore { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
+    internal int? BackgroundRgb { get; init; }
+    internal ReportExpression? Background { get; init; }
     internal bool CanReserveHeight => _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
@@ -76,6 +79,13 @@ internal sealed class ReportPositionedBandItem : ReportItem {
                 Appearance.BackgroundRgb: null, Decoration: var decoration }
             && decoration == default && (!scope.OmitPageFields || item is PlacedReportText { DependsOnPage: false }))) {
             return ReportBand.Space(0);
+        }
+        int? rgb = Background?.Evaluate(scope, token) as int? ?? BackgroundRgb;
+        if (rgb is >= 0) {
+            scope.SpendWork(1);
+            items.Insert(0, new PlacedReportFilledBox(new ReportRectangle(0, 0, width, Rectangle.Height), rgb.Value, 0) {
+                IsSectionBackground = true
+            });
         }
         var anchors = AnchorAt(0) is { } anchor ? new[] { anchor } : null;
         return new ReportBand(Rectangle.Height, items, PageBreakBefore, anchors) {

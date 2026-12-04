@@ -25,22 +25,30 @@ public sealed class PageTotalTests {
             Regex.Replace(document.ExtractText(), @"\s+", " ").Trim());
     }
 
-    [Fact]
-    public void DeferredHeadersKeepPlacementDrawOrderAndFlowAcrossSections() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DeferredHeadersKeepPlacementDrawOrderAndFlowAcrossSections(bool paintBackground) {
         var title = CreateBand(new Literal("First section"), 14, 0);
-        var header = CreateBand(new PageTotal(), 12, 0, anchor: 1);
+        var header = CreateBand(new PageTotal(), 12, 0, anchor: 1, backgroundRgb: paintBackground ? 0xabcdef : null);
         var bands = new ReportPageBands([title, header], [header], [CreateBand(new Literal("Footer"), 12, 0)],
             FirstPageHeaderRequiresPageCount: true, HeaderRequiresPageCount: true);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 60,
             [CreateBand(new Literal("Row A"), 30, 0, anchor: 2), CreateBand(new Literal("Row B"), 30, 30, anchor: 2)], bands) {
-            PageVerticalLines = [new ReportPageVerticalLine(1, 2, 3, 10, 3, 16, 1)]
+            PageVerticalLines = [new ReportPageVerticalLine(1, 2, 3, 10, 3, 16, 1)],
+            RightMarginOverlap = paintBackground ? .4 : 0
         };
         var report = new ReportDefinition("FixedHeader", Array.Empty<ReportDataset>(),
             [section, CreateSection("Last section")], CultureInfo.InvariantCulture);
         var result = report.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(new ReportRunOptions()).Run();
         Assert.Equal(3, result.PageCount);
-        Assert.Equal(new ReportRectangle(15, 22, 0, 25), Assert.IsType<PlacedReportRule>(result.Pages[0].Items[0]).Rectangle);
-        Assert.Equal(new ReportRectangle(15, 8, 0, 25), Assert.IsType<PlacedReportRule>(result.Pages[1].Items[0]).Rectangle);
+        if (paintBackground) {
+            Assert.Equal(new ReportRectangle(5, 19, 190, 12), Assert.IsType<PlacedReportFilledBox>(result.Pages[0].Items[0]).Rectangle);
+            Assert.Equal(new ReportRectangle(5, 5, 190, 12), Assert.IsType<PlacedReportFilledBox>(result.Pages[1].Items[0]).Rectangle);
+        }
+        int ruleIndex = paintBackground ? 1 : 0;
+        Assert.Equal(new ReportRectangle(15, 22, 0, 25), Assert.IsType<PlacedReportRule>(result.Pages[0].Items[ruleIndex]).Rectangle);
+        Assert.Equal(new ReportRectangle(15, 8, 0, 25), Assert.IsType<PlacedReportRule>(result.Pages[1].Items[ruleIndex]).Rectangle);
         Assert.Equal(new[] { "First section", "Page 1 of 3", "Row A", "Footer" },
             result.Pages[0].Items.OfType<PlacedReportText>().Select(item => item.Value));
         Assert.Equal(new[] { "Page 2 of 3", "Row B", "Footer" },
@@ -77,9 +85,12 @@ public sealed class PageTotalTests {
         return new ReportSection(200, 80, 5, 5, 5, 5, 48 * labels.Length, bands, pagination);
     }
 
-    private static ReportPositionedBandItem CreateBand(ReportExpression expression, double height, double top, int? anchor = null) {
+    private static ReportPositionedBandItem CreateBand(ReportExpression expression, double height, double top, int? anchor = null,
+        int? backgroundRgb = null) {
         var text = new ReportTextItem(new ReportRectangle(0, 0, 160, 12), new[] { expression }, 10);
-        return new ReportPositionedBandItem(new ReportRectangle(0, top, 160, height), new[] { text }, anchorId: anchor);
+        return new ReportPositionedBandItem(new ReportRectangle(0, top, 160, height), new[] { text }, anchorId: anchor) {
+            BackgroundRgb = backgroundRgb
+        };
     }
 
     private sealed class Literal(string value) : ReportExpression(value) {

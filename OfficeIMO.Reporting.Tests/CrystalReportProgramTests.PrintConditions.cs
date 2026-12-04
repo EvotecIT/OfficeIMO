@@ -103,22 +103,24 @@ public sealed partial class CrystalReportProgramTests {
             references.SelectMany(reference => reference).ToArray(), FormulaSource(source), [6, selector], flags), new byte[4]);
     }
 
-    private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial") {
+    private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial",
+        int sectionColorSlot = -1, int sectionColorRef = -1, int pageHeight = 12000) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
-        byte[] SectionFormat() => Record(0x00ff,
-            Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
-                new byte[8], Name(string.Empty), new byte[7], Dword(0)), Unset(14));
+        byte[] SectionFormat(bool detail = false) => Record(0x00ff,
+            Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(detail ? sectionColorRef : -1),
+                new byte[8], Name(string.Empty), new byte[7], Dword(0)),
+            detail && sectionColorSlot >= 0 ? [.. Unset(9), .. Reference("@Section_Back_Color", 1, sectionColorSlot), .. Unset(4)] : Unset(14));
         byte[] Geometry() => Record(0x009e, Dword(5000), Dword(400), new byte[8], Name(string.Empty), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty));
         byte[] field = [
             .. Record(0x009f, Geometry(), Reference("Items.DisplayDate", 0, 3), new byte[6], Word(3), [0]),
             .. Record(0x00be, Word(0), Word(0)),
-            .. Record(0x00fd, Record(0x00fc, Word(0), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty)), Reference("@Object_Visibility", 1, suppressionSlot), Unset(13)),
+            .. Record(0x00fd, Record(0x00fc, Word(suppressionSlot >= 0 ? 0 : 1), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty)), suppressionSlot >= 0 ? Reference("@Object_Visibility", 1, suppressionSlot) : unset, Unset(13)),
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
-            .. Record(0x0101, Record(0x0100, Dword(colorRef)), Reference("@Font_Color", 1, colorSlot), Unset(5)),
+            .. Record(0x0101, Record(0x0100, Dword(colorRef)), colorSlot >= 0 ? Reference("@Font_Color", 1, colorSlot) : unset, Unset(5)),
             .. Record(0x0008, Name(fontName), new byte[11], Word(400), Dword(200)),
             .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
@@ -129,10 +131,10 @@ public sealed partial class CrystalReportProgramTests {
         ];
         return [
             .. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
-            .. Record(0x018e, Dword(9000), Dword(12000), Unset(4), Word(1)),
+            .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1)),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
-            .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
+            .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(true),
             .. field, .. Record(0x0096), .. Record(0x008b),
             .. Record(0x008a, Dword(0), Word(0)), .. Record(0x009c), .. SectionFormat(), .. Record(0x008b), .. Record(0x0087)
         ];

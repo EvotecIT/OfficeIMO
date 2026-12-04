@@ -19,4 +19,6 @@ internal sealed class ReportFilledBox(ReportRectangle rectangle, int fillRgb, do
     }
 }
 
-internal sealed record PlacedReportFilledBox(ReportRectangle Rectangle, int FillRgb, double CornerRadius) : PlacedReportItem(Rectangle);
+internal sealed record PlacedReportFilledBox(ReportRectangle Rectangle, int FillRgb, double CornerRadius) : PlacedReportItem(Rectangle) {
+    internal bool IsSectionBackground { get; init; }
+}
