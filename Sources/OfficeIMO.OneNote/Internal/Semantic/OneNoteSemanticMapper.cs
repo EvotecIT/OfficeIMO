@@ -282,7 +282,8 @@ internal static partial class OneNoteSemanticMapper {
             switch (item.Jcid.Value) {
                 case JcidOutlineNode:
                 case JcidOutlineGroup: {
-                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item) };
+                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item), ListSpacing = ReadFloat(item, OneNoteSchema.ListSpacingMu) };
+                    ReadIndentDistances(item, outline.IndentDistances);
                     foreach (OneNoteExtendedGuid childId in GetReferences(item, ElementChildNodes)) {
                         OneNoteElement? child = BuildElement(space, childId, materializer, options, depth + 1, path);
                         if (child != null) outline.Children.Add(child);
@@ -388,6 +389,17 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteBinaryElement embedded = CreateEmbeddedElement(item);
         OneNoteRevisionStoreObject? binary = GetReferences(item, EmbeddedFileContainer).Select(space.GetObject).FirstOrDefault(value => value != null);
         PopulateBinaryPayload(embedded, binary, materializer);
+        if (embedded is OneNoteEmbeddedFile file) {
+            OneNoteRevisionStoreObject? picture = GetReferences(item, PictureContainer).Select(space.GetObject).FirstOrDefault(value => value != null);
+            if (picture != null) {
+                var icon = new OneNoteImage();
+                PopulateBinaryPayload(icon, picture, materializer);
+                if (icon.Payload != null) {
+                    icon.MediaType = ResolveMediaType("icon." + (icon.PayloadFileExtension ?? string.Empty).TrimStart('.'));
+                    file.Icon = icon;
+                }
+            }
+        }
         ApplyTags(embedded, item, space);
         return embedded;
     }
@@ -466,6 +478,7 @@ internal static partial class OneNoteSemanticMapper {
             int count = Math.Min(widths[0], (byte)((widths.Length - 1) / 4));
             for (int index = 0; index < count; index++) table.ColumnWidths.Add(BitConverter.ToSingle(widths, 1 + index * 4));
         }
+        ReadLockedColumns(item, table.LockedColumns);
         foreach (OneNoteExtendedGuid rowId in GetReferences(item, ElementChildNodes)) {
             OneNoteRevisionStoreObject? rowObject = space.GetObject(rowId);
             if (rowObject?.Jcid.Value != JcidTableRowNode) continue;
@@ -474,6 +487,7 @@ internal static partial class OneNoteSemanticMapper {
                 OneNoteRevisionStoreObject? cellObject = space.GetObject(cellId);
                 if (cellObject?.Jcid.Value != JcidTableCellNode) continue;
                 var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(cellObject, CellShadingColor)) };
+                ReadIndentDistances(cellObject, cell.IndentDistances);
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
                     if (content != null) cell.Content.Add(content);
@@ -515,6 +529,7 @@ internal static partial class OneNoteSemanticMapper {
         target.Style.HighlightColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, Highlight));
         target.Style.LanguageId = ReadUInt32(style, OneNoteSchema.LanguageId);
         target.Style.IsMath = ReadBoolean(style, MathFormatting);
+        target.Style.Hidden = ReadBoolean(style, OneNoteSchema.Hidden);
         target.HyperlinkProtected = ReadBoolean(style, HyperlinkProtected) ?? false;
         if (ReadBoolean(style, Hyperlink) == true || target.HyperlinkProtected) {
             target.Hyperlink = ReadString(style, HyperlinkUrl);

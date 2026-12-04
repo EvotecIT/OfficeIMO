@@ -12,7 +12,9 @@ internal static partial class OneNoteSemanticMapper {
             .LastOrDefault(item => item?.Jcid.Value == JcidNumberListNode);
         if (listNode == null) return null;
         int level = Math.Max(0, (ReadByte(outlineElement, OutlineElementChildLevel) ?? 1) - 1);
-        return MapListInfo(listNode, level);
+        OneNoteListInfo list = MapListInfo(listNode, level);
+        list.Spacing = ReadFloat(outlineElement, OneNoteSchema.ListSpacingMu);
+        return list;
     }
 
     internal static OneNoteListInfo MapListInfo(OneNoteRevisionStoreObject listNode, int level) {
@@ -32,6 +34,20 @@ internal static partial class OneNoteSemanticMapper {
             DisplayIndex = restart.HasValue && restart.Value <= int.MaxValue ? (int)restart.Value : (int?)null,
             FontFamily = ReadString(listNode, ListFont) ?? ReadString(listNode, Font)
         };
+    }
+
+    internal static void ReadIndentDistances(OneNoteRevisionStoreObject item, IList<double> target) {
+        byte[]? data = ReadData(item, OneNoteSchema.OutlineIndentDistances);
+        if (data == null || data.Length < 4) return;
+        int count = Math.Min(data[0], (data.Length - 4) / 4);
+        for (int index = 0; index < count; index++) target.Add(BitConverter.ToSingle(data, 4 + index * 4));
+    }
+
+    private static void ReadLockedColumns(OneNoteRevisionStoreObject item, IList<bool> target) {
+        byte[]? data = ReadData(item, OneNoteSchema.TableColumnsLocked);
+        if (data == null || data.Length < 1) return;
+        int count = Math.Min(data[0], (data.Length - 1) * 8);
+        for (int column = 0; column < count; column++) target.Add((data[1 + column / 8] & (1 << (column % 8))) != 0);
     }
 
     private static string ReadNumberListFormat(OneNoteRevisionStoreObject listNode) {

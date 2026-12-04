@@ -72,6 +72,8 @@ internal static class OneNoteSchema {
     internal const uint LayoutMaxWidth = 0x14001C1B;
     internal const uint LayoutMaxHeight = 0x14001C1C;
     internal const uint OutlineIndentDistances = 0x1C001C12;
+    internal const uint ListSpacingMu = 0x14001CCB;
+    internal const uint TableColumnsLocked = 0x1C001D7D;
     internal const uint BodyTextAlignment = 0x0C001C13;
     internal const uint LayoutAlignmentInParent = 0x14001C3E;
     internal const uint LayoutAlignmentSelf = 0x14001C84;
