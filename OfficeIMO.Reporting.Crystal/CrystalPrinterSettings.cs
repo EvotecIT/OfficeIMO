@@ -69,9 +69,17 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 
-    internal bool MatchesPageSetupTail(CrystalRecordReader setup) => FormName == DefaultFormName
-        ? setup.Matches(DefaultFormPageSetupTail)
-        : setup.Remaining == 0 || setup.Matches(PageSetupTail);
+    internal bool MatchesPageSetupTail(CrystalRecordReader setup) {
+        if (FormName == DefaultFormName) return setup.Matches(DefaultFormPageSetupTail);
+        if (setup.Remaining == 0) return true;
+        if (Orientation != 1 || PaperSize != A4 || FormName.Length != 0) return setup.Matches(PageSetupTail);
+
+        int length = setup.Remaining;
+        // The observed portrait A4 record also occurs without its final zero word.
+        if (length != CompactPortraitA4Length && length != PageSetupTail.Length) return false;
+        var tail = setup.ReadBytes(length);
+        return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(CompactPortraitA4PageSetupTail.Take(length));
+    }
 
     // The known extended PageSetup payload follows the four margins.
     private static readonly byte[] PageSetupTail = [
@@ -85,6 +93,14 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
+    private const int CompactPortraitA4Length = 101;
+    private static readonly byte[] CompactPortraitA4PageSetupTail = CreateCompactPortraitA4PageSetupTail();
+
+    private static byte[] CreateCompactPortraitA4PageSetupTail() {
+        var tail = (byte[])PageSetupTail.Clone();
+        tail[19] = 0;
+        return tail;
+    }
 
     private static byte[] CreateDefaultFormPageSetupTail() {
         var tail = (byte[])PageSetupTail.Clone();

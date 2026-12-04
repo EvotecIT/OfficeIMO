@@ -26,6 +26,55 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void CrystalCompactA4PageSetupKeepsAuthoredGeometryWithAndWithoutZeroPadding(int trailingBytes) {
+        byte[] source = PrinterPageDefinition(1, 9, "", 11899, 16841, 100, 2, [], 2,
+            setupExtension: CompactPortraitPageSetup(trailingBytes));
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
+        var definition = CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default);
+        using var rows = PrinterRows();
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx);
+        var result = plan.Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(11899 / 20d, page.Width);
+        Assert.Equal(16841 / 20d, page.Height);
+        var text = Assert.Single(page.Items.OfType<PlacedReportText>());
+        Assert.Equal("First row", text.Value);
+        Assert.Equal(new ReportRectangle(12, 18, 110, 12.5), text.Rectangle);
+        Assert.Equal("First row", Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+    }
+
+    [Theory]
+    [InlineData(19, 2)]
+    [InlineData(79, 1)]
+    [InlineData(83, 90)]
+    [InlineData(102, 1)]
+    public void CrystalCompactA4PageSetupRejectsAlteredOptionBytes(int position, byte value) {
+        byte[] extension = CompactPortraitPageSetup(2);
+        extension[position] = value;
+        byte[] source = PrinterPageDefinition(1, 9, "", 11899, 16841, 100, 2, [], 2, setupExtension: extension);
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
+        var error = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(source, fields, program, null!, 240, limits, default));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Printer page setup options", error.Message);
+    }
+
+    private static byte[] CompactPortraitPageSetup(int trailingBytes) => [
+        0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 1, 0, 1,
+        0, 0, 0, 0, 57, 81, 7, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+        0, 0, 249, 101, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
+        1, 0, 1, 0, 0, .. new byte[trailingBytes]
+    ];
+
+    [Theory]
     [InlineData(2, 9, "", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
     [InlineData(1, 1, "", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
     [InlineData(1, 9, "Letter", 11904, 16836, 100, 2, false, "Device-specific printer layout")]
