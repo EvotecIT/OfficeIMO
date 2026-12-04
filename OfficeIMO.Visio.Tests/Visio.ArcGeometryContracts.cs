@@ -28,10 +28,13 @@ public sealed class VisioArcGeometryContractTests {
             VisioDocument document = LoadArc(startX, startY, endX, endY, bow, connector);
             byte[] before = document.ToLegacyXmlResult().Value;
             VisioPage page = document.Pages[0];
-            List<(double X, double Y)> points = PathPoints(GeometryPath(page, connector));
+            XElement geometryPath = GeometryPath(page, connector);
+            // Shape and connector arcs reach SVG as cubic curves rather than flattened polylines.
+            Assert.Contains(" C ", geometryPath.Attribute("d")!.Value, StringComparison.Ordinal);
+            List<(double X, double Y)> points = PathPoints(geometryPath);
             AssertPoint(points[0], 2 + startX, 4 + startY);
             AssertPoint(points[points.Count - 1], 2 + endX, 4 + endY);
-            Assert.Contains(points, point => Near(point, 2 + middleX, 4 + middleY));
+            Assert.True(PassesNear(points, 2 + middleX, 4 + middleY), "The outline must pass through the signed arc midpoint.");
             if (Math.Abs(bow) > 1.5 && endY == startY) {
                 Assert.True(points.Min(point => point.X) < 2);
                 Assert.True(points.Max(point => point.X) > 5);
@@ -72,7 +75,7 @@ public sealed class VisioArcGeometryContractTests {
                     VisioPage page = document.Pages[pageIndex];
                     XDocument svg = RenderSvg(page);
                     XElement geometry = GeometryPath(svg, connector);
-                    Assert.Contains(PathPoints(geometry), point => Near(point, 3.5, 4 - bow));
+                    Assert.True(PassesNear(PathPoints(geometry), 3.5, 4 - bow), "The outline must pass through the arc midpoint.");
                     Assert.True(BlueNear(Raster(page), 3.5, 4 - bow));
                     if (connector) {
                         var snapshot = Assert.Single(document.Inspect().Pages[pageIndex].Connectors);
@@ -107,14 +110,26 @@ public sealed class VisioArcGeometryContractTests {
     private static List<(double X, double Y)> PathPoints(XElement path) {
         string[] parts = path.Attribute("d")!.Value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
         List<(double X, double Y)> points = new();
+        (double X, double Y) Read(ref int i) => (double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density,
+            10 - double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density);
         for (int i = 0; i < parts.Length; i++) {
-            if (parts[i] != "M" && parts[i] != "L") continue;
-            double x = double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
-            double y = 10 - double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
-            points.Add((x, y));
+            if (parts[i] is "M" or "L") points.Add(Read(ref i));
+            else if (parts[i] == "C") {
+                // Arcs are written as cubic curves; sample them densely so the outline can be checked.
+                (double X, double Y) p0 = points[points.Count - 1], p1 = Read(ref i), p2 = Read(ref i), p3 = Read(ref i);
+                for (int step = 1; step <= 256; step++) {
+                    double t = step / 256D, u = 1 - t;
+                    points.Add((u * u * u * p0.X + 3 * u * u * t * p1.X + 3 * u * t * t * p2.X + t * t * t * p3.X,
+                        u * u * u * p0.Y + 3 * u * u * t * p1.Y + 3 * u * t * t * p2.Y + t * t * t * p3.Y));
+                }
+            }
         }
         return points;
     }
+
+    // A cubic arc stays within a few ten-thousandths of an inch of the true arc at these sizes.
+    private static bool PassesNear(IReadOnlyList<(double X, double Y)> points, double x, double y) =>
+        points.Any(point => Math.Abs(point.X - x) < .002 && Math.Abs(point.Y - y) < .002);
 
     private static double Number(XElement element, string name) => double.Parse(element.Attribute(name)!.Value, CultureInfo.InvariantCulture);
     private static bool Near((double X, double Y) point, double x, double y) => Math.Abs(point.X - x) < .0001 && Math.Abs(point.Y - y) < .0001;

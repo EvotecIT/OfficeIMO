@@ -123,19 +123,8 @@ public static partial class OfficeChartDrawingRenderer {
                 int explosion = values.PointExplosions?[i] ?? 0;
                 double sliceCenterX = centerX + Math.Cos(middle) * radius * explosion / 100D;
                 double sliceCenterY = centerY + Math.Sin(middle) * radius * explosion / 100D;
-                var points = new List<OfficePoint> {
-                    new OfficePoint(sliceCenterX, sliceCenterY)
-                };
-                int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
-                for (int segment = 0; segment <= segments; segment++) {
-                    double angle = start + sweep * segment / segments;
-                    points.Add(new OfficePoint(
-                        sliceCenterX + Math.Cos(angle) * radius,
-                        sliceCenterY + Math.Sin(angle) * radius));
-                }
-
                 OfficeColor sliceColor = GetPointColor(style, values, i);
-                AddStyledPointPolygon(drawing, points, sliceColor, GetPointStyle(values, i), OfficeColor.White, 0.5D);
+                AddPieSlice(drawing, sliceCenterX, sliceCenterY, radius, start, sweep, sliceColor, GetPointStyle(values, i));
                 if (ShouldShowDataLabel(layout, 0, i)) {
                     if (outsideLabels || movedOutside.Contains(i)) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                         value, total, sliceCenterX, sliceCenterY, radius, middle, hasSlice: true,
@@ -426,44 +415,14 @@ public static partial class OfficeChartDrawingRenderer {
         return maximum;
     }
 
-    private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) {
-        var points = new List<OfficePoint> {
-            new OfficePoint(centerX, centerY)
-        };
-        int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
-        for (int segment = 0; segment <= segments; segment++) {
-            double angle = start + sweep * segment / segments;
-            points.Add(new OfficePoint(
-                centerX + Math.Cos(angle) * radius,
-                centerY + Math.Sin(angle) * radius));
-        }
-
-        AddStyledPointPolygon(drawing, points, color, pointStyle, OfficeColor.White, 0.5D);
-    }
+    // Slice edges are cubic Bézier arcs, so they stay smooth at any zoom and in print.
+    private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) =>
+        AddDoughnutSlice(drawing, centerX, centerY, radius, 0D, start, sweep, color, pointStyle);
 
     private static void AddDoughnutSlice(OfficeDrawing drawing, double centerX, double centerY, double outerRadius, double innerRadius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) {
-        if (innerRadius <= 0D) {
-            AddPieSlice(drawing, centerX, centerY, outerRadius, start, sweep, color, pointStyle);
-            return;
-        }
-
-        int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
-        var points = new List<OfficePoint>((segments + 1) * 2);
-        for (int segment = 0; segment <= segments; segment++) {
-            double angle = start + sweep * segment / segments;
-            points.Add(new OfficePoint(
-                centerX + Math.Cos(angle) * outerRadius,
-                centerY + Math.Sin(angle) * outerRadius));
-        }
-
-        for (int segment = segments; segment >= 0; segment--) {
-            double angle = start + sweep * segment / segments;
-            points.Add(new OfficePoint(
-                centerX + Math.Cos(angle) * innerRadius,
-                centerY + Math.Sin(angle) * innerRadius));
-        }
-
-        AddStyledPointPolygon(drawing, points, color, pointStyle, OfficeColor.White, 0.5D);
+        if (!(outerRadius > 0D) || !(sweep > 0D)) return;
+        AddStyledPointPath(drawing, OfficeGeometry.CreateCircularSectorPathCommands(centerX, centerY, outerRadius,
+            innerRadius, start, sweep), color, pointStyle, OfficeColor.White, 0.5D);
     }
 
 }

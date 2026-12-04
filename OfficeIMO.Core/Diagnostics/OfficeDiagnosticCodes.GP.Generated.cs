@@ -268,6 +268,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string MarkdownPdfWarning = "markdown-pdf-warning";
     /// <summary>Stable code: <c>markdown-to-word-warning</c>.</summary>
     public const string MarkdownToWordWarning = "markdown-to-word-warning";
+    /// <summary>Stable code: <c>media-omitted</c>.</summary>
+    public const string MediaOmitted = "media-omitted";
     /// <summary>Stable code: <c>microsoft-office-sip-unavailable</c>.</summary>
     public const string MicrosoftOfficeSipUnavailable = "microsoft-office-sip-unavailable";
     /// <summary>Stable code: <c>missing-end-object</c>.</summary>

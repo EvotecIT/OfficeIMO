@@ -15,12 +15,9 @@ internal static partial class PdfWriter {
         return markers;
 
         void AddMarker(OfficeLineMarker? marker, OfficePoint tip, OfficePoint direction) {
-            IReadOnlyList<OfficePoint> points = OfficeLineMarkerGeometry.CreateContour(marker, tip, direction);
-            if (points.Count < 3) return;
-            var commands = new List<OfficePathCommand> { OfficePathCommand.MoveTo(points[0]) };
-            for (int i = 1; i < points.Count; i++) commands.Add(OfficePathCommand.LineTo(points[i]));
+            IReadOnlyList<OfficePathCommand> commands = OfficeLineMarkerGeometry.CreateContourCommands(marker, tip, direction);
+            if (commands.Count == 0) return;
             bool open = marker!.Kind == OfficeLineMarkerKind.Arrow;
-            if (!open) commands.Add(OfficePathCommand.Close());
             var paint = OfficeShape.Path(Math.Max(.0001D, source.Width), Math.Max(.0001D, source.Height), commands);
             paint.Transform = source.Transform;
             paint.ClipPath = source.ClipPath?.Clone();

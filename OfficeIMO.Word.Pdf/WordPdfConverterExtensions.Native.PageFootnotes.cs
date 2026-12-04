@@ -8,15 +8,7 @@ public static partial class WordPdfConverterExtensions {
 
     private static void RegisterNativePageFootnoteFonts(WordDocument document, PdfCore.PdfCreateOptions options,
         HashSet<string> families, HashSet<PdfCore.PdfStandardFont> slots, bool embedSystemFonts, NativeFontMap fonts) {
-        var referenced = new HashSet<NativeNoteKey>();
-        foreach (WordSection section in document.Sections) {
-            foreach (OfficeXmlNode reference in EnumerateNativeNoteParagraphs(section.Elements)
-                .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph)))
-                if (GetNativeNoteReferenceKey(reference) is NativeNoteKey key) referenced.Add(key);
-            foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section))
-                foreach (OfficeXmlNode reference in EnumerateNativeRunningFootnoteReferences(story))
-                    if (WordXml.ParseInt64(reference.WAttr("id")) is long id) referenced.Add(GetNativeFootnoteKey(id));
-        }
+        HashSet<NativeNoteKey> referenced = CollectNativeRenderedNoteKeys(document);
         if (referenced.Count == 0) return;
         IEnumerable<OfficeXmlNode> ordinaryNotes = document.FootnotesNode().WElements("footnote")
             .Where(note => WordXml.ParseInt64(note.WAttr("id")) is long id && referenced.Contains(GetNativeFootnoteKey(id)) && WordConverterNodes.IsOrdinaryNote(note))
@@ -41,6 +33,20 @@ public static partial class WordPdfConverterExtensions {
             foreach (WordElement element in GetNativeNoteElements(document, note))
                 RegisterNativeElementFonts(element, options, families, slots, embedSystemFonts, fonts);
         }
+    }
+
+    /// <summary>The notes the export draws: those referenced from visible runs of the body and the active headers and footers.</summary>
+    private static HashSet<NativeNoteKey> CollectNativeRenderedNoteKeys(WordDocument document) {
+        var referenced = new HashSet<NativeNoteKey>();
+        foreach (WordSection section in document.Sections) {
+            foreach (OfficeXmlNode reference in EnumerateNativeNoteParagraphs(section.Elements)
+                .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph)))
+                if (GetNativeNoteReferenceKey(reference) is NativeNoteKey key) referenced.Add(key);
+            foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section))
+                foreach (OfficeXmlNode reference in EnumerateNativeRunningFootnoteReferences(story))
+                    if (WordXml.ParseInt64(reference.WAttr("id")) is long id) referenced.Add(GetNativeFootnoteKey(id));
+        }
+        return referenced;
     }
 
     private static IEnumerable<OfficeXmlNode> EnumerateNativeRunningFootnoteReferences(WordHeaderFooter story) =>

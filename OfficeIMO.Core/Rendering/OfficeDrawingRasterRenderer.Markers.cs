@@ -14,17 +14,20 @@ public static partial class OfficeDrawingRasterRenderer {
     private static void RenderLineMarker(OfficeRasterCanvas canvas, OfficeLineMarker? marker, OfficePoint tip, OfficePoint adjacent,
         Func<double, double, OfficeColor> paint, OfficeShape shape, OfficeTransform localToRaster) {
         // Build both the marker and its outline in source coordinates before applying the shaft's complete transform.
-        IReadOnlyList<OfficePoint> contour = OfficeLineMarkerGeometry.CreateContour(marker, tip,
+        IReadOnlyList<OfficePathCommand> commands = OfficeLineMarkerGeometry.CreateContourCommands(marker, tip,
             new OfficePoint(tip.X - adjacent.X, tip.Y - adjacent.Y));
-        if (contour.Count < 3) return;
+        if (commands.Count == 0) return;
         if (marker!.Kind == OfficeLineMarkerKind.Arrow) {
+            var contour = commands.Select(command => command.Point).ToList();
             canvas.StrokeTransformedContours(new[] { new OfficeFlattenedPathContour(contour, false) },
                 shape.StrokeWidth, shape.StrokeLineCap ?? OfficeStrokeLineCap.Round, shape.StrokeLineJoin ?? OfficeStrokeLineJoin.Round,
                 shape.StrokeMiterLimit, null, 0D, localToRaster, paint);
         } else {
-            var transformed = new List<OfficePoint>(contour.Count);
-            foreach (OfficePoint point in contour) transformed.Add(localToRaster.TransformPoint(point));
-            canvas.FillContourPaint(new[] { (IReadOnlyList<OfficePoint>)transformed }, OfficeFillRule.NonZero, paint);
+            // Curved markers are flattened in raster space, where the tolerance is a fraction of a pixel.
+            var transformed = commands.Select(command => command.Transform(localToRaster)).ToList();
+            var contours = OfficePathFlattener.Flatten(transformed, 0D, 0D, 1D)
+                .Where(contour => contour.Points.Count >= 3).Select(contour => contour.Points).ToList();
+            if (contours.Count > 0) canvas.FillContourPaint(contours, OfficeFillRule.NonZero, paint);
         }
     }
 

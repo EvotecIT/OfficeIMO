@@ -365,14 +365,9 @@ public static partial class OfficeSvgDrawingReader {
         return Math.Sqrt((dx * dx) + (dy * dy));
     }
 
-    private static void AppendCircle(List<OfficePathCommand> commands, OfficePoint center, double radius) {
-        var points = new OfficePoint[24];
-        for (int index = 0; index < points.Length; index++) {
-            double angle = Math.PI * 2D * index / points.Length;
-            points[index] = new OfficePoint(center.X + (Math.Cos(angle) * radius), center.Y + (Math.Sin(angle) * radius));
-        }
-        AppendPolygon(commands, points);
-    }
+    // Round caps and joins are Bézier circles, wound like the positive polygons AppendPolygon emits.
+    private static void AppendCircle(List<OfficePathCommand> commands, OfficePoint center, double radius) =>
+        commands.AddRange(OfficeShapePresets.CreateEllipsePath(center.X, center.Y, radius, radius, clockwise: true));
 
     private static void AppendPolygon(List<OfficePathCommand> commands, IReadOnlyList<OfficePoint> points) {
         if (points.Count < 3) return;

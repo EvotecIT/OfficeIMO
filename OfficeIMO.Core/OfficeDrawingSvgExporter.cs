@@ -465,7 +465,7 @@ public static partial class OfficeDrawingSvgExporter {
     }
 
     private static void AppendLineMarker(StringBuilder sb, OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection, OfficeShape shape, string transform, string? strokeGradientId) {
-        IReadOnlyList<OfficePoint> contour = OfficeLineMarkerGeometry.CreateContour(marker, tip, lineDirection);
+        IReadOnlyList<OfficePathCommand> contour = OfficeLineMarkerGeometry.CreateContourCommands(marker, tip, lineDirection);
         if (contour.Count == 0) {
             return;
         }
@@ -476,8 +476,14 @@ public static partial class OfficeDrawingSvgExporter {
             return;
         }
 
-        if (open) sb.AppendPolylineElement(contour, paint + transform);
-        else sb.AppendPolygonElement(contour, paint + transform);
+        if (marker.Kind == OfficeLineMarkerKind.Oval) {
+            sb.AppendPathElement(contour, attributes: paint + transform);
+            return;
+        }
+
+        var points = contour.Where(command => command.Kind != OfficePathCommandKind.Close).Select(command => command.Point).ToList();
+        if (open) sb.AppendPolylineElement(points, paint + transform);
+        else sb.AppendPolygonElement(points, paint + transform);
     }
 
     private static void AppendPolygon(StringBuilder sb, OfficeDrawingShape drawingShape, string paint, string transform, double originX, double originY) {

@@ -31,6 +31,8 @@ namespace OfficeIMO.Word.Pdf {
             foreach (int number in numbers) {
                 if (emittedNoteTokens?.Contains(number) == true) continue;
                 if (pageFootnoteTokens.Contains(number)) continue;
+                // A custom-mark reference shows only the mark that follows it in the source.
+                if (numbersById.GetLabel(number).Length == 0) continue;
                 WordParagraph? source = sourceRuns.TryGetValue(number, out OfficeXmlNode run)
                     ? paragraph._document.RunView(paragraph.Node(), run) : null;
                 NativeResolvedTextStyle style = ResolveNativeTextRunStyle(source ?? paragraph, paragraph,

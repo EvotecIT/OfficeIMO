@@ -604,9 +604,30 @@ namespace OfficeIMO.Tests {
             string svg = builder.ToString();
 
             Assert.DoesNotContain("<rect", svg, StringComparison.Ordinal);
-            Assert.True(CountOccurrences(svg, "<polygon") >= 6, svg);
+            // Five polygons draw the rating star and flag; the quarter pie is a curved path.
+            Assert.True(CountOccurrences(svg, "<polygon") >= 5, svg);
             Assert.Contains("#F59E0B", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#16A34A", svg, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public void OfficeConditionalIconRenderer_DrawsQuarterPieArcsAsCubicCurves() {
+            var builder = new System.Text.StringBuilder();
+            OfficeConditionalIconRenderer.AppendSvg(builder, 0, 0, 18, OfficeConditionalIconKind.QuarterThree, scale: 1D);
+            string svg = builder.ToString();
+
+            Assert.DoesNotContain("<polygon", svg, StringComparison.Ordinal);
+            OfficeDrawing drawing = OfficeConditionalIconRenderer.CreateDrawing(OfficeConditionalIconKind.QuarterThree);
+            Assert.Contains(AllShapes(drawing), shape => shape.Kind == OfficeShapeKind.Path &&
+                shape.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo) == 3);
+
+            static IEnumerable<OfficeShape> AllShapes(OfficeDrawing source) {
+                foreach (OfficeDrawingElement element in source.Elements) {
+                    if (element is OfficeDrawingShape shape) yield return shape.Shape;
+                    if (element is OfficeDrawingGroup group) foreach (OfficeShape child in AllShapes(group.InnerDrawing)) yield return child;
+                    if (element is OfficeDrawingEffectGroup effect) foreach (OfficeShape child in AllShapes(effect.InnerDrawing)) yield return child;
+                }
+            }
         }
 
         [Fact]

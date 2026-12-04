@@ -14,14 +14,13 @@ public sealed class DrawingChartExplodedSlicesTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
             new OfficeChartSnapshot("", null, kind, data, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
                 null, new OfficeChartLayout(showLegend: false)), false);
-        OfficeDrawingShape[] slices = drawing.Shapes
-            .Where(item => item.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
+        OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(2, slices.Length);
-        double firstX = slices[0].X + slices[0].Shape.Points[0].X;
-        double secondX = slices[1].X + slices[1].Shape.Points[0].X;
+        double firstX = slices[0].X + ChartSliceGeometry.Vertices(slices[0].Shape)[0].X;
+        double secondX = slices[1].X + ChartSliceGeometry.Vertices(slices[1].Shape)[0].X;
         if (kind == OfficeChartType.Pie) {
-            double centerY = slices[0].Y + slices[0].Shape.Points[0].Y;
-            OfficePoint outer = slices[0].Shape.Points[1];
+            double centerY = slices[0].Y + ChartSliceGeometry.Vertices(slices[0].Shape)[0].Y;
+            OfficePoint outer = ChartSliceGeometry.Vertices(slices[0].Shape)[1];
             double radius = Math.Sqrt(Math.Pow(slices[0].X + outer.X - firstX, 2) +
                 Math.Pow(slices[0].Y + outer.Y - centerY, 2));
             Assert.Equal(radius * 0.25D, firstX - secondX, 7);
@@ -29,7 +28,7 @@ public sealed class DrawingChartExplodedSlicesTests {
             Assert.True(firstX > secondX);
         }
         foreach (OfficeDrawingShape slice in slices)
-            foreach (OfficePoint point in slice.Shape.Points) {
+            foreach (OfficePoint point in ChartSliceGeometry.Vertices(slice.Shape)) {
                 Assert.InRange(slice.X + point.X, -0.000001D, 320.000001D);
                 Assert.InRange(slice.Y + point.Y, -0.000001D, 240.000001D);
             }
@@ -44,15 +43,14 @@ public sealed class DrawingChartExplodedSlicesTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
             new OfficeChartSnapshot("", null, OfficeChartType.Doughnut, data, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
                 null, new OfficeChartLayout(showLegend: false)), false);
-        OfficeDrawingShape[] slices = drawing.Shapes
-            .Where(item => item.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
+        OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(4, slices.Length);
-        double explodedFirstX = slices[0].X + slices[0].Shape.Points[0].X;
-        double innerSecondX = slices[1].X + slices[1].Shape.Points[0].X;
-        double outerFirstY = slices[2].Y + slices[2].Shape.Points[0].Y;
-        double outerSecondY = slices[3].Y + slices[3].Shape.Points[0].Y;
+        double explodedFirstX = slices[0].X + ChartSliceGeometry.Vertices(slices[0].Shape)[0].X;
+        double innerSecondX = slices[1].X + ChartSliceGeometry.Vertices(slices[1].Shape)[0].X;
+        double outerFirstY = slices[2].Y + ChartSliceGeometry.Vertices(slices[2].Shape)[0].Y;
+        double outerSecondY = slices[3].Y + ChartSliceGeometry.Vertices(slices[3].Shape)[0].Y;
         double centerY = (outerFirstY + outerSecondY) / 2D;
-        double innerOuterRadius = slices[1].Y + slices[1].Shape.Points[0].Y - centerY;
+        double innerOuterRadius = slices[1].Y + ChartSliceGeometry.Vertices(slices[1].Shape)[0].Y - centerY;
         Assert.Equal(innerOuterRadius * 0.25D, explodedFirstX - innerSecondX, 7);
     }
 

@@ -446,7 +446,8 @@ public partial class Excel {
             global::OfficeIMO.OfficeLength.Points(220D));
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
-        int slices = drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Polygon);
+        int slices = drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Path &&
+            shape.Shape.PathCommands.Any(command => command.Kind == OfficePathCommandKind.CubicBezierTo));
 
         Assert.Equal(6, slices);
     }

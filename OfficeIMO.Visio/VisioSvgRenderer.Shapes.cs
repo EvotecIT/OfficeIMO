@@ -63,10 +63,10 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
-            List<(double X, double Y)> points = VisioShapeGeometry.GetBuiltinClosedPath(shape, kind);
+            VisioShapeGeometryPath builtin = VisioShapeGeometry.GetBuiltinClosedGeometry(shape, kind);
 
             writer.WriteStartElement("path", SvgNamespace);
-            writer.WriteAttributeString("d", BuildPath(page, shape, points, projection, isClosed: true));
+            writer.WriteAttributeString("d", BuildPath(page, shape, builtin, projection, isClosed: true));
             WriteShapeStyle(writer, shape, projection.PhysicalDensity, fillPaint: fillPaint);
             writer.WriteEndElement();
         }
@@ -256,7 +256,7 @@ namespace OfficeIMO.Visio {
                     builder.Append(' ');
                 }
 
-                builder.Append(BuildPath(page, shape, paths[i].Points, projection, isClosed: true));
+                builder.Append(BuildPath(page, shape, paths[i], projection, isClosed: true));
             }
 
             return builder.ToString();
@@ -264,7 +264,7 @@ namespace OfficeIMO.Visio {
 
         private static void WritePreservedGeometryContour(XmlWriter writer, VisioPage page, VisioShape shape, VisioShapeGeometryPath contour, VisioRenderProjection projection, string? fillPaint = null) {
             writer.WriteStartElement("path", SvgNamespace);
-            writer.WriteAttributeString("d", BuildPath(page, shape, contour.Points, projection, contour.IsClosed));
+            writer.WriteAttributeString("d", BuildPath(page, shape, contour, projection, contour.IsClosed));
             writer.WriteAttributeString("data-officeimo-preserved-geometry", "true");
             WriteShapeStyle(writer, shape, projection.PhysicalDensity, noFill: !contour.CanFill, noLine: contour.NoLine, fillPaint: fillPaint);
             writer.WriteEndElement();
@@ -295,7 +295,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 writer.WriteStartElement("path", SvgNamespace);
-                writer.WriteAttributeString("d", BuildPath(page, shape, contour.Points, projection, contour.IsClosed));
+                writer.WriteAttributeString("d", BuildPath(page, shape, contour, projection, contour.IsClosed));
                 writer.WriteAttributeString("data-officeimo-preserved-geometry", "true");
                 WriteShapeStyle(writer, shape, projection.PhysicalDensity, noFill: true, noLine: false);
                 writer.WriteEndElement();

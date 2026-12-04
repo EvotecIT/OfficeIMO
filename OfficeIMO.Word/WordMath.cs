@@ -458,7 +458,21 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static IEnumerable<OfficeXmlNode> MathChildren(OfficeXmlNode element) => element.SelectedChildren();
+        // Deleted math is not part of the equation's text, as deleted runs are not part of a paragraph's;
+        // a view that shows revisions opts in through the owned-paragraph revision scope.
+        private static IEnumerable<OfficeXmlNode> MathChildren(OfficeXmlNode element) {
+            bool includeDeleted = WordOwnedParagraphs.IncludesDeletedRevisions;
+            foreach (OfficeXmlNode child in element.SelectedChildren()) {
+                if (includeDeleted || !IsDeletedMathRevision(child)) yield return child;
+            }
+        }
+
+        private static bool IsDeletedMathRevision(OfficeXmlNode node) {
+            if (node.IsTrackedChangeContainer()) return node.LocalName is "del" or "moveFrom";
+            if (!node.Is(MathNamespaceId, "r")) return false;
+            OfficeXmlNode properties = node.Child(WordXml.W, "rPr");
+            return properties.Child(WordXml.W, "del").Exists || properties.Child(WordXml.W, "moveFrom").Exists;
+        }
 
         private static IEnumerable<OfficeXmlNode> FindChildren(OfficeXmlNode element, string localName) {
             foreach (OfficeXmlNode child in MathChildren(element)) {

@@ -31,15 +31,24 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets rotation in degrees.</summary>
         public int? Rotation {
-            get {
-                string? value = GetStyleComponent(Shape.Attribute("style"), "rotation");
-                return value == null ? null : int.Parse(value, CultureInfo.CurrentCulture);
-            }
+            get => RotationDegrees is double degrees ? (int)Math.Round(degrees, MidpointRounding.AwayFromZero) : null;
             set {
                 OfficeXmlNode shape = Shape;
                 string? style = shape.Attribute("style");
                 string? segment = GetStyleSegment(style, "rotation");
                 if (segment != null) SetAttribute(shape, "style", style!.Replace(segment, "rotation:" + (value?.ToString() ?? string.Empty)));
+            }
+        }
+
+        /// <summary>
+        /// The exact rotation in degrees. VML allows fractional angles (<c>rotation:315.5</c>); a value that is not a
+        /// number reads as no rotation.
+        /// </summary>
+        internal double? RotationDegrees {
+            get {
+                string? value = GetStyleComponent(Shape.Attribute("style"), "rotation");
+                return value != null && double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double degrees) &&
+                    !double.IsNaN(degrees) && !double.IsInfinity(degrees) ? degrees : null;
             }
         }
 
@@ -130,7 +139,29 @@ namespace OfficeIMO.Word {
 
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
         private static OfficeXmlNode FindPicture(OfficeXmlNode block) =>
+            block.Is(WordXml.W, "p") ? FindParagraphTextWatermarkPicture(block) :
             block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict");
+
+        /// <summary>
+        /// A text watermark Word wrote straight into a header paragraph, without the building-block
+        /// content control around it; or <see langword="null"/>. Rendering uses it; the
+        /// <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing building blocks only.
+        /// </summary>
+        internal static WordWatermark? FromParagraph(WordDocument document, OfficeXmlNode paragraph) =>
+            paragraph.Is(WordXml.W, "p") && FindParagraphTextWatermarkPicture(paragraph).Exists
+                ? new WordWatermark(document, paragraph) : null;
+
+        private static OfficeXmlNode FindParagraphTextWatermarkPicture(OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode run in paragraph.WElements("r")) {
+                foreach (OfficeXmlNode picture in run.WElements("pict")) {
+                    OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
+                        .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
+                    if (shape.Child(WordXml.V, "textpath").Exists &&
+                        (shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0) return picture;
+                }
+            }
+            return default;
+        }
 
         private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");
         internal bool HasImage => !string.IsNullOrWhiteSpace(ImageId);

@@ -419,7 +419,28 @@ namespace OfficeIMO.Word.Pdf {
                 paragraph.Node(),
                 occurrences,
                 element => !element.IsW("r") ||
-                    !IsNativeHiddenTextRun(paragraph._document.RunView(paragraph.Node(), element), paragraph));
+                    !IsNativeHiddenTextRun(paragraph._document.RunView(paragraph.Node(), element), paragraph),
+                includeDeletedRevisions: CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup);
+        }
+
+        /// <summary>
+        /// The run an equation-paragraph text segment is drawn with, carrying the markup view's
+        /// revision formatting when the segment comes from a tracked insertion or deletion.
+        /// </summary>
+        private static WordParagraph CreateNativeEquationSegmentRun(WordEquationContentSegment segment, WordParagraph paragraph) {
+            WordParagraph sourceRun = segment.CreateSourceParagraph(paragraph);
+            OfficeXmlNode source = segment.SourceElement;
+            if (segment.Equation != null || !source.IsW("r")) return sourceRun;
+            OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(source);
+            if (markupRun == source) return sourceRun;
+            return paragraph._document.RunView(paragraph.Node(), markupRun, sourceRun.IsHyperLink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default);
+        }
+
+        private static OfficeXmlNode GetNativeRunHyperlinkNode(OfficeXmlNode run, OfficeXmlNode paragraph) {
+            for (OfficeXmlNode ancestor = run.Parent; ancestor.Exists && ancestor != paragraph; ancestor = ancestor.Parent) {
+                if (ancestor.IsW("hyperlink")) return ancestor;
+            }
+            return default;
         }
 
         private static string? GetNativeEquationText(WordParagraph paragraph) {

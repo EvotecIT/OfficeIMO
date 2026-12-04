@@ -728,6 +728,8 @@ internal static partial class PdfWriter {
             if (run.InlineElement != null) {
                 oversizedWordContinuation = false;
                 PdfInlineElement inlineElement = run.InlineElement;
+                // An inline drawing wider than the line is scaled down to it, as a block drawing is to the content width.
+                if (inlineElement is PdfInlineImage drawingImage) inlineElement = drawingImage.FitDrawingToWidth(CurrentMaxWidth());
                 double inlineHeight;
                 if (usesSourceTextMetrics) {
                     if (inlineElement is PdfInlineFormWidget widget)

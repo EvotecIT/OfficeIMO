@@ -545,8 +545,8 @@ namespace OfficeIMO.Word.Pdf {
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph) ?? string.Empty;
             bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
             bool hasInlineImages = inlineImages != null && runs.Any(run =>
-                !IsNativeHiddenTextRun(run, paragraph) && run.EnumerateImages().Any(image =>
-                    inlineImages.ContainsKey(image.OccurrenceNode())));
+                !IsNativeHiddenTextRun(run, paragraph) && (run.EnumerateImages().Any(image =>
+                    inlineImages.ContainsKey(image.OccurrenceNode())) || TryGetNativeInlineObject(inlineImages, run, out _)));
             bool shouldRenderDirectContent = ShouldRenderNativeDirectText(paragraph, runs, content);
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)
                 .Where(tabStop => IsNativeRenderableTextTabStop(tabStop.Alignment)).ToArray();
@@ -563,6 +563,12 @@ namespace OfficeIMO.Word.Pdf {
                         tabStops, ref tabIndex, out IReadOnlyList<PdfCore.PdfTextRun> controlRuns)) {
                         result.AddRange(controlRuns);
                         continue;
+                    }
+                    List<PdfCore.PdfTextRun>? objectsAfterText = null;
+                    if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
+                        if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
+                        else result.AddRange(inlineObjects);
+                        if (string.IsNullOrEmpty(run.Text)) continue;
                     }
                     if (run.IsImage && run.Image != null) {
                         if (inlineImages != null) {
@@ -581,6 +587,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!TryAddNativeNoteCellRun(result, run, footnoteNumbersById, tableStyleDefaults,
                         nativeDefaults, nativeFontMap, tabStops, ref tabIndex, emittedNoteTokens))
                         AddNativeCellRun(result, run, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+                    if (objectsAfterText != null) result.AddRange(objectsAfterText);
                 }
 
                 string? supplementalText = GetNativeSupplementalTextAfterRuns(content, runs);
@@ -662,7 +669,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeNoteNumbering? notes, ISet<int> emittedNoteTokens) {
             foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
-                WordParagraph sourceRun = segment.CreateSourceParagraph(paragraph);
+                WordParagraph sourceRun = CreateNativeEquationSegmentRun(segment, paragraph);
                 if (segment.ArtifactNode().Exists && TryCreateNativeNoteMarker(segment.ArtifactNode(),
                     sourceRun, paragraph, notes, nativeDefaults, nativeFontMap, tableStyleDefaults.RunStyle,
                     tableStyleDefaults.UseConfiguredTypography, out PdfCore.PdfTextRun? marker, out int? token)) {

@@ -99,18 +99,14 @@ internal sealed partial class VisioDrawingProjection {
         if (!mapped) { markerKind = OfficeLineMarkerKind.Triangle; widthRatio = 0.75D; }
         double length = Math.Max(weight * 4D, 6D) * size;
         var direction = new OfficePoint(tip.X - from.X, tip.Y - from.Y);
-        IReadOnlyList<OfficePoint> contour = OfficeLineMarkerGeometry.CreateContour(
-            new OfficeLineMarker(markerKind, length * widthRatio, length), new OfficePoint(tip.X, tip.Y), direction);
-        if (contour.Count < 3) return;
-        ChargePoints(contour.Count);
-        var commands = new List<OfficePathCommand>();
-        if (markerKind == OfficeLineMarkerKind.Arrow) {
-            AppendPath(commands, contour, false);
+        var commands = OfficeLineMarkerGeometry.CreateContourCommands(
+            new OfficeLineMarker(markerKind, length * widthRatio, length), new OfficePoint(tip.X, tip.Y), direction).ToList();
+        if (commands.Count == 0) return;
+        ChargePoints(commands.Count);
+        if (markerKind == OfficeLineMarkerKind.Arrow)
             AddPath(drawing, commands, default, color, weight, OfficeStrokeDashStyle.Solid, rounded: true);
-        } else {
-            AppendPath(commands, contour, true);
+        else
             AddPath(drawing, commands, new FillPaint(color, null, null, default), null, 0, OfficeStrokeDashStyle.Solid);
-        }
         _report.Add(mapped ? "VISIO_DRAWING_ARROW" : "VISIO_DRAWING_ARROW_KIND", mapped
             ? "The arrow kind uses its shared marker shape; native arrow proportions are approximated."
             : $"Arrow kind {kind} has no qualified shape and uses a filled triangle.",

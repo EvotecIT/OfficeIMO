@@ -117,9 +117,14 @@ internal static class WordOwnedParagraphs {
         int fieldDepth = 0;
         List<OfficeXmlNode>? fieldRuns = null;
         List<int>? fieldRunPositions = null;
+        int projectedStart = list.Count;
         foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
         if (fieldRuns != null)
             WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
+        // A paragraph whose content is all tracked deletions projects no run. Views that show
+        // revisions still need its handle to reach the deleted runs.
+        if (list.Count == projectedStart && DeletedRevisionParagraphsScope.Value && HasDeletedRevisionContent(paragraphNode))
+            list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
 
         void AppendInline(OfficeXmlNode element, int depth) {
             if (depth >= 128) throw new InvalidDataException("Word inline content exceeds the supported depth.");
@@ -166,6 +171,48 @@ internal static class WordOwnedParagraphs {
                     break;
             }
         }
+    }
+
+    private static readonly AsyncLocal<bool> DeletedRevisionParagraphsScope = new();
+
+    /// <summary>Whether the current scope shows deleted revisions, as a markup view does.</summary>
+    internal static bool IncludesDeletedRevisions => DeletedRevisionParagraphsScope.Value;
+
+    /// <summary>
+    /// While the returned scope is open, a paragraph that holds only tracked deletions projects one
+    /// paragraph handle instead of none, so a converter showing revision markup can draw it.
+    /// </summary>
+    internal static IDisposable IncludeDeletedRevisionParagraphs() {
+        bool previous = DeletedRevisionParagraphsScope.Value;
+        DeletedRevisionParagraphsScope.Value = true;
+        return new DeletedRevisionParagraphsRestore(previous);
+    }
+
+    private sealed class DeletedRevisionParagraphsRestore : IDisposable {
+        private readonly bool _previous;
+        private bool _disposed;
+
+        internal DeletedRevisionParagraphsRestore(bool previous) => _previous = previous;
+
+        public void Dispose() {
+            if (_disposed) return;
+            _disposed = true;
+            DeletedRevisionParagraphsScope.Value = _previous;
+        }
+    }
+
+    /// <summary>
+    /// Whether the paragraph's inline content holds a deletion, looking through the wrappers that paragraph
+    /// projection enters without a handle of their own (<c>w:ins</c>, <c>w:moveTo</c> and <c>w:customXml</c>).
+    /// </summary>
+    private static bool HasDeletedRevisionContent(OfficeXmlNode container, int depth = 0) {
+        if (depth >= 128) return false;
+        foreach (OfficeXmlNode child in container.SelectedChildren()) {
+            if (child.NamespaceId != W) continue;
+            if (child.LocalName is "del" or "moveFrom") return true;
+            if (child.LocalName is "ins" or "moveTo" or "customXml" && HasDeletedRevisionContent(child, depth + 1)) return true;
+        }
+        return false;
     }
 
     private static int NextElement(OfficeXmlTree tree, int node) {

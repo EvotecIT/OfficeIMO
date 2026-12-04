@@ -99,6 +99,14 @@ public struct OfficePathCommand : IEquatable<OfficePathCommand> {
         }
     }
 
+    /// <summary>Applies an affine transform; curves stay exact because affine maps keep Bézier control polygons.</summary>
+    internal OfficePathCommand Transform(OfficeTransform transform) =>
+        Kind == OfficePathCommandKind.Close
+            ? this
+            : new OfficePathCommand(Kind, transform.TransformPoint(Point),
+                Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo ? transform.TransformPoint(ControlPoint1) : default(OfficePoint),
+                Kind == OfficePathCommandKind.CubicBezierTo ? transform.TransformPoint(ControlPoint2) : default(OfficePoint));
+
     /// <inheritdoc />
     public bool Equals(OfficePathCommand other) =>
         Kind == other.Kind &&

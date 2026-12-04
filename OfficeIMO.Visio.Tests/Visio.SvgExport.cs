@@ -324,8 +324,43 @@ namespace OfficeIMO.Tests {
                 .Single(g => (string?)g.Attribute("data-visio-shape-id") == shape.Id);
             Assert.Empty(shapeGroup.Elements(ns + "ellipse"));
             XElement path = shapeGroup.Elements(ns + "path").Single();
-            Assert.StartsWith("M 160 140 L 240 140 L", path.Attribute("d")!.Value, StringComparison.Ordinal);
-            Assert.Contains("L 240 60 L 160 60 L", path.Attribute("d")!.Value);
+            // The capsule ends are half-circles drawn as cubic curves, not polygons.
+            string data = path.Attribute("d")!.Value;
+            Assert.StartsWith("M 160 140 L 240 140 C", data, StringComparison.Ordinal);
+            Assert.Contains("240 60 L 160 60 C", data);
+            Assert.Equal(2, data.Count(character => character == 'L'));
+            Assert.EndsWith("160 140 Z", data, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void DrawingProjectionDrawsTerminatorEndsAsCubicCurves() {
+            using MemoryStream packageStream = new();
+            VisioDocument document = VisioDocument.Create(packageStream);
+            VisioPage page = document.AddPage("Terminator Shape").Size(OfficeLength.Inches(4), OfficeLength.Inches(2));
+            VisioShape shape = page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1.6), OfficeLength.Inches(0.8), string.Empty);
+            shape.NameU = "Start/End";
+
+            OfficeDrawing scene = page.ToDrawing().Value;
+
+            OfficeShape outline = Assert.Single(scene.Shapes.Select(item => item.Shape), item => item.Kind == OfficeShapeKind.Path && item.FillColor.HasValue);
+            Assert.Equal(4, outline.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo));
+            Assert.Equal(2, outline.PathCommands.Count(command => command.Kind == OfficePathCommandKind.LineTo));
+        }
+
+        [Fact]
+        public void DrawingProjectionKeepsTallTerminatorOnItsFlattenedOutline() {
+            using MemoryStream packageStream = new();
+            VisioDocument document = VisioDocument.Create(packageStream);
+            VisioPage page = document.AddPage("Tall Terminator").Size(OfficeLength.Inches(2), OfficeLength.Inches(4));
+            VisioShape shape = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(0.8), OfficeLength.Inches(1.6), string.Empty);
+            shape.NameU = "Start/End";
+
+            OfficeDrawing scene = page.ToDrawing().Value;
+
+            // The half-circle ends do not meet the top and bottom edges of a tall shape, so no cubic arcs are written
+            // that would start away from the preceding line.
+            OfficeShape outline = Assert.Single(scene.Shapes.Select(item => item.Shape), item => item.FillColor.HasValue);
+            Assert.DoesNotContain(outline.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
         }
 
         [Fact]
@@ -370,8 +405,8 @@ namespace OfficeIMO.Tests {
                 .Single(g => (string?)g.Attribute("data-visio-shape-id") == shape.Id);
             XElement path = shapeGroup.Elements(ns + "path").Single();
             string d = path.Attribute("d")!.Value;
-            Assert.StartsWith("M 80 150 L 170 150 L", d, StringComparison.Ordinal);
-            Assert.Contains("L 220 100 L", d);
+            Assert.StartsWith("M 80 150 L 170 150 C", d, StringComparison.Ordinal);
+            Assert.Contains(" 220 100 C ", d);
             Assert.DoesNotContain("L 220 50 L 80 50 Z", d, StringComparison.Ordinal);
         }
 
@@ -1577,8 +1612,28 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(paths, path => path.Attribute("d")!.Value == "M 100 150 L 200 150 L 200 50 L 100 50 Z");
         }
 
+        /// <summary>Samples an SVG path written as M, L and C commands and checks that it passes within a quarter pixel of a point.</summary>
+        private static bool SvgPathPassesNear(string pathData, double x, double y) {
+            string[] parts = pathData.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            var points = new List<(double X, double Y)>();
+            (double X, double Y) Read(ref int i) => (double.Parse(parts[++i], CultureInfo.InvariantCulture), double.Parse(parts[++i], CultureInfo.InvariantCulture));
+            for (int i = 0; i < parts.Length; i++) {
+                if (parts[i] is "M" or "L") {
+                    points.Add(Read(ref i));
+                } else if (parts[i] == "C") {
+                    (double X, double Y) p0 = points[points.Count - 1], p1 = Read(ref i), p2 = Read(ref i), p3 = Read(ref i);
+                    for (int step = 1; step <= 256; step++) {
+                        double t = step / 256D, u = 1 - t;
+                        points.Add((u * u * u * p0.X + 3 * u * u * t * p1.X + 3 * u * t * t * p2.X + t * t * t * p3.X,
+                            u * u * u * p0.Y + 3 * u * u * t * p1.Y + 3 * u * t * t * p2.Y + t * t * t * p3.Y));
+                    }
+                }
+            }
+            return points.Any(point => Math.Abs(point.X - x) < .25 && Math.Abs(point.Y - y) < .25);
+        }
+
         [Fact]
-        public void SvgRendererFlattensPreservedEllipseGeometry() {
+        public void SvgRendererDrawsPreservedEllipseGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Ellipse Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1596,10 +1651,9 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 200 100 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 50", pathData, StringComparison.Ordinal);
-            Assert.Contains("100 100", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 20);
+            Assert.StartsWith("M 200 100 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 150, 50));
+            Assert.True(SvgPathPassesNear(pathData, 100, 100));
         }
 
         [Fact]
@@ -1692,7 +1746,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedArcToGeometry() {
+        public void SvgRendererDrawsPreservedArcToGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1710,13 +1764,12 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedEllipticalArcToGeometry() {
+        public void SvgRendererDrawsPreservedEllipticalArcToGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Elliptical Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1734,14 +1787,13 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 50", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 50));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedRelativeEllipticalArcToGeometry() {
+        public void SvgRendererDrawsPreservedRelativeEllipticalArcToGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Relative Elliptical Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1759,14 +1811,13 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 50", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 50));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedRelativeCubicBezierGeometry() {
+        public void SvgRendererDrawsPreservedRelativeCubicBezierGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Cubic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1784,14 +1835,13 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 75", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 75));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedAbsoluteCubicBezierGeometry() {
+        public void SvgRendererDrawsPreservedAbsoluteCubicBezierGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Absolute Cubic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1809,14 +1859,13 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 75", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 75));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedRelativeQuadraticBezierGeometry() {
+        public void SvgRendererDrawsPreservedRelativeQuadraticBezierGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Quadratic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1834,14 +1883,13 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 100", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 100));
         }
 
         [Fact]
-        public void SvgRendererFlattensPreservedAbsoluteQuadraticBezierGeometry() {
+        public void SvgRendererDrawsPreservedAbsoluteQuadraticBezierGeometryAsCubicCurves() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
             VisioPage page = document.AddPage("Preserved Absolute Quadratic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
@@ -1859,10 +1907,9 @@ namespace OfficeIMO.Tests {
             string pathData = shapeGroup.Elements(ns + "path")
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
-            Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.Contains("150 100", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 10);
+            Assert.StartsWith("M 100 150 C ", pathData, StringComparison.Ordinal);
+            Assert.True(SvgPathPassesNear(pathData, 200, 150));
+            Assert.True(SvgPathPassesNear(pathData, 150, 100));
         }
 
         [Fact]

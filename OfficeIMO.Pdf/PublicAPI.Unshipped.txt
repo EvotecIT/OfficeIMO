@@ -1363,3 +1363,4 @@ OfficeIMO.Pdf.PdfTaggedTableFallbackReason.UnsupportedStructure = 0 -> OfficeIMO
 OfficeIMO.Pdf.PdfUnderstandingPageResult.TaggedTableDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTaggedTableDiagnostic!>!
 override OfficeIMO.Pdf.PdfTaggedTableDiagnostic.ToString() -> string!
 OfficeIMO.Pdf.PdfTaggedTableFallbackReason.CellOrderConflictsWithLayout = 5 -> OfficeIMO.Pdf.PdfTaggedTableFallbackReason
+OfficeIMO.Pdf.PdfInlineImage.PdfInlineImage(OfficeIMO.Drawing.OfficeDrawing! drawing, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? altText, OfficeIMO.OfficeLength baselineOffset) -> void

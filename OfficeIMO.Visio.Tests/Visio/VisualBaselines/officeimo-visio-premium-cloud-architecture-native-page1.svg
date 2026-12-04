@@ -29,7 +29,7 @@
       </text>
     </g>
     <g data-visio-shape-id="users" data-visio-nameu="Circle">
-      <path d="M 196.8 469.44 L 195.41 458.88 L 191.334 449.04 L 184.85 440.59 L 176.4 434.106 L 166.56 430.03 L 156 428.64 L 145.44 430.03 L 135.6 434.106 L 127.15 440.59 L 120.666 449.04 L 116.59 458.88 L 115.2 469.44 L 116.59 480 L 120.666 489.84 L 127.15 498.29 L 135.6 504.774 L 145.44 508.85 L 156 510.24 L 166.56 508.85 L 176.4 504.774 L 184.85 498.29 L 191.334 489.84 L 195.41 480 Z" data-officeimo-preserved-geometry="true" fill="#6250BE" stroke="#463692" stroke-width="1.728" />
+      <path d="M 196.8 469.44 C 196.8 446.907 178.533 428.64 156 428.64 C 133.467 428.64 115.2 446.907 115.2 469.44 C 115.2 491.973 133.467 510.24 156 510.24 C 178.533 510.24 196.8 491.973 196.8 469.44 Z" data-officeimo-preserved-geometry="true" fill="#6250BE" stroke="#463692" stroke-width="1.728" />
       <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="person" opacity="0.42">
         <circle cx="156" cy="443.622" r="4.439" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.387" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M148.509 456.661Q156 449.171 163.491 456.661" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.526" stroke-linecap="round" stroke-linejoin="round" />

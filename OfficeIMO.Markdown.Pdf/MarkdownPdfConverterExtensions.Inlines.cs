@@ -113,6 +113,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 AppendInlines(builder, container.NestedInlines!, style);
                 break;
             case IPlainTextMarkdownInline plain:
+                ReportSkippedRawHtml(inline, style);
                 var textBuilder = new StringBuilder();
                 plain.AppendPlainText(textBuilder);
                 ApplyStyle(builder, style).AddText(textBuilder.ToString());
@@ -157,7 +158,18 @@ public static partial class MarkdownPdfConverterExtensions {
         ApplyStyle(builder, style).AddText(label);
     }
 
+    // Raw inline HTML carries no Markdown text, so an embedded element such as <img> or <iframe> would vanish unnoticed.
+    private static void ReportSkippedRawHtml(IMarkdownInline inline, InlineStyle style) {
+        if (inline is HtmlRawInline raw && MarkdownHtmlEmbeddedContent.TryGetOpeningEmbeddedContentTag(raw.Html, out string tagName))
+            style.Anchors?.ReportEmbeddedHtmlSkipped(tagName);
+    }
+
+    private static void ReportSkippedHtmlTag(HtmlTagSequenceInline htmlTag, InlineStyle style) {
+        if (MarkdownHtmlEmbeddedContent.IsEmbeddedContentTag(htmlTag.TagName)) style.Anchors?.ReportEmbeddedHtmlSkipped(htmlTag.TagName);
+    }
+
     private static void AppendHtmlTagInline(PdfCore.PdfParagraph builder, HtmlTagSequenceInline htmlTag, InlineStyle style) {
+        ReportSkippedHtmlTag(htmlTag, style);
         InlineStyle tagStyle = htmlTag.TagName switch {
             "strong" or "b" => style.With(bold: true),
             "em" or "i" => style.With(italic: true),
@@ -271,6 +283,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 runs.Add(CreateRun(" ", style));
                 break;
             case HtmlTagSequenceInline htmlTag:
+                ReportSkippedHtmlTag(htmlTag, style);
                 InlineStyle tagStyle = htmlTag.TagName switch {
                     "strong" or "b" => style.With(bold: true),
                     "em" or "i" => style.With(italic: true),
@@ -291,6 +304,9 @@ public static partial class MarkdownPdfConverterExtensions {
                 }
                 break;
             case IPlainTextMarkdownInline plain:
+                ReportSkippedRawHtml(inline, style);
+                if (inline is ImageInline image) style.Anchors?.ReportTextRunImageAsText(image.Src);
+                else if (inline is ImageLinkInline imageLink) style.Anchors?.ReportTextRunImageAsText(imageLink.ImageUrl);
                 var textBuilder = new StringBuilder();
                 plain.AppendPlainText(textBuilder);
                 runs.Add(CreateRun(textBuilder.ToString(), style));

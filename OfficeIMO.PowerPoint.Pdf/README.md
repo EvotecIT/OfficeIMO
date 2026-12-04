@@ -157,6 +157,7 @@ Hidden slides keep their source identities. If an export excludes a target slide
 PDF and slide images share the same content and limitations. Stored autofit values, computed shrinking, shape growth, table margins and row growth, theme colors, and native connectors run through this layout. Static conversion does not reproduce chart 3-D scenes, animation playback, or every DrawingML effect.
 
 - Presentation content comes from `OfficeIMO.PowerPoint`; layout and PDF writing use `OfficeIMO.Pdf`.
+- Some slide content is not drawn. Each exported slide that has it reports one omission with a count: classic and modern comments, replies included (`comments-omitted`), audio and video clips, whose poster frames are still drawn (`media-omitted`), and shapes stored as markup-compatibility content, such as equations and ink (`unsupported-shape`).
 - `PdfPowerPointImportMode.Auto` is the options default. It resolves an opened PDF to `EditableContent` and an already reduced `PdfDocumentReadResult` to `EditableTables`; use `CreateVisualPages()` only when one rendered page image per slide is the intended output.
 - `PdfPowerPointExportOptions.ReadOptions` controls the canonical semantic profile, page selection, layout, custom stages, and semantic work limits. The same page selection is used by visual and hybrid imports.
 - `PdfPowerPointExportOptions.MaxPages` defaults to 100 and remains a destination import/rendering safety limit. It is separate from `ReadOptions.Pipeline.MaxPages`; both limits apply when semantic reconstruction is required.

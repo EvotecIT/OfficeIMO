@@ -71,8 +71,8 @@ public sealed class VisioGeneratedChildPrimitivesTests {
         XElement root = ShapeGroup(rootPage, "root");
         Assert.Empty(root.Elements(Svg + "ellipse"));
         string outline = Assert.Single(root.Elements(Svg + "path")).Attribute("d")!.Value;
-        Assert.StartsWith("M 200 300 L 600 300 L", outline, StringComparison.Ordinal);
-        Assert.Contains("L 600 100 L 200 100 L", outline, StringComparison.Ordinal);
+        Assert.StartsWith("M 200 300 L 600 300 C", outline, StringComparison.Ordinal);
+        Assert.Contains("600 100 L 200 100 C", outline, StringComparison.Ordinal);
     }
 
     private static VisioShape Blueprint() {
@@ -91,7 +91,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
     private static void AssertSilhouettes(VisioPage page) {
         XElement ellipse = ShapeGroup(page, "instance:ellipse");
         if (ellipse.Element(Svg + "ellipse") == null) {
-            Assert.StartsWith("M 275 200 L", Assert.Single(ellipse.Elements(Svg + "path")).Attribute("d")!.Value,
+            Assert.StartsWith("M 275 200 C", Assert.Single(ellipse.Elements(Svg + "path")).Attribute("d")!.Value,
                 StringComparison.Ordinal);
         } else {
             Assert.Single(ellipse.Elements(Svg + "ellipse"));

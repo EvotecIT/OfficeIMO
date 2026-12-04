@@ -7,8 +7,8 @@ public static partial class OfficeDrawingSvgExporter {
         if (shape.Kind is not (OfficeShapeKind.Line or OfficeShapeKind.Path)
             || (shape.StrokeStartMarker == null && shape.StrokeEndMarker == null)) return false;
         if (!OfficeLineMarkerGeometry.TryEndpoints(shape, out var start, out var startDirection, out var end, out var endDirection)) return false;
-        return OfficeLineMarkerGeometry.CreateContour(shape.StrokeStartMarker, start, startDirection).Count >= 3
-            || OfficeLineMarkerGeometry.CreateContour(shape.StrokeEndMarker, end, endDirection).Count >= 3;
+        return OfficeLineMarkerGeometry.CreateContourCommands(shape.StrokeStartMarker, start, startDirection).Count > 0
+            || OfficeLineMarkerGeometry.CreateContourCommands(shape.StrokeEndMarker, end, endDirection).Count > 0;
     }
 
     private static void AppendPathMarkers(StringBuilder sb, OfficeShape shape, double originX, double originY, string transform, string? strokeGradientId) {

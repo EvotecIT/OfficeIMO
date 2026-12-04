@@ -359,6 +359,9 @@ namespace OfficeIMO.Excel.Pdf {
                 IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
                     ? Array.Empty<WorksheetChartExportData>()
                     : ReadWorksheetCharts(workbookSheet, options, sheetName);
+                // Cell-anchored omissions are reported only for the cells the export covers.
+                var omissionCells = new HashSet<string>(StringComparer.Ordinal);
+                bool wholeSheetExported = false;
                 foreach (string exportRange in GetExportRanges(sheet, workbookSheet, options)) {
                     string normalizedExportRange = NormalizeA1Range(exportRange);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);
@@ -411,6 +414,8 @@ namespace OfficeIMO.Excel.Pdf {
                     bool filterMediaToExportedCells = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) ||
                                                       options.MaxRowsPerSheet.HasValue ||
                                                       (options.RespectWorksheetHiddenRowsAndColumns && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken));
+                    if (filterMediaToExportedCells && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
+                    else wholeSheetExported = true;
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
                         : FilterImagesByExportedCells(ReadWorksheetImages(workbookSheet, options, sheetName), exportedCellReferences, filterMediaToExportedCells);
@@ -442,6 +447,7 @@ namespace OfficeIMO.Excel.Pdf {
                             DrawingObjects = drawings
                         });
                 }
+                if (!boundedRead) ReportWorksheetContentOmissions(workbookSheet, options, sheetName, wholeSheetExported ? null : omissionCells);
             }
 
             return plans;

@@ -62,7 +62,7 @@
       </text>
     </g>
     <g data-visio-shape-id="request" data-visio-nameu="Ellipse">
-      <path d="M 412.032 271.2 L 409.359 262.007 L 401.524 253.44 L 389.06 246.084 L 372.816 240.439 L 353.9 236.89 L 333.6 235.68 L 313.3 236.89 L 294.384 240.439 L 278.14 246.084 L 265.676 253.44 L 257.841 262.007 L 255.168 271.2 L 257.841 280.393 L 265.676 288.96 L 278.14 296.316 L 294.384 301.961 L 313.3 305.51 L 333.6 306.72 L 353.9 305.51 L 372.816 301.961 L 389.06 296.316 L 401.524 288.96 L 409.359 280.393 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
+      <path d="M 412.032 271.2 C 412.032 251.583 376.917 235.68 333.6 235.68 C 290.283 235.68 255.168 251.583 255.168 271.2 C 255.168 290.817 290.283 306.72 333.6 306.72 C 376.917 306.72 412.032 290.817 412.032 271.2 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
       <text x="333.6" y="269.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="333.6" dy="0">Submit request</tspan>
       </text>
@@ -96,7 +96,7 @@
       </text>
     </g>
     <g data-visio-shape-id="notify" data-visio-nameu="Ellipse">
-      <path d="M 1175.232 271.2 L 1172.559 262.007 L 1164.724 253.44 L 1152.26 246.084 L 1136.016 240.439 L 1117.1 236.89 L 1096.8 235.68 L 1076.5 236.89 L 1057.584 240.439 L 1041.34 246.084 L 1028.876 253.44 L 1021.041 262.007 L 1018.368 271.2 L 1021.041 280.393 L 1028.876 288.96 L 1041.34 296.316 L 1057.584 301.961 L 1076.5 305.51 L 1096.8 306.72 L 1117.1 305.51 L 1136.016 301.961 L 1152.26 296.316 L 1164.724 288.96 L 1172.559 280.393 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
+      <path d="M 1175.232 271.2 C 1175.232 251.583 1140.117 235.68 1096.8 235.68 C 1053.483 235.68 1018.368 251.583 1018.368 271.2 C 1018.368 290.817 1053.483 306.72 1096.8 306.72 C 1140.117 306.72 1175.232 290.817 1175.232 271.2 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
       <text x="1096.8" y="269.867" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="1096.8" dy="0">Notify requester</tspan>
       </text>

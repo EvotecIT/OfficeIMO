@@ -410,10 +410,30 @@ namespace OfficeIMO.Word.Pdf {
             var commands = new List<OfficePathCommand>();
             double currentX = 0D;
             double currentY = 0D;
+            // Where the current subpath starts; closing it returns the pen there.
+            double subpathX = 0D;
+            double subpathY = 0D;
             int index = 0;
             bool moved = false;
 
             while (index < path.Length) {
+                if (TryReadNativeVmlCurveCommand(path, index, out string? curveCommand)) {
+                    int curveStart = index + 2;
+                    index = FindNativeVmlPathSegmentEnd(path, curveStart, formulaValues);
+                    List<double> values = ParseNativeVmlPathPairs(path.Substring(curveStart, index - curveStart), formulaValues)
+                        .SelectMany(pair => new[] { pair.X, pair.Y }).ToList();
+                    OfficePoint Scale(OfficePoint point) => new(ScaleNativeVmlPathX(point.X, coordWidth, width), ScaleNativeVmlPathY(point.Y, coordHeight, height));
+                    foreach (OfficePathCommand curve in CreateNativeVmlCurveCommands(curveCommand!, values, ref currentX, ref currentY, ref moved)) {
+                        if (curve.Kind == OfficePathCommandKind.MoveTo) { subpathX = curve.Point.X; subpathY = curve.Point.Y; }
+                        commands.Add(curve.Kind switch {
+                            OfficePathCommandKind.MoveTo => OfficePathCommand.MoveTo(Scale(curve.Point)),
+                            OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(Scale(curve.Point)),
+                            _ => OfficePathCommand.CubicBezierTo(Scale(curve.ControlPoint1), Scale(curve.ControlPoint2), Scale(curve.Point))
+                        });
+                    }
+                    continue;
+                }
+
                 char command = char.ToLowerInvariant(path[index]);
                 if (!IsNativeVmlPathCommand(command)) {
                     index++;
@@ -421,18 +441,21 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 index++;
-                int start = index;
-                index = FindNativeVmlPathSegmentEnd(path, index, formulaValues);
-
-                string segment = path.Substring(start, index - start);
                 if (command == 'e') {
                     break;
                 }
 
                 if (command == 'x') {
+                    // Close takes no parameters, so a command can follow it directly (xwa..., xm...).
                     commands.Add(OfficePathCommand.Close());
+                    currentX = subpathX;
+                    currentY = subpathY;
                     continue;
                 }
+
+                int start = index;
+                index = FindNativeVmlPathSegmentEnd(path, index, formulaValues);
+                string segment = path.Substring(start, index - start);
 
                 List<(double X, double Y)> pairs = ParseNativeVmlPathPairs(segment, formulaValues);
                 if (command == 'm' && pairs.Count == 0) {
@@ -500,6 +523,8 @@ namespace OfficeIMO.Word.Pdf {
                     if (command == 'm') {
                         currentX = x;
                         currentY = y;
+                        subpathX = x;
+                        subpathY = y;
                         commands.Add(OfficePathCommand.MoveTo(
                             ScaleNativeVmlPathX(currentX, coordWidth, width),
                             ScaleNativeVmlPathY(currentY, coordHeight, height)));
@@ -507,6 +532,8 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (command == 't') {
                         currentX += x;
                         currentY += y;
+                        subpathX = currentX;
+                        subpathY = currentY;
                         commands.Add(OfficePathCommand.MoveTo(
                             ScaleNativeVmlPathX(currentX, coordWidth, width),
                             ScaleNativeVmlPathY(currentY, coordHeight, height)));
@@ -549,6 +576,68 @@ namespace OfficeIMO.Word.Pdf {
                 shape = null;
                 return false;
             }
+        }
+
+        /// <summary>Recognises the two-letter VML arc (at, ar, wa, wr) and elliptical quadrant (qx, qy) commands.</summary>
+        private static bool TryReadNativeVmlCurveCommand(string path, int index, out string? command) {
+            command = null;
+            if (index + 1 >= path.Length || (index > 0 && char.IsLetter(path[index - 1]) && !EndsNativeVmlParameterlessCommand(path, index))) return false;
+            string token = path.Substring(index, 2).ToLowerInvariant();
+            if (token is not ("at" or "ar" or "wa" or "wr" or "qx" or "qy")) return false;
+            if (index + 2 < path.Length && char.IsLetter(path[index + 2])) return false;
+            command = token;
+            return true;
+        }
+
+        /// <summary>
+        /// Builds VML arcs and quadrants, in VML coordinates, as cubic curves. Arcs take a bounding box and two radial
+        /// points (l t r b x1 y1 x2 y2); at and ar run counter-clockwise, wa and wr clockwise; ar and wr start a new
+        /// subpath, at and wa draw a line to the arc start. Quadrants run to each point, alternating the start tangent.
+        /// </summary>
+        private static List<OfficePathCommand> CreateNativeVmlCurveCommands(string command, IReadOnlyList<double> values,
+            ref double currentX, ref double currentY, ref bool moved) {
+            var commands = new List<OfficePathCommand>();
+            if (command is "qx" or "qy") {
+                if (!moved) { commands.Add(OfficePathCommand.MoveTo(currentX, currentY)); moved = true; }
+                const double k = 0.5522847498307936D;
+                bool horizontal = command == "qx";
+                for (int i = 0; i + 1 < values.Count; i += 2) {
+                    double endX = values[i], endY = values[i + 1];
+                    commands.Add(horizontal
+                        ? OfficePathCommand.CubicBezierTo(currentX + (k * (endX - currentX)), currentY, endX, endY + (k * (currentY - endY)), endX, endY)
+                        : OfficePathCommand.CubicBezierTo(currentX, currentY + (k * (endY - currentY)), endX + (k * (currentX - endX)), endY, endX, endY));
+                    currentX = endX; currentY = endY;
+                    horizontal = !horizontal;
+                }
+                return commands;
+            }
+
+            bool clockwise = command is "wa" or "wr";
+            bool newSubpath = command is "ar" or "wr";
+            for (int i = 0; i + 7 < values.Count; i += 8) {
+                double left = values[i], top = values[i + 1], right = values[i + 2], bottom = values[i + 3];
+                double radiusX = Math.Abs(right - left) / 2D, radiusY = Math.Abs(bottom - top) / 2D;
+                double centerX = (left + right) / 2D, centerY = (top + bottom) / 2D;
+                if (!(radiusX > 0D) || !(radiusY > 0D)) continue;
+                // The radial points give directions from the centre; convert them to the ellipse's parametric angles.
+                double start = Math.Atan2((values[i + 5] - centerY) / radiusY, (values[i + 4] - centerX) / radiusX);
+                double end = Math.Atan2((values[i + 7] - centerY) / radiusY, (values[i + 6] - centerX) / radiusX);
+                double sweep = end - start;
+                if (clockwise) { while (sweep <= 0D) sweep += Math.PI * 2D; } else { while (sweep >= 0D) sweep -= Math.PI * 2D; }
+                var arcStart = new OfficePoint(centerX + (Math.Cos(start) * radiusX), centerY + (Math.Sin(start) * radiusY));
+                commands.Add(newSubpath || !moved ? OfficePathCommand.MoveTo(arcStart) : OfficePathCommand.LineTo(arcStart));
+                moved = true;
+                commands.AddRange(OfficeGeometry.CreateEllipticalArcCubicBezierCommands(arcStart, radiusX, radiusY, start, sweep));
+                currentX = commands[commands.Count - 1].Point.X; currentY = commands[commands.Count - 1].Point.Y;
+            }
+            return commands;
+        }
+
+        /// <summary>Whether the letters before <paramref name="index"/> end a command without parameters (x, e, nf, ns).</summary>
+        private static bool EndsNativeVmlParameterlessCommand(string path, int index) {
+            char previous = char.ToLowerInvariant(path[index - 1]);
+            if (previous is 'f' or 's') return index > 1 && char.ToLowerInvariant(path[index - 2]) == 'n';
+            return previous is 'x' or 'e' && (index < 2 || !char.IsLetter(path[index - 2]));
         }
 
         private static bool IsNativeVmlPathCommand(char value) =>

@@ -30,11 +30,11 @@ namespace OfficeIMO.Tests {
                 return "visio/masters/" + (string)rel.Attribute("Target")!;
             }
 
-            // Circle master -> must contain enough line rows for Visio's preview renderer to render it reliably.
+            // Circle master -> a single native Ellipse row, so Visio draws a true curve.
             var circlePath = GetMasterTarget("Circle");
             var circle = PackageEntries.ReadXml(zip, circlePath);
             var cGeom = circle.Root!.Element(v + "Shapes")!.Element(v + "Shape")!.Elements(v + "Section").First(e => (string?)e.Attribute("N") == "Geometry");
-            Assert.True(cGeom.Elements(v + "Row").Count(row => (string?)row.Attribute("T") == "LineTo") >= 20);
+            Assert.Equal("Ellipse", (string?)Assert.Single(cGeom.Elements(v + "Row")).Attribute("T"));
 
             // Triangle master -> exactly 3 LineTo rows
             var triPath = GetMasterTarget("Triangle");

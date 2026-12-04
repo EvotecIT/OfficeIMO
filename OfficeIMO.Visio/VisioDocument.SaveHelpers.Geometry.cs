@@ -62,28 +62,20 @@ namespace OfficeIMO.Visio {
             writer.WriteEndElement();
         }
 
+        // A native Ellipse row: the center and two points on the ellipse, one on each axis. Visio and every
+        // reader here draw it as an exact curve rather than a polygon.
         private static void WriteEllipseGeometry(XmlWriter writer, string ns, double width, double height) {
             double rx = width / 2.0;
             double ry = height / 2.0;
-            double centerX = rx;
-            double centerY = ry;
-            const int segments = 24;
             VisioGeometrySection.WriteGeneratedStart(writer, ns);
-            int rowIndex = 0;
-
-            VisioGeometrySection.WriteRowStart(writer, ns, "MoveTo", ++rowIndex);
-            WriteCell(writer, ns, "X", centerX + rx);
-            WriteCell(writer, ns, "Y", centerY);
+            VisioGeometrySection.WriteRowStart(writer, ns, "Ellipse", 1);
+            WriteCell(writer, ns, "X", rx);
+            WriteCell(writer, ns, "Y", ry);
+            WriteCell(writer, ns, "A", width);
+            WriteCell(writer, ns, "B", ry);
+            WriteCell(writer, ns, "C", rx);
+            WriteCell(writer, ns, "D", height);
             writer.WriteEndElement();
-
-            for (int i = 1; i <= segments; i++) {
-                double angle = (Math.PI * 2D * i) / segments;
-                VisioGeometrySection.WriteRowStart(writer, ns, "LineTo", ++rowIndex);
-                WriteCell(writer, ns, "X", centerX + (Math.Cos(angle) * rx));
-                WriteCell(writer, ns, "Y", centerY + (Math.Sin(angle) * ry));
-                writer.WriteEndElement();
-            }
-
             writer.WriteEndElement();
         }
 
