@@ -20,6 +20,15 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode BlockNode => _document.ReadRetainedNode(_block);
         private OfficeXmlNode Shape => WordFieldInventory.EnumerateFieldContent(FindPicture(BlockNode))
             .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
+        /// <summary>The <c>w:pict</c> holding the watermark shape, for checks on the run around it.</summary>
+        internal OfficeXmlNode PictureNode => FindPicture(BlockNode);
+
+        /// <summary>Whether the shape's VML style sets <c>visibility:hidden</c>, which Word doesn't paint.</summary>
+        internal bool IsShapeHidden => (Shape.Attribute("style") ?? string.Empty).Split(';')
+            .Select(component => component.Split(new[] { ':' }, 2))
+            .Any(pair => pair.Length == 2 &&
+                string.Equals(pair[0].Trim(), "visibility", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(pair[1].Trim(), "hidden", StringComparison.OrdinalIgnoreCase));
         private OfficeXmlNode TextPath => Shape.Child(WordXml.V, "textpath");
         private OfficeXmlNode Fill => Shape.Child(WordXml.V, "fill");
 

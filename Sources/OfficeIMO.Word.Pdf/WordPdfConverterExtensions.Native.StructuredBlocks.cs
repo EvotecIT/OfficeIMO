@@ -451,17 +451,20 @@ namespace OfficeIMO.Word.Pdf {
         // building-block wrapper; it still paints behind the page like the wrapped form.
         private static WordWatermark? ResolveNativeHeaderWatermark(WordHeaderFooter? headerFooter) {
             if (headerFooter == null) return null;
-            WordWatermark? watermark = headerFooter.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+            WordDocument document = headerFooter.Document;
+            WordWatermark? watermark = headerFooter.Watermarks.FirstOrDefault(mark => IsNativeRenderableWatermark(document, mark));
             if (watermark != null) return watermark;
             foreach (OfficeXmlNode block in headerFooter.StoryRoot.SelectedChildren()) {
-                WordWatermark? paragraphWatermark = WordWatermark.FromParagraph(headerFooter.Document, block);
-                if (paragraphWatermark != null && IsNativeRenderableWatermark(paragraphWatermark)) return paragraphWatermark;
+                WordWatermark? paragraphWatermark = WordWatermark.FromParagraph(document, block);
+                if (paragraphWatermark != null && IsNativeRenderableWatermark(document, paragraphWatermark)) return paragraphWatermark;
             }
             return null;
         }
 
-        private static bool IsNativeRenderableWatermark(WordWatermark mark) =>
-            !string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage;
+        // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
+        private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>
+            !mark.IsShapeHidden && !IsNativeHiddenRunContent(document, mark.PictureNode) &&
+            (!string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage);
 
         private static double? ResolveNativeWatermarkFontSize(WordWatermark watermark) {
             double? fontSize = watermark.NativeFontSizePoints;

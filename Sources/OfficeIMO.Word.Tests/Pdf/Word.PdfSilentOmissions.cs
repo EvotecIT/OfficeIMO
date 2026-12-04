@@ -154,6 +154,33 @@ public partial class Word {
         Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
     }
 
+    // Word paints neither a VML shape styled visibility:hidden nor a shape in a hidden run, wrapped in a
+    // watermark building block or written straight into the header paragraph.
+    [Theory]
+    [InlineData(false, "", "", true)]
+    [InlineData(false, "visibility:hidden;", "", false)]
+    [InlineData(false, "", "<w:rPr><w:vanish/></w:rPr>", false)]
+    [InlineData(true, "", "", true)]
+    [InlineData(true, "visibility:hidden;", "", false)]
+    [InlineData(true, "", "<w:rPr><w:vanish/></w:rPr>", false)]
+    public void SaveAsPdf_DrawsHeaderWatermarkOnlyWhenTheShapeIsVisible(bool buildingBlock, string shapeStyle, string runProperties, bool drawn) {
+        string paragraph = "<w:p><w:r>" + runProperties + "<w:pict>" +
+            "<v:shape id=\"PowerPlusWaterMarkObject1\" o:spid=\"_x0000_s1025\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:315;z-index:-251657216;" + shapeStyle +
+            "mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:fill opacity=\".5\"/>" +
+            "<v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"DRAFTCOPY\"/></v:shape></w:pict></w:r></w:p>";
+        if (buildingBlock) {
+            paragraph = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Watermarks\"/><w:docPartUnique/></w:docPartObj></w:sdtPr>" +
+                "<w:sdtContent>" + paragraph + "</w:sdtContent></w:sdt>";
+        }
+        string header = "<w:hdr " + SilentOmissionNamespaces + ">" + paragraph + "</w:hdr>";
+
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+
+        Assert.Equal(drawn, text.Contains("DRAFTCOPY", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void SaveAsPdf_CustomMarkFootnoteShowsOnlyItsMarkAndIsNotCounted() {
         string body =
