@@ -34,7 +34,7 @@
       "id": "word-evidence",
       "owner": "OfficeIMO.Word",
       "manifest": "Sources/OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json",
-      "manifestSha256": "c27b1956af41059f512c834dc27e57abd1bbf40f1e4a8d69f9262fb5cc3aad5d",
+      "manifestSha256": "56f4cbefa194c28824cb13719b6826ee00c408bf436a24d366d1d6daded1f451",
       "recordCount": 14,
       "diffPolicy": {
         "kind": "package-and-semantic",
