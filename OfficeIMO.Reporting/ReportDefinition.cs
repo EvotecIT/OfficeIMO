@@ -38,7 +38,7 @@ public sealed class ReportDefinition {
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
-        const ReportOutputs supported = ReportOutputs.Pdf | ReportOutputs.TabularXlsx;
+        const ReportOutputs supported = ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.Csv;
         if (outputs == 0 || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
@@ -49,6 +49,9 @@ public sealed class ReportDefinition {
 
         if ((outputs & ReportOutputs.TabularXlsx) != 0 && _datasets.Count == 0) {
             throw new ReportException("REPORT_XLSX_EMPTY", "Report", "Tabular export requires a dataset.");
+        }
+        if ((outputs & ReportOutputs.Csv) != 0 && _datasets.Count == 0) {
+            throw new ReportException("REPORT_CSV_EMPTY", "Report", "CSV export requires a dataset.");
         }
 
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters);

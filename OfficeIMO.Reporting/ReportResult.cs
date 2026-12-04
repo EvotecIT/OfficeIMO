@@ -27,6 +27,14 @@ public sealed class ReportResult {
     internal IEnumerable<DataTable> Tables => _tables.Values;
     internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }
 
+    internal DataTable GetDataset(string name) {
+        ArgumentNullException.ThrowIfNull(name);
+        if (!_tables.TryGetValue(name, out var table)) {
+            throw new ReportException("REPORT_DATASET_MISSING", name, $"The prepared result has no dataset named '{name}'.");
+        }
+        return table;
+    }
+
     /// <summary>Publishes a prepared output only after its exporter has completed successfully.</summary>
     internal void WriteFile(string path, ReportOutputs output, Action<Stream> write, CancellationToken cancellationToken) {
         Require(output);

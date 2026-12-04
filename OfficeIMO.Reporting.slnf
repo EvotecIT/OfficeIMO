@@ -3,9 +3,11 @@
     "path": "OfficeIMO.slnx",
     "projects": [
       "OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "OfficeIMO.CSV\\OfficeIMO.CSV.csproj",
       "OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
       "OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
       "OfficeIMO.Reporting.Crystal\\OfficeIMO.Reporting.Crystal.csproj",
+      "OfficeIMO.Reporting.Csv\\OfficeIMO.Reporting.Csv.csproj",
       "OfficeIMO.Reporting.Excel\\OfficeIMO.Reporting.Excel.csproj",
       "OfficeIMO.Reporting.Pdf\\OfficeIMO.Reporting.Pdf.csproj",
       "OfficeIMO.Reporting.Rdl\\OfficeIMO.Reporting.Rdl.csproj",

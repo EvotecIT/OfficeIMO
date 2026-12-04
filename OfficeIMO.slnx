@@ -334,6 +334,7 @@
   <Project Path="OfficeIMO.Reader.Yaml/OfficeIMO.Reader.Yaml.csproj" />
   <Project Path="OfficeIMO.Reader.Archives/OfficeIMO.Reader.Archives.csproj" />
   <Project Path="OfficeIMO.Reporting.Crystal/OfficeIMO.Reporting.Crystal.csproj" />
+  <Project Path="OfficeIMO.Reporting.Csv/OfficeIMO.Reporting.Csv.csproj" />
   <Project Path="OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj" />
   <Project Path="OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj" />
   <Project Path="OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj" />
