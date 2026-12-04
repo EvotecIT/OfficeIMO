@@ -14,7 +14,9 @@ internal enum CrystalLinkSourceKind {
 // table qualifier for a later binding check against the query or saved-data catalog.
 internal sealed record CrystalSubreportLink(CrystalLinkSourceKind SourceKind, string SourceReference, int SourceOrdinal,
     string SourceDeclaration, CrystalSavedFieldType SourceType, int ParameterIdentifier, string ParameterName,
-    CrystalSavedFieldType ParameterType);
+    CrystalSavedFieldType ParameterType) {
+    internal bool MatchesParentAlias(string alias) => SourceKind == CrystalLinkSourceKind.Parameter && SourceDeclaration == alias;
+}
 
 internal sealed record CrystalSubreportInvocation(ReportSubreportSite Site, int Subdocument, string ReportName,
     IReadOnlyList<CrystalSubreportLink> Links);
@@ -44,9 +46,12 @@ internal sealed partial class CrystalSubreportReader {
         OfficeLegacyImportLimits limits, CancellationToken token) => new CrystalSubreportReader(limits).Read(definition, readChild, token);
 
     internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
-        OfficeLegacyImportLimits limits, CancellationToken token) {
+        OfficeLegacyImportLimits limits, CancellationToken token) => ReadLinkedData(definition, readChild, limits, token, out _);
+
+    internal static ReportLinkedDataPlan ReadLinkedData(byte[] definition, Func<int, byte[]> readChild,
+        OfficeLegacyImportLimits limits, CancellationToken token, out IReadOnlyList<CrystalSubreportInvocation> invocations) {
         var reader = new CrystalSubreportReader(limits, compileData: true);
-        var invocations = reader.Read(definition, readChild, token);
+        invocations = reader.Read(definition, readChild, token);
         return reader.CompileLinkedData(invocations, token);
     }
 
@@ -232,7 +237,7 @@ internal sealed partial class CrystalSubreportReader {
             Require(targets.Add(destination), "Duplicate subreport link destination");
             var binding = ReadLink(link, child.Parameters, destination);
             if (child.RetainedAliases.TryGetValue(destination, out string? alias)) {
-                Require(binding.SourceKind == CrystalLinkSourceKind.Parameter && binding.SourceDeclaration == alias,
+                Require(binding.MatchesParentAlias(alias),
                     "Unmatched retained child parameter alias");
             }
             links.Add(binding);

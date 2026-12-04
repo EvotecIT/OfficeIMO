@@ -5,9 +5,17 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Reads caller-bound scalar report parameters from the recognized native declaration shape.</summary>
 internal static class CrystalParameterReader {
     internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,
-        IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems) {
+        IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems,
+        IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks = null, ReportBandKind? childBand = null) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
-            out bool usesCommandBinding, allowLinkedProfile: false);
+            out bool usesCommandBinding, allowLinkedProfile: parameterLinks is not null, childBand: childBand);
+        if (parameterLinks is not null) {
+            Require(parameterLinks.TryGetValue(declaration.Identifier, out var link) && link.ParameterName == declaration.Parameter.Name &&
+                link.ParameterType is (CrystalSavedFieldType.Number or CrystalSavedFieldType.String) &&
+                declaration.Parameter.ValueType == (link.ParameterType == CrystalSavedFieldType.Number ? typeof(double) : typeof(string)),
+                "Linked child parameter identity");
+            Require(declaration.RetainedAlias is null || link!.MatchesParentAlias(declaration.RetainedAlias), "Linked child parameter alias");
+        }
         return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, usesCommandBinding));
     }
 

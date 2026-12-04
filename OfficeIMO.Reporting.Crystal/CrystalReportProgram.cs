@@ -14,6 +14,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
+    private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
+    private readonly ReportBandKind? _childBand;
     private readonly List<ReportRecordSum> _sums = new();
     private readonly List<ReportRecordSort> _sorts = new();
     private readonly HashSet<string> _sortFields = new(StringComparer.Ordinal);
@@ -37,19 +39,22 @@ internal sealed partial class CrystalReportProgram {
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
-    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits) {
+    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
+        CrystalSubreportInvocation? invocation) {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
         _limits = limits;
+        _parameterLinks = invocation?.Links.ToDictionary(link => link.ParameterIdentifier);
+        _childBand = invocation?.Site.Band;
         _remainingCharacters = limits.MaxTextCharacters;
         _remainingParameterItems = limits.MaxItems;
     }
 
     internal static CrystalCompiledDefinition Read(byte[] definition,
         IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null) {
         try {
-            return new CrystalReportProgram(fields, promptStreamLength, limits).Compile(definition, cancellationToken);
+            return new CrystalReportProgram(fields, promptStreamLength, limits, invocation).Compile(definition, cancellationToken);
         } catch (NotSupportedException exception) {
             throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
         }
@@ -112,7 +117,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x007a when schema == 0x0701:
                     var (parameter, binding) = CrystalParameterReader.Read(record, _fields, _limits,
-                        ref _remainingCharacters, ref _remainingParameterItems);
+                        ref _remainingCharacters, ref _remainingParameterItems, _parameterLinks, _childBand);
                     Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
                     _parameters.Add(parameter);
                     _parameterBindings.Add(binding);
@@ -144,6 +149,7 @@ internal sealed partial class CrystalReportProgram {
         Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
             && _formulaSlots.Contains(23), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
+        Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(_printCounterVariable is null || _printCounterDeclared, "Unmatched print-time counter declaration");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)

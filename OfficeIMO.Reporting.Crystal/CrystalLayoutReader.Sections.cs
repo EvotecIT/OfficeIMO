@@ -62,6 +62,8 @@ internal sealed partial class CrystalLayoutReader {
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                Require(!areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null),
+                    "Hidden area with a visible section");
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
                     Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
                 }), "Zero-height detail section formatting");
@@ -204,7 +206,10 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Extra conditional band properties");
         Require(!groupSectionBreak || (_betweenGroups == ReportPageBreak.None && suppressBlank == 0 && visibility is null),
             "Combined group area, section break or suppression");
-        bool suppressed = populated && visible == 0 && show == 1 && !areaLevel && (visibility is not null || band is 0x0091 or 0x008f);
+        bool hiddenChildFooter = _subreport && areaLevel && band == 0x008f && areaKind == 2 && headerFlag == 0
+            && sectionFlag == 0 && visible == 1 && show == 0;
+        bool suppressed = populated && (hiddenChildFooter || (visible == 0 && show == 1 && !areaLevel
+            && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
         return new SectionFormat(suppressed, suppressBlank == 1, visibility?.Formula,
             groupSectionBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None, groupSectionBreak && reset == 1,

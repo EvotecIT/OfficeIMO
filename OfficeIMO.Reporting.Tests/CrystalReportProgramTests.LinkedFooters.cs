@@ -1,4 +1,7 @@
 using System.Data;
+using System.Globalization;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Exchange;
 using OfficeIMO.Reporting.Model;
@@ -50,6 +53,65 @@ public sealed partial class CrystalReportProgramTests {
         var failure = Assert.Throws<ReportException>(() => ReadLinkedFooters("UnrelatedLanguage"));
         Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
         Assert.Contains("alias", failure.Message);
+    }
+
+    [Fact]
+    public void ChildDefinitionCompilesWithItsBoundAliasAndMakesTheCanonicalParameterAvailableToFormulas() {
+        var expression = Calculated("Bound caption", "Switch({?DisplayLocale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
+            false, false, [Reference("?DisplayLocale", 5, 1)]);
+        byte[] source = DeclarativeDefinition(additionalParameter: LanguageParameter("DisplayLocale", 21, storedName: "ParentLocale"),
+            extraFormulas: expression);
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var invocation = new CrystalSubreportInvocation(new ReportSubreportSite(ReportBandKind.ReportFooter, "Footer", 2, "Child"),
+            1, "Child", [NumericLink(0, "LanguageCode", "LanguageCode"), NumericLink(21, "ParentLocale", "DisplayLocale")]);
+        var program = CrystalReportProgram.Read(source, fields, 16, limits, default, invocation);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000,
+            parameters: new Dictionary<string, object> { ["LanguageCode"] = 3d, ["DisplayLocale"] = 9d });
+
+        Assert.Equal("DE", program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal("DisplayLocale", program.Parameters[1].Name);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            CrystalReportProgram.Read(source, fields, 16, limits, default)).Code);
+        var mismatched = invocation with { Links = [invocation.Links[0], NumericLink(21, "Other", "DisplayLocale")] };
+        Assert.Contains("parameter alias", Assert.Throws<ReportException>(() =>
+            CrystalReportProgram.Read(source, fields, 16, limits, default, mismatched)).Message);
+
+        static CrystalSubreportLink NumericLink(int id, string source, string parameter) => new(
+            CrystalLinkSourceKind.Parameter, "?" + source, 0, source, CrystalSavedFieldType.Number, id, parameter, CrystalSavedFieldType.Number);
+    }
+
+    [Fact]
+    public void EmbeddedChildLoadsItsOwnPromptsAndBindsTheLinkedInputColumns() {
+        byte[] parent = [
+            .. LinkedNumberField("Register"), .. LanguageParameter("Language", 6),
+            .. FooterVisibilityFormula("Register", 0), .. LinkedFooterSection("RegisterTotals", 1, 0, 0)
+        ];
+        byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Register")),
+            .. DeclarativeDefinition(languageAlias: "Language")];
+        using var report = new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(parent)),
+            new OfficeCompoundStream("PromptManager", new byte[3]),
+            new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
+            new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16])
+        ]));
+
+        var definition = CrystalReportImport.LoadLinkedChildReport(report, [], 1, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(short));
+        rows.Columns.Add("Label", typeof(string));
+        rows.Rows.Add((short)-7, "Register entry");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 9);
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+
+        var record = Assert.Single(result.Tables.Single().Rows.Cast<DataRow>());
+        Assert.Equal((short)-7, Assert.IsType<short>(record["Items.Code"]));
+        Assert.Equal("Register entry", record["Items.Label"]);
+        Assert.Equal("LanguageCode", Assert.Single(definition.Parameters).Name);
+
+        static byte[] DefinitionStream(byte[] logical) =>
+            [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(logical)];
     }
 
     [Theory]

@@ -222,6 +222,27 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, error.Message);
     }
 
+    [Theory]
+    [InlineData("en-US", "1,234.13 USD", "-1,234.63 USD", "-0.00 USD", "0.00 USD")]
+    [InlineData("de-DE", "1.234,13 USD", "-1.234,63 USD", "-0,00 USD", "0,00 USD")]
+    public void DefaultNumberToTextKeepsLocaleRoundingAndMissingValues(string culture, string positive, string negative,
+        string smallNegative, string zero) {
+        var formula = Calculated("Amount text", "ToText({Items.Code}) + ' ' + {Items.Label}", CrystalSavedFieldType.String,
+            false, true, [Reference("Items.Code", 0, 0), Reference("Items.Label", 0, 1)]);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo(culture), 1000);
+
+        foreach (var (value, expected) in new (object Value, string? Text)[] {
+            (1234.125d, positive), (-1234.625d, negative), (-0.001d, smallNegative), (0d, zero), (DBNull.Value, null)
+        }) {
+            var detail = scope.WithRecord(rows.Rows.Add(value, "USD"));
+            Assert.Equal(expected, compiled.ComputedFields[7].Expression!.Evaluate(detail, default));
+        }
+    }
+
     [Fact]
     public void NumericConditionalsKeepFractionalValuesAndCrystalNullSemantics() {
         byte[] formulas = [
@@ -378,7 +399,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
-        byte[]? extraFields = null, byte[]? recordSelection = null) {
+        byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -400,7 +421,7 @@ public sealed partial class CrystalReportProgramTests {
                 CrystalSavedFieldType.Number, hasFormula: false, hasField: false, [], printCounter: true),
             .. Calculated("Detached", "{Items.Legacy}", CrystalSavedFieldType.Number, hasFormula: false, hasField: true, []),
             .. extraFormulas ?? [],
-            .. LanguageParameter("LanguageCode", 0), .. additionalParameter ?? [],
+            .. LanguageParameter("LanguageCode", 0, storedName: languageAlias), .. additionalParameter ?? [],
             .. recordSelection ?? Formula("Record Selection", 1), .. Formula("Group Selection", 2),
             .. Record(0x0116, Word(1)), .. Record(0x0118, Name(counterName), [1, 1]), .. Record(0x0117),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),

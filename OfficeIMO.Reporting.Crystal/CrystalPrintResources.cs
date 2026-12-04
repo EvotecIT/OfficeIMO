@@ -10,14 +10,16 @@ internal sealed class CrystalPrintResources {
     private readonly OfficeCompoundFileReader.ReadSession _compound;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
+    private readonly string _streamPrefix;
     private readonly int _availableBytes;
     private readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> _images = new();
     private int _remainingBytes;
     private string? _title;
 
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
-        int decodedBytes, CancellationToken token) {
+        int decodedBytes, CancellationToken token, string streamPrefix = "") {
         (_compound, _limits, _token) = (compound, limits, token);
+        _streamPrefix = streamPrefix;
         _availableBytes = _remainingBytes = limits.MaxResourceBytes - decodedBytes;
     }
 
@@ -50,6 +52,7 @@ internal sealed class CrystalPrintResources {
 
     private byte[] ReadBytes(string path) {
         _token.ThrowIfCancellationRequested();
+        path = _streamPrefix + path;
         var matches = _compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
             && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
         if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");

@@ -130,7 +130,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
-            if (Take(TokenKind.Word, "ToText")) return ReadIntegerText();
+            if (Take(TokenKind.Word, "ToText")) return ReadNumberText();
             return _current.Kind == TokenKind.String ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : ReadNumberLiteral();
         }
 
@@ -155,19 +155,47 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
 
-        private Operand ReadIntegerText() {
+        private Operand ReadNumberText() {
             Expect(TokenKind.Symbol, "(");
             var input = _current.Kind switch {
                 TokenKind.Word => ReadPageCounter(),
                 TokenKind.Field => ReadReference(),
-                _ => IntegerConstant(ReadInteger())
+                _ => ReadNumberLiteral()
             };
+            if (Take(TokenKind.Symbol, ")")) {
+                Require(input.Type == CrystalSavedFieldType.Number && input.PageUsage == PageFields.None,
+                    "Single-argument ToText requires a Number operand outside the page counter profile.");
+                string name = _name;
+                return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
+                    (scope, token) => input.Value(scope, token) is double value ? FormatDefaultNumber(value, scope.Culture, name) : null,
+                    1 + input.Depth);
+            }
+
             Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
             Expect(TokenKind.Symbol, ",");
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
                 (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PageUsage);
+        }
+
+        private static string FormatDefaultNumber(double value, CultureInfo culture, string name) {
+            if (double.IsNaN(value) || double.IsInfinity(value)) {
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "ToText requires a finite Number value.");
+            }
+            double rounded = Math.Round(value, 2, MidpointRounding.AwayFromZero);
+            if (rounded != 0 || value >= 0) return rounded.ToString("N2", culture);
+
+            // .NET Framework omits the sign when a nonzero negative rounds to zero.
+            string zero = 0d.ToString("N2", culture);
+            var format = culture.NumberFormat;
+            return format.NumberNegativePattern switch {
+                0 => "(" + zero + ")",
+                2 => format.NegativeSign + " " + zero,
+                3 => zero + format.NegativeSign,
+                4 => zero + " " + format.NegativeSign,
+                _ => format.NegativeSign + zero
+            };
         }
 
         private Operand ReadPageCounter() {

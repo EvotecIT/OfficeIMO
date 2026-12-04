@@ -19,6 +19,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
+    private readonly bool _subreport;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private readonly Dictionary<ushort, int> _authoredBandCounts = new();
     private readonly Dictionary<(ushort Type, int Index), int> _inBandDrawingAnchors = new();
@@ -41,7 +42,7 @@ internal sealed partial class CrystalLayoutReader {
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token) {
+        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport) {
         _fields = fields;
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
@@ -54,13 +55,14 @@ internal sealed partial class CrystalLayoutReader {
         _resources = resources;
         _limits = limits;
         _token = token;
+        _subreport = subreport;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken, bool usePortablePrinterFonts = false) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken)
+        CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts) {
@@ -103,7 +105,8 @@ internal sealed partial class CrystalLayoutReader {
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
                     Require(value.ReadUInt16() == 1 && (value.Remaining == 0 ||
-                        (printer is not null && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]))), "Paper options");
+                        (printer is not null && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining])) ||
+                        (_subreport && printer is null && value.Matches([0, 0]))), "Paper options");
                     Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
                         "Device-specific printer layout");
                     break;

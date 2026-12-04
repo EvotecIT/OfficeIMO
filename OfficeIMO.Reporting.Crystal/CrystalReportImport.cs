@@ -75,23 +75,9 @@ public static partial class CrystalReportImport {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            int remainingBytes = settings.MaxResourceBytes - definition.Length;
-            return read(definition, subdocument => {
-                string path = "Subdocument " + subdocument.ToString(CultureInfo.InvariantCulture) + "/Contents";
-                var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
-                    && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-                if (matches.Length == 0) {
-                    throw new ReportException("CRYSTAL_SUBREPORT_MISSING", path, "The referenced subreport definition is missing.");
-                }
-                if (matches.Length > 1) {
-                    throw new ReportException("CRYSTAL_SUBREPORT_UNSUPPORTED", path, "The referenced subreport definition is ambiguous.");
-                }
-                using Stream child = compound.OpenStream(matches[0].Path);
-                byte[] logical = CrystalDefinitionPayload.Read(child, settings, formatKey, cancellationToken, ref inspectedRecords,
-                    remainingBytes: remainingBytes);
-                remainingBytes -= logical.Length;
-                return logical;
-            }, settings, cancellationToken);
+            int decodedBytes = definition.Length;
+            return read(definition, subdocument => ReadChildDefinition(compound, subdocument, formatKey, settings,
+                ref inspectedRecords, ref decodedBytes, cancellationToken), settings, cancellationToken);
         });
 
     internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
@@ -128,7 +114,8 @@ public static partial class CrystalReportImport {
 
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts) {
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
+        CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null) {
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
         }
@@ -136,8 +123,14 @@ public static partial class CrystalReportImport {
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
             ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken)
             : catalog.Fields;
-        using Stream? prompts = TryOpenRootStream(compound, "PromptManager");
-        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken);
+        string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
+        string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
+        using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
+        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken, invocation);
+        if (childInput is not null) {
+            var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
+            compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
+        }
         if (useSavedData && compiled.RecordSelectionUsesParameters) {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
@@ -150,14 +143,14 @@ public static partial class CrystalReportImport {
         }
 
         ReportDefinition definition;
-        var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
+        var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix);
         try {
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
-                usePortablePrinterFonts);
+                usePortablePrinterFonts, subreport: invocation is not null);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
             string code = exception is InvalidDataException ? "CRYSTAL_PRINT_INVALID" : "CRYSTAL_PRINT_UNSUPPORTED";
-            var printDiagnostic = new ReportException(code, "Contents", exception.Message, exception);
+            var printDiagnostic = new ReportException(code, prefix + "Contents", exception.Message, exception);
             definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
                 CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
         }
@@ -175,13 +168,13 @@ public static partial class CrystalReportImport {
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
         OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token) {
         try {
-            string? catalog = FindRootStreamPath(compound, "DataSourceManager", indexed: true);
+            string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
             // Numeric captures use a catalog three slots before the saved rows. The single text command uses two.
             bool stringCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
             if (!stringCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
-            string? capture = FindRootStreamPath(compound, "ReportParametersStream", indexed: true);
+            string? capture = FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true);
             if (!string.Equals(capture, "ReportParametersStream 0l", StringComparison.OrdinalIgnoreCase)) {
                 throw CrystalSavedReportParameters.Unsupported("The file must contain one root saved parameter stream.");
             }
@@ -244,14 +237,18 @@ public static partial class CrystalReportImport {
             ?? throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
 
     private static Stream? TryOpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) =>
-        FindRootStreamPath(compound, name, indexed) is { } path ? compound.OpenStream(path) : null;
+        FindDefinitionStreamPath(compound, name, indexed) is { } path ? compound.OpenStream(path) : null;
 
-    private static string? FindRootStreamPath(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) {
-        var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback && entry.Path.IndexOf('/') < 0
-            && (indexed ? entry.Path.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase)
-                : string.Equals(entry.Path, name, StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
+    private static string? FindDefinitionStreamPath(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false,
+        string prefix = "") {
+        string fullName = prefix + name;
+        var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
+            && (indexed ? entry.Path.StartsWith(fullName + " ", StringComparison.OrdinalIgnoreCase)
+                           && entry.Path.IndexOf('/', prefix.Length) < 0
+                : string.Equals(entry.Path, fullName, StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
         if (matches.Length > 1) {
-            throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
+            if (prefix.Length == 0) throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
+            throw new InvalidDataException($"The Crystal report must have one {fullName} stream in its definition scope.");
         }
         return matches.Length == 0 ? null : matches[0].Path;
     }
