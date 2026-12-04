@@ -27,6 +27,12 @@ var options = new OneNoteMarkdownExportOptions {
 string markdownWithHistory = section.ToMarkdown(options);
 ```
 
+To Do tags become GitHub task-list items (`- [ ] Call back`, `- [x] Sent`), other tags show their symbol (`⭐ Important`), and highlight tags use `<mark>`. Each tagged line in a table cell stays on its own line. Pictures and ink are placeholders such as `\[Ink: Hello World\]` unless `AssetUriResolver` places them or `EmbedImages` embeds them as data URIs; ink is drawn as SVG.
+
+```csharp
+var embedded = section.ToMarkdown(new OneNoteMarkdownExportOptions { EmbedImages = true });
+```
+
 Projection normalizes OneNote/RichEdit vertical-tab and form-feed paragraph separators to line breaks. Unsupported control characters, Unicode noncharacters, and unpaired surrogate code units are replaced with `?` so Markdown, HTML, and PDF consumers receive valid text. The original OneNote model is not mutated.
 
 Caller-created models are validated before projection. Cyclic or shared section groups, pages, and content elements fail with a bounded `OneNoteFormatException` instead of recursing indefinitely or expanding the same graph repeatedly. `MaxSectionGroupDepth` defaults to 32, while `MaxPageRelationshipDepth` and `MaxContentDepth` default to 128; all three can be tightened up to the hard ceiling of 256. Conflict and version relationships are validated only when their projection is requested.
