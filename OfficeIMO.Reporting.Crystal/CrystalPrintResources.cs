@@ -28,8 +28,9 @@ internal sealed class CrystalPrintResources {
         const string path = "\u0005SummaryInformation";
         var bytes = ReadBytes(path);
         var sections = OfficeOlePropertySetReader.ReadSections(bytes, _token);
-        var summary = sections.SingleOrDefault(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId);
-        if (summary is null || !summary.Properties.TryGetValue(2, out var property) || property.Value is not string title) {
+        var summaries = sections.Where(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId).Take(2).ToArray();
+        if (summaries.Length > 1) throw Missing(path, "The report title is ambiguous because there are multiple summary information sections.");
+        if (summaries.Length == 0 || !summaries[0].Properties.TryGetValue(2, out var property) || property.Value is not string title) {
             throw Missing(path, "The report title is missing from the summary information.");
         }
         return _title = title;

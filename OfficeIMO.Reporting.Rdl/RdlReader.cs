@@ -31,6 +31,8 @@ internal sealed partial class RdlReader {
         }
     }
 
+    internal string Profile => "RDL-" + _version;
+
     internal ReportDefinition Read() {
         var datasets = ReadDatasets();
         _datasets = datasets.ToDictionary(dataset => dataset.Name, StringComparer.Ordinal);
@@ -61,18 +63,18 @@ internal sealed partial class RdlReader {
             }
 
             string? inheritedDataset = datasets.Count == 1 ? datasets[0].Name : null;
-            return new ReportDefinition("RDL-" + _version, datasets,
+            return new ReportDefinition(Profile, datasets,
                 sections.Select(section => ReadSection(section, inheritedDataset)).ToArray(), culture) {
                 SourceMetadata = metadata
             };
         } catch (ReportException exception) when (exception.Code == "RDL_UNSUPPORTED") {
-            return new ReportDefinition("RDL-" + _version, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
+            return new ReportDefinition(Profile, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
                 SourceMetadata = metadata
             };
         }
     }
 
-    private bool HasExternalDataBinding() {
+    internal bool HasExternalDataBinding() {
         var sourceNames = new HashSet<string>(StringComparer.Ordinal);
         if (Optional(_root, "DataSources") is { } sources) {
             foreach (var source in sources.Elements().Where(child => child.Name.NamespaceName != DesignerNamespace)) {

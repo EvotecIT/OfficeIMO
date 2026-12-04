@@ -149,8 +149,8 @@ internal sealed partial class RdlWriter {
             XmlResolver = null,
             MaxCharactersInDocument = RdlReport.MaxXmlCharacters
         }))
-        using (var bounded = new RdlXmlDepthReader(xml)) {
-            while (bounded.Read()) _token.ThrowIfCancellationRequested();
+        using (var bounded = new RdlXmlDepthReader(xml, _token)) {
+            while (bounded.Read()) { }
         }
         return buffer.ToArray();
     }

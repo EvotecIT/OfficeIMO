@@ -1,0 +1,111 @@
+using System.Text;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Rdl;
+
+public static partial class RdlReport {
+    /// <summary>Gets the inert estate inspector for RDL and RDLC files.</summary>
+    public static ReportEstateFormat EstateFormat { get; } = new("RDL", [".rdl", ".rdlc"], InspectEstate);
+
+    /// <summary>Gets the estate inspector for RDL definitions stored in the candidate report exchange format.</summary>
+    public static ReportEstateFormat ExchangeEstateFormat { get; } = new("RDL exchange", [".report.json"], InspectExchangeEstate);
+
+    private static ReportEstateInspection InspectEstate(Stream source, CancellationToken token) {
+        var document = ReadDocument(source, token);
+        var reader = new RdlReader(document);
+        var root = document.Root!;
+        var features = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var element in root.Descendants()) {
+            token.ThrowIfCancellationRequested();
+            if (element.Name.Namespace != root.Name.Namespace) continue;
+            string? feature = element.Name.LocalName switch {
+                "DataSet" or "ReportParameter" or "ReportSection" or "Tablix" or "Textbox" or "Line" or "Rectangle"
+                    or "Image" or "Chart" or "Subreport" => element.Name.LocalName,
+                _ => null
+            };
+            if (feature is null) continue;
+            features.TryGetValue(feature, out int count);
+            features[feature] = count + 1;
+        }
+
+        XNamespace ns = root.Name.Namespace;
+        var datasets = root.Elements(ns + "DataSets").Elements(ns + "DataSet")
+            .Select(element => (string?)element.Attribute("Name")).OfType<string>().ToArray();
+        var parameters = root.Elements(ns + "ReportParameters").Elements(ns + "ReportParameter")
+            .Select(element => new {
+                Name = (string?)element.Attribute("Name"),
+                Type = (string?)element.Element(ns + "DataType")
+            }).Where(parameter => !string.IsNullOrEmpty(parameter.Name))
+            .Select(parameter => new ReportEstateParameter(parameter.Name!, parameter.Type switch {
+                "Boolean" => typeof(bool),
+                "DateTime" => typeof(DateTime),
+                "Float" => typeof(double),
+                "Integer" => typeof(int),
+                "String" => typeof(string),
+                _ => null
+            })).ToArray();
+        bool? external = null;
+        try {
+            external = reader.HasExternalDataBinding();
+        } catch (ReportException) {
+            // Ambiguous declarations will be diagnosed by the normal definition reader.
+        }
+
+        ReportEstateInspection inspected;
+        try {
+            inspected = DescribeDefinition(reader.Read(), features, token);
+        } catch (ReportException exception) {
+            inspected = new ReportEstateInspection(reader.Profile, Features: features,
+                Finding: new ReportEstateFinding(exception.Code, ReportEstateStatus.Blocked));
+        }
+        return inspected with { HasExternalDataBinding = external, DeclaredDatasets = datasets, DeclaredParameters = parameters };
+    }
+
+    private static ReportEstateInspection InspectExchangeEstate(Stream source, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        using var reader = new StreamReader(source, new UTF8Encoding(false, true), false, 4096, leaveOpen: true);
+        string document;
+        try {
+            document = reader.ReadToEnd();
+        } catch (DecoderFallbackException) {
+            return new ReportEstateInspection(Finding: new ReportEstateFinding("REPORT_ESTATE_INVALID_ENCODING", ReportEstateStatus.Blocked));
+        }
+        token.ThrowIfCancellationRequested();
+        var definition = ReadExchange(document);
+        var features = new Dictionary<string, int>(StringComparer.Ordinal) {
+            ["DataSet"] = definition.DatasetNames.Count,
+            ["ReportSection"] = definition.Sections.Count,
+            ["Tablix"] = 0, ["Textbox"] = 0
+        };
+        foreach (var section in definition.Sections) CountItems(section.Items);
+        return DescribeDefinition(definition, features, token);
+
+        void CountItems(IEnumerable<ReportItem> items) {
+            foreach (var item in items) {
+                token.ThrowIfCancellationRequested();
+                if (item is ReportTextItem) features["Textbox"]++;
+                if (item is not ReportTableItem table) continue;
+                features["Tablix"]++;
+                foreach (var row in table.Rows) CountItems(row.Cells);
+            }
+        }
+    }
+
+    private static ReportEstateInspection DescribeDefinition(ReportDefinition definition,
+        IReadOnlyDictionary<string, int> features, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if (definition.PrintDiagnostic is not null) return new ReportEstateInspection(Definition: definition, Features: features);
+
+        string? normalized = null;
+        try {
+            normalized = WriteExchange(definition);
+        } catch (ReportException) {
+            // A compiled definition can exceed the candidate exchange schema's narrower fingerprint profile.
+        }
+        token.ThrowIfCancellationRequested();
+        return new ReportEstateInspection(Definition: definition, Features: features,
+            Fingerprint: normalized is null ? null : ReportEstate.Hash(Encoding.UTF8.GetBytes(normalized)),
+            FingerprintMethod: normalized is null ? null : "rdl-exchange-definition-v0-sha256");
+    }
+}

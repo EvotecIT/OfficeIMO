@@ -28,7 +28,9 @@ public static partial class RdlReport {
     }
 
     /// <summary>Loads a definition from the current stream position and leaves the caller's stream open.</summary>
-    public static ReportDefinition Load(Stream source) {
+    public static ReportDefinition Load(Stream source) => new RdlReader(ReadDocument(source)).Read();
+
+    private static XDocument ReadDocument(Stream source, CancellationToken token = default) {
         ArgumentNullException.ThrowIfNull(source);
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
@@ -39,8 +41,8 @@ public static partial class RdlReport {
 
         try {
             using var reader = XmlReader.Create(source, settings);
-            using var bounded = new RdlXmlDepthReader(reader);
-            return new RdlReader(XDocument.Load(bounded, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace)).Read();
+            using var bounded = new RdlXmlDepthReader(reader, token);
+            return XDocument.Load(bounded, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
         } catch (XmlException exception) {
             throw new ReportException("RDL_INVALID_XML", $"line {exception.LineNumber}, column {exception.LinePosition}",
                 "The report is not valid bounded XML.", exception);

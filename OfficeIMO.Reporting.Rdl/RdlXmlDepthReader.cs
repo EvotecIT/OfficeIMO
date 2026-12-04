@@ -3,10 +3,11 @@ using System.Xml;
 namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Rejects excessive XML nesting before it reaches the in-memory report definition.</summary>
-internal sealed class RdlXmlDepthReader(XmlReader reader) : XmlReader, IXmlLineInfo {
+internal sealed class RdlXmlDepthReader(XmlReader reader, CancellationToken token) : XmlReader, IXmlLineInfo {
     internal const int MaximumDepth = 96;
 
     public override bool Read() {
+        token.ThrowIfCancellationRequested();
         bool available = reader.Read();
         if (available && reader.Depth > MaximumDepth) {
             throw new XmlException($"The RDL exceeds the XML depth limit of {MaximumDepth}.");

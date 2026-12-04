@@ -131,7 +131,7 @@ Path outputs are staged and committed after the run and its export succeed. Canc
 
 ## Estate, comparison and acceptance
 
-**Estate inventory.** ReportEstate.Scan walks a folder of native .rpt files, optional Crystal exports, RDL, RDLC and exchange definitions with bounded parallelism and per-file limits. Per report it records the producer and wire profile where known, original-byte hash, normalized fingerprint, feature inventory, data sources, parameters, and readiness by operation. Report qualified profiles, named approximations, unknowns and blockers distinctly. Aggregate feature usage, database dependencies, duplicates and blockers. Produce JSON for tooling and HTML for people.
+**Estate inventory.** `ReportEstate.ScanAsync` walks a folder using registered format inspectors and bounded entry count, file size and parallelism. Crystal inspects native `.rpt` files, and RDL inspects RDL, RDLC and candidate RDL-definition exchange files. The inventory records known profiles, original-byte hashes, qualified definition fingerprints, feature counts, available dataset and parameter declarations, external binding status, and compile readiness by output. Definition fingerprints describe the qualified model and exact source duplicates use the original-byte hash. JSON and HTML include duplicate groups, feature counts, external binding totals and blockers. The scanner leaves data connections, queries and formulas inert.
 
 **Semantic comparison.** Compare typed values, row order, group membership, summaries, selection and formula behavior with independent producer data exports or authored expected-value fixtures. Run on the same bound inputs and producer settings. Mark evidence missing when only a PDF is available for a claim that needs source rows or internal values.
 
@@ -181,9 +181,11 @@ Inventory, comparison and conversion use the same definitions and output profile
 var estate = await ReportEstate.ScanAsync("ReportEstate", new ReportEstateOptions
 {
     Recurse = true,
-    MaxDegreeOfParallelism = 4
+    MaxDegreeOfParallelism = 4,
+    Formats = { CrystalReportImport.EstateFormat, RdlReport.EstateFormat, RdlReport.ExchangeEstateFormat }
 }, cancellationToken);
 estate.SaveAsHtml("estate.html");
+estate.SaveAsJson("estate.json");
 
 var pageDiff = ReportComparison.ComparePdf(
     "owner/Invoice.pdf", "officeimo/Invoice.pdf", ReportComparisonOptions.Default);
