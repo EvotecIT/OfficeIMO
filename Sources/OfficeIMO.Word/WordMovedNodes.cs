@@ -58,8 +58,9 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Adds to the part that will hold the copy the relationships <paramref name="content"/> refers to in the part it
-        /// was built in: links and other external targets, images, and, in the same package, any other part. Returns the
-        /// new id of each relationship id, or null when the content stays in its part.
+        /// was built in: links and other external targets, images, and any other part, which is copied with the parts it
+        /// depends on when it comes from another package. Returns the new id of each relationship id, or null when the
+        /// content stays in its part.
         /// </summary>
         private static Dictionary<string, string>? CarryRelationships(OfficeXmlNode content, OfficeXmlNode parent) {
             if (content.Tree is not { } tree || ReferenceEquals(tree, parent.Tree)) return null;
@@ -69,33 +70,54 @@ namespace OfficeIMO.Word {
             OfficeOpcEditablePackage package = to.Package.OwnedPackage;
             bool samePackage = ReferenceEquals(from.Package.OwnedPackage, package);
             if (samePackage && string.Equals(from.PartName, to.PartName, StringComparison.OrdinalIgnoreCase)) return null;
+
+            // The relationships are gathered and the parts to copy checked first, so content that can't be carried
+            // leaves the destination as it was.
             string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
-            Dictionary<string, string>? carried = null;
+            var relationships = new List<WordPartRelationship>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode element in content.DescendantElements().Prepend(content)) {
                 foreach (OfficeXmlAttribute attribute in element.Attributes()) {
-                    if (attribute.NamespaceUri != relationshipNamespace || attribute.Value.Length == 0) continue;
-                    if (carried?.ContainsKey(attribute.Value) == true) continue;
+                    if (attribute.NamespaceUri != relationshipNamespace || attribute.Value.Length == 0 || !seen.Add(attribute.Value)) continue;
                     WordPartRelationship relationship = from.Relationships.FirstOrDefault(candidate => candidate.Id == attribute.Value);
-                    if (relationship.Target == null) continue;
-                    string? id;
-                    if (relationship.Type == WordPackageView.HyperlinkRelationshipType) {
-                        id = to.AddHyperlinkRelationship(relationship.Target, relationship.IsExternal);
-                    } else if (relationship.IsExternal) {
-                        id = to.AddExternalRelationship(relationship.Type, relationship.Target);
-                    } else if (relationship.Type == WordPackageView.ImageRelationshipType &&
-                               from.GetPartById(relationship.Id) is { ContentType: string contentType } image) {
-                        id = to.CopyImagePart(image, contentType);
-                    } else if (samePackage) {
-                        // The part stays where it is; the copy's part refers to it as the original's did.
-                        id = package.AddRelationship(to.PartName, relationship.Type, relationship.Target,
-                            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
-                    } else {
-                        id = null;
-                    }
-                    if (id != null) (carried ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(attribute.Value, id);
+                    if (relationship.Target != null) relationships.Add(relationship);
                 }
             }
+            if (relationships.Count == 0) return null;
+            WordPackagePartCopier? copier = samePackage ? null : new WordPackagePartCopier(from.Package.OwnedPackage, package);
+            foreach (WordPartRelationship relationship in relationships) {
+                if (CopiedPart(relationship) is { } part) copier!.Validate(part.PartName);
+            }
+
+            Dictionary<string, string>? carried = null;
+            foreach (WordPartRelationship relationship in relationships) {
+                string? id;
+                if (relationship.Type == WordPackageView.HyperlinkRelationshipType) {
+                    id = to.AddHyperlinkRelationship(relationship.Target!, relationship.IsExternal);
+                } else if (relationship.IsExternal) {
+                    id = to.AddExternalRelationship(relationship.Type, relationship.Target!);
+                } else if (relationship.Type == WordPackageView.ImageRelationshipType &&
+                           from.GetPartById(relationship.Id) is { ContentType: string contentType } image) {
+                    id = to.CopyImagePart(image, contentType);
+                } else if (samePackage) {
+                    // The part stays where it is; the copy's part refers to it as the original's did.
+                    id = package.AddRelationship(to.PartName, relationship.Type, relationship.Target!,
+                        id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                } else if (CopiedPart(relationship) is { } part) {
+                    // A chart, diagram or embedded object from another package: the copy takes its own parts along.
+                    id = to.AddPartRelationship(relationship.Type, copier!.Copy(part.PartName));
+                } else {
+                    id = null;
+                }
+                if (id != null) (carried ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(relationship.Id, id);
+            }
             return carried;
+
+            // The source part a relationship from another package brings along as a copy, other than links and images.
+            WordPartView? CopiedPart(WordPartRelationship relationship) =>
+                samePackage || relationship.IsExternal || relationship.Type == WordPackageView.HyperlinkRelationshipType ||
+                relationship.Type == WordPackageView.ImageRelationshipType && from.GetPartById(relationship.Id)?.ContentType != null
+                    ? null : from.GetPartById(relationship.Id);
         }
 
         private static void RewriteRelationshipIds(OfficeXmlNode copy, Dictionary<string, string> relationships) {

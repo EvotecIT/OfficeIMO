@@ -172,4 +172,45 @@ public partial class Word {
         XElement extent = headerXml.Descendants(DetachedWp + "extent").Single();
         Assert.Equal("1234567", (string?)extent.Attribute("cx"));
     }
+
+    [Fact]
+    public void ChartInTableMovedFromAnotherDocumentBringsItsOwnPartsAndWorkbook() {
+        using var source = WordDocument.Create();
+        WordTable table = source.CreateTable(1, 1);
+        table.Rows[0].Cells[0].Paragraphs[0].AddChart(OfficeChartType.ColumnClustered,
+            new OfficeIMO.Drawing.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("MovedSeries", new[] { 1d, 2d }) }));
+        using var destination = WordDocument.Create();
+        destination.AddParagraph("Own").AddChart(OfficeChartType.ColumnClustered,
+            new OfficeIMO.Drawing.OfficeChartData(new[] { "C", "D" }, new[] { new OfficeSeries("OwnSeries", new[] { 3d, 4d }) }));
+
+        destination.InsertTableAfter(destination.AddParagraph("Anchor"), table);
+        byte[] saved = destination.ToBytes();
+
+        using (var reloaded = WordDocument.Load(new MemoryStream(saved))) {
+            Assert.Equal(new[] { "OwnSeries", "MovedSeries" }, reloaded.Charts.Select(chart => {
+                Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+                return Assert.Single(snapshot.Data.Series).Name;
+            }).ToArray());
+        }
+
+        // Each chart reference names its own chart part, and the moved chart's part keeps its embedded workbook.
+        using var zip = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
+        XDocument body = XDocument.Load(zip.GetEntry("word/document.xml")!.Open());
+        XDocument rels = XDocument.Load(zip.GetEntry("word/_rels/document.xml.rels")!.Open());
+        string[] chartParts = body.Descendants(MovedC + "chart")
+            .Select(reference => (string)reference.Attribute(MovedR + "id")!)
+            .Select(id => (string)rels.Root!.Elements(MovedPackageRels + "Relationship").Single(r => (string?)r.Attribute("Id") == id).Attribute("Target")!)
+            .Select(target => new Uri(new Uri("http://package/word/document.xml"), target).AbsolutePath.TrimStart('/'))
+            .ToArray();
+        Assert.Equal(2, chartParts.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        string movedPart = chartParts[1];
+        int slash = movedPart.LastIndexOf('/');
+        ZipArchiveEntry? movedRels = zip.GetEntry(movedPart.Substring(0, slash) + "/_rels/" + movedPart.Substring(slash + 1) + ".rels");
+        Assert.NotNull(movedRels);
+        XElement workbook = Assert.Single(XDocument.Load(movedRels!.Open()).Root!.Elements(MovedPackageRels + "Relationship"),
+            r => ((string?)r.Attribute("Type"))?.EndsWith("/package", StringComparison.Ordinal) == true);
+        string workbookTarget = (string)workbook.Attribute("Target")!;
+        string workbookPart = new Uri(new Uri("http://package/" + movedPart), workbookTarget).AbsolutePath.TrimStart('/');
+        Assert.True(zip.GetEntry(workbookPart)?.Length > 0, workbookPart);
+    }
 }
