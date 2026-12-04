@@ -162,20 +162,14 @@ namespace OfficeIMO.Word.Pdf {
                     if (root.Exists && stories.Add(root)) roots.Add(root);
                 }
             }
-            // Only notes a rendered story refers to are drawn; separators and unreferenced notes are not.
-            var footnoteIds = new HashSet<string>(StringComparer.Ordinal);
-            var endnoteIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode root in roots) {
-                foreach (OfficeXmlNode reference in root.Descendants(WordXml.W, "footnoteReference"))
-                    if (reference.WAttr("id") is { } id) footnoteIds.Add(id);
-                foreach (OfficeXmlNode reference in root.Descendants(WordXml.W, "endnoteReference"))
-                    if (reference.WAttr("id") is { } id) endnoteIds.Add(id);
-            }
+            // Only notes a visible reference in a rendered story points to are drawn; separators,
+            // unreferenced notes and notes referenced only from hidden text are not.
+            HashSet<NativeNoteKey> notes = CollectNativeRenderedNoteKeys(document);
             foreach (OfficeXmlNode root in roots) yield return root;
             foreach (OfficeXmlNode note in document.FootnotesNode().WElements("footnote"))
-                if (note.WAttr("id") is { } id && footnoteIds.Contains(id)) yield return note;
+                if (WordXml.ParseInt64(note.WAttr("id")) is long id && notes.Contains(GetNativeFootnoteKey(id))) yield return note;
             foreach (OfficeXmlNode note in document.EndnotesNode().WElements("endnote"))
-                if (note.WAttr("id") is { } id && endnoteIds.Contains(id)) yield return note;
+                if (WordXml.ParseInt64(note.WAttr("id")) is long id && notes.Contains(GetNativeEndnoteKey(id))) yield return note;
         }
     }
 }

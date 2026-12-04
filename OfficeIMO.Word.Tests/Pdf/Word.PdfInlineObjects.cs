@@ -49,6 +49,16 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ShapeInAHiddenRunIsNotDrawn() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t>Visible</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:pict>" +
+            "<v:rect style=\"position:absolute;width:100pt;height:30pt\" fillcolor=\"#FF0000\" stroked=\"f\"/></w:pict></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "Visible");
+        Assert.Empty(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+    }
+
+    [Fact]
     public void SaveAsPdf_DrawingShapeWithoutTransformTakesItsFrameSize() {
         using WordDocument document = LoadReviewMarkupDocument("<w:p>" + InlineObjectsWpsRect("0000FF", withTransform: false) + "</w:p>");
         using PdfPigDocument pdf = OpenAuditPdf(document);

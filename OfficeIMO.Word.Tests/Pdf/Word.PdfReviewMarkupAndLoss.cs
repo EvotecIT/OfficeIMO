@@ -153,9 +153,11 @@ public partial class Word {
         string footnotes =
             "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
             "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
-            equationNote("1", "a=b") + equationNote("2", "c=d");
+            equationNote("1", "a=b") + equationNote("2", "c=d") + equationNote("3", "e=f");
+        // Note 2 is referenced only from hidden text, so it is not drawn; note 3 is not referenced at all.
         using WordDocument document = LoadReviewMarkupDocument(
-            "<w:p><w:r><w:t>Body</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"1\"/></w:r></w:p>",
+            "<w:p><w:r><w:t>Body</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"1\"/></w:r>" +
+            "<w:r><w:rPr><w:vanish/><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"2\"/></w:r></w:p>",
             footnotesXml: footnotes);
 
         using (document.ToPdf(null, out OfficeConversionReport report)) {

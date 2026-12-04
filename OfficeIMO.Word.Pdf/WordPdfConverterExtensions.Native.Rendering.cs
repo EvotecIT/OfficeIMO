@@ -193,7 +193,7 @@ namespace OfficeIMO.Word.Pdf {
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)));
             if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
-            List<WordShape> blockShapes = runs.SelectMany(run => run.EnumerateShapes())
+            List<WordShape> blockShapes = runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)).SelectMany(run => run.EnumerateShapes())
                 .Where(shape => !inlineObjects.ContainsKey(GetNativeInlineShapeKey(shape))).ToList();
             bool objectOnly = !hasRenderableRuns && string.IsNullOrEmpty(renderContent) &&
                 marker == null && paragraphFootnoteNumbers.Count == 0 && checkboxControls.Count == 0 &&
@@ -236,8 +236,9 @@ namespace OfficeIMO.Word.Pdf {
                         "A Word shape whose geometry the OfficeIMO PDF engine cannot build was left out.");
             }
 
-            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineImages =
-                new(CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options));
+            var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
+            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineImage in CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options))
+                inlineImages[inlineImage.Key] = inlineImage.Value;
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
