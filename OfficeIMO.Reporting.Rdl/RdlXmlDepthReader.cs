@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Rejects excessive XML nesting before it reaches the in-memory report definition.</summary>
 internal sealed class RdlXmlDepthReader(XmlReader reader) : XmlReader, IXmlLineInfo {
-    private const int MaximumDepth = 96;
+    internal const int MaximumDepth = 96;
 
     public override bool Read() {
         bool available = reader.Read();

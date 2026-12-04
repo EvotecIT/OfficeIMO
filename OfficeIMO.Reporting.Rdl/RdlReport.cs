@@ -4,9 +4,9 @@ using OfficeIMO.Reporting.Exchange;
 
 namespace OfficeIMO.Reporting.Rdl;
 
-/// <summary>Reads report definitions with explicit in-memory dataset binding.</summary>
-public static class RdlReport {
-    private const int MaxXmlCharacters = 4_000_000;
+/// <summary>Reads and writes report definitions with explicit application dataset binding.</summary>
+public static partial class RdlReport {
+    internal const int MaxXmlCharacters = 4_000_000;
 
     internal static string WriteExchange(ReportDefinition definition) {
         ArgumentNullException.ThrowIfNull(definition);
@@ -40,7 +40,7 @@ public static class RdlReport {
         try {
             using var reader = XmlReader.Create(source, settings);
             using var bounded = new RdlXmlDepthReader(reader);
-            return new RdlReader(XDocument.Load(bounded, LoadOptions.SetLineInfo)).Read();
+            return new RdlReader(XDocument.Load(bounded, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace)).Read();
         } catch (XmlException exception) {
             throw new ReportException("RDL_INVALID_XML", $"line {exception.LineNumber}, column {exception.LinePosition}",
                 "The report is not valid bounded XML.", exception);

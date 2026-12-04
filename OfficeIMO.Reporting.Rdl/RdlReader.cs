@@ -7,8 +7,8 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlReader {
-    private const string NamespaceRoot = "http://schemas.microsoft.com/sqlserver/reporting/";
-    private const string DesignerNamespace = "http://schemas.microsoft.com/SQLServer/reporting/reportdesigner";
+    internal const string NamespaceRoot = "http://schemas.microsoft.com/sqlserver/reporting/";
+    internal const string DesignerNamespace = "http://schemas.microsoft.com/SQLServer/reporting/reportdesigner";
     private static readonly Regex LengthPattern = new(@"^(\d+(?:\.\d+)?|\.\d+)\s*(in|cm|mm|pt|pc)$", RegexOptions.CultureInvariant);
 
     private readonly XElement _root;
@@ -43,6 +43,8 @@ internal sealed partial class RdlReader {
             throw Unsupported(_root);
         }
 
+        var metadata = new ReportSourceMetadata(Optional(_root, "Author")?.Value, Optional(_root, "Description")?.Value,
+            HasExternalDataBinding());
         try {
             CultureInfo culture = ReadCulture();
             XElement[] sections;
@@ -60,10 +62,29 @@ internal sealed partial class RdlReader {
 
             string? inheritedDataset = datasets.Count == 1 ? datasets[0].Name : null;
             return new ReportDefinition("RDL-" + _version, datasets,
-                sections.Select(section => ReadSection(section, inheritedDataset)).ToArray(), culture);
+                sections.Select(section => ReadSection(section, inheritedDataset)).ToArray(), culture) {
+                SourceMetadata = metadata
+            };
         } catch (ReportException exception) when (exception.Code == "RDL_UNSUPPORTED") {
-            return new ReportDefinition("RDL-" + _version, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception);
+            return new ReportDefinition("RDL-" + _version, datasets, Array.Empty<ReportSection>(), CultureInfo.InvariantCulture, exception) {
+                SourceMetadata = metadata
+            };
         }
+    }
+
+    private bool HasExternalDataBinding() {
+        var sourceNames = new HashSet<string>(StringComparer.Ordinal);
+        if (Optional(_root, "DataSources") is { } sources) {
+            foreach (var source in sources.Elements().Where(child => child.Name.NamespaceName != DesignerNamespace)) {
+                if (source.Name != _ns + "DataSource" ||
+                    source.Attribute("Name")?.Value is not { Length: > 0 } name || !sourceNames.Add(name) ||
+                    !RdlLocalBinding.IsLocalSource(source, _ns)) return true;
+            }
+        }
+
+        var datasets = _root.Element(_ns + "DataSets")?.Elements(_ns + "DataSet");
+        return datasets is not null && datasets.Any(dataset => dataset.Elements(_ns + "Query")
+            .Any(query => !RdlLocalBinding.IsLocalQuery(query, _ns, sourceNames)));
     }
 
     private CultureInfo ReadCulture() {
@@ -146,7 +167,9 @@ internal sealed partial class RdlReader {
         var items = reportItems?.Elements().Where(item => item.Name.Namespace == _ns)
             .Select(item => ReadItem(item, null, null, inheritedDataset, Array.Empty<string>(), nested: false)).ToArray()
             ?? Array.Empty<ReportItem>();
-        return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items);
+        return new ReportSection(width, height, left, top, right, bottom, bodyHeight, items) {
+            DeclaredBodyWidth = bodyWidth
+        };
     }
 
     private ReportItem ReadItem(XElement item, double? cellWidth, double? cellHeight,

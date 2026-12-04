@@ -2,7 +2,9 @@ using System.Data;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using OfficeIMO.Excel;
+using OfficeIMO.Json;
 using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Pdf;
 using OfficeIMO.Reporting.Rdl;
@@ -56,6 +58,185 @@ public sealed class ScopedReportTests {
         Assert.Equal(1, result.PageCount);
         Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0",
             Regex.Replace(document.ExtractText(), @"\s+", " ").Trim());
+    }
+
+    [Theory]
+    [InlineData("2008")]
+    [InlineData("2010")]
+    [InlineData("2016")]
+    public void RdlExportRetainsItsVersionBodyWidthAndNestedAggregateScopes(string version) {
+        string fixture = GetFixture().Replace("<DataField>Amount</DataField>", "<DataField>SalesAmount</DataField>");
+        if (version == "2008") {
+            fixture = fixture.Replace("<ReportSections>", "").Replace("<ReportSection>", "")
+                .Replace("</ReportSection>", "").Replace("</ReportSections>", "");
+        }
+        fixture = fixture.Replace("/reporting/2016/", $"/reporting/{version}/");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var originalXml = XDocument.Load(source);
+        source.Position = 0;
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        using var artifact = new MemoryStream();
+        var conversion = RdlReport.Save(definition, artifact);
+        Assert.False(conversion.HasLoss);
+        Assert.True(artifact.CanWrite);
+        artifact.Position = 0;
+
+        XNamespace ns = originalXml.Root!.Name.Namespace;
+        XElement originalSection = originalXml.Root.Element(ns + "ReportSections")?.Element(ns + "ReportSection") ?? originalXml.Root;
+        XElement root = XDocument.Load(artifact).Root!;
+        Assert.Equal(ns + "Report", root.Name);
+        XElement exportedSection = root.Element(ns + "ReportSections")?.Element(ns + "ReportSection") ?? root;
+        Assert.Equal(version == "2008", exportedSection == root);
+        string sourceWidth = originalSection.Element(ns + "Width")!.Value;
+        double widthInInches = double.Parse(sourceWidth.Substring(0, sourceWidth.Length - 2), CultureInfo.InvariantCulture);
+        Assert.Equal((72 * widthInInches).ToString("0.#########", CultureInfo.InvariantCulture) + "pt",
+            exportedSection.Element(ns + "Width")!.Value);
+        Assert.Equal("SalesAmount", Assert.Single(root.Descendants(ns + "Field"), field =>
+            (string?)field.Attribute("Name") == "Amount").Element(ns + "DataField")!.Value);
+
+        artifact.Position = 0;
+        var report = RdlReport.Load(artifact);
+        var options = CreateBindings();
+        options.Data["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        using var rendered = new MemoryStream();
+        result.SaveAsPdf(rendered);
+        rendered.Position = 0;
+        using var pdf = PdfDocument.Load(rendered);
+        Assert.Equal(1, result.PageCount);
+        Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0",
+            Regex.Replace(pdf.ExtractText(), @"\s+", " ").Trim());
+    }
+
+    [Fact]
+    public void RdlExportBlocksAnOmittedStoredQueryBeforeWritingAndCanExportForCallerBinding() {
+        const string query = "SELECT Amount FROM ProjectedSales";
+        const string binding = "Data Source=report-source";
+        string fixture = GetFixture()
+            .Replace("System.Data.DataSet", "SQL")
+            .Replace("Local data", binding)
+            .Replace("<CommandText />", $"<CommandText>{query}</CommandText>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        string exchange = RdlReport.WriteExchange(RdlReport.Load(source));
+        Assert.DoesNotContain(query, exchange);
+        Assert.DoesNotContain(binding, exchange);
+        var report = RdlReport.ReadExchange(exchange);
+        using var stream = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, stream));
+        Assert.Equal(0, stream.Length);
+        Assert.Contains(blocked.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_EXTERNAL_BINDING"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+
+        string unsupportedFixture = fixture.Replace("</TextRuns></Paragraph></Paragraphs>",
+            "</TextRuns></Paragraph></Paragraphs><CanGrow>true</CanGrow>");
+        using var unsupported = new MemoryStream(Encoding.UTF8.GetBytes(unsupportedFixture));
+        var unavailable = Assert.Throws<OfficeConversionException>(() =>
+            RdlReport.Save(RdlReport.Load(unsupported), stream, OfficeConversionLossPolicy.Allow));
+        Assert.Equal(0, stream.Length);
+        Assert.Equal(new[] { "RDL_EXPORT_EXTERNAL_BINDING", "RDL_UNSUPPORTED" },
+            unavailable.Report.Diagnostics.Select(diagnostic => diagnostic.Code));
+
+        string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string path = Path.Combine(directory, "report.rdlc");
+            File.WriteAllText(path, "Existing definition");
+            Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, path));
+            Assert.Equal("Existing definition", File.ReadAllText(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
+
+            var conversion = RdlReport.Save(report, path, OfficeConversionLossPolicy.Allow);
+            Assert.Equal(path, conversion.OutputPath);
+            Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_EXTERNAL_BINDING");
+            string artifact = File.ReadAllText(path);
+            Assert.DoesNotContain(query, artifact);
+            Assert.DoesNotContain(binding, artifact);
+            XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+            var xml = XDocument.Parse(artifact);
+            Assert.Equal("System.Data.DataSet", Assert.Single(xml.Descendants(ns + "DataProvider")).Value);
+            Assert.Empty(Assert.Single(xml.Descendants(ns + "CommandText")).Value);
+            Assert.Equal(1, RdlReport.Load(path).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run().PageCount);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void RdlExportPreservesAConstantTextRunThatStartsLikeAnAggregate() {
+        const string literal = "=Sum(Fields!Amount.Value, \"Sales\")";
+        string fixture = GetFixture().Replace("<Value>Regional sales</Value>", $"<Value EvaluationMode=\"Constant\">{literal}</Value>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        using var output = new MemoryStream();
+        Assert.False(RdlReport.Save(definition, output).HasLoss);
+        XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+        var heading = Assert.Single(XDocument.Load(output).Descendants(ns + "Textbox"), text => (string?)text.Attribute("Name") == "Heading");
+        var element = Assert.Single(heading.Descendants(ns + "Value"));
+        Assert.Equal(literal, element.Value);
+        Assert.Equal("Constant", (string?)element.Attribute("EvaluationMode"));
+        output.Position = 0;
+        var result = RdlReport.Load(output).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        using var rendered = new MemoryStream();
+        result.SaveAsPdf(rendered);
+        rendered.Position = 0;
+        using var pdf = PdfDocument.Load(rendered);
+        Assert.Contains(literal, pdf.ExtractText());
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("<![CDATA[ ]]>")]
+    public void RdlExportRetainsAWhitespaceOnlyTextRun(string sourceSpace) {
+        string fixture = GetFixture().Replace("<TextRun><Value>Regional sales</Value></TextRun>",
+            "<TextRun><Value>A</Value></TextRun><TextRun><Value EvaluationMode=\"Constant\">" + sourceSpace +
+            "</Value></TextRun><TextRun><Value>B</Value></TextRun>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var definition = RdlReport.ReadExchange(RdlReport.WriteExchange(RdlReport.Load(source)));
+        using var artifact = new MemoryStream();
+        RdlReport.Save(definition, artifact);
+        var report = RdlReport.Load(artifact);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        using var rendered = new MemoryStream();
+        result.SaveAsPdf(rendered);
+        rendered.Position = 0;
+        using var pdf = PdfDocument.Load(rendered);
+        Assert.StartsWith("A B North", Regex.Replace(pdf.ExtractText(), @"\s+", " "));
+    }
+
+    [Fact]
+    public void LegacyRdlExchangeCannotClaimTheOriginalDataSourceWasAssessed() {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
+        var exchange = JsonData.Parse(RdlReport.WriteExchange(RdlReport.Load(source)));
+        var legacy = JsonData.CreateObject(exchange.Properties.Where(property => property.Key != "metadata"));
+        var definition = RdlReport.ReadExchange(legacy.ToString());
+        using var output = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        Assert.Equal(0, output.Length);
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_BINDING_UNASSESSED"
+            && diagnostic.LossKind == OfficeConversionLossKind.Unassessed);
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_BINDING_UNASSESSED");
+        Assert.Equal(1, RdlReport.Load(output).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run().PageCount);
+    }
+
+    [Theory]
+    [InlineData(true, "RDL_EXPORT_FONT_SIZE")]
+    [InlineData(false, "RDL_EXPORT_FIELDS")]
+    public void RdlExportRejectsTargetSpecificInvalidDefinitionsBeforeWriting(bool invalidFont, string code) {
+        var fixture = XDocument.Parse(GetFixture());
+        XNamespace ns = fixture.Root!.Name.Namespace;
+        if (invalidFont) {
+            var run = Assert.Single(fixture.Descendants(ns + "TextRun"), value => value.Element(ns + "Value")?.Value == "Regional sales");
+            run.Add(new XElement(ns + "Style", new XElement(ns + "FontSize", "201pt")));
+        } else {
+            Assert.Single(fixture.Descendants(ns + "Fields")).RemoveNodes();
+            Assert.Single(fixture.Descendants(ns + "ReportItems")).Remove();
+        }
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture.ToString()));
+        using var output = new MemoryStream();
+        var error = Assert.Throws<OfficeConversionException>(() =>
+            RdlReport.Save(RdlReport.Load(source), output, OfficeConversionLossPolicy.Allow));
+        Assert.Equal(0, output.Length);
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == code);
     }
 
     [Fact]

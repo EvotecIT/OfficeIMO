@@ -7,11 +7,11 @@ namespace OfficeIMO.Reporting.Exchange;
 internal static partial class ReportDefinitionExchange {
     private sealed class LayoutReader {
         private readonly IReadOnlyDictionary<string, ReportDataset> _datasets;
-        private readonly Func<string, string, ReportExpressionScope, ReportExpression> _readExpression;
+        private readonly Func<string, string, ReportExpressionScope, bool, ReportExpression> _readExpression;
         private readonly HashSet<string> _scopeNames;
 
         internal LayoutReader(IReadOnlyDictionary<string, ReportDataset> datasets,
-            Func<string, string, ReportExpressionScope, ReportExpression> readExpression) {
+            Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression) {
             _datasets = datasets;
             _readExpression = readExpression;
             _scopeNames = new HashSet<string>(datasets.Keys, StringComparer.Ordinal);
@@ -28,7 +28,9 @@ internal static partial class ReportDefinitionExchange {
             var scope = new ReportExpressionScope(_datasets, _datasets.Count == 1 ? _datasets.Keys.Single() : null,
                 System.Array.Empty<string>(), AllowField: false, AllowAggregate: true);
             return new ReportSection(width, height, left, top, right, bottom, Measure(value, "bodyHeight"),
-                Property(value, "items").Items.Select(item => ReadItem(item, scope, nested: false)).ToArray());
+                Property(value, "items").Items.Select(item => ReadItem(item, scope, nested: false)).ToArray()) {
+                DeclaredBodyWidth = value.TryGetProperty("bodyWidth", out _) ? OptionalNumber(value, "bodyWidth") : null
+            };
         }
 
         private ReportItem ReadItem(JsonData value, ReportExpressionScope scope, bool nested) {
@@ -83,12 +85,17 @@ internal static partial class ReportDefinitionExchange {
                 throw Invalid("Table", "A static table member cannot declare a group key.");
             }
 
-            return new ReportRowGroup(name, key.Kind == JsonDataKind.Null ? null : Expression(key, keyScope),
+            return new ReportRowGroup(name, key.Kind == JsonDataKind.Null ? null : Expression(key, keyScope, allowConstant: false),
                 Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray());
         }
 
-        private ReportExpression Expression(JsonData value, ReportExpressionScope scope) =>
-            _readExpression(String(value, "language"), String(value, "source"), scope);
+        private ReportExpression Expression(JsonData value, ReportExpressionScope scope, bool allowConstant = true) {
+            bool constant = value.TryGetProperty("constant", out var annotation) && annotation.GetBoolean();
+            if (constant && !allowConstant) {
+                throw Invalid("Expression", "The group expression does not admit a constant evaluation annotation.");
+            }
+            return _readExpression(String(value, "language"), String(value, "source"), scope, constant);
+        }
 
         private static double PositiveLength(JsonData value) {
             double length = CheckedNumber(value);

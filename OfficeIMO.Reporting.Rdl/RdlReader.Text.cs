@@ -66,23 +66,40 @@ internal sealed partial class RdlReader {
     }
 
     private ReportExpression ReadValue(XElement element, string? dataset, IReadOnlyList<string> scopes,
-        bool allowField, bool allowAggregate) =>
-        ReadExpression(element.Value, new ReportExpressionScope(_datasets, dataset, scopes, allowField, allowAggregate),
+        bool allowField, bool allowAggregate) {
+        bool textboxValue = element.Name == _ns + "Value";
+        string? mode = (string?)element.Attribute("EvaluationMode");
+        string? dataType = (string?)element.Attribute("DataType");
+        if (element.HasElements ||
+            element.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration && attribute.Name.NamespaceName != DesignerNamespace &&
+                (!textboxValue || (attribute.Name != "EvaluationMode" && attribute.Name != "DataType"))) ||
+            mode is not (null or "Auto" or "Constant") || dataType is not (null or "String")) {
+            throw Unsupported(element);
+        }
+        bool constant = textboxValue && mode == "Constant";
+        return ReadExpression(element.Value, new ReportExpressionScope(_datasets, dataset, scopes, allowField, allowAggregate), constant,
             (code, message) => code == "RDL_UNSUPPORTED" ? Unsupported(element) : Error(element, code, message));
+    }
 
     internal static string ExpressionLanguage(ReportExpression expression) => expression is RdlExpression
         ? "RDL"
         : throw ReportExchangeJson.Invalid("Expression", "The definition contains an expression outside the RDL profile.");
 
-    internal static ReportExpression ReadExchangeExpression(string language, string source, ReportExpressionScope scope) {
-        if (language != "RDL") throw ReportExchangeJson.Invalid("Expression", "The expression language is outside the RDL profile.");
-        return ReadExpression(source, scope, ReportExchangeJson.Invalid);
+    internal static bool TryGetExportExpression(ReportExpression expression, out bool constant) {
+        constant = expression is RdlExpression { IsLiteral: true } &&
+            (expression.ForceLiteralSource || expression.Source.TrimStart().StartsWith("=", StringComparison.Ordinal));
+        return expression is RdlExpression;
     }
 
-    private static ReportExpression ReadExpression(string source, ReportExpressionScope context,
+    internal static ReportExpression ReadExchangeExpression(string language, string source, ReportExpressionScope scope, bool constant) {
+        if (language != "RDL") throw ReportExchangeJson.Invalid("Expression", "The expression language is outside the RDL profile.");
+        return ReadExpression(source, scope, constant, ReportExchangeJson.Invalid);
+    }
+
+    private static ReportExpression ReadExpression(string source, ReportExpressionScope context, bool constant,
         Func<string, string, ReportException> error) {
-        if (!source.StartsWith("=", StringComparison.Ordinal)) {
-            return new RdlExpression(source, ExpressionKind.Literal);
+        if (constant || !source.StartsWith("=", StringComparison.Ordinal)) {
+            return new RdlExpression(source, ExpressionKind.Literal, constant: constant);
         }
 
         string? dataset = context.Dataset;
@@ -121,8 +138,11 @@ internal sealed partial class RdlReader {
     private enum ExpressionKind { Literal, Field, Sum }
 
     private sealed class RdlExpression(
-        string source, ExpressionKind kind, string? field = null, string? scopeName = null)
+        string source, ExpressionKind kind, string? field = null, string? scopeName = null, bool constant = false)
         : ReportExpression(source) {
+        internal bool IsLiteral => kind == ExpressionKind.Literal;
+        internal override bool ForceLiteralSource => constant;
+
         internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) => kind switch {
             ExpressionKind.Field => ReportScope.Field(scope.Rows.FirstOrDefault(), field!),
             ExpressionKind.Sum => EvaluateSum(scope, cancellationToken),

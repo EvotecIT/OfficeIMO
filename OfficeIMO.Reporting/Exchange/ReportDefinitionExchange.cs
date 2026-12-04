@@ -15,7 +15,8 @@ internal static partial class ReportDefinitionExchange {
         }
 
         JsonData Expression(ReportExpression expression) =>
-            Object(("language", Text(expressionLanguage(expression))), ("source", Text(expression.Source)));
+            Object(("language", Text(expressionLanguage(expression))), ("source", Text(expression.Source)),
+                ("constant", JsonData.CreateBoolean(expression.ForceLiteralSource)));
 
         JsonData Member(ReportRowGroup member) => Object(("name", NullableText(member.Name)),
             ("key", member.Key is null ? JsonData.CreateNull() : Expression(member.Key)),
@@ -35,18 +36,20 @@ internal static partial class ReportDefinitionExchange {
 
         var value = Object(("format", Text(Format)), ("version", Number(SchemaVersion)), ("kind", Text("definition")),
             ("profile", Text(definition.Profile)), ("culture", Text(definition.DefaultCulture.Name)),
+            ("metadata", WriteMetadata(definition.SourceMetadata)),
             ("datasets", Array(definition.Datasets, dataset => Object(("name", Text(dataset.Name)),
                 ("fields", Array(dataset.Fields, field => Object(("name", Text(field.Key)), ("column", Text(field.Value)))))))),
             ("sections", Array(definition.Sections, section => Object(
                 ("width", Number(section.Width)), ("height", Number(section.Height)), ("leftMargin", Number(section.LeftMargin)),
                 ("topMargin", Number(section.TopMargin)), ("rightMargin", Number(section.RightMargin)),
                 ("bottomMargin", Number(section.BottomMargin)), ("bodyHeight", Number(section.BodyHeight)),
+                ("bodyWidth", section.DeclaredBodyWidth is double width ? Number(width) : JsonData.CreateNull()),
                 ("items", Array(section.Items, Item))))));
         return ReportExchangeJson.Write(value, DefinitionSchema);
     }
 
     internal static ReportDefinition Read(string document, Func<string, bool> supportsProfile,
-        Func<string, string, ReportExpressionScope, ReportExpression> readExpression) {
+        Func<string, string, ReportExpressionScope, bool, ReportExpression> readExpression) {
         var value = ReportExchangeJson.Read(document, DefinitionSchema);
         string profile = String(value, "profile");
         if (!supportsProfile(profile)) throw Invalid(profile, "The producer profile is outside the candidate exchange profile.");
@@ -62,8 +65,20 @@ internal static partial class ReportDefinitionExchange {
         var datasets = ReadDatasets(Property(value, "datasets"));
         var reader = new LayoutReader(datasets, readExpression);
         return new ReportDefinition(profile, datasets.Values.ToArray(),
-            Property(value, "sections").Items.Select(reader.ReadSection).ToArray(), culture);
+            Property(value, "sections").Items.Select(reader.ReadSection).ToArray(), culture) {
+            SourceMetadata = ReadMetadata(value)
+        };
     }
+
+    private static JsonData WriteMetadata(ReportSourceMetadata? metadata) => metadata is null ? JsonData.CreateNull() :
+        Object(("author", NullableText(metadata.Author)), ("description", NullableText(metadata.Description)),
+            ("externalDataBinding", JsonData.CreateBoolean(metadata.HasExternalDataBinding)));
+
+    private static ReportSourceMetadata? ReadMetadata(JsonData document) =>
+        document.TryGetProperty("metadata", out var value) && value.Kind != JsonDataKind.Null
+            ? new ReportSourceMetadata(OptionalString(value, "author"), OptionalString(value, "description"),
+                Property(value, "externalDataBinding").GetBoolean())
+            : null;
 
     private static IReadOnlyDictionary<string, ReportDataset> ReadDatasets(JsonData value) {
         var datasets = new Dictionary<string, ReportDataset>(StringComparer.Ordinal);

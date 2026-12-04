@@ -5,7 +5,9 @@ internal readonly record struct ReportRectangle(double Left, double Top, double 
 internal sealed record ReportSection(double Width, double Height, double LeftMargin, double TopMargin,
     double RightMargin, double BottomMargin, double BodyHeight, IReadOnlyList<ReportItem> Items,
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
-    IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null);
+    IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
+    internal double? DeclaredBodyWidth { get; init; }
+}
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,

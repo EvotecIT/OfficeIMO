@@ -15,6 +15,15 @@ internal static partial class ReportDefinitionExchange {
             "kind": { "const": "definition" },
             "profile": { "$ref": "#/$defs/name" },
             "culture": { "type": "string" },
+            "metadata": {
+              "type": ["object", "null"], "additionalProperties": false,
+              "required": ["author", "description", "externalDataBinding"],
+              "properties": {
+                "author": { "type": ["string", "null"] },
+                "description": { "type": ["string", "null"] },
+                "externalDataBinding": { "type": "boolean" }
+              }
+            },
             "datasets": { "type": "array", "items": { "$ref": "#/$defs/dataset" } },
             "sections": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/section" } }
           },
@@ -46,6 +55,7 @@ internal static partial class ReportDefinitionExchange {
                 "topMargin": { "$ref": "#/$defs/length" },
                 "bottomMargin": { "$ref": "#/$defs/length" },
                 "bodyHeight": { "$ref": "#/$defs/length" },
+                "bodyWidth": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/length" }] },
                 "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
               }
             },
@@ -61,7 +71,10 @@ internal static partial class ReportDefinitionExchange {
             },
             "expression": {
               "type": "object", "required": ["language", "source"], "additionalProperties": false,
-              "properties": { "language": { "$ref": "#/$defs/name" }, "source": { "type": "string" } }
+              "properties": {
+                "language": { "$ref": "#/$defs/name" }, "source": { "type": "string" },
+                "constant": { "type": "boolean" }
+              }
             },
             "text": {
               "type": "object", "required": ["kind", "rectangle", "name", "fontSize", "alignment", "runs"],

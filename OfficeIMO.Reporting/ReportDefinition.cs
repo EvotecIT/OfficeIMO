@@ -40,6 +40,7 @@ public sealed class ReportDefinition {
     internal IReadOnlyList<ReportSection> Sections => _sections;
     internal CultureInfo DefaultCulture => _defaultCulture;
     internal ReportException? PrintDiagnostic => _printDiagnostic;
+    internal ReportSourceMetadata? SourceMetadata { get; init; }
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {

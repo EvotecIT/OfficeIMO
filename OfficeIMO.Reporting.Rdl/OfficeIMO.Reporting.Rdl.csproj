@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>First-party import of RDL and RDLC report definitions.</Description>
+    <Description>First-party import and export of RDL and RDLC report definitions.</Description>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
