@@ -46,11 +46,11 @@
   ],
   "sourceFiles": [
     {
-      "path": "OfficeIMO.Publisher/Internal/NativeCreation/PublisherNativeCreationGraph.cs",
+      "path": "Sources/OfficeIMO.Publisher/Internal/NativeCreation/PublisherNativeCreationGraph.cs",
       "sha256": "7cc13307c02cde5a35154cda96199527c4b8256f927aa8ab290a975d183ac0b3"
     },
     {
-      "path": "OfficeIMO.Publisher/Internal/NativeCreation/PublisherNativeCreationPlan.cs",
+      "path": "Sources/OfficeIMO.Publisher/Internal/NativeCreation/PublisherNativeCreationPlan.cs",
       "sha256": "6ae999d430681dba0a307ff7a68b582b4d0bba1df1735d9ee1034da4e45432a3"
     },
     {

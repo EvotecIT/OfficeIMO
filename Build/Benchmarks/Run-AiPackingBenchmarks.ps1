@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.AI/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.AI/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../.validation/ai-packing'),
     [int[]] $Blocks = @(100, 1000, 4000),
     [int[]] $RequestCharacters = @(48000, 2000000),

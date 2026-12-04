@@ -7,6 +7,6 @@
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
   </ItemGroup>
 </Project>

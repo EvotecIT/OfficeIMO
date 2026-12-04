@@ -12,7 +12,7 @@ public sealed class PdfTextQualityReviewRegressionTests {
     [InlineData("office", true)]
     public void LigatureDiagnosticsUseTheSameCaseSensitiveInputsAsShaping(string text, bool expected) {
         byte[] font = File.ReadAllBytes(System.IO.Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
         var diagnostics = PdfTextDiagnostics.AnalyzeAdvancedTextLayout(text, font, "paragraph", "Pinned");
         Assert.Equal(expected, diagnostics.Any(item => item.Code == "unsupported-font-ligature-substitution"));
     }

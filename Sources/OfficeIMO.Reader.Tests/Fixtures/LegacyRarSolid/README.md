@@ -1,7 +1,7 @@
 # Solid legacy RAR Reader fixture
 
 `reader-solid-markdown.rar` contains three synthetic Markdown documents. Its SHA-256 is `8da9cad2a20b50dc7b6df0b863fb561854f72bf9e2dc66489b4ef5b37e0abc2f`.
-RARLAB 6.24 produced one version-29 method-`0x33` group with a 64 KiB dictionary. RARLAB 7.23 and 7-Zip 26.06 both tested the archive and extracted each selected document with the exact bytes below. [Solid RAR29 wire evidence](../../../Build/Archives/RarLegacy/Solid/V29-SOLID-WIRE.md)
+RARLAB 6.24 produced one version-29 method-`0x33` group with a 64 KiB dictionary. RARLAB 7.23 and 7-Zip 26.06 both tested the archive and extracted each selected document with the exact bytes below. [Solid RAR29 wire evidence](../../../../Build/Archives/RarLegacy/Solid/V29-SOLID-WIRE.md)
 
 | Member | Header flags | Packed bytes | Decoded bytes | Decoded SHA-256 |
 | --- | --- | ---: | ---: | --- |

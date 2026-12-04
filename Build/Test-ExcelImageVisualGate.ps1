@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')
-$excelTestProject = Join-Path $repoRoot 'OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj'
-$architectureTestProject = Join-Path $repoRoot 'OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj'
+$excelTestProject = Join-Path $repoRoot 'Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj'
+$architectureTestProject = Join-Path $repoRoot 'Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj'
 
 if (-not (Test-Path -LiteralPath $excelTestProject)) {
     throw "OfficeIMO Excel test project was not found: $excelTestProject"

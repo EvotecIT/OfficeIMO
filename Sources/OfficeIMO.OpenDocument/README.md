@@ -47,13 +47,13 @@ The [OpenDocument guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/
 
 | Target | Package |
 | --- | --- |
-| Word | [OfficeIMO.Word.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.OpenDocument/README.md) |
-| Excel | [OfficeIMO.Excel.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.OpenDocument/README.md) |
-| PowerPoint | [OfficeIMO.PowerPoint.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.OpenDocument/README.md) |
-| PDF from ODT | [OfficeIMO.OpenDocument.Odt.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument.Odt.Pdf/README.md) |
-| PDF from ODS | [OfficeIMO.OpenDocument.Ods.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument.Ods.Pdf/README.md) |
-| PDF from ODP | [OfficeIMO.OpenDocument.Odp.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument.Odp.Pdf/README.md) |
-| PDF from ODG | [OfficeIMO.OpenDocument.Odg.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument.Odg.Pdf/README.md) |
+| Word | [OfficeIMO.Word.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.OpenDocument/README.md) |
+| Excel | [OfficeIMO.Excel.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.OpenDocument/README.md) |
+| PowerPoint | [OfficeIMO.PowerPoint.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.OpenDocument/README.md) |
+| PDF from ODT | [OfficeIMO.OpenDocument.Odt.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odt.Pdf/README.md) |
+| PDF from ODS | [OfficeIMO.OpenDocument.Ods.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Ods.Pdf/README.md) |
+| PDF from ODP | [OfficeIMO.OpenDocument.Odp.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odp.Pdf/README.md) |
+| PDF from ODG | [OfficeIMO.OpenDocument.Odg.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md) |
 
 ## Limits
 
@@ -62,7 +62,7 @@ Formula evaluation covers arithmetic, references and common functions; external 
 ## Learn more
 
 - [OfficeIMO.OpenDocument on officeimo.com](https://officeimo.com/products/open-document/) and the [OpenDocument docs](https://officeimo.com/docs/open-document/).
-- [OpenDocument guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/OpenDocument).
+- [OpenDocument guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/OpenDocument).
 
 ## Targets and dependencies
 

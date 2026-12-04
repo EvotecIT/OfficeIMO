@@ -2,7 +2,7 @@
 
 `OfficeIMO.Markdown` provides named CommonMark, GitHub Flavored Markdown, portable, and OfficeIMO profiles. The profile selects grammar and defaults; HTML security and host behavior remain explicit renderer options.
 
-The repository-level [compatibility matrix](../Docs/officeimo.markdown.compatibility-matrix.md) records current coverage and exact limits. Generated [CommonMark](../Docs/officeimo.markdown.commonmark-inventory.md) and [GFM](../Docs/officeimo.markdown.gfm-inventory.md) inventories record the fixture evidence.
+The repository-level [compatibility matrix](../../Docs/officeimo.markdown.compatibility-matrix.md) records current coverage and exact limits. Generated [CommonMark](../../Docs/officeimo.markdown.commonmark-inventory.md) and [GFM](../../Docs/officeimo.markdown.gfm-inventory.md) inventories record the fixture evidence.
 
 ## Profiles
 

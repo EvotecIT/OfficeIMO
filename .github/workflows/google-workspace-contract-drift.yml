@@ -32,25 +32,25 @@ jobs:
 
       - name: Restore focused projects
         run: |
-          dotnet restore OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
-          dotnet restore OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
-          dotnet restore OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
-          dotnet restore OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-          dotnet restore OfficeIMO.Examples/OfficeIMO.Examples.csproj
+          dotnet restore Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+          dotnet restore Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+          dotnet restore Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj
 
       - name: Run Google payload and workflow contracts
         run: |
-          dotnet test OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj -c Release -f net10.0 --no-restore
-          dotnet test OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleDocs"
-          dotnet test OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleSheets"
-          dotnet test OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleSlides"
+          dotnet test Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj -c Release -f net10.0 --no-restore
+          dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleDocs"
+          dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleSheets"
+          dotnet test Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj -c Release -f net10.0 --no-restore --filter "FullyQualifiedName~GoogleSlides"
 
       - name: Verify generated support matrix
         shell: pwsh
         run: |
-          dotnet build OfficeIMO.Examples/OfficeIMO.Examples.csproj -c Release -f net10.0 --no-restore
+          dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -c Release -f net10.0 --no-restore
           $output = Join-Path $PWD "Website/content/docs/google-workspace/support/index.md"
-          dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -c Release -f net10.0 --no-build -- --google-support-matrix $output
+          dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -c Release -f net10.0 --no-build -- --google-support-matrix $output
           git diff --exit-code -- $output
 
       - name: Link official release notes

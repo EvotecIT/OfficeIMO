@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../../OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj" />
-    <ProjectReference Include="../../../../OfficeIMO.Notebook.Html/OfficeIMO.Notebook.Html.csproj" />
+    <ProjectReference Include="../../../../Sources/OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj" />
+    <ProjectReference Include="../../../../Sources/OfficeIMO.Notebook.Html/OfficeIMO.Notebook.Html.csproj" />
   </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@ import { TrueTypeFont } from "../dist/pdf/truetype.js";
 import { inspectPdf } from "./pdf-reader.mjs";
 import { readZip } from "./zip-reader.mjs";
 
-const fontBytes = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+const fontBytes = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
 
 function observed(port) {
   const listeners = new Set(), outgoing = [], incoming = [];

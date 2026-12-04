@@ -22,7 +22,7 @@ Add an optional package only when you need its workflow:
 | Convert PDF to Word, Excel or PowerPoint | `OfficeIMO.Pdf.Word`, `OfficeIMO.Pdf.Excel`, `OfficeIMO.Pdf.PowerPoint` |
 | Read scanned pages with an OCR provider | `OfficeIMO.Pdf.Ocr` |
 | Render an invoice with its Factur-X XML | `OfficeIMO.Invoicing.Pdf` |
-| Print to an installed printer | [`OfficeIMO.Workflows`](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Workflows/README.md#print-a-document) |
+| Print to an installed printer | [`OfficeIMO.Workflows`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Workflows/README.md#print-a-document) |
 | Full OpenType shaping for complex scripts | `OfficeIMO.Drawing.HarfBuzz` |
 
 ## Quick start
@@ -85,8 +85,8 @@ Each workflow reports what it couldn't do instead of silently dropping content: 
 
 - [OfficeIMO.Pdf on officeimo.com](https://officeimo.com/products/pdf/), the [PDF docs](https://officeimo.com/docs/pdf/) and the [browser PDF tools](https://officeimo.com/browser/).
 - [PDF guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.pdf-guide.md).
-- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Pdf) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficePdf`, `Open-OfficePdf`). Command line: `officeimo convert report.pdf report.md` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Pdf) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficePdf`, `Open-OfficePdf`). Command line: `officeimo convert report.pdf report.md` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

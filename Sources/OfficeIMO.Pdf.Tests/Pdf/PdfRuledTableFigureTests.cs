@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfRuledTableFigureTests {
     [Fact]
     public void KeynoteCellGridRetainsItsTextInsteadOfDuplicatingTheTableAsAPicture() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "IWorkCorpus",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "IWorkCorpus",
             "native-exports", "keynote-created-tables-v15.4.pdf");
         string body = ImportEditableBody(path);
         foreach (string label in new[] { "Product", "Units", "Revenue", "Active", "1200,5", "-25,75", "PRAWDA", "FAŁSZ" })

@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelLegacyAuxiliaryEncryptionTests {
-    private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
+    private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
 
     [Theory]
     [InlineData(false, false)]

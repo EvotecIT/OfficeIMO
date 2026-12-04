@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests;
 
 /// <summary>Pins automatic chart appearance to Microsoft Office exports.</summary>
 public sealed class PowerPointChartAutomaticAppearanceTests {
-    private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets",
+    private static string FixtureFolder => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets",
         "Documents", "Charts", "AutomaticColors");
 
     private static string RoadmapPath => Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates",
@@ -76,7 +76,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
 
     [Fact]
     public void DenseLayoutReferenceDeckDrawsItsAutomaticColumnChart() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Pdf.Tests", "Pdf", "ReferenceBaselines",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Pdf.Tests", "Pdf", "ReferenceBaselines",
             "native-powerpoint-dense-layout.pptx");
         using PowerPointDocument presentation = PowerPointDocument.Load(path);
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();

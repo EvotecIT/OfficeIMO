@@ -172,7 +172,7 @@ public sealed class HtmlContainingHeightTests {
         var options = new HtmlRenderOptions { ViewportWidth = 600D, ViewportHeight = 900D,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(600D / 96D), global::OfficeIMO.OfficeLength.Inches(900D / 96D)), Margins = HtmlRenderMargins.All(0D),
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, HonorCssPageRules = false };
-        options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+        options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         string html = "<!doctype html><style>html,body{margin:0;padding:0;font:16px/20px Pinned}</style>" + content;
         return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;

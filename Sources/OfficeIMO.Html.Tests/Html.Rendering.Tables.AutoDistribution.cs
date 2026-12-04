@@ -161,9 +161,9 @@ public sealed partial class HtmlRenderingTests {
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
         };
         options.Fonts.Add("AutoWitness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         options.Fonts.Add("AutoWitness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
         HtmlRenderDocument document = HtmlRenderTestDriver.Render("<!doctype html><style>"
             + "body{margin:0;font:16px/20px AutoWitness;font-feature-settings:'kern' 0,'liga' 0}"
             + "table{margin:0;border-collapse:collapse}td{padding:5px 6px}"

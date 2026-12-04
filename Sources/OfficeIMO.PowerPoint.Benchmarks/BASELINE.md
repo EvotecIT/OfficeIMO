@@ -144,7 +144,7 @@ candidate, baseline, candidate. Each process measured its first creation, warmed
 up twelve times, then measured three batches of one hundred create/dispose
 operations. A separate save/reload check verified slide text and Open XML validity.
 All measurements and the complete probe source are in
-[the creation evidence](../Docs/performance/powerpoint-creation-2026-11-03.json).
+[the creation evidence](../../Docs/performance/powerpoint-creation-2026-11-03.json).
 
 | Measurement | Baseline runs | Cached runs |
 | --- | --- | --- |
@@ -172,5 +172,5 @@ the timed operation. Every output was saved, reopened and checked for dimensions
 empty cells and Open XML validity. The existing language-default regression also
 checks that changing another cell does not affect an empty cell.
 
-[Raw samples, source hashes and the executable probe](../Docs/performance/powerpoint-table-creation-2026-11-03.json)
+[Raw samples, source hashes and the executable probe](../../Docs/performance/powerpoint-table-creation-2026-11-03.json)
 record the frozen baseline and candidate assemblies and the comparison method.

@@ -12,7 +12,7 @@ public sealed class ExcelXlsbStyleEditingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Added_styles_preserve_native_style_prefixes_and_chart_VBA_parts(bool encryptedSource) {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         byte[] original = File.ReadAllBytes(fixture);
         using var source = ExcelDocument.Load(new MemoryStream(original));
         using var encrypted = new MemoryStream();
@@ -121,7 +121,7 @@ public sealed class ExcelXlsbStyleEditingTests {
 
     [Fact]
     public void Projected_native_chartsheets_have_valid_sheet_views() {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         using var document = ExcelDocument.Load(fixture);
         using var package = SdkPackageSnapshot.Open(document);
         var parts = package.WorkbookPart.ChartsheetParts.ToArray();

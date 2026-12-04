@@ -2,7 +2,7 @@
 
 Streaming conversions between JSON, JSON Lines, YAML, TOML, XML, CSV and TSV. Data flows from each format's own reader to the target's writer as events, so a large file converts with bounded memory. Numbers keep their exact text (`1.10`, 23-digit integers), and everything a target cannot carry is reported in `OfficeConversionReport`.
 
-Worksheets are in [OfficeIMO.Data.Conversions.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Data.Conversions.Excel/README.md). The `OfficeIMO` package includes both, so `OfficeConverter.Convert("a.yaml", "a.json")` works with one reference.
+Worksheets are in [OfficeIMO.Data.Conversions.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Data.Conversions.Excel/README.md). The `OfficeIMO` package includes both, so `OfficeConverter.Convert("a.yaml", "a.json")` works with one reference.
 
 ## Install
 

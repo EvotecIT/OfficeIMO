@@ -2,9 +2,9 @@ namespace OfficeIMO.Latex.Tests;
 
 public sealed class LatexDependencyGuardrailTests {
     [Theory]
-    [InlineData("OfficeIMO.Latex/OfficeIMO.Latex.csproj")]
-    [InlineData("OfficeIMO.Latex.Markdown/OfficeIMO.Latex.Markdown.csproj")]
-    [InlineData("OfficeIMO.Reader.Latex/OfficeIMO.Reader.Latex.csproj")]
+    [InlineData("Sources/OfficeIMO.Latex/OfficeIMO.Latex.csproj")]
+    [InlineData("Sources/OfficeIMO.Latex.Markdown/OfficeIMO.Latex.Markdown.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.Latex/OfficeIMO.Reader.Latex.csproj")]
     public void ProductionProjects_HaveNoNuGetDependencies(string relativeProjectPath) {
         string root = GetRepositoryRoot();
         XDocument project = XDocument.Load(Path.Combine(root, relativeProjectPath.Replace('/', Path.DirectorySeparatorChar)));

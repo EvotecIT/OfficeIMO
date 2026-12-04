@@ -47,14 +47,14 @@ internal sealed class TomlCorpusFile {
 }
 
 /// <summary>
-/// The opt-in large corpus pinned in <c>OfficeIMO.TestAssets/Toml/LargeCorpus/sources.json</c> by source URL and SHA-256.
+/// The opt-in large corpus pinned in <c>Sources/OfficeIMO.TestAssets/Toml/LargeCorpus/sources.json</c> by source URL and SHA-256.
 /// The cache is <c>--cache</c>, else <c>OFFICEIMO_TOML_CORPUS_CACHE</c>, else <c>toml-corpus</c> under the temporary
 /// folder; nothing from it is committed.
 /// </summary>
 internal static class TomlLargeCorpus {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    public static string ManifestPath => System.IO.Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Toml", "LargeCorpus", "sources.json");
+    public static string ManifestPath => System.IO.Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Toml", "LargeCorpus", "sources.json");
 
     public static string ResolveRoot(string? option) {
         string? root = option ?? Environment.GetEnvironmentVariable("OFFICEIMO_TOML_CORPUS_CACHE");

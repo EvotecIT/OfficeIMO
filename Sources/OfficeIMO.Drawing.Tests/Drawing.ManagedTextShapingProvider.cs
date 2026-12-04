@@ -566,7 +566,7 @@ public class DrawingManagedTextShapingProviderTests {
     // must not turn kerning off.
     [Fact]
     public void ManagedLatinShaping_KernsRunsWhoseLigatureLookupOnlySkipsMarks() {
-        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
         SetLigatureLookupFlags(font, 0x0008);
         var features = OfficeTextFeatureSettings.Default.With("kern", 1).With("liga", 1).With("clig", 1);
 

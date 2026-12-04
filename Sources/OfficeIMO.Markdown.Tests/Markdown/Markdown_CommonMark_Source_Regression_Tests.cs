@@ -346,7 +346,7 @@ public sealed class Markdown_CommonMark_Source_Regression_Tests {
 
     private static Dictionary<int, Example> LoadExamples() {
         for (var directory = new DirectoryInfo(Path.GetDirectoryName(SourceFile())!); directory != null; directory = directory.Parent) {
-            var path = Path.Combine(directory.FullName, "OfficeIMO.Markdown.Tests", "Markdown", "Fixtures",
+            var path = Path.Combine(directory.FullName, "Sources", "OfficeIMO.Markdown.Tests", "Markdown", "Fixtures",
                 "CommonMark", "commonmark-0.31.2-spec.json");
             if (!File.Exists(path)) continue;
             var examples = JsonSerializer.Deserialize<List<Example>>(File.ReadAllText(path),

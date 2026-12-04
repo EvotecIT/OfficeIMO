@@ -9,7 +9,7 @@ public partial class DrawingTests {
     [Fact]
     public void SvgPaintedZeroAdvanceKeepsNaturalInkAndLogicalSource() {
         byte[] data = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
         string? expectedPath = null;
         foreach (double width in new[] { 10D, 100D }) {
             var drawing = new OfficeDrawing(160D, 80D).AddFont("Zero CFF", data)

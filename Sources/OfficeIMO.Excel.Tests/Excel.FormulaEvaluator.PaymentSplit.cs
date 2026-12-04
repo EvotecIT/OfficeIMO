@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests {
     public sealed class ExcelPaymentSplitTests {
         [Fact]
         public void Payment_splits_match_independent_consumer_caches_after_recalculation() {
-            string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "libreoffice-readback.xlsx");
+            string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "libreoffice-readback.xlsx");
             using var document = ExcelDocument.Load(path);
             var sheet = document.Sheets[0];
             double[] expected = Enumerable.Range(2, 7).Select(row => sheet.Cell(row, 2).GetValue<double>()).ToArray();

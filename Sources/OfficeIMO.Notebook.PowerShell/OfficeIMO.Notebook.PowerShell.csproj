@@ -26,7 +26,7 @@
     <Compile Include="../OfficeIMO.SharedSource/Processes/OfficeUnixProcessGroup.cs" Link="Internal/OfficeUnixProcessGroup.cs" />
     <Compile Include="../OfficeIMO.SharedSource/Processes/OfficeWindowsProcessJob.cs" Link="Internal/OfficeWindowsProcessJob.cs" />
     <EmbeddedResource Include="PowerShellNotebookWorker.ps1" LogicalName="OfficeIMO.Notebook.PowerShell.Worker" />
-    <None Include="../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
+    <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
     <None Include="README.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
 </Project>

@@ -51,7 +51,7 @@ internal sealed record YamlLargeCorpusExclusion(string Source, string Category, 
 internal sealed record YamlLargeCorpusSource(string Id, string Category, string Repository, string Commit, string License, int Files, int Excluded);
 
 /// <summary>
-/// The opt-in large corpus fetched by <c>OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1</c>. The cache
+/// The opt-in large corpus fetched by <c>Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1</c>. The cache
 /// is <c>--cache</c>, else <c>OFFICEIMO_YAML_CORPUS_CACHE</c>, else <c>yaml-corpus</c> under the temporary folder.
 /// </summary>
 internal sealed class YamlLargeCorpus {
@@ -78,7 +78,7 @@ internal sealed class YamlLargeCorpus {
     public static YamlLargeCorpus Load(string root) {
         string indexPath = Path.Combine(root, "index.json");
         if (!File.Exists(indexPath)) {
-            throw new FileNotFoundException("No large-corpus index at " + indexPath + ". Run OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1 first.", indexPath);
+            throw new FileNotFoundException("No large-corpus index at " + indexPath + ". Run Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1 first.", indexPath);
         }
 
         using JsonDocument index = JsonDocument.Parse(File.ReadAllBytes(indexPath));

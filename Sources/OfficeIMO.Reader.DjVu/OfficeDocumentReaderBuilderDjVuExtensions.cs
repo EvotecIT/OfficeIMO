@@ -26,5 +26,5 @@ public static class OfficeDocumentReaderBuilderDjVuExtensions {
     private static ReaderFormatQualification Profile(string extension) => new ReaderFormatQualification(extension, "djvu", ReaderFormatSupport.ReadConvert,
         "DjVu v3 stored-text and scanned-page projection", new[] { "Page order and component identity", "Stored UTF-8 text and word geometry", "Explicit missing/corrupt text status", "Optional display-oriented PNG page assets" },
         new[] { "No DjVu authoring or active annotations", "Indirect components require a trusted explicit resolver", "Raster assets and OCR are opt-in" },
-        new[] { "OfficeIMO.DjVu/SUPPORT.md", "OfficeIMO.DjVu.Tests" });
+        new[] { "Sources/OfficeIMO.DjVu/SUPPORT.md", "OfficeIMO.DjVu.Tests" });
 }

@@ -73,5 +73,5 @@ the conversion log, SHA-256 hashes and the reopened EPUB.
 
 Compare the re-opened EPUB with the source for text, navigation, cover, images,
 styles and fonts. Kindle Previewer and physical Kindle acceptance are tracked
-in the [ebook roadmap](../Docs/ROADMAP.md#ebook-conversion-and-reader-delivery).
+in the [ebook roadmap](../../Docs/ROADMAP.md#ebook-conversion-and-reader-delivery).
 Calibre and Kindle Previewer are optional verification tools.

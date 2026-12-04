@@ -8,7 +8,7 @@
     <InternalsVisibleTo Include="OfficeIMO.ChartForgeX.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../Build/Verification/PowerPoint/PowerPointDesktopReferenceRenderer.cs" Link="Verification/PowerPointDesktopReferenceRenderer.cs" />
+    <Compile Include="../../Build/Verification/PowerPoint/PowerPointDesktopReferenceRenderer.cs" Link="Verification/PowerPointDesktopReferenceRenderer.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj" />

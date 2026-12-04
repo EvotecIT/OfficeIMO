@@ -7,10 +7,10 @@ namespace OfficeIMO.Tests.Pdf;
 
 /// <summary>
 /// JBIG2 decoding (ITU-T T.88) of independently encoded streams against the encoder's source image or jbig2dec.
-/// See OfficeIMO.TestAssets/Images/Jbig2/PROVENANCE.md.
+/// See Sources/OfficeIMO.TestAssets/Images/Jbig2/PROVENANCE.md.
 /// </summary>
 public sealed class Jbig2DecoderTests {
-    private static readonly string Folder = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", "Jbig2");
+    private static readonly string Folder = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Jbig2");
 
     public static TheoryData<string> Fixtures() {
         var data = new TheoryData<string>();

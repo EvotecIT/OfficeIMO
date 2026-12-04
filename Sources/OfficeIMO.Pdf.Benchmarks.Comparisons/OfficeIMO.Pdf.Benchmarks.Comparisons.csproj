@@ -31,7 +31,7 @@
     <AssemblyMetadata Include="QuestPdfBenchmarkVersion" Value="$(QuestPdfBenchmarkVersion)" />
     <AssemblyMetadata Include="QuestPdfInternalAuthorization" Value="$(QuestPdfInternalAuthorization)" />
     <!-- The benchmark host can run from build output outside the repository, so the fixtures' location is recorded at build time. -->
-    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))" />
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../..'))" />
   </ItemGroup>
 
   <Target Name="ValidateQuestPdfBenchmarkLicenseBoundary" BeforeTargets="CollectPackageReferences;ResolvePackageAssets">
@@ -162,16 +162,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf"
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf"
           Link="Fonts\Carlito-Regular.ttf"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Bold.ttf"
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Bold.ttf"
           Link="Fonts\Carlito-Bold.ttf"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Assets\Brand\Evotec\evotec-logo-horizontal-gradient-2400.png"
+    <None Include="..\..\Assets\Brand\Evotec\evotec-logo-horizontal-gradient-2400.png"
           Link="Brand\evotec-logo-horizontal-gradient-2400.png"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Assets\Images\Others\Logo-evotec.png"
+    <None Include="..\..\Assets\Images\Others\Logo-evotec.png"
           Link="Brand\Logo-evotec.png"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

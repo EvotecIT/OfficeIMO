@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Do not elevate informational messages (e.g., preview SDK notice). -->
-    <OfficeIMOSharedSourceDir>$(MSBuildThisFileDirectory)OfficeIMO.SharedSource</OfficeIMOSharedSourceDir>
+    <OfficeIMOSharedSourceDir>$(MSBuildThisFileDirectory)Sources/OfficeIMO.SharedSource</OfficeIMOSharedSourceDir>
     <OfficeIMOTrimmingPolyfillsFile>$(OfficeIMOSharedSourceDir)\Compatibility\TrimmingAttributes.cs</OfficeIMOTrimmingPolyfillsFile>
   </PropertyGroup>
 

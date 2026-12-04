@@ -93,7 +93,7 @@ public sealed class HtmlZeroLineHeightTests {
             ResourceUrlPolicy = HtmlUrlPolicy.CreateEmbeddedResourceProfile()
         };
         byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
         options.Fonts.Add("Pinned", font);
         options.Fonts.Add("Alternative", font);
         return options;

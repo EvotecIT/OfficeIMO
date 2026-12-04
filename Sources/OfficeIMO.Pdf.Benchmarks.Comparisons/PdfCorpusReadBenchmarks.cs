@@ -117,7 +117,7 @@ public class PdfCorpusReadBenchmarks {
 
         string? directory = AppContext.BaseDirectory;
         while (!string.IsNullOrWhiteSpace(directory)) {
-            string manifestPath = Path.Combine(directory, "OfficeIMO.Pdf.Benchmarks.Comparisons", "Corpus", "pdf-corpus.json");
+            string manifestPath = Path.Combine(directory, "Sources", "OfficeIMO.Pdf.Benchmarks.Comparisons", "Corpus", "pdf-corpus.json");
             if (File.Exists(manifestPath)) {
                 return ReadManifestEntry(manifestPath, corpusId);
             }

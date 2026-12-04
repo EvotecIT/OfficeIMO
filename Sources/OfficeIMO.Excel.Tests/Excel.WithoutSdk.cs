@@ -932,7 +932,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void RepositoryWorkbooksSaveTheSameCellsAsTheSdk() {
-            string folder = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents");
+            string folder = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents");
             var failures = new List<string>();
             int compared = 0;
             foreach (string path in Directory.EnumerateFiles(folder, "*.xlsx", SearchOption.AllDirectories).OrderBy(file => file, StringComparer.Ordinal)) {

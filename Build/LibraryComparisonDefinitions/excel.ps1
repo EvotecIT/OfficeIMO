@@ -6,7 +6,7 @@ param(
     [string] $Framework = 'net10.0'
 )
 
-$project = 'OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
+$project = 'Sources\OfficeIMO.Excel.Benchmarks\OfficeIMO.Excel.Benchmarks.csproj'
 $platforms = @('windows', 'linux', 'macos')
 
 # Every method x parameter combination, with parameters given as ordered name/value-list pairs.

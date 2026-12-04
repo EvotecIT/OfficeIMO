@@ -41,7 +41,7 @@ CPython produced the two descriptor fixtures from a forward-only ZIP output.
 The ZIP64 variant forces ZIP64 member size fields and the wider data descriptor
 for the small sample. CPython and 7-Zip decoded both archives, and the archive
 tests compare the complete extracted member with the independent source bytes.
-The descriptor fixture hashes are listed with the retained [test corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentBZip2/SHA256SUMS).
+The descriptor fixture hashes are listed with the retained [test corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentBZip2/SHA256SUMS).
 
 The special-profile replay extracts a 7z folder without packed, folder or
 substream CRC fields. It still carries the intrinsic bzip2 CRCs. The same

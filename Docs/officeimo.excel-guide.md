@@ -1,6 +1,6 @@
 # OfficeIMO.Excel guide
 
-This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [package README](../OfficeIMO.Excel/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../OfficeIMO.Excel/COMPATIBILITY.md).
+This guide covers the `OfficeIMO.Excel` API beyond the common tasks in the [package README](../Sources/OfficeIMO.Excel/README.md), which also shows installation. Exact coverage and limits are in the [compatibility matrix](../Sources/OfficeIMO.Excel/COMPATIBILITY.md).
 
 ## Cells, formulas and formatting
 
@@ -169,7 +169,7 @@ OfficeConversionReport report = book.SaveAsPdf("Orders.pdf");
 Console.WriteLine($"{report.ItemsWritten} pages, loss: {report.HasLoss}");
 ```
 
-`SaveAsPdf` comes from [OfficeIMO.Excel.Pdf](../OfficeIMO.Excel.Pdf/README.md). The report counts the pages written and lists anything the PDF couldn't carry.
+`SaveAsPdf` comes from [OfficeIMO.Excel.Pdf](../Sources/OfficeIMO.Excel.Pdf/README.md). The report counts the pages written and lists anything the PDF couldn't carry.
 
 ## Chart images
 
@@ -462,9 +462,9 @@ and the supported legacy `.xls` subset.
 
 Performance claims use validated outputs and record the workload, package versions, runtime, operating system, processor, warm-up, iterations, allocations, and source provenance. Windows, Linux, and macOS remain separate evidence lanes; missing platforms stay visible rather than being inferred from another operating system.
 
-Use the [benchmark website](https://officeimo.com/benchmarks/) for dated comparison snapshots and their recorded environments. The [benchmark harness](../OfficeIMO.Excel.Benchmarks/README.md) documents reproducible local runs, workload validation, allocation evidence, and data publication. Benchmark-only libraries remain isolated from the `OfficeIMO.Excel` runtime package.
+Use the [benchmark website](https://officeimo.com/benchmarks/) for dated comparison snapshots and their recorded environments. The [benchmark harness](../Sources/OfficeIMO.Excel.Benchmarks/README.md) documents reproducible local runs, workload validation, allocation evidence, and data publication. Benchmark-only libraries remain isolated from the `OfficeIMO.Excel` runtime package.
 
-The [opt-in tabular comparison suite](../Benchmarks/ExcelReaderTyped/README.md)
+The [opt-in tabular comparison suite](../Sources/Benchmarks/ExcelReaderTyped/README.md)
 covers typed and raw reads, shared strings, native workbook writes, real-data
 files, CSV, Arrow, and ADO.NET consumers. It validates every field and records
 API differences separately from equivalent-work comparisons.
@@ -532,7 +532,7 @@ the current capability matrix and safety contract. Use the
 
 Use `ExcelDocument.Load` to open raw BIFF2, BIFF3, and BIFF4 worksheets or an Excel 4 BIFF4 workbook. The returned Excel model can be inspected, edited, and saved to a separate XLSX. Use the load-report overload to review which records and features were omitted. The data reader accepts the same profiles from a workbook stream or an XLS path. Use an XLW path for a BIFF4 workbook.
 
-The supported cells include numbers, text, booleans, errors, explicit blanks, and formulas with their original typed results. Arithmetic, comparison, concatenation, local cell and area references, and the supported built-in function tokens become editable Excel expressions. The importer retains each cached result without evaluating the expression. BIFF4 ARRAY records with complete cached member groups and supported expression tokens become fixed XLSX array formulas with their original cached values. The unchanged Excel 4.0 workbook in the [native fixture provenance](../OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-openoffice-testdocs/sources.json) qualifies five groups and twenty cached values: scalar constants, relative and absolute area references, and matrix-function expressions. Array constants, incomplete groups, early external/name references and shared formulas retain their stored results with affected-cell diagnostics. BIFF2/3 array groups remain unqualified. Source token arrays are limited to 8,192 bytes and resulting formula text to 8,192 characters.
+The supported cells include numbers, text, booleans, errors, explicit blanks, and formulas with their original typed results. Arithmetic, comparison, concatenation, local cell and area references, and the supported built-in function tokens become editable Excel expressions. The importer retains each cached result without evaluating the expression. BIFF4 ARRAY records with complete cached member groups and supported expression tokens become fixed XLSX array formulas with their original cached values. The unchanged Excel 4.0 workbook in the [native fixture provenance](../Sources/OfficeIMO.TestAssets/Documents/LegacyXlsCorpus/apache-openoffice-testdocs/sources.json) qualifies five groups and twenty cached values: scalar constants, relative and absolute area references, and matrix-function expressions. Array constants, incomplete groups, early external/name references and shared formulas retain their stored results with affected-cell diagnostics. BIFF2/3 array groups remain unqualified. Source token arrays are limited to 8,192 bytes and resulting formula text to 8,192 characters.
 
 XF and FONT records retain font family, size, colour and face flags, horizontal and vertical alignment, wrapping and BIFF4 text orientation, fill patterns and colours, borders, cell protection flags, and number formats. BIFF2.0 cells without an XF table retain their defined inline formatting through the same style model. Cell XF inheritance uses the shared legacy Excel style model. Row heights, column widths, hidden state, outlines, row and column styles, default dimensions and the BIFF4 global width mask are projected to the editable worksheet. Excel 2–4 provides a sixteen-colour palette. Supported column widths retain their encoded character units. Positive heights above 409 points and widths above 255 characters are bounded to those editable limits and carry layout-loss diagnostics. Authored zero column widths use the editable default width with a loss diagnostic; zero row heights and explicit row visibility are retained independently. Physical-width fidelity for BIFF4 workbook sheets with different default-font metrics is not qualified.
 
@@ -598,7 +598,7 @@ An invalid or overlapping merge is rejected before returning a workbook.
 Export rejects covered merged-cell data that the target format would discard.
 `ExcelSpreadsheetXmlOptions` bounds bytes, stored cells, worksheets, styles,
 XML elements and depth, and accepts cancellation. DTDs and external XML entity
-resolution are disabled. The [fixture corpus](../OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
+resolution are disabled. The [fixture corpus](../Sources/OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
 distinguishes native producer, native consumer and managed round-trip evidence.
 
 ### Exchange XML tables
@@ -687,7 +687,7 @@ foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
 imported.Value.Save("archive.xlsx"); // The same API accepts archive.dif.
 ```
 
-The [interchange fixtures](../OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md) include independently exported LibreOffice files. Their coverage is a bounded import profile, not a claim of every historical producer dialect.
+The [interchange fixtures](../Sources/OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md) include independently exported LibreOffice files. Their coverage is a bounded import profile, not a claim of every historical producer dialect.
 
 ### Work with XLSB workbooks
 
@@ -1822,7 +1822,7 @@ Negative operands produce `#NUM!`, while Boolean and nonnumeric text produce
 expressions and resource-limit failures retain existing caches, including inside
 error handlers. `LCM` returns `#NUM!` when its nonzero result exceeds 2^53−1;
 a zero anywhere in the arguments returns zero even if an intermediate product
-would exceed that bound. [Native Numbers and fresh Excel results](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json)
+would exceed that bound. [Native Numbers and fresh Excel results](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json)
 qualify the recorded cases; Numbers reconstruction has its own narrower contract.
 The [blank-reference qualification](../Docs/Compatibility/iwork-numbers-blank-reference-native-aot-macos-arm64-2026-10-11.json)
 also records native fill/save/clear results and saved error caches for all-blank direct arguments.
@@ -1937,7 +1937,7 @@ empty selected `IF` or `CHOOSE` arguments return numeric zero. `IF`, `IFS`,
 as zero. A blank reference selected by `INDEX`, `OFFSET` or `XLOOKUP` is
 skipped by `COUNT`. Both forms cache numeric zero as a cell result.
 
-The [native Excel lookup corpus](../OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
+The [native Excel lookup corpus](../Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus/lookup-conformance.provenance.json)
 qualifies 223 formulas, 247 typed result cells and 12 spill ranges after
 save/reopen. Normal regression tests calculate fresh uncached inputs and compare
 them with the independent Excel results. Regenerate the reference with
@@ -1946,7 +1946,7 @@ on Windows with desktop Excel installed; Excel is used only to regenerate this f
 
 `XLOOKUP` retains empty optional argument positions: an empty fallback uses
 `#N/A`, an empty match mode uses exact matching, and an empty search mode scans
-from the first item. The [saved Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-xlookup-optional-v16.113.3.json)
+from the first item. The [saved Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-xlookup-optional-v16.113.3.json)
 records no-match, explicit-fallback and reverse-search cases. Conditional
 aggregates resolve unquoted criteria as formula arguments; unsupported criterion
 expressions preserve existing caches. Quoted criteria remain literal text.
@@ -2120,11 +2120,11 @@ Author `TEXTJOIN` through the normal cell and array-formula APIs. The writer sto
 
 Author these functions through `CellFormula` or `SetArrayFormula` using ordinary names. The shared writer stores their [XLSX future-function prefixes](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/5d1b6d44-6fc1-4ecd-8fef-0b27406cc2bf), including nested calls: `IFNA(NA(),99)` becomes `_xlfn.IFNA(NA(),99)`. `GetFormulaText` returns the stored spelling. String literals, quoted sheet names and existing prefixes retain their text; oversized prefix expansion rejects the write before changing cells.
 
-The [native Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. Broader future functions retain their own qualification gates.
+The [native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json) covers 32 normal and single-cell array formulas, typed errors, no-match extrema and a native operand edit. Buffered and materialized authoring, saved/reopened calculation and escaped literal/reference text have separate regression coverage. Broader future functions retain their own qualification gates.
 
 ### Referenced values in aggregates
 
-`AVERAGEIF` and `AVERAGEIFS` return typed `#DIV/0!` when fully qualified inputs yield no numeric matches. `IFERROR` can handle that error; `IFNA` propagates it. Unsupported expressions, unresolved inputs and range-budget failures remain unevaluated and retain their existing caches. Selected typed errors propagate through conditional sums, averages and extrema. Typed error criteria match the same error type and remain distinct from ordinary text such as `"#N/A"`. The nonblank criterion `"<>"` is supported. No-match `MINIFS`/`MAXIFS` return zero; extrema over matched nonnumeric values remain unevaluated. The [fresh native Excel reference](../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json) covers empty averages, 98 typed-error and criterion cases, dependent error handlers, save/reopen and operand edits.
+`AVERAGEIF` and `AVERAGEIFS` return typed `#DIV/0!` when fully qualified inputs yield no numeric matches. `IFERROR` can handle that error; `IFNA` propagates it. Unsupported expressions, unresolved inputs and range-budget failures remain unevaluated and retain their existing caches. Selected typed errors propagate through conditional sums, averages and extrema. Typed error criteria match the same error type and remain distinct from ordinary text such as `"#N/A"`. The nonblank criterion `"<>"` is supported. No-match `MINIFS`/`MAXIFS` return zero; extrema over matched nonnumeric values remain unevaluated. The [fresh native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-conditional-aggregates-v14.5-decode.json) covers empty averages, 98 typed-error and criterion cases, dependent error handlers, save/reopen and operand edits.
 
 `Calculate()` preserves referenced types for numeric aggregates. `MINA`, `MAXA` and `AVERAGEA` include Boolean values as one or zero and referenced text as zero, skip blank cells, and preserve typed errors. Empty `MINA` and `MAXA` ranges return zero; empty `AVERAGEA` ranges return `#DIV/0!`. Ordinary numeric aggregates skip referenced Boolean and text values, including numeric-looking strings. Boolean formula results and selected text results retain their types through references and saved caches. `SUMSQ`, `LARGE` and `SMALL` filter referenced data values; the rank argument keeps scalar coercion. Scalar numeric coercion remains available. Positional statistical helpers require numeric-only ranges; mixed-type series remain unevaluated rather than losing their paired coordinates.
 
@@ -2167,7 +2167,7 @@ OfficePackageSignatureValidationReport validation =
 
 ### DataTable and JSON exchange
 
-JSON, JSON Lines, YAML and XML conversions live in [`OfficeIMO.Data.Conversions.Excel`](../OfficeIMO.Data.Conversions.Excel/README.md).
+JSON, JSON Lines, YAML and XML conversions live in [`OfficeIMO.Data.Conversions.Excel`](../Sources/OfficeIMO.Data.Conversions.Excel/README.md).
 
 ```csharp
 using System.Data;

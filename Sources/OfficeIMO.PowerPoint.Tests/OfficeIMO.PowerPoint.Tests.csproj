@@ -16,7 +16,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Build\Verification\PowerPoint\PowerPointDesktopReferenceRenderer.cs" Link="Verification\PowerPointDesktopReferenceRenderer.cs" />
+    <Compile Include="..\..\Build\Verification\PowerPoint\PowerPointDesktopReferenceRenderer.cs" Link="Verification\PowerPointDesktopReferenceRenderer.cs" />
     <Using Include="OfficeIMO.Verification.PowerPoint" />
     <Compile Include="..\OfficeIMO.TestAssets\ChartImageThemeFixture.cs" Link="Shared\ChartImageThemeFixture.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\RepositoryTestPaths.cs" Link="Shared\RepositoryTestPaths.cs" />

@@ -2,20 +2,20 @@
   "solution": {
     "path": "OfficeIMO.slnx",
     "projects": [
-      "OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "OfficeIMO.Excel.GoogleSheets\\OfficeIMO.Excel.GoogleSheets.csproj",
-      "OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
-      "OfficeIMO.GoogleWorkspace.Auth.GoogleApis\\OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj",
-      "OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
-      "OfficeIMO.GoogleWorkspace.Sync\\OfficeIMO.GoogleWorkspace.Sync.csproj",
-      "OfficeIMO.GoogleWorkspace.Tests\\OfficeIMO.GoogleWorkspace.Tests.csproj",
-      "OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
-      "OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
-      "OfficeIMO.PowerPoint.GoogleSlides\\OfficeIMO.PowerPoint.GoogleSlides.csproj",
-      "OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
-      "OfficeIMO.Word.GoogleDocs\\OfficeIMO.Word.GoogleDocs.csproj",
-      "OfficeIMO.Word.Pdf\\OfficeIMO.Word.Pdf.csproj",
-      "OfficeIMO.Word\\OfficeIMO.Word.csproj"
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Excel.GoogleSheets\\OfficeIMO.Excel.GoogleSheets.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace.Auth.GoogleApis\\OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace.Sync\\OfficeIMO.GoogleWorkspace.Sync.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace.Tests\\OfficeIMO.GoogleWorkspace.Tests.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint.GoogleSlides\\OfficeIMO.PowerPoint.GoogleSlides.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Word.GoogleDocs\\OfficeIMO.Word.GoogleDocs.csproj",
+      "Sources\\OfficeIMO.Word.Pdf\\OfficeIMO.Word.Pdf.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj"
     ]
   }
 }

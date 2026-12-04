@@ -31,7 +31,7 @@
     <None Include="Resources/AdobeCMaps/LICENSE.md;Resources/AdobeCMaps/LICENSE.txt;Resources/AdobeCMaps/source.json" Pack="true" PackagePath="licenses/AdobeCMaps/" />
     <None Include="Resources/sRGB-LICENSE.txt;Resources/Adobe-Core14-AFM-LICENSE.txt" Pack="true" PackagePath="licenses/" />
     <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
-    <None Include="..\Assets\OfficeIMO.png">
+    <None Include="..\..\Assets\OfficeIMO.png">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>

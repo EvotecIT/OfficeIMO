@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests;
 /// Shared test-owned HTML rendering corpus used by HTML image and PDF artifact gates.
 /// </summary>
 internal static class HtmlRenderingRepresentativeCorpus {
-    internal const string RelativeRoot = "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative";
+    internal const string RelativeRoot = "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative";
 
     internal static IReadOnlyList<HtmlRenderingCorpusCase> All { get; } = new[] {
         new HtmlRenderingCorpusCase(

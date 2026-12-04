@@ -86,4 +86,4 @@ OneNote PDF conversion opts into the shared multilingual system-font fallback un
 - [MS-ONESTORE: OneNote Revision Store File Format](https://learn.microsoft.com/en-us/openspecs/office_file_formats/ms-onestore/)
 - [MS-FSSHTTPB: Binary Requests for File Synchronization](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-fsshttpb/)
 
-The implementation is based on published format contracts and independently written MIT-licensed code. Fixture provenance is recorded in `OfficeIMO.OneNote.Tests/Fixtures/SOURCE.md`.
+The implementation is based on published format contracts and independently written MIT-licensed code. Fixture provenance is recorded in `Sources/OfficeIMO.OneNote.Tests/Fixtures/SOURCE.md`.

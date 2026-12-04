@@ -7,7 +7,7 @@
     <OfficeIMODocumentationSourceRoot Condition="'$(OfficeIMODocumentationSourceRoot)' == ''">$(MSBuildThisFileDirectory)../../..</OfficeIMODocumentationSourceRoot>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj" />
+    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

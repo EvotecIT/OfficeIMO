@@ -24,7 +24,7 @@ $version = & $python -c 'import nbconvert; print(nbconvert.__version__)'
 if ($LASTEXITCODE -ne 0 -or $version -ne '7.17.2') { throw 'Select the pinned Python environment from requirements.txt.' }
 if ($Plan -and $QualifyOnly) { throw 'Choose -Plan or -QualifyOnly.' }
 $officeDriver = (Resolve-Path -LiteralPath $OfficeDriver).ProviderPath
-$fixtureRoot = Join-Path $PSScriptRoot '../../../OfficeIMO.TestAssets/Notebook/AdvancedOutputs'
+$fixtureRoot = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.TestAssets/Notebook/AdvancedOutputs'
 $OutputRoot = [IO.Path]::GetFullPath($OutputRoot)
 $qualification = Join-Path $OutputRoot ('qualification-' + [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmssfff'))
 $derived = Join-Path $qualification 'fixtures'

@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.Studio/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Studio/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../.validation/assistant-benchmarks'),
     [int[]] $Pages = @(1, 100, 500),
     [int] $WarmupCount = 2,

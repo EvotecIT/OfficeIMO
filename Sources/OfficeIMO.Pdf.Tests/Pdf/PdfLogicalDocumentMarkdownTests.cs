@@ -61,7 +61,7 @@ public partial class PdfDocumentReadResultTests {
 
     [Fact]
     public void ToMarkdown_IndentsNestedItemsUnderTheirOrderedParents() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "list-counter-explicit-v15.4-pages.pdf");
         using PdfDocument document = PdfDocument.Load(path);
         string markdown = document.Read().ExtractMarkdown().Replace("\r\n", "\n");

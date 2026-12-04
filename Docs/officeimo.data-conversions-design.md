@@ -165,7 +165,7 @@ A typed, order-exact representation (W3C XPath 3.1 `json-to-xml`, or JsonML) is 
 
 ## Type fidelity and loss
 
-Each case has one behavior. Codes are added to `OfficeIMO.Core/Diagnostics/diagnostic-code-map.json` and generated into `OfficeDiagnosticCodes`. Loss kinds: **A** is Approximation, **O** is Omission, **–** is no loss (Information severity). Each finding is aggregated per code with a count and up to ten locations. Locations are source positions: `line 12, column 5` for YAML and XML, `byte 1834` for JSON and `row 12` for tables, or a header path for column findings. Tracking a path for every value would cost an allocation per key.
+Each case has one behavior. Codes are added to `Sources/OfficeIMO.Core/Diagnostics/diagnostic-code-map.json` and generated into `OfficeDiagnosticCodes`. Loss kinds: **A** is Approximation, **O** is Omission, **–** is no loss (Information severity). Each finding is aggregated per code with a count and up to ten locations. Locations are source positions: `line 12, column 5` for YAML and XML, `byte 1834` for JSON and `row 12` for tables, or a header path for column findings. Tracking a path for every value would cost an allocation per key.
 
 | Case | Behavior | Code | Loss |
 |---|---|---|---|

@@ -97,19 +97,19 @@ public sealed class PackageDependencyGuardrailTests {
 
     private static readonly Dictionary<string, HashSet<string>> ApprovedExternalCompatibilitySourceTerms =
         new(StringComparer.OrdinalIgnoreCase) {
-            ["OfficeIMO.PowerPoint/PowerPointCompatibilityReport.cs"] =
+            ["Sources/OfficeIMO.PowerPoint/PowerPointCompatibilityReport.cs"] =
                 new HashSet<string>(["LibreOffice", "soffice"], StringComparer.OrdinalIgnoreCase),
             // Support ratings name the independent producers whose files back them.
-            ["OfficeIMO.Core/Compatibility/OfficeConversionSupportAssessments.cs"] =
+            ["Sources/OfficeIMO.Core/Compatibility/OfficeConversionSupportAssessments.cs"] =
                 new HashSet<string>(["LibreOffice"], StringComparer.OrdinalIgnoreCase)
         };
 
     [Fact]
     public void MarkdownParityProjects_UseTheSameCurrentMarkdigBaseline() {
         string[] projectPaths = [
-            "OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj",
-            "OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj",
-            "OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj"
+            "Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj",
+            "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj",
+            "Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj"
         ];
 
         foreach (var relativeProjectPath in projectPaths) {
@@ -220,17 +220,17 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj")]
-    [InlineData("OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj")]
-    [InlineData("OfficeIMO.Core/OfficeIMO.Core.csproj")]
-    [InlineData("OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj")]
-    [InlineData("OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj")]
-    [InlineData("OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj")]
-    [InlineData("OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj")]
-    [InlineData("OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj")]
-    [InlineData("OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj")]
-    [InlineData("OfficeIMO.Reader.Pdf/OfficeIMO.Reader.Pdf.csproj")]
-    [InlineData("OfficeIMO.Reader.Rtf/OfficeIMO.Reader.Rtf.csproj")]
+    [InlineData("Sources/OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj")]
+    [InlineData("Sources/OfficeIMO.Rtf.Pdf/OfficeIMO.Rtf.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj")]
+    [InlineData("Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Markdown.Pdf/OfficeIMO.Markdown.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.Pdf/OfficeIMO.Reader.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.Rtf/OfficeIMO.Reader.Rtf.csproj")]
     public void DependencyLightProjects_HaveNoPackageReferences(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
@@ -249,7 +249,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void PdfCore_OnlyReferencesTheMemoryCompatibilityPackageOnLegacyTargets() {
-        var projectPath = GetRepositoryPath("OfficeIMO.Pdf/OfficeIMO.Pdf.csproj");
+        var projectPath = GetRepositoryPath("Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
 
         var document = XDocument.Load(projectPath);
@@ -265,7 +265,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void RtfCore_OnlyReferencesTheCodePageCompatibilityPackage() {
-        var projectPath = GetRepositoryPath("OfficeIMO.Rtf/OfficeIMO.Rtf.csproj");
+        var projectPath = GetRepositoryPath("Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
 
         var document = XDocument.Load(projectPath);
@@ -285,7 +285,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void Email_DeclaresTheCodePageCompatibilityPackageItUsesDirectly() {
-        var projectPath = GetRepositoryPath("OfficeIMO.Email/OfficeIMO.Email.csproj");
+        var projectPath = GetRepositoryPath("Sources/OfficeIMO.Email/OfficeIMO.Email.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
 
         var document = XDocument.Load(projectPath);
@@ -304,8 +304,8 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.Examples/OfficeIMO.Examples.csproj")]
-    [InlineData("OfficeIMO.Excel.Benchmarks.LegacyEpPlus/OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj")]
+    [InlineData("Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj")]
+    [InlineData("Sources/OfficeIMO.Excel.Benchmarks.LegacyEpPlus/OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj")]
     public void RepositoryExecutablesAndBenchmarks_AreNotPublishedAsLibraryPackages(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
@@ -340,7 +340,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void RtfHtmlBridge_IsOwnedByDedicatedPackage() {
-        var projectPath = GetRepositoryPath("OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj");
+        var projectPath = GetRepositoryPath("Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
         Assert.False(Directory.Exists(GetRepositoryPath("OfficeIMO.Rtf.Html")), "Retired RTF HTML project folder should not be restored.");
 
@@ -365,14 +365,14 @@ public sealed class PackageDependencyGuardrailTests {
             .Select(static e => NormalizeProjectPath((string?)e.Attribute("Include")))
             .ToArray();
 
-        Assert.Contains(projectReferences, static include => include.EndsWith("OfficeIMO.Html/OfficeIMO.Html.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(projectReferences, static include => include.EndsWith("OfficeIMO.Rtf/OfficeIMO.Rtf.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(projectReferences, static include => include.EndsWith("Sources/OfficeIMO.Html/OfficeIMO.Html.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(projectReferences, static include => include.EndsWith("Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(projectReferences, static include => include.Contains("OfficeIMO.Rtf.Html", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
     public void HtmlPackage_DoesNotOwnOptionalFormatBridges() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Html/OfficeIMO.Html.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Html/OfficeIMO.Html.csproj");
         string[] references = GetProjectReferences(projectPath);
 
         Assert.Equal([
@@ -387,11 +387,11 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj", "OfficeIMO.Core", "OfficeIMO.Html", "OfficeIMO.Rtf")]
-    [InlineData("OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Html")]
-    [InlineData("OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj", "OfficeIMO.Email", "OfficeIMO.Html", "OfficeIMO.Html.Rtf")]
-    [InlineData("OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Html", "OfficeIMO.Html.Pdf")]
-    [InlineData("OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj", "OfficeIMO.Core", "OfficeIMO.Html.Pdf", "OfficeIMO.Mhtml", "OfficeIMO.Pdf")]
+    [InlineData("Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj", "OfficeIMO.Core", "OfficeIMO.Html", "OfficeIMO.Rtf")]
+    [InlineData("Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Html")]
+    [InlineData("Sources/OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj", "OfficeIMO.Email", "OfficeIMO.Html", "OfficeIMO.Html.Rtf")]
+    [InlineData("Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj", "OfficeIMO.Core", "OfficeIMO.Email", "OfficeIMO.Email.Html", "OfficeIMO.Html", "OfficeIMO.Html.Pdf")]
+    [InlineData("Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj", "OfficeIMO.Core", "OfficeIMO.Html.Pdf", "OfficeIMO.Mhtml", "OfficeIMO.Pdf")]
     public void OptionalHtmlBridges_DeclareOnlyTheirOwningEdges(string relativeProjectPath, params string[] expectedProjects) {
         string[] references = GetProjectReferences(GetRepositoryPath(relativeProjectPath));
 
@@ -404,33 +404,33 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void BrowserPdfBridge_IsExplicitAndDoesNotChangeTheManagedHtmlPdfDependencyBoundary() {
-        string bridgeProject = GetRepositoryPath("OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj");
+        string bridgeProject = GetRepositoryPath("Sources/OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj");
 
         Assert.Equal(
             ["../OfficeIMO.Core/OfficeIMO.Core.csproj", "../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj", "$(HtmlTinkerXProjectPath)"],
             GetProjectReferences(bridgeProject));
         Assert.Equal(["HtmlTinkerX"], GetPackageReferences(bridgeProject));
-        Assert.Empty(GetPackageReferences(GetRepositoryPath("OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj")));
+        Assert.Empty(GetPackageReferences(GetRepositoryPath("Sources/OfficeIMO.Html.Pdf/OfficeIMO.Html.Pdf.csproj")));
     }
 
     [Fact]
     public void OcrProjects_KeepFormatAndProviderDependenciesSeparated() {
-        Assert.Empty(GetProjectReferences(GetRepositoryPath("OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
-        Assert.Empty(GetPackageReferences(GetRepositoryPath("OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
+        Assert.Empty(GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
+        Assert.Empty(GetPackageReferences(GetRepositoryPath("Sources/OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
 
         AssertProjectReferences(
-            "OfficeIMO.Ocr.Process/OfficeIMO.Ocr.Process.csproj",
+            "Sources/OfficeIMO.Ocr.Process/OfficeIMO.Ocr.Process.csproj",
             "OfficeIMO.Ocr");
         AssertProjectReferences(
-            "OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj",
+            "Sources/OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj",
             "OfficeIMO.Ocr",
             "OfficeIMO.Ocr.Process");
         AssertProjectReferences(
-            "OfficeIMO.Reader.Ocr/OfficeIMO.Reader.Ocr.csproj",
+            "Sources/OfficeIMO.Reader.Ocr/OfficeIMO.Reader.Ocr.csproj",
             "OfficeIMO.Ocr",
             "OfficeIMO.Reader.Core");
         AssertProjectReferences(
-            "OfficeIMO.Pdf.Ocr/OfficeIMO.Pdf.Ocr.csproj",
+            "Sources/OfficeIMO.Pdf.Ocr/OfficeIMO.Pdf.Ocr.csproj",
             "OfficeIMO.Core",
             "OfficeIMO.Ocr",
             "OfficeIMO.Pdf");
@@ -438,7 +438,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void CoreFoundation_UsesTheConsolidatedPackageIdentity() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Core/OfficeIMO.Core.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj");
 
         Assert.Equal("OfficeIMO.Core", ResolvePackageId(projectPath));
     }
@@ -457,7 +457,7 @@ public sealed class PackageDependencyGuardrailTests {
         ];
         Assert.All(expectedDrawingOwnedFiles, relativePath =>
             Assert.True(
-                File.Exists(GetRepositoryPath("OfficeIMO.Core/Internal/" + relativePath)),
+                File.Exists(GetRepositoryPath("Sources/OfficeIMO.Core/Internal/" + relativePath)),
                 "Core-owned foundation file is missing: " + relativePath));
 
         string[] linkedFoundationSources = EnumerateProjectFiles()
@@ -468,7 +468,7 @@ public sealed class PackageDependencyGuardrailTests {
                     Project = GetRepositoryRelativePath(projectPath),
                     Include = NormalizeProjectPath((string?)element.Attribute("Include"))
                 }))
-            .Where(static item => item.Include.Contains("OfficeIMO.Core/Internal", StringComparison.OrdinalIgnoreCase)
+            .Where(static item => item.Include.Contains("Sources/OfficeIMO.Core/Internal", StringComparison.OrdinalIgnoreCase)
                 || item.Include.Contains("OfficeIMO.Shared/", StringComparison.OrdinalIgnoreCase))
             .Select(static item => item.Project + " -> " + item.Include)
             .ToArray();
@@ -487,7 +487,7 @@ public sealed class PackageDependencyGuardrailTests {
         // Native chart codecs are one approved internal owner, split by semantic
         // responsibility. Their implementation files must never expose public types.
         string[] chartFiles = files.Where(static path => path.StartsWith(
-            "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChart", StringComparison.Ordinal)).ToArray();
+            "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChart", StringComparison.Ordinal)).ToArray();
         foreach (string path in chartFiles) {
             string source = File.ReadAllText(GetRepositoryPath(path));
             Assert.Contains("namespace OfficeIMO.OpenXml.Internal", source, StringComparison.Ordinal);
@@ -497,63 +497,63 @@ public sealed class PackageDependencyGuardrailTests {
 
         Assert.Equal(
             new[] {
-                "OfficeIMO.SharedSource/Charts/OfficeChartTypeName.cs",
-                "OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentExceptionPolyfill.cs",
-                "OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentNullExceptionPolyfill.cs",
-                "OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentOutOfRangeExceptionPolyfill.cs",
-                "OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/EmbeddedAttributes.cs",
-                "OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ObjectDisposedExceptionPolyfill.cs",
-                "OfficeIMO.SharedSource/Compatibility/TrimmingAttributes.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundDocumentDetector.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFile.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileEntry.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Inspection.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Selective.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Session.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.SessionAllocation.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Stream.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundFileWriter.cs",
-                "OfficeIMO.SharedSource/Compound/OfficeCompoundWriterLayout.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoicePreservedXml.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceProfile.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceProfileDeclaration.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceProfiles.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceSourceFieldException.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceSyntax.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceXml.cs",
-                "OfficeIMO.SharedSource/Invoicing/InvoiceXmlOutputStream.cs",
-                "OfficeIMO.SharedSource/IO/OfficeFileCommitClaim.cs",
-                "OfficeIMO.SharedSource/IO/OfficeStableFileRead.cs",
-                "OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.Bytes.cs",
-                "OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.cs",
-                "OfficeIMO.SharedSource/Numerics/OfficeDecimalConversion.cs",
-                "OfficeIMO.SharedSource/Numerics/OfficeRounding.cs",
-                "OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.cs",
-                "OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.Parse.cs",
-                "OfficeIMO.SharedSource/OpenXml/IOfficeChartPart.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeChartOpenXmlViews.Generated.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeDrawingColorTransforms.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
-                "OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
-                "OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
-                "OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
-                "OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
-                "OfficeIMO.SharedSource/Patching/JsonPointer.cs",
-                "OfficeIMO.SharedSource/Processes/OfficeProcessArguments.cs",
-                "OfficeIMO.SharedSource/Processes/OfficeUnixProcessGroup.cs",
-                "OfficeIMO.SharedSource/Processes/OfficeWindowsProcessJob.cs",
-                "OfficeIMO.SharedSource/Processes/OfficeWindowsSuspendedProcess.cs",
-                "OfficeIMO.SharedSource/Query/StructuredQuery.cs",
-                "OfficeIMO.SharedSource/Reader/OfficeDocumentModelReaderMapping.cs",
-                "OfficeIMO.SharedSource/Serialization/SerializerTypeShapes.cs",
-                "OfficeIMO.SharedSource/SerializerGeneration/SerializerContextEmitter.cs",
-                "OfficeIMO.SharedSource/SerializerGeneration/SerializerContextParser.cs",
-                "OfficeIMO.SharedSource/SerializerGeneration/SerializerFormat.cs",
-                "OfficeIMO.SharedSource/SerializerGeneration/SerializerGenerationResult.cs"
+                "Sources/OfficeIMO.SharedSource/Charts/OfficeChartTypeName.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentExceptionPolyfill.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentNullExceptionPolyfill.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ArgumentOutOfRangeExceptionPolyfill.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/EmbeddedAttributes.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/ArgumentExceptions/ObjectDisposedExceptionPolyfill.cs",
+                "Sources/OfficeIMO.SharedSource/Compatibility/TrimmingAttributes.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundDocumentDetector.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFile.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileEntry.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Inspection.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Selective.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Session.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.SessionAllocation.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileReader.Stream.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundFileWriter.cs",
+                "Sources/OfficeIMO.SharedSource/Compound/OfficeCompoundWriterLayout.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoicePreservedXml.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfile.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfileDeclaration.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceProfiles.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceSourceFieldException.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceSyntax.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceXml.cs",
+                "Sources/OfficeIMO.SharedSource/Invoicing/InvoiceXmlOutputStream.cs",
+                "Sources/OfficeIMO.SharedSource/IO/OfficeFileCommitClaim.cs",
+                "Sources/OfficeIMO.SharedSource/IO/OfficeStableFileRead.cs",
+                "Sources/OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.Bytes.cs",
+                "Sources/OfficeIMO.SharedSource/IO/PooledUtf8TextWriter.cs",
+                "Sources/OfficeIMO.SharedSource/Numerics/OfficeDecimalConversion.cs",
+                "Sources/OfficeIMO.SharedSource/Numerics/OfficeRounding.cs",
+                "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.cs",
+                "Sources/OfficeIMO.SharedSource/Numerics/OfficeRoundTripNumberText.Parse.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/IOfficeChartPart.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartOpenXmlViews.Generated.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeDrawingColorTransforms.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
+                "Sources/OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
+                "Sources/OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
+                "Sources/OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
+                "Sources/OfficeIMO.SharedSource/Patching/JsonPointer.cs",
+                "Sources/OfficeIMO.SharedSource/Processes/OfficeProcessArguments.cs",
+                "Sources/OfficeIMO.SharedSource/Processes/OfficeUnixProcessGroup.cs",
+                "Sources/OfficeIMO.SharedSource/Processes/OfficeWindowsProcessJob.cs",
+                "Sources/OfficeIMO.SharedSource/Processes/OfficeWindowsSuspendedProcess.cs",
+                "Sources/OfficeIMO.SharedSource/Query/StructuredQuery.cs",
+                "Sources/OfficeIMO.SharedSource/Reader/OfficeDocumentModelReaderMapping.cs",
+                "Sources/OfficeIMO.SharedSource/Serialization/SerializerTypeShapes.cs",
+                "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerContextEmitter.cs",
+                "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerContextParser.cs",
+                "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerFormat.cs",
+                "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerGenerationResult.cs"
             },
             files);
     }
@@ -561,7 +561,7 @@ public sealed class PackageDependencyGuardrailTests {
     [Fact]
     public void SharedOpenXmlSource_NamesNeitherTheSdkNorSystemIOPackaging() {
         // Shared code that still works on Open XML SDK packages lives in OpenXmlSdk/, which only tests compile.
-        string root = GetRepositoryPath("OfficeIMO.SharedSource/OpenXml");
+        string root = GetRepositoryPath("Sources/OfficeIMO.SharedSource/OpenXml");
         foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)) {
             string source = File.ReadAllText(file);
             Assert.DoesNotMatch(@"\bDocumentFormat\.OpenXml\b", source);
@@ -570,17 +570,17 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
-    [InlineData("OfficeIMO.Email/OfficeIMO.Email.csproj")]
-    [InlineData("OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj")]
-    [InlineData("OfficeIMO.Rtf/OfficeIMO.Rtf.csproj")]
-    [InlineData("OfficeIMO.Word/OfficeIMO.Word.csproj")]
-    [InlineData("OfficeIMO.Excel/OfficeIMO.Excel.csproj")]
-    [InlineData("OfficeIMO.Visio/OfficeIMO.Visio.csproj")]
-    [InlineData("OfficeIMO.Pdf/OfficeIMO.Pdf.csproj")]
-    [InlineData("OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj")]
-    [InlineData("OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj")]
-    [InlineData("OfficeIMO.Word.Markdown/OfficeIMO.Word.Markdown.csproj")]
+    [InlineData("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
+    [InlineData("Sources/OfficeIMO.Email/OfficeIMO.Email.csproj")]
+    [InlineData("Sources/OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj")]
+    [InlineData("Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj")]
+    [InlineData("Sources/OfficeIMO.Word/OfficeIMO.Word.csproj")]
+    [InlineData("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj")]
+    [InlineData("Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj")]
+    [InlineData("Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj")]
+    [InlineData("Sources/OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj")]
+    [InlineData("Sources/OfficeIMO.Word.Markdown/OfficeIMO.Word.Markdown.csproj")]
     public void SharedFoundationConsumers_ReferenceOfficeImoCore(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
@@ -591,7 +591,7 @@ public sealed class PackageDependencyGuardrailTests {
         var references = document
             .Descendants(ns + "ProjectReference")
             .Select(static e => NormalizeProjectPath((string?)e.Attribute("Include")))
-            .Where(static include => include.EndsWith("OfficeIMO.Core/OfficeIMO.Core.csproj", StringComparison.OrdinalIgnoreCase))
+            .Where(static include => include.EndsWith("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
         Assert.Single(references);
@@ -599,26 +599,26 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void ExcelCore_DoesNotReferenceCsvPackages() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Excel/OfficeIMO.Excel.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj");
         string[] references = GetProjectReferences(projectPath);
 
-        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, reference => reference.EndsWith("Sources/OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
     public void ExcelCsvAdapter_IsTheOnlyExcelCsvPackageBoundary() {
-        string adapterPath = GetRepositoryPath("OfficeIMO.Excel.Csv/OfficeIMO.Excel.Csv.csproj");
+        string adapterPath = GetRepositoryPath("Sources/OfficeIMO.Excel.Csv/OfficeIMO.Excel.Csv.csproj");
         string[] adapterReferences = GetProjectReferences(adapterPath);
 
         Assert.Equal(2, adapterReferences.Length);
-        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.Excel/OfficeIMO.Excel.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(adapterReferences, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(adapterReferences, reference => reference.EndsWith("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.Empty(GetPackageReferences(adapterPath));
 
-        string readerPath = GetRepositoryPath("OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj");
+        string readerPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj");
         string[] readerReferences = GetProjectReferences(readerPath);
-        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -644,7 +644,7 @@ public sealed class PackageDependencyGuardrailTests {
             "ACE.OLEDB"
         ];
 
-        string projectPath = GetRepositoryPath("OfficeIMO.Word/OfficeIMO.Word.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Word/OfficeIMO.Word.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
         var projectDocument = XDocument.Load(projectPath);
         var ns = projectDocument.Root?.Name.Namespace ?? XNamespace.None;
@@ -657,15 +657,15 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.Empty(packageOffenders);
 
         string[] sourceRoots = [
-            "OfficeIMO.Word/LegacyDoc",
-            "OfficeIMO.Core/Internal/Compound"
+            "Sources/OfficeIMO.Word/LegacyDoc",
+            "Sources/OfficeIMO.Core/Internal/Compound"
         ];
         string[] sourceFiles = sourceRoots
             .Select(GetRepositoryPath)
             .Where(Directory.Exists)
             .SelectMany(root => Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
             .Concat(new[] {
-                GetRepositoryPath("OfficeIMO.Word/WordDocument.LoadRouting.cs")
+                GetRepositoryPath("Sources/OfficeIMO.Word/WordDocument.LoadRouting.cs")
             })
             .Where(File.Exists)
             .ToArray();
@@ -685,25 +685,25 @@ public sealed class PackageDependencyGuardrailTests {
 
     public static IEnumerable<object[]> PdfConversionAdapters() {
         yield return new object[] {
-            "OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
+            "Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
             new[] {
-                "OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
+                "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
+                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
             }
         };
         yield return new object[] {
-            "OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
+            "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
             new[] {
-                "OfficeIMO.Word/OfficeIMO.Word.csproj",
-                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
+                "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
+                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
             }
         };
         yield return new object[] {
-            "OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
+            "Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
             new[] {
-                "OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
-                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-                "OfficeIMO.Core/OfficeIMO.Core.csproj"
+                "Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
+                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
+                "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj"
             }
         };
     }
@@ -727,7 +727,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void VisioPdf_DependsOnlyOnTheNeutralModelAndItsFormatEngines() {
-        string[] references = GetProjectReferences(GetRepositoryPath("OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj"));
+        string[] references = GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Visio.Pdf/OfficeIMO.Visio.Pdf.csproj"));
 
         Assert.Equal(
             [
@@ -742,17 +742,17 @@ public sealed class PackageDependencyGuardrailTests {
 
     public static IEnumerable<object[]> OpenDocumentPdfAdapters() {
         yield return new object[] {
-            "OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj",
+            "Sources/OfficeIMO.OpenDocument.Odt.Pdf/OfficeIMO.OpenDocument.Odt.Pdf.csproj",
             new[] { "OfficeIMO.Word.OpenDocument", "OfficeIMO.Word.Pdf", "OfficeIMO.Pdf.Word" },
             new[] { "OfficeIMO.Excel", "OfficeIMO.PowerPoint" }
         };
         yield return new object[] {
-            "OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj",
+            "Sources/OfficeIMO.OpenDocument.Ods.Pdf/OfficeIMO.OpenDocument.Ods.Pdf.csproj",
             new[] { "OfficeIMO.Excel.OpenDocument", "OfficeIMO.Excel.Pdf", "OfficeIMO.Pdf.Excel" },
             new[] { "OfficeIMO.Word", "OfficeIMO.PowerPoint" }
         };
         yield return new object[] {
-            "OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj",
+            "Sources/OfficeIMO.OpenDocument.Odp.Pdf/OfficeIMO.OpenDocument.Odp.Pdf.csproj",
             new[] { "OfficeIMO.PowerPoint.OpenDocument", "OfficeIMO.PowerPoint.Pdf", "OfficeIMO.Pdf.PowerPoint" },
             new[] { "OfficeIMO.Word", "OfficeIMO.Excel" }
         };
@@ -824,13 +824,13 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj")]
-    [InlineData("OfficeIMO.Reader.Json/OfficeIMO.Reader.Json.csproj")]
-    [InlineData("OfficeIMO.MarkdownRenderer/OfficeIMO.MarkdownRenderer.csproj")]
-    [InlineData("OfficeIMO.MarkdownRenderer.SamplePlugin/OfficeIMO.MarkdownRenderer.SamplePlugin.csproj")]
-    [InlineData("OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj")]
-    [InlineData("OfficeIMO.Excel.GoogleSheets/OfficeIMO.Excel.GoogleSheets.csproj")]
-    [InlineData("OfficeIMO.Word.GoogleDocs/OfficeIMO.Word.GoogleDocs.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.Json/OfficeIMO.Reader.Json.csproj")]
+    [InlineData("Sources/OfficeIMO.MarkdownRenderer/OfficeIMO.MarkdownRenderer.csproj")]
+    [InlineData("Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/OfficeIMO.MarkdownRenderer.SamplePlugin.csproj")]
+    [InlineData("Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj")]
+    [InlineData("Sources/OfficeIMO.Excel.GoogleSheets/OfficeIMO.Excel.GoogleSheets.csproj")]
+    [InlineData("Sources/OfficeIMO.Word.GoogleDocs/OfficeIMO.Word.GoogleDocs.csproj")]
     public void SystemTextJsonPackageReference_IsLimitedToNonInboxTargets(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
@@ -858,7 +858,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void ReaderCore_HasNoFormatEngineProjectDependencies() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj");
 
         Assert.Empty(GetProjectReferences(projectPath));
         Assert.Equal(
@@ -868,7 +868,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void ReaderEmail_IsTheSingleEmailAdapterPackage() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Reader.Email/OfficeIMO.Reader.Email.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Email/OfficeIMO.Reader.Email.csproj");
         string[] references = GetProjectReferences(projectPath);
 
         Assert.Equal(
@@ -886,7 +886,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void ReaderImage_ExposesCoreAsARuntimeDependency() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Reader.Image/OfficeIMO.Reader.Image.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Image/OfficeIMO.Reader.Image.csproj");
         Assert.Equal(
             [
                 "../OfficeIMO.Reader.Core/OfficeIMO.Reader.Core.csproj",
@@ -935,7 +935,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void ReaderAll_ComposesReaderPackagesAndSharedArchiveOptions() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Reader.All/OfficeIMO.Reader.All.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Reader.All/OfficeIMO.Reader.All.csproj");
         string[] references = GetProjectReferences(projectPath);
 
         Assert.NotEmpty(references);
@@ -967,7 +967,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void Security_IsTheNeutralSingleCmsOwner() {
-        string projectPath = GetRepositoryPath("OfficeIMO.Security/OfficeIMO.Security.csproj");
+        string projectPath = GetRepositoryPath("Sources/OfficeIMO.Security/OfficeIMO.Security.csproj");
 
         Assert.Equal(
             ["../OfficeIMO.Core/OfficeIMO.Core.csproj"],
@@ -999,30 +999,30 @@ public sealed class PackageDependencyGuardrailTests {
 
         Assert.Contains(
             "../OfficeIMO.Security/OfficeIMO.Security.csproj",
-            GetProjectReferences(GetRepositoryPath("OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj")),
+            GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj")),
             StringComparer.Ordinal);
         Assert.Contains(
             "../OfficeIMO.Security/OfficeIMO.Security.csproj",
-            GetProjectReferences(GetRepositoryPath("OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj")),
+            GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj")),
             StringComparer.Ordinal);
         Assert.Contains(
             "../OfficeIMO.Security/OfficeIMO.Security.csproj",
-            GetProjectReferences(GetRepositoryPath("OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj")),
+            GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj")),
             StringComparer.Ordinal);
 
         Assert.DoesNotContain(
             "../OfficeIMO.Security/OfficeIMO.Security.csproj",
-            GetProjectReferences(GetRepositoryPath("OfficeIMO.All.AotSmoke/OfficeIMO.All.AotSmoke.csproj")),
+            GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.All.AotSmoke/OfficeIMO.All.AotSmoke.csproj")),
             StringComparer.Ordinal);
         Assert.Contains(
             "../OfficeIMO.Security/OfficeIMO.Security.csproj",
-            GetProjectReferences(GetRepositoryPath("OfficeIMO.Security.AotSmoke/OfficeIMO.Security.AotSmoke.csproj")),
+            GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Security.AotSmoke/OfficeIMO.Security.AotSmoke.csproj")),
             StringComparer.Ordinal);
     }
 
     [Theory]
-    [InlineData("OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
-    [InlineData("OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj")]
+    [InlineData("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
+    [InlineData("Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj")]
     public void NetFrameworkReferenceAssemblies_AreLimitedToNet472(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);

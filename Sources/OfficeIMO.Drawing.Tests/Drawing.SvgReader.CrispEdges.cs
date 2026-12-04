@@ -77,7 +77,7 @@ public sealed class DrawingSvgReaderCrispEdgesTests {
     }
 
     private static string ReadStripFixture() => File.ReadAllText(Path.Combine(RepositoryTestPaths.Find(),
-        "OfficeIMO.Drawing.Tests", "TestAssets", "Svg", "crisp-edges-pixel-strips.svg"));
+        "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "Svg", "crisp-edges-pixel-strips.svg"));
 
     private static string Wrap(string content) =>
         "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'>"

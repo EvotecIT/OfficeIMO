@@ -20,6 +20,6 @@
     <None Include="SUPPORT.md" Pack="true" PackagePath="/" />
     <None Include="operations.json" Pack="true" PackagePath="/" />
     <None Include="CAPABILITIES.md" Pack="true" PackagePath="/" />
-    <None Include="../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
+    <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

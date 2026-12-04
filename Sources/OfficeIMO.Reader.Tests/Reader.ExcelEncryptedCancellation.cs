@@ -91,7 +91,7 @@ public sealed class ReaderExcelEncryptedCancellationTests {
         : (File.ReadAllBytes(FixturePath("encrypted-native-control." + format)), "test-password");
 
     private static string FixturePath(string name) => Path.Combine(RepositoryTestPaths.Find(),
-        "OfficeIMO.TestAssets", "Documents", "ExcelEncryptionCorpus", name);
+        "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelEncryptionCorpus", name);
 
     private sealed class RetryCancellationStream : Stream {
         private readonly MemoryStream _inner;

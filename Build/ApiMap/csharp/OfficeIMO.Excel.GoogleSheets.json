@@ -6,7 +6,7 @@
       "phase": "A",
       "applied": "applied",
       "files": [
-        "OfficeIMO.Excel.GoogleSheets/GoogleSheetsBatchCompiler.Advanced.cs"
+        "Sources/OfficeIMO.Excel.GoogleSheets/GoogleSheetsBatchCompiler.Advanced.cs"
       ],
       "note": "Four chart and pivot notices use the M1 catalog at their existing emission sites; mapping behavior and severity remain unchanged."
     },

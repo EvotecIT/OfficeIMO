@@ -73,6 +73,6 @@ with interleaved root relationships use their `.xps` or `.oxps` extension with t
 default detection mode; their contents are assembled by the native package loader.
 
 The adapter references only `OfficeIMO.Reader.Core` and `OfficeIMO.Xps`.
-See the [native support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Xps/SUPPORT.md) and
-[PDF export API](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Xps.Pdf/README.md).
+See the [native support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Xps/SUPPORT.md) and
+[PDF export API](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Xps.Pdf/README.md).
 

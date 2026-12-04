@@ -13,10 +13,10 @@ internal static class ExecutionInterop {
         var moduleUri = new Uri(moduleBase.TrimEnd('/') + "/");
         if (!moduleUri.IsLoopback || moduleUri.Scheme != "http") throw new ArgumentException("Worker qualification requires loopback HTTP.");
         string script = File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "execution-contracts.js"));
-        string classicScript = File.ReadAllText(Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js"));
-        string executionScript = File.ReadAllText(Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo-execution.js"));
-        string moduleScript = File.ReadAllText(Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.mjs"));
-        string executionModule = File.ReadAllText(Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo-execution.mjs"));
+        string classicScript = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js"));
+        string executionScript = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo-execution.js"));
+        string moduleScript = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.mjs"));
+        string executionModule = File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo-execution.mjs"));
         string font = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repository, "Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "Carlito-Regular.ttf")));
         var reports = new List<object>();
         foreach (HtmlBrowserEngine engine in DataTablesInterop.Engines(args)) {

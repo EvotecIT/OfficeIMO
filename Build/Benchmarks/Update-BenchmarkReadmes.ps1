@@ -46,12 +46,12 @@ $CatalogPath = (Resolve-Path -LiteralPath $CatalogPath).ProviderPath
 
 $blocks = @(
     @{
-        Path = 'OfficeIMO.CSV.Benchmarks/README.md'
+        Path = 'Sources/OfficeIMO.CSV.Benchmarks/README.md'
         BlockId = 'officeimo-csv-benchmark-table'
         Comparison = @('markpflug-65k-csv-decoded', 'csv-25k-datareader-write')
     }
     @{
-        Path = 'OfficeIMO.Excel.Benchmarks/README.md'
+        Path = 'Sources/OfficeIMO.Excel.Benchmarks/README.md'
         BlockId = 'officeimo-excel-benchmark-table'
         Comparison = @('markpflug-65k-xlsx-typed', 'markpflug-65k-xlsb-typed', 'markpflug-65k-xls-typed', 'xlsx-25k-datareader-write')
     }

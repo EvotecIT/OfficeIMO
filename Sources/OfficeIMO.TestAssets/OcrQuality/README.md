@@ -7,14 +7,14 @@ This opt-in runner measures real, independently produced inputs with hash-bound 
 Install a native Tesseract executable, then run from the repository root:
 
 ```powershell
-dotnet run --project Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj -f net10.0 -- ocr-quality OfficeIMO.TestAssets/OcrQuality/manifest.json OfficeIMO.TestAssets <new-output-directory>
+dotnet run --project Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj -f net10.0 -- ocr-quality Sources/OfficeIMO.TestAssets/OcrQuality/manifest.json OfficeIMO.TestAssets <new-output-directory>
 ```
 
 The existing language provisioner downloads checksum-pinned `tessdata_fast` models for English, Spanish, German, and French. The scorecard records model digests, catalog revision, native executable version, framework, operating system, and architecture. PDF regions render through OfficeIMO at 300 DPI; the two pinned single-page TIFF scans pass their original bytes directly to the native provider. The shadow/skew PNG uses the existing scan cleanup owner. Each case runs twice over the same input, with page segmentation modes 3, 6, and 11 compared under one 45-second adaptive budget, including when the first attempt passes confidence checks.
 
 The default exit code gates completed recognition, source hashes, and word geometry inside the raster. Accuracy limits remain measured failures. Append `--require-quality` to require every declared CER and WER limit as well. Exits are 0 for the selected gate passing, 1 for a failed gate, 2 for setup or manifest errors, and 3 for cancellation. Ctrl+C and the 15-minute run deadline prevent publication of a final scorecard. Partial text and raster evidence can remain for diagnosis. An existing final scorecard is never overwritten.
 
-The [native qualification workflow](../../.github/workflows/ocr-native-quality.yml) runs the shared OCR contracts and this operational gate on hosted Windows, Linux, and macOS when explicitly dispatched. It is an opt-in evidence run outside ordinary pull-request correctness gates. Only a completed platform scorecard establishes execution evidence for that platform; the workflow definition alone does not.
+The [native qualification workflow](../../../.github/workflows/ocr-native-quality.yml) runs the shared OCR contracts and this operational gate on hosted Windows, Linux, and macOS when explicitly dispatched. It is an opt-in evidence run outside ordinary pull-request correctness gates. Only a completed platform scorecard establishes execution evidence for that platform; the workflow definition alone does not.
 
 ## Inputs and labels
 
@@ -38,4 +38,4 @@ CER uses Unicode code points; WER uses whitespace-separated tokens. Both apply N
 
 A confidence false pass means the word-evidence checks passed while CER or WER exceeded the gold limit. It does not measure whether a human would accept the result. Host peak working set is cumulative across the run and excludes the native child process; it is not per-document or provider peak memory. This small corpus is not a held-out calibration set. Thresholds should be evaluated on the intended workload before adoption.
 
-Remaining product work belongs in the [single roadmap](../../Docs/ROADMAP.md#document-assistant): filled invoices and independent structured labels, broader scripts and layouts, semantic support and omission, hosted model profiles, provider memory, and native Studio journeys.
+Remaining product work belongs in the [single roadmap](../../../Docs/ROADMAP.md#document-assistant): filled invoices and independent structured labels, broader scripts and layouts, semantic support and omission, hosted model profiles, provider memory, and native Studio journeys.

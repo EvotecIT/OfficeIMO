@@ -35,7 +35,7 @@ public sealed class ReaderPublisherAuthoringTests {
 
     [Fact]
     public void AppendedPagesKeepAuthoredLocationsInsideANativeBackedPublication() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", "TextBlank", "native-textblank.pub");
         PublisherDocument document = PublisherDocument.Load(path);
         document.AddPage();

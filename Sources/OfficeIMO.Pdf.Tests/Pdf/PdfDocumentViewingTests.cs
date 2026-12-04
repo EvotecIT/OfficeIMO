@@ -54,7 +54,7 @@ public sealed class PdfDocumentViewingTests {
             ContinueOnError = false, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
         // A provider-loaded font program is caller code that would receive the page text.
         var callerFonts = new global::OfficeIMO.Drawing.OfficeFontFaceCollection { FontProgramProvider = new CallerFontProgramProvider() };
-        callerFonts.Add("Helvetica", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf")));
+        callerFonts.Add("Helvetica", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf")));
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages("1", new PdfPageRenderOptions {
             ContinueOnError = false, Fonts = callerFonts }));
         Assert.False(restricted.PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);

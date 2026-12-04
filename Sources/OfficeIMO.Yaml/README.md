@@ -12,7 +12,7 @@ dotnet add package OfficeIMO.Yaml
 
 The serializer's source generator ships inside the package, so no second package is needed for trimmed or NativeAOT applications.
 
-To read YAML files through `Microsoft.Extensions.Configuration` (`AddYamlFile`), add [OfficeIMO.Yaml.Configuration](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Yaml.Configuration/README.md).
+To read YAML files through `Microsoft.Extensions.Configuration` (`AddYamlFile`), add [OfficeIMO.Yaml.Configuration](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Yaml.Configuration/README.md).
 
 ## Loading a document
 
@@ -102,7 +102,7 @@ string formatted = YamlFormatter.Format(text, new YamlFormatOptions { IndentWidt
 
 `YamlFormatter.Format` writes the whole document through the emitter `Reformat` uses, so values, spellings, anchors, aliases, tags, comments outside flow collections and blank lines above entries stay, and formatting formatted text returns it unchanged. `YamlFormatOptions` sets the indent width, `SequenceIndentation` (`Preserve`, `Compact`, `Indented`), `Quotes` (`Preserve`, `Single`, `Double`; strings that need escapes stay double-quoted), `LineEnding` and `FinalNewline`; settings left at their defaults follow the document's own conventions. `Format(YamlDocument, options)` formats an edited document without changing it. A document loaded with `YamlDialect.Unity` throws `NotSupportedException`, because Unity reads only the layout it writes; use `YamlLinter.Fix` for those files.
 
-The `officeimo yaml lint` and `officeimo yaml format` commands of [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md) run both on files and folders.
+The `officeimo yaml lint` and `officeimo yaml format` commands of [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md) run both on files and folders.
 
 ## Merge overlays
 

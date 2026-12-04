@@ -27,7 +27,7 @@
 
     <ItemGroup>
         <None Include="README.md" Pack="True" PackagePath="\" />
-        <None Include="..\Assets\OfficeIMO.png" Pack="True" PackagePath="\" />
+        <None Include="..\..\Assets\OfficeIMO.png" Pack="True" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">

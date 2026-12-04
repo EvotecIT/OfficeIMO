@@ -1,6 +1,6 @@
 # Huffman successive-approximation JPEG pairs
 
-Each pair is one 120×72 crop of `OfficeIMO.Examples/Images/Kulek.jpg`, encoded twice
+Each pair is one 120×72 crop of `Sources/OfficeIMO.Examples/Images/Kulek.jpg`, encoded twice
 by libjpeg-turbo (as bundled with Magick.NET-Q8 14.16.0) with the same quantization
 tables: once baseline and once with the library's standard progressive script.
 That script splits every component into spectral bands at reduced precision and then

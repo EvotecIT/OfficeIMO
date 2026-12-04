@@ -8,7 +8,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelXlsbRelatedPartsTests {
-    private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
+    private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
 
     [Theory]
     [InlineData(false)]

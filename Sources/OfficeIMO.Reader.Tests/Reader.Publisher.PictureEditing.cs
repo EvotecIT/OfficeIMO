@@ -9,7 +9,7 @@ namespace OfficeIMO.Reader.Tests;
 public sealed class ReaderPublisherPictureEditingTests {
     [Fact]
     public void InMemoryPublisherProjectionIncludesCurrentPictureAssetsWithoutReopeningTheSource() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", "Image", "native-image.pub");
         byte[] source = File.ReadAllBytes(path);
         PublisherDocument document = PublisherDocument.Load(source);

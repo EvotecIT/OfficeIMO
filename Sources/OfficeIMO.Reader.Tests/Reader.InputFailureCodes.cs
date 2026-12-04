@@ -122,7 +122,7 @@ public sealed class ReaderInputFailureCodeTests {
 
     [Fact]
     public void CertificateProtectedPdfIsUnsupportedEncryptionNotAMissingPassword() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Pdf.Tests", "Pdf", "Fixtures", "Interoperability",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Pdf.Tests", "Pdf", "Fixtures", "Interoperability",
             "PublicKeyEncryption", "pyhanko-s4-rc4-128.pdf");
         OfficeDocumentReader reader = OfficeIMO.Reader.Tests.ReaderTestReaders.All;
 

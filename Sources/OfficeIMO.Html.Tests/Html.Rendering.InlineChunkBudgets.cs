@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                 + "</span></div>";
             var options = new HtmlRenderOptions { MaxLayoutOperations = 20_000 };
             options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-                "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+                "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
 
             HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
                 HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options));

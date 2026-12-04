@@ -15,7 +15,7 @@ public sealed class ExcelSpreadsheetXmlTests {
 
     [Fact]
     public void Xml_import_reads_native_Excel_saved_formulas_and_caches_without_calculation() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-financial.xml");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-financial.xml");
         using var document = ExcelDocument.ImportSpreadsheetXml(path).Value;
         Assert.Equal(38, document.InspectFormulas().Formulas.Count);
         Assert.InRange(document.Sheets[0].Cell(1, 1).GetValue<double>(), 0.00770147248, 0.00770147250);

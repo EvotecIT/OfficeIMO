@@ -70,7 +70,7 @@ Run the selector and its focused contracts locally:
 ```sh
 python -m unittest discover -s Build/Ci -p 'test_*.py'
 python Build/Ci/select.py --base origin/master
-python Build/Ci/select.py --files OfficeIMO.Word/WordDocument.cs
+python Build/Ci/select.py --files Sources/OfficeIMO.Word/WordDocument.cs
 python Build/Ci/select.py --full
 ```
 

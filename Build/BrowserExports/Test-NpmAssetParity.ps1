@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string] $PackagePath,
-    [string] $BundleDirectory = "$PSScriptRoot/../../OfficeIMO.JavaScript/bundles"
+    [string] $BundleDirectory = "$PSScriptRoot/../../Sources/OfficeIMO.JavaScript/bundles"
 )
 $ErrorActionPreference = 'Stop'
 $package = [IO.Path]::GetFullPath($PackagePath)

@@ -10,7 +10,7 @@ using Svg = DocumentFormat.OpenXml.Office2019.Drawing.SVG;
 namespace OfficeIMO.Tests {
     public class PowerPointImagePartReuseTests {
         private static byte[] Asset(string name) =>
-            File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", name));
+            File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", name));
 
         [Fact]
         public void IdenticalPicturesShareOneImagePart() {

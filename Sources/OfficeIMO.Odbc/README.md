@@ -13,7 +13,7 @@ Compare the ZIP's `Get-FileHash -Algorithm SHA256` output with the digest in its
 Build from source on Windows x64 using the repository's .NET SDK and Visual Studio Build Tools' **Desktop development with C++** workload, which NativeAOT requires:
 
 ```powershell
-dotnet publish OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc
+dotnet publish Sources/OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc
 ```
 
 ## Register, upgrade and remove
@@ -117,10 +117,10 @@ The driver rejects writes, transactions, SQL batches, CTEs, PRAGMA/ATTACH comman
 The optional driver and its verification projects stay outside the main solution so ordinary OfficeIMO consumers do not acquire SQLite. Run managed contracts, publish the native driver, build the independent .NET client, then exercise both clients through Windows' driver manager:
 
 ```powershell
-dotnet test OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj -c Release
-dotnet publish OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc
-dotnet build OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c Release -o artifacts/odbc-client
-python OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
+dotnet test Sources/OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj -c Release
+dotnet publish Sources/OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc
+dotnet build Sources/OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c Release -o artifacts/odbc-client
+python Sources/OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
 ```
 
 The verification creates its own workbook and a private registry hive, redirects registry lookup only inside its child test processes, and removes both afterward. It does not require administrator rights or modify installed ODBC drivers. It checks Unicode, numeric and null values, parameter and column binding, metadata, truncation, timeout and cancellation diagnostics, and that queries leave the source workbook unchanged. Both clients verify that replacing a workbook leaves an open snapshot intact and that a new physical connection sees the replacement.

@@ -2,7 +2,7 @@
 .SYNOPSIS
 Checks that the restricted-library benchmark filter keeps open libraries and drops restricted ones unless enabled.
 .DESCRIPTION
-Benchmarks/BenchmarkLibraryFilter.cs reads the library policy embedded from Build/benchmark-libraries.json. This lists
+Sources/Benchmarks/BenchmarkLibraryFilter.cs reads the library policy embedded from Build/benchmark-libraries.json. This lists
 the 65K XLSX comparison of OfficeIMO.Excel.Benchmarks, whose OfficeIMO case carries library:OfficeIMO (open) and whose
 EPPlus case carries library:epplus (acceptance-required), and requires:
 - without OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES, the OfficeIMO case is listed and the EPPlus case is not;

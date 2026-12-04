@@ -15,7 +15,7 @@ public sealed class PdfFormPageRewriteTests {
     [InlineData("reorder")]
     [InlineData("move")]
     public void ReportLabFieldsRemainLiveAfterPageTransfer(string operation) {
-        byte[] bytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "PdfFormOcr", "reportlab-scanned-form.pdf"));
+        byte[] bytes = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "PdfFormOcr", "reportlab-scanned-form.pdf"));
         PdfDocument source = PdfDocument.Load(bytes);
         PdfDocument result = operation switch {
             "insert" => PdfDocument.Create(compose => { compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); compose.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(400))); }).Pages.Insert(2, source),
@@ -253,7 +253,7 @@ public sealed class PdfFormPageRewriteTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ImportRefusesFieldOwnershipThatCannotBePreserved(bool taggedTarget) {
-        var source = PdfDocument.Load(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "PdfFormOcr", "reportlab-scanned-form.pdf")));
+        var source = PdfDocument.Load(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "PdfFormOcr", "reportlab-scanned-form.pdf")));
         PdfDocument target = taggedTarget ? PdfDocument.Create().TaggedPdfCatalogMarkers().H1("Tagged") : source;
         byte[] before = target.ToBytes();
         var error = Assert.Throws<NotSupportedException>(() => target.Pages.Insert(1, source));

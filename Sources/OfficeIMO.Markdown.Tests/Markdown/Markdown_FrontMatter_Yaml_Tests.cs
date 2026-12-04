@@ -118,7 +118,7 @@ public class Markdown_FrontMatter_Yaml_Tests {
 
     /// <summary>
     /// Opt-in: set OFFICEIMO_YAML_CORPUS_CACHE to the large YAML corpus cache (fetched by
-    /// OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1) to check its Jekyll, Hugo and docs front matter.
+    /// Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1) to check its Jekyll, Hugo and docs front matter.
     /// </summary>
     [Fact]
     public void Large_Front_Matter_Corpus_Round_Trips_Byte_For_Byte_When_Configured() {

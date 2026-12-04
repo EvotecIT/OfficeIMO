@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
                     return directory.FullName;
                 }
 
-                string pdfProjectRoot = Path.Combine(directory.FullName, "OfficeIMO.Pdf.Tests");
+                string pdfProjectRoot = Path.Combine(directory.FullName, "Sources", "OfficeIMO.Pdf.Tests");
                 if (File.Exists(Path.Combine(pdfProjectRoot, "OfficeIMO.Pdf.Tests.csproj"))) {
                     return pdfProjectRoot;
                 }

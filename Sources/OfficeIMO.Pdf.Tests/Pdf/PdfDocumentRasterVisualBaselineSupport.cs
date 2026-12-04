@@ -273,7 +273,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 return directory.FullName;
             }
 
-            string aggregateProjectRoot = Path.Combine(directory.FullName, "OfficeIMO.Tests");
+            string aggregateProjectRoot = Path.Combine(directory.FullName, "Sources", "OfficeIMO.Tests");
             if (File.Exists(Path.Combine(aggregateProjectRoot, "Images", "EvotecLogo.png"))) {
                 return aggregateProjectRoot;
             }

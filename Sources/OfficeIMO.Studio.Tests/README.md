@@ -3,7 +3,7 @@
 Run the regular suite with:
 
 ```powershell
-dotnet test OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj
+dotnet test Sources/OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj
 ```
 
 The process-recovery tests launch this test assembly in child processes with temporary profiles. They terminate a writer after its edits and session record have been stored, then verify recovery or privacy settings in another process. This covers abrupt process termination, not power-loss durability or installed application startup.
@@ -15,7 +15,7 @@ To save rendered screenshots, set `OFFICEIMO_STUDIO_VISUAL_OUTPUT` to a task-own
 After building the test project, run:
 
 ```bash
-bash OfficeIMO.Studio.Tests/Run-StorageAcceptance.sh
+bash Sources/OfficeIMO.Studio.Tests/Run-StorageAcceptance.sh
 ```
 
 An optional first argument selects a different built `OfficeIMO.Studio.Tests.dll`. The runner requires .NET 10, `unshare`, `mount`, `umount`, and permission to create user and mount namespaces.

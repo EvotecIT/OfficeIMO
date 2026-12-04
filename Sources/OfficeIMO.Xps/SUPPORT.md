@@ -92,9 +92,9 @@ the unspecified-extra-channel TIFF disagreement and photographic producer covera
 
 ### Bounded Windows WPF comparison
 
-The [opt-in Windows runner](../Build/XpsWindowsEvidence/README.md) compares native
+The [opt-in Windows runner](../../Build/XpsWindowsEvidence/README.md) compares native
 Microsoft WPF rendering with managed XPS rendering and the rendered PDF projection
-at 96 dpi. Its [recorded run](../Build/XpsWindowsEvidence/Evidence/2026-10-07/report.json)
+at 96 dpi. Its [recorded run](../../Build/XpsWindowsEvidence/Evidence/2026-10-07/report.json)
 contains input/output hashes, assembly versions and hashes, source context,
 diagnostics and both full-image and stable-interior error measurements.
 
@@ -730,7 +730,7 @@ the gradient-filled bold outline. Bold fill is applied once through a
 coverage mask in a local viewport; repeated small runs and non-tiled strokes do
 not allocate a page-sized coverage layer each. These style checks do not qualify native font hinting.
 
-The open qualification and rendering work belongs in [the roadmap](../Docs/ROADMAP.md#xpsopenxps).
+The open qualification and rendering work belongs in [the roadmap](../../Docs/ROADMAP.md#xpsopenxps).
 
 ICC image qualification uses 24 independently encoded Pillow/LittleCMS fixtures,
 covering associated/embedded RGB, gray, CMYK and alpha combinations. Both dialects

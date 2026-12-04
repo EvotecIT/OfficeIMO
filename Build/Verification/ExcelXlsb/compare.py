@@ -18,7 +18,7 @@ import zipfile
 
 
 HERE = Path(__file__).resolve().parent
-READER = Path("OfficeIMO.Excel/Xlsb/XlsbWorkbookReader.cs")
+READER = Path("Sources/OfficeIMO.Excel/Xlsb/XlsbWorkbookReader.cs")
 CAPTURE = """            string? captureDirectory = Environment.GetEnvironmentVariable("OFFICEIMO_XLSB_CORPUS");
             if (!string.IsNullOrEmpty(captureDirectory)) {
                 using var hash = System.Security.Cryptography.SHA256.Create();
@@ -62,7 +62,7 @@ def capture_test_inputs(checkout, destination, build_lock):
     field = "        private static readonly object CaptureCorpusLock = new();\n\n"
     reader.write_text(source.replace(anchor, field + anchor + "\n" + CAPTURE, 1))
     try:
-        project = "OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+        project = "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
         run_locked(["dotnet", "build", project, "-c", "Release", "-f", "net10.0", "-m:2"], checkout, build_lock)
         run_locked(["dotnet", "test", project, "-c", "Release", "-f", "net10.0", "--no-build", "-m:2",
                     "--filter", "FullyQualifiedName~Xlsb&Category!=Performance"], checkout, build_lock,

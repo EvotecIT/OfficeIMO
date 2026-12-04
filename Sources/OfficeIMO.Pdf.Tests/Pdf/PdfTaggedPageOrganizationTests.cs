@@ -237,7 +237,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
 
     [Fact]
     public void IndependentTaggedProducerRetainsTagsOnReorderAndExtract() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
         PdfDocument source = PdfDocument.Load(path);
         Assert.True(source.Inspect().HasTaggedContent);
         foreach (PdfDocument output in new[] { source.Pages.Reorder(1), source.Pages.Extract(1), source.Pages.Duplicate(1) }) {

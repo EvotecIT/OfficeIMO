@@ -13,7 +13,7 @@ public class JsonTestSuiteOracleTests {
         ["y_object_duplicated_key_and_value.json"] = "Duplicate keys are rejected by design; YAML, TOML and XML targets cannot hold them."
     };
 
-    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
+    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
 
     public static TheoryData<string> Cases() {
         var data = new TheoryData<string>();

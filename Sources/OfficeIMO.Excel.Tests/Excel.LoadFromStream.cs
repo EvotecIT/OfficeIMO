@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Load_XlsbConfiguredCancellationPrecedesBufferingAndExplicitNoneUsesASnapshot()
         {
-            string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+            string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
                 "XlsbCorpus", "excel-generated", "basic-values-formula.xlsb");
             using var input = new CountLoadReadsMemoryStream(File.ReadAllBytes(path));
             using var cancellation = new CancellationTokenSource();

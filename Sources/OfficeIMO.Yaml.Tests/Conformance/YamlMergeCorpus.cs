@@ -39,7 +39,7 @@ public sealed class YamlMergePair {
     public override string ToString() => Id;
 }
 
-/// <summary>The merge pairs under <c>OfficeIMO.TestAssets/Yaml/Merge</c>.</summary>
+/// <summary>The merge pairs under <c>Sources/OfficeIMO.TestAssets/Yaml/Merge</c>.</summary>
 public static class YamlMergeCorpus {
     /// <summary>Loads every pair, verifying the SHA-256 of each file the manifest lists.</summary>
     public static IReadOnlyList<YamlMergePair> Load() {

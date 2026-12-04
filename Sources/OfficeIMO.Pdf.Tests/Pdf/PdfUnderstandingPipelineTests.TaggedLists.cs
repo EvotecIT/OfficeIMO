@@ -42,7 +42,7 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void StructuredRead_RetainsNestedListLevelsFromNativePagesExport() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "list-counter-explicit-v15.4-pages.pdf");
         using PdfDocument document = PdfDocument.Load(path);
         PdfLogicalPage page = Assert.Single(document.Read().Pages);

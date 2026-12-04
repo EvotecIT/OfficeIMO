@@ -78,7 +78,7 @@
     }
   ],
   "nativeReference": {
-    "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-milliseconds-v14.5.numbers",
+    "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-milliseconds-v14.5.numbers",
     "sha256": "cc4993fadc018e5b31c525a6fba2d4c847710a2ff1524fc510d12bbb380eb0ff",
     "bytes": 697431,
     "nativeXlsxSha256": "d1edf1c84de9fac07af77374c0b7274a67d9ccbdc365e7b11654454046946412",
@@ -92,7 +92,7 @@
     "producer": "Numbers 14.5 (7045.0.17)",
     "independentDecoder": "numbers-parser 4.19.0"
   },
-  "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-milliseconds-v14.5.json",
+  "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-milliseconds-v14.5.json",
   "managedValidation": {
     "iworkTestsEachTarget": 2726,
     "workflowsIWorkTestsEachTarget": 94,
@@ -108,7 +108,7 @@
     "Native Excel appearance for this millisecond reference, automatic units, millisecond-only totals, other label styles, locales and additional producer versions remain unqualified."
   ],
   "reproduction": [
-    "DOTNET_PROCESSOR_COUNT=2 dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true -m:2 -p:UseSharedCompilation=false",
+    "DOTNET_PROCESSOR_COUNT=2 dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true -m:2 -p:UseSharedCompilation=false",
     "Run the published OfficeIMO.IWork.AotSmoke executable directly."
   ],
   "localReview": {

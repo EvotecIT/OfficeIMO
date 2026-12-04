@@ -167,8 +167,8 @@ public sealed class OfficeDrawingPortableTests {
         if (evidence != null) {
             var manifest = fonts.Faces.Select(face => new { family = face.FamilyName, slot = Slot(face.Style),
                 path = Path.Combine(AppContext.BaseDirectory, "Fonts", "OfficeIMOBaselineSans-" + FaceFile(face.Style) + ".ttf"),
-                source = "OfficeIMO.TestAssets/Fonts/OfficeIMOBaselineSans-" + FaceFile(face.Style) + ".ttf",
-                sha256 = Convert.ToHexString(SHA256.HashData(face.Data)).ToLowerInvariant(), license = "SIL OFL 1.1", notice = "OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt" });
+                source = "Sources/OfficeIMO.TestAssets/Fonts/OfficeIMOBaselineSans-" + FaceFile(face.Style) + ".ttf",
+                sha256 = Convert.ToHexString(SHA256.HashData(face.Data)).ToLowerInvariant(), license = "SIL OFL 1.1", notice = "Sources/OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt" });
             File.WriteAllText(Path.Combine(evidence, "font-manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
         }
     }

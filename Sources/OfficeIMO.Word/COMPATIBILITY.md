@@ -1,6 +1,6 @@
 # OfficeIMO.Word compatibility
 
-This matrix describes the current Word contract. “Partial” means useful behavior exists with an explicit preservation, rendering, signing, or interoperability boundary. Open Word work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
+This matrix describes the current Word contract. “Partial” means useful behavior exists with an explicit preservation, rendering, signing, or interoperability boundary. Open Word work is tracked in the repository [roadmap](../../Docs/ROADMAP.md).
 
 ## Formats
 
@@ -9,7 +9,7 @@ This matrix describes the current Word contract. “Partial” means useful beha
 | DOCX/DOCM/DOTX/DOTM | Native create, load, inspect, edit, preserve, and save through `WordDocument` | Unknown or preservation-sensitive parts are reported before edit-heavy workflows |
 | DOC/DOT | First-party binary import, supported native writer subset, guarded DOC/DOCX conversion, feature reporting, and source-preserving fallbacks | Unsupported binary features remain diagnosed, preserved, visually represented, or blocked according to compatibility policy |
 
-The detailed legacy contract is documented in [DOC/DOCX compatibility](../Docs/officeimo.word.legacy-doc-compatibility.md) and [Word/Excel interoperability](../Docs/officeimo.word-excel-interoperability.md).
+The detailed legacy contract is documented in [DOC/DOCX compatibility](../../Docs/officeimo.word.legacy-doc-compatibility.md) and [Word/Excel interoperability](../../Docs/officeimo.word-excel-interoperability.md).
 
 ## Document capabilities
 
@@ -20,7 +20,7 @@ The detailed legacy contract is documented in [DOC/DOCX compatibility](../Docs/o
 | Styles and theme | Supported | Per-document paragraph, character and table styles: list, create, edit, inherit, apply, remove and import from documents or templates with keep, overwrite or rename conflict handling. Theme colour scheme, major and minor Latin fonts and theme import; East Asian and complex-script theme fonts and the theme's format scheme are preserved, not edited |
 | Headers, footers, notes, fields, variables, bibliography | Broad | Common authoring, readback, editing, and preservation paths are available with structured diagnostics for unsupported shapes |
 | Images, drawings, charts, shapes, and SmartArt | Partial | Common images, charts, shapes, and shared Drawing export are supported; advanced anchoring, imported chart mutation, SmartArt editing, grouping, and Word-exact layout remain bounded |
-| Templates and mail merge | Broad | Merge fields, conditionals, repeated rows/blocks/sections, content controls, Custom XML binding, validation, batch output, and formatting-preserving replacements are covered by the [scenario matrix](../Docs/officeimo.word-template-mail-merge-scenarios.md) |
+| Templates and mail merge | Broad | Merge fields, conditionals, repeated rows/blocks/sections, content controls, Custom XML binding, validation, batch output, and formatting-preserving replacements are covered by the [scenario matrix](../../Docs/officeimo.word-template-mail-merge-scenarios.md) |
 | Content controls and forms | Broad for common SDTs | Text, rich text, checkbox, date, dropdown, combo, picture, repeating-section, tag/alias lookup, fill, extraction, and preflight are supported; advanced mapping/binding shapes remain bounded |
 | Comments, revisions, and review reports | Broad | Classic comments/replies/resolution, imported review metadata, scoped accept/reject, visible markup, structured JSON/Markdown reports, and supported redline artifacts are available. Sanitized Word-authored and imported-shape proof covers bounded body/nested-table, note, header, footer, text-box, and content-control locations; complete Word-compatible review semantics are not claimed |
 | Document comparison | Broad structured comparison | Deterministic paragraph/run/table/image/field/content-control/bookmark/link/list/comment/revision findings and supported in-place or generated redline output are available. Every report carries stable limitation codes for theme/conditional-style/numbering effective formatting and revision-metadata-only move semantics when those shapes are present |
@@ -30,7 +30,7 @@ The detailed legacy contract is documented in [DOC/DOCX compatibility](../Docs/o
 | Macros and embedded payloads | Inspect/preserve/manage | VBA, package, OLE, and ActiveX payloads can be inventoried, hashed, extracted, attached/replaced/removed without execution. VBA signature parts can be inspected cross-platform; source-level VBA and full OLE/ActiveX editing are outside the contract |
 | Digital signatures | OPC and VBA cross-platform | Cross-platform OPC XML-signature creation supports relationship-transform and canonicalization-aware digests, signature math, signer-chain trust/revocation policy, RFC 3161 timestamp-authority validation, resource budgets, and save invalidation policy. Managed VBA signing creates and validates legacy, agile, and V3 profiles through an explicit security provider; a registered Microsoft Office SIP is optional differential evidence on Windows |
 | Protection and encryption | Broad | Document protection, encrypted OOXML workflows, package security, and active/external-content policy are available with typed findings |
-| Hidden data and personal information | Supported | `InspectHiddenData` and `RemoveHiddenData` cover properties, comments, tracked changes, reviewer identities, hidden text, variables, RSIDs, custom XML, image metadata, printer settings and template references; see the [hidden data support matrix](../Docs/officeimo.hidden-data-support-matrix.md) for what is retained |
+| Hidden data and personal information | Supported | `InspectHiddenData` and `RemoveHiddenData` cover properties, comments, tracked changes, reviewer identities, hidden text, variables, RSIDs, custom XML, image metadata, printer settings and template references; see the [hidden data support matrix](../../Docs/officeimo.hidden-data-support-matrix.md) for what is retained |
 | Accessibility inspection | Supported body checks | `InspectAccessibility` checks alternative text, headings, table headers and layout tables (heuristic), link text, explicit-colour contrast, floating objects, blank-paragraph spacing, title and language; `FixAccessibility` sets a title, a default language and table header rows. Headers, footers and automatic-colour contrast are not checked |
 | Feature inspection and preflight | Supported | `InspectFeatures()`, capability preflight, `Can`, `EnsureCan`, diagnostics, repair hints, and preservation reports route reads, edits, templates, rendering, and save workflows explicitly |
 
@@ -72,7 +72,7 @@ edit VBA source, discover private keys, or recover passwords.
 
 ## Conversion and rendering
 
-- [Word/HTML support](../Docs/officeimo.word-html-support-matrix.md) states the bidirectional HTML contract.
+- [Word/HTML support](../../Docs/officeimo.word-html-support-matrix.md) states the bidirectional HTML contract.
 - Markdown conversion uses the owning Markdown models and reports destination-specific loss.
 - PDF conversion uses the Word adapter over the shared PDF/Drawing owners and returns structured fidelity evidence.
 - Managed image export produces PNG, JPEG, TIFF, WebP, and SVG through shared Drawing primitives with estimated pagination and explicit diagnostics.
@@ -88,8 +88,8 @@ Signed inputs are blocked from ordinary save by default. A caller must explicitl
 ## Validation
 
 - [Word tests](../OfficeIMO.Word.Tests)
-- [Office interoperability gate](../Build/Test-OfficeInteroperabilityGate.ps1)
-- [Word/Excel interoperability guide](../Docs/officeimo.word-excel-interoperability.md)
-- [Template and mail-merge scenario matrix](../Docs/officeimo.word-template-mail-merge-scenarios.md)
-- [Word/HTML support matrix](../Docs/officeimo.word-html-support-matrix.md)
-- [Image export capability matrix](../Docs/officeimo.image-export-capability-matrix.md)
+- [Office interoperability gate](../../Build/Test-OfficeInteroperabilityGate.ps1)
+- [Word/Excel interoperability guide](../../Docs/officeimo.word-excel-interoperability.md)
+- [Template and mail-merge scenario matrix](../../Docs/officeimo.word-template-mail-merge-scenarios.md)
+- [Word/HTML support matrix](../../Docs/officeimo.word-html-support-matrix.md)
+- [Image export capability matrix](../../Docs/officeimo.image-export-capability-matrix.md)

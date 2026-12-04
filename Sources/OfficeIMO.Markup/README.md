@@ -111,11 +111,11 @@ result.Document.SaveAsWord("status-brief.docx", new MarkupWordExportOptions {
 
 | Package | Use it for |
 | --- | --- |
-| [OfficeIMO.Markup.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markup.Word/README.md) | Export markup documents to Word. |
-| [OfficeIMO.Markup.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markup.Excel/README.md) | Export markup workbooks to Excel. |
-| [OfficeIMO.Markup.PowerPoint](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markup.PowerPoint/README.md) | Export markup presentations to PowerPoint. |
-| [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md) | Parse, validate, emit, and export from the `officeimo markup` command area. |
-| [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown/README.md) | Markdown model used by the markup parser. |
+| [OfficeIMO.Markup.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.Word/README.md) | Export markup documents to Word. |
+| [OfficeIMO.Markup.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.Excel/README.md) | Export markup workbooks to Excel. |
+| [OfficeIMO.Markup.PowerPoint](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup.PowerPoint/README.md) | Export markup presentations to PowerPoint. |
+| [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md) | Parse, validate, emit, and export from the `officeimo markup` command area. |
+| [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown/README.md) | Markdown model used by the markup parser. |
 
 ## Targets and license
 

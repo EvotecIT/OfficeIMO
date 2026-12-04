@@ -44,4 +44,4 @@ if (parsed.HasCompleteMapping && parsed.Invoice.Lines.Count > 0) {
 
 The core has no external runtime dependencies and targets .NET Standard 2.0, .NET 8, .NET 10 and .NET Framework 4.7.2. Validation and KSeF target .NET 8 and .NET 10; business-rule validation needs a Java runtime and the rule archives you download. Validation results describe structure and pinned rules; they do not certify tax treatment, network delivery or KSeF acceptance.
 
-Start with the [invoicing guide](/docs/invoicing/) or read the [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Invoicing/README.md).
+Start with the [invoicing guide](/docs/invoicing/) or read the [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md).

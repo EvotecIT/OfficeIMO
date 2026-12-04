@@ -24,13 +24,13 @@
     <Compile Include="..\OfficeIMO.Drawing.Benchmarks\ImageBenchmarkCorpus.cs"
              Link="Shared\ImageBenchmarkCorpus.cs" />
     <Compile Include="..\Benchmarks\BenchmarkOutputValidationLog.cs" Link="Shared\BenchmarkOutputValidationLog.cs" />
-    <None Include="..\Assets\Images\Others\Logo-evotec.png"
+    <None Include="..\..\Assets\Images\Others\Logo-evotec.png"
           Link="Corpus\logo.png"
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Examples\Images\Kulek.jpg"
           Link="Corpus\photo.jpg"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\static\images\studio\workspace-light.png"
+    <None Include="..\..\Website\static\images\studio\workspace-light.png"
           Link="Corpus\screenshot.png"
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Examples\Images\example.gif"

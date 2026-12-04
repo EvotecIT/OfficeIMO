@@ -11,7 +11,7 @@ Create, edit, read and convert PowerPoint presentations in .NET without Microsof
 dotnet add package OfficeIMO.PowerPoint
 ```
 
-Add [OfficeIMO.PowerPoint.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.Pdf/README.md) only if you need `SaveAsPdf`.
+Add [OfficeIMO.PowerPoint.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.Pdf/README.md) only if you need `SaveAsPdf`.
 
 ## Quick start
 
@@ -62,12 +62,12 @@ The [PowerPoint guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/of
 
 | Target | Package |
 | --- | --- |
-| PDF | [OfficeIMO.PowerPoint.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.Pdf/README.md) |
-| HTML | [OfficeIMO.PowerPoint.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.Html/README.md) |
-| OpenDocument presentations | [OfficeIMO.PowerPoint.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.OpenDocument/README.md) |
-| Google Slides | [OfficeIMO.PowerPoint.GoogleSlides](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.GoogleSlides/README.md) |
-| Apple Keynote | [OfficeIMO.PowerPoint.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.IWork/README.md) |
-| PDF back to PowerPoint | [OfficeIMO.Pdf.PowerPoint](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf.PowerPoint/README.md) |
+| PDF | [OfficeIMO.PowerPoint.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.Pdf/README.md) |
+| HTML | [OfficeIMO.PowerPoint.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.Html/README.md) |
+| OpenDocument presentations | [OfficeIMO.PowerPoint.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.OpenDocument/README.md) |
+| Google Slides | [OfficeIMO.PowerPoint.GoogleSlides](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.GoogleSlides/README.md) |
+| Apple Keynote | [OfficeIMO.PowerPoint.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.IWork/README.md) |
+| PDF back to PowerPoint | [OfficeIMO.Pdf.PowerPoint](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.PowerPoint/README.md) |
 
 Saving to another format returns an `OfficeConversionReport` that lists anything the target couldn't carry.
 
@@ -79,8 +79,8 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 
 - [OfficeIMO.PowerPoint on officeimo.com](https://officeimo.com/products/powerpoint/) and the [PowerPoint docs](https://officeimo.com/docs/powerpoint/).
 - [PowerPoint guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.powerpoint-guide.md).
-- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/PowerPoint) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficePowerPoint`, `Export-OfficePowerPoint`). Command line: `officeimo convert deck.pptx deck.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/PowerPoint) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficePowerPoint`, `Export-OfficePowerPoint`). Command line: `officeimo convert deck.pptx deck.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

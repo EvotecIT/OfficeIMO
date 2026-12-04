@@ -473,7 +473,7 @@ writes the error on stderr only.
 
 - `officeimo invoice` inspects, validates, converts and renders CII/UBL invoices through the shared invoice workflows, individually or in bounded batches.
 
-- `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
+- `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
 - `officeimo read` and `officeimo extract` are convenient aliases for `officeimo reader read`.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
@@ -518,7 +518,7 @@ officeimo hidden-data remove .\proposal.docx --output .\shared.docx --force --ki
 officeimo hidden-data remove .\poster.docx --kinds default,provenance --keep-provenance c2pa
 ```
 
-Output uses the `officeimo.hidden-data.result.v1` schema from `OfficeHiddenDataReportSerializer`, with one finding per item, its outcome and its scope. Inputs are Office, Visio, OpenDocument, EPUB and image files. `--kinds` takes `default`, `all` or category names such as `provenance`, `hidden-content` and `image-metadata`. Removal never changes the input and refuses to invalidate a signature unless `--remove-invalidated-signatures` is given. The `officeimo_inspect_hidden_data` and `officeimo_remove_hidden_data` MCP tools take the same choices. The [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md) lists every category.
+Output uses the `officeimo.hidden-data.result.v1` schema from `OfficeHiddenDataReportSerializer`, with one finding per item, its outcome and its scope. Inputs are Office, Visio, OpenDocument, EPUB and image files. `--kinds` takes `default`, `all` or category names such as `provenance`, `hidden-content` and `image-metadata`. Removal never changes the input and refuses to invalidate a signature unless `--remove-invalidated-signatures` is given. The `officeimo_inspect_hidden_data` and `officeimo_remove_hidden_data` MCP tools take the same choices. The [hidden data matrix](../../Docs/officeimo.hidden-data-support-matrix.md) lists every category.
 
 ## Accessibility checks
 
@@ -682,7 +682,7 @@ For PDF-to-EPUB conversion with `officeimo_convert`, set `format` to `epub`.
 reflowable text and fixed-layout images when the source contains both.
 With Tesseract configured at server startup, `ocr`, `ocrLanguage`, and `ocrPages`
 enable OCR for eligible source pages. The workflow report includes per-page
-layout and available OCR confidence. [PDF to EPUB](../Docs/officeimo.workflows-guide.md#pdf-to-epub)
+layout and available OCR confidence. [PDF to EPUB](../../Docs/officeimo.workflows-guide.md#pdf-to-epub)
 
 Directory inspection, search, fetch and Markdown/JSON conversion bind their source IDs to the normalized package-content hash from the same bounded Reader capture as the returned content. Fetch reapplies the allowed-root policy and rejects stale IDs after member edits. Semantic export files must be outside the source bundle, including through directory aliases; permissions and package separation are checked again before publication. Native sandbox bookmarks and storage-provider permissions require separate host qualification.
 
@@ -794,14 +794,14 @@ Install the [OfficeIMO Document Tools plugin](https://github.com/EvotecIT/Office
 Contributors can run the current checkout without installing the package:
 
 ```powershell
-dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj -- help
-dotnet run --project OfficeIMO.Tool/OfficeIMO.Tool.csproj -- convert report.docx report.pdf
+dotnet run --project Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj -- help
+dotnet run --project Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj -- convert report.docx report.pdf
 ```
 
 To build the per-platform NuGet packages locally, pack with the property the release sets:
 
 ```powershell
-dotnet pack OfficeIMO.Tool/OfficeIMO.Tool.csproj -c Release -p:PowerForgePackaging=true
+dotnet pack Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj -c Release -p:PowerForgePackaging=true
 ```
 
 The CLI remains a thin surface over the owning OfficeIMO packages; reusable conversion and extraction behavior belongs in those packages rather than in command handlers.

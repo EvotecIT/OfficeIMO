@@ -138,7 +138,7 @@ public sealed class ReaderEncryptionDetectionTests {
 
         // No writer produces encrypted .doc files, so set the FIB fEncrypted bit on a real Word 97 document.
         byte[] plainDocument = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Documents", "LegacyDocCorpus", "ComSimpleParagraphs.doc"));
+            "Sources", "OfficeIMO.TestAssets", "Documents", "LegacyDocCorpus", "ComSimpleParagraphs.doc"));
         byte[] wordDocument = SetWordFibEncrypted(plainDocument);
 
         ReaderDetectionResult doc = Reader.Detect(wordDocument, "letter.doc");

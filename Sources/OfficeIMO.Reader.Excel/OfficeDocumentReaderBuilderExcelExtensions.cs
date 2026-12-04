@@ -28,7 +28,7 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
                     profile: format.Encoding.ToString(),
                     preservation: new[] { "Readable text and supported structured content", "Cell text as number formats display it, or stored values on request" },
                     limitations: new[] { "Semantic extraction; source package, layout, macros and signatures are not reproduced", "Configured projection limits and owner compatibility boundaries apply" },
-                    evidence: new[] { "OfficeIMO.Reader.Excel/README.md", "OfficeIMO.Reader.Tests/Reader.DocumentReadResult.cs", "OfficeIMO.Reader.Tests/Reader.ExcelCellText.cs" })).ToArray(),
+                    evidence: new[] { "Sources/OfficeIMO.Reader.Excel/README.md", "Sources/OfficeIMO.Reader.Tests/Reader.DocumentReadResult.cs", "Sources/OfficeIMO.Reader.Tests/Reader.ExcelCellText.cs" })).ToArray(),
             Extensions = global::OfficeIMO.Excel.ExcelFormatCatalog.All.Select(format => format.Extension).ToArray(),
             SupportsIncrementalPath = true,
             ReadPath = (path, readerOptions, token) => ExcelReaderAdapter.ReadIncremental(path, readerOptions, configured, token),
@@ -74,11 +74,11 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
                 new ReaderFormatQualification(".slk", "sylk-stored-values", ReaderFormatSupport.ReadConvert,
                     preservation: new[] { "Cell coordinates, explicit blanks, text, finite numbers, booleans and valid stored formula values" },
                     limitations: new[] { "Formula expressions and shared/matrix/table behavior and formatting are omitted with loss reports; error markers become literal text", "SYLK character escapes other than line breaks and the historical SCALC3 string dialect are rejected", "No source-format writing or source expression evaluation" },
-                    evidence: new[] { "Docs/officeimo.excel-guide.md#profile-coverage", "OfficeIMO.LegacyImport.Tests/TextSpreadsheetImportTests.cs", "OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md" }),
+                    evidence: new[] { "Docs/officeimo.excel-guide.md#profile-coverage", "Sources/OfficeIMO.LegacyImport.Tests/TextSpreadsheetImportTests.cs", "Sources/OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md" }),
                 new ReaderFormatQualification(".dif", "dif-row-values", ReaderFormatSupport.ReadConvert,
                     preservation: new[] { "Source row order, text, finite numbers and booleans" },
                     limitations: new[] { "DIF contains stored values, without formulas or source formatting", "Error markers become literal text with loss reports", "Unsupported topics and dimension mismatches are reported; no source-format writing" },
-                    evidence: new[] { "Docs/officeimo.excel-guide.md#profile-coverage", "OfficeIMO.LegacyImport.Tests/TextSpreadsheetImportTests.cs", "OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md" })
+                    evidence: new[] { "Docs/officeimo.excel-guide.md#profile-coverage", "Sources/OfficeIMO.LegacyImport.Tests/TextSpreadsheetImportTests.cs", "Sources/OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md" })
             },
             ReadDocumentPath = (path, readerOptions, token) => LegacySpreadsheetReaderAdapter.ReadDocument(path, readerOptions, configured, configuredImport, token),
             ReadDocumentStream = (stream, sourceName, readerOptions, token) => LegacySpreadsheetReaderAdapter.ReadDocument(stream, sourceName, readerOptions, configured, configuredImport, token),

@@ -50,7 +50,7 @@ public class HtmlToMarkdownSmallInputBenchmarks {
     [GlobalSetup]
     public void Setup() {
         _pictureArticle = File.ReadAllText(Path.Combine(
-            RepositoryFiles.Root, "OfficeIMO.Markdown.Tests", "Markdown", "Fixtures", "publisher-art-direction-picture-article.html"));
+            RepositoryFiles.Root, "Sources", "OfficeIMO.Markdown.Tests", "Markdown", "Fixtures", "publisher-art-direction-picture-article.html"));
         if (!string.Equals(Paragraph_ToMarkdown().Trim(), "Hello **world**.", StringComparison.Ordinal)) {
             throw new InvalidOperationException("The paragraph converted to unexpected Markdown.");
         }

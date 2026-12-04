@@ -3,7 +3,7 @@
   "source": "https://www.7-zip.org/download.html",
   "verification": "7zz t -pfixture applied to each untouched archive.",
 
-  "streamingGenerator": "../../../Build/Archives/New-SevenZipStreamingFixtures.py",
+  "streamingGenerator": "../../../../Build/Archives/New-SevenZipStreamingFixtures.py",
   "streamingProducer": "7-Zip 26.06 (x64 Linux), official 7z2606-linux-x64.tar.xz SHA-256 2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e",
   "inputs": {
     "a-small.bin": "First 513 bytes of the generated binary block; SHA-256 ab182cb13c8d36bff940ecd402025009b617ea9a1d8917d6f1e6615d7ba4da3b.",

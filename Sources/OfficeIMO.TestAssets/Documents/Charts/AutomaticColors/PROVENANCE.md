@@ -37,11 +37,11 @@ The exports show that:
 has no `c:marker` flag and the other sets it to 0. PowerPoint draws the automatic
 markers on both (`microsoft-powerpoint-16.113-line-markers.pdf`).
 
-`OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartAutomaticColors.cs` implements
+`Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlChartAutomaticColors.cs` implements
 these rules. The export reproduces only the producer's colours; layout, text and
 axis scaling are outside this evidence.
 
-Run `python3 OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/generate.py`
+Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/generate.py`
 from the repository root to recreate the packages. It uses only the Python standard
 library and fixed timestamps, so the bytes are reproducible. To refresh the
 references, open each package in its Office app, export it as PDF ("Best for
@@ -54,4 +54,4 @@ printing"; Word's Save as PDF), and regenerate the fills with `mutool trace`.
 | `automatic-colors.xlsx` | `2388f11887fa0a5f1bccbff8b0cd29a8c2e156c6d08bda4a93d843465e748cd5` |
 | `line-markers.pptx` | `8e3f6a9f8bf44c95e7f274ac41ce9fd76d75c5cfcce145c0ebd6749f631a0691` |
 
-The generator, packages and references use the repository's [MIT license](../../../../LICENSE).
+The generator, packages and references use the repository's [MIT license](../../../../../LICENSE).

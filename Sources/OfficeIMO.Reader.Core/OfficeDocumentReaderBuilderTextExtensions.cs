@@ -34,7 +34,7 @@ public static class OfficeDocumentReaderBuilderTextExtensions {
             FormatQualifications = extensions.Select(extension => new ReaderFormatQualification(extension, "Text" + extension,
                 ReaderFormatSupport.ReadConvert, "BOM-aware text decoding", new[] { "Decoded Unicode text and normalized line breaks" },
                 new[] { "Replacement decoding is diagnosed; strict decoding is optional", "No document layout or embedded structures" },
-                new[] { "OfficeIMO.Reader.Tests/Reader.Incremental.cs" })).ToArray(),
+                new[] { "Sources/OfficeIMO.Reader.Tests/Reader.Incremental.cs" })).ToArray(),
             UseDetectedKindFallback = true,
             SupportsIncrementalPath = true,
             SupportsTextAndMetadata = true,

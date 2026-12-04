@@ -19,7 +19,7 @@ public sealed class JavaScriptConformanceTests {
         Directory.CreateDirectory(output);
         try {
             var start = new ProcessStartInfo("node") { WorkingDirectory = repository, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-            start.ArgumentList.Add(Path.Combine(repository, "OfficeIMO.JavaScript", "scripts", "fixtures.mjs"));
+            start.ArgumentList.Add(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "scripts", "fixtures.mjs"));
             start.ArgumentList.Add(output);
             using Process process = Process.Start(start) ?? throw new InvalidOperationException("Cannot start Node for TypeScript conformance.");
             var stdout = process.StandardOutput.ReadToEndAsync();
@@ -28,14 +28,14 @@ public sealed class JavaScriptConformanceTests {
             try { await process.WaitForExitAsync(timeout.Token); }
             catch (OperationCanceledException) { process.Kill(entireProcessTree: true); await process.WaitForExitAsync(); throw new TimeoutException("TypeScript fixture generation timed out."); }
             Assert.True(process.ExitCode == 0, await stdout + await stderr);
-            using JsonDocument fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "OfficeIMO.TestAssets", "JavaScript", "xlsx-writer.json")));
+            using JsonDocument fixtures = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "JavaScript", "xlsx-writer.json")));
             foreach (JsonElement spec in fixtures.RootElement.GetProperty("cases").EnumerateArray()) {
                 foreach (string compression in new[] { "auto", "store" }) {
                     string path = Path.Combine(output, spec.GetProperty("name").GetString() + "-" + compression + ".xlsx");
                     JavaScriptWorkbookContract.Verify(path, spec);
                 }
             }
-            using JsonDocument csv = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "OfficeIMO.TestAssets", "CSV", "browser-exports.json")));
+            using JsonDocument csv = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "CSV", "browser-exports.json")));
             foreach (JsonElement vector in csv.RootElement.GetProperty("cases").EnumerateArray()) {
                 byte[] expected = BrowserCsvVectorContract.Write(vector);
                 Assert.Equal(BrowserCsvVectorContract.Expected(vector), expected);
@@ -50,7 +50,7 @@ public sealed class JavaScriptConformanceTests {
     private static string FindRepository([CallerFilePath] string sourceFile = "") {
         foreach (string start in new[] { Path.GetDirectoryName(sourceFile)!, AppContext.BaseDirectory })
             for (DirectoryInfo? directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
-                if (File.Exists(Path.Combine(directory.FullName, "OfficeIMO.JavaScript", "package.json"))) return directory.FullName;
+                if (File.Exists(Path.Combine(directory.FullName, "Sources", "OfficeIMO.JavaScript", "package.json"))) return directory.FullName;
         throw new InvalidOperationException("Run this test from a source checkout after npm ci and npm run build in OfficeIMO.JavaScript.");
     }
 }

@@ -18,7 +18,7 @@
     <LangVersion>Latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="..\Assets\OfficeIMO.png"><Pack>True</Pack><PackagePath>\</PackagePath></None>
+    <None Include="..\..\Assets\OfficeIMO.png"><Pack>True</Pack><PackagePath>\</PackagePath></None>
     <None Include="README.md"><Pack>True</Pack><PackagePath>README.md</PackagePath></None>
   </ItemGroup>
   <ItemGroup>

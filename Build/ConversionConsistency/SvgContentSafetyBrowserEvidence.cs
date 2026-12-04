@@ -19,7 +19,7 @@ internal static class SvgContentSafetyBrowserEvidenceRunner {
         Directory.CreateDirectory(output);
         string fixturePath = Path.Combine(
             repository,
-            "OfficeIMO.TestAssets",
+            "Sources", "OfficeIMO.TestAssets",
             "ContentSafety",
             "svg-concealed-adversarial.svg");
         byte[] source = File.ReadAllBytes(fixturePath);

@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [InlineData("excel-financial-results.xlsx")]
         [InlineData("excel-financial-coercions.xlsx")]
         public void Cash_flows_match_saved_native_Excel_results(string fixture) {
-            string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
+            string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
             using var document = ExcelDocument.Load(path);
             var expected = document.InspectFormulas().Formulas.ToDictionary(formula => formula.CellReference, formula => formula.CachedValue);
             Assert.NotEmpty(expected);

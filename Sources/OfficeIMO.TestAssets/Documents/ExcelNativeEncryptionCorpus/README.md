@@ -26,7 +26,7 @@ external links, ActiveX, every embedded server or rendered geometry.
 ## Regenerate the Mac controls
 
 Copy `embedded-source.xlsx` and the reviewed
-[qualification procedure](../../../Build/Verification/ExcelLegacyEmbeddingOracle.bas)
+[qualification procedure](../../../../Build/Verification/ExcelLegacyEmbeddingOracle.bas)
 beside an owned macro-enabled controller. Import the procedure into its standard
 module and explicitly run `QualifyNativeEmbedding` in desktop Excel. It creates
 a separate workbook, inserts the package, saves plain and password-protected XLS,

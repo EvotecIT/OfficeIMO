@@ -109,7 +109,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
         OfficeDrawingSvgExporter.ToSvg(presentation.Slides[0].CreateVisualSnapshot(options).Drawing);
 
     static byte[] ReadBaselineSans() =>
-        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+        File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
 
     static PowerPointDocument CreateWithCalibriText() {
         var presentation = PowerPointDocument.Create();

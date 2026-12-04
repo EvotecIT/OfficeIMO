@@ -12,7 +12,7 @@
     <Compile Include="Published.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMODocumentationUsePublishedPackages)' != 'true'">
-    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

@@ -67,10 +67,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf"
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf"
           Link="Fonts\Carlito-Regular.ttf"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Bold.ttf"
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Bold.ttf"
           Link="Fonts\Carlito-Bold.ttf"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -2,9 +2,9 @@
   "solution": {
     "path": "OfficeIMO.slnx",
     "projects": [
-      "OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "OfficeIMO.Project.Tests\\OfficeIMO.Project.Tests.csproj",
-      "OfficeIMO.Project\\OfficeIMO.Project.csproj"
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Project.Tests\\OfficeIMO.Project.Tests.csproj",
+      "Sources\\OfficeIMO.Project\\OfficeIMO.Project.csproj"
     ]
   }
 }

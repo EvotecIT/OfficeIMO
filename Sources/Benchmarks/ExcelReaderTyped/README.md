@@ -16,13 +16,13 @@ calculation fails validation. This is an OfficeIMO calculation workload.
 Run the four cases with:
 
 ```powershell
-dotnet run --project Benchmarks/ExcelReaderTyped -c Release -- --filter '*FormulaCalculationBenchmarks*' --job Short --noOverwrite --artifacts <output-directory>
+dotnet run --project Sources/Benchmarks/ExcelReaderTyped -c Release -- --filter '*FormulaCalculationBenchmarks*' --job Short --noOverwrite --artifacts <output-directory>
 ```
 
 For a before/after comparison, use the saved-assembly input described below for
 each build, with matching Excel/Core assemblies and separate artifact roots.
 Use the same processor placement and job settings. The
-[formula calculation evidence](../../Docs/performance/excel-formula-calculation.md)
+[formula calculation evidence](../../../Docs/performance/excel-formula-calculation.md)
 records the validated workload, baseline and measurement limits. Measurements
 are opt-in and do not impose timing budgets on ordinary correctness CI.
 
@@ -825,7 +825,7 @@ The original small XLSX is 15,360 bytes, SHA-256
 Its 8,915-byte paired plaintext is an independent decryption oracle, rather
 than a replacement encrypted input. Fixture provenance, the original MIT
 license, plaintext hash, and independent authentication evidence are documented
-in `OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus/SOURCE.md`. The original
+in `Sources/OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus/SOURCE.md`. The original
 encryption producer is unpinned. The public fixture password is `hunter2`.
 
 The generated large input defaults to 300,000 rows with no header and the same

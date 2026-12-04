@@ -6,10 +6,10 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../OfficeIMO.Html/OfficeIMO.Html.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Rtf.Markdown/OfficeIMO.Rtf.Markdown.csproj" />
-    <ProjectReference Include="../../../OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Html/OfficeIMO.Html.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Rtf.Markdown/OfficeIMO.Rtf.Markdown.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Word.Rtf/OfficeIMO.Word.Rtf.csproj" />
   </ItemGroup>
 </Project>

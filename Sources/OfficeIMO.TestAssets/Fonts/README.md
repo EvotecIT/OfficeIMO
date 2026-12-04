@@ -11,5 +11,5 @@ not a replacement font for document exports.
 Regenerate with Python and fontTools 4.46.0:
 
 ```sh
-python OfficeIMO.TestAssets/Fonts/create_baseline_fonts.py
+python Sources/OfficeIMO.TestAssets/Fonts/create_baseline_fonts.py
 ```

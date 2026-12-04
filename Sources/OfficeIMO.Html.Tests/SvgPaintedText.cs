@@ -5,7 +5,7 @@ namespace OfficeIMO.Tests;
 
 internal static partial class SvgPaintedText {
     internal static PdfEmbeddedFontFamily CreatePinnedFamily() {
-        string folder = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts");
+        string folder = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts");
         return new PdfEmbeddedFontFamily("Pinned", File.ReadAllBytes(Path.Combine(folder, "OfficeIMOBaselineSans-Regular.ttf")),
             File.ReadAllBytes(Path.Combine(folder, "OfficeIMOBaselineSans-Bold.ttf")),
             File.ReadAllBytes(Path.Combine(folder, "OfficeIMOBaselineSans-Italic.ttf")),

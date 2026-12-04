@@ -52,4 +52,4 @@ Use the AOT-safe dictionary overload when model keys are part of an explicit doc
 
 `WordTemplateResult` records discovered and replaced placeholders, generated repeated blocks, evaluated conditions, and missing values. The repository proof gallery generates both the source template and bound output, then records the binding result next to them. This proves structural output and binding completeness; it does not replace visual approval in the Word viewers your users rely on.
 
-Start with the [DOCX template guide](/docs/word/templates/), inspect the [executable proof source](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Word/MarketReadiness/MarketReadinessProofGallery.TemplateBinding.cs), and use [Word-to-PDF guidance](/convert/word-to-pdf/) when the final artifact must be PDF.
+Start with the [DOCX template guide](/docs/word/templates/), inspect the [executable proof source](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Word/MarketReadiness/MarketReadinessProofGallery.TemplateBinding.cs), and use [Word-to-PDF guidance](/convert/word-to-pdf/) when the final artifact must be PDF.

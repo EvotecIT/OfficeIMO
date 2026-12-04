@@ -6,7 +6,7 @@ word whose middle letters switch to a second font. Noto Sans Arabic comes from t
 the second font is DejaVu Sans from the system.
 
 Run on Linux with python3-cairo, python3-gi-cairo, gir1.2-pango-1.0 and fonts-dejavu-core:
-    python3 OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/generate_cairo_extended.py
+    python3 Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/generate_cairo_extended.py
 """
 import os
 import shutil

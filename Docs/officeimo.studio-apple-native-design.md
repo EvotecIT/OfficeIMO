@@ -1,6 +1,6 @@
 # OfficeIMO Studio native Apple apps design
 
-OfficeIMO Studio on macOS, iPadOS and iOS is a set of native apps written in Swift, using SwiftUI and AppKit or UIKit where a platform needs them. Each app uses the OfficeIMO engines and Studio's document behaviour through one C# library compiled with NativeAOT. Windows and Linux keep the Avalonia Studio. This document describes the boundary between the two halves. The library's current contract is the header [`officeimo_studio.h`](../OfficeIMO.Studio.Native/include/officeimo_studio.h), and open work lives in the [Studio roadmap](ROADMAP.md#phase-7-native-apple-apps).
+OfficeIMO Studio on macOS, iPadOS and iOS is a set of native apps written in Swift, using SwiftUI and AppKit or UIKit where a platform needs them. Each app uses the OfficeIMO engines and Studio's document behaviour through one C# library compiled with NativeAOT. Windows and Linux keep the Avalonia Studio. This document describes the boundary between the two halves. The library's current contract is the header [`officeimo_studio.h`](../Sources/OfficeIMO.Studio.Native/include/officeimo_studio.h), and open work lives in the [Studio roadmap](ROADMAP.md#phase-7-native-apple-apps).
 
 ## Decision
 
@@ -172,19 +172,19 @@ In the simulator, page 1 of each document as pixels took 447 ms and 1.93 s, agai
 
 ## Building the engine
 
-On a desktop, publish a shared library and run the [document journey](../OfficeIMO.Studio.Native/Test-NativeEngine.ps1) against it:
+On a desktop, publish a shared library and run the [document journey](../Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1) against it:
 
 ```sh
-dotnet publish OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj -c Release -r osx-arm64 -o artifacts/engine/osx-arm64
-pwsh OfficeIMO.Studio.Native/Test-NativeEngine.ps1 -Library artifacts/engine/osx-arm64/OfficeIMOStudioEngine.dylib -Pdf sample.pdf -WorkDirectory /tmp/engine-check
+dotnet publish Sources/OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj -c Release -r osx-arm64 -o artifacts/engine/osx-arm64
+pwsh Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1 -Library artifacts/engine/osx-arm64/OfficeIMOStudioEngine.dylib -Pdf sample.pdf -WorkDirectory /tmp/engine-check
 ```
 
-The journey is a C program, [`officeimo_journey.c`](../OfficeIMO.Studio.Native/journey/officeimo_journey.c), compiled against the header. It loads the library at run time with each entry point typed from the header, the way a native app hosts it. A .NET process cannot host the library on macOS or Linux: both runtimes handle the same thread-suspension signal, and the first render crashes.
+The journey is a C program, [`officeimo_journey.c`](../Sources/OfficeIMO.Studio.Native/journey/officeimo_journey.c), compiled against the header. It loads the library at run time with each entry point typed from the header, the way a native app hosts it. A .NET process cannot host the library on macOS or Linux: both runtimes handle the same thread-suspension signal, and the first render crashes.
 
-For the apps, [`Build-AppleEngine.ps1`](../OfficeIMO.Studio.Native/Build-AppleEngine.ps1) builds `OfficeIMOStudioEngine.xcframework` on a Mac with Xcode:
+For the apps, [`Build-AppleEngine.ps1`](../Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1) builds `OfficeIMOStudioEngine.xcframework` on a Mac with Xcode:
 
 ```sh
-pwsh OfficeIMO.Studio.Native/Build-AppleEngine.ps1 -OutputDirectory <build-folder>/engine
+pwsh Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1 -OutputDirectory <build-folder>/engine
 ```
 
 It publishes static libraries with `-p:StudioEngineLibrary=Static` for `osx-arm64`, `osx-x64`, `ios-arm64` and `iossimulator-arm64`, then packages them as follows:

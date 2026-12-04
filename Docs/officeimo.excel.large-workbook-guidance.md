@@ -126,4 +126,4 @@ substitute one platform when another platform is missing.
 ## Related Evidence
 
 - Benchmark notes: `Docs/officeimo.excel.benchmark-notes.md`
-- Current capability matrix: `OfficeIMO.Excel/COMPATIBILITY.md`
+- Current capability matrix: `Sources/OfficeIMO.Excel/COMPATIBILITY.md`

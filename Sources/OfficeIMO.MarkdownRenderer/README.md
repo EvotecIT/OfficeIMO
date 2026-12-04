@@ -113,11 +113,11 @@ string updateScript = MarkdownRenderer.RenderUpdateScript(markdownText, options)
 
 ## Related packages
 
-- [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown/README.md)
-- [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown.Html/README.md)
-- [OfficeIMO.MarkdownRenderer.Wpf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.MarkdownRenderer.Wpf/README.md)
-- [OfficeIMO.MarkdownRenderer.IntelligenceX](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.MarkdownRenderer.IntelligenceX/README.md)
-- [OfficeIMO.MarkdownRenderer.SamplePlugin](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.MarkdownRenderer.SamplePlugin/README.md)
+- [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown/README.md)
+- [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown.Html/README.md)
+- [OfficeIMO.MarkdownRenderer.Wpf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.MarkdownRenderer.Wpf/README.md)
+- [OfficeIMO.MarkdownRenderer.IntelligenceX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.MarkdownRenderer.IntelligenceX/README.md)
+- [OfficeIMO.MarkdownRenderer.SamplePlugin](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/README.md)
 
 ## Targets and license
 

@@ -208,7 +208,7 @@ public sealed class ReaderGoldenFixtureTests {
         return Path.Combine(expectedFolder, fixtureName + ".snapshot.txt");
     }
 
-    private static string GetTestsProjectRoot() => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Reader.Tests");
+    private static string GetTestsProjectRoot() => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Reader.Tests");
 
     private static MemoryStream BuildZipFixtureStream() {
         var csv = File.ReadAllText(GetInputPath("sample.csv"), Encoding.UTF8);

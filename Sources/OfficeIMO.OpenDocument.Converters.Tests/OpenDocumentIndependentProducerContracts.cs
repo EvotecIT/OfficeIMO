@@ -15,7 +15,7 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 /// <summary>
 /// Converts the LibreOffice and Microsoft Office fixtures recorded in
-/// OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json. Each producer serializes
+/// Sources/OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json. Each producer serializes
 /// styles, repeated rows and columns, and page masters differently from OfficeIMO.
 /// </summary>
 public sealed class OpenDocumentIndependentProducerContracts {

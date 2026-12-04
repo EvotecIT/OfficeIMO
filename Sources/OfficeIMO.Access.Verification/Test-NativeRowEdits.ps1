@@ -145,8 +145,8 @@ if (Test-Path -LiteralPath $root) {
     throw 'Use a fresh output directory. This script only opens owned copies of synthetic fixtures.'
 }
 
-$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$fixtures = Join-Path $repository 'OfficeIMO.Access.Tests/Fixtures/Application'
+$repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+$fixtures = Join-Path $repository 'Sources/OfficeIMO.Access.Tests/Fixtures/Application'
 $manifest = Get-Content -LiteralPath (Join-Path $fixtures 'manifest.json') -Raw | ConvertFrom-Json
 $inputs = Join-Path $root 'input'
 $outputs = Join-Path $root 'officeimo'

@@ -119,7 +119,7 @@ public sealed class ExcelEncryptedSaveTests {
     [InlineData("encrypted-native-control.xls", ExcelFileFormat.Xls)]
     [InlineData("encrypted-native-control.xlsb", ExcelFileFormat.Xlsb)]
     public void Exact_native_accepted_encrypted_controls_keep_their_payload(string fixture, ExcelFileFormat format) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelEncryptionCorpus", fixture);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelEncryptionCorpus", fixture);
         using var document = ExcelDocument.LoadEncrypted(path, "test-password");
         Assert.Equal(format, document.SourceFormat);
         Assert.Equal("Native encrypted control", document.Sheets[0].Cell(1, 1).GetValue<string>());

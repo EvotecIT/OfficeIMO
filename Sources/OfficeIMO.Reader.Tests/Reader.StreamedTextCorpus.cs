@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests;
 /// </summary>
 public sealed class ReaderStreamedTextCorpusTests {
     public static IEnumerable<object[]> CorpusFiles() {
-        string root = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents");
+        string root = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents");
         foreach (string file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
                      .Where(file => file.EndsWith(".docx", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".pptx", StringComparison.OrdinalIgnoreCase))
                      .OrderBy(file => file, StringComparer.Ordinal)) {
@@ -22,7 +22,7 @@ public sealed class ReaderStreamedTextCorpusTests {
     [Theory]
     [MemberData(nameof(CorpusFiles))]
     public void StreamedTextMatchesTheModelRead(string relativePath) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", relativePath);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", relativePath);
         byte[] package = File.ReadAllBytes(path);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().AddPowerPointHandler().Build();
         string name = Path.GetFileName(path);

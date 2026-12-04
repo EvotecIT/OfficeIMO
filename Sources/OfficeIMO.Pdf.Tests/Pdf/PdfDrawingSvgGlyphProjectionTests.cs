@@ -8,9 +8,9 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfDrawingSvgGlyphProjectionTests {
     [Theory]
-    [InlineData("OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "Marks stay attached")]
-    [InlineData("OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "Case B-76: accepted.")]
-    [InlineData("OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf", " ")]
+    [InlineData("Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "Marks stay attached")]
+    [InlineData("Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "Case B-76: accepted.")]
+    [InlineData("Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf", " ")]
     public void SavedPdfGlyphsExportAsSvgContoursWithoutBrowserFontSubstitution(string relativeFont, string text) {
         byte[] fontData = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), relativeFont));
         var options = new PdfCreateOptions().UseManagedTextShaping()

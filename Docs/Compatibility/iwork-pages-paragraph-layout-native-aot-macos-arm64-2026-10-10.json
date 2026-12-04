@@ -76,14 +76,14 @@
     }
   ],
   "newCreationProfile": {
-    "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-v15.4.pages",
+    "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-v15.4.pages",
     "sha256": "689b9a9a31704d48e8092e189f46928f11b30f783cf87f92d7220edf33fbebfd",
     "bytes": 8450,
     "authoredParagraphs": 7,
     "wireRecords": 37,
     "scope": "relative/before/after spacing, four tab alignments with period decimal symbol, blank metrics and rich/default resets"
   },
-  "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-v15.4.json",
+  "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-v15.4.json",
   "managedValidation": {
     "iworkTestsEachTarget": 2637,
     "focusedPagesTestsEachTarget": 31,
@@ -98,7 +98,7 @@
     "The source was committed after execution without changes to the executed production code."
   ],
   "reproduction": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
     "Run the published OfficeIMO.IWork.AotSmoke executable directly."
   ],
   "boundary": "Actual unsigned macOS arm64 native execution for the recorded creation, reading, editable conversion and preservation profiles. Composed PDF rendering, layered table-separator cases, other architectures, signed sandbox and device acceptance remain separate managed/native qualification gates.",

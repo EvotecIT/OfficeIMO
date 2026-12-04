@@ -32,7 +32,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--djvulibre-bin", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--source-fixtures", type=Path, default=Path(__file__).resolve().parents[2] / "OfficeIMO.DjVu.Tests/Fixtures")
+    parser.add_argument("--source-fixtures", type=Path, default=Path(__file__).resolve().parents[2] / "Sources/OfficeIMO.DjVu.Tests/Fixtures")
     parser.add_argument("--minidjvu", type=Path)
     parser.add_argument("--cjpeg", type=Path)
     parser.add_argument("--jb2-work-producer", type=Path)

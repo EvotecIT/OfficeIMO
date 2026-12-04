@@ -44,8 +44,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'"><Reference Include="System.IO.Compression" /></ItemGroup>
   <ItemGroup>
-    <None Include="../Build/Archives/CabinetSets/evidence/fixtures/**/*.cab" Link="Fixtures/IndependentCabinetSets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Build/Archives/CabinetSets/evidence/SHA256SUMS" Link="Fixtures/IndependentCabinetSets/SHA256SUMS" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Build/Archives/CabinetSets/evidence/fixtures/**/*.cab" Link="Fixtures/IndependentCabinetSets/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Build/Archives/CabinetSets/evidence/SHA256SUMS" Link="Fixtures/IndependentCabinetSets/SHA256SUMS" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.OneNote.Tests/Fixtures/makecab-lzx-testOneNote2016.cab" Link="Fixtures/makecab-lzx-testOneNote2016.cab" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.OneNote.Tests/Fixtures/testOneNote2016.one" Link="Fixtures/testOneNote2016.one" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.OneNote.Tests/Fixtures/makecab-lzx-testOneNoteFromOffice365-2.cab" Link="Fixtures/makecab-lzx-testOneNoteFromOffice365-2.cab" CopyToOutputDirectory="PreserveNewest" />

@@ -490,7 +490,7 @@ public sealed partial class DbxStoreReaderTests {
         });
     }
 
-    internal static string CorpusRoot => Path.Combine(EmailTestRepository.FindRoot(), "OfficeIMO.Email.Tests", "Corpora");
+    internal static string CorpusRoot => Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora");
 
     internal static string DamagedFixture(string name) => Path.Combine(CorpusRoot, "damaged-stores", name);
 

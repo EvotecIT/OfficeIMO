@@ -9,7 +9,7 @@ RealData/RealDataTypedParseBenchmark.cs, Read/XlsxSharedStringHotPathBenchmark.c
 and Write/WritePathBenchmark.cs from that revision.
 The encrypted diagnostics follow Crypto/EncryptedWorkbookBenchmark.cs. Small
 encrypted fixture bytes and their paired plaintext oracle remain in the
-separately attributed OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus.
+separately attributed Sources/OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus.
 The real CSV and record-writing cases also follow
 RealData/RealDataReadBenchmark.cs and Write/RecordWriteBenchmark.cs. Real CSV
 data is hash-pinned and downloaded for qualification; this project does not

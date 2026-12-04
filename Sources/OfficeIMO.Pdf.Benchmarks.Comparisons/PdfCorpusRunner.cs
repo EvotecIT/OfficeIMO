@@ -21,7 +21,7 @@ internal static partial class PdfCorpusRunner {
         string repositoryRoot = GetOption(args, "--repo-root") ?? FindRepositoryRoot();
         string manifestPath = Path.GetFullPath(
             GetOption(args, "--manifest") ??
-            Path.Combine(repositoryRoot, "OfficeIMO.Pdf.Benchmarks.Comparisons", "Corpus", "pdf-corpus.json"));
+            Path.Combine(repositoryRoot, "Sources", "OfficeIMO.Pdf.Benchmarks.Comparisons", "Corpus", "pdf-corpus.json"));
         string outputDirectory = Path.GetFullPath(
             GetOption(args, "--output") ??
             Path.Combine(repositoryRoot, "Ignore", "Benchmarks", "PdfComparisons", "corpus"));

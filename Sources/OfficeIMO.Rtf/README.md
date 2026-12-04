@@ -42,10 +42,10 @@ The [RTF guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo
 
 | Target | Package |
 | --- | --- |
-| Word, both directions | [OfficeIMO.Word.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Rtf/README.md) |
-| PDF, both directions | [OfficeIMO.Rtf.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Rtf.Pdf/README.md) |
-| Markdown | [OfficeIMO.Rtf.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Rtf.Markdown/README.md) |
-| HTML, both directions | [OfficeIMO.Html.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Rtf/README.md) |
+| Word, both directions | [OfficeIMO.Word.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Rtf/README.md) |
+| PDF, both directions | [OfficeIMO.Rtf.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Rtf.Pdf/README.md) |
+| Markdown | [OfficeIMO.Rtf.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Rtf.Markdown/README.md) |
+| HTML, both directions | [OfficeIMO.Html.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Rtf/README.md) |
 
 ## Limits
 
@@ -55,7 +55,7 @@ The [RTF support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/
 
 - [OfficeIMO.Rtf on officeimo.com](https://officeimo.com/products/rtf/) and the [RTF docs](https://officeimo.com/docs/rtf/).
 - [RTF guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.rtf-guide.md).
-- Reading for search and AI: [OfficeIMO.Reader.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.Rtf/README.md).
+- Reading for search and AI: [OfficeIMO.Reader.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Rtf/README.md).
 
 ## Targets and dependencies
 

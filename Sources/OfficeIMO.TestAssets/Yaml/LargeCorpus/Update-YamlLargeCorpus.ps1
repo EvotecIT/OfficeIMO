@@ -228,7 +228,7 @@ foreach ($entry in $selectedSources) {
 if ($ListOnly) { return }
 
 $index = [ordered]@{
-    manifest  = 'OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json'
+    manifest  = 'Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json'
     manifestSha256 = [Convert]::ToHexString($sha256.ComputeHash([IO.File]::ReadAllBytes($manifestPath))).ToLowerInvariant()
     partial   = [bool]$Source
     sources   = $indexSources

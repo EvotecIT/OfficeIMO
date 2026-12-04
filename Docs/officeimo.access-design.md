@@ -1,6 +1,6 @@
 # OfficeIMO.Access design
 
-This is the architecture and API direction for `OfficeIMO.Access`. The typed model, document lifecycle, operation assessment, native MDB/ACCDB reading, qualified application/VBA inspection, unchanged preservation and seed-free Jet 4/ACE 12 database creation are implemented. Their current contract and qualification limits live in [Access support](../OfficeIMO.Access/SUPPORT.md). Existing-file editing, generation conversion, application-object authoring, rendering and protection qualification remain open. Ordered delivery work and acceptance criteria live only in the [Access roadmap](ROADMAP.md#microsoft-access-document-library).
+This is the architecture and API direction for `OfficeIMO.Access`. The typed model, document lifecycle, operation assessment, native MDB/ACCDB reading, qualified application/VBA inspection, unchanged preservation and seed-free Jet 4/ACE 12 database creation are implemented. Their current contract and qualification limits live in [Access support](../Sources/OfficeIMO.Access/SUPPORT.md). Existing-file editing, generation conversion, application-object authoring, rendering and protection qualification remain open. Ordered delivery work and acceptance criteria live only in the [Access roadmap](ROADMAP.md#microsoft-access-document-library).
 
 The product goal is to create, read, inspect, edit, preserve, and write Access files through one typed document model. Tables and rows are part of that model alongside saved queries, relationships, forms, reports, action macros, VBA modules, resources, and application metadata. Reading database rows alone does not satisfy this goal.
 
@@ -52,7 +52,7 @@ A thin `AsFluent()` surface may compose these operations after the typed API is 
 
 ## Lifecycle and API direction
 
-The [package README](../OfficeIMO.Access/README.md) and executable verification consumer define the implemented public API. The following example creates and saves a database within the [qualified Jet 4/ACE 12 creation subset](../OfficeIMO.Access/SUPPORT.md#native-creation-contract), then reads an existing MDB. Saving an unchanged loaded database preserves its original bytes; editing loaded databases and authoring application objects require the remaining codecs.
+The [package README](../Sources/OfficeIMO.Access/README.md) and executable verification consumer define the implemented public API. The following example creates and saves a database within the [qualified Jet 4/ACE 12 creation subset](../Sources/OfficeIMO.Access/SUPPORT.md#native-creation-contract), then reads an existing MDB. Saving an unchanged loaded database preserves its original bytes; editing loaded databases and authoring application objects require the remaining codecs.
 
 ```csharp
 using OfficeIMO;
@@ -120,7 +120,7 @@ Start with `OfficeIMO.Access`, `OfficeIMO.Access.Tests` and an executable public
 
 Add optional `OfficeIMO.Reader.Access` and conversion/rendering adapters only for delivered workflows. Base `OfficeIMO.Access` must remain installable without Word/Excel/PDF, DbaClientX, ACE or comparison tools. A DbaClientX provider or bridge uses a narrow data boundary and proves its package graph separately; it reuses the Access native owner if it needs native decoding. It must not force all DbaClientX providers into an Access document install.
 
-The package README owns implemented public examples; `OfficeIMO.Access/SUPPORT.md` owns the qualified format/operation matrix and feasibility outcomes. Feed existing compatibility, conversion and operation catalogs from that source. Keep the roadmap as the only backlog and this document as architecture, not an implementation journal.
+The package README owns implemented public examples; `Sources/OfficeIMO.Access/SUPPORT.md` owns the qualified format/operation matrix and feasibility outcomes. Feed existing compatibility, conversion and operation catalogs from that source. Keep the roadmap as the only backlog and this document as architecture, not an implementation journal.
 
 ## Qualification contract
 
@@ -142,6 +142,6 @@ Each delivered slice must pass an external-produced input path and an external-c
 - [Access signatures](https://support.microsoft.com/en-us/access/show-trust-by-adding-a-digital-signature-to-an-access-database): direct database/VBA signing and `.accdc` package signing are distinct, with producer-version differences.
 - [Access Runtime/Database Engine](https://support.microsoft.com/en-us/access/download-and-install-microsoft-365-access-runtime): provider and deployment boundaries require explicit qualification.
 - [Access specifications](https://support.microsoft.com/en-gb/access/access-specifications): application limits inform profiles but do not replace lower configurable limits for untrusted files.
-- Existing [VBA inspector](../OfficeIMO.Core/Internal/Vba/OfficeVbaProjectInspector.cs), [VBA canonicalization](../OfficeIMO.Core/Security/VbaSignatures/OfficeVbaProjectCanonicalizer.cs) and [document lifecycle types](../OfficeIMO.Core/Documents/DocumentLifecycle.cs) provide the initial reuse inventory.
+- Existing [VBA inspector](../Sources/OfficeIMO.Core/Internal/Vba/OfficeVbaProjectInspector.cs), [VBA canonicalization](../Sources/OfficeIMO.Core/Security/VbaSignatures/OfficeVbaProjectCanonicalizer.cs) and [document lifecycle types](../Sources/OfficeIMO.Core/Documents/DocumentLifecycle.cs) provide the initial reuse inventory.
 
 These references establish semantics and validation routes. They do not establish OfficeIMO.Access implementation or support for an untested native layout.

@@ -20,7 +20,7 @@ $manifest = Join-Path $evidence 'inputs.json'
 if (-not $Plan) {
     $reuse = @()
     if ($ReuseInputManifest) { $reuse = @('--reuse', (Resolve-Path -LiteralPath $ReuseInputManifest).Path) }
-    & $node $helper prepare --repository $repository --baseline (Resolve-Path -LiteralPath $BaselineDist).Path --current (Join-Path $repository 'OfficeIMO.JavaScript/dist') `
+    & $node $helper prepare --repository $repository --baseline (Resolve-Path -LiteralPath $BaselineDist).Path --current (Join-Path $repository 'Sources/OfficeIMO.JavaScript/dist') `
         --evidence $evidence --dimensions ($Dimensions -join ',') --qpdf $qpdf --pdftotext $pdftotext @reuse
     if ($LASTEXITCODE -ne 0) { throw 'Resource fixture preparation failed.' }
     Get-ChildItem -LiteralPath (Join-Path $evidence 'inputs') -Filter '*-expected.pdf' -File | Remove-Item -ErrorAction Stop

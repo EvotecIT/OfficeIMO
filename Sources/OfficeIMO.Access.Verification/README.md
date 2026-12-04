@@ -38,14 +38,14 @@ The reader corpus qualifies typed scalars, deleted/grown rows, composite relatio
 
 The executable consumer exercises the public native API, `DataTable.Load`, selective schema loading, incremental binary access, structured values, redacted inert links, precision-sensitive values and unsupported query authoring/conversion. The checked-in fixture manifests own hashes, byte sizes, provenance and observations.
 
-To prove unchanged application preservation, run `--preserve OfficeIMO.Access.Tests/Fixtures <fresh-directory>`, then `Test-NativePreservation.ps1 -OutputDirectory <fresh-directory>`. The managed route checks whole-file bytes and application-stream hashes; Access independently reopens and re-exports the preserved objects. All application content remains inert.
+To prove unchanged application preservation, run `--preserve Sources/OfficeIMO.Access.Tests/Fixtures <fresh-directory>`, then `Test-NativePreservation.ps1 -OutputDirectory <fresh-directory>`. The managed route checks whole-file bytes and application-stream hashes; Access independently reopens and re-exports the preserved objects. All application content remains inert.
 
 Run the consumer and generate the operation contract from the canonical library catalog:
 
 ```sh
-dotnet run --project OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- OfficeIMO.Access.Tests/Fixtures
-dotnet run --project OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- --catalog OfficeIMO.Access
-dotnet test OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj -c Release
+dotnet run --project Sources/OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- Sources/OfficeIMO.Access.Tests/Fixtures
+dotnet run --project Sources/OfficeIMO.Access.Verification/OfficeIMO.Access.Verification.csproj -- --catalog OfficeIMO.Access
+dotnet test Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj -c Release
 ```
 
 The generated JSON and Markdown describe implemented behavior and unsupported operations. Human-authored README and roadmap wording is not pinned by product unit tests. The verification executable stays outside the normal solution; the library and deterministic Access contract tests are in the solution and established test workflow.

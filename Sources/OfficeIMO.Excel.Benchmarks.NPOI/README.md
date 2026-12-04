@@ -5,7 +5,7 @@ Opt-in benchmark verification runner for OfficeIMO.Excel and NPOI.
 This project is not included in `OfficeIMO.slnx`, so normal solution restore and
 build do not pull NPOI. Run it explicitly when external benchmark verification
 evidence is wanted. NPOI is Apache-2.0 and open in
-[`Build/benchmark-libraries.json`](../Build/benchmark-libraries.json). Its package
+[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json). Its package
 shows a build warning about the OSMF EULA on the prebuilt binaries; the project
 does not accept that EULA for you.
 SkiaSharp is referenced explicitly here because NPOI HSSF comment/drawing reads

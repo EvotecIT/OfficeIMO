@@ -59,7 +59,7 @@ Every timed producer/read combination must first pass page-count and complete de
 - CC0 veraPDF Type0/ToUnicode, Type3-font, and large PDF/A fixtures;
 - a two-column ACL paper with Chinese examples, a tagged PDF Association invoice, and CC0 filled-form and image-only scan fixtures.
 
-`Corpus/pdf-corpus-extended.json` adds 60 independently produced files: qpdf, veraPDF, PDF 2.0 and PDF/UA reference fixtures, multilingual ACL papers, Japanese government documents, LibreOffice, Word, InDesign, Ghostscript, cairo and scanner output. It covers xref and object streams, linearized, incremental, encrypted, damaged, tagged and PDF 2.0 files, CID and Type3 fonts, and JBIG2, JPX and CCITT images. Pass it with `--additional-manifest`. Entries with a `sourcePath` are committed under `OfficeIMO.TestAssets/Pdf/IndependentCorpus` and are read from there; the URL and SHA-256 stay authoritative, and files above 2 MB are still downloaded. The 2026-11-10 run records the observed failures by root cause.
+`Corpus/pdf-corpus-extended.json` adds 60 independently produced files: qpdf, veraPDF, PDF 2.0 and PDF/UA reference fixtures, multilingual ACL papers, Japanese government documents, LibreOffice, Word, InDesign, Ghostscript, cairo and scanner output. It covers xref and object streams, linearized, incremental, encrypted, damaged, tagged and PDF 2.0 files, CID and Type3 fonts, and JBIG2, JPX and CCITT images. Pass it with `--additional-manifest`. Entries with a `sourcePath` are committed under `Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus` and are read from there; the URL and SHA-256 stay authoritative, and files above 2 MB are still downloaded. The 2026-11-10 run records the observed failures by root cause.
 
 The read oracle is PdfPig, with iText fallback when PdfPig cannot read a file. OfficeIMO's canonical structured read is compared by duplicate-aware, per-page token recall. Labelled `expectedText` values independently gate OfficeIMO text instead of inheriting an oracle defect. A `pageExpectations` entry can require exact table, image, image-region, and figure counts plus a minimum vector-primitive count. Each declared table has its own exact row and column shape and exact required cells, so text from unrelated tables cannot satisfy the contract and extra false-positive tables fail validation. Feature labels remain reporting dimensions rather than implicit correctness claims. Corpus reading opts into `PdfLoadOptions.IncludeArtifactText` so headers, footers, and chart decorations are included in the same visual-text contract as the comparison readers. The schema-3 corpus report records the observed semantic counts and also aggregates read failures, elapsed time, and managed allocations by tier and feature. These single-pass corpus observations diagnose document classes; BenchmarkDotNet remains the statistical performance source.
 
@@ -81,7 +81,7 @@ Generate the reviewable direct-PDF invoice bundle before interpreting invoice be
 
 ```powershell
 $output = Join-Path 'Ignore/Benchmarks/PdfInvoiceEvidence' (Get-Date -Format 'yyyyMMdd-HHmmss')
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
     -c Release `
     -f net10.0 `
     -- invoice-evidence `
@@ -104,7 +104,7 @@ $repoRoot = if ($env:EVOTEC_GITHUB_ROOT) { $env:EVOTEC_GITHUB_ROOT } else { 'C:\
 $env:HTMLTINKERX_PROJECT_PATH = Join-Path $repoRoot 'HtmlTinkerX/Sources/HtmlTinkerX/HtmlTinkerX.csproj'
 $output = Join-Path 'Ignore/Benchmarks/HtmlPdfEvidence' (Get-Date -Format 'yyyyMMdd-HHmmss')
 try {
-    dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
+    dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
         -c Release `
         -f net10.0 `
         -- html-evidence `
@@ -158,7 +158,7 @@ timing. The three readers share those bytes. This optional input mode leaves
 normal generation in `GlobalSetup` available when the variables are unset.
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- prepare-read-inputs --output Ignore/Benchmarks/PdfComparisons/read-inputs
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- prepare-read-inputs --output Ignore/Benchmarks/PdfComparisons/read-inputs
 $env:OFFICEIMO_PDF_READ_INPUT_ROOT = (Resolve-Path Ignore/Benchmarks/PdfComparisons/read-inputs).Path
 $env:OFFICEIMO_PDF_READ_INPUT_MANIFEST_SHA256 = (Get-FileHash "$env:OFFICEIMO_PDF_READ_INPUT_ROOT/pdf-read-inputs.json" -Algorithm SHA256).Hash
 try {
@@ -182,7 +182,7 @@ runs. It belonged to the earlier benchmark catalog, which was retired without im
 its results; the record stays in Git history at
 `5e5a2dda74:Website/static/data/benchmarks/library-comparisons/support/reader-pair-7a-e835.json`.
 Current reader results come only from fresh runs recorded in the
-[benchmark evidence catalog](../Website/static/data/benchmarks/evidence/index.json).
+[benchmark evidence catalog](../../Website/static/data/benchmarks/evidence/index.json).
 
 Pass `-KeepBenchmarkFiles` when worker binaries and child build binlogs are
 needed for identity verification and diagnostics. It forwards BenchmarkDotNet's
@@ -221,7 +221,7 @@ the controlling license before publishing comparative artifacts or distributing
 benchmark binaries. These restrictions do not apply to the OfficeIMO-only showcase.
 
 A different QuestPDF release is the `questpdf-latest` library in
-[`Build/benchmark-libraries.json`](../Build/benchmark-libraries.json). It runs only
+[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json). It runs only
 after you review its licence, accept it with `-AcceptLibraryLicense questpdf-latest`,
 and set your own licence type in `OFFICEIMO_QUESTPDF_LICENSE_TYPE`. Acceptance is a
 record of your decision, not a licence grant. These runs reject website
@@ -240,7 +240,7 @@ pwsh Build/Run-InternalQuestPdfBenchmarks.ps1 `
 Validate the nine exact 21 KiB payload cases without measuring speed:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- html-payload-evidence --output Ignore/Benchmarks/HtmlPayloadEvidence
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- html-payload-evidence --output Ignore/Benchmarks/HtmlPayloadEvidence
 ```
 
 The command uses the benchmark's own rendering and artifact checks, saves each input and PDF, and records any rejection in `html-payload-evidence.json`.
@@ -256,13 +256,13 @@ Every engine runs with its default fonts and options, A4 and tagged output, in i
 Requires Pillow plus `pdftoppm`, `pdftotext`, `pdfinfo`, `pdffonts` and `qpdf` on `PATH`. When Chromium is selected, HtmlTinkerX installs the matching revision before timing starts.
 
 ```sh
-python3 OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py corpus --out "$OUT/corpus" --peers "$PEER_CLONES"
-dotnet build OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0
-dotnet OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll html-head-to-head --corpus "$OUT/corpus" --output "$OUT/run" --cold 3 --warm 15 --warm-seconds 10 --parallel 4 --timeout 400
-dotnet OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll html-head-to-head-diagnostics --corpus "$OUT/corpus" --output "$OUT/run/officeimo-diagnostics.json"
-python3 OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py deploy --out "$OUT/deploy"
-python3 OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py analyze --run "$OUT/run" --corpus "$OUT/corpus"
-python3 OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py sheet --run "$OUT/run"
+python3 Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py corpus --out "$OUT/corpus" --peers "$PEER_CLONES"
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0
+dotnet Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll html-head-to-head --corpus "$OUT/corpus" --output "$OUT/run" --cold 3 --warm 15 --warm-seconds 10 --parallel 4 --timeout 400
+dotnet Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll html-head-to-head-diagnostics --corpus "$OUT/corpus" --output "$OUT/run/officeimo-diagnostics.json"
+python3 Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py deploy --out "$OUT/deploy"
+python3 Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py analyze --run "$OUT/run" --corpus "$OUT/corpus"
+python3 Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/HeadToHead/h2h.py sheet --run "$OUT/run"
 ```
 
 `results.md` holds the per-document table and `contact/index.html` shows the pages side by side. Timing is host-dependent; repeat the run and compare medians. Appending a second run to the same output directory adds to those medians.
@@ -272,28 +272,28 @@ For isolated build output, pass `-BuildArtifactsPath` to the comparison wrapper.
 For a local short engineering run without catalog updates:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfGenerationBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfInvoiceGenerationBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfTypedInvoiceWorkflowBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfHtmlBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfHtmlPayloadBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*Pdf*FormatConversionBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfTableLayoutScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfWordStructureScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfStructuredFormatScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfOfficeDocumentScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfReadBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfStructuredRead*Benchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfAnalysisScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfCatalogPageOperationScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfMergeApiScalingBenchmarks*" --job Short
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfPageImport*ScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfGenerationBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfInvoiceGenerationBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfTypedInvoiceWorkflowBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfHtmlBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfHtmlPayloadBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*Pdf*FormatConversionBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfTableLayoutScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfWordStructureScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfStructuredFormatScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfOfficeDocumentScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfReadBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfStructuredRead*Benchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfAnalysisScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfCatalogPageOperationScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfMergeApiScalingBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- --filter "*PdfPageImport*ScalingBenchmarks*" --job Short
 ```
 
 Score page text from every reader against the exact logical text of the generated report (title, narrative, then table rows in column order). Every producer writes the same model, so the truth needs no labelling. Content error counts missing and extra words regardless of order; order error is the word edit distance against the logical sequence:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- text-quality --output Ignore/Benchmarks/PdfComparisons/text-quality.md
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- text-quality --output Ignore/Benchmarks/PdfComparisons/text-quality.md
 ```
 
 These single-column generated pages measure word recovery and table-row order, not multi-column or real-world reading order; that needs independently transcribed pages.
@@ -301,13 +301,13 @@ These single-column generated pages measure word recovery and table-row order, n
 On Windows the project also builds for `net472`, the runtime of Windows PowerShell 5.1. That build contains the generation and read comparisons only; PeachPDF needs .NET 8, so the read lane there covers the OfficeIMO, QuestPDF, MigraDoc and iText producers and always generates its inputs in process:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net472 -- --filter "*PdfGenerationBenchmarks*" "*PdfReadBenchmarks*" --job Short
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net472 -- --filter "*PdfGenerationBenchmarks*" "*PdfReadBenchmarks*" --job Short
 ```
 
 Generate the deterministic semantic accuracy report separately from timings:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- semantic-evidence --scale Medium --output Ignore/Benchmarks/PdfComparisons/semantic-accuracy.json
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- semantic-evidence --scale Medium --output Ignore/Benchmarks/PdfComparisons/semantic-accuracy.json
 ```
 
 The report records labelled-region character error rate, pairwise reading-order accuracy, Kendall tau, per-kind precision/recall/F1, heading detection and exact-level F1, logical-table detection F1, cell-adjacency structure F1, and cross-page continuation-pair F1. Its generated corpus is a regression gate, not an independent estimate of real-world accuracy. Cell adjacency is a labelled structure score, not a claim of full TEDS equivalence. Whole-document CER, full tree-edit-distance TEDS, and independent-producer generalization remain explicitly unmeasured until suitable corpus annotations exist.
@@ -327,7 +327,7 @@ pwsh Build/Run-LibraryComparisonBenchmarks.ps1 `
     -Profile full `
     -Framework net10.0
 
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj `
     -c Release `
     -f net10.0 `
     -- semantic-evidence `
@@ -346,7 +346,7 @@ document class. Publish the annotation schema and corpus hashes with the result.
 Prepare and validate the real-document corpus before running its BenchmarkDotNet lane:
 
 ```powershell
-dotnet run --project OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- corpus --download --output Ignore/Benchmarks/PdfComparisons/corpus
+dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- corpus --download --output Ignore/Benchmarks/PdfComparisons/corpus
 
 pwsh Build/Run-LibraryComparisonBenchmarks.ps1 `
     -Workload pdfcorpusread `
@@ -376,6 +376,6 @@ FreePDF (`io7.FreePDF` and `io7.FreePDF.Layout` 7.10.2, MIT) keeps the `PdfSharp
 ```powershell
 dotnet build OfficeIMO.Pdf.Benchmarks.FreePdf -c Release
 dotnet build OfficeIMO.Pdf.Benchmarks.FreePdf -c Release -p:PdfSharpEngine=PDFsharp
-dotnet OfficeIMO.Pdf.Benchmarks.FreePdf/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.FreePdf.dll --filter "*" --inProcess
-OfficeIMO.Pdf.Benchmarks.FreePdf/bin/Release/net472/OfficeIMO.Pdf.Benchmarks.FreePdf.exe --filter "*" --inProcess
+dotnet Sources/OfficeIMO.Pdf.Benchmarks.FreePdf/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.FreePdf.dll --filter "*" --inProcess
+Sources/OfficeIMO.Pdf.Benchmarks.FreePdf/bin/Release/net472/OfficeIMO.Pdf.Benchmarks.FreePdf.exe --filter "*" --inProcess
 ```

@@ -139,7 +139,7 @@ The output is reproducible. Deflate uses a managed encoder with fixed parameters
 
 Each member is compressed into a staging buffer first (memory up to 8 MiB, then a private temporary file) so its local header carries the exact sizes and CRC-32, and the destination does not need to be seekable. `UseDataDescriptors` writes members straight to the destination with data descriptors instead; members of unknown length are then limited to 4 GiB. Member names pass the same checks as extraction: no absolute paths, traversal, empty or nonportable segments, reserved device names, or case and Unicode-normalization collisions. If a source stream fails mid-member, the writer stops without a central directory, so readers reject the incomplete archive instead of accepting a truncated member.
 
-The [ZIP writer replay](../Build/Archives/ZipFramedWriting/README.md) verifies bzip2 and Zstandard output with independent readers.
+The [ZIP writer replay](../../Build/Archives/ZipFramedWriting/README.md) verifies bzip2 and Zstandard output with independent readers.
 
 ### Update an existing ZIP
 
@@ -380,7 +380,7 @@ Pass the same `ArchiveOperationBudget` to related operations and `CreateNested()
 
 `ResourceUsage` on an inspection, verification result or extraction result reports a detached snapshot of the shared counters. Quota exceptions use `Operation.MaxInputBytes`, `Operation.MaxEntryCount`, `Operation.MaxExpandedBytes`, `Operation.MaxSelectedBytes`, `Operation.MaxDecompressionWorkBytes` or `Operation.MaxDepth` for shared-limit identity. CAB processing charges each reached frame as described above, including unselected solid-folder work. ZIP reads reserve compressed bytes plus twice declared expansion to account for framing validation and decoding; these units are not exact CPU time. Metadata-only traversal charges input and physical entries, and traversal of an existing inspection does not charge its input twice.
 
-See [the opt-in qualification consumer](../Build/Archives/README.md) for independent producer and package validation, including evidence boundaries.
+See [the opt-in qualification consumer](../../Build/Archives/README.md) for independent producer and package validation, including evidence boundaries.
 
 ## Write compressed TAR and 7z archives
 

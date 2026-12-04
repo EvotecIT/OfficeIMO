@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
         private static string FindTestProjectDirectory() {
             string? directory = AppContext.BaseDirectory;
             while (directory != null) {
-                string candidate = Path.Combine(directory, "OfficeIMO.Word.Tests");
+                string candidate = Path.Combine(directory, "Sources", "OfficeIMO.Word.Tests");
                 if (File.Exists(Path.Combine(candidate, "OfficeIMO.Word.Tests.csproj"))) return candidate;
                 directory = Path.GetDirectoryName(directory);
             }

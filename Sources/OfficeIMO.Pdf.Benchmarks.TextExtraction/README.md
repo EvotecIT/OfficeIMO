@@ -35,7 +35,7 @@ The engines extract text with different defaults:
 
 ```powershell
 dotnet build OfficeIMO.Pdf.Benchmarks.TextExtraction -c Release
-$runner = 'OfficeIMO.Pdf.Benchmarks.TextExtraction/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.TextExtraction.dll'
+$runner = 'Sources/OfficeIMO.Pdf.Benchmarks.TextExtraction/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.TextExtraction.dll'
 dotnet $runner run --mode warm --write-text --output <out> --suite verapdf=<veraPDF corpus> --suite pdfjs=<pdf.js test/pdfs>
 dotnet $runner run --mode cold --engines officeimo,pdfoxide,pdfium,pdfpig --shard 1/4 --output <out> --suite verapdf=<veraPDF corpus>
 dotnet $runner summary --output <out>
@@ -58,8 +58,8 @@ Sponsors upload trial protocols to ClinicalTrials.gov next to the structured reg
 `ClinicalTrials/manifest.json` lists the sample: 200 trials spread across the registry's sponsor classes (industry 50, other 50, NIH 25, other federal 25, other government 20, network 20, individual 10). Within each class the trials with a protocol PDF of at most 25 MB are ranked by SHA-256 of the seed and NCT number, and the lowest ranks are kept, which is a reproducible uniform sample. The manifest pins each protocol's file name and SHA-256. The PDFs and registry records are downloaded to a local folder and never committed.
 
 ```powershell
-$runner = 'OfficeIMO.Pdf.Benchmarks.TextExtraction/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.TextExtraction.dll'
-$manifest = 'OfficeIMO.Pdf.Benchmarks.TextExtraction/ClinicalTrials/manifest.json'
+$runner = 'Sources/OfficeIMO.Pdf.Benchmarks.TextExtraction/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.TextExtraction.dll'
+$manifest = 'Sources/OfficeIMO.Pdf.Benchmarks.TextExtraction/ClinicalTrials/manifest.json'
 dotnet $runner ctgov-fetch --manifest $manifest --root <corpus>
 dotnet $runner run --mode warm --write-text --engines officeimo-read,pdfpig-tabula --output <out> --suite ctgov=<corpus>/pdfs
 dotnet $runner ctgov-score --manifest $manifest --root <corpus> --output <out>

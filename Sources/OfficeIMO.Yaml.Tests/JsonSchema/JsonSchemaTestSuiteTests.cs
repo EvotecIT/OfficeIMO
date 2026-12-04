@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 
 namespace OfficeIMO.Yaml.Tests;
 
-// The validator's main proof: the official JSON-Schema-Test-Suite (OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite),
+// The validator's main proof: the official JSON-Schema-Test-Suite (Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite),
 // run for draft 7 and draft 2020-12 with the suite's compatibility rules. Known gaps are listed with a reason; a listed
 // test that starts passing fails the run, so the list only shrinks.
 public class JsonSchemaTestSuiteTests {
@@ -13,7 +13,7 @@ public class JsonSchemaTestSuiteTests {
 
     public JsonSchemaTestSuiteTests(ITestOutputHelper output) => _output = output;
 
-    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Json", "JSON-Schema-Test-Suite", "tests");
+    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Json", "JSON-Schema-Test-Suite", "tests");
 
     /// <summary>Known failures, keyed as <c>dialect: file | case | test</c>, with the reason.</summary>
     private static readonly IReadOnlyDictionary<string, string> Exceptions = new Dictionary<string, string>(StringComparer.Ordinal) {

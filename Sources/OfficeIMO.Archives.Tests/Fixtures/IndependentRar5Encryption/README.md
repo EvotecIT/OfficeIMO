@@ -5,7 +5,7 @@ original binary payloads are explicit expected bytes. UnRAR 7.23 returned the
 exact bytes for 18 selected members and 7-Zip 26.06 independently returned
 the exact bytes for 14 passworded selections. The authored controls change
 individual encryption or framing fields in those synthetic archives. The
-[wire brief](../../../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md) defines
+[wire brief](../../../../Build/Archives/Rar5Encryption/RAR5-AES-WIRE.md) defines
 the qualified profile and records the deliberate stricter treatment of stale
 verifier digests and excess ciphertext.
 
@@ -19,12 +19,12 @@ fixture password. The synthetic credentials are public test values.
 | [Native and plaintext digests](digest-manifest.json) | SHA-256 for the ten original native archives and five plaintext payloads |
 | [Wire observations](observations.json) | Observed header and payload extents, encryption parameters, and independent plaintext hashes |
 | [Authored controls and oracle results](controls.json) | SHA-256 for eleven authored controls, raw native decisions, and independent 7-Zip outcomes |
-| [Qualified replay](../../../Build/Archives/Rar5Encryption/replay-bookkeeping-fresh.json) | Results from regenerating all eight encrypted archives with fresh random salts and IVs and verifying all 26 frozen digests |
+| [Qualified replay](../../../../Build/Archives/Rar5Encryption/replay-bookkeeping-fresh.json) | Results from regenerating all eight encrypted archives with fresh random salts and IVs and verifying all 26 frozen digests |
 
 ## Replay
 
 Under Linux, copy the four Python files from
-[Build/Archives/Rar5Encryption](../../../Build/Archives/Rar5Encryption)
+[Build/Archives/Rar5Encryption](../../../../Build/Archives/Rar5Encryption)
 to a private scratch directory. Extract the pinned RARLAB distribution
 there so that `rar/rar` and `rar/unrar` are beside the scripts. Use the
 pinned 7-Zip executable identified by `controls.py`. Set the three paths

@@ -23,7 +23,7 @@
     {
       "name": "avif-opaque",
       "alpha": false,
-      "path": "OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-opaque.avif",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-opaque.avif",
       "sha256": "1980b75f79092e557b0fbf28774f87ad39cfc6b13dbecbb3bf6eb60af27c7ad3",
       "offset": 302,
       "length": 31
@@ -31,7 +31,7 @@
     {
       "name": "avif-alpha",
       "alpha": true,
-      "path": "OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif",
       "sha256": "1ac1730fae1498d1d0662bd917e63099393692030139c688f2b66b010b29f3c6",
       "offset": 447,
       "length": 43
@@ -39,7 +39,7 @@
     {
       "name": "multitile",
       "alpha": false,
-      "path": "OfficeIMO.Drawing.Tests/TestAssets/Avif/multitile.avif",
+      "path": "Sources/OfficeIMO.Drawing.Tests/TestAssets/Avif/multitile.avif",
       "sha256": "465ea0b0086c23b60cb6234eba16efdceecc4775cf37854b314020cfb103b25a",
       "offset": 298,
       "length": 1189

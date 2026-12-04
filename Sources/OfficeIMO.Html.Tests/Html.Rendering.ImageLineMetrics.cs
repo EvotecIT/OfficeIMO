@@ -112,7 +112,7 @@ public sealed partial class HtmlRenderingTests {
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, HonorCssPageRules = false
         };
         options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         return options;
     }
 

@@ -8,7 +8,7 @@ public sealed class PdfColumnFlowProseTableTests {
     [Fact]
     public void TwoColumnPaperBodyStaysProseWhileItsTablesRemainTables() {
         // A LaTeX two-column paper: citation years give its body lines digits, and both page columns share baselines.
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Pdf", "IndependentCorpus",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Pdf", "IndependentCorpus",
             "acl-2021-mt5-multilingual.pdf");
         PdfDocumentReadResult result = PdfDocument.Load(path, new PdfLoadOptions {
             PageSelection = PdfPageSelection.From(1, 2, 3, 4)

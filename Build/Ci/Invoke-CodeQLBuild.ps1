@@ -42,8 +42,8 @@ dotnet sln $codeqlSolution add @($projects.FullName)
 dotnet restore $codeqlSolution --artifacts-path $artifacts "-bl:$workRoot/codeql-1.binlog"
 dotnet build $codeqlSolution --configuration Release @mainFramework --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-2.binlog"
 
-dotnet restore OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-3.binlog"
-dotnet build OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --configuration Release --framework netstandard2.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-4.binlog"
+dotnet restore Sources/OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-3.binlog"
+dotnet build Sources/OfficeIMO.Data.Generators/OfficeIMO.Data.Generators.csproj --configuration Release --framework netstandard2.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-4.binlog"
 
 dotnet restore Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --artifacts-path $artifacts "-bl:$workRoot/codeql-5.binlog"
 dotnet build Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj --configuration Release --framework net10.0 --no-restore --artifacts-path $artifacts @graphArguments "-bl:$workRoot/codeql-6.binlog"

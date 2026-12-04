@@ -9,7 +9,7 @@ the raw test corpus. The archived [observations](evidence/observations.json.gz)
 also include three later entrypoint observations from the independent replay.
 Executable prefix bytes stay in replay scratch. The managed tests retain
 selected replay parts and inert synthetic prefixes in their
-[fixture corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix).
+[fixture corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix).
 
 Additional managed tests insert an inert locator-shaped central comment.
 Windows bsdtar 3.8.9 extracted exact bytes in both classic offset conventions.

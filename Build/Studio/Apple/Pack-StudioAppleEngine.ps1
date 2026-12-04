@@ -2,7 +2,7 @@
 .SYNOPSIS
 Packages a built OfficeIMO Apple engine and its exact dependency notices using PowerForge.
 .DESCRIPTION
-Build the engine with OfficeIMO.Studio.Native/Build-AppleEngine.ps1 first. This wrapper stages the product's framework
+Build the engine with Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1 first. This wrapper stages the product's framework
 and license inputs; PowerForge owns notice validation, archive creation, metadata and GitHub release publication.
 Publish requires the source revision used to build the engine and GITHUB_TOKEN. Existing release assets are never replaced.
 PowerForgeModule selects the PSPublishModule assembly built beside the pinned CLI; installed modules are not used.

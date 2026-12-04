@@ -73,12 +73,12 @@ dotnet run --project ./WidgetVerifier/WidgetVerifier.csproj -c Release --no-buil
 ```
 
 To check the five-figure OfficeIMO viewer at wide and compact widths, export
-the complete [survey notebook](../../../OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Charts/plotly-interactive.ipynb)
+the complete [survey notebook](../../../Sources/OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Charts/plotly-interactive.ipynb)
 with the driver and use the verifier's notebook mode. It checks navigation
 and horizontal overflow at 1080px and 390px.
 
 ```powershell
-dotnet run --project ./OfficeDriver/OfficeNotebookExport.csproj -c Release --no-build -- chart-html ../../../OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Charts/plotly-interactive.ipynb survey.html
+dotnet run --project ./OfficeDriver/OfficeNotebookExport.csproj -c Release --no-build -- chart-html ../../../Sources/OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Charts/plotly-interactive.ipynb survey.html
 dotnet run --project ./WidgetVerifier/WidgetVerifier.csproj -c Release --no-build -- --chart-notebook survey.html wide.png compact.png
 ```
 

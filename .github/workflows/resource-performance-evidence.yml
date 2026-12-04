@@ -14,28 +14,28 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         owner:
           - name: shared
-            project: OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
+            project: Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
             property: SharedPerformanceEvidence
           - name: drawing
-            project: OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
+            project: Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
             property: DrawingPerformanceEvidence
           - name: reader
-            project: OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
+            project: Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
             property: ReaderPerformanceEvidence
           - name: markdown
-            project: OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
+            project: Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
             property: MarkdownPerformanceEvidence
           - name: opendocument-converters
-            project: OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
+            project: Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
             property: OpenDocumentConvertersPerformanceEvidence
           - name: word
-            project: OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
+            project: Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
             property: WordPerformanceEvidence
           - name: excel
-            project: OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+            project: Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
             property: ExcelPerformanceEvidence
           - name: powerpoint
-            project: OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+            project: Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
             property: PowerPointPerformanceEvidence
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

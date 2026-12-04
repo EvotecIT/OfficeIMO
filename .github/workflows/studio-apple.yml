@@ -105,7 +105,7 @@ jobs:
         run: |
           set -euo pipefail
           echo "engine=$ENGINE" >> "$GITHUB_OUTPUT"
-          header=OfficeIMO.Studio.Native/include/officeimo_studio.h
+          header=Sources/OfficeIMO.Studio.Native/include/officeimo_studio.h
           built=$(find Apple/OfficeIMOStudioEngine/OfficeIMOStudioEngine.xcframework -name officeimo_studio.h | head -n 1)
           exports() { grep -oE 'officeimo_[a-z0-9_]+[[:space:]]*\(' "$1" | tr -d ' (' | sort -u; }
           missing=$(comm -23 <(exports "$header") <(exports "$built"))

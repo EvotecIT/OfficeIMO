@@ -31,7 +31,7 @@ Relative ZIP64 spanning or byte-sliced layouts, V2, extension sectors, descripto
 
 ## Retained fixtures
 
-The [retained corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
+The [retained corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
 contains the two-member relative cases and the mixed, partial-prefix and
 terminal-ending controls under `zip64-relative`. The two positives use native
 Windows bsdtar Deflate bytes for `audit-member.txt` and independently produced

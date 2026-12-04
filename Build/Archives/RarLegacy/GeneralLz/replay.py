@@ -17,7 +17,7 @@ from wire_witnesses import MEMBER, authored, native_plaintext
 
 PACKET = Path(__file__).resolve().parent
 REPO = PACKET.parents[3]
-FIXTURES = REPO / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/general-v29"
+FIXTURES = REPO / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/general-v29"
 
 
 def describe(data):

@@ -14,6 +14,6 @@
     <ProjectReference Include="../OfficeIMO.Publisher.Pdf/OfficeIMO.Publisher.Pdf.csproj" />
     <Using Include="Xunit" />
     <None Include="Fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" Link="TestAssets/Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" Link="TestAssets/Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

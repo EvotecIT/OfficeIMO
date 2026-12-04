@@ -212,7 +212,7 @@ public sealed class OfficeImageIOCodecTests {
                 RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint
             }).Where(p => Path.GetExtension(p).ToLowerInvariant() is ".heic" or ".heif" or ".hif").OrderBy(p => p).ToArray()
             : Array.Empty<string>();
-        Skip.If(files.Length == 0, "No real photos supplied. Set OFFICEIMO_HEIC_REAL_PHOTOS or use OfficeIMO.TestAssets/Images/Heic/RealPhotos.");
+        Skip.If(files.Length == 0, "No real photos supplied. Set OFFICEIMO_HEIC_REAL_PHOTOS or use Sources/OfficeIMO.TestAssets/Images/Heic/RealPhotos.");
         var failures = new List<string>();
         foreach (string path in files) {
             string name = Path.GetFileName(path);
@@ -235,7 +235,7 @@ public sealed class OfficeImageIOCodecTests {
 
     private static string FindRealPhotoDirectory() {
         for (DirectoryInfo? directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent) {
-            string assets = Path.Combine(directory.FullName, "OfficeIMO.TestAssets", "Images", "Heic");
+            string assets = Path.Combine(directory.FullName, "Sources", "OfficeIMO.TestAssets", "Images", "Heic");
             if (Directory.Exists(assets)) return Path.Combine(assets, "RealPhotos");
         }
         return Path.Combine(AppContext.BaseDirectory, "Images", "Heic", "RealPhotos");

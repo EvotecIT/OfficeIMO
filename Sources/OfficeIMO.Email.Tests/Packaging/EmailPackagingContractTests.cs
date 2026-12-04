@@ -8,7 +8,7 @@ namespace OfficeIMO.Email.Tests;
 public sealed class EmailPackagingContractTests {
     [Fact]
     public void ProductProjectAndAssembly_DeclareOnlyTheRequiredDependencies() {
-        string projectPath = Path.Combine(GetRepositoryRoot(), "OfficeIMO.Email", "OfficeIMO.Email.csproj");
+        string projectPath = Path.Combine(GetRepositoryRoot(), "Sources", "OfficeIMO.Email", "OfficeIMO.Email.csproj");
         XDocument project = XDocument.Load(projectPath);
         XNamespace ns = project.Root?.Name.Namespace ?? XNamespace.None;
 

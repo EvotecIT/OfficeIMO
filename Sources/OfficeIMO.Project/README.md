@@ -52,12 +52,12 @@ The [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-Native work curves are interpreted for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
+Native work curves are interpreted for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
 
 ## Learn more
 
 - [OfficeIMO.Project on officeimo.com](https://officeimo.com/products/project/) and the [Project docs](https://officeimo.com/docs/project/).
-- [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.project-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md).
+- [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.project-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeProjectReport`).
 
 ## Targets and dependencies

@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)] [ValidateSet('StructuredRead', 'Destination')] [string] $Family,
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/PdfRuntimeEvidence'),
     [ValidateRange(1, 500)] [int[]] $Pages,
     [string[]] $Operation,

@@ -4,19 +4,19 @@
   "runtimeCommit": "79d839035a83c08e4b623614b9e7eab4868eca82",
   "testCompatibilityCommit": "edabf7964aada9db2ac67dac4e97783da919e313",
   "proofSourceSha256": {
-    "OfficeIMO.Excel.Tests/Excel.Reader.InflationIndexing.cs": "2a6175568d45b0374c53e1d520230a6e2dd8cb34c1b357a0d6eb1338c2a19e57",
-    "OfficeIMO.Excel.Tests/Excel.LegacyXls.NativeWrite.DirectDestination.cs": "9f718e63bddfe8bdfaa905f3dd3cb1d8ac54248c0009413363cbd1295ebf10b5",
-    "OfficeIMO.Excel.AotSmoke/PipelinedReadSmoke.cs": "8fafbd4eb9541a6dacd096a778d1df02ae33771d9c11cda8f4dbcd9306398855",
-    "OfficeIMO.Excel.AotSmoke/Program.cs": "a36087a4f5227aca0f1a8174b90cdecd775a6396678cffc5d848aa3e7009963c"
+    "Sources/OfficeIMO.Excel.Tests/Excel.Reader.InflationIndexing.cs": "2a6175568d45b0374c53e1d520230a6e2dd8cb34c1b357a0d6eb1338c2a19e57",
+    "Sources/OfficeIMO.Excel.Tests/Excel.LegacyXls.NativeWrite.DirectDestination.cs": "9f718e63bddfe8bdfaa905f3dd3cb1d8ac54248c0009413363cbd1295ebf10b5",
+    "Sources/OfficeIMO.Excel.AotSmoke/PipelinedReadSmoke.cs": "8fafbd4eb9541a6dacd096a778d1df02ae33771d9c11cda8f4dbcd9306398855",
+    "Sources/OfficeIMO.Excel.AotSmoke/Program.cs": "a36087a4f5227aca0f1a8174b90cdecd775a6396678cffc5d848aa3e7009963c"
   },
   "sourceSha256": {
-    "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.Pipeline.cs": "034b19d265d8aa4f24fa321fd14c2f331d0cfcd863c3c6fdb4c4f49075cdd7f5",
-    "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.UsedRange.cs": "63ce3cc08fae2888f25a72cc5640b6654f1a321452dd208600bf01b56b571d87",
-    "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.Windows.cs": "1df2b4619810ed0eb2de2428625b950e19e3354c3b3585db887e3993838448a3",
-    "OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.cs": "2c2330e150648d971323f67f321bb3f9bd1d94c123f8aed129c3bf646c73e7e2",
-    "OfficeIMO.Excel/Read/OpenXmlPackagePartBufferReader.cs": "fe81415fa9a153df2f515ea9ccaf9cca9e66cfc9044893d19afaea3730bb304f",
-    "OfficeIMO.Excel/Read/OpenXmlPackagePartBufferReader.Pipeline.cs": "18f04dd58f802995ee52ebb145056ed8ad4e751b520950cc1e06f6090efb996d",
-    "OfficeIMO.Excel/Read/XlsxTabularWorkbook.cs": "e6f426d2bba81f018b4b79a231d05ae98cbe6968f26b4be48077640079b43887"
+    "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.Pipeline.cs": "034b19d265d8aa4f24fa321fd14c2f331d0cfcd863c3c6fdb4c4f49075cdd7f5",
+    "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.UsedRange.cs": "63ce3cc08fae2888f25a72cc5640b6654f1a321452dd208600bf01b56b571d87",
+    "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.Windows.cs": "1df2b4619810ed0eb2de2428625b950e19e3354c3b3585db887e3993838448a3",
+    "Sources/OfficeIMO.Excel/Read/ExcelSheetReader.Range.DataReader.Utf8.cs": "2c2330e150648d971323f67f321bb3f9bd1d94c123f8aed129c3bf646c73e7e2",
+    "Sources/OfficeIMO.Excel/Read/OpenXmlPackagePartBufferReader.cs": "fe81415fa9a153df2f515ea9ccaf9cca9e66cfc9044893d19afaea3730bb304f",
+    "Sources/OfficeIMO.Excel/Read/OpenXmlPackagePartBufferReader.Pipeline.cs": "18f04dd58f802995ee52ebb145056ed8ad4e751b520950cc1e06f6090efb996d",
+    "Sources/OfficeIMO.Excel/Read/XlsxTabularWorkbook.cs": "e6f426d2bba81f018b4b79a231d05ae98cbe6968f26b4be48077640079b43887"
   },
   "host": {
     "BenchmarkDotNetCaption": "BenchmarkDotNet",

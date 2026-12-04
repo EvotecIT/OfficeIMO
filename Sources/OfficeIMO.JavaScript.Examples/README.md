@@ -5,7 +5,7 @@ This minimal HtmlForgeX example generates a single HTML file with the OfficeIMO 
 From the repository root:
 
 ```sh
-dotnet run --project OfficeIMO.JavaScript.Examples/OfficeIMO.JavaScript.Examples.csproj -c Release -- /path/to/example-output
+dotnet run --project Sources/OfficeIMO.JavaScript.Examples/OfficeIMO.JavaScript.Examples.csproj -c Release -- /path/to/example-output
 ```
 
 Open `current-view.html` or `current-view-bundle.html` in that output directory. Filter the three controllers, reverse their name order, hide Site or move it to the first/last column, then export Excel or CSV. Exports contain the current displayed rows and visible columns in their current order. Excel uses a native table, a blue header, frozen row/column, numeric latency values with two decimal places and warning highlighting above 20 ms. CSV uses a UTF-8 BOM and the package's default formula protection. An empty view exports just the visible headers.

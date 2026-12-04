@@ -20,7 +20,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
     [InlineData("dirty", true)]
     [InlineData("full", true)]
     public void Save_calculation_policy_preserves_native_chart_and_VBA_graphs(string mode, bool encryptedOutput) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
         var sheet = document.Sheets[0]; sheet.Cell(200, 4).SetFormula("1+2");
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D200").ValueText = "99";

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TheProjectDoesNotImportTheSdkNamespaceGlobally() {
             // A global using would let any file name SDK types without importing them.
-            XDocument project = XDocument.Load(Path.Combine(FindRepositoryRoot(), "OfficeIMO.PowerPoint", "OfficeIMO.PowerPoint.csproj"));
+            XDocument project = XDocument.Load(Path.Combine(FindRepositoryRoot(), "Sources", "OfficeIMO.PowerPoint", "OfficeIMO.PowerPoint.csproj"));
             Assert.DoesNotContain(project.Descendants().Where(element => element.Name.LocalName == "Using"),
                 element => ((string?)element.Attribute("Include") ?? string.Empty).StartsWith("DocumentFormat.OpenXml", StringComparison.Ordinal));
         }
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
         private static string FindRepositoryRoot() {
             string? directory = AppContext.BaseDirectory;
             while (directory != null) {
-                if (File.Exists(Path.Combine(directory, "OfficeIMO.PowerPoint", "OfficeIMO.PowerPoint.csproj"))) return directory;
+                if (File.Exists(Path.Combine(directory, "Sources", "OfficeIMO.PowerPoint", "OfficeIMO.PowerPoint.csproj"))) return directory;
                 directory = Path.GetDirectoryName(directory);
             }
             throw new InvalidOperationException("The repository root was not found above the test output.");

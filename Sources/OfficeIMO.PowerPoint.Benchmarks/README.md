@@ -7,7 +7,7 @@ This project measures complete PowerPoint workflows against a deterministic edit
 Run all four workflows at small, normal, and large scales:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --json .benchmark-artifacts/powerpoint/baseline.json
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --json .benchmark-artifacts/powerpoint/baseline.json
 ```
 
 Use `--scale Small`, `--scale Normal`, or `--scale Large` for a shorter run. Each operation runs in a separate child process so process memory from another workflow does not leak into its peak-working-set result. For open workflows, the parent creates the source fixture before starting the probe; the probe includes reading that source from disk in the measured workflow without including fixture authoring in its process-lifetime peak.
@@ -21,7 +21,7 @@ Verify the deterministic package workflows against allocation, managed-heap,
 process-peak, output-size, and gross elapsed-time ceilings:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net8.0 -- --verify-budgets
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net8.0 -- --verify-budgets
 ```
 
 For a ShapeCrawler comparison, add `--corpus-dir <path>` to this command,
@@ -32,7 +32,7 @@ the exact same bytes.
 Generate the repeatable visual corpus used for structural and visual review:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --visual-corpus .benchmark-artifacts/powerpoint/visual-corpus
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --visual-corpus .benchmark-artifacts/powerpoint/visual-corpus
 ```
 
 That command creates one validated PPTX, PNG and SVG renders for all nine slides, and a PDF. The corpus covers all seven semantic SmartArt layouts, shared custom geometry, a native table and chart, classic and modern threaded comments, and a custom show. Any Open XML error, missing review metadata, export warning, or PDF failure stops the run.
@@ -53,7 +53,7 @@ The scales contain 3, 30, and 120 slides. Slides use editable text, vector shape
 Composition of live native text that overflows a slide runs in process, because the measured work is the layout itself:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --native-text-layout --iterations 40 --output .benchmark-artifacts/powerpoint/native-text.pptx --images .benchmark-artifacts/powerpoint/native-text-png
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks/OfficeIMO.PowerPoint.Benchmarks.csproj -c Release -f net10.0 -- --native-text-layout --iterations 40 --output .benchmark-artifacts/powerpoint/native-text.pptx --images .benchmark-artifacts/powerpoint/native-text-png
 ```
 
 One materialized slide holds a native text body with three paragraphs: sixty sentences, a run of words without sentence punctuation, and a long unbroken identifier. Composition measures them, splits them between sentences or words, and continues them over ten slides, as PSWriteOffice content blocks do. The run validates the deck with the Open XML validator, checks that every paragraph's text survives across the continuation slides, then reports median and minimum time and managed allocation per composition. `NATIVE_TEXT_LAYOUT_SLIDES` hashes every slide's XML in order, ignoring the per-run GUID of slide-number fields, so two builds that print the same hash wrote the same slides; `--images` writes the rendered slides for a byte comparison.

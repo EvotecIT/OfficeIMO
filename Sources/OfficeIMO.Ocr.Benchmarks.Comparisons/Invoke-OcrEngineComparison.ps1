@@ -25,7 +25,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 if ([string]::IsNullOrWhiteSpace($EnvironmentRoot)) {
     $EnvironmentRoot = Join-Path $repositoryRoot 'Ignore\Benchmarks\OcrEngineComparison'
 }

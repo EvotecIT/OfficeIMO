@@ -5,7 +5,7 @@ import { writePdf, writePdfTo, PdfFont, ExportCell } from "../dist/pdf/index.js"
 import { inspectPdf } from "./pdf-reader.mjs";
 
 const columns = [{ header: "Name", key: "name" }, { header: "Amount", key: "amount" }];
-const fontBytes = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+const fontBytes = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
 const regular = new PdfFont(fontBytes);
 test("PDF table API preserves projected display values, styling, grouped headings and numeric totals", async () => {
   const report = await writePdf([{ name: { label: "Łódź — Zażółć gęślą jaźń" }, amount: 12.5 }, { name: { label: "Δοκιμή Москва" }, amount: 7.5 }], {

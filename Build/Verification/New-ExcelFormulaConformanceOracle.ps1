@@ -9,7 +9,7 @@ tests consume the checked-in cached results without requiring Office automation.
 param([switch] $LookupExpansion)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$oracleDirectory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$oracleDirectory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $formulas = @(
     'SUM(Amounts)', 'SUM(Amounts)+ROUND(1.255,2)', 'AVERAGE(Amounts)',
     'IF(SUM(Amounts)>50,SUMIF(Keys,"Beta",Amounts),0)',

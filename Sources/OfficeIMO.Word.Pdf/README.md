@@ -189,7 +189,7 @@ Balanced conversion embeds subsets of installed document fonts by default. Word,
 
 The Word font table can declare alternate names through `w:altName`. When the requested family is unavailable, conversion first tries the complete alternate value as a literal family name, as Word does, including commas or backslashes in that name. If that family is unavailable, parsed alternate candidates retain their declared order before the general substitution policy. Explicit caller mappings and an available primary family retain precedence. The report keeps the original requested family and identifies the selected replacement.
 
-For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](../Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordToPdfOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
+For repeatable Windows/Linux typography, supply the same font files through [`PdfOptions` named families and substitutions](../../Docs/officeimo.pdf-guide.md#supply-document-font-families). Register every family needed by the document, including the required bold and italic faces, and pass those options through `WordToPdfOptions.PdfOptions`. A missing font can change title widths, line wrapping, header clearance and page count even when an image anchor or right-aligned tab remains at the same position.
 
 The conversion report's `font-embedding-cost` entries record each emitted font program's original, subset and compressed stream sizes. These are font-program payload bytes; PDF dictionaries and character maps add further overhead. No font files are bundled with this package.
 
@@ -468,7 +468,7 @@ Use `WordPdfExportOptions` when callers need to override page geometry, metadata
 - Rectangular picture wrapping requires one `Square` or `TopAndBottom` primitive, explicit anchor text distances and unexpanded effect extents. Square currently qualifies `bothSides`; left, right and largest-side selection remain unqualified. Missing distances, wrap-child distances, tight/through contours, grouped or rotated pictures, expanded effects, table-cell/text-box wrapping and column-dependent anchors retain approximation paths. Native qualification of wrapped pictures inside notes and more complex object interactions remains open.
 - Unsupported picture wrapping reports `NativeAnchoredImageWrapApproximated` when preserved in document or table-cell flow, or in a bounded header/footer projection. Unresolved non-wrapping anchors retain `NativeAnchoredImageFlowed`. Mixed text-box stories and caller-configured running-story presentation retain their existing projection limits. Statically known picture bounds outside the physical page report `NativeAnchoredImageClipped` as an omission; paragraph-relative vertical clipping depends on resolved layout.
 - This package does not try to be a full Word renderer with perfect Microsoft Word parity or a fixed-layout PDF-to-DOCX recreation engine.
-- Editable PDF-to-Word import reconstructs parser-supported logical objects. Complex or unsupported PDF image streams, interactive controls, unresolved destinations, and remote or cross-document navigation actions are not reconstructed as native Word objects. Visual pages preserve rendered appearance as images within the managed renderer's support and configured limits. Open reconstruction work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
+- Editable PDF-to-Word import reconstructs parser-supported logical objects. Complex or unsupported PDF image streams, interactive controls, unresolved destinations, and remote or cross-document navigation actions are not reconstructed as native Word objects. Visual pages preserve rendered appearance as images within the managed renderer's support and configured limits. Open reconstruction work is tracked in the repository [roadmap](../../Docs/ROADMAP.md).
 
 Use `OfficeIMO.Pdf` for direct PDF layout and manipulation. PowerShell workflows are available through [PSWriteOffice](https://github.com/EvotecIT/PSWriteOffice).
 
@@ -489,7 +489,7 @@ Use `OfficeIMO.Pdf` for direct PDF layout and manipulation. PowerShell workflows
 - **External:** None beyond the dependencies of its OfficeIMO format packages; no browser, native renderer, or commercial PDF SDK.
 - **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Pdf`, and `OfficeIMO.Core` own the source model, PDF engine, mapping, and reports.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

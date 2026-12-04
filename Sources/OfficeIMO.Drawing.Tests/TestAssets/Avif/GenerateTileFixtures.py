@@ -19,10 +19,10 @@ SOURCES={
     'av1/decoder/decodetxb.c':'cd87de06a3f215926b58453c3efda90b43c0f9ac3242ad87309b1703863c8243',
 }
 INPUTS=[
-    ('avif-opaque',False,'OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-opaque.avif','1980b75f79092e557b0fbf28774f87ad39cfc6b13dbecbb3bf6eb60af27c7ad3',275,58),
-    ('avif-alpha',False,'OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif','1ac1730fae1498d1d0662bd917e63099393692030139c688f2b66b010b29f3c6',490,58),
-    ('avif-alpha',True,'OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif','1ac1730fae1498d1d0662bd917e63099393692030139c688f2b66b010b29f3c6',430,60),
-    ('multitile',False,'OfficeIMO.Drawing.Tests/TestAssets/Avif/multitile.avif','465ea0b0086c23b60cb6234eba16efdceecc4775cf37854b314020cfb103b25a',275,4831),
+    ('avif-opaque',False,'Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-opaque.avif','1980b75f79092e557b0fbf28774f87ad39cfc6b13dbecbb3bf6eb60af27c7ad3',275,58),
+    ('avif-alpha',False,'Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif','1ac1730fae1498d1d0662bd917e63099393692030139c688f2b66b010b29f3c6',490,58),
+    ('avif-alpha',True,'Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/StaticPdfGaps/avif-alpha.avif','1ac1730fae1498d1d0662bd917e63099393692030139c688f2b66b010b29f3c6',430,60),
+    ('multitile',False,'Sources/OfficeIMO.Drawing.Tests/TestAssets/Avif/multitile.avif','465ea0b0086c23b60cb6234eba16efdceecc4775cf37854b314020cfb103b25a',275,4831),
 ]
 
 def digest(data): return hashlib.sha256(data).hexdigest()

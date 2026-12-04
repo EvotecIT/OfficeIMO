@@ -8,7 +8,7 @@ This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, Ya
 dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --conformance --output yaml-conformance.md
 ```
 
-The command runs each library through the harness in `OfficeIMO.Yaml.Tests/Conformance`, which this project compiles by link, and prints a Markdown report. OfficeIMO.Yaml runs twice: with `Strict`, which the specification's error cases measure, and in its default mode, which also accepts the de-facto indentation listed in the reader conformance tests. Add `--details` to list every failing case and file, and `--timeout <seconds>` to change the per-call limit (default 10).
+The command runs each library through the harness in `Sources/OfficeIMO.Yaml.Tests/Conformance`, which this project compiles by link, and prints a Markdown report. OfficeIMO.Yaml runs twice: with `Strict`, which the specification's error cases measure, and in its default mode, which also accepts the de-facto indentation listed in the reader conformance tests. Add `--details` to list every failing case and file, and `--timeout <seconds>` to change the per-call limit (default 10).
 
 Inputs are the pinned [yaml-test-suite](../OfficeIMO.TestAssets/Yaml/yaml-test-suite/manifest.json) cases and the [real-world corpus](../OfficeIMO.TestAssets/Yaml/Corpus/manifest.json). Loading either fails if files drift from their manifests.
 

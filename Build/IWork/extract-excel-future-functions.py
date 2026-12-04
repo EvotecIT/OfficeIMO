@@ -85,7 +85,7 @@ def main():
     result = {"producer": "Microsoft Excel 16.113.3 (16.113.26092714)",
         "decoder": "Python standard-library zipfile and ElementTree; no OfficeIMO decoder",
         "authoring": {"sourceRevision": args.source_revision,
-            "owner": "OfficeIMO.Excel/ExcelFormulaStorage.cs", "ownerSha256": args.storage_source_sha256,
+            "owner": "Sources/OfficeIMO.Excel/ExcelFormulaStorage.cs", "ownerSha256": args.storage_source_sha256,
             "publicApis": ["CellFormula", "SetArrayFormula"], "cachedInputs": False},
         "specification": "https://learn.microsoft.com/en-us/openspecs/office_standards/ms-xlsx/5d1b6d44-6fc1-4ecd-8fef-0b27406cc2bf",
         "functions": ["IFNA", "MINIFS", "MAXIFS"], "formulaCells": 32,

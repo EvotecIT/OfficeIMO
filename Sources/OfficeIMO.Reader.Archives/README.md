@@ -126,7 +126,7 @@ The adapter checks compressed size and every physical ZIP entry before opening t
 - **External:** None beyond platform compression APIs.
 - **OfficeIMO:** `OfficeIMO.Reader.Core` and `OfficeIMO.Archives` own safe traversal, nested-archive limits, extraction projection, and warnings.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
 
 ## Verified payloads and cumulative archive limits
 

@@ -7,7 +7,7 @@ public sealed class PdfStreamPageOrganizationTests {
     [Fact]
     public void CompressedSourceSupportsPageOrganizationThroughAnExplicitNormalizingRewrite() {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf"));
+            "Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf"));
         PdfDocument document = PdfDocument.Load(source);
         PdfMutationPlan plan = document.PlanMutation(PdfMutationOperation.ModifyPageTree);
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, plan.ExecutionMode);

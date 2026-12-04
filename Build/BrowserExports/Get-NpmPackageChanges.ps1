@@ -82,11 +82,11 @@ if ($diff.ExitCode -ne 0) {
 }
 
 $exactPaths = @(
-    'OfficeIMO.JavaScript/package.json'
-    'OfficeIMO.JavaScript/package-lock.json'
-    'OfficeIMO.JavaScript/tsconfig.json'
-    'OfficeIMO.JavaScript/LICENSE'
-    'OfficeIMO.JavaScript/README.md'
+    'Sources/OfficeIMO.JavaScript/package.json'
+    'Sources/OfficeIMO.JavaScript/package-lock.json'
+    'Sources/OfficeIMO.JavaScript/tsconfig.json'
+    'Sources/OfficeIMO.JavaScript/LICENSE'
+    'Sources/OfficeIMO.JavaScript/README.md'
     '.github/workflows/npm-release.yml'
     'Build/BrowserExports/Get-NpmPackageChanges.ps1'
     'Build/BrowserExports/Test-NpmAssetParity.ps1'

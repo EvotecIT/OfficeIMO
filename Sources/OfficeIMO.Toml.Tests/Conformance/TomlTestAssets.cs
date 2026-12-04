@@ -22,9 +22,9 @@ public sealed class TomlTestCase {
     public override string ToString() => Name;
 }
 
-/// <summary>The pinned toml-test cases under <c>OfficeIMO.TestAssets/Toml/toml-test</c>.</summary>
+/// <summary>The pinned toml-test cases under <c>Sources/OfficeIMO.TestAssets/Toml/toml-test</c>.</summary>
 public static class TomlTestSuite {
-    public static string Root => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Toml");
+    public static string Root => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Toml");
 
     private static readonly Lazy<(IReadOnlyList<TomlTestCase> Valid, IReadOnlyList<TomlTestCase> Invalid)> Cases = new(LoadCases);
 
@@ -58,7 +58,7 @@ public static class TomlTestSuite {
 
     /// <summary>Reads a checked-in list of case names, ignoring comments and blank lines.</summary>
     public static HashSet<string> ReadList(string fileName) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Toml.Tests", "Conformance", fileName);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Toml.Tests", "Conformance", fileName);
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (string line in File.ReadAllLines(path)) {
             string trimmed = line.Trim();
@@ -84,7 +84,7 @@ public sealed class TomlCorpusFile {
     public override string ToString() => Path;
 }
 
-/// <summary>The real-world corpus under <c>OfficeIMO.TestAssets/Toml/Corpus</c>.</summary>
+/// <summary>The real-world corpus under <c>Sources/OfficeIMO.TestAssets/Toml/Corpus</c>.</summary>
 public static class TomlCorpus {
     public static IReadOnlyList<TomlCorpusFile> Load() {
         string directory = System.IO.Path.Combine(TomlTestSuite.Root, "Corpus");

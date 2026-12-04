@@ -98,7 +98,7 @@ Console.WriteLine($"{calculation.FailedCells} formulas failed");
 workbook.Save("budget.ods");
 ```
 
-`AddValidation`, `AddChart` and named ranges are also available; see the [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OpenDocument/README.md) for the full spreadsheet surface.
+`AddValidation`, `AddChart` and named ranges are also available; see the [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OpenDocument/README.md) for the full spreadsheet surface.
 
 ### PowerShell
 

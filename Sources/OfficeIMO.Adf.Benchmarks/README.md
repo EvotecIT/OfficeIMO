@@ -15,14 +15,14 @@ parity.
 Run BenchmarkDotNet on the selected runtime:
 
 ```powershell
-dotnet run --project OfficeIMO.Adf.Benchmarks/OfficeIMO.Adf.Benchmarks.csproj -c Release -f net8.0 -- --job short
+dotnet run --project Sources/OfficeIMO.Adf.Benchmarks/OfficeIMO.Adf.Benchmarks.csproj -c Release -f net8.0 -- --job short
 ```
 
 Capture isolated time, allocation, retained-heap, managed-peak, process-peak,
 and input/output-size evidence:
 
 ```powershell
-dotnet run --project OfficeIMO.Adf.Benchmarks/OfficeIMO.Adf.Benchmarks.csproj -c Release -f net8.0 -- evidence --repeat 3 --json .benchmark-artifacts/adf/evidence.json
+dotnet run --project Sources/OfficeIMO.Adf.Benchmarks/OfficeIMO.Adf.Benchmarks.csproj -c Release -f net8.0 -- evidence --repeat 3 --json .benchmark-artifacts/adf/evidence.json
 ```
 
 Generated benchmark artifacts are machine-specific and remain outside source

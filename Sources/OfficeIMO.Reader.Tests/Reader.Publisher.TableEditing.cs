@@ -92,5 +92,5 @@ public sealed class ReaderPublisherTableEditingTests {
         new(new[] { new OfficeRichTextRun(text, 10, OfficeColor.FromRgb(0, 90, 170), bold: bold, fontFamily: "Arial") });
 
     private static string NativePath(string fixture, string name) => Path.Combine(RepositoryTestPaths.Find(),
-        "OfficeIMO.Publisher.Tests", "Fixtures", "NativeComparison", fixture, name);
+        "Sources", "OfficeIMO.Publisher.Tests", "Fixtures", "NativeComparison", fixture, name);
 }

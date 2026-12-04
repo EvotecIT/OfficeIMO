@@ -12,7 +12,7 @@ public sealed class ExcelLegacyCellEditingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Cell_add_delete_type_formula_and_style_changes_keep_native_chart_and_VBA_carriers(bool encryptedSource) {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         byte[] originalBytes = File.ReadAllBytes(fixture);
         using var original = new MemoryStream(originalBytes);
         using var source = ExcelDocument.Load(original);

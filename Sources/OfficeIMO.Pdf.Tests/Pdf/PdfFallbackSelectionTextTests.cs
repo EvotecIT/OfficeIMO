@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.Pdf.Tests.Pdf;
 
 public class PdfFallbackSelectionTextTests {
-    private static byte[] Font() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf"));
+    private static byte[] Font() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf"));
 
     private static PdfEmbeddedFontFallbackCandidate Candidate(string name, byte[] font, params OfficeFontUnicodeRange[] ranges) =>
         new(name, font, new OfficeFontUnicodeRangeSet(ranges));

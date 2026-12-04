@@ -19,7 +19,7 @@
     "packageMoves": 1
   },
   "projectReferences": {
-    "csproj": "OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj",
+    "csproj": "Sources/OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj",
     "targetFrameworks": [
       "netstandard2.0;net8.0;net10.0",
       "$(TargetFrameworks);net472",
@@ -94,7 +94,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsHtml(string path, WordHtmlExportOptions options = null) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns void today.",
       "phase": "A",
@@ -106,7 +106,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsHtml(Stream stream, WordHtmlExportOptions options = null) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns void today.",
       "phase": "A",
@@ -118,7 +118,7 @@
       "action": "change",
       "new": "WordDocument.ToHtml(WordHtmlExportOptions options = null) : string",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns string today; To{Target} is defined as returning the target document model.",
       "phase": "A",
@@ -130,7 +130,7 @@
       "action": "merge",
       "new": "WordDocument.ToHtml(WordHtmlExportOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "HtmlTextConversionResult today.",
       "phase": "A",
@@ -142,7 +142,7 @@
       "action": "rename",
       "new": "HtmlConversionDocument.ToWord(HtmlWordExportOptions options = null) with an out OfficeConversionReport overload",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Extension today on HtmlConversionDocument (html.ToWordDocument()). A static WordDocument.FromHtml defined in the adapter needs a C# 14 static extension member (see openQuestions). A string overload is new.",
       "phase": "A",
@@ -156,7 +156,7 @@
       "action": "rename",
       "new": "HtmlConversionDocument.ToWordAsync(HtmlWordExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionResult<WordDocument>>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Extension today on HtmlConversionDocument (html.ToWordDocument()). A static WordDocument.FromHtml defined in the adapter needs a C# 14 static extension member (see openQuestions). A string overload is new.",
       "phase": "A",
@@ -170,7 +170,7 @@
       "action": "rename",
       "new": "WordDocument.AddHtml(string html | HtmlConversionDocument html, HtmlWordExportOptions options = null) : IReadOnlyList<WordElement>",
       "reason": "One verb per concept; the Add* verb names the inserted content.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -186,7 +186,7 @@
       "action": "rename",
       "new": "WordDocument.AddHtmlAsync(string html | HtmlConversionDocument html, HtmlWordExportOptions options = null, CancellationToken cancellationToken = default) : Task<IReadOnlyList<WordElement>>",
       "reason": "One verb per concept; the Add* verb names the inserted content.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -202,7 +202,7 @@
       "action": "change",
       "new": "WordHeader.AddHtml(HtmlConversionDocument htmlDocument, HtmlWordExportOptions options = null, WordSection section = null) : IReadOnlyList<WordElement>",
       "reason": "Select the running story on its receiver and optionally supply a sharing section for image and table geometry.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -218,7 +218,7 @@
       "action": "change",
       "new": "WordHeader.AddHtmlAsync(HtmlConversionDocument htmlDocument, HtmlWordExportOptions options = null, WordSection section = null, CancellationToken cancellationToken = default) : Task<IReadOnlyList<WordElement>>",
       "reason": "Select the running story on its receiver and optionally supply a sharing section for image and table geometry.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -234,7 +234,7 @@
       "action": "change",
       "new": "WordFooter.AddHtml(HtmlConversionDocument htmlDocument, HtmlWordExportOptions options = null, WordSection section = null) : IReadOnlyList<WordElement>",
       "reason": "Select the running story on its receiver and optionally supply a sharing section for image and table geometry.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -250,7 +250,7 @@
       "action": "change",
       "new": "WordFooter.AddHtmlAsync(HtmlConversionDocument htmlDocument, HtmlWordExportOptions options = null, WordSection section = null, CancellationToken cancellationToken = default) : Task<IReadOnlyList<WordElement>>",
       "reason": "Select the running story on its receiver and optionally supply a sharing section for image and table geometry.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.HeadersFooters.cs",
       "category": "authoring",
       "implementation": {
         "phase": "B",
@@ -266,7 +266,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsHtmlAsync(string path, WordHtmlExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns void today.",
       "phase": "A",
@@ -278,7 +278,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsHtmlAsync(Stream stream, WordHtmlExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns void today.",
       "phase": "A",
@@ -290,7 +290,7 @@
       "action": "merge",
       "new": "HtmlConversionDocument.ToWord(HtmlWordExportOptions options = null) with an out OfficeConversionReport overload",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.Results.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.Results.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied",
@@ -303,7 +303,7 @@
       "action": "merge",
       "new": "HtmlConversionDocument.ToWord(HtmlWordExportOptions options = null) with an out OfficeConversionReport overload",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.Results.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.Results.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied",
@@ -316,7 +316,7 @@
       "action": "change",
       "new": "WordTableCell.AddHtml(string html | HtmlConversionDocument html, HtmlWordExportOptions options = null) : IReadOnlyList<WordElement>",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.TableCells.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.TableCells.cs",
       "category": "authoring",
       "notes": "Signature conforms apart from options rename and a string overload.",
       "implementation": {
@@ -333,7 +333,7 @@
       "action": "change",
       "new": "WordTableCell.AddHtmlAsync(string html | HtmlConversionDocument html, HtmlWordExportOptions options = null, CancellationToken cancellationToken = default) : Task<IReadOnlyList<WordElement>>",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Html/WordHtmlConverterExtensions.TableCells.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlConverterExtensions.TableCells.cs",
       "category": "authoring",
       "notes": "Signature conforms apart from options rename and a string overload.",
       "implementation": {
@@ -350,7 +350,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.HtmlWordExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -361,7 +361,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -372,7 +372,7 @@
       "action": "change",
       "new": "OfficeIMO.Word.Html.WordHtmlExportOptions.CreateSemanticDocumentProfile(OfficeTheme theme = ...)",
       "reason": "The HTML-only OfficeVisualThemeKind is replaced by OfficeTheme.",
-      "file": "OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -383,7 +383,7 @@
       "action": "change",
       "new": "OfficeIMO.Word.Html.WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeTheme theme = ...)",
       "reason": "The HTML-only OfficeVisualThemeKind is replaced by OfficeTheme.",
-      "file": "OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -394,7 +394,7 @@
       "action": "change",
       "new": "OfficeIMO.Word.Html.WordHtmlExportOptions.CreatePrintReviewProfile(OfficeTheme theme = ...)",
       "reason": "The HTML-only OfficeVisualThemeKind is replaced by OfficeTheme.",
-      "file": "OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/WordToHtmlOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -405,7 +405,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Html/HtmlToWordResult.cs",
+      "file": "Sources/OfficeIMO.Word.Html/HtmlToWordResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -417,7 +417,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlImageProcessingMode",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -428,7 +428,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlTableCaptionPosition",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -439,7 +439,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlNoteReferenceType",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -450,7 +450,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlSectionTagHandling",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -461,7 +461,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlStyleMissingEventArgs",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/StyleMissingEventArgs.cs",
+      "file": "Sources/OfficeIMO.Word.Html/StyleMissingEventArgs.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -472,7 +472,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlTextBackgroundMode",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -483,7 +483,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Html.WordHtmlUnsupportedCssHandling",
       "reason": "Format types start with the format name. Adapter types use the {Format}{Target} prefix of their options.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -494,7 +494,7 @@
       "action": "change",
       "new": "OfficeIMO.Word.Html.HtmlConversionLimitException (keep or fold into a Core OfficeConversionException)",
       "reason": "Failures throw; keep the exception types only if they carry data callers branch on, else use OfficeConversionException from Core with an OfficeDiagnostic code.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "conversion",
       "notes": "Name collides conceptually with OfficeIMO.Html exceptions; decide in M1/M4.",
       "phase": "A",
@@ -506,7 +506,7 @@
       "action": "change",
       "new": "OfficeIMO.Word.Html.HtmlUnsupportedCssException (keep or fold into a Core OfficeConversionException)",
       "reason": "Failures throw; keep the exception types only if they carry data callers branch on, else use OfficeConversionException from Core with an OfficeDiagnostic code.",
-      "file": "OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/Options/HtmlToWordOptions.cs",
       "category": "conversion",
       "notes": "Name collides conceptually with OfficeIMO.Html exceptions; decide in M1/M4.",
       "phase": "A",
@@ -519,7 +519,7 @@
       "new": null,
       "replacement": "Developer evidence tooling, not user API.",
       "reason": "Capability-gallery generator used for documentation evidence.",
-      "file": "OfficeIMO.Word.Html/WordHtmlCapabilityGalleryExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlCapabilityGalleryExtensions.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -536,7 +536,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Options of the evidence tooling above.",
-      "file": "OfficeIMO.Word.Html/WordHtmlCapabilityGalleryOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Html/WordHtmlCapabilityGalleryOptions.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -646,7 +646,7 @@
       "change": "Verify HTML table round trips through the actual table rows and cell contents.",
       "reason": "The format-wide styled table defaults legitimately emit table attributes. The existing bare<table> substring pinned attribute absence and checked only two loose letters. Retain the real conversion input, assert exactly one table with two rows and allfour cells through the existing parser dependency.",
       "files": [
-        "OfficeIMO.Html.Tests/Html.HtmlConverter.cs"
+        "Sources/OfficeIMO.Html.Tests/Html.HtmlConverter.cs"
       ]
     },
     {
@@ -657,7 +657,7 @@
       "new": "Apply the computed default column widths at the cap as well, before explicit source column and cell overrides.",
       "reason": "The adopted Word table defaults fill the available section; relying on the previous implicit 2400-twip columns enlarges nested list-cell tables. Preserve selected section and host-cell sizing.",
       "files": [
-        "OfficeIMO.Word.Html/Converters/HtmlToWordConverter.TableWidths.cs"
+        "Sources/OfficeIMO.Word.Html/Converters/HtmlToWordConverter.TableWidths.cs"
       ]
     },
     {
@@ -668,7 +668,7 @@
       "new": "Assert the emitted DOM table, header/body structure, cell text, order and absence of placeholder paragraphs.",
       "reason": "Theme attributes are part of current styled-table output. Retain the actual structural and content round-trip contract.",
       "files": [
-        "OfficeIMO.Html.Tests/Html.WordToHtml.cs"
+        "Sources/OfficeIMO.Html.Tests/Html.WordToHtml.cs"
       ]
     },
     {

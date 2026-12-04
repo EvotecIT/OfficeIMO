@@ -153,9 +153,9 @@ Manual row and column breaks also divide merged cells. Each fragment retains the
 
 ## Related packages
 
-- [OfficeIMO.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel/README.md) - Excel workbook model.
-- [OfficeIMO.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf/README.md) - PDF engine.
-- [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge.
+- [OfficeIMO.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel/README.md) - Excel workbook model.
+- [OfficeIMO.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf/README.md) - PDF engine.
+- [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge.
 
 ## Targets and license
 

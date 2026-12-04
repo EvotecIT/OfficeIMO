@@ -23,7 +23,7 @@ they are not produced by an OfficeIMO writer.
 The exact combined writer specimen has a calibrated observation of selected native
 diagnostic paths: its three opens produce no GK diagnostic or consent/message
 request, while a signature-invalid native control produces a severity-4 rejection.
-The [qualification record](../Build/Publisher/WriterProbe/qualification.json)
+The [qualification record](../../Build/Publisher/WriterProbe/qualification.json)
 separates this result from repair-free acceptance, which still lacks a repair-positive
 control and complete recovery-path coverage.
 
@@ -88,8 +88,8 @@ lifecycle remains unqualified. A separate uninstrumented Full on the same bytes
 completes native text mutation, save/reopen and PDF exports. These results leave
 other recovery paths and the repair-positive control unqualified.
 
-The internal codec in `OfficeIMO.Publisher/Internal/NativeCreation` is qualified
-through the opt-in [native writer probe](../Build/Publisher/WriterProbe/README.md)
+The internal codec in `Sources/OfficeIMO.Publisher/Internal/NativeCreation` is qualified
+through the opt-in [native writer probe](../../Build/Publisher/WriterProbe/README.md)
 for bounded source-free specimens. Its operation uses a `PublisherLoadOptions`
 snapshot and explicit cancellation token and complete compound-output byte limit.
 The public native save path still requires a loaded source and retains
@@ -104,7 +104,7 @@ combinations and all eighteen automation underline choices across five physical
 pages. Saved Quill underline values differ from the automation enum. Seven native
 kinds map directly to shared patterns; the remaining eleven retain an explicit
 approximation. The `characterReading` section of the
-[qualification record](../Build/Publisher/WriterProbe/qualification.json) identifies
+[qualification record](../../Build/Publisher/WriterProbe/qualification.json) identifies
 the fixtures, native values and reader source. Managed SVG/PDF inspection confirms
 that the recovered decorations reach output; it does not establish matching native
 decoration geometry, font availability or script metrics.
@@ -230,7 +230,7 @@ SummaryInformation property-set structure refuses edited output. Other cached-re
 remain unassessed.
 Unsupported semantic changes refuse output. This path does not establish
 repair-free opening, general native edit acceptance or opaque semantic preservation.
-The [writer probe](../Build/Publisher/WriterProbe/README.md#loaded-source-candidates)
+The [writer probe](../../Build/Publisher/WriterProbe/README.md#loaded-source-candidates)
 records the independently qualified source-edit specimens.
 
 The `nativeOracleLifecycle` record adds native Publisher 16.0.20527.20112
@@ -887,7 +887,7 @@ baseline position when the scoped font binaries match. The comparison also cover
 the two new controls after native resaving. Their 20 native pages retain identical
 producer/initial/resaved pixels at 144 dpi; this native-only stability check is
 separate from managed coordinate agreement. The `fontLineGeometry` section of the
-[qualification record](../Build/Publisher/WriterProbe/qualification.json) binds the
+[qualification record](../../Build/Publisher/WriterProbe/qualification.json) binds the
 source, fixtures and measured limits.
 Exact line spacing uses the complete declared line allocation for fitting and
 vertical alignment. The baseline uses the selected face's sampled device ascent
@@ -2233,7 +2233,7 @@ pass native open, PDF export, save-as and reopen; native inventories retain the
 requested content, and native PDF pixels match across resave. Independent compound
 inspection preserves unrelated logical streams, directory metadata and other raw
 SummaryInformation values. The `publicSaving` section of the
-[qualification record](../Build/Publisher/WriterProbe/qualification.json) identifies
+[qualification record](../../Build/Publisher/WriterProbe/qualification.json) identifies
 the exact source, codec and artifact hashes. This evidence does not establish
 repair-free opening or broader native editing.
 
@@ -2284,7 +2284,7 @@ styled file. Native text, frame bounds and size/bold states match the requests
 within the recorded 0.1-point font-size tolerance; native PDF pixels match before
 and after resave. These observations do not establish repair-free opening,
 native text mutation, other profiles or opaque-record semantics. The
-[qualification record](../Build/Publisher/WriterProbe/qualification.json)
+[qualification record](../../Build/Publisher/WriterProbe/qualification.json)
 keeps source provenance, exact file hashes and operation boundaries.
 
 Five multi-paragraph specimens also pass native open, PDF export, save-as and
@@ -2624,4 +2624,4 @@ clipping is applied. Each source text story currently has the shared drawing
 ceiling of 100,000 characters and 4,096 rich-text runs/paragraphs.
 
 Open implementation and qualification work belongs to the
-[Publisher roadmap](../Docs/ROADMAP.md#publisher-publication-recovery).
+[Publisher roadmap](../../Docs/ROADMAP.md#publisher-publication-recovery).

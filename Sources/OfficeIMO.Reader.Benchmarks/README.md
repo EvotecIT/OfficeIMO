@@ -24,15 +24,15 @@ The frozen PDFs come from the [browser-printed column fixtures](../OfficeIMO.Pdf
 The report lists failed probes alongside runtime and allocation measurements. Read the probe counts before interpreting the timings. Memory growth is measured in an isolated child process for each OfficeIMO case so one input cannot inherit another input's process peak.
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- evidence --output artifacts/reader-evidence
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- evidence --output artifacts/reader-evidence
 ```
 
 Optional external Markdown runners can consume the same corpus through a neutral direct-process contract. Configure an executable with `Comparison/external-runner.example.json`; the harness does not invoke a shell, install tools, or add them to the OfficeIMO dependency graph:
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- evidence `
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- evidence `
   --output artifacts/reader-evidence `
-  --runners OfficeIMO.Reader.Benchmarks/Comparison/external-runner.example.json
+  --runners Sources/OfficeIMO.Reader.Benchmarks/Comparison/external-runner.example.json
 ```
 
 Replace the `fileName` placeholder with an executable path or command name. The example reads Markdown from standard output; file-producing tools can instead set `outputMode` to `file` and include `{output}` in their argument list. Missing or non-executable runners are reported as evidence gaps. Each runner receives an independent report section because external process duration and peak working set are not comparable to OfficeIMO managed allocation. Output bytes describe normalized extracted Markdown, not a round trip back to the source format. Generated corpus files, extracted Markdown, and machine-specific reports belong under `artifacts/` and should not be committed. Use the BenchmarkDotNet lanes below for release performance claims.
@@ -42,27 +42,27 @@ Replace the `fileName` placeholder with an executable path or command name. The 
 Run the complete short benchmark suite from the repository root:
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0
 ```
 
 Run one lane or format:
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter *ReaderDetectionBenchmarks*
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter *ReaderHierarchicalChunkingBenchmarks*
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter "*ReaderDocumentBenchmarks*Pdf*"
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter *ReaderDetectionBenchmarks*
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter *ReaderHierarchicalChunkingBenchmarks*
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --filter "*ReaderDocumentBenchmarks*Pdf*"
 ```
 
 Use the in-process dry job only to smoke-test benchmark discovery and corpus validity. Its timings are not release evidence:
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --job Dry
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- --job Dry
 ```
 
 BenchmarkDotNet does not report peak memory. For the PowerPoint streaming lanes, `-- powerpoint-streaming-memory [slides]` runs each lane in its own process and prints the largest sampled managed heap growth and the process peak working set. The managed samples come from `GC.GetTotalMemory(false)`, so they include garbage not yet collected rather than only live objects; each process sets a 2 MiB generation-0 budget, which is a minimum and keeps collections frequent but does not cap the heap:
 
 ```powershell
-dotnet run --project OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- powerpoint-streaming-memory 1000
+dotnet run --project Sources/OfficeIMO.Reader.Benchmarks/OfficeIMO.Reader.Benchmarks.csproj -c Release -f net8.0 -- powerpoint-streaming-memory 1000
 ```
 
 BenchmarkDotNet writes detailed Markdown, CSV, and JSON results beneath `BenchmarkDotNet.Artifacts`. Keep large or machine-specific runs out of the repository; publish only a concise environment-qualified summary when a release decision needs a durable baseline.

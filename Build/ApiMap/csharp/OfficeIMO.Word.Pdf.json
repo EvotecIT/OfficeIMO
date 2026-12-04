@@ -2,7 +2,7 @@
   "package": "OfficeIMO.Word.Pdf",
   "status": "M0 change map, generated from the OfficeIMO 3.5.3 net8.0 build (b7d2cf5137) by reflection plus source lookup. Signatures are reflection renderings: default values are unquoted and \"CancellationToken cancellationToken = null\" means \"= default\".",
   "projectReferences": {
-    "csproj": "OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
+    "csproj": "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
     "targetFrameworks": [
       "netstandard2.0;net8.0;net10.0",
       "$(TargetFrameworks);net472"
@@ -92,7 +92,7 @@
       "action": "rename",
       "new": "PdfDocument.ToWord(PdfWordExportOptions options = null, CancellationToken cancellationToken = default)",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "notes": "Alternative spelling per design: WordDocument.FromPdf(pdf, options). Provide one of the two, not both.",
       "phase": "A",
@@ -104,7 +104,7 @@
       "action": "merge",
       "new": "PdfDocument.ToWord(PdfWordExportOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -115,7 +115,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsWord(string path, PdfWordExportOptions options = null, CancellationToken cancellationToken = default) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns OfficeOutputResult<PdfWordConversionReport> today.",
       "phase": "A",
@@ -127,7 +127,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsWord(Stream stream, PdfWordExportOptions options = null, CancellationToken cancellationToken = default) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns OfficeOutputResult<PdfWordConversionReport> today.",
       "phase": "A",
@@ -139,7 +139,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsWordAsync(string path, PdfWordExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<OfficeOutputResult<PdfWordConversionReport>> today.",
       "phase": "A",
@@ -151,7 +151,7 @@
       "action": "change",
       "new": "PdfDocument.SaveAsWordAsync(Stream stream, PdfWordExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From… factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<OfficeOutputResult<PdfWordConversionReport>> today.",
       "phase": "A",
@@ -164,7 +164,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -176,7 +176,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -188,7 +188,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -200,7 +200,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -212,7 +212,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -224,7 +224,7 @@
       "new": null,
       "replacement": "Pass the PdfDocument.",
       "reason": "Parallel overload for the internal PdfDocumentReadResult read model.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -235,7 +235,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.Word.PdfWordConverterExtensions (assembly OfficeIMO.Pdf.Word)",
       "reason": "Reconstruction from PDF lives in the matching OfficeIMO.Pdf.{Target} adapter.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConverterExtensions.cs",
       "category": "package",
       "phase": "A",
       "applied": "applied"
@@ -246,7 +246,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.Word.PdfWordExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Pdf/PdfToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfToWordOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -257,7 +257,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConversionResult.cs",
       "category": "conversion",
       "notes": "Implements IOfficeConversionReport with RequireNoLoss(); maps to report.ThrowIfLoss().",
       "phase": "A",
@@ -269,7 +269,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Pdf/PdfWordConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfWordConversionResult.cs",
       "category": "conversion",
       "notes": "OfficeConversionResult<TDocument, TReport> subclass; replaced by the out-report overload.",
       "phase": "A",
@@ -281,7 +281,7 @@
       "action": "move",
       "new": "OfficeIMO.Pdf.Word.PdfWordImportMode",
       "reason": "Moves with the reconstruction adapter.",
-      "file": "OfficeIMO.Word.Pdf/PdfToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/PdfToWordOptions.cs",
       "category": "package",
       "notes": "Rename to {Target}PdfImportMode to match the options name.",
       "phase": "A",
@@ -303,7 +303,7 @@
       "kind": "property",
       "action": "rename",
       "reason": "Source-missing geometry is distinct from a PageSize export override. Use physical PDF page geometry, including custom sizes, instead of a Word-only preset enum.",
-      "file": "OfficeIMO.Word.Pdf/WordPdfExportOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/WordPdfExportOptions.cs",
       "category": "conversion",
       "phase": "B",
       "applied": "applied"
@@ -314,7 +314,7 @@
       "kind": "property",
       "action": "rename",
       "reason": "Names the fallback separately from the explicit Orientation export override and retains the existing source geometry precedence.",
-      "file": "OfficeIMO.Word.Pdf/WordPdfExportOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Pdf/WordPdfExportOptions.cs",
       "category": "conversion",
       "phase": "B",
       "applied": "applied"
@@ -331,7 +331,7 @@
     {
       "from": "OfficeIMO.Word",
       "to": "OfficeIMO.Word.Pdf",
-      "scope": "OfficeIMO.Word/Layout/ (Word -> PDF exporter, 123 files) and possibly Imaging/",
+      "scope": "Sources/OfficeIMO.Word/Layout/ (Word -> PDF exporter, 123 files) and possibly Imaging/",
       "reason": "Format packages never depend on another format engine; conversions live in OfficeIMO.{Source}.{Target} adapters.",
       "notes": "See OfficeIMO.Word.json packageMoves."
     }
@@ -418,11 +418,11 @@
       "change": "Word page images expose options-based ToImage/ToImageAsync, SaveAsImage/SaveAsImageAsync and aggregate SaveAsImages/SaveAsImagesAsync. Rendering kernels and snapshot reading remain on the existing Word adapter.",
       "reason": "The Word map image entries apply to the forward Word.Pdf adapter after the Phase A package move.",
       "files": [
-        "OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.Conversion.cs",
-        "OfficeIMO.Word.Pdf/Imaging/ImageExportOperations.cs",
-        "OfficeIMO.Word.Pdf/Imaging/WordImageExportBuilder.cs",
-        "OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.RasterFormats.cs",
-        "OfficeIMO.Word.Pdf/README.md"
+        "Sources/OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.Conversion.cs",
+        "Sources/OfficeIMO.Word.Pdf/Imaging/ImageExportOperations.cs",
+        "Sources/OfficeIMO.Word.Pdf/Imaging/WordImageExportBuilder.cs",
+        "Sources/OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.RasterFormats.cs",
+        "Sources/OfficeIMO.Word.Pdf/README.md"
       ]
     },
     {
@@ -431,9 +431,9 @@
       "change": "The Word image cmdlet keeps its existing detailed PassThru values through an internal SaveImageResults operation and friend access. The public save API returns only OfficeConversionReport. Sync image conversion/saving accepts cancellation, and the out-report form follows the options-then-report order used by the PDF/HTML/Markdown adapters.",
       "reason": "Mechanical consumer closure and shared-owner preservation for the approved API change.",
       "files": [
-        "OfficeIMO.Word.Pdf/Imaging/ImageExportOperations.cs",
-        "OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.Conversion.cs",
-        "OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
+        "Sources/OfficeIMO.Word.Pdf/Imaging/ImageExportOperations.cs",
+        "Sources/OfficeIMO.Word.Pdf/Imaging/WordDocument.Imaging.Conversion.cs",
+        "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
         "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ExportOfficeWordImageCommand.cs"
       ]
     },
@@ -442,8 +442,8 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj",
-        "OfficeIMO.ChartForgeX.Examples/DeliveryEvidence.cs"
+        "Sources/OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj",
+        "Sources/OfficeIMO.ChartForgeX.Examples/DeliveryEvidence.cs"
       ],
       "note": "The saved-document evidence example references Word.Pdf directly for Word page images after the package move. PDF evidence uses public path loading with document disposal."
     }

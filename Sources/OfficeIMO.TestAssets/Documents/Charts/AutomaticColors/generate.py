@@ -5,7 +5,7 @@ Some charts carry modern chart-style and colour-style parts and others only the
 classic c:style number; the Office exports show which of them Office uses. Run
 from the repository root:
 
-    python3 OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/generate.py
+    python3 Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/generate.py
 
 The script uses only the Python standard library and writes fixed timestamps,
 so running it again reproduces the same package bytes.

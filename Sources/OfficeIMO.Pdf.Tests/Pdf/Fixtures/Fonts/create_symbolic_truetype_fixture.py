@@ -1,12 +1,12 @@
 """Create symbolic-truetype-cmap.pdf: a simple TrueType font whose only cmap is (3,0).
 
 The embedded program is a subset of OfficeIMO Baseline Sans (SIL Open Font License, see
-OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt). Its Unicode cmap is replaced by a Windows symbol
+Sources/OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt). Its Unicode cmap is replaced by a Windows symbol
 (3,0) format 4 subtable keyed by 0xF000 + PDF character code, as producers of symbolic subsets
 write it. The PDF has symbolic font flags, no /Encoding, and a ToUnicode map for extraction.
 
 Regenerate from the repository root with Python and fontTools 4.46.0 or newer:
-    python OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/create_symbolic_truetype_fixture.py
+    python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/create_symbolic_truetype_fixture.py
 """
 import io
 import zlib
@@ -17,7 +17,7 @@ from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
+SOURCE = ROOT / "Sources" / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
 OUTPUT = Path(__file__).resolve().parent / "symbolic-truetype-cmap.pdf"
 CLUSTER_OUTPUT = Path(__file__).resolve().parent / "symbolic-truetype-cluster-only.pdf"
 DUAL_CMAP_OUTPUT = Path(__file__).resolve().parent / "symbolic-truetype-conflicting-unicode.pdf"

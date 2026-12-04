@@ -43,7 +43,7 @@ public sealed partial class HtmlRenderingTests {
         const string marked = "Cafe\u0301";
         const string tail = " delivery office — 24 items.";
         byte[] data = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
         HtmlRenderDocument combined = RenderTypographyPartition(marked + tail, data);
         HtmlRenderDocument markedOnly = RenderTypographyPartition(marked, data);
         HtmlRenderDocument tailOnly = RenderTypographyPartition("<span style='white-space:pre'>" + tail + "</span>", data);

@@ -1,6 +1,6 @@
 # OfficeIMO.PowerPoint guide
 
-This guide covers the `OfficeIMO.PowerPoint` API beyond the common tasks in the [package README](../OfficeIMO.PowerPoint/README.md), which also shows installation. Exact coverage and limits are in the [generated operation contract](Compatibility/generated/package-operations.md).
+This guide covers the `OfficeIMO.PowerPoint` API beyond the common tasks in the [package README](../Sources/OfficeIMO.PowerPoint/README.md), which also shows installation. Exact coverage and limits are in the [generated operation contract](Compatibility/generated/package-operations.md).
 
 ## Create a deck
 
@@ -427,11 +427,11 @@ the source package unless a caller explicitly targets a supported node.
 ## Runnable samples
 
 ```powershell
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --modern-powerpoint
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-design-brief
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-deck-plan
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-masters
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --modern-powerpoint
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-design-brief
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-deck-plan
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint-masters
 ```
 
 ## Examples

@@ -272,7 +272,7 @@ public class PdfUsageRightsFormFillTests {
     }
 
     private static string GovernmentForm(string name) =>
-        Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "OcrQuality", name);
+        Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "OcrQuality", name);
 
     private static byte[] BuildUsageRightsFormPdf(string? formRights, bool documentSignature,
         string? legacyFormRights = null, string usageRightsKey = "UR3", string? transformVersion = "/2.2") {

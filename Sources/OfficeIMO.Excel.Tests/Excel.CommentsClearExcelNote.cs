@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void ClearingTheLastNoteOfAnExcelWorkbookRemovesItsCommentsPart() {
-            string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus",
+            string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus",
                 "excel-rich-text-readback.xlsx");
             using var saved = new MemoryStream();
             using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(fixture)))) {

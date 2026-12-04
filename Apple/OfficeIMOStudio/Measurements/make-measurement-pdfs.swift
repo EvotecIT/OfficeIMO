@@ -19,18 +19,18 @@ try FileManager.default.createDirectory(at: output, withIntermediateDirectories:
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 
 let textSources = [
-    "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
+    "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
     "Website/static/downloads/showcase/features/pdf-table-styles/pdf.tablestylegallery.pdf",
-    "OfficeIMO.TestAssets/OcrQuality/fw9.pdf",
+    "Sources/OfficeIMO.TestAssets/OcrQuality/fw9.pdf",
     "Website/static/downloads/showcase/features/word-comparison/comparison-report.pdf",
-    "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-created-v15.4.pdf",
-    "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-web-capture.pdf",
+    "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-created-v15.4.pdf",
+    "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-web-capture.pdf",
 ]
 let scanSources = [
-    "OfficeIMO.TestAssets/OcrQuality/8087.tif",
-    "OfficeIMO.TestAssets/MultilingualLayout/latin-0-scan.png",
-    "OfficeIMO.TestAssets/MultilingualLayout/rtl-0-scan.png",
-    "OfficeIMO.TestAssets/OcrQuality/8071.tif",
+    "Sources/OfficeIMO.TestAssets/OcrQuality/8087.tif",
+    "Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-scan.png",
+    "Sources/OfficeIMO.TestAssets/MultilingualLayout/rtl-0-scan.png",
+    "Sources/OfficeIMO.TestAssets/OcrQuality/8071.tif",
 ]
 
 func makeLong(pageCount: Int) throws {

@@ -10,7 +10,7 @@ public sealed class MalformedEmailCorpusTests {
     public void ManifestHashesAndMalformedCasesRemainBoundedAndCancellationAware() {
         string root = FindRepositoryRoot();
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root,
-            "OfficeIMO.Email.Tests", "Corpora", "malformed-email-corpus.json")));
+            "Sources", "OfficeIMO.Email.Tests", "Corpora", "malformed-email-corpus.json")));
         foreach (JsonElement item in manifest.RootElement.GetProperty("cases").EnumerateArray()) {
             byte[] bytes = Convert.FromBase64String(item.GetProperty("base64").GetString()!);
             Assert.Equal(item.GetProperty("sha256").GetString(), Hash(bytes));
@@ -25,7 +25,7 @@ public sealed class MalformedEmailCorpusTests {
                 $"Malformed corpus cancellation was not observed by {item.GetProperty("id").GetString()}; actual exception: {cancellation?.GetType().Name ?? "none"}.");
         }
         using JsonDocument producers = JsonDocument.Parse(File.ReadAllText(Path.Combine(root,
-            "OfficeIMO.Email.Tests", "Corpora", "producer-corpora.json")));
+            "Sources", "OfficeIMO.Email.Tests", "Corpora", "producer-corpora.json")));
         Assert.All(producers.RootElement.GetProperty("sources").EnumerateArray(), source => {
             Assert.False(string.IsNullOrWhiteSpace(source.GetProperty("producer").GetString()));
             Assert.Equal("live-opt-in", source.GetProperty("executionStatus").GetString());

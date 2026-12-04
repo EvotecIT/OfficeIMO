@@ -141,7 +141,7 @@ public sealed class PdfFormOcrReviewTests {
         Assert.Equal(bytes, source.ToBytes());
     }
 
-    internal static PdfDocument Fixture(string name) => PdfDocument.Load(System.IO.Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "PdfFormOcr", name));
+    internal static PdfDocument Fixture(string name) => PdfDocument.Load(System.IO.Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "PdfFormOcr", name));
     internal static IOcrEngine Engine(PdfDocument document) {
         var fields = document.Inspect().FormFields;
         var layouts = document.GetPageLayouts().ToDictionary(page => page.PageNumber);

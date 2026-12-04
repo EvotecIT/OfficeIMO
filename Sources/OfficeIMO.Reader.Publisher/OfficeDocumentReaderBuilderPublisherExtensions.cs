@@ -20,7 +20,7 @@ public static class OfficeDocumentReaderBuilderPublisherExtensions {
                 "Selected Publisher 2002-and-later Contents/Quill generation",
                 preservation: new[] { "Complete source stories", "Native bullet markers", "Mapped native table grids and cell text", "Physical page inventory", "Embedded image descriptors", "Source recovery diagnostics" },
                 limitations: new[] { "Earlier native generations are rejected", "Page artwork, frame flow and typography are omitted from semantic Reader output", "Merged table spans are flattened and MaxTableRows can truncate structured rows with explicit losses", "Unresolved cell text mappings retain source stories without a structured table", "Native Publisher pixel fidelity is unqualified" },
-                evidence: new[] { "OfficeIMO.Publisher/SUPPORT.md", "OfficeIMO.Reader.Tests/Reader.Publisher.cs", "OfficeIMO.Reader.Tests/Reader.Publisher.Tables.cs" }) },
+                evidence: new[] { "Sources/OfficeIMO.Publisher/SUPPORT.md", "Sources/OfficeIMO.Reader.Tests/Reader.Publisher.cs", "Sources/OfficeIMO.Reader.Tests/Reader.Publisher.Tables.cs" }) },
             DefaultMaxInputBytes = maximumBytes, MaxInputBytesCeiling = maximumBytes,
             SourceHashBehavior = ReaderSourceHashBehavior.HandlerManaged,
             ReadPath = (path, settings, token) => PublisherReaderAdapter.Read(path, settings, registered, token).Chunks,

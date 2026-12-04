@@ -145,7 +145,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
 
     [Fact]
     public void Native_Excel_geometry_comments_and_font_are_imported_and_reexported() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-geometry.xml");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-geometry.xml");
         using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Points(6) }).Value;
         var part = document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
         Assert.Equal("C10:D11", part.Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
@@ -227,7 +227,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [InlineData("excel-preservation.xml")]
     [InlineData("officeimo-preservation.xml")]
     public void Producer_and_consumer_controls_retain_supported_appearance_and_metadata(string fixture) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", fixture);
         using var document = ExcelDocument.ImportSpreadsheetXml(path, new() { DefaultFontMaximumDigitWidth = OfficeIMO.OfficeLength.Pixels(8) }).Value;
         var book = document.SdkSnapshot().WorkbookPart!; var part = book.WorksheetParts.Single();
         var cell = document.Sheets[0].TryGetExistingCell(1, 1)!;
@@ -299,7 +299,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
 
     [Fact]
     public void Native_Excel_readback_retains_rich_cell_runs_and_underlined_comment() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-rich-text-readback.xlsx");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SpreadsheetXmlCorpus", "excel-rich-text-readback.xlsx");
         using var document = ExcelDocument.Load(path);
         var part = document.SdkSnapshot().WorkbookPart!;
         var runs = part.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>().Single().Elements<Run>().ToArray();

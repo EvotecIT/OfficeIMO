@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         [InlineData("excel-functions.xlsb", false, ExcelFileFormat.Xlsb)]
         [InlineData("excel-functions.encrypted.xlsb", true, ExcelFileFormat.Xlsb)]
         public void Native_Excel_formula_results_survive_a_preserving_encrypted_save(string file, bool encrypted, ExcelFileFormat format) {
-            string corpus = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelFormulaOperandCorpus");
+            string corpus = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelFormulaOperandCorpus");
             using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(corpus, "manifest.json")));
             using var input = File.OpenRead(Path.Combine(corpus, file));
             using ExcelDocument document = encrypted ? ExcelDocument.LoadEncrypted(input, "test-password") : ExcelDocument.Load(input);

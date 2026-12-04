@@ -203,11 +203,11 @@ The matrix uses the existing runner, with the pinned input root supplied through
 
 ```sh
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --filter '*ExcelReaderGenerated*' --inProcess --warmupCount 8 --iterationCount 12 \
   --invocationCount 16 --unrollFactor 1 --outliers DontRemove --artifacts <output>/bdn
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --compare-xlbench-shapes 9 2
 ```
 

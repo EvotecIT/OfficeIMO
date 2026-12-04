@@ -42,7 +42,7 @@ Reading accepts no-namespace DocBook 4 and namespaced DocBook 5 documents; canon
 
 Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
 
-The [fixture corpus](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.DocBook.Tests/Fixtures/README.md) includes independently produced common content. The [opt-in schema runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/StructuredFormatVerification/README.md) checks selected native outputs against the pinned official 5.2 RELAX NG schema. These tests qualify the recorded profile and cases.
+The [fixture corpus](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.DocBook.Tests/Fixtures/README.md) includes independently produced common content. The [opt-in schema runner](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/StructuredFormatVerification/README.md) checks selected native outputs against the pinned official 5.2 RELAX NG schema. These tests qualify the recorded profile and cases.
 
 ## Dependency footprint
 

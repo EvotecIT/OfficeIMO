@@ -6,9 +6,9 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/ProcessTreeMemorySampler.cs"
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/ProcessTreeMemorySampler.cs"
              Link="ProcessTreeMemorySampler.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/SourceProvenanceReader.cs"
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/SourceProvenanceReader.cs"
              Link="SourceProvenanceReader.cs" />
   </ItemGroup>
 </Project>

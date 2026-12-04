@@ -11,7 +11,7 @@ Create, edit, read and convert Word documents in .NET without Microsoft Word or 
 dotnet add package OfficeIMO.Word
 ```
 
-Add an adapter only for the conversions you need: [OfficeIMO.Word.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Pdf/README.md) for PDF and page images, [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Markdown/README.md) and [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Html/README.md) for Markdown and HTML in both directions.
+Add an adapter only for the conversions you need: [OfficeIMO.Word.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Pdf/README.md) for PDF and page images, [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Markdown/README.md) and [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Html/README.md) for Markdown and HTML in both directions.
 
 ## Quick start
 
@@ -59,25 +59,25 @@ Conversions are methods on the document. `SaveAs*` methods return an `OfficeConv
 
 | Target | Package | Entry point |
 | --- | --- | --- |
-| PDF and page images | [OfficeIMO.Word.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Pdf/README.md) | `document.SaveAsPdf(path)` |
-| Markdown, and Markdown to Word | [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Markdown/README.md) | `document.ToMarkdown()`, `markdown.ToWord()` |
-| HTML, and HTML to Word | [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Html/README.md) | `document.SaveAsHtml(path)` |
-| RTF | [OfficeIMO.Word.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Rtf/README.md) | |
-| OpenDocument text | [OfficeIMO.Word.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.OpenDocument/README.md) | |
-| Google Docs | [OfficeIMO.Word.GoogleDocs](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.GoogleDocs/README.md) | |
-| Apple Pages | [OfficeIMO.Word.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.IWork/README.md) | |
-| PDF back to Word | [OfficeIMO.Pdf.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf.Word/README.md) | |
+| PDF and page images | [OfficeIMO.Word.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Pdf/README.md) | `document.SaveAsPdf(path)` |
+| Markdown, and Markdown to Word | [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Markdown/README.md) | `document.ToMarkdown()`, `markdown.ToWord()` |
+| HTML, and HTML to Word | [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Html/README.md) | `document.SaveAsHtml(path)` |
+| RTF | [OfficeIMO.Word.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Rtf/README.md) | |
+| OpenDocument text | [OfficeIMO.Word.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.OpenDocument/README.md) | |
+| Google Docs | [OfficeIMO.Word.GoogleDocs](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.GoogleDocs/README.md) | |
+| Apple Pages | [OfficeIMO.Word.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.IWork/README.md) | |
+| PDF back to Word | [OfficeIMO.Pdf.Word](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Word/README.md) | |
 
 ## Limits
 
-`.docx` is the native format. Legacy `.doc` loads into the same model and saves natively for a documented subset; content outside it is reported, preserved or converted according to the compatibility mode you choose. The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word/COMPATIBILITY.md), [legacy DOC compatibility](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word.legacy-doc-compatibility.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
+`.docx` is the native format. Legacy `.doc` loads into the same model and saves natively for a documented subset; content outside it is reported, preserved or converted according to the compatibility mode you choose. The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word/COMPATIBILITY.md), [legacy DOC compatibility](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word.legacy-doc-compatibility.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
 
 ## Learn more
 
 - [OfficeIMO.Word on officeimo.com](https://officeimo.com/products/word/) and the [Word docs](https://officeimo.com/docs/word/).
 - [Word guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-guide.md), [advanced contracts](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-advanced-contracts.md), [templates and mail merge](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-template-mail-merge-scenarios.md) and [Word and HTML support](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-html-support-matrix.md).
-- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Word) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficeWord`, `Export-OfficeWord`). Command line: `officeimo convert report.docx report.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Word) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficeWord`, `Export-OfficeWord`). Command line: `officeimo convert report.docx report.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

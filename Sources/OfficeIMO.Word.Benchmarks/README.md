@@ -138,7 +138,7 @@ checks the assessment result; setup checks the payload bytes and shared relation
 is recorded without a timing or memory threshold in correctness CI.
 
 ```powershell
-dotnet build OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0
 Import-Module PSPublishModule
 Invoke-BenchmarkSuite -Path ./Build/Benchmarks/word-shared-clone.benchmark.ps1 -OutputRoot ./.benchmark-artifacts/word-shared-clone
 ```
@@ -179,7 +179,7 @@ Use `-Profile diagnostic` only for a clean-source smoke run. The isolated benchm
 project is nonpackable and outside the normal solution. The interoperability CI job
 restores and builds this project to run the deterministic `validate-workflows`
 checks; comparison measurements remain opt-in. NPOI is Apache-2.0 and open in
-[`Build/benchmark-libraries.json`](../Build/benchmark-libraries.json); its package
+[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json); its package
 shows a build warning about the OSMF EULA on its binaries, which the project does
 not accept for you. DocX is acceptance-required: Xceed's Community License is
 limited to non-commercial use and does not allow publishing DocX benchmark results

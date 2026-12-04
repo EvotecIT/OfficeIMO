@@ -3,7 +3,7 @@
 
 Each page isolates one rendering feature with deterministic, embedded-only content, so OfficeIMO's
 managed rasterizer can be compared with Poppler pdftoppm on any host. The script writes the PDFs,
-the pdftoppm PNG baselines and manifest.json into OfficeIMO.Pdf.Tests/Pdf/RendererQuality.
+the pdftoppm PNG baselines and manifest.json into Sources/OfficeIMO.Pdf.Tests/Pdf/RendererQuality.
 
 Requirements (development only): Python 3.9+, fontTools, and Poppler's pdftoppm on PATH.
 
@@ -27,7 +27,7 @@ import fonts  # noqa: E402
 import jbig2  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-OUT = os.path.join(ROOT, 'OfficeIMO.Pdf.Tests', 'Pdf', 'RendererQuality')
+OUT = os.path.join(ROOT, 'Sources', 'OfficeIMO.Pdf.Tests', 'Pdf', 'RendererQuality')
 DPI = 150
 
 

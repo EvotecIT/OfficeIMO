@@ -1,7 +1,7 @@
 param(
     # Folder with the ISO/IEC 29500-4 transitional schemas. They are not part of the repository.
     [Parameter(Mandatory)] [string] $SchemaDirectory,
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Word\OpenXml\WordOpenXmlViews.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.Word\OpenXml\WordOpenXmlViews.Generated.cs')
 )
 
 # The WordprocessingML types the Word document model reads and writes without the Open XML SDK.

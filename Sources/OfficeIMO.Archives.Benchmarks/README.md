@@ -60,5 +60,5 @@ dotnet run -c Release -f net10.0 --project OfficeIMO.Archives.Benchmarks -- --fi
 
 Use a task-owned scratch directory for output and `TMPDIR`/`TEMP` for spool files.
 The short job uses one launch, one warmup and three measured iterations; results
-are workload- and host-specific. The [qualification record](../Build/Archives/README.md)
+are workload- and host-specific. The [qualification record](../../Build/Archives/README.md)
 links the retained sample evidence.

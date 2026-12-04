@@ -50,7 +50,7 @@ The [EPUB guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeim
 
 | Target | Package |
 | --- | --- |
-| Page images | [OfficeIMO.Epub.Image](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Epub.Image/README.md) |
+| Page images | [OfficeIMO.Epub.Image](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Epub.Image/README.md) |
 
 ## Limits
 
@@ -69,7 +69,7 @@ EPUB packages are read within size and entry limits, and encrypted resources are
 
 - [OfficeIMO.Epub on officeimo.com](https://officeimo.com/products/epub/) and the [EPUB docs](https://officeimo.com/docs/epub/).
 - [EPUB guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.epub-guide.md).
-- Reading for search and AI: [OfficeIMO.Reader.Epub](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.Epub/README.md). Command line: `officeimo convert book.epub book.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- Reading for search and AI: [OfficeIMO.Reader.Epub](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Epub/README.md). Command line: `officeimo convert book.epub book.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

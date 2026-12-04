@@ -36,7 +36,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlManagedTypography_ResolvedLatinOverrideKeepsItsPhysicalOrder(
         bool cssOverride, bool fontDirected) {
         byte[] data = fontDirected
-            ? File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf"))
+            ? File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf"))
             : ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(
                 " abc\u202E\u202C".Select(scalar => (int)scalar).Distinct().ToDictionary(scalar => scalar, _ => (ushort)500),
                 new[] { 32, 0x202E, 0x202C });

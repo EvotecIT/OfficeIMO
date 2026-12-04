@@ -99,22 +99,22 @@ try {
         $null = Invoke-TestGit -GitArguments @('config', '--local', $setting.Key, $setting.Value)
     }
     Set-TestFile 'seed.txt'
-    Set-TestFile 'OfficeIMO.JavaScript/src/delete.ts'
-    Set-TestFile 'OfficeIMO.JavaScript/src/rename.ts'
-    Set-TestFile 'OfficeIMO.JavaScript/test/move.ts'
+    Set-TestFile 'Sources/OfficeIMO.JavaScript/src/delete.ts'
+    Set-TestFile 'Sources/OfficeIMO.JavaScript/src/rename.ts'
+    Set-TestFile 'Sources/OfficeIMO.JavaScript/test/move.ts'
     $baseline = Save-TestCommit
     $null = Invoke-TestGit -GitArguments @('tag', '-a', 'npm-published', '-m', 'Synthetic published source')
     Assert-GateResult -Name 'IdenticalCommits' -Base $baseline
 
     $releaseCases = @(
-        @{ Name = 'JavaScriptSource'; Path = 'OfficeIMO.JavaScript/src/feature.ts' }
-        @{ Name = 'Bundle'; Path = 'OfficeIMO.JavaScript/bundles/officeimo.js' }
-        @{ Name = 'BuildScript'; Path = 'OfficeIMO.JavaScript/scripts/bundles.mjs' }
-        @{ Name = 'PackageManifest'; Path = 'OfficeIMO.JavaScript/package.json' }
-        @{ Name = 'PackageLock'; Path = 'OfficeIMO.JavaScript/package-lock.json' }
-        @{ Name = 'CompilerConfig'; Path = 'OfficeIMO.JavaScript/tsconfig.json' }
-        @{ Name = 'PackageLicense'; Path = 'OfficeIMO.JavaScript/LICENSE' }
-        @{ Name = 'PackageReadme'; Path = 'OfficeIMO.JavaScript/README.md' }
+        @{ Name = 'JavaScriptSource'; Path = 'Sources/OfficeIMO.JavaScript/src/feature.ts' }
+        @{ Name = 'Bundle'; Path = 'Sources/OfficeIMO.JavaScript/bundles/officeimo.js' }
+        @{ Name = 'BuildScript'; Path = 'Sources/OfficeIMO.JavaScript/scripts/bundles.mjs' }
+        @{ Name = 'PackageManifest'; Path = 'Sources/OfficeIMO.JavaScript/package.json' }
+        @{ Name = 'PackageLock'; Path = 'Sources/OfficeIMO.JavaScript/package-lock.json' }
+        @{ Name = 'CompilerConfig'; Path = 'Sources/OfficeIMO.JavaScript/tsconfig.json' }
+        @{ Name = 'PackageLicense'; Path = 'Sources/OfficeIMO.JavaScript/LICENSE' }
+        @{ Name = 'PackageReadme'; Path = 'Sources/OfficeIMO.JavaScript/README.md' }
         @{ Name = 'NpmWorkflow'; Path = '.github/workflows/npm-release.yml' }
         @{ Name = 'PathGate'; Path = 'Build/BrowserExports/Get-NpmPackageChanges.ps1' }
         @{ Name = 'AssetParityGate'; Path = 'Build/BrowserExports/Test-NpmAssetParity.ps1' }
@@ -130,14 +130,14 @@ try {
 
     $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', '-b', 'ExcludedInputs', $baseline)
     foreach ($path in @(
-        'OfficeIMO.Word/Document.cs'
-        'OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj'
+        'Sources/OfficeIMO.Word/Document.cs'
+        'Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj'
         'Directory.Build.props'
-        'OfficeIMO.JavaScript/test/sample.mjs'
-        'OfficeIMO.JavaScript/test/consumer/tsconfig.json'
-        'OfficeIMO.JavaScript/fixtures/sample.json'
-        'OfficeIMO.JavaScript/src-other/sample.ts'
-        'OfficeIMO.JavaScript/README.other.md'
+        'Sources/OfficeIMO.JavaScript/test/sample.mjs'
+        'Sources/OfficeIMO.JavaScript/test/consumer/tsconfig.json'
+        'Sources/OfficeIMO.JavaScript/fixtures/sample.json'
+        'Sources/OfficeIMO.JavaScript/src-other/sample.ts'
+        'Sources/OfficeIMO.JavaScript/README.other.md'
         'Build/BrowserExports/Test-NpmPackageChanges.ps1'
         'Build/BrowserExports/Test-NpmConsumer.ps1'
         '.github/workflows/dotnet-tests.yml'
@@ -148,14 +148,14 @@ try {
     Assert-GateResult -Name 'DotNetTestsFixturesAndNeighborPathsExcluded' -Base $baseline
 
     $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', '-b', 'Deletion', $baseline)
-    $null = Invoke-TestGit -GitArguments @('rm', '--quiet', 'OfficeIMO.JavaScript/src/delete.ts')
+    $null = Invoke-TestGit -GitArguments @('rm', '--quiet', 'Sources/OfficeIMO.JavaScript/src/delete.ts')
     $null = Save-TestCommit
-    Assert-GateResult -Name 'DeletedSource' -Base $baseline -ExpectedPaths @('OfficeIMO.JavaScript/src/delete.ts')
+    Assert-GateResult -Name 'DeletedSource' -Base $baseline -ExpectedPaths @('Sources/OfficeIMO.JavaScript/src/delete.ts')
 
     foreach ($case in @(
-        @{ Name = 'RenameWithinSource'; Old = 'OfficeIMO.JavaScript/src/rename.ts'; New = 'OfficeIMO.JavaScript/src/new name.ts'; Expected = @('OfficeIMO.JavaScript/src/rename.ts', 'OfficeIMO.JavaScript/src/new name.ts') }
-        @{ Name = 'RenameOutOfSource'; Old = 'OfficeIMO.JavaScript/src/rename.ts'; New = 'OfficeIMO.JavaScript/test/renamed.ts'; Expected = @('OfficeIMO.JavaScript/src/rename.ts') }
-        @{ Name = 'RenameIntoSource'; Old = 'OfficeIMO.JavaScript/test/move.ts'; New = 'OfficeIMO.JavaScript/src/moved.ts'; Expected = @('OfficeIMO.JavaScript/src/moved.ts') }
+        @{ Name = 'RenameWithinSource'; Old = 'Sources/OfficeIMO.JavaScript/src/rename.ts'; New = 'Sources/OfficeIMO.JavaScript/src/new name.ts'; Expected = @('Sources/OfficeIMO.JavaScript/src/rename.ts', 'Sources/OfficeIMO.JavaScript/src/new name.ts') }
+        @{ Name = 'RenameOutOfSource'; Old = 'Sources/OfficeIMO.JavaScript/src/rename.ts'; New = 'Sources/OfficeIMO.JavaScript/test/renamed.ts'; Expected = @('Sources/OfficeIMO.JavaScript/src/rename.ts') }
+        @{ Name = 'RenameIntoSource'; Old = 'Sources/OfficeIMO.JavaScript/test/move.ts'; New = 'Sources/OfficeIMO.JavaScript/src/moved.ts'; Expected = @('Sources/OfficeIMO.JavaScript/src/moved.ts') }
     )) {
         $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', '-b', $case.Name, $baseline)
         $null = Invoke-TestGit -GitArguments @('mv', $case.Old, $case.New)
@@ -164,19 +164,19 @@ try {
     }
 
     $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', '-b', 'Cumulative', $baseline)
-    Set-TestFile 'OfficeIMO.JavaScript/src/unpublished.ts'
+    Set-TestFile 'Sources/OfficeIMO.JavaScript/src/unpublished.ts'
     $javascriptCommit = Save-TestCommit
     $null = Invoke-TestGit -GitArguments @('tag', 'npm-reservation-only')
     $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', '-b', 'DotNetSideBranch', $javascriptCommit)
-    Set-TestFile 'OfficeIMO.Word/Document.cs'
+    Set-TestFile 'Sources/OfficeIMO.Word/Document.cs'
     $dotnetCommit = Save-TestCommit
     $null = Invoke-TestGit -GitArguments @('checkout', '--quiet', 'Cumulative')
     $null = Invoke-TestGit -GitArguments @('merge', '--quiet', '--no-ff', '--no-verify', '--no-gpg-sign', '-m', 'Intermediate .NET merge', $dotnetCommit)
-    Assert-GateResult -Name 'CumulativeSincePublishedAcrossDotNetMerge' -Base 'npm-published' -ExpectedPaths @('OfficeIMO.JavaScript/src/unpublished.ts')
+    Assert-GateResult -Name 'CumulativeSincePublishedAcrossDotNetMerge' -Base 'npm-published' -ExpectedPaths @('Sources/OfficeIMO.JavaScript/src/unpublished.ts')
     Assert-GateResult -Name 'IntermediateDotNetMergeAloneExcluded' -Base $javascriptCommit
 
     $defaultSource = & $gate -BaseCommit 'npm-published' -RepositoryRoot $repository
-    if (-not $defaultSource.Changed -or $defaultSource.Paths.Count -ne 1 -or $defaultSource.Paths[0] -cne 'OfficeIMO.JavaScript/src/unpublished.ts') {
+    if (-not $defaultSource.Changed -or $defaultSource.Paths.Count -ne 1 -or $defaultSource.Paths[0] -cne 'Sources/OfficeIMO.JavaScript/src/unpublished.ts') {
         throw 'DefaultSourceUsesHead: expected the current synthetic HEAD.'
     }
     $passed++
@@ -194,9 +194,9 @@ try {
     # in a working directory. Exercise raw NUL parsing through the index.
     $blob = Invoke-TestGit -GitArguments @('rev-parse', "${baseline}:seed.txt")
     $unusualPaths = @(
-        'OfficeIMO.JavaScript/src/space name.ts'
-        ('OfficeIMO.JavaScript/src/' + [char]0x017C + '.ts')
-        "OfficeIMO.JavaScript/src/line`nbreak.ts"
+        'Sources/OfficeIMO.JavaScript/src/space name.ts'
+        ('Sources/OfficeIMO.JavaScript/src/' + [char]0x017C + '.ts')
+        "Sources/OfficeIMO.JavaScript/src/line`nbreak.ts"
     )
     foreach ($path in $unusualPaths) {
         $null = Invoke-TestGit -GitArguments @('-c', 'core.protectNTFS=false', 'update-index', '--add', '--cacheinfo', "100644,$blob,$path")

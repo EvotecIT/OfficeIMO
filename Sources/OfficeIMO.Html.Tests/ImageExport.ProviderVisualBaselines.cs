@@ -250,7 +250,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
     }
 
     private static string GetProjectRoot() =>
-        Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Html.Tests");
+        Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Html.Tests");
 
     private static byte[] LoadPortableFont(string fileName) {
         DirectoryInfo repositoryRoot = Directory.GetParent(GetProjectRoot())

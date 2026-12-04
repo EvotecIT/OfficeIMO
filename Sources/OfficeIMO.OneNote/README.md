@@ -46,9 +46,9 @@ The [OneNote guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 | Target | Package |
 | --- | --- |
-| Markdown | [OfficeIMO.OneNote.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OneNote.Markdown/README.md) |
-| HTML | [OfficeIMO.OneNote.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OneNote.Html/README.md) |
-| PDF | [OfficeIMO.OneNote.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.OneNote.Pdf/README.md) |
+| Markdown | [OfficeIMO.OneNote.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OneNote.Markdown/README.md) |
+| HTML | [OfficeIMO.OneNote.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OneNote.Html/README.md) |
+| PDF | [OfficeIMO.OneNote.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.OneNote.Pdf/README.md) |
 
 ## Limits
 
@@ -57,8 +57,8 @@ Encrypted sections are detected but not decrypted, and some objects are written 
 ## Learn more
 
 - [OfficeIMO.OneNote on officeimo.com](https://officeimo.com/products/onenote/) and the [OneNote docs](https://officeimo.com/docs/onenote/).
-- [OneNote guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.onenote-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/OneNote).
-- Reading for search and AI: [OfficeIMO.Reader.OneNote](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.OneNote/README.md).
+- [OneNote guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.onenote-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/OneNote).
+- Reading for search and AI: [OfficeIMO.Reader.OneNote](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.OneNote/README.md).
 
 ## Targets and dependencies
 

@@ -32,7 +32,7 @@ Locale-sensitive currency pictures, layout-dependent page/index/table-of-content
 
 ## Evidence ownership
 
-[`Word/EvidenceCorpus/corpus-manifest.json`](../OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json) is the executable provenance index for review, redline, template, mail-merge, legacy DOC, Word/HTML, rendering, and performance evidence. Every file entry has a SHA-256, producer, oracle set, source test, and loss policy; generated entries name their deterministic generator and executable oracle.
+[`Word/EvidenceCorpus/corpus-manifest.json`](../Sources/OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json) is the executable provenance index for review, redline, template, mail-merge, legacy DOC, Word/HTML, rendering, and performance evidence. Every file entry has a SHA-256, producer, oracle set, source test, and loss policy; generated entries name their deterministic generator and executable oracle.
 
 The legacy DOC entry requires its approved import report and guarded loss policy. OfficeIMO can write the documented native DOC subset, but the corpus and public API do not claim arbitrary DOC authoring. Review the report from `WordDocument.Load(..., out OfficeConversionReport report)` and call `report.ThrowIfLoss()` when loss must block migration. Use `AssessLegacyDocWrite()` before native DOC output; set `WordSaveOptions.AllowLoss = true` only when the reported import loss is acceptable.
 

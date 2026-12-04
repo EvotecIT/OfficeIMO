@@ -6,7 +6,7 @@ Creates the bounded array calculation oracle with a separate desktop Excel insta
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $path = Join-Path $directory 'bounded-arrays.xlsx'
 $cases = @(
     'SEQUENCE(3,2,10,-2)', 'SEQUENCE(2.9,2,0,0)', 'SEQUENCE(0)',

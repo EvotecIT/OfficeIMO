@@ -312,7 +312,7 @@ public class PdfDocumentVisualBaselineTests {
         Path.Combine(GetTestsProjectRoot(), "Pdf", "VisualBaselines", fixtureName + ".snapshot.txt");
 
     private static string GetTestsProjectRoot() =>
-        Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Pdf.Tests");
+        Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Pdf.Tests");
 
     private static string Format(double value) =>
         Math.Round(value, 1, MidpointRounding.AwayFromZero).ToString("0.0", CultureInfo.InvariantCulture);

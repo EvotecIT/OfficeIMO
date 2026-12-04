@@ -476,7 +476,7 @@ Keep the verified bundle intact. With Thunderbird closed, copy the mailbox files
 bundle's `Local Folders` directory into a dedicated Local Folders archive folder in the destination profile.
 Thunderbird builds its own `.msf` indexes when opened. The manifest stays with the verified bundle. For shell and
 PowerShell examples, see the [OfficeIMO.Tool commands](../../OfficeIMO.Tool/README.md#verified-outlook-mailbox-migration)
-and [native Outlook qualification](../../Build/Email/README.md).
+and [native Outlook qualification](../../../Build/Email/README.md).
 
 ## Merge multiple stores into one PST
 

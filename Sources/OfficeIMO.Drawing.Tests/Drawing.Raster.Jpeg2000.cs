@@ -7,10 +7,10 @@ namespace OfficeIMO.Tests;
 
 /// <summary>
 /// Managed JPEG 2000 decoding against independently decoded samples (OpenJPEG) of files written by JasPer,
-/// Kakadu and OpenJPEG. See OfficeIMO.TestAssets/Images/Jpeg2000/PROVENANCE.md.
+/// Kakadu and OpenJPEG. See Sources/OfficeIMO.TestAssets/Images/Jpeg2000/PROVENANCE.md.
 /// </summary>
 public sealed class Jpeg2000DecoderTests {
-    private static readonly string Folder = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", "Jpeg2000");
+    private static readonly string Folder = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Jpeg2000");
 
     public static TheoryData<string> Fixtures() {
         var data = new TheoryData<string>();

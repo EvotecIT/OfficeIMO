@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 
 /// <summary>Frozen, manifest-backed H4/advanced-held-out corpus authored before renderer evaluation.</summary>
 internal sealed class HtmlRenderingAdvancedHeldOutCorpus {
-    internal const string RelativeRoot = "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/advanced-held-out";
+    internal const string RelativeRoot = "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/advanced-held-out";
     private const string ExpectedSchema = "officeimo.html.rendering-corpus";
     private const string ExpectedVersion = "2.0";
     private const string ExpectedAcceptanceSchema = "officeimo.html.visual-acceptance";

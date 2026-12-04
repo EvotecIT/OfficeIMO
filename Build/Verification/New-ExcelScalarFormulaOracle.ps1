@@ -11,7 +11,7 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$oracleDirectory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$oracleDirectory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $oraclePath = Join-Path $oracleDirectory 'scalar-expressions.xlsx'
 $formulas = @(
     '1+2*3', '(1+2)*3', '2^3^2', '-2^2', '2^-2', '50%*8',

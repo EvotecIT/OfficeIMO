@@ -229,9 +229,9 @@ Built-in themes include `Plain`, `WordLike`, `TechnicalDocument`, `GitHubLike`, 
 
 ## Related packages
 
-- [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown/README.md) - Markdown document model.
-- [OfficeIMO.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf/README.md) - PDF engine.
-- [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge.
+- [OfficeIMO.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown/README.md) - Markdown document model.
+- [OfficeIMO.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf/README.md) - PDF engine.
+- [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Pdf/README.md) - HTML/PDF bridge.
 
 ## Targets and license
 

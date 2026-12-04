@@ -16,7 +16,7 @@
     <ProjectReference Include="../OfficeIMO.Invoicing/OfficeIMO.Invoicing.csproj" />
     <None Include="README.md" Pack="true" PackagePath="/" />
     <None Include="ThirdPartyNotices.txt" Pack="true" PackagePath="/" />
-    <None Include="../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
+    <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
     <EmbeddedResource Include="Compiler/*.xsl" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Validation.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />

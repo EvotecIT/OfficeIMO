@@ -9,7 +9,7 @@ import { BlobByteSink } from "../dist/core/sinks.js";
 import { NotSupportedError } from "../dist/core/index.js";
 import { inspectPdf } from "./pdf-reader.mjs";
 
-const source = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+const source = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
 
 test("standard PDF resources validate newly painted scalars and preserve cached text bytes", async () => {
   const sink = new BlobByteSink(), objects = new PdfObjects(sink), fonts = new PdfFontResources(objects);

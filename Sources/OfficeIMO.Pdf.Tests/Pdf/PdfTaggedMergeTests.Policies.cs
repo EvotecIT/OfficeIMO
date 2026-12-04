@@ -7,7 +7,7 @@ public sealed partial class PdfTaggedMergeTests {
     [Fact]
     public void MergeRetainsIndependentProducerTagsBesideAnOwnedReport() {
         string path = Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
+            "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf");
         byte[] external = File.ReadAllBytes(path);
         byte[] owned = Report("Service", "en-US");
         byte[] output = PdfDocument.MergeToBytes(owned, external);

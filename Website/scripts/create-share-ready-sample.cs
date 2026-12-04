@@ -1,4 +1,4 @@
-#:project ../../OfficeIMO.Word/OfficeIMO.Word.csproj
+#:project ../../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj
 // Creates the sample the "Remove hidden data" browser tool loads, in Apps/OfficeIMO.Web.Converter/wwwroot/samples:
 //   share-ready-sample.docx  a short proposal carrying the hidden data people forget about: author and company properties,
 //                            a custom property, a reviewer comment, a tracked change, hidden text, a document variable,

@@ -31,7 +31,7 @@ internal static class H10BudgetRunner {
             throw new IOException("The evidence output directory must be new.");
         if (!File.Exists(archivePath)) throw new FileNotFoundException("Frozen MHTML was not found.", archivePath);
         string repoRoot = FindRepositoryRoot();
-        string manifestPath = Path.Combine(repoRoot, "OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json");
+        string manifestPath = Path.Combine(repoRoot, "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json");
         string manifestSha = await HashFileAsync(manifestPath).ConfigureAwait(false);
         using JsonDocument manifest = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath).ConfigureAwait(false));
         JsonElement page = manifest.RootElement.GetProperty("pages").EnumerateArray().FirstOrDefault(item =>
@@ -65,7 +65,7 @@ internal static class H10BudgetRunner {
              !runnerVersion.EndsWith("+" + source.Commit, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Budget evidence requires clean source and a runner rebuilt from its exact head.");
 
-        string pdfRunner = Path.Combine(repoRoot, "OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll");
+        string pdfRunner = Path.Combine(repoRoot, "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll");
         string editableRunner = Path.Combine(repoRoot, "Build/HtmlEditableEvidence/bin/Release/net10.0/OfficeIMO.Html.EditableEvidence.dll");
         if (!File.Exists(pdfRunner) || !File.Exists(editableRunner))
             throw new FileNotFoundException("Build both Release evidence runners before measuring H10.");

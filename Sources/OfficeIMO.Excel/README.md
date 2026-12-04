@@ -11,7 +11,7 @@ Create, edit, read and convert Excel workbooks in .NET without Microsoft Excel o
 dotnet add package OfficeIMO.Excel
 ```
 
-Add [OfficeIMO.Excel.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Pdf/README.md) only if you need `SaveAsPdf`.
+Add [OfficeIMO.Excel.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Pdf/README.md) only if you need `SaveAsPdf`.
 
 ## Quick start
 
@@ -61,26 +61,26 @@ The [Excel guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 
 | Target | Package |
 | --- | --- |
-| PDF | [OfficeIMO.Excel.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Pdf/README.md) |
-| HTML tables, both directions | [OfficeIMO.Excel.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Html/README.md) |
-| CSV, both directions | [OfficeIMO.Excel.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Csv/README.md) |
-| OpenDocument spreadsheets | [OfficeIMO.Excel.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.OpenDocument/README.md) |
-| Google Sheets | [OfficeIMO.Excel.GoogleSheets](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.GoogleSheets/README.md) |
-| Apple Numbers | [OfficeIMO.Excel.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.IWork/README.md) |
-| PDF tables back to Excel | [OfficeIMO.Pdf.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Pdf.Excel/README.md) |
+| PDF | [OfficeIMO.Excel.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Pdf/README.md) |
+| HTML tables, both directions | [OfficeIMO.Excel.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Html/README.md) |
+| CSV, both directions | [OfficeIMO.Excel.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Csv/README.md) |
+| OpenDocument spreadsheets | [OfficeIMO.Excel.OpenDocument](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.OpenDocument/README.md) |
+| Google Sheets | [OfficeIMO.Excel.GoogleSheets](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.GoogleSheets/README.md) |
+| Apple Numbers | [OfficeIMO.Excel.IWork](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.IWork/README.md) |
+| PDF tables back to Excel | [OfficeIMO.Pdf.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.Excel/README.md) |
 
 Saving to another format returns an `OfficeConversionReport` that lists anything the target couldn't carry.
 
 ## Limits
 
-`.xlsx` is the native format. `.xlsb` and `.xls` load into the same model and save natively within their documented subsets; binary streaming writers create plain worksheets. The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel/COMPATIBILITY.md), [legacy XLS compatibility](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.legacy-xls-compatibility.md), [large-workbook guidance](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.large-workbook-guidance.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
+`.xlsx` is the native format. `.xlsb` and `.xls` load into the same model and save natively within their documented subsets; binary streaming writers create plain worksheets. The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel/COMPATIBILITY.md), [legacy XLS compatibility](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.legacy-xls-compatibility.md), [large-workbook guidance](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.large-workbook-guidance.md) and the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) list exactly what is supported, preserved or rejected.
 
 ## Learn more
 
 - [OfficeIMO.Excel on officeimo.com](https://officeimo.com/products/excel/) and the [Excel docs](https://officeimo.com/docs/excel/).
 - [Excel guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md), including [formula calculation](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#formula-inspection-and-calculation-policy) and [remote loading](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.remote-loading.md).
-- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Excel) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeExcel`, `New-OfficeExcel`). Command line: `officeimo convert book.xlsx book.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Excel) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeExcel`, `New-OfficeExcel`). Command line: `officeimo convert book.xlsx book.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

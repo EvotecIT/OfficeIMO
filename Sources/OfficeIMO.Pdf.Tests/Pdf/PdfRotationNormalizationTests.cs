@@ -251,8 +251,8 @@ public sealed partial class PdfRotationNormalizationTests {
     }
 
     [Theory]
-    [InlineData("OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")]
-    [InlineData("OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
+    [InlineData("Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")]
+    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
     public void IndependentProducerRetainsTextTagsAndPhysicalGeometry(string fixture) {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fixture));
         PdfDocument rotated = PdfDocument.Load(source).Pages.RotateBy(90);

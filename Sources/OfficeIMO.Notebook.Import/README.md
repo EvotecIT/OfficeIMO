@@ -110,8 +110,8 @@ Use the explicit importer for format choices involving ordinary Markdown,
 script, bitmap, HTML or JSON extensions, paired outputs, and notebook selection
 inside a Deepnote project.
 
-See the [notebook support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Notebook/SUPPORT.md) for
-available exporters and the [benchmark suite](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Notebook.Benchmarks/README.md)
+See the [notebook support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Notebook/SUPPORT.md) for
+available exporters and the [benchmark suite](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Notebook.Benchmarks/README.md)
 for reproducible import and readback checks.
 
 <!-- officeimo-operation-catalog:start -->

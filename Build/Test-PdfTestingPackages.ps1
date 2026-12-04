@@ -43,7 +43,7 @@ try {
     # Package the complete public framework graph on every host. Omitting net472
     # makes API compatibility compare its baseline against netstandard2.0 instead.
     $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net8.0;net10.0;net472"'
-    foreach ($project in @('OfficeIMO.Core/OfficeIMO.Core.csproj', 'OfficeIMO.Pdf/OfficeIMO.Pdf.csproj', 'OfficeIMO.Pdf.Testing/OfficeIMO.Pdf.Testing.csproj')) {
+    foreach ($project in @('Sources/OfficeIMO.Core/OfficeIMO.Core.csproj', 'Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj', 'Sources/OfficeIMO.Pdf.Testing/OfficeIMO.Pdf.Testing.csproj')) {
         dotnet restore $project $packFrameworks --artifacts-path $buildPath --no-http-cache
         if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project." }
         dotnet pack $project --configuration Release --artifacts-path $buildPath --no-restore --output $feedPath --property:PackageVersion=$Version $packFrameworks

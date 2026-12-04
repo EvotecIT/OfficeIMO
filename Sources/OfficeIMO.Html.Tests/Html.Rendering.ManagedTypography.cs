@@ -10,8 +10,8 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("سلام بالعالم", "ar", "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf", false)]
     [InlineData("السَّلَامُ عَلَيْكُمْ", "ar", "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf", false)]
-    [InlineData("שָׁלוֹם עוֹלָם", "he", "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf", true)]
-    [InlineData("Cafe\u0301 A\u0301 a\u0323\u0301", "fr", "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", false)]
+    [InlineData("שָׁלוֹם עוֹלָם", "he", "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf", true)]
+    [InlineData("Cafe\u0301 A\u0301 a\u0323\u0301", "fr", "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", false)]
     public void HtmlManagedTypography_DefaultRouteRetainsPositionedGlyphsAndLogicalText(
         string text, string language, string fontPath, bool bold) {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
@@ -85,7 +85,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p dir='ltr' style='font:700 22px Typography'>" + source + "</p>");
         var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
         options.Fonts.Add("Typography", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf")), OfficeFontStyle.Bold);
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf")), OfficeFontStyle.Bold);
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);
 
@@ -98,8 +98,8 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("Cafe\u0301", "ltr", "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "letter-spacing:.5px")]
-    [InlineData("Cafe\u0301 Cafe\u0301", "ltr", "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "word-spacing:2px")]
+    [InlineData("Cafe\u0301", "ltr", "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "letter-spacing:.5px")]
+    [InlineData("Cafe\u0301 Cafe\u0301", "ltr", "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "word-spacing:2px")]
     [InlineData("السَّلَامُ", "rtl", "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf", "letter-spacing:.5px")]
     public void HtmlManagedTypography_UnretainedSpacingCannotClaimNoLoss(
         string source, string direction, string fontPath, string spacing) {

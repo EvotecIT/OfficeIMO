@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             var directory = new DirectoryInfo(AppContext.BaseDirectory);
             if (updateBaselines) {
                 for (DirectoryInfo? source = directory; source != null; source = source.Parent) {
-                    string assets = Path.Combine(source.FullName, "OfficeIMO.TestAssets");
+                    string assets = Path.Combine(source.FullName, "Sources", "OfficeIMO.TestAssets");
                     if (Directory.Exists(Path.Combine(assets, "Documents", "LegacyXlsCorpus"))) return assets;
                 }
             }

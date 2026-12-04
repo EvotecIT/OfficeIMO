@@ -263,7 +263,7 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
     }
 
     private static Fixture ReadFixture(string id, string family = "TableGeometry") {
-        string root = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", family);
+        string root = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", family);
         using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "manifest.json")));
         JsonElement item = document.RootElement.GetProperty("cases").EnumerateArray()
             .Single(value => value.GetProperty("id").GetString() == id);

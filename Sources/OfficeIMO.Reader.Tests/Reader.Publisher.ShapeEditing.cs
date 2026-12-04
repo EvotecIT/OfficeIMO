@@ -9,7 +9,7 @@ namespace OfficeIMO.Reader.Tests;
 public sealed class ReaderPublisherShapeEditingTests {
     [Fact]
     public void InMemoryPublisherProjectionRetainsSemanticContentWhileVectorArtworkChanges() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", "Rectangle", "native-rectangle.pub");
         byte[] input = File.ReadAllBytes(path);
         PublisherDocument document = PublisherDocument.Load(input);

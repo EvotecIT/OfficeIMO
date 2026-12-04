@@ -113,7 +113,7 @@
     <!-- The shared package writer needs spans; netstandard2.0 and net472 writers fall back to ZipArchive. -->
     <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeZipWriter.cs;..\OfficeIMO.SharedSource\Packaging\OfficeCrc32Combine.cs" Link="Internal\Packaging\%(Filename)%(Extension)" />
     <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeDeflateEncoder.cs" Link="Internal\Packaging\%(Filename)%(Extension)" Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'" />
-    <None Include="..\Assets\OfficeIMO.png">
+    <None Include="..\..\Assets\OfficeIMO.png">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>

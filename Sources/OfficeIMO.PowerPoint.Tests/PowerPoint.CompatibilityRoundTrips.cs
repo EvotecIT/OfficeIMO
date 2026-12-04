@@ -19,7 +19,7 @@ public sealed class PowerPointCompatibilityRoundTripTests {
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
         using var authored = PowerPointDocument.Create();
         PowerPointSlide slide = authored.AddSlide();
-        using var image = File.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", "EvotecLogo.png"));
+        using var image = File.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "EvotecLogo.png"));
         slide.AddImage(image, OfficeImageFormat.Png);
         byte[] fixture = PackageEntries.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);

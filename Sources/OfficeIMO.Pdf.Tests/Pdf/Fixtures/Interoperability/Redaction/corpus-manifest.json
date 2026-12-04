@@ -11,7 +11,7 @@
   "documentLicense": "MIT",
   "fontLicenses": {
     "Carlito": "SIL Open Font License 1.1; source Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf",
-    "SourceSerif4": "SIL Open Font License 1.1; source OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf"
+    "SourceSerif4": "SIL Open Font License 1.1; source Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf"
   },
   "cases": [
     {

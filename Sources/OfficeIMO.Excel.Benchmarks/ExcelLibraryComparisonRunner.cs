@@ -1493,7 +1493,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         int warmupIterations,
         int measuredIterations) {
         string repositoryRoot = FindRepositoryRoot();
-        string legacyProjectPath = Path.Combine(repositoryRoot, "OfficeIMO.Excel.Benchmarks.LegacyEpPlus", "OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj");
+        string legacyProjectPath = Path.Combine(repositoryRoot, "Sources", "OfficeIMO.Excel.Benchmarks.LegacyEpPlus", "OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj");
         if (!File.Exists(legacyProjectPath)) {
             throw new FileNotFoundException("Legacy EPPlus comparison project was not found.", legacyProjectPath);
         }

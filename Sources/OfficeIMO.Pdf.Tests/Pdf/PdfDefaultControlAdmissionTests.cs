@@ -301,7 +301,7 @@ public class PdfDefaultControlAdmissionTests {
     // 3=inked control with no space. Profile3 used to paint the raw cmap glyph.
     private static byte[] CreateControlFont(bool cff, int blankProfile, int control) {
         string? path = cff ? PdfComplianceTestFonts.FindBundledOpenTypeCffFont()
-            : Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf");
+            : Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf");
         Assert.NotNull(path);
         byte[] source = File.ReadAllBytes(path!);
         IOfficeFontProgram? program = cff ? OfficeOpenTypeCffFont.TryLoad(source, null, out _) : OfficeTrueTypeFont.TryLoad(source);

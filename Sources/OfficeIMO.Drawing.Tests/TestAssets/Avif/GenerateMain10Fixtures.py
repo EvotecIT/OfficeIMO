@@ -94,7 +94,7 @@ def main():
             receipt["cases"].extend(produced["cases"])
     if receipt["libavif"] != "1.4.2" or len(receipt["cases"]) != (16 if args.full_headers else 8):
         raise RuntimeError("Unexpected independent producer corpus")
-    assets = Path(__file__).resolve().parents[3] / "OfficeIMO.TestAssets/Documents/Html/Qualification" / ("AvifFullHeaders" if args.full_headers else "AvifMain10")
+    assets = Path(__file__).resolve().parents[3] / "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification" / ("AvifFullHeaders" if args.full_headers else "AvifMain10")
     assets.mkdir(parents=True, exist_ok=True)
     for case in receipt["cases"]:
         name = case["name"]

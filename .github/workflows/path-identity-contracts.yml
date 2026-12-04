@@ -5,21 +5,21 @@ on:
     paths:
       - '.github/workflows/ci-coverage.yml'
       - '.github/workflows/path-identity-contracts.yml'
-      - 'OfficeIMO.Core/IO/**'
-      - 'OfficeIMO.Core/Internal/OfficeFileCommit*.cs'
-      - 'OfficeIMO.Core/Internal/OfficeTemporaryFile.cs'
-      - 'OfficeIMO.Core/OfficeIMO.Core.csproj'
-      - 'OfficeIMO.Email/OfficeIMO.Email.csproj'
-      - 'OfficeIMO.Email/Store/Mutation/**'
-      - 'OfficeIMO.Email/Store/Reading/**'
-      - 'OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
-      - 'OfficeIMO.Email.Tests/Store/Pst/PstMutationTransactionTests.cs'
-      - 'OfficeIMO.GoogleWorkspace.Drive/**'
-      - 'OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
-      - 'OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
-      - 'OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'
-      - 'OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c'
-      - 'OfficeIMO.Tool/OfficeImoToolPathSafety.cs'
+      - 'Sources/OfficeIMO.Core/IO/**'
+      - 'Sources/OfficeIMO.Core/Internal/OfficeFileCommit*.cs'
+      - 'Sources/OfficeIMO.Core/Internal/OfficeTemporaryFile.cs'
+      - 'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj'
+      - 'Sources/OfficeIMO.Email/OfficeIMO.Email.csproj'
+      - 'Sources/OfficeIMO.Email/Store/Mutation/**'
+      - 'Sources/OfficeIMO.Email/Store/Reading/**'
+      - 'Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
+      - 'Sources/OfficeIMO.Email.Tests/Store/Pst/PstMutationTransactionTests.cs'
+      - 'Sources/OfficeIMO.GoogleWorkspace.Drive/**'
+      - 'Sources/OfficeIMO.Shared.Tests/PathIdentityContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/PathIdentityPublicationContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/UnixPublicationRaceContracts.cs'
+      - 'Sources/OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c'
+      - 'Sources/OfficeIMO.Tool/OfficeImoToolPathSafety.cs'
   push:
     branches:
       - master
@@ -74,16 +74,16 @@ jobs:
           global-json-file: global.json
 
       - name: Restore focused contracts
-        run: dotnet restore OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
 
       - name: Restore PST mutation contracts
-        run: dotnet restore OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
+        run: dotnet restore Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }}
 
       - name: Build netstandard compatibility asset
-        run: dotnet build OfficeIMO.Core/OfficeIMO.Core.csproj -c Release -f netstandard2.0 --no-restore --nologo
+        run: dotnet build Sources/OfficeIMO.Core/OfficeIMO.Core.csproj -c Release -f netstandard2.0 --no-restore --nologo
 
       - name: Run physical identity contracts
-        run: dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
+        run: dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter "FullyQualifiedName~PathIdentityContracts|FullyQualifiedName~PathIdentityPublicationContracts" --nologo
 
       # The resolver is specific to this test process.
       - name: Run Linux publication race contracts
@@ -91,13 +91,13 @@ jobs:
         shell: bash
         run: |
           probe="$RUNNER_TEMP/officeimo-publication-race.so"
-          cc -Wall -Wextra -Werror -shared -fPIC OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c -o "$probe"
-          OFFICEIMO_UNIX_PUBLICATION_PROBE="$probe" dotnet test OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj \
+          cc -Wall -Wextra -Werror -shared -fPIC Sources/OfficeIMO.Shared.Tests/Native/UnixPublicationRace.c -o "$probe"
+          OFFICEIMO_UNIX_PUBLICATION_PROBE="$probe" dotnet test Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj \
             -c Release -f ${{ matrix.framework }} --no-build --no-restore \
             --filter FullyQualifiedName~UnixPublicationRaceContracts --nologo
 
       - name: Run PST mutation contracts
-        run: dotnet test OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
+        run: dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj -c Release -f ${{ matrix.framework }} ${{ matrix.architecture == 'x86' && '--runtime win-x86' || '' }} --no-restore --filter FullyQualifiedName~PstMutationTransactionTests --nologo
 
   ci-validation:
     name: CI validation

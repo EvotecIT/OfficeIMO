@@ -80,7 +80,7 @@ public sealed partial class NativeAppleExportTests {
             reopened.GetFirstProperty("EMAIL")!.Parameters.SelectMany(parameter => parameter.Values));
     }
 
-    private static string FixtureRoot => Path.Combine(EmailTestRepository.FindRoot(), "OfficeIMO.Email.Tests", "Corpora", "native-apple-20261003");
+    private static string FixtureRoot => Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora", "native-apple-20261003");
     private const string ContactPhotoHash = "81a3243cc7e9270f8d3c197fe7573ac999ac4de9a24e87ce32f7ec2f13b020f6";
 
     private static string SerializeZone(ContentLineComponent zone) {

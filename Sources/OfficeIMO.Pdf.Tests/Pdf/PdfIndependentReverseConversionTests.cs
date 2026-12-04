@@ -159,7 +159,7 @@ public sealed class PdfIndependentReverseConversionTests {
     }
 
     private static Fixture ReadFixture(string id) {
-        string root = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "EnglishLayout");
+        string root = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "EnglishLayout");
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "manifest.json")));
         JsonElement fixture = manifest.RootElement.GetProperty("cases").EnumerateArray()
             .Single(item => item.GetProperty("id").GetString() == id);

@@ -31,7 +31,7 @@ AdfValidationResult validation = document.Validate(new AdfValidationOptions {
 }, cancellationToken);
 ```
 
-The package embeds the unmodified ADF schema from `@atlaskit/adf-schema` 57.6.21. Its [provenance and license notices](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Adf/THIRD-PARTY-NOTICES.md) identify the source and checksum. Validation checks required node/mark properties, attributes, child alternatives, and schema limits without another runtime package. A rule-budget exhaustion returns an invalid result with `ADF_SCHEMA_LIMIT`. Both profiles report invalid graph structure and resource-limit violations without recursing into unsafe graphs.
+The package embeds the unmodified ADF schema from `@atlaskit/adf-schema` 57.6.21. Its [provenance and license notices](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Adf/THIRD-PARTY-NOTICES.md) identify the source and checksum. Validation checks required node/mark properties, attributes, child alternatives, and schema limits without another runtime package. A rule-budget exhaustion returns an invalid result with `ADF_SCHEMA_LIMIT`. Both profiles report invalid graph structure and resource-limit violations without recursing into unsafe graphs.
 
 Schema validity and acceptance by a specific Jira or Confluence API are separate contracts. Product settings and destination capabilities can impose further restrictions.
 

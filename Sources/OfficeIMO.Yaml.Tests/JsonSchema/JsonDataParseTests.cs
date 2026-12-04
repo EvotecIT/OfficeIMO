@@ -4,10 +4,10 @@ using Xunit;
 
 namespace OfficeIMO.Yaml.Tests;
 
-// JsonData.Parse against JSONTestSuite (OfficeIMO.TestAssets/Json/JSONTestSuite): accept cases parse, reject cases
+// JsonData.Parse against JSONTestSuite (Sources/OfficeIMO.TestAssets/Json/JSONTestSuite): accept cases parse, reject cases
 // throw FormatException, and implementation-defined cases neither crash nor hang.
 public class JsonDataParseTests {
-    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
+    private static string Directory => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
 
     public static TheoryData<string> Cases() {
         var data = new TheoryData<string>();

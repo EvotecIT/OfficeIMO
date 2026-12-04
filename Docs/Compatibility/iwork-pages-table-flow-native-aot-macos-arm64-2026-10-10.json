@@ -89,89 +89,89 @@
   ],
   "productionSourceFiles": [
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.cs",
       "sha256": "0cd694e332ea75fbebb0e10923c607d9d1d9f4a1294eae44d26c09dc13f698e8"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs",
       "sha256": "eba4f72a649a59843396078677e4bfcef3e39ec75a118e7328028327d1979820"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.InlineObjects.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.InlineObjects.cs",
       "sha256": "c5cc19fe685bad22c476050111a3cb6829348c33df1aa491001665a7fdb36488"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.InlineTableLayout.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.InlineTableLayout.cs",
       "sha256": "bf80b1dbf28e3cc9d41f0d58377a95de733cd37828c1cdca7458e469e2053daf"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.TableRowHeights.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.TableRowHeights.cs",
       "sha256": "ec39d10a02c5e9c39be43822baab233ce9ac21ca7acdce79a32bcc3647044a84"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.Images.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.Images.cs",
       "sha256": "415711e283a8905caf1a8d487ab39284b1ce805dccd6dbae9798d48dc1756cd3"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.RichText.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.RichText.cs",
       "sha256": "9d41f8d9c93be0dd6f72bd49f1d479bfe544ef24a039e460bffe863fa27eedb3"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.Tables.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.Tables.cs",
       "sha256": "fe284e1c740402af5d51f73cc3f2ff9f4202e951396950121f763b530855b903"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeKeynoteWriterSmoke.cs",
       "sha256": "dbb290e97ab24e4d3f2408e4a07da7048fc30c137ef8e231758e7e4b29b17afb"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersBorderSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersBorderSmoke.cs",
       "sha256": "6b98b8e889539ecab5f63ac128fab5ee86a83cdb8c38ef63fd5e19c0ca5224b6"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersFixedDurationSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersFixedDurationSmoke.cs",
       "sha256": "2f1129046b39347cd56feb6a16f2517531121201a2886b3c3be4597b7df427ac"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersIntegerFunctionSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersIntegerFunctionSmoke.cs",
       "sha256": "0fdc98eeb767c53318c8bbd4bbb88efa9c6081ef8cd674285a7b12a257361b80"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersWriterSmoke.cs",
       "sha256": "aa886e73d214acd926ff8220f5eff1a7ed773096d2024ad6cf3e401b8adfe57f"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePagesBorderSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePagesBorderSmoke.cs",
       "sha256": "51ba6285488ae6c9cbc9ce66e331b7e47f615394c0cccb10e2fc9b928178d2ec"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePagesListCounterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePagesListCounterSmoke.cs",
       "sha256": "54e222370b6c6c03bf51ca00cb114e647df9c7db28ff17accfb9e360b1ab1a5d"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePagesParagraphWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePagesParagraphWriterSmoke.cs",
       "sha256": "14d13ab38a8e294f93b448db07957b3cd7a32492f881f504cd28f497ad7887b0"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePagesWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePagesWriterSmoke.cs",
       "sha256": "19def56560d65579954eff23179fc83b74d00f8d831d7747517103aef76bb038"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePreservationSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePreservationSmoke.cs",
       "sha256": "50bbd797165ea76edd7a57ffe18443f4ff3993ed3abd7d7e9daa5d73cac738c7"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/Program.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/Program.cs",
       "sha256": "65421a7c7ff8a858f85e800bf2e08cae2741f998021d8390285c25a1be9477d8"
     }
   ],
   "nativeSource": {
-    "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.pages",
+    "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.pages",
     "sha256": "d6fefca93e07ab4c2f8557f91ad6dd34bca5864c0372733751d74db992fcc65d",
     "bytes": 666745
   },
   "nativeQualification": {
-    "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-inline-table-flow-word-v16.113.3.json",
+    "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-inline-table-flow-word-v16.113.3.json",
     "sha256": "0f4ae8b9baa0072af43cb8b7f53c4770115ae5fb3fd8cf123ad6933a1643efa6"
   },
   "managedValidation": [
@@ -212,7 +212,7 @@
     "Pages 15.4 DOCX reimport remains 23 points taller; retain the qualified Word physical-height mapping and the receiving-application limit."
   ],
   "reproduction": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 -p:UserAotValidation=true -o <task-output>",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 -p:UserAotValidation=true -o <task-output>",
     "Run the produced OfficeIMO.IWork.AotSmoke executable directly; all 24 PASS lines must be present."
   ]
 }

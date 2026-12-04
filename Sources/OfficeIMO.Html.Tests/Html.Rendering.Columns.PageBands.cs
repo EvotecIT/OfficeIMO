@@ -260,7 +260,7 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(0D), DefaultFontFamily = "PageBandWitness",
             AllowSystemFontFallback = false, ResourceUrlPolicy = HtmlUrlPolicy.CreateEmbeddedResourceProfile()
         };
-        string fonts = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts");
+        string fonts = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts");
         options.Fonts.Add("PageBandWitness", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Regular.ttf")));
         options.Fonts.Add("PageBandWitness", File.ReadAllBytes(Path.Combine(fonts, "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
         return options;

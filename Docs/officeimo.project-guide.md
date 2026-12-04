@@ -1,6 +1,6 @@
 # OfficeIMO.Project guide
 
-This guide covers the `OfficeIMO.Project` API beyond the [package README](../OfficeIMO.Project/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Project` API beyond the [package README](../Sources/OfficeIMO.Project/README.md), which shows installation and a quick start.
 
 ## Stored and calculated values
 
@@ -90,7 +90,7 @@ foreach (var resource in analysis.Resources)
     Console.WriteLine($"{resource.ResourceUid}: assignment costs {resource.Cost}, stored resource cost {resource.StoredResourceCost}");
 ```
 
-Calculation is non-mutating and its result belongs to one document revision. Applying an error-free result rejects another document, stale revisions, and unfinished update scopes. A date-only result updates task dates, unstarted automatic-task remaining durations, and missing assignment endpoints while leaving work/cost amounts unchanged. `Recalculate()` combines calculation and application. The scheduling profile covers calendar inheritance, dated work weeks and exceptions, split/overnight shifts, all four dependency kinds, working/elapsed/percentage lag, forward/backward scheduling, constraints, deadlines, summary dates, and float. Use `CalculateAssignments` for the supported work/cost, progress, delay/contour, and differing-calendar profiles. A date-only result with conflicting stored assignment dates cannot be applied. Review [the scheduling boundary](../OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) before relying on an imported project's calculation.
+Calculation is non-mutating and its result belongs to one document revision. Applying an error-free result rejects another document, stale revisions, and unfinished update scopes. A date-only result updates task dates, unstarted automatic-task remaining durations, and missing assignment endpoints while leaving work/cost amounts unchanged. `Recalculate()` combines calculation and application. The scheduling profile covers calendar inheritance, dated work weeks and exceptions, split/overnight shifts, all four dependency kinds, working/elapsed/percentage lag, forward/backward scheduling, constraints, deadlines, summary dates, and float. Use `CalculateAssignments` for the supported work/cost, progress, delay/contour, and differing-calendar profiles. A date-only result with conflicting stored assignment dates cannot be applied. Review [the scheduling boundary](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) before relying on an imported project's calculation.
 
 Calendar methods `AddWorkingMinutes`, `WorkingMinutesBetween`, and `GetWorkingIntervals` also work independently of the scheduler. Calendar searches have explicit day limits and cancellation support. `ProjectWorkEquation` exposes uniform work/duration/units and rate equations. `AnalyzeAssignments` reports stored assignment aggregates, actual/remaining inconsistencies, cached resource-total differences, and estimates where uniform rates apply. It never overwrites stored costs or actuals, applies dated rate tables, or levels resources.
 
@@ -138,7 +138,7 @@ assignment.Finish = task.Finish;
 project.Save("delivery.mpp");
 ```
 
-Native authoring covers the scalar and structural profile in [the support matrix](../OfficeIMO.Project/SUPPORT.md#native-format-feasibility). Unsupported values in a new document are reported before output; explicit loss permission can omit them. The calculated `TotalSlackMinutes` cache has no qualified native field, so saving a newly recalculated model requires accepting that omission. Dates must fit the native six-second precision, and numeric values must fit their native representation. Saving never recalculates work or cost totals.
+Native authoring covers the scalar and structural profile in [the support matrix](../Sources/OfficeIMO.Project/SUPPORT.md#native-format-feasibility). Unsupported values in a new document are reported before output; explicit loss permission can omit them. The calculated `TotalSlackMinutes` cache has no qualified native field, so saving a newly recalculated model requires accepting that omission. Dates must fit the native six-second precision, and numeric values must fit their native representation. Saving never recalculates work or cost totals.
 
 Use `Save("delivery.mpt")` to write a document template and `ProjectDocument.CreateFromTemplate("delivery.mpt")` to create an editable, unassociated document. The template's objects, identities, and stored schedule remain intact. An explicit destination is required for the new project. `Global.mpt` is an application-wide store and is rejected by path-based operations.
 
@@ -160,7 +160,7 @@ Changing generations creates target records from the model and reports omitted s
 
 The milestone update profile exposes flat and single-interruption remaining-work intervals. Other native curves, enterprise fields, formulas, lookups, and presentation records remain opaque. The default native schedule calculation projects decoded model values and reports that limitation. Read-password and write-reservation fixtures are rejected explicitly. Macro, signature, and embedded-content inventory reports conventional names without executing or verifying their content.
 
-For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RequireQualifiedNativeInput = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
+For imported MPP14 projects that must meet the qualified date-only profile, calculate with `new ProjectScheduleOptions { RequireQualifiedNativeInput = true }` and check `schedule.Report` before applying the proposal. The report identifies native timing records outside the supported profile. For assignment work or costs, export MSPDI XML from the producer and check its calculation report. See the [native scheduling boundaries](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis).
 
 ### Preview and save an MPP14 milestone lag edit
 
@@ -193,7 +193,7 @@ try {
 }
 ```
 
-Use the [MPP14 milestone update profile](../OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to check the assignment, calendar, and lag requirements.
+Use the [MPP14 milestone update profile](../Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates) to check the assignment, calendar, and lag requirements.
 
 ## Read and write MPX
 
@@ -213,7 +213,7 @@ exchange.Save("delivery-edited.mpx", options);
 
 MPX 4.0/4.1 input supports English field values, numeric field tables, declared numeric/date conventions, quoted fields, multiline notes, and ANSI Windows-1252, DOS 437/850, or Macintosh Roman. New output uses MPX 4.0 and writes explicit date/time values. Unchanged output retains the original bytes; edited output uses a canonical record layout. Unsupported fields and records remain in the original bytes and require explicit loss permission before a rewrite omits them. Encodings never silently replace unsupported characters.
 
-MPX carries currency formatting rather than a currency identity. Set `Settings.CurrencyCode` explicitly before converting an MPX input without that identity to XML. Conversion does not infer a currency from `$` or another display symbol. Calendar labels, additional baseline slots, unsupported custom fields, and features outside the MPX profile appear in the pre-write report. See [the MPX matrix](../OfficeIMO.Project/SUPPORT.md#mpx-exchange) for limits.
+MPX carries currency formatting rather than a currency identity. Set `Settings.CurrencyCode` explicitly before converting an MPX input without that identity to XML. Conversion does not infer a currency from `$` or another display symbol. Calendar labels, additional baseline slots, unsupported custom fields, and features outside the MPX profile appear in the pre-write report. See [the MPX matrix](../Sources/OfficeIMO.Project/SUPPORT.md#mpx-exchange) for limits.
 
 ## Calculate work, cost, and resource capacity
 
@@ -233,7 +233,7 @@ project.ApplySchedule(calculated);
 
 Set `Settings.StatusDate` when rescheduling remaining work. `RedistributeEffortDrivenWork` and `RecalculateActualCosts` opt into their respective calculations; ordinary load/save keeps stored values. Use `CaptureBaseline` to capture a calculated baseline and `AnalyzeEarnedValue` to inspect planned value, earned value, actual cost, and variance against a selected baseline.
 
-`CalculateLeveling` is a separate, non-mutating operation. Its options bound iterations and delay, choose priority ordering, restrict moves to available slack, and optionally split eligible work. `ApplyLeveling` applies a valid current result. See [the scheduling matrix](../OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) for unsupported combinations and tie-breaking rules.
+`CalculateLeveling` is a separate, non-mutating operation. Its options bound iterations and delay, choose priority ordering, restrict moves to available slack, and optionally split eligible work. `ApplyLeveling` applies a valid current result. See [the scheduling matrix](../Sources/OfficeIMO.Project/SUPPORT.md#scheduling-and-assignment-analysis) for unsupported combinations and tie-breaking rules.
 
 Custom-field formulas use `CalculateCustomFields` followed by `ApplyCustomFields`. Lookup setters validate field identity and table membership. `GetOutlineCodeText` and `SetOutlineCodeValue` handle hierarchical outline values and masks. `EvaluateIndicators` applies explicit typed rules. `AddRecurringTask` creates finite occurrences from caller-provided starts; recurrence rules can generate those starts within a bounded range.
 
@@ -262,11 +262,11 @@ Gantt, resource usage, and resource histogram default to UID and name columns, l
 
 Gantt views include progress bars and summary caps. Set `ShowProgress = false` to hide progress, or set `StatusDate` to draw a reference line. Network views place dependency stages in columns and parallel tasks in separate lanes. Cards show dates, progress, and incoming/outgoing dependency references with continuation page numbers. Set `NetworkLayout = ProjectNetworkLayout.Compact` for the sequential grid. Dependency pagination can select noncontiguous rows; use each page's `RowIndices` to map its cards to source rows.
 
-The optional [OfficeIMO.Workflows](../OfficeIMO.Workflows/README.md) package owns PDF/SVG/PNG/HTML output, charts and editable data in Word/PowerPoint/Excel reports, and CSV/Excel table transport. The base Project package depends only on the shared Core owner.
+The optional [OfficeIMO.Workflows](../Sources/OfficeIMO.Workflows/README.md) package owns PDF/SVG/PNG/HTML output, charts and editable data in Word/PowerPoint/Excel reports, and CSV/Excel table transport. The base Project package depends only on the shared Core owner.
 
 ## Coverage and limits
 
 
-See [the operation matrix](../OfficeIMO.Project/SUPPORT.md) for tested features, dialects, native-format boundaries, and platform evidence. It identifies the supported native curves and the scope of advanced calculation and reports. Native view/style fidelity and online service integration remain outside these profiles.
+See [the operation matrix](../Sources/OfficeIMO.Project/SUPPORT.md) for tested features, dialects, native-format boundaries, and platform evidence. It identifies the supported native curves and the scope of advanced calculation and reports. Native view/style fidelity and online service integration remain outside these profiles.
 
 Input limits bound bytes, XML characters/depth/elements/attributes, task outlines, entity counts, native variable values, timephased intervals, and retained diagnostics. DTDs and external entities are prohibited. No linked project, schema, image, or other external resource is fetched. Set `ProjectLoadOptions` deliberately for unusually large trusted files; output has a separate `MaxOutputBytes` limit.

@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
     public partial class PowerPointImageExportTests {
         [Fact]
         public void ImageExportResolvesTheDefaultBodyFontWithoutTheSdk() {
-            string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+            string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
                 "Charts", "AutomaticColors", "automatic-colors.pptx");
             using var deck = PowerPointDocument.Load(new MemoryStream(File.ReadAllBytes(fixture)));
 

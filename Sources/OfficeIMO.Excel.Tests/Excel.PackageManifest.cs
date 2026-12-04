@@ -12,7 +12,7 @@ public sealed class ExcelPackageManifestTests {
     [InlineData(true)]
     public void Promoted_macro_workbook_manifest_matches_the_actual_main_part(bool legacySource) {
         using var document = legacySource
-            ? ExcelDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "LegacyXlsCorpus", "openpreserve-format-corpus", "valid.xls"))
+            ? ExcelDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "LegacyXlsCorpus", "openpreserve-format-corpus", "valid.xls"))
             : ExcelDocument.Create();
         if (!legacySource) document.AddSheet("Data").Cell(1, 1).SetValue("Preserved");
         var project = OfficeVbaProject.Create(); project.AddModule("Notes", "' Inert manifest regression fixture\r\n");

@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $corpusName = if ($WholeDay) { 'WholeDayDateFilters' } else { 'FixedDateFilters' }
 $targetDirectory = if ($OutputDirectory) { $OutputDirectory }
-    else { Join-Path $repositoryRoot "OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/$corpusName" }
+    else { Join-Path $repositoryRoot "Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/$corpusName" }
 New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
 $targetDirectory = (Resolve-Path -LiteralPath $targetDirectory).Path
 if (-not ('OfficeIMOExcelPivotDateOracleProcess' -as [type])) {

@@ -16,7 +16,7 @@ try {
     $sourceDoc = 'PowerShell/PSWriteOffice/Website/content/project-docs/docs/overview.md'
     $null = New-Item -ItemType Directory -Path (Split-Path -Parent (Join-Path $temporary $sourceDoc))
     Set-Content -LiteralPath (Join-Path $temporary $sourceDoc) -Value '# Current source documentation'
-    Set-Content -LiteralPath (Join-Path $temporary 'OfficeIMO.Word/Document.cs') -Value 'class Document {}'
+    Set-Content -LiteralPath (Join-Path $temporary 'Sources/OfficeIMO.Word/Document.cs') -Value 'class Document {}'
     & git -C $temporary init --quiet
     & git -C $temporary config user.name 'OfficeIMO cache fixture'
     & git -C $temporary config user.email 'fixture@example.invalid'
@@ -33,7 +33,7 @@ try {
     }
     $cases.Add('website-edit-reuses-identical-inputs')
 
-    foreach ($path in @('OfficeIMO.Word/Document.cs', 'PowerShell/PSWriteOffice/PSWriteOffice.psd1', 'Website/scripts/PSWriteOfficeApiDocs.Catalog.ps1', $sourceDoc)) {
+    foreach ($path in @('Sources/OfficeIMO.Word/Document.cs', 'PowerShell/PSWriteOffice/PSWriteOffice.psd1', 'Website/scripts/PSWriteOfficeApiDocs.Catalog.ps1', $sourceDoc)) {
         $input = Join-Path $temporary $path
         $original = [IO.File]::ReadAllBytes($input)
         Add-Content -LiteralPath $input -Value '# changed input'
@@ -43,7 +43,7 @@ try {
         [IO.File]::WriteAllBytes($input, $original)
         $cases.Add('dirty-' + $path)
     }
-    $newSource = Join-Path $temporary 'OfficeIMO.Word/New.cs'
+    $newSource = Join-Path $temporary 'Sources/OfficeIMO.Word/New.cs'
     Set-Content -LiteralPath $newSource -Value 'class New {}'
     if (Test-PSWriteOfficeSnapshotInputs -RepositoryRoot $module -SourceCommit $head -SnapshotCommit $producer) {
         throw 'An untracked engine input was accepted.'
@@ -153,8 +153,8 @@ try {
     & git -C $temporary commit --quiet -m 'Restore equivalent source documentation'
 
     # A committed engine change also invalidates a formerly valid producer.
-    Add-Content -LiteralPath (Join-Path $temporary 'OfficeIMO.Word/Document.cs') -Value '// changed'
-    & git -C $temporary add OfficeIMO.Word/Document.cs
+    Add-Content -LiteralPath (Join-Path $temporary 'Sources/OfficeIMO.Word/Document.cs') -Value '// changed'
+    & git -C $temporary add Sources/OfficeIMO.Word/Document.cs
     & git -C $temporary commit --quiet -m 'Engine change'
     $changed = (& git -C $temporary rev-parse HEAD).Trim()
     if (Test-PSWriteOfficeSnapshotInputs -RepositoryRoot $module -SourceCommit $changed -SnapshotCommit $producer) {
@@ -162,8 +162,8 @@ try {
     }
     $cases.Add('committed-engine-input-rebuilds')
 
-    Set-Content -LiteralPath (Join-Path $temporary 'OfficeIMO.Word/Document.cs') -Value 'class Document {}'
-    & git -C $temporary add OfficeIMO.Word/Document.cs
+    Set-Content -LiteralPath (Join-Path $temporary 'Sources/OfficeIMO.Word/Document.cs') -Value 'class Document {}'
+    & git -C $temporary add Sources/OfficeIMO.Word/Document.cs
     & git -C $temporary commit --quiet -m 'Restore equivalent engine inputs'
     $equivalent = (& git -C $temporary rev-parse HEAD).Trim()
     $shallow = Join-Path $temporary 'shallow'

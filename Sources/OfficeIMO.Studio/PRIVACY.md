@@ -104,7 +104,7 @@ the download option is selected (it is on by default), Studio downloads the
 language files you need from the Tesseract project on GitHub
 (`raw.githubusercontent.com`) and checks them against known SHA-256 hashes. This
 request reveals your IP address to GitHub; no document content is sent. The files
-are kept in `OfficeIMO\Ocr` in the local application data folder for later use.
+are kept in `Sources\OfficeIMO\Ocr` in the local application data folder for later use.
 Clear the download option to use only language data you install yourself.
 
 ## External tools and support

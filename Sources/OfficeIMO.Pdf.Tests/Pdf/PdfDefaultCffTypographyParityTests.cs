@@ -7,9 +7,9 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfDefaultCffTypographyParityTests {
     [Theory]
-    [InlineData("OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf", "\uFB01 office e\u0301")]
-    [InlineData("OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "a\u0323\u0301 office")]
-    [InlineData("OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf", "office AVATAR")]
+    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf", "\uFB01 office e\u0301")]
+    [InlineData("Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf", "a\u0323\u0301 office")]
+    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf", "office AVATAR")]
     public void DefaultCffTypographyAndMeasurementRetainCanonicalGlyphsAndClusters(string relativePath, string text) {
         byte[] data = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), relativePath));
         var font = PdfOpenTypeCffFontProgram.Parse(data, "CffTypography");

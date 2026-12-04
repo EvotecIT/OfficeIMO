@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("ruby", true)]
     public void HtmlManagedTypography_LineLogicalOwnerRetainsAtomicChildren(string kind, bool explicitProvider) {
         byte[] data = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"));
         string atomic = kind switch {
             "inline-table" => "<span id='atomic' style='display:inline-table;border-spacing:0'><span style='display:table-row'><span style='display:table-cell;padding:0;border:0'>INNER</span></span></span>",
             "ruby" => "<ruby id='atomic'><rb>INNER</rb><rt>NOTE</rt></ruby>",

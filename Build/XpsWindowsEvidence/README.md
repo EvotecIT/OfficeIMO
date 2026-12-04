@@ -38,7 +38,7 @@ and antialiased strokes. A zero exit code means evidence collection and lifecycl
 checks completed; it does not mean that every rendering is equivalent. Native
 open/render failures and lifecycle failures produce a nonzero exit code.
 
-The [XPS support matrix](../../OfficeIMO.Xps/SUPPORT.md#bounded-windows-wpf-comparison)
+The [XPS support matrix](../../Sources/OfficeIMO.Xps/SUPPORT.md#bounded-windows-wpf-comparison)
 describes the qualified scope and observed differences. This runner does not
 qualify OpenXPS, interleaved packages, StoryFragments, printing or an independent
 PDF renderer. The [recorded run](Evidence/2026-10-07/report.json) preserves the

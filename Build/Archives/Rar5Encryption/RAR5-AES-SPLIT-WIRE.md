@@ -25,7 +25,7 @@ The service-free supplement verifies all four header and integrity combinations 
 
 The negative fixtures below are single-volume replacements. The interim CRC control changes only the declared second part checksum and repairs the enclosing header CRC. The ciphertext control changes data bytes and repairs the declared first part CRC and header CRC. The key-metadata control changes a repeated successor IV and repairs its header CRC. The encrypted-header control changes the second volume's encrypted main-header IV with the type-4 verifier intact.
 
-Exact copied bytes are in [IndependentRar5Encryption](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption). The repository names use decimal volume numbers without leading zeroes.
+Exact copied bytes are in [IndependentRar5Encryption](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption). The repository names use decimal volume numbers without leading zeroes.
 
 ```text
 2820902e19fd4230f166f5c1222dfb822b8b1a658fb40d0c4a38d292a3f808f1  data-crc-split.part1.rar

@@ -9,7 +9,7 @@ The eight cases cover Polish/German/English and Hebrew/Arabic/English documents 
 Native reconstruction needs the .NET SDK and the checked-in fixtures:
 
 ```sh
-dotnet run --project Build/PdfQualityCorpus -c Release -f net8.0 -- layout OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-layout native
+dotnet run --project Build/PdfQualityCorpus -c Release -f net8.0 -- layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-layout native
 ```
 
 To include OCR and searchable readback, omit `native`. Install Tesseract with `eng`, `pol`, `deu`, `heb`, and `ara` trained data. The runner uses 300 DPI, page segmentation mode 3, zero minimum confidence, explicit labelled quarter-turn correction, and `ReconstructLayout = true`. It does not use the expected text to correct provider output.
@@ -29,7 +29,7 @@ The [English layout qualification](../EnglishLayout/README.md) adds a ReportLab/
 
 ### Reproduce the historical baseline
 
-The [recorded comparison](../../Docs/quality/multilingual-layout/2026-09-08-linux-net8.json) uses product revisions `316af053340445f7d9933b8560c7f729ff98d8af` and `ea1c48d52dc6e1d718c0397567d599230f6e5f0f` with this same fixture manifest. Build the historical product in a separate checkout and run the committed baseline host from the current checkout:
+The [recorded comparison](../../../Docs/quality/multilingual-layout/2026-09-08-linux-net8.json) uses product revisions `316af053340445f7d9933b8560c7f729ff98d8af` and `ea1c48d52dc6e1d718c0397567d599230f6e5f0f` with this same fixture manifest. Build the historical product in a separate checkout and run the committed baseline host from the current checkout:
 
 ```sh
 baseline_root="$(mktemp -d)/baseline"
@@ -37,7 +37,7 @@ git worktree add --detach "$baseline_root" 316af053340445f7d9933b8560c7f729ff98d
 dotnet build "$baseline_root/OfficeIMO.Pdf.Ocr/OfficeIMO.Pdf.Ocr.csproj" -c Release -f net8.0
 dotnet build "$baseline_root/OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj" -c Release -f net8.0
 dotnet build Build/PdfLayoutBaseline -c Release -p:PdfLayoutBaselineRoot="$baseline_root"
-dotnet Build/PdfLayoutBaseline/bin/Release/net8.0/OfficeIMO.PdfLayoutBaseline.dll layout OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-baseline
+dotnet Build/PdfLayoutBaseline/bin/Release/net8.0/OfficeIMO.PdfLayoutBaseline.dll layout Sources/OfficeIMO.TestAssets/MultilingualLayout artifacts/multilingual-baseline
 ```
 
 Stop if any build or measurement fails. The baseline host links the same scoring source and uses the older product's default OCR layout behavior; its compile symbol omits the `ReconstructLayout` option, which did not exist in that revision. It has no product fallback logic. Both runs use the same provider settings and independently labelled input. Retain the report and source assembly hashes before removing the clean detached worktree with `git worktree remove "$baseline_root"`.
@@ -46,8 +46,8 @@ For the measured current product, build a second detached checkout at `ea1c48d52
 
 ## Regenerate
 
-Run `python3 OfficeIMO.TestAssets/MultilingualLayout/generate.py` on Linux with `python3-cairo`, `python3-gi-cairo`, `gir1.2-pango-1.0`, and DejaVu Sans fonts. The recorded producer is Cairo 1.18.0 with Pango 1.52.1. Font or producer changes may change geometry and hashes; review the generated pages and labels together.
+Run `python3 Sources/OfficeIMO.TestAssets/MultilingualLayout/generate.py` on Linux with `python3-cairo`, `python3-gi-cairo`, `gir1.2-pango-1.0`, and DejaVu Sans fonts. The recorded producer is Cairo 1.18.0 with Pango 1.52.1. Font or producer changes may change geometry and hashes; review the generated pages and labels together.
 
 Native PDFs use Cairo's default PDF version. Scan PDFs explicitly use PDF 1.4 and classic cross-reference tables, within the searchable-stamping container contract. The runner verifies original fixture hashes and does not rewrite input containers before measurement.
 
-The original text, layout, and generator are covered by the repository license. Embedded DejaVu font subsets carry the [included font license](FONT-LICENSE.txt). Machine-readable measurements are retained with the [PDF quality evidence](../../Docs/officeimo.real-world-corpus-evidence.md).
+The original text, layout, and generator are covered by the repository license. Embedded DejaVu font subsets carry the [included font license](FONT-LICENSE.txt). Machine-readable measurements are retained with the [PDF quality evidence](../../../Docs/officeimo.real-world-corpus-evidence.md).

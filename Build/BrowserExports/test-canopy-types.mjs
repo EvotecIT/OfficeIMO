@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-const root = fileURLToPath(new URL("../../OfficeIMO.JavaScript/", import.meta.url));
+const root = fileURLToPath(new URL("../../Sources/OfficeIMO.JavaScript/", import.meta.url));
 const compilerVersion = JSON.parse(await readFile(join(root, "node_modules/typescript/package.json"), "utf8")).version;
 const output = process.argv[2] && resolve(process.argv[2]), canopy = process.argv[3] && resolve(process.argv[3]);
 const canopyArchive = process.argv[4] && resolve(process.argv[4]);

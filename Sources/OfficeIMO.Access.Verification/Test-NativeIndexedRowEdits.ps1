@@ -138,7 +138,7 @@ try {
         }
     }
 
-    $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
     $revision = git -C $repository rev-parse HEAD
     if ($LASTEXITCODE -ne 0) { throw 'Could not identify the verification source revision.' }
     $sourceChanges = @(git -C $repository status --porcelain -- OfficeIMO.Access OfficeIMO.Access.Verification OfficeIMO.Core)

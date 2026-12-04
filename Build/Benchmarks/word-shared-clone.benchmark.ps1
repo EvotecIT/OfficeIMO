@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Word.Tests/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Word.Tests/bin/Release/net8.0')
 $parentCounts = Get-BenchmarkInput Parents 0, 32, 128 -Int
 if ([Environment]::Version.Major -lt 8) { throw 'Run this suite with PowerShell on .NET 8 or newer.' }
 $references = @([IO.Directory]::GetFiles((Join-Path $PSHOME 'ref'), '*.dll'))

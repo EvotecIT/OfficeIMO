@@ -12,7 +12,7 @@ record is stored uncompressed.
 ## Paper Observatory
 
 Both files contain the original [Paper Observatory source](KindleGenSource/),
-licensed under the [repository MIT license](../../LICENSE). The embedded
+licensed under the [repository MIT license](../../../LICENSE). The embedded
 [OfficeIMO Baseline Sans Regular](../../OfficeIMO.TestAssets/Fonts/README.md)
 font is a Carlito subset under the [SIL Open Font License 1.1](../../OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt).
 Copy that TTF into the source directory before running either producer.

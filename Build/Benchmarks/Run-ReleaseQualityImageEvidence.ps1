@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../.validation/release-quality-images'),
     [int] $WarmupCount = 1,
     [int] $IterationCount = 3,

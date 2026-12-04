@@ -45,7 +45,7 @@ public static class TomlWorkloads {
         }
     }
 
-    private static string CorpusRoot => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Toml", "Corpus");
+    private static string CorpusRoot => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Toml", "Corpus");
 
     private static string Read(string path) => File.ReadAllText(Path.Combine(CorpusRoot, path), Encoding.UTF8);
 }

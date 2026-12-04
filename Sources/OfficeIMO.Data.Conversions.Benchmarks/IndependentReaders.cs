@@ -103,7 +103,7 @@ internal static class IndependentReaders {
 
     private static List<(string, byte[])> JsonInputs() {
         var inputs = new List<(string, byte[])>();
-        string suite = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
+        string suite = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Json", "JSONTestSuite", "test_parsing");
         foreach (string path in Directory.GetFiles(suite, "y_*.json").OrderBy(p => p, StringComparer.Ordinal)) {
             string name = Path.GetFileName(path);
             if (name.Contains("duplicated_key", StringComparison.Ordinal)) continue;

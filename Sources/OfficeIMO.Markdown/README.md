@@ -52,11 +52,11 @@ The [Markdown guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offi
 
 | Target | Package |
 | --- | --- |
-| PDF | [OfficeIMO.Markdown.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown.Pdf/README.md) |
-| HTML to Markdown | [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown.Html/README.md) |
-| Word, both directions | [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Markdown/README.md) |
-| Live rendering in WebView and browser hosts | [OfficeIMO.MarkdownRenderer](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.MarkdownRenderer/README.md) |
-| Semantic authoring for Office outputs | [OfficeIMO.Markup](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markup/README.md) |
+| PDF | [OfficeIMO.Markdown.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown.Pdf/README.md) |
+| HTML to Markdown | [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown.Html/README.md) |
+| Word, both directions | [OfficeIMO.Word.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Markdown/README.md) |
+| Live rendering in WebView and browser hosts | [OfficeIMO.MarkdownRenderer](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.MarkdownRenderer/README.md) |
+| Semantic authoring for Office outputs | [OfficeIMO.Markup](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markup/README.md) |
 
 ## Limits
 
@@ -65,8 +65,8 @@ The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Doc
 ## Learn more
 
 - [OfficeIMO.Markdown on officeimo.com](https://officeimo.com/products/markdown/) and the [Markdown docs](https://officeimo.com/docs/markdown/).
-- [Markdown guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.markdown-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Markdown).
-- Command line: `officeimo convert notes.md notes.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Markdown guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.markdown-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Markdown).
+- Command line: `officeimo convert notes.md notes.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

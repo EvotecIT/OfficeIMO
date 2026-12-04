@@ -78,13 +78,13 @@
     }
   ],
   "nativeReference": {
-    "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-continuation-v15.4.pages",
+    "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-continuation-v15.4.pages",
     "sha256": "4696ff27d21db00e93d7a7985aba09c22f5f483bf714ce97c680e1a5528a4d53",
     "bytes": 687478,
     "paragraphs": 16,
     "scope": "non-tiered decimal levels 0/1, parent resets, explicit starts/restarts and ordinary-text continuation; declared marker font and geometry in reopened DOCX"
   },
-  "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-continuation-v15.4.json",
+  "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-list-continuation-v15.4.json",
   "managedValidation": {
     "iworkTestsEachTarget": 2668,
     "powerPointTestsEachTarget": 2190,
@@ -100,10 +100,10 @@
     "The synthetic partial-conversion counter component cases qualify content/counters only. PPTX frames are resized; Keynote displays an unidentified missing-font warning in the explicit-restart case."
   ],
   "reproduction": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
     "Run the published OfficeIMO.IWork.AotSmoke executable directly."
   ],
-  "counterComponentManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/list-counter-mapping-v15.4.json",
+  "counterComponentManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/list-counter-mapping-v15.4.json",
   "localReview": {
     "originalHead": "1fe6957bd5ab71474e8aabdaf0d3871ccce915fe",
     "confirmedHead": "0858615ebdf24ba6aeb5591145806f37d27008dc",

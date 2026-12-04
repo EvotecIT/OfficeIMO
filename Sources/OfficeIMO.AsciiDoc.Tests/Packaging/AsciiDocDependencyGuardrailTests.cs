@@ -2,9 +2,9 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocDependencyGuardrailTests {
     [Theory]
-    [InlineData("OfficeIMO.AsciiDoc/OfficeIMO.AsciiDoc.csproj")]
-    [InlineData("OfficeIMO.AsciiDoc.Markdown/OfficeIMO.AsciiDoc.Markdown.csproj")]
-    [InlineData("OfficeIMO.Reader.AsciiDoc/OfficeIMO.Reader.AsciiDoc.csproj")]
+    [InlineData("Sources/OfficeIMO.AsciiDoc/OfficeIMO.AsciiDoc.csproj")]
+    [InlineData("Sources/OfficeIMO.AsciiDoc.Markdown/OfficeIMO.AsciiDoc.Markdown.csproj")]
+    [InlineData("Sources/OfficeIMO.Reader.AsciiDoc/OfficeIMO.Reader.AsciiDoc.csproj")]
     public void ProductionProjects_DoNotAddNuGetDependencies(string relativeProjectPath) {
         string path = Path.Combine(GetRepositoryRoot(), relativeProjectPath.Replace('/', Path.DirectorySeparatorChar));
         XDocument project = XDocument.Load(path);

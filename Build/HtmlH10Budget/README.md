@@ -1,11 +1,11 @@
 # H10 unfamiliar-page budget runner
 
-This opt-in runner measures the PDF intents and editable targets declared for one frozen page in `OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json`. It starts a fresh process for each operation. The frozen PDF worker uses the declared print, optional zero-margin print, screen-media and screen-snapshot profiles; the editable worker saves and reopens each target and checks its declared text markers. The report records conversion time and managed allocations inside the worker, plus peak process-tree working set across startup and conversion. A measured run is baseline evidence, not a fidelity pass or an accepted platform budget. Review the browser/reference appearance and every loss diagnostic separately.
+This opt-in runner measures the PDF intents and editable targets declared for one frozen page in `Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/html-h10-page-selection.json`. It starts a fresh process for each operation. The frozen PDF worker uses the declared print, optional zero-margin print, screen-media and screen-snapshot profiles; the editable worker saves and reopens each target and checks its declared text markers. The report records conversion time and managed allocations inside the worker, plus peak process-tree working set across startup and conversion. A measured run is baseline evidence, not a fidelity pass or an accepted platform budget. Review the browser/reference appearance and every loss diagnostic separately.
 
 Build all three tools in Release, then run the budget tool from the repository root against a frozen archive whose hash is known:
 
 ```sh
-dotnet build OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -m:3
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -m:3
 dotnet build Build/HtmlEditableEvidence/OfficeIMO.Html.EditableEvidence.csproj -c Release -m:3
 dotnet build Build/HtmlH10Budget/OfficeIMO.Html.H10Budget.csproj -c Release -m:3
 dotnet Build/HtmlH10Budget/bin/Release/net10.0/OfficeIMO.Html.H10Budget.dll \
@@ -19,7 +19,7 @@ dotnet Build/HtmlH10Budget/bin/Release/net10.0/OfficeIMO.Html.H10Budget.dll \
 The PDF worker can also replay one intent directly from the same frozen archive:
 
 ```sh
-dotnet OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll \
+dotnet Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/bin/Release/net10.0/OfficeIMO.Pdf.Benchmarks.Comparisons.dll \
   html-mhtml-evidence --mhtml <frozen-source.mhtml> --output <new-directory> \
   --isolated-officeimo-intent print --require-clean-source
 ```

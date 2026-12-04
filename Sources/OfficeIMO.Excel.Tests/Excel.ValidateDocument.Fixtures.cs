@@ -11,7 +11,7 @@ public partial class Excel {
         // binary or Open XML workbook and SpreadsheetML fixture. 27 files did not open with default settings.
         // Unmapped findings must have an explicit incomplete-coverage diagnostic for their part.
         string root = RepositoryTestPaths.Find();
-        string baseline = Path.Combine(root, "OfficeIMO.Excel.Tests", "Fixtures", "ExcelSchema.Master26d00ff1.jsonl");
+        string baseline = Path.Combine(root, "Sources", "OfficeIMO.Excel.Tests", "Fixtures", "ExcelSchema.Master26d00ff1.jsonl");
         var differences = new List<string>();
         foreach (string line in File.ReadLines(baseline)) {
             using JsonDocument captured = JsonDocument.Parse(line);

@@ -11,7 +11,7 @@ archives differ byte for byte while decoding to the same inputs.
 #>
 [CmdletBinding()]
 param(
-    [string] $Destination = (Join-Path $PSScriptRoot '../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption'),
+    [string] $Destination = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption'),
     [string] $Zip = 'zip',
     [string] $SevenZip = '7zz'
 )

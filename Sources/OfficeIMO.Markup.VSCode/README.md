@@ -104,4 +104,4 @@ Report bugs and feature requests in the [OfficeIMO issue tracker](https://github
 - **External:** VS Code. Mermaid CLI integration is optional.
 - **OfficeIMO:** The extension bundles the repository's self-contained unified tool for Windows, Linux, and macOS and invokes only its Markup command area.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.

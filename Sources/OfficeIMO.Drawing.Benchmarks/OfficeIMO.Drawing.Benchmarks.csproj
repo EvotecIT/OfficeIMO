@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\Assets\Images\Others\Logo-evotec.png"
+    <None Include="..\..\Assets\Images\Others\Logo-evotec.png"
           Link="Corpus\logo.png"
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Examples\Images\Kulek.jpg"

@@ -5,7 +5,7 @@ from pathlib import Path
 import hashlib, json, re, sys
 root = Path(__file__).resolve().parents[3]
 source = Path(sys.argv[1])
-output = root / 'OfficeIMO.Core/Typography/Hyphenation'
+output = root / 'Sources/OfficeIMO.Core/Typography/Hyphenation'
 output.mkdir(parents=True, exist_ok=True)
 commit = '5684c0f51c0b81133db2efbe60a408b4155a3ff5'
 expected = {'en-us': (4938, 14), 'de-1996': (36709, 0)}

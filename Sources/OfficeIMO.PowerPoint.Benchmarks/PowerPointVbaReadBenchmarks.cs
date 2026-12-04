@@ -71,7 +71,7 @@ public class PowerPointVbaReadBenchmarks {
 
     internal static string FindProjectFixture() {
         for (DirectoryInfo? location = new(AppContext.BaseDirectory); location != null; location = location.Parent) {
-            string file = Path.Combine(location.FullName, "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "inert-macro-control.xlsm");
+            string file = Path.Combine(location.FullName, "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "inert-macro-control.xlsm");
             if (File.Exists(file)) return file;
         }
         throw new FileNotFoundException("The inert VBA test asset is missing.");

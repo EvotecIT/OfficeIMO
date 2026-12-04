@@ -12,7 +12,7 @@
       "phase": "A",
       "applied": "applied",
       "reason": "The approved design gives each conversion direction its own adapter. Source PdfDocument.ToTarget, out-report and async OfficeConversionResult<T> forms replace the old result pairs.",
-      "file": "OfficeIMO.Pdf.Excel/OfficeIMO.Pdf.Excel.csproj"
+      "file": "Sources/OfficeIMO.Pdf.Excel/OfficeIMO.Pdf.Excel.csproj"
     },
     {
       "old": "OfficeIMO.Pdf.Excel.ExcelPdfImportOptions",
@@ -60,7 +60,7 @@
       "reason": "Retain default worksheet widths and source column-proportion budgets when requested. Modern authoring table defaults remain unchanged for ordinary AddTable callers.",
       "note": "All18 source-backed column-geometry cases pass on net10.0, including saved XLSX and ODS with disabled/default/enabled fitting and normalized source proportions.",
       "files": [
-        "OfficeIMO.Pdf.Excel/PdfExcelTableConverterExtensions.cs"
+        "Sources/OfficeIMO.Pdf.Excel/PdfExcelTableConverterExtensions.cs"
       ]
     }
   ],

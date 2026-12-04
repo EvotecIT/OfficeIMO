@@ -137,7 +137,7 @@ OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Review.docx", 
 
 - The [repository README](https://github.com/EvotecIT/OfficeIMO#readme) for the format map and package list, and the [conversion route catalog](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/conversion-routes.md) for each route's package, support level and limits.
 - [Conversion guides](https://officeimo.com/docs/converters/) on officeimo.com and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
-- PowerShell: `Convert-OfficeDocument` in [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD). Command line: `officeimo convert` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- PowerShell: `Convert-OfficeDocument` in [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD). Command line: `officeimo convert` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

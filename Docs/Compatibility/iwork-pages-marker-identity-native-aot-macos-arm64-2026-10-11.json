@@ -285,7 +285,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3026,
       "passed": 3026,
       "failed": 0,
@@ -295,7 +295,7 @@
         "OfficeIMO.IWork.dll": "4f7fae7ecb03f9ad7b8e04eb628e962f41ca0dd2a965b182b6506c2721ac1409"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3026,
       "passed": 3026,
       "failed": 0,
@@ -305,7 +305,7 @@
         "OfficeIMO.IWork.dll": "969fb98759c9a304912b132d90ce6701606b9014b7e0ebcaf601ff521e9ffd34"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -315,7 +315,7 @@
         "OfficeIMO.IWork.dll": "156f3acfde96c1f7a10b562f62eb414aeef7f7aa9369e47dd3e5aee54ec46fa0"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -350,7 +350,7 @@
       "os": "macOS 27.0.1 (26A434)",
       "architecture": "arm64"
     },
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-marker-identity-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-marker-identity-v15.4.json",
     "manifestSha256": "9A98F876238D2D156D08A03686ED7161AEBB795442700F960D6DCA49D1521B0F",
     "artifactCount": 53,
     "artifactBytes": 3064327,
@@ -381,7 +381,7 @@
     "renderedPdfPagesInspected": 4,
     "nativeScreenshotsInspected": 8,
     "independentVerifierReceiptSha256": "71E73F3D7B82F3F8D943B6B6CB3F34E6ED02B80F1D984BD41331AB65C67181C2",
-    "previousMixedSizeReference": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-lists-v15.4.json"
+    "previousMixedSizeReference": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-lists-v15.4.json"
   },
   "review": {
     "reviewer": "/root/iwork_marker_identity_review",
@@ -412,20 +412,20 @@
     "Actual native smoke covers iWork conversion, creation and preservation on macOS arm64; composed PDF NativeAOT, other architectures and signed sandbox/device host acceptance retain separate gates."
   ],
   "commands": {
-    "publish": "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <isolated-warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
+    "publish": "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <isolated-warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
     "execute": "Execute the produced Mach-O directly with the 63 declared fixture files; the unchanged native-runtime guard must pass."
   },
   "sourceFilesSha256": {
-    "OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "867633baa8f93007872c60b2230080812d9a8eea064a206cc7b8c41e86422944",
-    "OfficeIMO.IWork.Tests/IWorkPagesDecimalMarkerWritingTests.cs": "7deb300e9c19e8911dc962275b6a9bbafe07038eb480fa29e5c401f84e15035d",
-    "OfficeIMO.IWork.Tests/IWorkPagesMixedFontListNativeExportTests.cs": "32228f9be0731bae8e1d7bfaed5d3b1dd609e9789f91295279bf88bde460a3be",
+    "Sources/OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "867633baa8f93007872c60b2230080812d9a8eea064a206cc7b8c41e86422944",
+    "Sources/OfficeIMO.IWork.Tests/IWorkPagesDecimalMarkerWritingTests.cs": "7deb300e9c19e8911dc962275b6a9bbafe07038eb480fa29e5c401f84e15035d",
+    "Sources/OfficeIMO.IWork.Tests/IWorkPagesMixedFontListNativeExportTests.cs": "32228f9be0731bae8e1d7bfaed5d3b1dd609e9789f91295279bf88bde460a3be",
     "Build/IWork/verify-pages-marker-identity.py": "ad2cf84fb1844256a5577748a1c75be63467641b6df9379c802a41a8ad93d318",
-    "OfficeIMO.IWork.AotSmoke/NativePagesDecimalMarkerSmoke.cs": "612f263a7463fc99d96ae27028d71fa99ffe91b9d5fa619838242447aebd173c",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "fc29df0f78b45f9a9f8cdd18c48c964f57a4c5632cd438a94396d7060099b265",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMixedSizeListSmoke.cs": "616c9d16d482335869dbb49f552bbc2a8639cd58443834d908d47a321ee9f009",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMarkerIdentitySmoke.cs": "2c7507fd515f33144359a37b07fe9001ac5c421da5eb853f3bf4db889a6fcb42",
-    "OfficeIMO.IWork.AotSmoke/Program.cs": "f8ee5a28af86b1dedc31ecf1d3d2feb3be379847db5dad87fb79ae03d64cdfef",
-    "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "39514e81cb61886ea5eafff9274413eff0155cf68dd5a3c4436da5bde7fc28c7"
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesDecimalMarkerSmoke.cs": "612f263a7463fc99d96ae27028d71fa99ffe91b9d5fa619838242447aebd173c",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "fc29df0f78b45f9a9f8cdd18c48c964f57a4c5632cd438a94396d7060099b265",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMixedSizeListSmoke.cs": "616c9d16d482335869dbb49f552bbc2a8639cd58443834d908d47a321ee9f009",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMarkerIdentitySmoke.cs": "2c7507fd515f33144359a37b07fe9001ac5c421da5eb853f3bf4db889a6fcb42",
+    "Sources/OfficeIMO.IWork.AotSmoke/Program.cs": "f8ee5a28af86b1dedc31ecf1d3d2feb3be379847db5dad87fb79ae03d64cdfef",
+    "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "39514e81cb61886ea5eafff9274413eff0155cf68dd5a3c4436da5bde7fc28c7"
   },
   "publicReaderValidation": {
     "receiptSha256": "76B2192589045FA259A55338162D3B5FAA530559F2594FC42E7FD6D0FD9BAB83",

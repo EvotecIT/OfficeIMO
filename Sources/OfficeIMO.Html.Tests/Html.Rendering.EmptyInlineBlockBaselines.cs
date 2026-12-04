@@ -243,7 +243,7 @@ public sealed class HtmlEmptyInlineBlockBaselineTests {
         "<!doctype html><style>html,body{margin:0;padding:0;font:16px/" + lineHeight.ToString(System.Globalization.CultureInfo.InvariantCulture)
         + "px " + families + "}table{margin:0;width:200px;border-spacing:0;table-layout:fixed}td{padding:0;vertical-align:top}</style>" + content;
 
-    private static byte[] FontBytes() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
+    private static byte[] FontBytes() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf"));
     private static HtmlRenderOptions Options() {
         var options = new HtmlRenderOptions { ViewportWidth = 600D, ViewportHeight = 900D,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(600D / 96D), global::OfficeIMO.OfficeLength.Inches(900D / 96D)), Margins = HtmlRenderMargins.All(0D),

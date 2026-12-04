@@ -116,7 +116,7 @@ public sealed class PdfClosedRulingGridTests {
         Assert.Equal(bottom, table.YBottom);
     }
 
-    private static string AssetRoot => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "TableGeometry");
+    private static string AssetRoot => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "TableGeometry");
     private static Fixture LoadFixture(string id, string manifestName) {
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AssetRoot, manifestName)));
         JsonElement label = manifest.RootElement.GetProperty("cases").EnumerateArray()

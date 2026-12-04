@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelLegacyNativeEncryptionTests {
-    private static string Corpus => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelNativeEncryptionCorpus");
+    private static string Corpus => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelNativeEncryptionCorpus");
 
     [Theory]
     [InlineData("excel-embedding.edited-readback.xls", null)]

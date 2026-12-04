@@ -112,7 +112,7 @@ internal static partial class FixtureCorpus {
         AddGroupedPowerPoint(repository, output, family, cases);
         await AddOtherFormatsAsync(repository, output, family, cases);
         GateJson.Write(Path.Combine(output, "suite.json"), new ConsistencySuite {
-            FontPath = "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2", FontFamily = family, Cases = cases
+            FontPath = "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2", FontFamily = family, Cases = cases
         });
         Console.WriteLine("Prepared native fixtures: " + output);
     }

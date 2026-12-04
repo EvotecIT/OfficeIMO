@@ -23,7 +23,7 @@
     <Using Include="OfficeIMO.Entities" />
     <Using Include="OfficeIMO.Internal.Invoicing" />
     <None Include="README.md" Pack="true" PackagePath="/" />
-    <None Include="../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
+    <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Validation" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />

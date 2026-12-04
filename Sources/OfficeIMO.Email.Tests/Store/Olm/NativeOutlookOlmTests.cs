@@ -179,7 +179,7 @@ public sealed class NativeOutlookOlmTests {
         return bytes.ToArray();
     }
 
-    private static string FixturePath => Path.Combine(EmailTestRepository.FindRoot(), "OfficeIMO.Email.Tests", "Corpora",
+    private static string FixturePath => Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora",
         "native-apple-20261003", "outlook", "native-outlook.olm");
     private static string Hash(byte[] bytes) {
         using SHA256 algorithm = SHA256.Create();

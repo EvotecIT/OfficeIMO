@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $ManifestPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Rtf.Tests\Documents\RtfCorpus\corpus-manifest.json'),
+    [string] $ManifestPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.Rtf.Tests\Documents\RtfCorpus\corpus-manifest.json'),
     [string] $Configuration = 'Debug',
     [string] $Framework = 'net8.0',
     [switch] $NoRestore,

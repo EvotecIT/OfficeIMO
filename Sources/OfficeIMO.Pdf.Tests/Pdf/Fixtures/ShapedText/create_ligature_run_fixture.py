@@ -8,7 +8,7 @@ Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/OFL-Carlito.txt) in a CIDFontT
 Identity CIDToGIDMap and paints "official", "fluffy" and "affinity" with their ligature glyphs.
 
 Regenerate from the repository root with Python and fontTools 4.46.0 or newer:
-    python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_ligature_run_fixture.py
+    python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_ligature_run_fixture.py
 """
 import io
 import zlib

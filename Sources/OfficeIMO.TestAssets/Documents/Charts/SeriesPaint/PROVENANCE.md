@@ -12,7 +12,7 @@ in Excel. Each Word page and PowerPoint slide holds one chart. Each Excel worksh
 two PDF pages. `office-reference.json` records the source and PDF hashes and producer builds.
 The source packages and references use the repository's MIT licence.
 
-Run `python3 OfficeIMO.TestAssets/Documents/Charts/SeriesPaint/generate.py` from the repository
+Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/SeriesPaint/generate.py` from the repository
 root to reproduce the packages. Open each package in its Office app and export the matching
 `microsoft-<app>-16.113-series-paint.pdf`. Then run `verify-native.py`, which inspects vector
 paint using MuPDF's `mutool draw -F trace`. Its checks require blue area/bubble/column fills

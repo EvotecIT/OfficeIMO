@@ -2,9 +2,9 @@ $ErrorActionPreference = 'Stop'
 
 $runner = Join-Path $PSScriptRoot 'Run-LibraryComparisonBenchmarks.ps1'
 $comparisonProject = Join-Path (Split-Path -Parent $PSScriptRoot) `
-    'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+    'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
 $pdfGenerationBenchmark = Join-Path (Split-Path -Parent $PSScriptRoot) `
-    'OfficeIMO.Pdf.Benchmarks.Comparisons\PdfGenerationBenchmarks.cs'
+    'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\PdfGenerationBenchmarks.cs'
 [xml] $comparisonProjectXml = Get-Content -LiteralPath $comparisonProject -Raw
 $pdfGenerationBenchmarkText = Get-Content -LiteralPath $pdfGenerationBenchmark -Raw
 $questPdfReference = @($comparisonProjectXml.Project.ItemGroup.PackageReference) |
@@ -375,10 +375,10 @@ if (-not $restrictedPublishBlocked) {
 }
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 foreach ($tag in @(
-        @{ Path = 'OfficeIMO.Excel.Benchmarks\MarkPflug65KExcelBenchmarks.cs'; Pattern = 'CategoryPrefix \+ "epplus"' },
-        @{ Path = 'OfficeIMO.Excel.Benchmarks\ExcelLibraryComparisonRunner.cs'; Pattern = '\["EPPlus"\] = "epplus"' },
-        @{ Path = 'OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'Library:docx' },
-        @{ Path = 'OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'IsEnabled\("docx"\)\) WordBenchmarkCorpus' })) {
+        @{ Path = 'Sources\OfficeIMO.Excel.Benchmarks\MarkPflug65KExcelBenchmarks.cs'; Pattern = 'CategoryPrefix \+ "epplus"' },
+        @{ Path = 'Sources\OfficeIMO.Excel.Benchmarks\ExcelLibraryComparisonRunner.cs'; Pattern = '\["EPPlus"\] = "epplus"' },
+        @{ Path = 'Sources\OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'Library:docx' },
+        @{ Path = 'Sources\OfficeIMO.Word.Benchmarks\WordCreateComparisonBenchmarks.cs'; Pattern = 'IsEnabled\("docx"\)\) WordBenchmarkCorpus' })) {
     if ((Get-Content -LiteralPath (Join-Path $repositoryRoot $tag.Path) -Raw) -notmatch $tag.Pattern) {
         throw "$($tag.Path) no longer marks its restricted library cases ($($tag.Pattern))."
     }
@@ -404,7 +404,7 @@ foreach ($taggedLibrary in $taggedLibraries) {
 # A restricted library runs only when the caller lists it (case-insensitively) in OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES;
 # which libraries are restricted is the filter's decision from the embedded policy, so the selection helper never
 # enables anything on its own. Each probe runs in its own process with its own environment.
-$selectionSource = Join-Path $repositoryRoot 'Benchmarks\BenchmarkLibrarySelection.cs'
+$selectionSource = Join-Path $repositoryRoot 'Sources\Benchmarks\BenchmarkLibrarySelection.cs'
 $selectionProbe = {
     param([string] $Enabled)
     $probe = @"

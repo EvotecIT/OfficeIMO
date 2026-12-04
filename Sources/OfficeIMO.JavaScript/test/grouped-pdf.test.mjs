@@ -6,7 +6,7 @@ import { writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable } from "../dist/pdf
 import { writePdf, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont } from "../dist/pdf/index.js";
 import { inspectPdf } from "./pdf-reader.mjs";
 
-const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
+const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
 const columns = [{ header: "Zespół", key: "team" }, { header: "Usługa", key: "name" }, { header: "Czas", key: "amount", type: "number" }];
 const options = { labelColumn: { header: "Podsumowanie", width: 22 }, subtotalLabel: group => `${group.label} (${group.rows})`,
   grandTotalLabel: summary => `Razem (${summary.rows})`, fonts: { regular }, pageSize: "A5", compression: false, pageNumbers: false };

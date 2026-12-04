@@ -9,7 +9,7 @@ namespace OfficeIMO.Reader.Tests;
 public sealed class ReaderPublisherFrameCreationTests {
     [Fact]
     public void InMemoryPublisherProjectionKeepsOneCompleteStoryAcrossImportedAndAuthoredFrames() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", "TextBlank", "native-textblank.pub");
         byte[] input = File.ReadAllBytes(path);
         PublisherDocument document = PublisherDocument.Load(input);

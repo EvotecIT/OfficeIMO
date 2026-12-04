@@ -6,9 +6,9 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO/OfficeIMO.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Word/OfficeIMO.Word.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
-    <ProjectReference Include="../../OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO/OfficeIMO.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj" />
   </ItemGroup>
 </Project>

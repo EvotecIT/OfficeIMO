@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 public sealed class PowerPointChartSeriesPaintTests {
     [Fact]
     public void NativeSeriesFillAndOutlineRemainIndependent() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "Charts", "SeriesPaint", "series-paint.pptx");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "SeriesPaint", "series-paint.pptx");
         for (int number = 0; number < 16; number++) {
             using var document = PowerPointDocument.Load(path);
             var chart = document.Slides[number].Charts.Single();

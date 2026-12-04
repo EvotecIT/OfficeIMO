@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PdfFont, writePdfDocumentTo } from "../dist/pdf/index.js";
 
-const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
+const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
 const text = () => ({ kind: "text", text: "A".repeat(1000), x: 0, y: 20, font: "regular", fontSize: 10, color: "000000" });
 const path = (count = 1000) => ({ kind: "path", stroke: "000000", commands: [
   { op: "move", x: 0, y: 0 }, ...Array.from({ length: count - 1 }, () => ({ op: "line", x: 1, y: 1 }))

@@ -293,7 +293,7 @@ test("PDF button metadata inherits omitted values and clears explicit native nul
 
 test("partial button PDF options retain registration metadata, fonts and footer defaults", async () => {
   const { PdfFont } = await import("../dist/pdf/index.js");
-  const bytes = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+  const bytes = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
   const regular = new PdfFont(bytes), { host, table } = fixture({ data: [["Łódź", 1], ["Zażółć", 2]] });
   const defaults = Object.freeze({ title: "Default title", messageTop: "Default above", messageBottom: "Default below",
     fonts: Object.freeze({ regular }), pageFooter: "Confidential", compression: false,

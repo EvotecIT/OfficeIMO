@@ -10,7 +10,7 @@ between faces with identical bytes, so the script writes a renamed copy of Noto 
 
 Requires Poppler's pdftoppm on PATH, Python Pillow, and fontTools for --chrome. Run from the
 repository root:
-    python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_references.py [--chrome <chrome.exe>]
+    python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_references.py [--chrome <chrome.exe>]
 """
 import subprocess
 import sys
@@ -32,11 +32,11 @@ CASES = {
     "ligature-run": HERE / "ligature-run.pdf",
     "ligature-only": HERE / "ligature-only.pdf",
     "ghostscript-ligature-run": HERE / "ghostscript-ligature-run.pdf",
-    "cairo-rtl-0": ROOT / "OfficeIMO.TestAssets" / "MultilingualLayout" / "rtl-0-native.pdf",
-    "cairo-rtl-90": ROOT / "OfficeIMO.TestAssets" / "MultilingualLayout" / "rtl-90-native.pdf",
-    "cairo-latin-0": ROOT / "OfficeIMO.TestAssets" / "MultilingualLayout" / "latin-0-native.pdf",
-    "word-mac-report": ROOT / "OfficeIMO.Pdf.Tests" / "Pdf" / "ReferenceBaselines" / "microsoft-word-16.109-native-word-report.pdf",
-    "word-windows-summary": ROOT / "OfficeIMO.Pdf.Tests" / "Pdf" / "ReferenceBaselines" / "microsoft-word-windows-word-business-delivery-summary.pdf",
+    "cairo-rtl-0": ROOT / "Sources" / "OfficeIMO.TestAssets" / "MultilingualLayout" / "rtl-0-native.pdf",
+    "cairo-rtl-90": ROOT / "Sources" / "OfficeIMO.TestAssets" / "MultilingualLayout" / "rtl-90-native.pdf",
+    "cairo-latin-0": ROOT / "Sources" / "OfficeIMO.TestAssets" / "MultilingualLayout" / "latin-0-native.pdf",
+    "word-mac-report": ROOT / "Sources" / "OfficeIMO.Pdf.Tests" / "Pdf" / "ReferenceBaselines" / "microsoft-word-16.109-native-word-report.pdf",
+    "word-windows-summary": ROOT / "Sources" / "OfficeIMO.Pdf.Tests" / "Pdf" / "ReferenceBaselines" / "microsoft-word-windows-word-business-delivery-summary.pdf",
 }
 
 

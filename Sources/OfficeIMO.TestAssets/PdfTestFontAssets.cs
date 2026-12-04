@@ -9,7 +9,7 @@ internal static class PdfTestFontAssets {
             return File.ReadAllBytes(copiedPath);
         }
 
-        const string repositoryRelativePath = "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf";
+        const string repositoryRelativePath = "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf";
         foreach (string root in EnumerateSearchRoots()) {
             string candidate = Path.Combine(root, repositoryRelativePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(candidate)) {

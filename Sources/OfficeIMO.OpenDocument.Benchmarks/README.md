@@ -5,7 +5,7 @@ This project tracks the performance and allocations of three contracts that are 
 Run the full benchmark set on the target framework you want to measure:
 
 ```powershell
-dotnet run --project OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0
+dotnet run --project Sources/OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0
 ```
 
 Use `-f net10.0` for a .NET 10 run. The benchmark classes do not pin a runtime;
@@ -26,7 +26,7 @@ content and validate the source package after measurement.
 Run the normal-scale matrix and keep the JSON under the ignored artifact root:
 
 ```powershell
-dotnet run --project OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0 -- --evidence --scale Normal --repeat 3 --json .benchmark-artifacts/opendocument/normal.json
+dotnet run --project Sources/OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0 -- --evidence --scale Normal --repeat 3 --json .benchmark-artifacts/opendocument/normal.json
 ```
 
 Use `--format`, `--operation`, or `--scale` to narrow a diagnostic run. The
@@ -53,7 +53,7 @@ a content checksum, and unchanged content, styles, and metadata XML.
 Build the workload, inspect the matrix, then run it in a fresh PowerShell process:
 
 ```powershell
-dotnet build OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.OpenDocument.Benchmarks/OfficeIMO.OpenDocument.Benchmarks.csproj -c Release -f net8.0
 pwsh -NoProfile -File Build/Benchmarks/Run-DrawPageProjectionBenchmarks.ps1 -Plan
 pwsh -NoProfile -File Build/Benchmarks/Run-DrawPageProjectionBenchmarks.ps1 -OutputRoot Ignore/Benchmarks/DrawPageProjection
 ```

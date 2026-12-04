@@ -902,7 +902,7 @@ decoded sibling length. Metadata reads also use a bounded temporary reconstructi
 derive actual payload lengths. Selected streaming reads return session-owned content sources.
 Offline recovery cannot establish whether further content exists remotely, so partial
 sources retain a completeness diagnostic; `Block` rejects the conversion, while `Warn` and `Allow`
-accept it with that diagnostic. The [qualification runner](../Build/Email/README.md)
+accept it with that diagnostic. The [qualification runner](../../Build/Email/README.md)
 distinguishes the pinned independent storage fixture from native Apple Mail acceptance.
 
 OLM sessions retain summaries and one bounded XML entry, then project selected records. They
@@ -1029,7 +1029,7 @@ For exact pass-through of an ordinary unprotected artifact, read with `preserveR
 - **Optional security:** install `OfficeIMO.Security` for S/MIME CMS/X.509 signing, encryption, verification, and decryption, or provide another `IOfficeSecurityProvider`. It is not a transitive Email dependency.
 - **Optional HTML:** install `OfficeIMO.Email.Html` for safe body/resource projection. HTML and RTF-to-HTML dependencies remain outside this core package.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

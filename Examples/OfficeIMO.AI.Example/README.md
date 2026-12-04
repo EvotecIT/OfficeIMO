@@ -93,6 +93,6 @@ Exit codes: `0` completed or independently reviewed evaluation passed; `1` parti
 
 ## Independent invoice evaluation
 
-The evaluation corpus includes two unchanged UBL invoices from the KoSIT XRechnung test suite, release `v2026-08-31`. SHA-256 checks bind the embedded sources to five declared labels per invoice: invoice ID, issue date, currency, payable amount and tax-exclusive total. The sources and Apache 2.0 license are shared with `OfficeIMO.Invoicing.Tests/Fixtures/KoSIT`; the example copies the license beside its output.
+The evaluation corpus includes two unchanged UBL invoices from the KoSIT XRechnung test suite, release `v2026-08-31`. SHA-256 checks bind the embedded sources to five declared labels per invoice: invoice ID, issue date, currency, payable amount and tax-exclusive total. The sources and Apache 2.0 license are shared with `Sources/OfficeIMO.Invoicing.Tests/Fixtures/KoSIT`; the example copies the license beside its output.
 
 This lane supplies invoice XML as literal text to assess field interpretation amid line-item amounts and unrelated identifiers. It does not measure scanned-invoice OCR. Local deterministic XML-oracle tests exercise capture and scalar validation; only an actual selected-model evaluation measures that model. The existing independent semantic-review step still applies. Corpus identity is `officeimo.ai.corpus.v4`.

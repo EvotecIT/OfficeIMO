@@ -39,7 +39,7 @@
   <ItemGroup>
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Core\Diagnostics\diagnostic-code-map.json" Link="TestAssets\diagnostic-code-map.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Build\Visual\themes.json" Link="TestAssets\themes.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Build\Visual\themes.json" Link="TestAssets\themes.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="TestAssets\FontParserLimits\*.gz" />
     <None Update="TestAssets\JpegXr\*.jxr;TestAssets\JpegXr\*.rgba;TestAssets\JpegXr\manifest.csv;TestAssets\JpegXr\*.cmyk;TestAssets\JpegXr\cmyk-manifest.csv;TestAssets\JpegXr\*.nchannel;TestAssets\JpegXr\nchannel-manifest.csv" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestAssets\TiffUnsigned16\*.tif;TestAssets\TiffUnsigned16\*.rgba;TestAssets\TiffUnsigned16\manifest.csv" CopyToOutputDirectory="PreserveNewest" />
@@ -64,8 +64,8 @@
     <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.Tracking.cs" Link="ManagedTextShapingTestAssets.Tracking.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.Variations.cs" Link="ManagedTextShapingTestAssets.Variations.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TypographyEvidenceCorpus.cs" Link="TypographyEvidenceCorpus.cs" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf" Link="TestAssets\Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansArabic-Regular.ttf" Link="TestAssets\NotoSansArabic-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-Regular.ttf" Link="TestAssets\Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansArabic-Regular.ttf" Link="TestAssets\NotoSansArabic-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestAssets\NotoSansDevanagari-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestAssets\Unicode\*.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestAssets\NotoSansSC-BaselineSubset.ttf" CopyToOutputDirectory="PreserveNewest" />

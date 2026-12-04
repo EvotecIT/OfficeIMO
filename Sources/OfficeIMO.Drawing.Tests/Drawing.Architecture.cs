@@ -24,7 +24,7 @@ public class DrawingArchitectureTests {
         Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentPersistenceMode).Assembly);
         Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentCreateOptions).Assembly);
         Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentLoadOptions).Assembly);
-        Assert.True(File.Exists(Path.Combine(RepositoryRoot, "OfficeIMO.Core", "OfficeIMO.Core.csproj")));
+        Assert.True(File.Exists(Path.Combine(RepositoryRoot, "Sources", "OfficeIMO.Core", "OfficeIMO.Core.csproj")));
     }
 
     [Fact]

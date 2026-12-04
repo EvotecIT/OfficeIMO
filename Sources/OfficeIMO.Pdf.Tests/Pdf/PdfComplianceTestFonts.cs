@@ -2,7 +2,7 @@ namespace OfficeIMO.Tests.Pdf;
 
 internal static class PdfComplianceTestFonts {
     internal static string? FindBundledOpenTypeCffFont() {
-        const string relativePath = "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf";
+        const string relativePath = "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Fonts/SourceSerif4-Regular.otf";
         foreach (string root in EnumerateSearchRoots()) {
             string candidate = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(candidate)) {
@@ -14,7 +14,7 @@ internal static class PdfComplianceTestFonts {
     }
 
     internal static string? FindBundledOpenTypeCff2Font() {
-        const string relativePath = "OfficeIMO.Drawing.Tests/TestAssets/AdobeVFPrototype-Subset.otf";
+        const string relativePath = "Sources/OfficeIMO.Drawing.Tests/TestAssets/AdobeVFPrototype-Subset.otf";
         foreach (string root in EnumerateSearchRoots()) {
             string candidate = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(candidate)) {

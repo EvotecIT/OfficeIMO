@@ -453,7 +453,7 @@ public sealed partial class HtmlRenderingTests {
     private static HtmlRenderOptions CollapsedGeometryOptions() {
         HtmlRenderOptions options = TableGeometryOptions();
         options.Fonts.Add("Witness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         return options;
     }
 

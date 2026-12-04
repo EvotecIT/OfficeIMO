@@ -6,43 +6,43 @@
     {
       "id": "microsoft-word-macos",
       "producer": "Microsoft Word 16.109 on macOS",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-16.109-native-word-report.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-16.109-native-word-report.pdf",
       "expectedTables": false
     },
     {
       "id": "microsoft-word-windows",
       "producer": "Microsoft Word 16.0 on Windows",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
       "expectedTables": true
     },
     {
       "id": "microsoft-excel-macos",
       "producer": "Microsoft Excel 16.109 on macOS",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-excel-16.109-native-excel-daily-workbook.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-excel-16.109-native-excel-daily-workbook.pdf",
       "expectedTables": true
     },
     {
       "id": "microsoft-powerpoint-macos",
       "producer": "Microsoft PowerPoint 16.109 on macOS",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-powerpoint-16.109-native-powerpoint-dense-layout.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-powerpoint-16.109-native-powerpoint-dense-layout.pdf",
       "expectedTables": false
     },
     {
       "id": "openpreserve-pdfa1b",
       "producer": "Open Preservation Foundation PDF corpus",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf",
       "expectedTables": false
     },
     {
       "id": "verapdf-tounicode-a",
       "producer": "veraPDF validation corpus",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/verapdf-tounicode-pass-a.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/verapdf-tounicode-pass-a.pdf",
       "expectedTables": false
     },
     {
       "id": "verapdf-tounicode-j",
       "producer": "veraPDF validation corpus",
-      "path": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/verapdf-tounicode-pass-j.pdf",
+      "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/verapdf-tounicode-pass-j.pdf",
       "expectedTables": false
     }
   ],
@@ -60,7 +60,7 @@
     { "id": "image-only-ocr", "kind": "scanned", "requiredEvidence": ["ocr-provenance", "editable-semantic-output"] },
     { "id": "native-plus-ocr", "kind": "mixed-content", "requiredEvidence": ["native-retention", "ocr-retention", "native-overlap-filter"] },
     { "id": "password-protected", "kind": "encrypted", "requiredEvidence": ["missing-password-rejected", "wrong-password-rejected", "credentialed-conversion"] },
-    { "id": "recoverable-corrupt-header", "kind": "malformed", "path": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-corrupt-header-comment.pdf", "requiredEvidence": ["source-open", "semantic-output", "visual-output"] }
+    { "id": "recoverable-corrupt-header", "kind": "malformed", "path": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-corrupt-header-comment.pdf", "requiredEvidence": ["source-open", "semantic-output", "visual-output"] }
   ],
   "scoreDimensions": [
     "source-open",

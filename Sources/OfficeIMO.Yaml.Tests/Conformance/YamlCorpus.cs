@@ -79,7 +79,7 @@ public sealed class YamlCorpusFile {
     }
 }
 
-/// <summary>The real-world corpus under <c>OfficeIMO.TestAssets/Yaml/Corpus</c>.</summary>
+/// <summary>The real-world corpus under <c>Sources/OfficeIMO.TestAssets/Yaml/Corpus</c>.</summary>
 public static class YamlCorpus {
     /// <summary>Loads every manifest entry and verifies each file's SHA-256.</summary>
     public static IReadOnlyList<YamlCorpusFile> Load(string? directory = null) {

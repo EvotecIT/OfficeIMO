@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 # Inspect native exit codes explicitly so the report also records failed lanes.
 $PSNativeCommandUseErrorActionPreference = $false
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$project = Join-Path $repoRoot 'OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
+$project = Join-Path $repoRoot 'Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj'
 if ($Lane.Count -eq 0) { throw 'Request at least one qualification lane.' }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-email-qualification-' + [Guid]::NewGuid().ToString('N'))

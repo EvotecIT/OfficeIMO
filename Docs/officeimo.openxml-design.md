@@ -26,7 +26,7 @@ Fidelity is part of the bar:
 | Capability | Owner |
 | --- | --- |
 | ZIP container read, exact Deflate framing, CRC-32 | `OfficeIMO.Core` (`Internal/OpenXml`, `Internal/Packaging`, `Internal/Compression`) |
-| ZIP writer and Deflate encoder | `OfficeIMO.SharedSource/Packaging`, compiled into `OfficeIMO.Core` for .NET 8 and later and into `OfficeIMO.Excel` for older targets |
+| ZIP writer and Deflate encoder | `Sources/OfficeIMO.SharedSource/Packaging`, compiled into `OfficeIMO.Core` for .NET 8 and later and into `OfficeIMO.Excel` for older targets |
 | OPC: part names and identity, content types, relationships, core properties | `OfficeIMO.Core` (`OfficeOpcPackage`, `OfficeOpcPartNames`) |
 | XML pull reader, namespace table, markup compatibility | `OfficeIMO.Core` (`OfficeXmlPullReader`, `OfficeXmlNamespaces`) |
 | Editable element tree, UTF-8 writer, editable package | `OfficeIMO.Core` (`OfficeXmlTree`, `OfficeXmlUtf8Writer`, `OfficeOpcEditablePackage`) |

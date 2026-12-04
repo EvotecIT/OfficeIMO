@@ -26,11 +26,11 @@ DPI = 96
 
 # Repository fixtures: the OfficeIMO qualification set, so reported separately from authored pages.
 REPO_FIXTURES = {
-    "repo-invoice": "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/invoice.html",
-    "repo-quarterly-report": "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/quarterly-report.html",
-    "repo-dashboard-print": "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/dashboard-print.html",
-    "repo-multilingual-bidi": "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/multilingual-bidi.html",
-    "repo-subgrid-operations": "OfficeIMO.TestAssets/Documents/Html/Qualification/H4/advanced-held-out/subgrid-operations.html",
+    "repo-invoice": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/invoice.html",
+    "repo-quarterly-report": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/quarterly-report.html",
+    "repo-dashboard-print": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/dashboard-print.html",
+    "repo-multilingual-bidi": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/representative/multilingual-bidi.html",
+    "repo-subgrid-operations": "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/H4/advanced-held-out/subgrid-operations.html",
 }
 # Peer samples under MIT (PdfPecker) and BSD-style (PeachPDF) terms. They are read from a local
 # clone at run time and never committed, so their notices stay with their own repositories.

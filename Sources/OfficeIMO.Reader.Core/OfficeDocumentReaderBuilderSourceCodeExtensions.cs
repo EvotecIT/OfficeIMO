@@ -31,7 +31,7 @@ public static class OfficeDocumentReaderBuilderSourceCodeExtensions {
                 "SourceCode" + extension, ReaderFormatSupport.ReadConvert, "BOM-aware text decoding with binary refusal",
                 new[] { "Verbatim source text with normalized line breaks", "Fenced Markdown tagged with the language", "Language and line-count metadata" },
                 new[] { "No syntax parsing, symbols or comments model", "Inputs containing NUL bytes outside UTF-16 or UTF-32 are refused" },
-                new[] { "OfficeIMO.Reader.Tests/Reader.SourceCode.cs" })).ToArray(),
+                new[] { "Sources/OfficeIMO.Reader.Tests/Reader.SourceCode.cs" })).ToArray(),
             SupportsTextAndMetadata = true,
             ReadPath = static (path, options, token) => SourceCodeReaderAdapter.ReadDocument(path, options, token).Chunks,
             ReadStream = static (stream, sourceName, options, token) => SourceCodeReaderAdapter.ReadDocument(stream, sourceName, options, token).Chunks,

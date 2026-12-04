@@ -12,7 +12,7 @@ dotnet add package OfficeIMO.Reader.Core
 dotnet add package OfficeIMO.Reader.Word      # one package per format you read
 ```
 
-Use [OfficeIMO.Reader.All](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.All/README.md) when you want every local format at once.
+Use [OfficeIMO.Reader.All](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.All/README.md) when you want every local format at once.
 
 ## Quick start
 
@@ -63,7 +63,7 @@ Extracted text follows each format's logical order, which isn't always the origi
 ## Learn more
 
 - [Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) and the [Reader docs](https://officeimo.com/docs/reader/) on officeimo.com.
-- Command line and agents: `officeimo` extraction and search with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- Command line and agents: `officeimo` extraction and search with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

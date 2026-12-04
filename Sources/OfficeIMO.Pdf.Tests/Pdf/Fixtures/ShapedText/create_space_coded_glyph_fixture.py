@@ -3,12 +3,12 @@
 Colour-emoji and other layered output (for example Microsoft Word with Segoe UI Emoji) paints each
 layer as its own glyph and maps every layer glyph to U+0020 in ToUnicode. A renderer must draw those
 glyphs by glyph id while real spaces stay blank. This fixture reproduces that pattern with a subset of
-OfficeIMO Baseline Sans (SIL Open Font License, see OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt) in a
+OfficeIMO Baseline Sans (SIL Open Font License, see Sources/OfficeIMO.TestAssets/Fonts/OFL-Carlito.txt) in a
 CIDFontType2 font with an Identity CIDToGIDMap: the space glyph and the inked "O" glyph both map to
 U+0020, and the "O" is painted in red over each "K" like a colour layer.
 
 Regenerate from the repository root with Python and fontTools 4.46.0 or newer:
-    python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_space_coded_glyph_fixture.py
+    python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_space_coded_glyph_fixture.py
 """
 import io
 import zlib
@@ -18,7 +18,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
+SOURCE = ROOT / "Sources" / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
 OUTPUT = Path(__file__).resolve().parent / "space-coded-glyph.pdf"
 
 options = subset.Options()

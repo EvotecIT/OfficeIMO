@@ -2,7 +2,7 @@
 
 The browser converter's sample also supplies the notebook conversion test
 fixture. It contains original sample data and figures covered by the
-[repository's MIT license](../../../LICENSE).
+[repository's MIT license](../../../../LICENSE).
 
 | Saved output | Producer representation | Visible content |
 | --- | --- | --- |
@@ -30,8 +30,8 @@ cannot discover it. The recorded runs used Python 3.14.3, Chrome for Testing
 
 ```sh
 python3.14 -m venv /tmp/officeimo-rich-notebook
-/tmp/officeimo-rich-notebook/bin/python -m pip install -r OfficeIMO.TestAssets/Notebook/RichOutputs/requirements.txt
-/tmp/officeimo-rich-notebook/bin/python OfficeIMO.TestAssets/Notebook/RichOutputs/generate.py
+/tmp/officeimo-rich-notebook/bin/python -m pip install -r Sources/OfficeIMO.TestAssets/Notebook/RichOutputs/requirements.txt
+/tmp/officeimo-rich-notebook/bin/python Sources/OfficeIMO.TestAssets/Notebook/RichOutputs/generate.py
 ```
 
 The generator validates the notebook with nbformat before writing it. Two runs in
@@ -41,4 +41,4 @@ Chrome, operating system, and installed fonts.
 | File | SHA-256 |
 | --- | --- |
 | [`generate.py`](generate.py) | `e6153f704d5211ac4db206fb93c2f76dea4aad2ce5d4e9ad1abb0034198b9d7f` |
-| [`notebook-report.ipynb`](../../../Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/notebook-report.ipynb) | `ad7356d1b7307579736b070c57134d8a5be181d7bd164d13de5268e937c872e7` |
+| [`notebook-report.ipynb`](../../../../Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/notebook-report.ipynb) | `ad7356d1b7307579736b070c57134d8a5be181d7bd164d13de5268e937c872e7` |

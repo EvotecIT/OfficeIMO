@@ -15,7 +15,7 @@ simple/table geometry and style values are checked against libmspub 0.1.5's
 `pub2raw` output. Native Publisher PDF renderings are not supplied by this corpus.
 
 `native-authored.pub` and its reference PDF were created in Microsoft Publisher
-16.0 using [the opt-in Windows producer script](../../Build/Publisher/New-NativeQualificationFixture.ps1).
+16.0 using [the opt-in Windows producer script](../../../Build/Publisher/New-NativeQualificationFixture.ps1).
 The fixture contains a text frame, two-color gradient, decorated dashed line,
 rotated diamond and 2-by-2 table on a 612-by-792-point page. Its producer metadata
 and SHA-256 hashes are in `native-authored.json`. These authored fixture files
@@ -23,7 +23,7 @@ use OfficeIMO's MIT license; the Apache POI terms apply to the upstream corpus.
 
 ## Produce native comparison controls
 
-[New-NativeComparisonCorpus.ps1](../../Build/Publisher/New-NativeComparisonCorpus.ps1)
+[New-NativeComparisonCorpus.ps1](../../../Build/Publisher/New-NativeComparisonCorpus.ps1)
 creates synthetic publications directly in Microsoft Publisher and exports their
 native PDF references. Run it in PowerShell 7 on Windows with Publisher installed and no existing
 Publisher session. Choose an empty task-owned output directory:
@@ -431,7 +431,7 @@ an invalid-argument error; the API documentation does not specify a maximum
 abbreviation length. The producer keeps that observed constraint within its
 synthetic controls.
 
-The shared [native operation controller](../../Build/Publisher/Invoke-NativePublisherOperation.ps1)
+The shared [native operation controller](../../../Build/Publisher/Invoke-NativePublisherOperation.ps1)
 also validates an OfficeIMO-written candidate:
 
 ```powershell

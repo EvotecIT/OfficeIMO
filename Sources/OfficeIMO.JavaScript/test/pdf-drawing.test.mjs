@@ -6,7 +6,7 @@ import { inspectPdf } from "./pdf-reader.mjs";
 import { pdfStructureElements } from "./pdf-structure-reader.mjs";
 
 const fonts = Object.fromEntries(await Promise.all([["regular", "Regular"], ["bold", "Bold"], ["italic", "Italic"], ["boldItalic", "BoldItalic"]].map(async ([slot, file]) =>
-  [slot, new PdfFont(new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-" + file + ".ttf", import.meta.url))))])));
+  [slot, new PdfFont(new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-" + file + ".ttf", import.meta.url))))])));
 const path = { kind: "path", stroke: "008000", strokeWidth: 2, commands: [{ op: "move", x: -20, y: 0 }, { op: "line", x: 200, y: 100 }] };
 const text = { kind: "text", text: "Łódź", x: 10, y: 25, font: "regular", fontSize: 14, color: "000000" };
 const drawing = elements => ({ version: 1, width: 200, height: 100, elements });

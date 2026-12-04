@@ -7,7 +7,7 @@ Nonuniform baseline/progressive JPEGs also carry EXIF orientation 6.
 JPEG expectations use the decoded JPEG samples, accounting for lossy encoding.
 
 The RGB and CMYK profiles and their licenses/provenance are maintained in
-`OfficeIMO.Drawing.Tests/TestAssets/IccColorCorpus`. The gray gamma-1.8 profile is
+`Sources/OfficeIMO.Drawing.Tests/TestAssets/IccColorCorpus`. The gray gamma-1.8 profile is
 generated through LittleCMS; it is not copied from an external profile library.
 `oversized-profile.png` contains a compressed profile exceeding the 4 MiB limit.
 

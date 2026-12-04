@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)] [ValidateSet('RenderStages', 'FirstWrite', 'ClosedLedger')] [string] $Family,
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/PdfPhases'),
     [ValidateRange(1, 500)] [int[]] $Pages,
     [ValidateSet(0, 90)] [int[]] $Rotation = @(0, 90),

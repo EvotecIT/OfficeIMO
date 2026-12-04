@@ -132,7 +132,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 2948,
       "passed": 2948,
       "failed": 0,
@@ -140,7 +140,7 @@
       "trxSha256": "481a50b439959588905395dc618908dff0e6b25a1541ec304c5f65a43d09392c",
       "loadedOwnerSha256": "4815effa99b7e5abfc0d6b382c3e148875e268a765e6b60523202a6036fd9db7"
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 121,
       "passed": 121,
       "failed": 0,
@@ -148,7 +148,7 @@
       "trxSha256": "b0424bcbbb274822923f3ffa409c6886f14db12e26ca99ca7ceb3b878d7114fc",
       "loadedOwnerSha256": "3a723c6501b278f199ad0289b3e39bfa7a597d4dde5dd59f0814452af1c42605"
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 2948,
       "passed": 2948,
       "failed": 0,
@@ -156,7 +156,7 @@
       "trxSha256": "c905f36b49f1447b3bb44a5ff04f71a862a1136aa61cddd19488d2faff5f2cd8",
       "loadedOwnerSha256": "c4c528108feaadca464eb70d51aee9e514765fd8ebf490d72a6b18fb0b80eb1d"
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 121,
       "passed": 121,
       "failed": 0,
@@ -178,7 +178,7 @@
   },
   "nativeReference": {
     "producer": "Pages15.4 (7051.0.79), macOS27 arm64",
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-preserved-decimal-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-preserved-decimal-v15.4.json",
     "manifestSha256": "50e86355aa7840646527c6df8d72b3e2881982b842689d246c68f60dbff9ad99",
     "independentDecoder": "numbers-parser4.19.0 and pinned Pages descriptor; no OfficeIMO assembly",
     "independentReceiptSha256": "a08ea09de76f4b19e11641ccc6019446e5e805d8198acea4efa4fba60832e594",
@@ -218,11 +218,11 @@
     "No public-feed/package publication, push, PR, merge or deployment."
   ],
   "commands": [
-    "dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
-    "dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false --filter Category!=Performance",
-    "dotnet build OfficeIMO.IWork/OfficeIMO.IWork.csproj -c Release -f netstandard2.0 --artifacts-path <warm-artifacts> --no-restore",
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
+    "dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
+    "dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false --filter Category!=Performance",
+    "dotnet build Sources/OfficeIMO.IWork/OfficeIMO.IWork.csproj -c Release -f netstandard2.0 --artifacts-path <warm-artifacts> --no-restore",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-aot-artifacts> --no-restore -o <publish-directory>",
     "<publish-directory>/OfficeIMO.IWork.AotSmoke",
-    "python Build/IWork/verify-pages-decimal-editing.py OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --descriptor <pages-descriptor.pb> --out <independent-receipt.json>"
+    "python Build/IWork/verify-pages-decimal-editing.py Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports --descriptor <pages-descriptor.pb> --out <independent-receipt.json>"
   ]
 }

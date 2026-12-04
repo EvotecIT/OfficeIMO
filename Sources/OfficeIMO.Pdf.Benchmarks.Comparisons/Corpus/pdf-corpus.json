@@ -5,7 +5,7 @@
     {
       "id": "microsoft-word-native-report",
       "sourceKind": "repository",
-      "sourcePath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-16.109-native-word-report.pdf",
+      "sourcePath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-16.109-native-word-report.pdf",
       "sha256": "721efc4f1a37826bbe920a8c886a2a52f9169cb4d125523af379008624e0fc0d",
       "producer": "Microsoft Word 16.109 for Mac",
       "license": "OfficeIMO test fixture",
@@ -17,7 +17,7 @@
     {
       "id": "microsoft-word-business-summary",
       "sourceKind": "repository",
-      "sourcePath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
+      "sourcePath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf",
       "sha256": "cad719da2c81ac64d342bbed2b24039c2f7d3ca40c807322f764fb621a98a673",
       "producer": "Microsoft Word for Microsoft 365 on Windows",
       "license": "OfficeIMO test fixture",
@@ -29,7 +29,7 @@
     {
       "id": "microsoft-excel-daily-workbook",
       "sourceKind": "repository",
-      "sourcePath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-excel-16.109-native-excel-daily-workbook.pdf",
+      "sourcePath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-excel-16.109-native-excel-daily-workbook.pdf",
       "sha256": "fa7e5e0a11c557c3d954af8b9a9addf6336e7483f096b0711c5e74afcfd66d2d",
       "producer": "Microsoft Excel 16.109 for Mac",
       "license": "OfficeIMO test fixture",
@@ -41,7 +41,7 @@
     {
       "id": "microsoft-powerpoint-dense-layout",
       "sourceKind": "repository",
-      "sourcePath": "OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-powerpoint-16.109-native-powerpoint-dense-layout.pdf",
+      "sourcePath": "Sources/OfficeIMO.Pdf.Tests/Pdf/ReferenceBaselines/microsoft-powerpoint-16.109-native-powerpoint-dense-layout.pdf",
       "sha256": "800150437c6df0df2081c4f08e5e3beca80e7b7d629ec1a2558c4ac4aa25e19f",
       "producer": "Microsoft PowerPoint 16.109 for Mac",
       "license": "OfficeIMO test fixture",

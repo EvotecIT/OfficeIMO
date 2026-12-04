@@ -35,7 +35,7 @@ Pass one or more scenario names such as `Screenshot`, `HighEntropy`, or `VeryLar
 The opt-in evidence suite uses the same benchmark assembly through PowerForge's structured evidence runner. Build the benchmark project first, then run the suite from the repository root with PowerShell on .NET 10 or newer and PSPublishModule 3.0.141 or later:
 
 ```powershell
-dotnet build OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj -c Release -f net10.0
+dotnet build Sources/OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj -c Release -f net10.0
 pwsh ./Build/Benchmarks/Run-ReleaseQualityImageEvidence.ps1
 ```
 

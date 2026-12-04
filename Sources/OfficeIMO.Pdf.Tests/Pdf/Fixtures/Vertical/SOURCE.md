@@ -2,7 +2,7 @@
 
 The opt-in `validate_references.py` gate checks native PDF drawing against two
 independent CJK PDF producers. From the repository root, run
-`python OfficeIMO.Pdf.Tests/Pdf/Fixtures/Vertical/validate_references.py`.
+`python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Vertical/validate_references.py`.
 It needs .NET 10, Poppler's
 `pdffonts`, `pdftotext`, and `pdftoppm`, and Python Pillow. Temporary files are
 removed after the check; pass `--output <directory>` to retain them.

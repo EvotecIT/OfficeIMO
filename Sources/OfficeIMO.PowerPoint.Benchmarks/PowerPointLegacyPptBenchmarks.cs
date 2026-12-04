@@ -48,7 +48,7 @@ public class PowerPointLegacyPptBenchmarks {
     private static string FindCorpus() {
         string? directory = AppContext.BaseDirectory;
         while (directory != null) {
-            string candidate = Path.Combine(directory, "OfficeIMO.TestAssets", "Documents", "LegacyPptCorpus");
+            string candidate = Path.Combine(directory, "Sources", "OfficeIMO.TestAssets", "Documents", "LegacyPptCorpus");
             if (Directory.Exists(candidate)) return candidate;
             directory = Path.GetDirectoryName(directory);
         }

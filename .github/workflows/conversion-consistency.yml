@@ -65,7 +65,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: chromium-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj') }}
+          key: chromium-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('Sources/OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj') }}
       - name: Install independent renderers
         run: |
           $ErrorActionPreference = 'Stop'

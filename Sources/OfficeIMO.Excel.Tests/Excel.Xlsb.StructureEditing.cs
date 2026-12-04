@@ -11,7 +11,7 @@ public sealed class ExcelXlsbStructureEditingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Worksheet_lifecycle_keeps_chart_carriers_and_reconciles_VBA_document_modules(bool encryptedSource) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         byte[] original = File.ReadAllBytes(path);
         using var seed = ExcelDocument.Load(new MemoryStream(original));
         using var encrypted = new MemoryStream();

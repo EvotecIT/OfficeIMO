@@ -90,7 +90,7 @@ public sealed class PdfSvgVectorPlacementTests {
 
     [Fact]
     public void SvgTextInAnEmbeddedFontKeepsItsRasterAppearance() {
-        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf"));
+        byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf"));
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='30'><style>" +
             "@font-face{font-family:'Embedded';src:url(data:font/ttf;base64," + System.Convert.ToBase64String(font) + ") format('truetype');}" +
             "</style><text x='4' y='22' font-family='Embedded' font-size='18'>Logo</text></svg>");

@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0')
 $pageCounts = Get-BenchmarkInput Pages 1, 20, 100 -Int
 $validationRoot = Get-BenchmarkInput ValidationRoot (Join-Path $repositoryRoot 'Ignore/Benchmarks/PdfRuntime/inputs')
 $textTool = Get-BenchmarkInput TextTool 'pdftotext'
@@ -26,7 +26,7 @@ New-BenchmarkSuite 'officeimo-pdf-runtime' {
     Add-BenchmarkMetadata SpecSha256 (Get-FileHash -LiteralPath $specPath -Algorithm SHA256).Hash
     Add-BenchmarkMetadata WrapperSha256 (Get-FileHash -LiteralPath $wrapperPath -Algorithm SHA256).Hash
     foreach ($name in 'PdfRuntimeCorpus.cs', 'PdfRuntimeWorkload.cs', 'PdfRuntimeWorkload.Validation.cs') {
-        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
+        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "Sources/OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
     }
     if ($environmentEvidence) {
         Add-BenchmarkMetadata EnvironmentEvidenceSha256 (Get-FileHash -LiteralPath $environmentEvidence -Algorithm SHA256).Hash

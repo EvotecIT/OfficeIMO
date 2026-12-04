@@ -38,6 +38,6 @@ public sealed class PdfTaggedParagraphReadingOrderTests {
     }
 
     private static PdfDocument LoadPublisherFixture(string fixtureName) =>
-        PdfDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        PdfDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", fixtureName, "native-" + fixtureName.ToLowerInvariant() + ".pdf"));
 }

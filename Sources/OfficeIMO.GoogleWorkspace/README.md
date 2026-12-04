@@ -115,12 +115,12 @@ This shortcut is sufficient for read-only calls. Add the explicit mutation polic
 
 ## Related packages
 
-- [OfficeIMO.GoogleWorkspace.Drive](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.GoogleWorkspace.Drive/README.md)
-- [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
-- [OfficeIMO.GoogleWorkspace.Sync](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.GoogleWorkspace.Sync/README.md)
-- [OfficeIMO.Word.GoogleDocs](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.GoogleDocs/README.md)
-- [OfficeIMO.Excel.GoogleSheets](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.GoogleSheets/README.md)
-- [OfficeIMO.PowerPoint.GoogleSlides](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.GoogleSlides/README.md)
+- [OfficeIMO.GoogleWorkspace.Drive](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Drive/README.md)
+- [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
+- [OfficeIMO.GoogleWorkspace.Sync](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Sync/README.md)
+- [OfficeIMO.Word.GoogleDocs](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.GoogleDocs/README.md)
+- [OfficeIMO.Excel.GoogleSheets](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.GoogleSheets/README.md)
+- [OfficeIMO.PowerPoint.GoogleSlides](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.GoogleSlides/README.md)
 
 ## Targets and license
 

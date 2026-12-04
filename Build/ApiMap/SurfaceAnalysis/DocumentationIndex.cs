@@ -35,8 +35,8 @@ internal sealed class DocumentationIndex {
 
     private static bool IsEvidence(string file, string package, string format) {
         if (file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
-            return file.StartsWith("OfficeIMO.Examples/", StringComparison.Ordinal)
-                || file.StartsWith("OfficeIMO.MarkdownRenderer.SamplePlugin/", StringComparison.Ordinal);
+            return file.StartsWith("Sources/OfficeIMO.Examples/", StringComparison.Ordinal)
+                || file.StartsWith("Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/", StringComparison.Ordinal);
         if (file.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
             return file.StartsWith("PowerShell/PSWriteOffice/Examples/", StringComparison.Ordinal);
         if (!file.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return false;

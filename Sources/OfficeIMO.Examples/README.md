@@ -5,26 +5,26 @@
 ## Run
 
 ```powershell
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0
 ```
 
 Run a focused group when you are checking one package:
 
 ```powershell
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --pdf-showcase
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --html-renderer-gallery
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --visio-showcase
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --opendocument
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --onenote
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --pdf-showcase
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --html-renderer-gallery
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --visio-showcase
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --powerpoint
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --opendocument
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --onenote
 ```
 
 For complete PDF workflows, run one example at a time:
 
 ```powershell
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-equipment-inspection
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-weekly-brief
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-equipment-inspection
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-weekly-brief
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice
 ```
 
 The inspection example creates a template, a filled copy and a permanent record.
@@ -41,7 +41,7 @@ and creates matching XML and a PDF with that XML embedded.
 - `--pdf-showcase`: generate richer statement, dashboard, and manipulation PDF samples.
 - `--html-renderer-gallery`: generate matching HTML, searchable interactive PDF, PNG, and SVG renderer proof.
 - `--html-feature-showcase`: render focused HTML examples covering gradients, report layout, fillable fields, MathML, typography, SVG diagrams, table spans, positioning, and page breaks. Each writes HTML, PDF, PNG, and SVG under `Documents/HtmlFeatures`.
-- `--multi-format-report`: export the service review as HTML, searchable PDF, editable Word, and typed Excel under `Documents/MultiFormatReport/service-review`. The generated `index.md` links every saved PDF page and every HTML, Word, and worksheet preview, with conversion notes. Add `--report-source <path.html>` to use another report; relative paths resolve from the calling directory. Try `OfficeIMO.Examples/Converters/Html/Content/Reports/delivery-register.html` for a two-page register with 40 actions.
+- `--multi-format-report`: export the service review as HTML, searchable PDF, editable Word, and typed Excel under `Documents/MultiFormatReport/service-review`. The generated `index.md` links every saved PDF page and every HTML, Word, and worksheet preview, with conversion notes. Add `--report-source <path.html>` to use another report; relative paths resolve from the calling directory. Try `Sources/OfficeIMO.Examples/Converters/Html/Content/Reports/delivery-register.html` for a two-page register with 40 actions.
 - `--showcase-features`: generate focused Word, Excel, PowerPoint, PDF, and Markdown examples under `Documents/DocumentFeatures`. Add `--showcase-group word`, `excel`, `powerpoint`, `pdf`, or `markdown` to run one group.
 - `--barcodes`: place QR codes and barcodes in Word, Excel, PowerPoint and PDF with the optional CodeGlyphX adapters.
 - `--powerpoint`: run PowerPoint examples.
@@ -70,4 +70,4 @@ Examples write generated files to the examples `Documents` output folder. Showca
 - **External:** No separate document engine; optional showcase behavior follows the dependencies of the demonstrated OfficeIMO projects.
 - **OfficeIMO:** Direct project references make this executable documentation for the native formats, converters, Reader family, and Markup exporters. It is not a runtime package.
 
-See the [complete OfficeIMO project map](../README.md) for every library, adapter, tool, and example surface.
+See the [complete OfficeIMO project map](../../README.md) for every library, adapter, tool, and example surface.

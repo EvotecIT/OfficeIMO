@@ -8,12 +8,12 @@ on:
     branches:
       - master
     paths:
-      - 'OfficeIMO.Markup*/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Excel/**'
-      - 'OfficeIMO.Markdown/**'
-      - 'OfficeIMO.PowerPoint/**'
-      - 'OfficeIMO.Word/**'
+      - 'Sources/OfficeIMO.Markup*/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Excel/**'
+      - 'Sources/OfficeIMO.Markdown/**'
+      - 'Sources/OfficeIMO.PowerPoint/**'
+      - 'Sources/OfficeIMO.Word/**'
       - 'Directory.Build.props'
       - '.github/workflows/vscode-extension.yml'
   pull_request:
@@ -21,12 +21,12 @@ on:
       - master
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - 'OfficeIMO.Markup*/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Excel/**'
-      - 'OfficeIMO.Markdown/**'
-      - 'OfficeIMO.PowerPoint/**'
-      - 'OfficeIMO.Word/**'
+      - 'Sources/OfficeIMO.Markup*/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Excel/**'
+      - 'Sources/OfficeIMO.Markdown/**'
+      - 'Sources/OfficeIMO.PowerPoint/**'
+      - 'Sources/OfficeIMO.Word/**'
       - 'Directory.Build.props'
       - '.github/workflows/vscode-extension.yml'
   workflow_dispatch:
@@ -124,9 +124,9 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
           RELEASE_SHA256: ${{ inputs.release_sha256 }}
         run: |
-          & gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern 'officeimo-markup-*.vsix' --dir OfficeIMO.Markup.VSCode/dist
+          & gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern 'officeimo-markup-*.vsix' --dir Sources/OfficeIMO.Markup.VSCode/dist
           if ($LASTEXITCODE -ne 0) { throw 'Failed to download the selected release VSIX.' }
-          $assets = @(Get-ChildItem -LiteralPath 'OfficeIMO.Markup.VSCode/dist' -File -Filter '*.vsix')
+          $assets = @(Get-ChildItem -LiteralPath 'Sources/OfficeIMO.Markup.VSCode/dist' -File -Filter '*.vsix')
           if ($assets.Count -ne 1) { throw 'Expected exactly one released VSIX.' }
           $actualHash = (Get-FileHash -LiteralPath $assets[0].FullName -Algorithm SHA256).Hash
           if ($actualHash -ne $env:RELEASE_SHA256) {
@@ -146,7 +146,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: OfficeIMO.Markup.VSCode/package-lock.json
+          cache-dependency-path: Sources/OfficeIMO.Markup.VSCode/package-lock.json
 
       - name: Audit extension dependencies
         if: ${{ inputs.release_tag == '' }}
@@ -168,8 +168,8 @@ jobs:
               [string] $Version
             )
 
-            $packagePath = 'OfficeIMO.Markup.VSCode/package.json'
-            $lockPath = 'OfficeIMO.Markup.VSCode/package-lock.json'
+            $packagePath = 'Sources/OfficeIMO.Markup.VSCode/package.json'
+            $lockPath = 'Sources/OfficeIMO.Markup.VSCode/package-lock.json'
             $package = Get-Content -LiteralPath $packagePath -Raw | ConvertFrom-Json
             $package.version = $Version
             $package | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $packagePath -Encoding utf8
@@ -221,7 +221,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: officeimo-markup-vsix
-          path: OfficeIMO.Markup.VSCode/dist/*.vsix
+          path: Sources/OfficeIMO.Markup.VSCode/dist/*.vsix
           if-no-files-found: error
           retention-days: 7
 
@@ -270,7 +270,7 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: OfficeIMO.Markup.VSCode/package-lock.json
+          cache-dependency-path: Sources/OfficeIMO.Markup.VSCode/package-lock.json
 
       - name: Install publisher dependencies
         working-directory: OfficeIMO.Markup.VSCode
@@ -280,7 +280,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: officeimo-markup-vsix
-          path: OfficeIMO.Markup.VSCode/dist
+          path: Sources/OfficeIMO.Markup.VSCode/dist
 
       - name: Resolve marketplace publish target
         id: marketplace_target
@@ -315,7 +315,7 @@ jobs:
             throw 'Marketplace publishing is only allowed from the master branch.'
           }
 
-          $package = Get-Content -LiteralPath 'OfficeIMO.Markup.VSCode/package.json' -Raw | ConvertFrom-Json
+          $package = Get-Content -LiteralPath 'Sources/OfficeIMO.Markup.VSCode/package.json' -Raw | ConvertFrom-Json
           $extensionVersion = $package.version
           if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
             $sourceTime = & git show -s --format=%cI "$($env:RELEASE_TAG)^{commit}"
@@ -327,9 +327,9 @@ jobs:
 
           $extensionId = "$($package.publisher).$($package.name)"
 
-          $vsixFiles = @(Get-ChildItem -LiteralPath 'OfficeIMO.Markup.VSCode/dist' -Filter '*.vsix')
+          $vsixFiles = @(Get-ChildItem -LiteralPath 'Sources/OfficeIMO.Markup.VSCode/dist' -Filter '*.vsix')
           if ($vsixFiles.Count -ne 1) {
-            throw "Expected exactly one VSIX artifact in OfficeIMO.Markup.VSCode/dist, found $($vsixFiles.Count)."
+            throw "Expected exactly one VSIX artifact in Sources/OfficeIMO.Markup.VSCode/dist, found $($vsixFiles.Count)."
           }
 
           $archive = [System.IO.Compression.ZipFile]::OpenRead($vsixFiles[0].FullName)
@@ -343,7 +343,7 @@ jobs:
             }
           } finally { $archive.Dispose() }
 
-          $vsceCli = 'OfficeIMO.Markup.VSCode/node_modules/@vscode/vsce/vsce'
+          $vsceCli = 'Sources/OfficeIMO.Markup.VSCode/node_modules/@vscode/vsce/vsce'
           if (-not (Test-Path -LiteralPath $vsceCli)) {
             throw 'VSCE was not found in node_modules. Run npm ci first.'
           }
@@ -366,7 +366,7 @@ jobs:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
         run: |
           function Get-SafeVsixArtifact {
-            $distPath = 'OfficeIMO.Markup.VSCode/dist'
+            $distPath = 'Sources/OfficeIMO.Markup.VSCode/dist'
             $vsixFiles = @(Get-ChildItem -LiteralPath $distPath -File -Filter '*.vsix')
             if ($vsixFiles.Count -ne 1) {
               throw "Expected exactly one VSIX artifact in $distPath, found $($vsixFiles.Count)."
@@ -384,7 +384,7 @@ jobs:
             throw 'VSCE_PAT is required when publishing to the Visual Studio Marketplace.'
           }
 
-          $vsceCli = 'OfficeIMO.Markup.VSCode/node_modules/@vscode/vsce/vsce'
+          $vsceCli = 'Sources/OfficeIMO.Markup.VSCode/node_modules/@vscode/vsce/vsce'
           if (-not (Test-Path -LiteralPath $vsceCli)) {
             throw 'VSCE was not found in node_modules. Run npm ci first.'
           }

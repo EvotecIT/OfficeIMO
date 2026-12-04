@@ -6,7 +6,7 @@
     $buildRoot = Join-Path $TestDrive 'builds'
     $sourceInput = Join-Path $sourceRoot 'Sources/Example.cs'
     $sourceManifest = Join-Path $sourceRoot 'PSWriteOffice.psd1'
-    $engineInput = Join-Path $repositoryRoot 'OfficeIMO.Word/Engine.cs'
+    $engineInput = Join-Path $repositoryRoot 'Sources/OfficeIMO.Word/Engine.cs'
     $engineFiles = @($engineInput, (Join-Path $repositoryRoot 'OfficeIMO/Engine.cs'))
     foreach ($file in $engineFiles) {
         $null = New-Item -ItemType Directory -Path (Split-Path $file)
@@ -47,7 +47,7 @@ Describe 'Website API source build qualification' {
         foreach ($file in $engineFiles) {
             'public class Engine { }' | Set-Content $file
         }
-        & git -C $repositoryRoot add -- OfficeIMO.Word/Engine.cs OfficeIMO/Engine.cs
+        & git -C $repositoryRoot add -- Sources/OfficeIMO.Word/Engine.cs OfficeIMO/Engine.cs
         'public class Example { }' | Set-Content $sourceInput
         [IO.File]::WriteAllText($sourceManifest, $manifestText, $manifestEncoding)
         '# Source module' | Set-Content (Join-Path $sourceRoot 'PSWriteOffice.psm1')
@@ -123,7 +123,7 @@ Describe 'Website API source build qualification' {
         'public class Changed { }' | Set-Content $sourceInput
         & git -C $sourceRoot add -- Sources/Example.cs
         'public class Engine { }' | Set-Content $engineInput
-        & git -C $repositoryRoot add -- OfficeIMO.Word/Engine.cs
+        & git -C $repositoryRoot add -- Sources/OfficeIMO.Word/Engine.cs
         'public class Example { }' | Set-Content $sourceInput
         { & $exportScript -RepositoryRoot $sourceRoot -ArtifactsRoot $outputRoot -BuildOutputRoot $buildRoot } |
             Should -Throw '*does not match the selected API and build inputs*'

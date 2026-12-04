@@ -20,12 +20,12 @@
     <Reference Include="OfficeIMO.Core"><HintPath>$(NativePdfBaselineDirectory)/OfficeIMO.Core.dll</HintPath></Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/PdfNativeOperationsBenchmarks.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkScenarios.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkValidation.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/PdfManipulationValidation.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/ITextPdfGenerator.cs" />
-    <Compile Include="../../OfficeIMO.Pdf.Benchmarks.Comparisons/MigraDocPdfGenerator.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfNativeOperationsBenchmarks.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkScenarios.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkValidation.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfManipulationValidation.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/ITextPdfGenerator.cs" />
+    <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/MigraDocPdfGenerator.cs" />
     <None Include="../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" Link="Fonts/Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="System.Globalization" />
   </ItemGroup>

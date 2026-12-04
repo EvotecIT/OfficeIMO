@@ -56,7 +56,7 @@ data; the quantizer and intra-prediction tables (`Raster/Avif/*.Generated.cs` an
 specification. The AOM BSD-2-Clause license and the AOMedia patent license are retained in
 `Licenses/aom-LICENSE.txt` and `Licenses/aom-PATENTS.txt`.
 
-Fixture generators under `OfficeIMO.Drawing.Tests/TestAssets/Avif` use isolated native AOM,
+Fixture generators under `Sources/OfficeIMO.Drawing.Tests/TestAssets/Avif` use isolated native AOM,
 libavif and dav1d reference tools. They are opt-in test tooling and are not part of this package.
 
 ## WebM VP8 reference data

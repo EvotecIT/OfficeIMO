@@ -12,6 +12,6 @@ applications supply a local directory to `Fa3SchemaBundle.LoadDirectory`.
 | KodyKrajow_v10-0E.xsd | https://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/KodyKrajow_v10-0E.xsd | 1D41A1B3184188F2D20A51D3AFDE26204DDA182EC5DACF018204DCC9870DC644 |
 
 The 26 independent document fixtures are linked from
-`OfficeIMO.Invoicing.Tests/Fixtures/FA3`. Original schema imports remain intact and
+`Sources/OfficeIMO.Invoicing.Tests/Fixtures/FA3`. Original schema imports remain intact and
 resolve to verified local snapshots. Tests reject modified imports, malformed
 inputs and attempts to replace the pinned schema through document attributes.

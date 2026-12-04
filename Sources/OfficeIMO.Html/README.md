@@ -11,7 +11,7 @@ Parse, inspect, edit and lay out HTML in .NET, without a browser. `OfficeIMO.Htm
 dotnet add package OfficeIMO.Html
 ```
 
-Add [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Pdf/README.md) for PDF and PNG, JPEG, TIFF, SVG or WebP output.
+Add [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Pdf/README.md) for PDF and PNG, JPEG, TIFF, SVG or WebP output.
 
 ## Quick start
 
@@ -56,13 +56,13 @@ The [HTML guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeim
 
 | Target | Package |
 | --- | --- |
-| PDF and images | [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Pdf/README.md) |
-| Word, both directions | [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Word.Html/README.md) |
-| Markdown | [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Markdown.Html/README.md) |
-| Excel tables | [OfficeIMO.Excel.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Html/README.md) |
-| PowerPoint | [OfficeIMO.PowerPoint.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.PowerPoint.Html/README.md) |
-| RTF, both directions | [OfficeIMO.Html.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Html.Rtf/README.md) |
-| MHTML archives | [OfficeIMO.Mhtml](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Mhtml/README.md) |
+| PDF and images | [OfficeIMO.Html.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Pdf/README.md) |
+| Word, both directions | [OfficeIMO.Word.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.Html/README.md) |
+| Markdown | [OfficeIMO.Markdown.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Markdown.Html/README.md) |
+| Excel tables | [OfficeIMO.Excel.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Html/README.md) |
+| PowerPoint | [OfficeIMO.PowerPoint.Html](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.Html/README.md) |
+| RTF, both directions | [OfficeIMO.Html.Rtf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Html.Rtf/README.md) |
+| MHTML archives | [OfficeIMO.Mhtml](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Mhtml/README.md) |
 
 ## Limits
 
@@ -71,8 +71,8 @@ OfficeIMO.Html doesn't run scripts. The [HTML support matrix](https://github.com
 ## Learn more
 
 - [OfficeIMO.Html on officeimo.com](https://officeimo.com/products/html/) and the [HTML docs](https://officeimo.com/docs/html/).
-- [HTML guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.html-guide.md) and the [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs).
-- Command line: `officeimo convert page.html page.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [HTML guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.html-guide.md) and the [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs).
+- Command line: `officeimo convert page.html page.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

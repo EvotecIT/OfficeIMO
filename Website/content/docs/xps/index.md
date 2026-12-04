@@ -113,7 +113,7 @@ Unresolved or overlapping structure rejects strict export; `PreserveLogicalStruc
 
 ## Related
 
-- [XPS support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Xps/SUPPORT.md)
+- [XPS support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Xps/SUPPORT.md)
 - [XPS API reference](/api/xps/)
 - [Reader guide](/docs/reader/)
 - [OfficeIMO.Xps product page](/products/xps/)

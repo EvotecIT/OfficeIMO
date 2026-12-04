@@ -16,7 +16,7 @@ dotnet add package OfficeIMO.ChartForgeX
 
 All five destinations accept a `VisualArtifact` and run offline without Office or a browser. Chart and diagram artifacts can go to Word, Excel, PowerPoint and PDF. Editable Visio requires a supported diagram family.
 
-For a draw.io source file, see how to render a page and place it in Word or PDF, or project its editable graph into Visio. [draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Markdown/README.md#drawio-files-and-fences)
+For a draw.io source file, see how to render a page and place it in Word or PDF, or project its editable graph into Visio. [draw.io files and fences](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Markdown/README.md#drawio-files-and-fences)
 
 | Destination | Call | What is placed | Fallback |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ For a draw.io source file, see how to render a page and place it in Word or PDF,
 
 The default `OfficeVisualSvgPolicy.RasterizeWhenNeeded` prefers vector output. `Report.Diagnostics` records rasterization during SVG import. The PDF placement step can also rasterize for the effects listed above, after the conversion report is created. Choose `RequireVector` to reject either fallback. In Word, Excel and PowerPoint, a non-decorative picture uses the artifact title, or its ID when the title is empty, and preserves its accessible description when supplied.
 
-The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Examples/README.md) writes all five formats from one light and dark chart, topology and flow diagram. Its tests reopen each saved file with OfficeIMO's readers, check that every visual is present and that the Word, Excel and PowerPoint packages validate without errors.
+The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Examples/README.md) writes all five formats from one light and dark chart, topology and flow diagram. Its tests reopen each saved file with OfficeIMO's readers, check that every visual is present and that the Word, Excel and PowerPoint packages validate without errors.
 
 ## Put a chart in Word
 
@@ -109,7 +109,7 @@ The default `RasterizeWhenNeeded` policy preserves appearance with vector output
 
 Prepared artifacts retain their resolved viewport and accessible text. The default scale is 0.75 points per pixel; `PointsPerPixel` changes that scale, while `WidthPoints` or `HeightPoints` can set the document size explicitly. Raster DPI metadata does not change the chosen placement size.
 
-Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(widthPoints, heightPoints)` supplies readable document typography at that size; its font and point sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
+Choose a viewport and typography for the intended document size before preparing the visual. Reducing a wide chart to a small picture also reduces every label. `OfficeVisualDocumentStyle.Default.CreateContext(widthPoints, heightPoints)` supplies readable document typography at that size; its font and point sizes are also available for surrounding headings and captions. A custom style can change that scale, while a supplied `VisualTheme` retains the shared palette and geometry. The [document delivery example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.ChartForgeX.Examples/README.md) demonstrates light/dark charts, repeated placements, saved-file previews and editable topology fidelity across the five document formats.
 
 Document contexts use 18-point padding for ordinary charts. For compact visuals such as a 64 × 18-point sparkline, padding scales down to a quarter of the shorter side so the plot retains usable space.
 

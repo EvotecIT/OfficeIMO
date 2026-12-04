@@ -1,6 +1,6 @@
 # OfficeIMO.Html guide
 
-This guide covers the `OfficeIMO.Html` API beyond the [package README](../OfficeIMO.Html/README.md), which shows installation and a quick start. Coverage and limits are in the [HTML support matrix](officeimo.html-support-matrix.md).
+This guide covers the `OfficeIMO.Html` API beyond the [package README](../Sources/OfficeIMO.Html/README.md), which shows installation and a quick start. Coverage and limits are in the [HTML support matrix](officeimo.html-support-matrix.md).
 
 ## What the package owns
 
@@ -75,9 +75,9 @@ from snapshots. An explicitly supplied render resolver remains the fallback;
 missing resources produce the existing conversion diagnostics. Resource requests
 still use the renderer's URL, byte, count and timeout limits.
 
-For PDF output use the [HTML site-bundle conversion API](../OfficeIMO.Html.Pdf/PDF.md#zip-site-bundles),
+For PDF output use the [HTML site-bundle conversion API](../Sources/OfficeIMO.Html.Pdf/PDF.md#zip-site-bundles),
 which also enforces the PDF embedded-package resource policy. MHTML uses the
-separate [OfficeIMO.Mhtml](../OfficeIMO.Mhtml/README.md) MIME reader and CID resolver.
+separate [OfficeIMO.Mhtml](../Sources/OfficeIMO.Mhtml/README.md) MIME reader and CID resolver.
 
 ## Inspect and edit owned HTML
 
@@ -564,7 +564,7 @@ Collapsed tables resolve competing cell, row, row-group, column, column-group an
 
 Ordinary table continuations retain source cell insets when page height changes. Reusable headers retain their source border winners independently of the resumed body. At a legal row cut, the outgoing fragment clips a grid rule at its centerline; the next fragment retains the complete starting rule, including both components of a double border.
 
-Plain opaque, auto-height table backgrounds and their own solid separate-border sides continue through unused space at safe row cuts; row-group, row and cell paint stays above the table color. See the [paged table paint contract and its limits](../OfficeIMO.Html.Pdf/PDF.md#data-driven-reports-and-long-tables). Decorated or translucent fragment backgrounds, complex border junctions, three-dimensional shading and raster edge coverage can still differ from browser output. Replaced images and controls with an internal table display value use inline boxes inside anonymous cells, retaining their own borders and outlines.
+Plain opaque, auto-height table backgrounds and their own solid separate-border sides continue through unused space at safe row cuts; row-group, row and cell paint stays above the table color. See the [paged table paint contract and its limits](../Sources/OfficeIMO.Html.Pdf/PDF.md#data-driven-reports-and-long-tables). Decorated or translucent fragment backgrounds, complex border junctions, three-dimensional shading and raster edge coverage can still differ from browser output. Replaced images and controls with an internal table display value use inline boxes inside anonymous cells, retaining their own borders and outlines.
 
 Plain opaque, auto-height rectangular block backgrounds and solid side borders also continue through unused space at safe page and column cuts with `box-decoration-break:slice`. Opening and closing borders retain their source edges. This applies to static boxes without transforms, background images, shadows or clipping.
 
@@ -612,7 +612,7 @@ Generated page-margin text uses the same leading and selected-face baseline rule
 
 Generated margin text inherits typography from its matching `@page` context, which inherits from `html`. Body styles do not supply that parent. Page and margin declarations cascade independently: a local margin declaration overrides an inherited value even when the parent used `!important`. Font family, size, weight, style, stretch, color and line height use the ordinary CSS owners, including resets, relative sizes, layers and custom properties. Inherited percentage and length line heights keep their computed length; unitless leading scales with the receiving font. `rem` refers to the document root. Omitted text alignment keeps the margin position's default; explicit inheritance selects the page alignment.
 
-Horizontal top and bottom margin boxes support length, percentage and `min-content`, `max-content` or `fit-content` keyword values for `width`, `min-width` and `max-width`. `height`, `min-height` and `max-height` accept lengths, percentages and the same three keywords. Physical margins accept signed lengths, percentages and `auto`; padding and rectangular solid borders are also supported. Automatic widths use intrinsic content; the centre box stays centred while edge boxes share space. Padding and borders contribute once to the outer box, and text and running elements use its inner content frame. An empty string still generates a box and retains its border; `content:none` removes it. Container units keep the [configured print-paper fallback](../OfficeIMO.Html.Pdf/PDF.md#fonts-and-text-shaping). Page counters and running strings resolve before sizing, and overflow retains typed diagnostics.
+Horizontal top and bottom margin boxes support length, percentage and `min-content`, `max-content` or `fit-content` keyword values for `width`, `min-width` and `max-width`. `height`, `min-height` and `max-height` accept lengths, percentages and the same three keywords. Physical margins accept signed lengths, percentages and `auto`; padding and rectangular solid borders are also supported. Automatic widths use intrinsic content; the centre box stays centred while edge boxes share space. Padding and borders contribute once to the outer box, and text and running elements use its inner content frame. An empty string still generates a box and retains its border; `content:none` removes it. Container units keep the [configured print-paper fallback](../Sources/OfficeIMO.Html.Pdf/PDF.md#fonts-and-text-shaping). Page counters and running strings resolve before sizing, and overflow retains typed diagnostics.
 
 All sixteen physical margin positions use the box model in horizontal writing. Side boxes resolve their widths against the left or right margin, then allocate automatic heights from content measured at that width. A middle box stays centred between unequal top and bottom content. Corner boxes resolve both dimensions against their margin intersection. Numeric min/max dimensions, signed and automatic margins, padding, solid borders and secured background layers share the ordinary owners. Over-constrained fixed axes preserve the body-facing margin. Overlapping boxes use the clockwise default painting order. Page-margin text, images and running content do not widen the body for automatic print fitting; genuine body overflow retains its fitting behavior. Side top, middle and bottom positions default to matching vertical alignment; corners vertically centre and align text towards the body. Authored `top`, `middle`, `bottom` and independent-cell `baseline` alignment follow the generated cascade, including CSS-wide values. The [side and corner qualification](../Build/Project/Evidence/2026-09-30/html-master-convergence/page-margin-side-corner-20261023.json) separates owned artifact agreement from native appearance.
 
@@ -916,9 +916,9 @@ var report = HtmlConversionDocument.Load("service-review.html");
 File.WriteAllText("service-review-copy.html", report.SourceHtml);
 ```
 
-See the owning packages for [PDF export](../OfficeIMO.Html.Pdf/README.md#html-to-pdf), [editable Word output](../OfficeIMO.Word.Html/README.md#quick-start), and [typed Excel tables](../OfficeIMO.Excel.Html/README.md#typed-values-in-ordinary-report-tables). The [HTML support matrix](../Docs/officeimo.html-support-matrix.md) describes target coverage.
+See the owning packages for [PDF export](../Sources/OfficeIMO.Html.Pdf/README.md#html-to-pdf), [editable Word output](../Sources/OfficeIMO.Word.Html/README.md#quick-start), and [typed Excel tables](../Sources/OfficeIMO.Excel.Html/README.md#typed-values-in-ordinary-report-tables). The [HTML support matrix](../Docs/officeimo.html-support-matrix.md) describes target coverage.
 
-Run the complete [service review example](../OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) with `--multi-format-report`. Its [HTML source](../OfficeIMO.Examples/Converters/Html/Content/Reports/service-review.html) includes grouped rows, totals, leading-zero references, dates, approval values, links, and a second table. Report content stays in ordinary HTML; the adapters own conversion behavior.
+Run the complete [service review example](../Sources/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) with `--multi-format-report`. Its [HTML source](../Sources/OfficeIMO.Examples/Converters/Html/Content/Reports/service-review.html) includes grouped rows, totals, leading-zero references, dates, approval values, links, and a second table. Report content stays in ordinary HTML; the adapters own conversion behavior.
 
 Use `--report-source <path.html>` to run another source through the same example. The output index links all exported files and every preview page, and records conversion notes. Saved PDF previews are labelled separately from editable Word and Excel layouts. The [conversion consistency tool](../Build/ConversionConsistency/README.md) checks native exports with an independent PDF rasterizer, required content, and page geometry.
 

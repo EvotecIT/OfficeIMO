@@ -52,10 +52,10 @@ paths-ignore:
   - Assets/PowerPointTemplates
   - Docs
   - OfficeIMO.*.Tests
-  - OfficeIMO.*.Tests/**
+  - Sources/OfficeIMO.*.Tests/**
   - OfficeIMO.*.Benchmarks*
-  - OfficeIMO.*.Benchmarks*/**
+  - Sources/OfficeIMO.*.Benchmarks*/**
   - OfficeIMO.Examples
   - OfficeIMO.VerifyTests
-  - OfficeIMO.VerifyTests/**
+  - Sources/OfficeIMO.VerifyTests/**
   - Website/static/assets/prism

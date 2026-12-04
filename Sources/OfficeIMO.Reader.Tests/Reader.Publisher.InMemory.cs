@@ -138,6 +138,6 @@ public sealed class ReaderPublisherInMemoryTests {
     private static ReaderChunk[] StoryChunks(OfficeDocumentReadResult result, string anchor) => result.Chunks
         .Where(chunk => chunk.Location.BlockAnchor?.StartsWith(anchor + "-p", StringComparison.Ordinal) == true).ToArray();
 
-    private static string NewsletterPath() => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests",
+    private static string NewsletterPath() => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests",
         "Fixtures", "NativeComparison", "Newsletter", "native-newsletter.pub");
 }

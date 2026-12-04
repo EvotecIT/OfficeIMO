@@ -5,7 +5,7 @@ PowerPoint 97-2003 binary format with LibreOffice. It exercises positioned title
 text shapes without embedding third-party content.
 
 `PicturePowerPoint.ppt` was generated from a one-slide PPTX containing
-`OfficeIMO.TestAssets/Images/EvotecLogo.png`, then converted to PowerPoint 97-2003 format with
+`Sources/OfficeIMO.TestAssets/Images/EvotecLogo.png`, then converted to PowerPoint 97-2003 format with
 LibreOffice. Its image is stored as a PNG BLIP in the compound file's `Pictures` delay stream. The
 slide picture frame resolves that image through the document-level OfficeArt BStore and a one-based
 `pib` property.

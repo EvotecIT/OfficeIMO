@@ -39,9 +39,9 @@ public class PdfFixtureTextExtractionBenchmarks {
         // Build output can live outside the repository, so the location recorded at build time comes first.
         string? recorded = typeof(PdfFixtureTextExtractionBenchmarks).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
             .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == "RepositoryRoot")?.Value;
-        if (!string.IsNullOrEmpty(recorded) && Directory.Exists(Path.Combine(recorded, "OfficeIMO.TestAssets"))) return Path.Combine(recorded, "OfficeIMO.TestAssets");
+        if (!string.IsNullOrEmpty(recorded) && Directory.Exists(Path.Combine(recorded, "Sources", "OfficeIMO.TestAssets"))) return Path.Combine(recorded, "Sources", "OfficeIMO.TestAssets");
         for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory != null; directory = directory.Parent) {
-            string candidate = Path.Combine(directory.FullName, "OfficeIMO.TestAssets");
+            string candidate = Path.Combine(directory.FullName, "Sources", "OfficeIMO.TestAssets");
             if (Directory.Exists(candidate) && File.Exists(Path.Combine(directory.FullName, "OfficeIMO.slnx"))) {
                 return candidate;
             }

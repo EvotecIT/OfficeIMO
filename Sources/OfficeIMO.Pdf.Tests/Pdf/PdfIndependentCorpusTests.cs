@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests.Pdf;
 /// Labels come from <c>pdf-corpus-extended.json</c>; larger files there stay download-only.
 /// </summary>
 public sealed class PdfIndependentCorpusTests {
-    private const string ManifestPath = "OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json";
-    private const string CorpusFolder = "OfficeIMO.TestAssets/Pdf/IndependentCorpus";
+    private const string ManifestPath = "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json";
+    private const string CorpusFolder = "Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus";
     // These budgets catch hangs, not slowness; they stay well clear of shared-runner load.
     private static readonly TimeSpan FileBudget = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan RenderBudget = TimeSpan.FromSeconds(45);

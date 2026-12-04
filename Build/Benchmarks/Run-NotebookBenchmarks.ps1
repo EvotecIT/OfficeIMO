@@ -11,7 +11,7 @@ param(
     [ValidateRange(0, 100)] [int] $WarmupCount = 2,
     [ValidateRange(1, 100)] [int] $IterationCount = 5,
     [ValidateRange(10, 240)] [int] $WorkerTimeoutSeconds = 60,
-    [string] $ManagedBinary = (Join-Path $PSScriptRoot '../../OfficeIMO.Notebook.Benchmarks/bin/Release/net10.0/OfficeIMO.Notebook.Benchmarks.dll'),
+    [string] $ManagedBinary = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Notebook.Benchmarks/bin/Release/net10.0/OfficeIMO.Notebook.Benchmarks.dll'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/Notebook'),
     [string] $ModulePath = 'PSPublishModule',
     [string] $PythonPath = 'python3',

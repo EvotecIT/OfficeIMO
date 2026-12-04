@@ -102,7 +102,7 @@ The qualified next implementation scope is passive inventory and verified Store 
 
 ## Replay retained fixtures
 
-The [test corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
+The [test corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
 retains the qualified original synthetic inputs, member hashes and corruption
 controls. `verify-fixtures.py` checks every retained archive SHA-256 and compares
 complete member output against both RARLAB RAR 7.23 and 7-Zip 26.06.

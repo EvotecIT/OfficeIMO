@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         public static IEnumerable<object[]> Workbooks() {
             yield return new object[] { "cell-kinds" };
             foreach (string corpus in new[] { "SpreadsheetXmlCorpus", "ExcelFormulaCorpus" }) {
-                string directory = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", corpus);
+                string directory = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", corpus);
                 foreach (string file in Directory.GetFiles(directory, "*.xlsx").OrderBy(name => name, StringComparer.Ordinal)) {
                     yield return new object[] { corpus + "/" + Path.GetFileName(file) };
                 }
@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
         public void InspectedCellValuesMatchAnIndependentWorkbookReader(string fixture) {
             byte[] bytes = fixture == "cell-kinds"
                 ? CreateCellKindsWorkbook()
-                : File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", fixture));
+                : File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", fixture));
             var readOptions = new ExcelReaderOptions { UseCachedFormulaResult = true, TreatDatesUsingNumberFormat = true };
             var expected = new Dictionary<(string Sheet, int Row, int Column), object?>();
             using (ExcelDocumentReader reader = ExcelDocumentReader.Open(bytes, readOptions)) {

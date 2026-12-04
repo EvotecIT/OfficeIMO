@@ -51,4 +51,4 @@ For split RAR5 comics, pass the caller-owned streams in volume order to
 officeimo convert collection.cbt collection.cbz --max-input-bytes 220200960 --max-output-bytes 220200960 --require-no-loss
 ```
 
-[Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Comic/SUPPORT.md)
+[Supported features and limits](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Comic/SUPPORT.md)

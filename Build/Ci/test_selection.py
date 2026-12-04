@@ -23,14 +23,14 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.CSV")
         self.project("OfficeIMO.CSV.Tests", "OfficeIMO.CSV")
         config = {
-            "website_inputs": ["Website/**", "OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/ROADMAP.md"],
+            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/ROADMAP.md"],
             "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.CSV.Tests"],
                        "browser-exports": [], "website": [], "powershell": []},
             "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.CSV.Tests"]},
             "shared_inputs": [".github/**", "global.json"],
             "path_suites": {"studio-apple": ["Apple/**"]},
-            "windows": [{"name": "Word", "project": "OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"},
-                        {"name": "CSV", "project": "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"}],
+            "windows": [{"name": "Word", "project": "Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"},
+                        {"name": "CSV", "project": "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"}],
         }
         path = self.root / "Build/Ci/pr-suites.json"
         path.parent.mkdir(parents=True)
@@ -50,18 +50,18 @@ class SelectionTests(unittest.TestCase):
         return selection.select(self.root, list(paths), full)
 
     def test_transitive_consumers_run_without_unrelated_csv(self):
-        result = self.choose("OfficeIMO.Core/Document.cs")
+        result = self.choose("Sources/OfficeIMO.Core/Document.cs")
         self.assertTrue(result["suites"]["word"])
         self.assertFalse(result["suites"]["csv"])
-        self.assertIn("OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj", result["projects"])
+        self.assertIn("Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj", result["projects"])
 
     def test_test_only_change_runs_its_own_contract(self):
-        result = self.choose("OfficeIMO.Word.Tests/SaveTests.cs")
+        result = self.choose("Sources/OfficeIMO.Word.Tests/SaveTests.cs")
         self.assertTrue(result["suites"]["word"])
         self.assertFalse(result["suites"]["csv"])
 
     def test_pr_uses_latest_linux_tfm_and_retains_windows_contract(self):
-        result = self.choose("OfficeIMO.Word/Save.cs")
+        result = self.choose("Sources/OfficeIMO.Word/Save.cs")
         self.assertEqual(["net10.0"], [r["framework"] for r in result["ubuntu"]["include"]])
         self.assertEqual(["Word"], [r["name"] for r in result["windows"]["include"]])
 
@@ -75,7 +75,7 @@ class SelectionTests(unittest.TestCase):
                               [p for s in result["windows_shards"]["include"] for p in s["projects"]])
 
     def test_shared_source_and_fixtures_fail_open(self):
-        for path in ["OfficeIMO.SharedSource/Xml.cs", "OfficeIMO.TestAssets/image.png", "Directory.Build.props", ".github/workflows/dotnet-tests.yml"]:
+        for path in ["Sources/OfficeIMO.SharedSource/Xml.cs", "Sources/OfficeIMO.TestAssets/image.png", "Directory.Build.props", ".github/workflows/dotnet-tests.yml"]:
             with self.subTest(path=path):
                 result = self.choose(path)
                 self.assertTrue(result["suites"]["word"])
@@ -101,19 +101,19 @@ class SelectionTests(unittest.TestCase):
         self.assertIn("OfficeIMO.New/OfficeIMO.New.csproj", result["projects"])
 
     def test_executable_markdown_fixtures_select_contracts(self):
-        for path in ["OfficeIMO.TestAssets/Documents/MarkdownVisuals/chart-summary.md",
-                     "OfficeIMO.Word.Tests/Fixtures/profile.md"]:
+        for path in ["Sources/OfficeIMO.TestAssets/Documents/MarkdownVisuals/chart-summary.md",
+                     "Sources/OfficeIMO.Word.Tests/Fixtures/profile.md"]:
             with self.subTest(path=path):
                 result = self.choose(path)
                 self.assertTrue(result["suites"]["word"])
                 self.assertTrue(result["suites"]["csv"])
 
     def test_linked_compile_and_resource_consumers_run(self):
-        path = self.root / "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+        path = self.root / "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
         for kind in ["Compile", "None", "EmbeddedResource", "Content", "AdditionalFiles"]:
             with self.subTest(kind=kind):
                 path.write_text(f'<Project><ItemGroup><{kind} Include="../OfficeIMO.Word/Shared*.*" /></ItemGroup></Project>')
-                result = self.choose("OfficeIMO.Word/SharedInput.cs")
+                result = self.choose("Sources/OfficeIMO.Word/SharedInput.cs")
                 self.assertTrue(result["suites"]["word"])
                 self.assertTrue(result["suites"]["csv"])
 
@@ -131,7 +131,7 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(result["managed"])
 
     def test_ci_or_library_change_does_not_rebuild_the_entire_website(self):
-        for path in [".github/workflows/codeql.yml", "OfficeIMO.Word/Save.cs"]:
+        for path in [".github/workflows/codeql.yml", "Sources/OfficeIMO.Word/Save.cs"]:
             with self.subTest(path=path):
                 result = self.choose(path)
                 self.assertTrue(result["managed"])
@@ -139,14 +139,14 @@ class SelectionTests(unittest.TestCase):
 
     def test_path_suite_runs_for_its_inputs_shared_inputs_and_full_runs_only(self):
         cases = {("Apple/App.swift",): True, (".github/workflows/dotnet-tests.yml",): True,
-                 ("global.json",): True, ("OfficeIMO.Word/Save.cs",): False, ("README.md",): False}
+                 ("global.json",): True, ("Sources/OfficeIMO.Word/Save.cs",): False, ("README.md",): False}
         for paths, expected in cases.items():
             with self.subTest(paths=paths):
                 self.assertEqual(expected, self.choose(*paths)["suites"]["studio-apple"])
-        self.assertTrue(self.choose("OfficeIMO.Word/Save.cs", full=True)["suites"]["studio-apple"])
+        self.assertTrue(self.choose("Sources/OfficeIMO.Word/Save.cs", full=True)["suites"]["studio-apple"])
 
     def test_full_ci_retains_website_even_without_a_website_path_change(self):
-        self.assertTrue(self.choose("OfficeIMO.Word/Save.cs", full=True)["suites"]["website"])
+        self.assertTrue(self.choose("Sources/OfficeIMO.Word/Save.cs", full=True)["suites"]["website"])
 
     def test_maintained_website_inputs_select_their_executable_consumer(self):
         config_path = self.root / "Build/Ci/pr-suites.json"
@@ -164,7 +164,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(self.choose(path)["suites"]["website"])
 
     def test_javascript_only_selects_browser_exports_without_library_tests(self):
-        result = self.choose("OfficeIMO.JavaScript/src/export.ts")
+        result = self.choose("Sources/OfficeIMO.JavaScript/src/export.ts")
         self.assertTrue(result["suites"]["browser-exports"])
         self.assertTrue(result["suites"]["website"])
         self.assertFalse(result["managed"])
@@ -185,7 +185,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(result["managed"])
 
     def test_linked_powershell_asset_still_selects_its_managed_consumer(self):
-        path = self.root / "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+        path = self.root / "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
         path.write_text('<Project><ItemGroup><Content Include="../PowerShell/PSWriteOffice/*.ps1" /></ItemGroup></Project>')
         result = self.choose("PowerShell/PSWriteOffice/PSWriteOffice.Tests.ps1")
         self.assertTrue(result["suites"]["powershell"])
@@ -209,25 +209,25 @@ class SelectionTests(unittest.TestCase):
             with self.subTest(path=path):
                 result = selection.select(repository, [path])
                 self.assertEqual([True] * 2, [result["suites"][key] for key in macos])
-        result = selection.select(repository, [".github/workflows/studio-apple.yml", "OfficeIMO.Drawing.ImageIO/Decode.cs"])
+        result = selection.select(repository, [".github/workflows/studio-apple.yml", "Sources/OfficeIMO.Drawing.ImageIO/Decode.cs"])
         self.assertEqual([True, True], [result["suites"][key] for key in macos])
 
     def test_powershell_macos_lane_follows_platform_sensitive_inputs(self):
         repository = Path(__file__).resolve().parents[2]
-        for path in ["OfficeIMO/Batches/OfficeBatchExecutor.cs", "OfficeIMO.Core/IO/OfficePathIdentity.cs",
+        for path in ["Sources/OfficeIMO/Batches/OfficeBatchExecutor.cs", "Sources/OfficeIMO.Core/IO/OfficePathIdentity.cs",
                      "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs"]:
             with self.subTest(path=path):
                 result = selection.select(repository, [path])
                 self.assertTrue(result["suites"]["powershell"] and result["suites"]["powershell-macos"])
-        for path in ["OfficeIMO.Word/WordDocument.cs", "PowerShell/PSWriteOffice/Docs/Add-OfficeAccessColumn.md", ".github/workflows/dotnet-tests.yml"]:
+        for path in ["Sources/OfficeIMO.Word/WordDocument.cs", "PowerShell/PSWriteOffice/Docs/Add-OfficeAccessColumn.md", ".github/workflows/dotnet-tests.yml"]:
             with self.subTest(path=path):
                 self.assertFalse(selection.select(repository, [path])["suites"]["powershell-macos"])
         self.assertTrue(selection.select(repository, [], full=True)["suites"]["powershell-macos"])
 
     def test_conditional_references_are_not_lost_on_another_os(self):
-        path = self.root / "OfficeIMO.Word/OfficeIMO.Word.csproj"
+        path = self.root / "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj"
         path.write_text('<Project><ItemGroup Condition="false"><ProjectReference Include="../OfficeIMO.CSV/OfficeIMO.CSV.csproj" /></ItemGroup></Project>')
-        result = self.choose("OfficeIMO.CSV/Read.cs")
+        result = self.choose("Sources/OfficeIMO.CSV/Read.cs")
         self.assertTrue(result["suites"]["word"])
         self.assertTrue(result["suites"]["csv"])
 
@@ -236,7 +236,7 @@ class SelectionTests(unittest.TestCase):
         path.parent.mkdir(parents=True)
         path.write_text('<Project><ItemGroup><ProjectReference Include="$(OfficeIMORoot)\\OfficeIMO.Word\\OfficeIMO.Word.csproj" /></ItemGroup></Project>')
         self.stage()
-        result = self.choose("OfficeIMO.Word/Save.cs")
+        result = self.choose("Sources/OfficeIMO.Word/Save.cs")
         self.assertIn(path.relative_to(self.root).as_posix(), result["projects"])
 
 

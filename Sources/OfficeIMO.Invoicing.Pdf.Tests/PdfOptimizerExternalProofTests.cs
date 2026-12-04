@@ -120,7 +120,7 @@ public sealed class PdfOptimizerExternalProofTests {
     private static byte[] CreateSource(string source, out byte[]? xml) {
         xml = null;
         if (source == "pdfa1b") return File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf"));
+            "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf"));
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         var options = new PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true };
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")

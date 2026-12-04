@@ -54,7 +54,7 @@ An explicitly selected default font from the RTF font table becomes the Word doc
 
 Table import retains a borderless, zero-padding source instead of adding Word table preset borders and margins. An explicit, uniform nonnegative row half-gap maps to direct left/right Word table cell margins. New Word documents use modern layout, where a uniform source row indent maps directly to the Word table indent. Legacy Word layout includes the half-gap in that stored indent; reverse conversion accounts for the source document's compatibility mode. Explicit cell padding overrides row padding and the half-gap, including zero.
 
-Word-to-RTF recovers a half-gap from symmetric direct table margins in twips and a representable indent; other direct margins remain row padding. The qualified borderless left-aligned profile retains its content origin across modern mapping and legacy native import. Word ignores table indentation for centered and right-aligned tables; their placement follows the selected Word layout mode. These mappings do not establish native geometry for arbitrary padding, borders or alignments. Word spacing between separated cells is omitted with `WordRtfTableCellSpacingOmitted`. Missing, mixed, negative or unrepresentable RTF row half-gaps use zero table margins and report `RtfWordTableCellGapFlattened`. See the [support matrix](../Docs/officeimo.rtf-support-matrix.md#paragraph-layout-boundaries) for the supported ranges.
+Word-to-RTF recovers a half-gap from symmetric direct table margins in twips and a representable indent; other direct margins remain row padding. The qualified borderless left-aligned profile retains its content origin across modern mapping and legacy native import. Word ignores table indentation for centered and right-aligned tables; their placement follows the selected Word layout mode. These mappings do not establish native geometry for arbitrary padding, borders or alignments. Word spacing between separated cells is omitted with `WordRtfTableCellSpacingOmitted`. Missing, mixed, negative or unrepresentable RTF row half-gaps use zero table margins and report `RtfWordTableCellGapFlattened`. See the [support matrix](../../Docs/officeimo.rtf-support-matrix.md#paragraph-layout-boundaries) for the supported ranges.
 
 `NormalizeTablesForOnline()` preserves explicit host-cell top/bottom margins, including zero, and direct table/cell top-border declarations, including border suppression. It supplies fallbacks only where those values are absent.
 
@@ -71,7 +71,7 @@ Legacy multilevel and continuation forms, special table numbering, spacing contr
 - **External:** None beyond the dependencies of its OfficeIMO format packages.
 - **OfficeIMO:** `OfficeIMO.Word` and `OfficeIMO.Rtf`; Word workflows are reused instead of reimplemented.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

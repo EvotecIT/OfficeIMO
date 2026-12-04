@@ -11,7 +11,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogPath)) {
     $CatalogPath = Join-Path $RepositoryRoot 'Website\data\documentation_catalog.json'
 }
 
-$libraryHostPath = Join-Path $RepositoryRoot 'OfficeIMO.All.AotSmoke\OfficeIMO.All.AotSmoke.csproj'
+$libraryHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.All.AotSmoke\OfficeIMO.All.AotSmoke.csproj'
 [xml] $libraryHost = Get-Content -LiteralPath $libraryHostPath -Raw
 
 $referencedLibraries = @($libraryHost.Project.ItemGroup.ProjectReference |
@@ -24,14 +24,14 @@ $rootedLibraries = @($libraryHost.Project.ItemGroup.TrimmerRootAssembly |
     ForEach-Object { [string] $_.Include } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
     Sort-Object -Unique)
-$securityHostPath = Join-Path $RepositoryRoot 'OfficeIMO.Security.AotSmoke\OfficeIMO.Security.AotSmoke.csproj'
+$securityHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.Security.AotSmoke\OfficeIMO.Security.AotSmoke.csproj'
 [xml] $securityHost = Get-Content -LiteralPath $securityHostPath -Raw
 $securityRootedLibraries = @($securityHost.Project.ItemGroup.ProjectReference |
     ForEach-Object { [string] $_.Include } |
     Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
     ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Replace('\', '/')) } |
     Sort-Object -Unique)
-$c2paHostPath = Join-Path $RepositoryRoot 'OfficeIMO.Provenance.C2pa.AotSmoke\OfficeIMO.Provenance.C2pa.AotSmoke.csproj'
+$c2paHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.Provenance.C2pa.AotSmoke\OfficeIMO.Provenance.C2pa.AotSmoke.csproj'
 [xml] $c2paHost = Get-Content -LiteralPath $c2paHostPath -Raw
 $c2paRootedLibraries = @($c2paHost.Project.ItemGroup.ProjectReference |
     ForEach-Object { [string] $_.Include } |
@@ -63,7 +63,7 @@ $nativeWorkflowProfiles = @(
         evidence = 'A dedicated macOS arm64 .NET 10 NativeAOT host has bounded Pages body/list and Keynote image PDF evidence with caller-supplied portable fonts, a synthetic unpadded Numbers control, rejection and atomic cancellation. The smoke also exercises a native Numbers source with cell insets on the worksheet canvas and rejects a layout that cannot carry them. The .NET 8 PDF profile remains unqualified because native publishing fails in the Apple linker. Other architectures and the complete API surface are outside this profile.'
     }
 )
-$iworkPdfHostPath = Join-Path $RepositoryRoot 'OfficeIMO.Workflows.IWork.AotSmoke\OfficeIMO.Workflows.IWork.AotSmoke.csproj'
+$iworkPdfHostPath = Join-Path $RepositoryRoot 'Sources\OfficeIMO.Workflows.IWork.AotSmoke\OfficeIMO.Workflows.IWork.AotSmoke.csproj'
 [xml] $iworkPdfHost = Get-Content -LiteralPath $iworkPdfHostPath -Raw
 $iworkPdfReferences = @($iworkPdfHost.SelectNodes('/Project/ItemGroup/ProjectReference') |
     ForEach-Object { [System.IO.Path]::GetFileNameWithoutExtension(([string] $_.Include).Replace('\', '/')) })

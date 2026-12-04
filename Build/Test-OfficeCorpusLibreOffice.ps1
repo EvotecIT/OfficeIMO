@@ -12,7 +12,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 $repoRoot = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')
 if ([string]::IsNullOrWhiteSpace($ManifestPath)) {
-    $ManifestPath = Join-Path $repoRoot 'OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json'
+    $ManifestPath = Join-Path $repoRoot 'Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json'
 }
 $manifestFile = Resolve-Path -LiteralPath $ManifestPath
 $manifest = Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json

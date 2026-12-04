@@ -23,7 +23,7 @@ test("compressed PDF streams reach the sink before completion and retain caller 
   };
   try {
     const data = raw(), original = data.slice();
-    const fontBytes = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+    const fontBytes = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
     const originalFont = fontBytes.slice(), font = new PdfFont(fontBytes), chunks = [];
     const result = await writePdfDocumentTo([
       { kind: "image", image: { format: "rgb", width: 512, height: 256, data } },

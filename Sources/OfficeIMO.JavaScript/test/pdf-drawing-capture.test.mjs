@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { PdfFont, writePdfDocument } from "../dist/pdf/index.js";
 import { inspectPdf } from "./pdf-reader.mjs";
 
-const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
+const regular = new PdfFont(new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
 const options = { fonts: { regular }, compression: false, pageNumbers: false };
 const path = commands => ({ kind: "path", stroke: "008000", commands });
 const text = value => ({ kind: "text", text: value, x: 10, y: 25, font: "regular", fontSize: 14, color: "000000" });

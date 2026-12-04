@@ -23,5 +23,5 @@ internal static class RepositoryTestPaths {
 
     private static bool IsRepository(string path) =>
         File.Exists(Path.Combine(path, "OfficeIMO.slnx")) &&
-        File.Exists(Path.Combine(path, "OfficeIMO.Core", "OfficeIMO.Core.csproj"));
+        File.Exists(Path.Combine(path, "Sources", "OfficeIMO.Core", "OfficeIMO.Core.csproj"));
 }

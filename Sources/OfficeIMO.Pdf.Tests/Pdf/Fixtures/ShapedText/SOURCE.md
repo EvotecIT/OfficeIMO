@@ -16,9 +16,9 @@ each painted letter by the presentation form the Unicode joining rules select.
 | `poppler-ligature-run.png` | `ligature-run.pdf` | Multi-glyph Latin runs containing ligature glyphs mapped to their letters. |
 | `poppler-ligature-only.png` | `ligature-only.pdf` | CIDFontType2 subset whose only ToUnicode entry is an `ffi` cluster; no single-scalar mapping can seed the drawing font. |
 | `poppler-ghostscript-ligature-run.png` | `ghostscript-ligature-run.pdf` | Ghostscript redistillation of `ligature-run.pdf`: its ToUnicode maps the ffi ligature to `f` plus U+00CF, so the glyph must be drawn by id. |
-| `poppler-cairo-rtl-0.png` | `OfficeIMO.TestAssets/MultilingualLayout/rtl-0-native.pdf` | Pango/Cairo output: CIDFontType2 subsets without cmap, logical-order TJ glyph runs whose ToUnicode maps every contextual form to its base letter. |
-| `poppler-cairo-rtl-90.png` | `OfficeIMO.TestAssets/MultilingualLayout/rtl-90-native.pdf` | The same content on a page rotated 90 degrees. |
-| `poppler-cairo-latin-0.png` | `OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf` | CIDFontType2 subsets without cmap, including an `ffi` ligature glyph. |
+| `poppler-cairo-rtl-0.png` | `Sources/OfficeIMO.TestAssets/MultilingualLayout/rtl-0-native.pdf` | Pango/Cairo output: CIDFontType2 subsets without cmap, logical-order TJ glyph runs whose ToUnicode maps every contextual form to its base letter. |
+| `poppler-cairo-rtl-90.png` | `Sources/OfficeIMO.TestAssets/MultilingualLayout/rtl-90-native.pdf` | The same content on a page rotated 90 degrees. |
+| `poppler-cairo-latin-0.png` | `Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf` | CIDFontType2 subsets without cmap, including an `ffi` ligature glyph. |
 | `poppler-word-mac-report.png` | `ReferenceBaselines/microsoft-word-16.109-native-word-report.pdf` | Simple TrueType subsets with only a (1,0) cmap and TJ runs with character spacing. |
 | `poppler-word-windows-summary.png` | `ReferenceBaselines/microsoft-word-windows-word-business-delivery-summary.pdf` | Word word-final spaces painted inside TJ strings. |
 
@@ -40,7 +40,7 @@ Fonts: the Arabic fixtures embed subsets of the repository's
 License, see `OFL-Noto.txt` beside it); `chrome-arabic-extended.pdf` also embeds a subset of a
 renamed copy of that font. `cairo-arabic-extended.pdf` embeds a subset of DejaVu Sans 2.37
 (Bitstream Vera and public-domain DejaVu changes; redistribution permitted). `chrome-devanagari.pdf`
-embeds a subset of `OfficeIMO.Drawing.Tests/TestAssets/NotoSansDevanagari-Regular.ttf` (SIL Open Font
+embeds a subset of `Sources/OfficeIMO.Drawing.Tests/TestAssets/NotoSansDevanagari-Regular.ttf` (SIL Open Font
 License, see `OFL-1.1.txt` beside it). `space-coded-glyph.pdf` uses OfficeIMO Baseline Sans and the
 ligature fixtures use Carlito (SIL Open Font License, see the `OFL-Carlito.txt` files).
 
@@ -49,9 +49,9 @@ reprints the Chrome PDFs first (it also needs fontTools); Chrome output is not b
 so update the hashes above when reprinting:
 
 ```sh
-python3 OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/generate_cairo_extended.py
-python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_space_coded_glyph_fixture.py
-python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_ligature_run_fixture.py
-gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile=OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/ghostscript-ligature-run.pdf OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/ligature-run.pdf
-python OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_references.py --chrome "<path to chrome>"
+python3 Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/generate_cairo_extended.py
+python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_space_coded_glyph_fixture.py
+python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_ligature_run_fixture.py
+gs -q -dNOPAUSE -dBATCH -dSAFER -sDEVICE=pdfwrite -sOutputFile=Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/ghostscript-ligature-run.pdf Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/ligature-run.pdf
+python Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/ShapedText/create_references.py --chrome "<path to chrome>"
 ```

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 SPLIT = ROOT.parent
 SOLID = SPLIT.parent / "Solid"
 REPO = ROOT.parents[4]
-FIXTURES = REPO / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/combined"
+FIXTURES = REPO / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/combined"
 OBSERVATIONS_SHA = "2620845c407c9c387f609caf1e0e2eba0e501550215f0a381e3fa255d5321296"
 MANIFEST_SHA = "84df1cdb2d6af746832e9ab18e1bfee5161b5ce7cbbd195de3fef8b48a1a0303"
 sys.path.insert(0, str(SPLIT))
@@ -252,7 +252,7 @@ def main():
     reset_sources = dict.fromkeys(("A-FIRST.BIN", "B-NEXT.BIN", "C-RESET.BIN", "D-NEXT.BIN"), reset_source)
     (plain / "native-reset.bin").write_bytes(reset_source)
     reset = native_reset(tools["rar624"], corpus / "native-reset", reset_sources)
-    standalone_reset = REPO / "OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29/native-s2-groups.rar"
+    standalone_reset = REPO / "Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/solid-v29/native-s2-groups.rar"
     source_key = "OfficeIMO-rar-v29-solid/frozen/native-s2-groups/witness.rar"
     require(sha(standalone_reset.read_bytes()) == expected_report["sourceDefinitions"][source_key],
             "retained standalone reset reference differs")

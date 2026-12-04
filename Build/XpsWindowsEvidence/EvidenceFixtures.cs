@@ -26,7 +26,7 @@ internal static class EvidenceFixtures {
             yield return Radial("radial-exterior-" + spread.ToLowerInvariant(), 200, spread);
         }
         yield return Radial("radial-affine-reflect", 100, "Reflect", "1,.3,.2,1,-20,-15");
-        string directory = Path.Combine(repository, "OfficeIMO.Xps.Tests", "Fixtures", "ImageDefaults");
+        string directory = Path.Combine(repository, "Sources", "OfficeIMO.Xps.Tests", "Fixtures", "ImageDefaults");
         foreach (string file in File.ReadLines(Path.Combine(directory, "expected.csv")).Skip(1)
             .Select(line => line.Split(',')[0]).Distinct(StringComparer.Ordinal)) {
             var document = XpsDocument.Create(XpsFormat.Xps);

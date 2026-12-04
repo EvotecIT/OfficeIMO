@@ -4,7 +4,7 @@ param(
     [string] $Framework = 'net10.0'
 )
 
-$project = 'OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
+$project = 'Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj'
 
 function New-PowerPointExpectedCases {
     foreach ($slideCount in @(20, 200)) {

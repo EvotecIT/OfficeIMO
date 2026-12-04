@@ -84,7 +84,7 @@ report.SaveAsExcel("service-review.xlsx", new HtmlExcelExportOptions {
 
 See the [text formatting support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.text-formatting-support-matrix.md#typed-html-table-values) for scalar formatting and display limits.
 
-The [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) exports one HTML source to HTML, PDF, Word, and Excel.
+The [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Converters/Html/HtmlMultiFormatReport.cs) exports one HTML source to HTML, PDF, Word, and Excel.
 
 ## Visual review
 

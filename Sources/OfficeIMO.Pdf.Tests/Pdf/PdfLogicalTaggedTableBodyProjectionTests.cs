@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfLogicalTaggedTableBodyProjectionTests {
     [Fact]
     public void NativeTaggedTablesPreserveRowsWithPaintedEmptyCells() {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "numbers-created-v14.5.pdf");
         using PdfDocument document = PdfDocument.Load(fixture);
         PdfDocumentReadResult read = document.Read();
@@ -34,7 +34,7 @@ public sealed class PdfLogicalTaggedTableBodyProjectionTests {
 
     [Fact]
     public void NativeTaggedTableSupersedesGeometryThatAbsorbsItsCaption() {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "IWorkCorpus", "native-exports", "numbers-formulas-v14.5.pdf");
         using PdfDocument document = PdfDocument.Load(fixture);
         PdfDocumentReadResult read = document.Read();
@@ -47,7 +47,7 @@ public sealed class PdfLogicalTaggedTableBodyProjectionTests {
 
     [Fact]
     public void NativeTaggedTablesPreserveClearedPublisherCells() {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.Publisher.Tests", "Fixtures",
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Publisher.Tests", "Fixtures",
             "NativeComparison", "TableCellTypingEarlyRange", "native-tablecelltyping.pdf");
         using PdfDocument document = PdfDocument.Load(fixture);
         PdfDocumentReadResult read = document.Read();

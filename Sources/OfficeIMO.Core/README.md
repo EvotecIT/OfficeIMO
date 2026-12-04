@@ -42,7 +42,7 @@ OfficeColor rgb = accent.Resolve(theme);
 - **Ink and math**: reusable ink strokes and structured equations with MathML and LaTeX conversion.
 - **Safety and provenance**: SVG safety checks, concealed-content inspection before AI ingestion, and C2PA and IPTC provenance inspection and removal.
 - **Entity recognition**: `OfficeIMO.Entities` validates identifiers and finds and masks identifiers, email addresses and URLs in text. See the [entity recognition guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.entities.md).
-- **Security contracts** that Word, PDF and email use for signatures; the cryptography itself is in the optional [OfficeIMO.Security](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Security/README.md).
+- **Security contracts** that Word, PDF and email use for signatures; the cryptography itself is in the optional [OfficeIMO.Security](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Security/README.md).
 
 The [Core guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.core-guide.md) shows each of these with examples, and [managed raster workflows](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.core-raster-workflows.md) covers image pipelines.
 
@@ -58,7 +58,7 @@ Core describes conversion routes but doesn't run them; the format packages own d
 ## Targets and dependencies
 
 - Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: none. The package embeds reference data, such as Unicode tables, font metrics and codec tables, under their own notices; see the [third-party notices](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Core/THIRD-PARTY-NOTICES.md).
+- Dependencies: none. The package embeds reference data, such as Unicode tables, font metrics and codec tables, under their own notices; see the [third-party notices](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Core/THIRD-PARTY-NOTICES.md).
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

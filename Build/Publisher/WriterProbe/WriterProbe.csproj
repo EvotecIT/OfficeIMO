@@ -10,6 +10,6 @@
     <IsTestProject>false</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../OfficeIMO.Publisher.Pdf/OfficeIMO.Publisher.Pdf.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Publisher.Pdf/OfficeIMO.Publisher.Pdf.csproj" />
   </ItemGroup>
 </Project>

@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             string root = RepositoryTestPaths.Find();
             // PowerPoint-authored templates and Keynote exports: two independent producers.
             foreach (string path in Directory.GetFiles(Path.Combine(root, "Assets", "PowerPointTemplates"), "*.pptx")
-                         .Concat(Directory.GetFiles(Path.Combine(root, "OfficeIMO.TestAssets", "Documents", "IWorkCorpus", "native-exports"), "*.pptx"))
+                         .Concat(Directory.GetFiles(Path.Combine(root, "Sources", "OfficeIMO.TestAssets", "Documents", "IWorkCorpus", "native-exports"), "*.pptx"))
                          .OrderBy(path => path, StringComparer.Ordinal)) {
                 yield return new object[] { path.Substring(root.Length + 1).Replace('\\', '/') };
             }

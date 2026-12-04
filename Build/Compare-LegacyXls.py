@@ -29,7 +29,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 PROBE = Path(__file__).resolve().with_name("LegacyXlsProof") / "Capture.cs"
-TEST_PROJECT = "OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+TEST_PROJECT = "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
 TEST_CLASS = "OfficeIMO.Tests.Excel.LegacyXls"
 DELETE_HELPER = (
     "        private static void TryDelete(string path) {\n"
@@ -48,7 +48,7 @@ def capture(checkout, output, build_lock):
         ], check=True)
         return
     output.mkdir(parents=True)
-    capture_source = checkout / "OfficeIMO.Excel.Tests/Excel.LegacyXls.NormalLoad.cs"
+    capture_source = checkout / "Sources/OfficeIMO.Excel.Tests/Excel.LegacyXls.NormalLoad.cs"
     source = capture_source.read_text(encoding="utf-8")
     if source.count(DELETE_HELPER) != 1:
         raise RuntimeError("The existing LegacyXls cleanup helper changed")
@@ -87,7 +87,7 @@ def capture(checkout, output, build_lock):
     if encrypted.is_file():
         subprocess.run([
             "pwsh", "-NoLogo", "-NoProfile", "-File", str(PROBE.with_name("Decrypt-Fixture.ps1")),
-            "-CoreAssembly", str(checkout / "OfficeIMO.Core/bin/Release/net10.0/OfficeIMO.Core.dll"),
+            "-CoreAssembly", str(checkout / "Sources/OfficeIMO.Core/bin/Release/net10.0/OfficeIMO.Core.dll"),
             "-Package", str(encrypted),
         ], check=True)
     if revision != subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip():

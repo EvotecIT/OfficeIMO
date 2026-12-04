@@ -55,7 +55,7 @@ The [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 
 | Target | Package |
 | --- | --- |
-| PDF | [OfficeIMO.Visio.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Visio.Pdf/README.md) |
+| PDF | [OfficeIMO.Visio.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Visio.Pdf/README.md) |
 
 ## Limits
 
@@ -64,8 +64,8 @@ The [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officei
 ## Learn more
 
 - [OfficeIMO.Visio on officeimo.com](https://officeimo.com/products/visio/) and the [Visio docs](https://officeimo.com/docs/visio/).
-- [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Examples/Visio).
-- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD). Command line: `officeimo convert flow.vsdx flow.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Tool/README.md).
+- [Visio guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.visio-guide.md) and [examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Visio).
+- PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD). Command line: `officeimo convert flow.vsdx flow.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
 ## Targets and dependencies
 

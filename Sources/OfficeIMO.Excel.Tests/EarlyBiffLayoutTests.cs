@@ -11,7 +11,7 @@ public sealed class EarlyBiffLayoutTests {
 
     [Fact]
     public void NativeConversionRetainsEachUnsupportedArrayCellLocation() {
-        string source = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string source = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "LegacyXlsCorpus", "apache-openoffice-testdocs", "formula_import_biff4.xlw");
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-biff-findings-" + Guid.NewGuid().ToString("N") + ".xlsx");
         byte[] original = File.ReadAllBytes(source);

@@ -69,7 +69,7 @@ public sealed partial class PdfRendererFidelityTests {
         // substitute for the widget's unembedded Helvetica resource.
         var exportOptions = new PdfImageExportOptions { TargetDpi = 72D };
         exportOptions.Fonts.Add("Helvetica", System.IO.File.ReadAllBytes(System.IO.Path.Combine(
-            RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+            RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         var image = PdfRendererQualitySupport.Decode(document.Pages[0].ToImage(
             OfficeIMO.Drawing.OfficeImageExportFormat.Png, exportOptions).Bytes);
         // Ascenders leave a clear pixel below the widget's inner clip rather than

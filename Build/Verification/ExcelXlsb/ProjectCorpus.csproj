@@ -8,6 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <ProjectReference Include="$(ExcelSourceRoot)/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="$(ExcelSourceRoot)/Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
   </ItemGroup>
 </Project>

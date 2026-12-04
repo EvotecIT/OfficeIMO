@@ -27,7 +27,7 @@ def main():
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[3]
-    assets = root / "OfficeIMO.TestAssets/Documents/Html/Qualification/AvifMonochrome"
+    assets = root / "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/AvifMonochrome"
     assets.mkdir(parents=True, exist_ok=True)
     width, height = 49, 33
     source = bytes((x * 17 + y * 29 + (x // 7) * 41) % 256

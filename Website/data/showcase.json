@@ -108,7 +108,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-project-charter/preview.png",
       "evidence_label": "Open Project charter preview",
       "source_url": "/downloads/showcase/workflows/word-project-charter/ProjectCharter.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectCharter.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectCharter.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -192,7 +192,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-budget-scenarios/preview.png",
       "evidence_label": "Open Budget scenario comparison preview",
       "source_url": "/downloads/showcase/workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/BudgetScenarios.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BudgetScenarios.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -272,7 +272,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-project-roadmap/preview.png",
       "evidence_label": "Open An editable project roadmap deck preview",
       "source_url": "/downloads/showcase/workflows/powerpoint-project-roadmap/ProjectRoadmap.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectRoadmap.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectRoadmap.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -360,7 +360,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-workshop-pack/preview.png",
       "evidence_label": "Open A two-page workshop pack preview",
       "source_url": "/downloads/showcase/workflows/pdf-workshop-pack/WorkshopPack.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/WorkshopPack.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkshopPack.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -446,7 +446,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-incident-runbook/preview.png",
       "evidence_label": "Open A portable incident runbook preview",
       "source_url": "/downloads/showcase/workflows/markdown-incident-runbook/IncidentRunbook.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/IncidentRunbook.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/IncidentRunbook.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -530,7 +530,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-meeting-minutes/preview.png",
       "evidence_label": "Open Meeting minutes and actions preview",
       "source_url": "/downloads/showcase/workflows/word-meeting-minutes/MeetingMinutes.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/MeetingMinutes.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MeetingMinutes.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -614,7 +614,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-onboarding-checklist/preview.png",
       "evidence_label": "Open Employee onboarding checklist preview",
       "source_url": "/downloads/showcase/workflows/word-onboarding-checklist/OnboardingChecklist.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/OnboardingChecklist.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OnboardingChecklist.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -698,7 +698,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-policy-brief/preview.png",
       "evidence_label": "Open A concise policy brief preview",
       "source_url": "/downloads/showcase/workflows/word-policy-brief/PolicyBrief.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/PolicyBrief.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/PolicyBrief.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -782,7 +782,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-decision-record/preview.png",
       "evidence_label": "Open An editable decision record preview",
       "source_url": "/downloads/showcase/workflows/word-decision-record/WordDecisionRecord.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/WordDecisionRecord.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WordDecisionRecord.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -866,7 +866,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-named-range-pricing/preview.png",
       "evidence_label": "Open Pricing with named ranges preview",
       "source_url": "/downloads/showcase/workflows/excel-named-range-pricing/NamedRangePricing.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/NamedRangePricing.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/NamedRangePricing.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -946,7 +946,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-project-workbook/preview.png",
       "evidence_label": "Open A project workbook with a summary preview",
       "source_url": "/downloads/showcase/workflows/excel-project-workbook/ProjectWorkbook.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectWorkbook.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectWorkbook.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -1026,7 +1026,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-expense-register/preview.png",
       "evidence_label": "Open A structured expense register preview",
       "source_url": "/downloads/showcase/workflows/excel-expense-register/ExpenseRegister.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ExpenseRegister.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ExpenseRegister.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -1106,7 +1106,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-object-export/preview.png",
       "evidence_label": "Open Export application records to Excel preview",
       "source_url": "/downloads/showcase/workflows/excel-object-export/ObjectExport.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ObjectExport.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ObjectExport.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -1186,7 +1186,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png",
       "evidence_label": "Open invoice preview",
       "source_url": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -1278,7 +1278,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-dispatch-note/preview.png",
       "evidence_label": "Open A PDF dispatch note preview",
       "source_url": "/downloads/showcase/workflows/pdf-dispatch-note/DispatchNote.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/DispatchNote.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DispatchNote.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -1356,7 +1356,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-service-catalog/preview.png",
       "evidence_label": "Open A three-column service catalog preview",
       "source_url": "/downloads/showcase/workflows/pdf-service-catalog/ServiceCatalog.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ServiceCatalog.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceCatalog.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -1434,7 +1434,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-weekly-brief/preview.png",
       "evidence_label": "Open A decision-focused weekly PDF brief preview",
       "source_url": "/downloads/showcase/workflows/pdf-weekly-brief/WeeklyBrief.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -1514,7 +1514,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-training-quiz/preview.png",
       "evidence_label": "Open A short training quiz deck preview",
       "source_url": "/downloads/showcase/workflows/powerpoint-training-quiz/TrainingQuiz.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/TrainingQuiz.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingQuiz.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -1610,7 +1610,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-service-overview/preview.png",
       "evidence_label": "Open A service handover briefing deck preview",
       "source_url": "/downloads/showcase/workflows/powerpoint-service-overview/ServiceOverview.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ServiceOverview.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceOverview.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -1706,7 +1706,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-decision-record/preview.png",
       "evidence_label": "Open An architecture decision record preview",
       "source_url": "/downloads/showcase/workflows/markdown-decision-record/MarkdownDecisionRecord.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/MarkdownDecisionRecord.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MarkdownDecisionRecord.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -1790,7 +1790,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-api-handover/preview.png",
       "evidence_label": "Open An API handover guide preview",
       "source_url": "/downloads/showcase/workflows/markdown-api-handover/ApiHandover.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ApiHandover.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ApiHandover.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -1883,7 +1883,7 @@
         "create",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/PowerPoint/DesignBriefRecommendationsPowerPoint.cs",
+      "source_path": "Sources/OfficeIMO.Examples/PowerPoint/DesignBriefRecommendationsPowerPoint.cs",
       "generator_switch": "--powerpoint-design-brief",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --powerpoint-design-brief",
       "downloads": [
@@ -1931,7 +1931,7 @@
         "create",
         "convert"
       ],
-      "source_path": "OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1",
+      "source_path": "Sources/OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1",
       "run_command": "pwsh -NoProfile -File ./PatchComplianceReport.ps1 -OutputDirectory ./out",
       "downloads": [
         {
@@ -2014,7 +2014,7 @@
         "create",
         "convert"
       ],
-      "source_path": "OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1",
+      "source_path": "Sources/OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1",
       "run_command": "pwsh -NoProfile -File ./ProjectDeliveryPack.ps1 -InputPath ./ProjectMilestones.csv -OutputDirectory ./out",
       "downloads": [
         {
@@ -2106,7 +2106,7 @@
         "create",
         "convert"
       ],
-      "source_path": "OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1",
+      "source_path": "Sources/OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1",
       "run_command": "pwsh -NoProfile -File ./BudgetForecastReview.ps1 -InputPath ./BudgetForecast.csv -OutputDirectory ./out",
       "downloads": [
         {
@@ -2199,7 +2199,7 @@
         "create",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseDashboard.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseDashboard.cs",
       "generator_switch": "--pdf-showcase",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --pdf-showcase",
       "downloads": [
@@ -2256,7 +2256,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/color-and-gradients.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -2301,7 +2301,7 @@
         "create",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Excel/ReportWorkflow.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Excel/ReportWorkflow.cs",
       "generator_switch": "--excel-report-workflow",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --excel-report-workflow",
       "downloads": [
@@ -2354,7 +2354,7 @@
         "convert",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
       "generator_switch": "--showcase-real-world",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --showcase-real-world",
       "downloads": [
@@ -2406,7 +2406,7 @@
         "create",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Visio/PremiumVisioShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Visio/PremiumVisioShowcase.cs",
       "generator_switch": "--visio-premium",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --visio-premium",
       "downloads": [
@@ -2458,7 +2458,7 @@
         "render",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlManagedRendererGallery.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlManagedRendererGallery.cs",
       "generator_switch": "--html-renderer-gallery",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --html-renderer-gallery",
       "downloads": [
@@ -2517,7 +2517,7 @@
         "convert",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlInvoiceShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlInvoiceShowcase.cs",
       "generator_switch": "--html-invoice",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --html-invoice",
       "downloads": [
@@ -2571,7 +2571,7 @@
         "convert",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
       "generator_switch": "--showcase-real-world",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --showcase-real-world",
       "downloads": [
@@ -2624,7 +2624,7 @@
         "convert",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
       "generator_switch": "--showcase-real-world",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --showcase-real-world",
       "downloads": [
@@ -2677,7 +2677,7 @@
         "convert",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
       "generator_switch": "--showcase-real-world",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --showcase-real-world",
       "downloads": [
@@ -2733,7 +2733,7 @@
         "extract",
         "validate"
       ],
-      "source_path": "OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs",
+      "source_path": "Sources/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs",
       "generator_switch": "--powerpoint-design-brief",
       "run_command": "officeimo reader read - --name design-brief.pptx --format json",
       "downloads": [
@@ -2783,7 +2783,7 @@
         "extract",
         "validate"
       ],
-      "source_path": "OfficeIMO.Examples/OneNote/OfflineOneNoteExample.cs",
+      "source_path": "Sources/OfficeIMO.Examples/OneNote/OfflineOneNoteExample.cs",
       "generator_switch": "--onenote",
       "run_command": "dotnet run --project OfficeIMO.Examples -f net10.0 -- --onenote",
       "downloads": [
@@ -2852,7 +2852,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/report-layout.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -2906,7 +2906,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/fillable-forms.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -2960,7 +2960,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/math-and-science.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3014,7 +3014,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/typography-and-lists.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3068,7 +3068,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/vector-diagrams.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3122,7 +3122,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/table-spans.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3176,7 +3176,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/positioning-and-layers.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3230,7 +3230,7 @@
       ],
       "artifact_url": "/downloads/showcase/html/features/page-breaks.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
@@ -3284,7 +3284,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/word-mail-merge/mailmergeinvoiceworkflow.docx",
       "artifact_label": "DOCX",
-      "source_path": "OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
       "source_url": "/downloads/showcase/source/Word/MailMerge/MailMerge.Workflows.cs.txt",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
@@ -3338,7 +3338,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/word-grouped-tables/mailmergegroupedtableworkflow.docx",
       "artifact_label": "DOCX",
-      "source_path": "OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
       "source_url": "/downloads/showcase/source/Word/MailMerge/MailMerge.Workflows.cs.txt",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
@@ -3396,7 +3396,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/word-review-report/reviewreportworkflow.docx",
       "artifact_label": "DOCX",
-      "source_path": "OfficeIMO.Examples/Word/ReviewReports/ReviewReports.Workflow.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Word/ReviewReports/ReviewReports.Workflow.cs",
       "source_url": "/downloads/showcase/source/Word/ReviewReports/ReviewReports.Workflow.cs.txt",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
@@ -3458,7 +3458,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/word-comparison/comparisonreportworkflow.redline.docx",
       "artifact_label": "Redline DOCX",
-      "source_path": "OfficeIMO.Examples/Word/CompareDocuments/CompareDocuments.Reports.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Word/CompareDocuments/CompareDocuments.Reports.cs",
       "source_url": "/downloads/showcase/source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
@@ -3503,7 +3503,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/excel-formulas/forecast.xlsx",
       "artifact_label": "XLSX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
@@ -3547,7 +3547,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/excel-tables/inventory.xlsx",
       "artifact_label": "XLSX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
@@ -3592,7 +3592,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/excel-charts/quarterly-sales.xlsx",
       "artifact_label": "XLSX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
@@ -3638,7 +3638,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/excel-conditional-formatting/capacity.xlsx",
       "artifact_label": "XLSX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
@@ -3684,7 +3684,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/excel-validation/request-register.xlsx",
       "artifact_label": "XLSX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
@@ -3738,7 +3738,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/powerpoint-data-tables/sales-table.pptx",
       "artifact_label": "PPTX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
       "guide_url": "/docs/powerpoint/designer/",
       "api_url": "/api/powerpoint/",
@@ -3792,7 +3792,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/powerpoint-shapes/workflow-shapes.pptx",
       "artifact_label": "PPTX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
       "guide_url": "/docs/powerpoint/designer/",
       "api_url": "/api/powerpoint/",
@@ -3846,7 +3846,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/powerpoint-text/formatted-text.pptx",
       "artifact_label": "PPTX",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
       "guide_url": "/docs/powerpoint/designer/",
       "api_url": "/api/powerpoint/",
@@ -3900,7 +3900,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/powerpoint-theme/themeandlayout.pptx",
       "artifact_label": "PPTX",
-      "source_path": "OfficeIMO.Examples/PowerPoint/ThemeAndLayoutPowerPoint.cs",
+      "source_path": "Sources/OfficeIMO.Examples/PowerPoint/ThemeAndLayoutPowerPoint.cs",
       "source_url": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
       "guide_url": "/docs/powerpoint/designer/",
       "api_url": "/api/powerpoint/",
@@ -3945,7 +3945,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/pdf-statement/pdf.showcase.statement.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseStatement.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseStatement.cs",
       "source_url": "/downloads/showcase/source/Pdf/Pdf.ShowcaseStatement.cs.txt",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
@@ -3989,7 +3989,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/pdf-columns/pdf.rowcolumns.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.RowColumns.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.RowColumns.cs",
       "source_url": "/downloads/showcase/source/Pdf/Pdf.RowColumns.cs.txt",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
@@ -4034,7 +4034,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/pdf-drawing/pdf.drawinggallery.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.DrawingGallery.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.DrawingGallery.cs",
       "source_url": "/downloads/showcase/source/Pdf/Pdf.DrawingGallery.cs.txt",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
@@ -4079,7 +4079,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/pdf-table-styles/pdf.tablestylegallery.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.TableStyleGallery.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.TableStyleGallery.cs",
       "source_url": "/downloads/showcase/source/Pdf/Pdf.TableStyleGallery.cs.txt",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
@@ -4136,7 +4136,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/pdf-page-operations/pdf.showcase.manipulation.stamped.pdf",
       "artifact_label": "PDF",
-      "source_path": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseManipulation.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseManipulation.cs",
       "source_url": "/downloads/showcase/source/Pdf/Pdf.ShowcaseManipulation.cs.txt",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
@@ -4186,7 +4186,7 @@
       ],
       "artifact_url": "/downloads/showcase/features/markdown-technical-guide/technical-guide.md",
       "artifact_label": "Markdown",
-      "source_path": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.cs",
       "source_url": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.cs.txt",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
@@ -4230,7 +4230,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-research-brief/preview.png",
       "evidence_label": "Preview research brief with footnotes",
       "source_url": "/downloads/showcase/workflows/word-research-brief/ResearchBrief.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ResearchBrief.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResearchBrief.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -4313,7 +4313,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-service-intake/preview.png",
       "evidence_label": "Preview reusable service intake template",
       "source_url": "/downloads/showcase/workflows/word-service-intake/ServiceIntake.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ServiceIntake.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceIntake.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -4400,7 +4400,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-mixed-orientation-report/preview.png",
       "evidence_label": "Preview portrait report with a landscape matrix",
       "source_url": "/downloads/showcase/workflows/word-mixed-orientation-report/MixedOrientationReport.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/MixedOrientationReport.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MixedOrientationReport.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -4489,7 +4489,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-inventory-reorder/preview.png",
       "evidence_label": "Preview inventory replenishment plan",
       "source_url": "/downloads/showcase/workflows/excel-inventory-reorder/InventoryReorder.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/InventoryReorder.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/InventoryReorder.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -4568,7 +4568,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-training-matrix/preview.png",
       "evidence_label": "Preview training coverage matrix",
       "source_url": "/downloads/showcase/workflows/excel-training-matrix/TrainingMatrix.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/TrainingMatrix.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingMatrix.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -4647,7 +4647,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-operational-trends/preview.png",
       "evidence_label": "Preview six-week workload trend",
       "source_url": "/downloads/showcase/workflows/excel-operational-trends/OperationalTrends.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/OperationalTrends.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OperationalTrends.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -4724,7 +4724,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-equipment-inspection/preview.png",
       "evidence_label": "Preview fillable equipment inspection",
       "source_url": "/downloads/showcase/workflows/pdf-equipment-inspection/EquipmentInspection.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -4801,7 +4801,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-linked-resource-guide/preview.png",
       "evidence_label": "Preview pdf reading list with clickable resources",
       "source_url": "/downloads/showcase/workflows/pdf-linked-resource-guide/LinkedResourceGuide.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/LinkedResourceGuide.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/LinkedResourceGuide.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -4878,7 +4878,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-navigable-handbook/preview.png",
       "evidence_label": "Preview handbook with a linked contents page",
       "source_url": "/downloads/showcase/workflows/pdf-navigable-handbook/NavigableHandbook.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/NavigableHandbook.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/NavigableHandbook.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -4963,7 +4963,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-results-briefing/preview.png",
       "evidence_label": "Preview results briefing with an editable chart",
       "source_url": "/downloads/showcase/workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ResultsBriefing.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResultsBriefing.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -5052,7 +5052,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-branching-playbook/preview.png",
       "evidence_label": "Preview powerpoint playbook with linked paths",
       "source_url": "/downloads/showcase/workflows/powerpoint-branching-playbook/BranchingPlaybook.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/BranchingPlaybook.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BranchingPlaybook.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -5147,7 +5147,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-migration-guide/preview.png",
       "evidence_label": "Preview configuration migration guide",
       "source_url": "/downloads/showcase/workflows/markdown-migration-guide/MigrationGuide.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/MigrationGuide.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MigrationGuide.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -5230,7 +5230,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-data-dictionary/preview.png",
       "evidence_label": "Preview data dictionary from a field catalog",
       "source_url": "/downloads/showcase/workflows/markdown-data-dictionary/DataDictionary.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/DataDictionary.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DataDictionary.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -5313,7 +5313,7 @@
       "evidence_url": "/downloads/showcase/workflows/html-course-certificate/preview.png",
       "evidence_label": "Preview personalized course certificate",
       "source_url": "/downloads/showcase/workflows/html-course-certificate/CourseCertificate.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/CourseCertificate.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/CourseCertificate.cs",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
       "generator_switch": "--showcase-workflows",
@@ -5396,7 +5396,7 @@
       "evidence_url": "/downloads/showcase/workflows/html-service-level-report/preview.png",
       "evidence_label": "Preview service review with explicit target misses",
       "source_url": "/downloads/showcase/workflows/html-service-level-report/ServiceLevelReport.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ServiceLevelReport.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceLevelReport.cs",
       "guide_url": "/docs/html/render-and-convert/",
       "api_url": "/api/html/",
       "generator_switch": "--showcase-workflows",
@@ -5479,7 +5479,7 @@
       "evidence_url": "/downloads/showcase/workflows/opendocument-service-proposal/preview.png",
       "evidence_label": "Preview editable opendocument proposal",
       "source_url": "/downloads/showcase/workflows/opendocument-service-proposal/OpenProposal.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/OpenProposal.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenProposal.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
       "generator_switch": "--showcase-workflows",
@@ -5562,7 +5562,7 @@
       "evidence_url": "/downloads/showcase/workflows/opendocument-workshop-agenda/preview.png",
       "evidence_label": "Preview workshop agenda in odt and flat xml",
       "source_url": "/downloads/showcase/workflows/opendocument-workshop-agenda/OpenWorkshopAgenda.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/OpenWorkshopAgenda.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenWorkshopAgenda.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
       "generator_switch": "--showcase-workflows",
@@ -5649,7 +5649,7 @@
       "evidence_url": "/downloads/showcase/workflows/rtf-support-bulletin/preview.png",
       "evidence_label": "Preview portable rtf support bulletin",
       "source_url": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/SupportBulletin.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/SupportBulletin.cs",
       "guide_url": "/docs/rtf/",
       "api_url": "/docs/rtf/",
       "generator_switch": "--showcase-workflows",
@@ -5732,7 +5732,7 @@
       "evidence_url": "/downloads/showcase/workflows/visio-approval-swimlane/preview.png",
       "evidence_label": "Preview purchase approval swimlane",
       "source_url": "/downloads/showcase/workflows/visio-approval-swimlane/ApprovalSwimlane.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ApprovalSwimlane.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ApprovalSwimlane.cs",
       "guide_url": "/docs/visio/diagram-builders/",
       "api_url": "/api/visio/",
       "generator_switch": "--showcase-workflows",
@@ -5815,7 +5815,7 @@
       "evidence_url": "/downloads/showcase/workflows/visio-team-organisation/preview.png",
       "evidence_label": "Preview organisation chart with team vacancies",
       "source_url": "/downloads/showcase/workflows/visio-team-organisation/TeamOrganisation.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/TeamOrganisation.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TeamOrganisation.cs",
       "guide_url": "/docs/visio/diagram-builders/",
       "api_url": "/api/visio/",
       "generator_switch": "--showcase-workflows",
@@ -5898,7 +5898,7 @@
       "evidence_url": "/downloads/showcase/workflows/project-delivery-gantt/preview.png",
       "evidence_label": "Open full-resolution Delivery Gantt with progress",
       "source_url": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectDeliveryGantt.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDeliveryGantt.cs",
       "guide_url": "/docs/project/",
       "api_url": "/docs/project/#api-entry-points",
       "generator_switch": "--showcase-workflows",
@@ -5993,7 +5993,7 @@
       "evidence_url": "/downloads/showcase/workflows/project-dependency-network/preview.png",
       "evidence_label": "Open full-resolution Parallel dependency network",
       "source_url": "/downloads/showcase/workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectDependencyNetwork.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDependencyNetwork.cs",
       "guide_url": "/docs/project/",
       "api_url": "/docs/project/#api-entry-points",
       "generator_switch": "--showcase-workflows",
@@ -6084,7 +6084,7 @@
       "evidence_url": "/downloads/showcase/workflows/project-milestone-timeline/preview.png",
       "evidence_label": "Open full-resolution Release milestone timeline",
       "source_url": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ProjectMilestoneTimeline.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectMilestoneTimeline.cs",
       "guide_url": "/docs/project/",
       "api_url": "/docs/project/#api-entry-points",
       "generator_switch": "--showcase-workflows",
@@ -6183,7 +6183,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-business-case/preview.png",
       "evidence_label": "Preview business case with cost options",
       "source_url": "/downloads/showcase/workflows/word-business-case/BusinessCase.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/BusinessCase.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BusinessCase.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -6266,7 +6266,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-renewal-proposal/preview.png",
       "evidence_label": "Preview managed service renewal proposal",
       "source_url": "/downloads/showcase/workflows/word-renewal-proposal/RenewalProposal.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/RenewalProposal.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/RenewalProposal.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -6349,7 +6349,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-post-incident-review/preview.png",
       "evidence_label": "Preview post-incident review timeline",
       "source_url": "/downloads/showcase/workflows/word-post-incident-review/PostIncidentReview.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/PostIncidentReview.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/PostIncidentReview.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -6432,7 +6432,7 @@
       "evidence_url": "/downloads/showcase/workflows/word-statement-of-work/preview.png",
       "evidence_label": "Preview statement of work and acceptance",
       "source_url": "/downloads/showcase/workflows/word-statement-of-work/StatementOfWork.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/StatementOfWork.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/StatementOfWork.cs",
       "guide_url": "/docs/word/",
       "api_url": "/api/word/",
       "generator_switch": "--showcase-workflows",
@@ -6515,7 +6515,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-cash-flow-forecast/preview.png",
       "evidence_label": "Preview rolling cash-flow forecast",
       "source_url": "/downloads/showcase/workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/CashFlowForecast.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/CashFlowForecast.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -6594,7 +6594,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-asset-depreciation/preview.png",
       "evidence_label": "Preview asset depreciation schedule",
       "source_url": "/downloads/showcase/workflows/excel-asset-depreciation/AssetDepreciation.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/AssetDepreciation.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/AssetDepreciation.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -6673,7 +6673,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-vendor-comparison/preview.png",
       "evidence_label": "Preview weighted vendor scorecard",
       "source_url": "/downloads/showcase/workflows/excel-vendor-comparison/VendorComparison.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/VendorComparison.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/VendorComparison.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -6752,7 +6752,7 @@
       "evidence_url": "/downloads/showcase/workflows/excel-workforce-rota/preview.png",
       "evidence_label": "Preview weekly support rota and coverage",
       "source_url": "/downloads/showcase/workflows/excel-workforce-rota/WorkforceRota.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/WorkforceRota.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkforceRota.cs",
       "guide_url": "/docs/excel/",
       "api_url": "/api/excel/",
       "generator_switch": "--showcase-workflows",
@@ -6829,7 +6829,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-travel-itinerary/preview.png",
       "evidence_label": "Preview travel itinerary and arrival brief",
       "source_url": "/downloads/showcase/workflows/pdf-travel-itinerary/TravelItinerary.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/TravelItinerary.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TravelItinerary.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -6906,7 +6906,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-event-badges/preview.png",
       "evidence_label": "Preview small-format workshop badges",
       "source_url": "/downloads/showcase/workflows/pdf-event-badges/EventBadges.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/EventBadges.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/EventBadges.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -6993,7 +6993,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-maintenance-job-card/preview.png",
       "evidence_label": "Preview fillable maintenance job card",
       "source_url": "/downloads/showcase/workflows/pdf-maintenance-job-card/MaintenanceJobCard.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/MaintenanceJobCard.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/MaintenanceJobCard.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -7070,7 +7070,7 @@
       "evidence_url": "/downloads/showcase/workflows/pdf-risk-assessment/preview.png",
       "evidence_label": "Preview pilot delivery risk review",
       "source_url": "/downloads/showcase/workflows/pdf-risk-assessment/RiskAssessment.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/RiskAssessment.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/RiskAssessment.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
       "generator_switch": "--showcase-workflows",
@@ -7149,7 +7149,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-board-decision/preview.png",
       "evidence_label": "Preview board decision brief",
       "source_url": "/downloads/showcase/workflows/powerpoint-board-decision/BoardDecision.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/BoardDecision.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BoardDecision.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -7242,7 +7242,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-sales-pipeline/preview.png",
       "evidence_label": "Preview sales pipeline review",
       "source_url": "/downloads/showcase/workflows/powerpoint-sales-pipeline/SalesPipelineBrief.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/SalesPipelineBrief.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/SalesPipelineBrief.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -7335,7 +7335,7 @@
       "evidence_url": "/downloads/showcase/workflows/powerpoint-retrospective/preview.png",
       "evidence_label": "Preview pilot retrospective and experiments",
       "source_url": "/downloads/showcase/workflows/powerpoint-retrospective/Retrospective.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/Retrospective.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/Retrospective.cs",
       "guide_url": "/docs/powerpoint/",
       "api_url": "/api/powerpoint/",
       "generator_switch": "--showcase-workflows",
@@ -7428,7 +7428,7 @@
       "evidence_url": "/downloads/showcase/workflows/visio-triage-flow/preview.png",
       "evidence_label": "Preview support triage flow",
       "source_url": "/downloads/showcase/workflows/visio-triage-flow/TriageFlow.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/TriageFlow.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/TriageFlow.cs",
       "guide_url": "/docs/visio/",
       "api_url": "/api/visio/",
       "generator_switch": "--showcase-workflows",
@@ -7511,7 +7511,7 @@
       "evidence_url": "/downloads/showcase/workflows/visio-onboarding-journey/preview.png",
       "evidence_label": "Preview new-starter handover journey",
       "source_url": "/downloads/showcase/workflows/visio-onboarding-journey/OnboardingJourney.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/OnboardingJourney.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/OnboardingJourney.cs",
       "guide_url": "/docs/visio/",
       "api_url": "/api/visio/",
       "generator_switch": "--showcase-workflows",
@@ -7594,7 +7594,7 @@
       "evidence_url": "/downloads/showcase/workflows/markdown-release-checklist/preview.png",
       "evidence_label": "Preview release readiness checklist",
       "source_url": "/downloads/showcase/workflows/markdown-release-checklist/ReleaseChecklist.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ReleaseChecklist.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ReleaseChecklist.cs",
       "guide_url": "/docs/markdown/",
       "api_url": "/api/markdown/",
       "generator_switch": "--showcase-workflows",
@@ -7677,7 +7677,7 @@
       "evidence_url": "/downloads/showcase/workflows/opendocument-client-letter/preview.png",
       "evidence_label": "Preview client appointment letter",
       "source_url": "/downloads/showcase/workflows/opendocument-client-letter/ClientLetter.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/ClientLetter.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/ClientLetter.cs",
       "guide_url": "/docs/open-document/",
       "api_url": "/api/open-document/",
       "generator_switch": "--showcase-workflows",
@@ -7760,7 +7760,7 @@
       "evidence_url": "/downloads/showcase/workflows/rtf-desk-reference/preview.png",
       "evidence_label": "Preview service desk handover reference",
       "source_url": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "source_path": "OfficeIMO.Examples/Showcase/Workflows/DeskReference.cs",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/DeskReference.cs",
       "guide_url": "/docs/rtf/",
       "api_url": "/api/rtf/",
       "generator_switch": "--showcase-workflows",
@@ -8013,7 +8013,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/PatchComplianceReport.docx",
       "destination": "pswriteoffice/patch-compliance-report.docx",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "DOCX created from PowerShell objects by PSWriteOffice."
     },
     {
@@ -8037,7 +8037,7 @@
     {
       "id": "source-officeimo-examples-powershell-patchcompliancereport-ps1",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1",
+      "source": "Sources/OfficeIMO.Examples/PowerShell/PatchComplianceReport.ps1",
       "destination": "source/PowerShell/PatchComplianceReport.ps1.txt",
       "generator": "Copy the generating PowerShell source from the repository",
       "evidence": "PowerShell source for the runnable example."
@@ -8077,7 +8077,7 @@
     {
       "id": "visio-preview",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Visio.Tests/Visio/VisualBaselines/officeimo-visio-premium-cloud-architecture-native-page1.png",
+      "source": "Sources/OfficeIMO.Visio.Tests/Visio/VisualBaselines/officeimo-visio-premium-cloud-architecture-native-page1.png",
       "destination": "visio/premium-cloud-architecture-page1.png",
       "generator": "OfficeIMO.Visio dependency-free native PNG renderer",
       "evidence": "Approved native-renderer baseline for the same premium scenario."
@@ -8325,7 +8325,7 @@
     {
       "id": "source-officeimo-examples-powerpoint-designbriefrecommendationspowerpoint-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerPoint/DesignBriefRecommendationsPowerPoint.cs",
+      "source": "Sources/OfficeIMO.Examples/PowerPoint/DesignBriefRecommendationsPowerPoint.cs",
       "destination": "source/PowerPoint/DesignBriefRecommendationsPowerPoint.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8333,7 +8333,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasedashboard-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseDashboard.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseDashboard.cs",
       "destination": "source/Pdf/Pdf.ShowcaseDashboard.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8341,7 +8341,7 @@
     {
       "id": "source-officeimo-examples-converters-html-htmlmanagedrenderergallery-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Converters/Html/HtmlManagedRendererGallery.cs",
+      "source": "Sources/OfficeIMO.Examples/Converters/Html/HtmlManagedRendererGallery.cs",
       "destination": "source/Converters/Html/HtmlManagedRendererGallery.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8349,7 +8349,7 @@
     {
       "id": "source-officeimo-examples-converters-html-htmlinvoiceshowcase-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Converters/Html/HtmlInvoiceShowcase.cs",
+      "source": "Sources/OfficeIMO.Examples/Converters/Html/HtmlInvoiceShowcase.cs",
       "destination": "source/Converters/Html/HtmlInvoiceShowcase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8357,7 +8357,7 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/RealWorldWorkflowShowcase.cs",
       "destination": "source/Showcase/RealWorldWorkflowShowcase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8365,7 +8365,7 @@
     {
       "id": "source-officeimo-examples-excel-reportworkflow-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Excel/ReportWorkflow.cs",
+      "source": "Sources/OfficeIMO.Examples/Excel/ReportWorkflow.cs",
       "destination": "source/Excel/ReportWorkflow.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8373,7 +8373,7 @@
     {
       "id": "source-officeimo-examples-visio-premiumvisioshowcase-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Visio/PremiumVisioShowcase.cs",
+      "source": "Sources/OfficeIMO.Examples/Visio/PremiumVisioShowcase.cs",
       "destination": "source/Visio/PremiumVisioShowcase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8381,7 +8381,7 @@
     {
       "id": "source-officeimo-tool-commands-reader-readercommand-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs",
+      "source": "Sources/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs",
       "destination": "source/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8389,7 +8389,7 @@
     {
       "id": "source-officeimo-examples-onenote-offlineonenoteexample-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/OneNote/OfflineOneNoteExample.cs",
+      "source": "Sources/OfficeIMO.Examples/OneNote/OfflineOneNoteExample.cs",
       "destination": "source/OneNote/OfflineOneNoteExample.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8397,7 +8397,7 @@
     {
       "id": "source-officeimo-examples-converters-html-htmlfeatureshowcase-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
+      "source": "Sources/OfficeIMO.Examples/Converters/Html/HtmlFeatureShowcase.cs",
       "destination": "source/Converters/Html/HtmlFeatureShowcase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8535,7 +8535,7 @@
     {
       "id": "source-officeimo-examples-word-mailmerge-mailmerge-workflows-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
+      "source": "Sources/OfficeIMO.Examples/Word/MailMerge/MailMerge.Workflows.cs",
       "destination": "source/Word/MailMerge/MailMerge.Workflows.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8619,7 +8619,7 @@
     {
       "id": "source-officeimo-examples-word-reviewreports-reviewreports-workflow-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Word/ReviewReports/ReviewReports.Workflow.cs",
+      "source": "Sources/OfficeIMO.Examples/Word/ReviewReports/ReviewReports.Workflow.cs",
       "destination": "source/Word/ReviewReports/ReviewReports.Workflow.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8677,7 +8677,7 @@
     {
       "id": "source-officeimo-examples-word-comparedocuments-comparedocuments-reports-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Word/CompareDocuments/CompareDocuments.Reports.cs",
+      "source": "Sources/OfficeIMO.Examples/Word/CompareDocuments/CompareDocuments.Reports.cs",
       "destination": "source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8701,7 +8701,7 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-excel-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.Excel.cs",
       "destination": "source/Showcase/DocumentFeatureShowcase.Excel.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8805,7 +8805,7 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-powerpoint-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.PowerPoint.cs",
       "destination": "source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8909,7 +8909,7 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerPoint/ThemeAndLayoutPowerPoint.cs",
+      "source": "Sources/OfficeIMO.Examples/PowerPoint/ThemeAndLayoutPowerPoint.cs",
       "destination": "source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8935,7 +8935,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasestatement-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseStatement.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseStatement.cs",
       "destination": "source/Pdf/Pdf.ShowcaseStatement.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8961,7 +8961,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-rowcolumns-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.RowColumns.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.RowColumns.cs",
       "destination": "source/Pdf/Pdf.RowColumns.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -8987,7 +8987,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-drawinggallery-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.DrawingGallery.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.DrawingGallery.cs",
       "destination": "source/Pdf/Pdf.DrawingGallery.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -9013,7 +9013,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-tablestylegallery-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.TableStyleGallery.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.TableStyleGallery.cs",
       "destination": "source/Pdf/Pdf.TableStyleGallery.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -9063,7 +9063,7 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasemanipulation-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Pdf/Pdf.ShowcaseManipulation.cs",
+      "source": "Sources/OfficeIMO.Examples/Pdf/Pdf.ShowcaseManipulation.cs",
       "destination": "source/Pdf/Pdf.ShowcaseManipulation.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -9097,7 +9097,7 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-cs",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/DocumentFeatureShowcase.cs",
       "destination": "source/Showcase/DocumentFeatureShowcase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
@@ -9131,7 +9131,7 @@
     {
       "id": "word-project-charter-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectCharter.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectCharter.cs",
       "destination": "workflows/word-project-charter/ProjectCharter.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9165,7 +9165,7 @@
     {
       "id": "word-meeting-minutes-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/MeetingMinutes.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MeetingMinutes.cs",
       "destination": "workflows/word-meeting-minutes/MeetingMinutes.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9199,7 +9199,7 @@
     {
       "id": "word-onboarding-checklist-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/OnboardingChecklist.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/OnboardingChecklist.cs",
       "destination": "workflows/word-onboarding-checklist/OnboardingChecklist.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9233,7 +9233,7 @@
     {
       "id": "word-policy-brief-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/PolicyBrief.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/PolicyBrief.cs",
       "destination": "workflows/word-policy-brief/PolicyBrief.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9267,7 +9267,7 @@
     {
       "id": "word-decision-record-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/WordDecisionRecord.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/WordDecisionRecord.cs",
       "destination": "workflows/word-decision-record/WordDecisionRecord.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9291,7 +9291,7 @@
     {
       "id": "excel-budget-scenarios-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/BudgetScenarios.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BudgetScenarios.cs",
       "destination": "workflows/excel-budget-scenarios/BudgetScenarios.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9315,7 +9315,7 @@
     {
       "id": "excel-named-range-pricing-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/NamedRangePricing.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/NamedRangePricing.cs",
       "destination": "workflows/excel-named-range-pricing/NamedRangePricing.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9339,7 +9339,7 @@
     {
       "id": "excel-project-workbook-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectWorkbook.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectWorkbook.cs",
       "destination": "workflows/excel-project-workbook/ProjectWorkbook.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9363,7 +9363,7 @@
     {
       "id": "excel-expense-register-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ExpenseRegister.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ExpenseRegister.cs",
       "destination": "workflows/excel-expense-register/ExpenseRegister.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9387,7 +9387,7 @@
     {
       "id": "excel-object-export-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ObjectExport.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ObjectExport.cs",
       "destination": "workflows/excel-object-export/ObjectExport.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9431,7 +9431,7 @@
     {
       "id": "pdf-branded-invoice-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
       "destination": "workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9457,7 +9457,7 @@
     {
       "id": "pdf-dispatch-note-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/DispatchNote.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/DispatchNote.cs",
       "destination": "workflows/pdf-dispatch-note/DispatchNote.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9493,7 +9493,7 @@
     {
       "id": "pdf-workshop-pack-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/WorkshopPack.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkshopPack.cs",
       "destination": "workflows/pdf-workshop-pack/WorkshopPack.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9519,7 +9519,7 @@
     {
       "id": "pdf-service-catalog-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ServiceCatalog.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceCatalog.cs",
       "destination": "workflows/pdf-service-catalog/ServiceCatalog.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9545,7 +9545,7 @@
     {
       "id": "pdf-weekly-brief-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs",
       "destination": "workflows/pdf-weekly-brief/WeeklyBrief.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9585,7 +9585,7 @@
     {
       "id": "powerpoint-project-roadmap-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectRoadmap.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectRoadmap.cs",
       "destination": "workflows/powerpoint-project-roadmap/ProjectRoadmap.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9633,7 +9633,7 @@
     {
       "id": "powerpoint-training-quiz-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/TrainingQuiz.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingQuiz.cs",
       "destination": "workflows/powerpoint-training-quiz/TrainingQuiz.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9681,7 +9681,7 @@
     {
       "id": "powerpoint-service-overview-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ServiceOverview.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceOverview.cs",
       "destination": "workflows/powerpoint-service-overview/ServiceOverview.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9715,7 +9715,7 @@
     {
       "id": "markdown-incident-runbook-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/IncidentRunbook.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/IncidentRunbook.cs",
       "destination": "workflows/markdown-incident-runbook/IncidentRunbook.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9749,7 +9749,7 @@
     {
       "id": "markdown-decision-record-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/MarkdownDecisionRecord.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MarkdownDecisionRecord.cs",
       "destination": "workflows/markdown-decision-record/MarkdownDecisionRecord.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9783,7 +9783,7 @@
     {
       "id": "markdown-api-handover-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ApiHandover.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ApiHandover.cs",
       "destination": "workflows/markdown-api-handover/ApiHandover.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9827,7 +9827,7 @@
     {
       "id": "word-research-brief-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ResearchBrief.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResearchBrief.cs",
       "destination": "workflows/word-research-brief/ResearchBrief.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9869,7 +9869,7 @@
     {
       "id": "word-service-intake-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ServiceIntake.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceIntake.cs",
       "destination": "workflows/word-service-intake/ServiceIntake.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9913,7 +9913,7 @@
     {
       "id": "word-mixed-orientation-report-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/MixedOrientationReport.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MixedOrientationReport.cs",
       "destination": "workflows/word-mixed-orientation-report/MixedOrientationReport.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9937,7 +9937,7 @@
     {
       "id": "excel-inventory-reorder-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/InventoryReorder.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/InventoryReorder.cs",
       "destination": "workflows/excel-inventory-reorder/InventoryReorder.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9961,7 +9961,7 @@
     {
       "id": "excel-training-matrix-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/TrainingMatrix.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TrainingMatrix.cs",
       "destination": "workflows/excel-training-matrix/TrainingMatrix.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -9985,7 +9985,7 @@
     {
       "id": "excel-operational-trends-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/OperationalTrends.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/OperationalTrends.cs",
       "destination": "workflows/excel-operational-trends/OperationalTrends.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10011,7 +10011,7 @@
     {
       "id": "pdf-equipment-inspection-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs",
       "destination": "workflows/pdf-equipment-inspection/EquipmentInspection.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10037,7 +10037,7 @@
     {
       "id": "pdf-linked-resource-guide-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/LinkedResourceGuide.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/LinkedResourceGuide.cs",
       "destination": "workflows/pdf-linked-resource-guide/LinkedResourceGuide.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10073,7 +10073,7 @@
     {
       "id": "pdf-navigable-handbook-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/NavigableHandbook.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/NavigableHandbook.cs",
       "destination": "workflows/pdf-navigable-handbook/NavigableHandbook.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10113,7 +10113,7 @@
     {
       "id": "powerpoint-results-briefing-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ResultsBriefing.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ResultsBriefing.cs",
       "destination": "workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10161,7 +10161,7 @@
     {
       "id": "powerpoint-branching-playbook-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/BranchingPlaybook.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BranchingPlaybook.cs",
       "destination": "workflows/powerpoint-branching-playbook/BranchingPlaybook.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10195,7 +10195,7 @@
     {
       "id": "markdown-migration-guide-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/MigrationGuide.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MigrationGuide.cs",
       "destination": "workflows/markdown-migration-guide/MigrationGuide.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10229,7 +10229,7 @@
     {
       "id": "markdown-data-dictionary-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/DataDictionary.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/DataDictionary.cs",
       "destination": "workflows/markdown-data-dictionary/DataDictionary.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10263,7 +10263,7 @@
     {
       "id": "html-course-certificate-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/CourseCertificate.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/CourseCertificate.cs",
       "destination": "workflows/html-course-certificate/CourseCertificate.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10297,7 +10297,7 @@
     {
       "id": "html-service-level-report-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ServiceLevelReport.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ServiceLevelReport.cs",
       "destination": "workflows/html-service-level-report/ServiceLevelReport.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10331,7 +10331,7 @@
     {
       "id": "opendocument-service-proposal-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/OpenProposal.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenProposal.cs",
       "destination": "workflows/opendocument-service-proposal/OpenProposal.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10373,7 +10373,7 @@
     {
       "id": "opendocument-workshop-agenda-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/OpenWorkshopAgenda.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/OpenWorkshopAgenda.cs",
       "destination": "workflows/opendocument-workshop-agenda/OpenWorkshopAgenda.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10407,7 +10407,7 @@
     {
       "id": "rtf-support-bulletin-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/SupportBulletin.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/SupportBulletin.cs",
       "destination": "workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10439,7 +10439,7 @@
     {
       "id": "visio-approval-swimlane-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ApprovalSwimlane.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ApprovalSwimlane.cs",
       "destination": "workflows/visio-approval-swimlane/ApprovalSwimlane.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10471,7 +10471,7 @@
     {
       "id": "visio-team-organisation-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/TeamOrganisation.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TeamOrganisation.cs",
       "destination": "workflows/visio-team-organisation/TeamOrganisation.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10527,7 +10527,7 @@
     {
       "id": "project-delivery-gantt-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectDeliveryGantt.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDeliveryGantt.cs",
       "destination": "workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10575,7 +10575,7 @@
     {
       "id": "project-dependency-network-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectDependencyNetwork.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectDependencyNetwork.cs",
       "destination": "workflows/project-dependency-network/ProjectDependencyNetwork.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10639,7 +10639,7 @@
     {
       "id": "project-milestone-timeline-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ProjectMilestoneTimeline.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ProjectMilestoneTimeline.cs",
       "destination": "workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10673,7 +10673,7 @@
     {
       "id": "word-business-case-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/BusinessCase.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BusinessCase.cs",
       "destination": "workflows/word-business-case/BusinessCase.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10707,7 +10707,7 @@
     {
       "id": "word-renewal-proposal-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/RenewalProposal.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/RenewalProposal.cs",
       "destination": "workflows/word-renewal-proposal/RenewalProposal.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10741,7 +10741,7 @@
     {
       "id": "word-post-incident-review-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/PostIncidentReview.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/PostIncidentReview.cs",
       "destination": "workflows/word-post-incident-review/PostIncidentReview.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10775,7 +10775,7 @@
     {
       "id": "word-statement-of-work-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/StatementOfWork.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/StatementOfWork.cs",
       "destination": "workflows/word-statement-of-work/StatementOfWork.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10799,7 +10799,7 @@
     {
       "id": "excel-cash-flow-forecast-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/CashFlowForecast.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/CashFlowForecast.cs",
       "destination": "workflows/excel-cash-flow-forecast/CashFlowForecast.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10823,7 +10823,7 @@
     {
       "id": "excel-asset-depreciation-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/AssetDepreciation.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/AssetDepreciation.cs",
       "destination": "workflows/excel-asset-depreciation/AssetDepreciation.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10847,7 +10847,7 @@
     {
       "id": "excel-vendor-comparison-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/VendorComparison.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/VendorComparison.cs",
       "destination": "workflows/excel-vendor-comparison/VendorComparison.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10871,7 +10871,7 @@
     {
       "id": "excel-workforce-rota-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/WorkforceRota.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/WorkforceRota.cs",
       "destination": "workflows/excel-workforce-rota/WorkforceRota.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10897,7 +10897,7 @@
     {
       "id": "pdf-travel-itinerary-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/TravelItinerary.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TravelItinerary.cs",
       "destination": "workflows/pdf-travel-itinerary/TravelItinerary.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10933,7 +10933,7 @@
     {
       "id": "pdf-event-badges-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/EventBadges.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/EventBadges.cs",
       "destination": "workflows/pdf-event-badges/EventBadges.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10959,7 +10959,7 @@
     {
       "id": "pdf-maintenance-job-card-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/MaintenanceJobCard.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/MaintenanceJobCard.cs",
       "destination": "workflows/pdf-maintenance-job-card/MaintenanceJobCard.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -10985,7 +10985,7 @@
     {
       "id": "pdf-risk-assessment-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/RiskAssessment.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/RiskAssessment.cs",
       "destination": "workflows/pdf-risk-assessment/RiskAssessment.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11025,7 +11025,7 @@
     {
       "id": "powerpoint-board-decision-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/BoardDecision.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BoardDecision.cs",
       "destination": "workflows/powerpoint-board-decision/BoardDecision.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11065,7 +11065,7 @@
     {
       "id": "powerpoint-sales-pipeline-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/SalesPipelineBrief.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/SalesPipelineBrief.cs",
       "destination": "workflows/powerpoint-sales-pipeline/SalesPipelineBrief.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11105,7 +11105,7 @@
     {
       "id": "powerpoint-retrospective-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/Retrospective.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/Retrospective.cs",
       "destination": "workflows/powerpoint-retrospective/Retrospective.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11137,7 +11137,7 @@
     {
       "id": "visio-triage-flow-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/TriageFlow.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/TriageFlow.cs",
       "destination": "workflows/visio-triage-flow/TriageFlow.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11169,7 +11169,7 @@
     {
       "id": "visio-onboarding-journey-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/OnboardingJourney.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/OnboardingJourney.cs",
       "destination": "workflows/visio-onboarding-journey/OnboardingJourney.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11203,7 +11203,7 @@
     {
       "id": "markdown-release-checklist-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ReleaseChecklist.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ReleaseChecklist.cs",
       "destination": "workflows/markdown-release-checklist/ReleaseChecklist.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11237,7 +11237,7 @@
     {
       "id": "opendocument-client-letter-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/ClientLetter.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/ClientLetter.cs",
       "destination": "workflows/opendocument-client-letter/ClientLetter.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11271,7 +11271,7 @@
     {
       "id": "rtf-desk-reference-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/Showcase/Workflows/DeskReference.cs",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/DeskReference.cs",
       "destination": "workflows/rtf-desk-reference/DeskReference.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
@@ -11281,7 +11281,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/BudgetForecastReview.xlsx",
       "destination": "pswriteoffice/budget-forecast-review.xlsx",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native XLSX generated from BudgetForecast.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11289,7 +11289,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/BudgetForecastReview.docx",
       "destination": "pswriteoffice/budget-forecast-review.docx",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native DOCX generated from BudgetForecast.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11297,7 +11297,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/BudgetForecastReview.pdf",
       "destination": "pswriteoffice/budget-forecast-review.pdf",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native PDF generated from BudgetForecast.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11313,7 +11313,7 @@
     {
       "id": "pswriteoffice-budget-review-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1",
+      "source": "Sources/OfficeIMO.Examples/PowerShell/BudgetForecastReview.ps1",
       "destination": "source/PowerShell/BudgetForecastReview.ps1.txt",
       "generator": "Copy the generating PowerShell source from the repository",
       "evidence": "Complete generating script. Pass a separate CSV with -InputPath or keep the sample under Data/."
@@ -11321,7 +11321,7 @@
     {
       "id": "pswriteoffice-budget-review-input",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerShell/Data/BudgetForecast.csv",
+      "source": "Sources/OfficeIMO.Examples/PowerShell/Data/BudgetForecast.csv",
       "destination": "source/PowerShell/Data/BudgetForecast.csv",
       "generator": "Copy the synthetic CSV input from the repository",
       "evidence": "Exact input snapshot used to generate the downloadable files."
@@ -11331,7 +11331,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/ProjectDeliveryPack.xlsx",
       "destination": "pswriteoffice/project-delivery-pack.xlsx",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native XLSX generated from ProjectMilestones.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11339,7 +11339,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/ProjectDeliveryPack.docx",
       "destination": "pswriteoffice/project-delivery-pack.docx",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native DOCX generated from ProjectMilestones.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11347,7 +11347,7 @@
       "sourceRoot": "documents",
       "source": "PowerShell/ProjectDeliveryPack.pdf",
       "destination": "pswriteoffice/project-delivery-pack.pdf",
-      "generator": "pwsh -NoProfile -File OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
+      "generator": "pwsh -NoProfile -File Sources/OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1 -OutputDirectory ./out -ModuleVersion {moduleVersion}",
       "evidence": "Native PDF generated from ProjectMilestones.csv by PSWriteOffice {moduleVersion}."
     },
     {
@@ -11363,7 +11363,7 @@
     {
       "id": "pswriteoffice-project-delivery-source",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1",
+      "source": "Sources/OfficeIMO.Examples/PowerShell/ProjectDeliveryPack.ps1",
       "destination": "source/PowerShell/ProjectDeliveryPack.ps1.txt",
       "generator": "Copy the generating PowerShell source from the repository",
       "evidence": "Complete generating script. Pass a separate CSV with -InputPath or keep the sample under Data/."
@@ -11371,7 +11371,7 @@
     {
       "id": "pswriteoffice-project-delivery-input",
       "sourceRoot": "repository",
-      "source": "OfficeIMO.Examples/PowerShell/Data/ProjectMilestones.csv",
+      "source": "Sources/OfficeIMO.Examples/PowerShell/Data/ProjectMilestones.csv",
       "destination": "source/PowerShell/Data/ProjectMilestones.csv",
       "generator": "Copy the synthetic CSV input from the repository",
       "evidence": "Exact input snapshot used to generate the downloadable files."

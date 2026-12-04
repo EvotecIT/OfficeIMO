@@ -16,7 +16,7 @@ namespace OfficeIMO.OpenXml.Internal;
 /// pass through the pattern is darkened or lightened in linear light, spread between -70% and
 /// +70%: a pattern of length L used by n items has n / L + 1 passes (n passes for one accent).
 /// The fixtures in
-/// <c>OfficeIMO.TestAssets/Documents/Charts/AutomaticColors</c> pin these rules to Office exports.
+/// <c>Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors</c> pin these rules to Office exports.
 /// </remarks>
 internal static class OfficeOpenXmlChartAutomaticColors {
     internal const string AutomaticSeriesColorExtensionUri = "urn:officeimo:chart:auto-series-color:1";

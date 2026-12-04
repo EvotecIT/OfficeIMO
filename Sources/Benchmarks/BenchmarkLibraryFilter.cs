@@ -56,7 +56,7 @@ internal static class BenchmarkLibraryFilter {
         if (stream is null) {
             throw new InvalidOperationException(
                 $"The benchmark library policy is not embedded in {typeof(BenchmarkLibraryFilter).Assembly.GetName().Name}. " +
-                "Import Benchmarks/BenchmarkLibraryFilter.props in the project that compiles BenchmarkLibraryFilter.cs.");
+                "Import Sources/Benchmarks/BenchmarkLibraryFilter.props in the project that compiles BenchmarkLibraryFilter.cs.");
         }
 
         BenchmarkPolicyDocument? document;

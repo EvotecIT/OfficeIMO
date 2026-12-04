@@ -27,21 +27,21 @@
     <ProjectReference Include="..\OfficeIMO.Web.Fonts\OfficeIMO.Web.Fonts.csproj" />
     <ProjectReference Include="..\OfficeIMO.Web.Fonts.Fallback\OfficeIMO.Web.Fonts.Fallback.csproj" />
     <ProjectReference Include="..\OfficeIMO.Web.Fonts.Notebook\OfficeIMO.Web.Fonts.Notebook.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Drawing.HarfBuzz\OfficeIMO.Drawing.HarfBuzz.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Pdf.Word\OfficeIMO.Pdf.Word.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Pdf.Excel\OfficeIMO.Pdf.Excel.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Pdf.PowerPoint\OfficeIMO.Pdf.PowerPoint.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Excel.Pdf\OfficeIMO.Excel.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Publisher.Pdf\OfficeIMO.Publisher.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Notebook.Pdf\OfficeIMO.Notebook.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Markdown.Html\OfficeIMO.Markdown.Html.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.MarkdownRenderer\OfficeIMO.MarkdownRenderer.csproj" />
-    <ProjectReference Include="..\..\..\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Workflows\OfficeIMO.Workflows.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Drawing.HarfBuzz\OfficeIMO.Drawing.HarfBuzz.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Html.Pdf\OfficeIMO.Html.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Pdf.Word\OfficeIMO.Pdf.Word.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Pdf.Excel\OfficeIMO.Pdf.Excel.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Pdf.PowerPoint\OfficeIMO.Pdf.PowerPoint.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Excel.Pdf\OfficeIMO.Excel.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Publisher.Pdf\OfficeIMO.Publisher.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Notebook.Pdf\OfficeIMO.Notebook.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Markdown.Html\OfficeIMO.Markdown.Html.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.MarkdownRenderer\OfficeIMO.MarkdownRenderer.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -62,7 +62,7 @@
           CopyToOutputDirectory="PreserveNewest"
           CopyToPublishDirectory="PreserveNewest" />
     <None Update="Assets\Fonts\font-pack.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\..\..\OfficeIMO.Core\THIRD-PARTY-NOTICES.md"
+    <Content Include="..\..\..\Sources\OfficeIMO.Core\THIRD-PARTY-NOTICES.md"
              Link="wwwroot\licenses\OfficeIMO.Core-THIRD-PARTY-NOTICES.md"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
@@ -74,7 +74,7 @@
              Link="wwwroot\samples\pdf-branded-invoice.pdf"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\..\..\OfficeIMO.Publisher.Tests\Fixtures\native-authored.pub"
+    <Content Include="..\..\..\Sources\OfficeIMO.Publisher.Tests\Fixtures\native-authored.pub"
              Link="wwwroot\samples\native-authored.pub"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />

@@ -1,6 +1,6 @@
 # Project format and operation support
 
-This matrix describes the `OfficeIMO.Project` file API. Microsoft Project 2024 build **16.0.20326.20144**, running with `pl-PL` locale, produced the paired synthetic MPP/XML fixtures in `OfficeIMO.Project.Tests/Fixtures/Project2024`. Their manifest records provenance, redistribution basis, hashes, and format family.
+This matrix describes the `OfficeIMO.Project` file API. Microsoft Project 2024 build **16.0.20326.20144**, running with `pl-PL` locale, produced the paired synthetic MPP/XML fixtures in `Sources/OfficeIMO.Project.Tests/Fixtures/Project2024`. Their manifest records provenance, redistribution basis, hashes, and format family.
 
 ## XML operations
 
@@ -165,7 +165,7 @@ Project application automation disables macros and records semantic readback and
 
 `PreviewDependencyLag` calculates the original and proposed task dates, float, and assignment work intervals. The profile covers one local finish-to-start link from a top-level automatic fixed-units task to a top-level automatic unassigned milestone. The predecessor has an unstarted, 100% work assignment with a flat curve or a single interruption, and its resource calendar can include a dated exception. The preview reports the predecessor finish, working lag, and resulting milestone bound. It leaves native cost and rate data in the source. The proposal keeps the original lag unit and increases by whole project workdays. `ApplyDependencyLag` requires the original document revision, and default strict save carries the work curves, actuals, cost, and baselines into the new MPP.
 
-The synthetic flat and split files produced in Microsoft Project build 16.0.20625.20142 exercise a zero-to-one-working-day edit. Both plans retain 1,920 minutes of assignment work and zero actual work, with free and total float remaining at zero. The [fixture manifest](../OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) records the inputs and producer, and the [verification commands](../Build/Project/README.md) cover unchanged source bytes, immediate native readback, and application reopen.
+The synthetic flat and split files produced in Microsoft Project build 16.0.20625.20142 exercise a zero-to-one-working-day edit. Both plans retain 1,920 minutes of assignment work and zero actual work, with free and total float remaining at zero. The [fixture manifest](../OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/manifest.json) records the inputs and producer, and the [verification commands](../../Build/Project/README.md) cover unchanged source bytes, immediate native readback, and application reopen.
 
 ## MPX exchange
 
@@ -187,4 +187,4 @@ The package targets `netstandard2.0`, `net8.0`, `net10.0`, and Windows `net472`.
 
 The shared PowerForge benchmark runner measures process startup, load, validation, scalar edit, save, and independent streaming XML readback. Cases contain 1,000/10,000/100,000 tasks; a 10,000-level hierarchy; up to four predecessors per task; 100,000 timephased intervals; a 10,000-calendar inheritance chain; and 10,000 mirrored calendar exceptions. Calendar binding, cycle detection, and mirror matching use linear traversals with cancellation checkpoints. Explicit larger outline/element budgets are used where needed. Inputs are synthetic, so these measurements are not guarantees for arbitrary files with large opaque XML payloads.
 
-The qualification budgets are 2 GiB process peak working set, 4 GiB allocated during load/edit/save, and 30 seconds median lifecycle time on the recorded reference machine. Cancellation is cooperative and checked during parsing and record traversal; it cannot interrupt an individual platform XML allocation. See [verification tooling](../Build/Project/README.md) for reproduction and evidence handling.
+The qualification budgets are 2 GiB process peak working set, 4 GiB allocated during load/edit/save, and 30 seconds median lifecycle time on the recorded reference machine. Cancellation is cooperative and checked during parsing and record traversal; it cannot interrupt an individual platform XML allocation. See [verification tooling](../../Build/Project/README.md) for reproduction and evidence handling.

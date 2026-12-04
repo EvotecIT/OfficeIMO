@@ -25,7 +25,7 @@ also exercise the modern alpha flag and reject contradictory straight-alpha
 declarations. Both variants are recorded separately from the independently
 decoded ordinary corpus.
 
-The test-only helper `OfficeIMO.TestAssets/JpegXrTestFixture.cs` creates orientation
+The test-only helper `Sources/OfficeIMO.TestAssets/JpegXrTestFixture.cs` creates orientation
 and embedded-profile variants by appending a replacement directory. It retains
 all original encoded packets and their offsets.
 

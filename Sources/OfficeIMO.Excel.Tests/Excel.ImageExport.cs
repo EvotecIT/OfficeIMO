@@ -3370,7 +3370,7 @@ namespace OfficeIMO.Tests {
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
             // Office draws automatic markers on line series that store none
-            // (OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/line-markers.pptx).
+            // (Sources/OfficeIMO.TestAssets/Documents/Charts/AutomaticColors/line-markers.pptx).
             Assert.True(visualChart.Snapshot.Data.Series[0].ShowMarkers);
             Assert.Equal(OfficeChartMarkerShape.Diamond, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.Equal(7, visualChart.Snapshot.Data.Series[0].MarkerSize?.ToPoints());

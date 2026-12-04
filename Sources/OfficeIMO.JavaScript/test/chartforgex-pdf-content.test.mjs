@@ -9,7 +9,7 @@ import { NotSupportedError } from "../dist/core/index.js";
 import { Crc32 } from "../dist/zip/index.js";
 import { inspectPdf } from "./pdf-reader.mjs";
 
-const font = new PdfFont(new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
+const font = new PdfFont(new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))));
 const labels = ["Łódź – Zażółć gęślą jaźń", "Größe über Straße", "Façade, cœur, où"];
 const chart = (texts, extra = "") => ({ version: 1, title: texts[0], x: { kind: "category" }, series: [],
   svg: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200">${texts.map((text, i) => `<text x="10" y="${40 + i * 40}">${text}</text>`).join("")}${extra}</svg>` });
@@ -41,7 +41,7 @@ test("Decomposed Polish, German and French chart text round-trips through an emb
   assert.match(all, /\/FontFile2 \d+ 0 R/);
   assert.ok(!/\/Subtype \/Type1/.test(all), "No text falls back to a standard font");
   const subset = [...pdf.objects.values()].find(object => /\/Length1 \d+/.test(object.body));
-  assert.ok(subset.stream.length < (await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))).length / 4,
+  assert.ok(subset.stream.length < (await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url))).length / 4,
     "Only the used glyphs are embedded");
   assert.deepEqual(diagnostics, []);
 });

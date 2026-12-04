@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelLegacyCryptoApiStorageTests {
     [Fact]
     public void Encrypted_summary_restores_nested_storage_metadata_and_supports_plaintext_save_and_password_rotation() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         byte[] source = File.ReadAllBytes(path);
         byte[] encrypted = EncryptWithSummary(source, out OfficeCompoundFile original, out Guid storageClassId);
         Assert.True(OfficeCompoundFileReader.TryRead(encrypted, out OfficeCompoundFile? encryptedCompound, out string? encryptedError), encryptedError);
@@ -61,7 +61,7 @@ public sealed class ExcelLegacyCryptoApiStorageTests {
 
     [Fact]
     public void Truncated_encrypted_summary_is_rejected_instead_of_losing_hidden_content() {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xls");
         byte[] encrypted = EncryptWithSummary(File.ReadAllBytes(path), out _, out _);
         Assert.True(OfficeCompoundFileReader.TryRead(encrypted, out OfficeCompoundFile? compound, out string? error), error);
         byte[] damaged = OfficeCompoundFileWriter.Rewrite(compound!, new Dictionary<string, byte[]> { ["encryption"] = new byte[7] });
@@ -72,7 +72,7 @@ public sealed class ExcelLegacyCryptoApiStorageTests {
     [InlineData("officeimo-cryptoapi-summary.xls")]
     [InlineData("excel-cryptoapi-summary-readback.xls")]
     public void Native_consumer_readback_retains_encrypted_property_values_and_inert_VBA(string filename) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", filename);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", filename);
         byte[] bytes = File.ReadAllBytes(path);
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? raw, out string? error), error);
         Assert.All(raw!.Streams.Keys.Where(name => name.StartsWith("_VBA_PROJECT_CUR/", StringComparison.OrdinalIgnoreCase)),

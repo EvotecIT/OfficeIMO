@@ -13,8 +13,8 @@ New-Item -ItemType Directory -Path $feedPath -Force | Out-Null
 Push-Location $repositoryRoot
 try {
     $projects = @(
-        'OfficeIMO.Core/OfficeIMO.Core.csproj',
-        'OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj'
+        'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj'
     )
 
     foreach ($project in $projects) {

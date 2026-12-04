@@ -1129,7 +1129,7 @@ namespace OfficeIMO.Tests {
             if (updateBaselines) {
                 DirectoryInfo? sourceDirectory = directory;
                 while (sourceDirectory != null) {
-                    string testAssetsRoot = Path.Combine(sourceDirectory.FullName, "OfficeIMO.TestAssets");
+                    string testAssetsRoot = Path.Combine(sourceDirectory.FullName, "Sources", "OfficeIMO.TestAssets");
                     if (Directory.Exists(Path.Combine(testAssetsRoot, "Documents", "LegacyXlsCorpus"))) {
                         return testAssetsRoot;
                     }

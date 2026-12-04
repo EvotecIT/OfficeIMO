@@ -4,11 +4,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - 'OfficeIMO.Odbc/**'
-      - 'OfficeIMO.Odbc.Tests/**'
-      - 'OfficeIMO.Odbc.Verification/**'
-      - 'OfficeIMO.Excel/**'
-      - 'OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Odbc/**'
+      - 'Sources/OfficeIMO.Odbc.Tests/**'
+      - 'Sources/OfficeIMO.Odbc.Verification/**'
+      - 'Sources/OfficeIMO.Excel/**'
+      - 'Sources/OfficeIMO.Core/**'
       - 'Directory.Build.*'
       - 'global.json'
       - '.github/workflows/odbc-contracts.yml'
@@ -16,11 +16,11 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - 'OfficeIMO.Odbc/**'
-      - 'OfficeIMO.Odbc.Tests/**'
-      - 'OfficeIMO.Odbc.Verification/**'
-      - 'OfficeIMO.Excel/**'
-      - 'OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Odbc/**'
+      - 'Sources/OfficeIMO.Odbc.Tests/**'
+      - 'Sources/OfficeIMO.Odbc.Verification/**'
+      - 'Sources/OfficeIMO.Excel/**'
+      - 'Sources/OfficeIMO.Core/**'
       - 'Directory.Build.*'
       - 'global.json'
       - '.github/workflows/odbc-contracts.yml'
@@ -51,21 +51,21 @@ jobs:
         with:
           global-json-file: global.json
       - name: Test workbook snapshots and command contracts
-        run: dotnet test OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj -c Release -m:1
+        run: dotnet test Sources/OfficeIMO.Odbc.Tests/OfficeIMO.Odbc.Tests.csproj -c Release -m:1
       - name: Publish native driver
-        run: dotnet publish OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc -m:1
+        run: dotnet publish Sources/OfficeIMO.Odbc/OfficeIMO.Odbc.csproj -c Release -r win-x64 -p:OfficeIMOOdbcNative=true -o artifacts/odbc -m:1
       - name: Build independent ADO.NET ODBC client
-        run: dotnet build OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c Release -o artifacts/odbc-client -m:1
+        run: dotnet build Sources/OfficeIMO.Odbc.Verification/OfficeIMO.Odbc.Verification.csproj -c Release -o artifacts/odbc-client -m:1
       - name: Assemble and verify the Windows x64 candidate
         shell: pwsh
         run: |
-          $archive = python OfficeIMO.Odbc.Verification/package_candidate.py --publish artifacts/odbc --assets OfficeIMO.Odbc/obj/project.assets.json --output artifacts/odbc-candidate --source-revision $env:GITHUB_SHA
+          $archive = python Sources/OfficeIMO.Odbc.Verification/package_candidate.py --publish artifacts/odbc --assets Sources/OfficeIMO.Odbc/obj/project.assets.json --output artifacts/odbc-candidate --source-revision $env:GITHUB_SHA
           $expected = ((Get-Content -LiteralPath "$archive.sha256" -Raw) -split '\s+')[0]
           if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
             throw 'The ODBC archive does not match its SHA-256 sidecar.'
           }
           Expand-Archive -LiteralPath $archive -DestinationPath artifacts/odbc-tested
-          python OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc-tested/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
+          python Sources/OfficeIMO.Odbc.Verification/native_smoke.py --driver artifacts/odbc-tested/OfficeIMO.Odbc.dll --ado-consumer artifacts/odbc-client/OfficeIMO.Odbc.Verification.dll
       - uses: actions/upload-artifact@v7
         with:
           name: officeimo-odbc-win-x64-${{ github.sha }}

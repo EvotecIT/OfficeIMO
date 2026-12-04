@@ -47,7 +47,7 @@
     <Reference Include="System.IO.Compression" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
-    <Compile Include="..\Build\Benchmarks\OfficeEvidenceBudget.cs" Link="OfficeEvidenceBudget.cs" />
+    <Compile Include="..\..\Build\Benchmarks\OfficeEvidenceBudget.cs" Link="OfficeEvidenceBudget.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Benchmarks\BenchmarkLibrarySelection.cs" Link="Shared\BenchmarkLibrarySelection.cs" />

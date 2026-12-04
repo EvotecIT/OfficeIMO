@@ -121,7 +121,7 @@
     "findings": [],
     "confirmationUsed": false
   },
-  "nativeApplicationEvidence": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-images-v15.4.json",
+  "nativeApplicationEvidence": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-images-v15.4.json",
   "qualificationLimits": [
     "Actual macOS arm64 NativeAOT execution of the recorded bounded profiles; this does not qualify other architectures or frameworks.",
     "Complete composed PDFs are managed evidence; composed PDF NativeAOT is not established by these executions.",

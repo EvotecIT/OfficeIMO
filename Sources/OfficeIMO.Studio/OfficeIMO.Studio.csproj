@@ -51,5 +51,5 @@
     <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
   </ItemGroup>
 
-  <Import Project="../Build/Studio/Studio.Licenses.props" />
+  <Import Project="../../Build/Studio/Studio.Licenses.props" />
 </Project>

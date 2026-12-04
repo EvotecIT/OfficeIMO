@@ -5,7 +5,7 @@ namespace OfficeIMO.Bibliography.Tests.Packaging;
 public sealed class BibliographyDependencyGuardrailTests {
     [Fact]
     public void Production_package_has_only_the_intended_dependencies() {
-        XDocument project = XDocument.Load(Path.Combine(GetRepositoryRoot(), "OfficeIMO.Bibliography", "OfficeIMO.Bibliography.csproj"));
+        XDocument project = XDocument.Load(Path.Combine(GetRepositoryRoot(), "Sources", "OfficeIMO.Bibliography", "OfficeIMO.Bibliography.csproj"));
 
         string[] projects = project.Descendants().Where(element => element.Name.LocalName == "ProjectReference").Select(element => Path.GetFileNameWithoutExtension(((string?)element.Attribute("Include") ?? string.Empty).Replace('\\', '/'))).ToArray();
         string[] packages = project.Descendants().Where(element => element.Name.LocalName == "PackageReference").Select(element => (string?)element.Attribute("Include") ?? string.Empty).ToArray();

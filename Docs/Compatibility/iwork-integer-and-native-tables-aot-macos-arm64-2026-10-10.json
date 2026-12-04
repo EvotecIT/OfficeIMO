@@ -85,24 +85,24 @@
   ],
   "nativeReferences": [
     {
-      "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.numbers",
+      "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.numbers",
       "bytes": 684594,
       "sha256": "99f2f0445b9985feac658fa876502c854452026e383f078d41d41260a9cfc0b1",
-      "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json",
+      "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-functions-v14.5.json",
       "scope": "19 bounded GCD/LCM literal calls; conservative native coercion/precision mapping and shared Excel integer evaluation"
     },
     {
-      "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-v14.5.numbers",
+      "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-v14.5.numbers",
       "bytes": 678192,
       "sha256": "f26c9e0ef5e2e385dee2d117a491a9f078ab29bdf206154be774a922185a0911",
-      "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-v14.5.json",
+      "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-table-borders-v14.5.json",
       "scope": "16 values,64 edges,custom indexed palette,blank D3 and native Excel save/reopen; selected padding remains omitted under explicit partial acceptance"
     },
     {
-      "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.pages",
+      "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.pages",
       "bytes": 666745,
       "sha256": "d6fefca93e07ab4c2f8557f91ad6dd34bca5864c0372733751d74db992fcc65d",
-      "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.json",
+      "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-table-borders-v15.4.json",
       "scope": "16 values,64 edges,native Pages save/reopen,effective dimensions; positioned geometry remains an explicit partial limit"
     }
   ],
@@ -149,7 +149,7 @@
     }
   ],
   "reproduction": [
-    "DOTNET_PROCESSOR_COUNT=2 dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true -m:2 -p:UseSharedCompilation=false",
+    "DOTNET_PROCESSOR_COUNT=2 dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true -m:2 -p:UseSharedCompilation=false",
     "Run the published OfficeIMO.IWork.AotSmoke executable directly."
   ]
 }

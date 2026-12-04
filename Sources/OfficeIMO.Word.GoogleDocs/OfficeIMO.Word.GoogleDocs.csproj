@@ -28,7 +28,7 @@
             <Pack>True</Pack>
             <PackagePath>\</PackagePath>
         </None>
-        <None Include="..\Assets\OfficeIMO.png">
+        <None Include="..\..\Assets\OfficeIMO.png">
             <Pack>True</Pack>
             <PackagePath>\</PackagePath>
         </None>

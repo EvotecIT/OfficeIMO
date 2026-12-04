@@ -97,7 +97,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPageMarginShaping_RegisteredFallbackKeepsEachFontAndItsPositionedMarks() {
         HtmlPdfExportOptions options = PageMarginShapingOptions();
         options.Fonts.Add("Latin", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf")));
+            "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf")));
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
             PageMarginShapingSource("top-center", "A\u0301 لَا", "width:max-content;font-family:Latin,Typography", string.Empty)), options);
         HtmlRenderText[] text = PageMarginShapedText(PageMarginGeometryBox(Assert.Single(rendered.Pages), "top-center"));
@@ -257,7 +257,7 @@ public sealed partial class HtmlRenderingTests {
 
     private static HtmlPdfExportOptions PageMarginShapingOptions(bool cff = false, byte[]? fontData = null) {
         byte[] data = fontData ?? File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), cff
-            ? "OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"
+            ? "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"
             : "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf"));
         var options = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AllowSystemFontFallback = false,

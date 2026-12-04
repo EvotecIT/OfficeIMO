@@ -38,7 +38,7 @@ does not select the PowerShell runtime.
 Build with the repository-selected SDK:
 
 ```powershell
-dotnet build OfficeIMO.Migration.Benchmarks/OfficeIMO.Migration.Benchmarks.csproj -c Release
+dotnet build Sources/OfficeIMO.Migration.Benchmarks/OfficeIMO.Migration.Benchmarks.csproj -c Release
 ```
 
 Run a small smoke case before the full matrix:
@@ -83,8 +83,8 @@ The executable also validates one input without measurement (including eager sea
 and diagnostic digests:
 
 ```powershell
-dotnet OfficeIMO.Migration.Benchmarks/bin/Release/net10.0/OfficeIMO.Migration.Benchmarks.dll --validate OfficeXml 100
-dotnet OfficeIMO.Migration.Benchmarks/bin/Release/net10.0/OfficeIMO.Migration.Benchmarks.dll --validate Word95Notes 1000
+dotnet Sources/OfficeIMO.Migration.Benchmarks/bin/Release/net10.0/OfficeIMO.Migration.Benchmarks.dll --validate OfficeXml 100
+dotnet Sources/OfficeIMO.Migration.Benchmarks/bin/Release/net10.0/OfficeIMO.Migration.Benchmarks.dll --validate Word95Notes 1000
 ```
 
 Inspect all raw samples, including regressions and repeated-launch variation.

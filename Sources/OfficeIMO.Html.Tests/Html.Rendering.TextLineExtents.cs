@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
             var options = new HtmlRenderOptions { ViewportWidth = 400D, Margins = HtmlRenderMargins.All(0D) };
             options.Fonts.Add("Pinned", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-                "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+                "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
             HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(document, options);
             HtmlRenderText[] text = EnumerateRenderVisuals(rendered.Pages[0].Scene)
                 .OfType<HtmlRenderText>().ToArray();

@@ -211,7 +211,7 @@
   "internalizeCandidates": [
     {
       "type": "OfficeIMO.Markdown.MarkdownNative* (MarkdownNativeDocument and ~45 *Snapshot/*Field types)",
-      "file": "OfficeIMO.Markdown/Native/",
+      "file": "Sources/OfficeIMO.Markdown/Native/",
       "why": "Retain the exact public MarkdownNative model family, including current *Info names. MarkdownNativeDocument.Parse/ToMarkdown is a documented user contract, and native renderer interchange and extension models remain public. The internal snapshot factory is already hidden.",
       "reviewDisposition": "retained-public-renderer-contract",
       "currentTypes": [
@@ -567,9 +567,9 @@
         }
       ],
       "evidence": [
-        "OfficeIMO.Markdown/README.md",
-        "OfficeIMO.MarkdownRenderer/README.md",
-        "OfficeIMO.MarkdownRenderer.SamplePlugin/SampleMarkdownRenderer.cs"
+        "Sources/OfficeIMO.Markdown/README.md",
+        "Sources/OfficeIMO.MarkdownRenderer/README.md",
+        "Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/SampleMarkdownRenderer.cs"
       ],
       "reviewStatus": "scratch-only reviewed retention; no source visibility change"
     },
@@ -590,8 +590,8 @@
         }
       ],
       "evidence": [
-        "OfficeIMO.Markdown/Utilities/MarkdownTranscriptPreparation.cs",
-        "OfficeIMO.MarkdownRenderer/MarkdownRendererIntelligenceXLegacyMigration.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownTranscriptPreparation.cs",
+        "Sources/OfficeIMO.MarkdownRenderer/MarkdownRendererIntelligenceXLegacyMigration.cs"
       ],
       "reviewStatus": "scratch-only reviewed retention; no source visibility change"
     },
@@ -627,19 +627,19 @@
         }
       ],
       "evidence": [
-        "OfficeIMO.Markdown/Utilities/HtmlAssetMerger.cs",
-        "OfficeIMO.Markdown/Utilities/HtmlAsset.cs",
-        "OfficeIMO.Markdown/Utilities/HtmlAssetKind.cs",
-        "OfficeIMO.Markdown/Options/CssDelivery.cs",
-        "OfficeIMO.Markdown/Options/AssetMode.cs",
-        "OfficeIMO.Examples/Markdown/Markdown03_Html_FragmentsAndStyles.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/HtmlAssetMerger.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/HtmlAsset.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/HtmlAssetKind.cs",
+        "Sources/OfficeIMO.Markdown/Options/CssDelivery.cs",
+        "Sources/OfficeIMO.Markdown/Options/AssetMode.cs",
+        "Sources/OfficeIMO.Examples/Markdown/Markdown03_Html_FragmentsAndStyles.cs"
       ],
       "reviewStatus": "scratch-only reviewed retention; no source visibility change"
     },
     {
       "type": "OfficeIMO.Markdown.MarkdownBlankLines",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -653,7 +653,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownBlockRenderBuiltInExtensions",
       "file": [
-        "OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs"
+        "Sources/OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -667,7 +667,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownDefinitionLines",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -681,7 +681,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownDocumentTransformPipeline",
       "file": [
-        "OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs"
+        "Sources/OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -695,8 +695,8 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownEscaper",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownEscaper.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownEscaper.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -710,7 +710,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownFence",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownFence.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownFence.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -724,7 +724,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownInlineCode",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -738,7 +738,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownInlineRenderBuiltInExtensions",
       "file": [
-        "OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs"
+        "Sources/OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -752,7 +752,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownInputNormalizationPresets",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -766,14 +766,14 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownInputNormalizer",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.HostLabels.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Metrics.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.SignalFlow.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.StrongSpans.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Tables.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Transforms.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.HostLabels.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Metrics.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.SignalFlow.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.StrongSpans.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Tables.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Transforms.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -787,7 +787,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownJsonVisualPayloadDetector",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -801,7 +801,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownOrderedLists",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -815,7 +815,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownReaderBuiltInExtensions",
       "file": [
-        "OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs"
+        "Sources/OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -829,7 +829,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownRoundtripWriter",
       "file": [
-        "OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs"
+        "Sources/OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -843,7 +843,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownSemanticKinds",
       "file": [
-        "OfficeIMO.Markdown/MarkdownSemanticKinds.cs"
+        "Sources/OfficeIMO.Markdown/MarkdownSemanticKinds.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -857,7 +857,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownStreamingPreviewNormalizer",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -871,7 +871,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownTranscriptPreparation",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownTranscriptPreparation.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownTranscriptPreparation.cs"
       ],
       "why": "Retained documented transcript factory and external renderer plug-in contract. Existing public APIs stay public; no plug-in friend access.",
       "applied": "phase-b-retained-public",
@@ -881,13 +881,13 @@
         "source": "SurfaceAnalysis",
         "membersHiddenWithType": 8
       },
-      "notes": "The public factory or plug-in contract is documented by OfficeIMO.Word.Markdown/README.md. Documentation indexing now includes cross-package READMEs and the supported plug-in example.",
+      "notes": "The public factory or plug-in contract is documented by Sources/OfficeIMO.Word.Markdown/README.md. Documentation indexing now includes cross-package READMEs and the supported plug-in example.",
       "reviewDisposition": "retained-public-factory-or-plugin-contract"
     },
     {
       "type": "OfficeIMO.Markdown.MarkdownTranscriptTransportMarkers",
       "file": [
-        "OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs"
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs"
       ],
       "why": "No documentation reference or exposed model signature",
       "applied": "phase-b-applied",
@@ -901,7 +901,7 @@
     {
       "type": "OfficeIMO.Markdown.MarkdownVisualElementContract",
       "file": [
-        "OfficeIMO.Markdown/Visuals/MarkdownVisualElement.cs"
+        "Sources/OfficeIMO.Markdown/Visuals/MarkdownVisualElement.cs"
       ],
       "why": "Retained documented transcript factory and external renderer plug-in contract. Existing public APIs stay public; no plug-in friend access.",
       "applied": "phase-b-retained-public",
@@ -911,7 +911,7 @@
         "source": "SurfaceAnalysis",
         "membersHiddenWithType": 17
       },
-      "notes": "The public factory or plug-in contract is documented by OfficeIMO.MarkdownRenderer.SamplePlugin/SampleMarkdownRenderer.cs. Documentation indexing now includes cross-package READMEs and the supported plug-in example.",
+      "notes": "The public factory or plug-in contract is documented by Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/SampleMarkdownRenderer.cs. Documentation indexing now includes cross-package READMEs and the supported plug-in example.",
       "reviewDisposition": "retained-public-factory-or-plugin-contract"
     }
   ],
@@ -952,7 +952,7 @@
     ]
   },
   "projectReferences": {
-    "csproj": "OfficeIMO.Markdown/OfficeIMO.Markdown.csproj",
+    "csproj": "Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj",
     "targetFrameworks": [
       "netstandard2.0;net8.0;net10.0",
       "$(TargetFrameworks);net472"
@@ -972,7 +972,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownDocument",
       "reason": "The Markdown model is MarkdownDocument, loaded with Load or Parse like every other format.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs, OfficeIMO.Markdown/Core/MarkdownDoc.ObjectTreeBinding.cs, OfficeIMO.Markdown/Core/MarkdownDoc.Writing.cs (+1 partial files)",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs, Sources/OfficeIMO.Markdown/Core/MarkdownDoc.ObjectTreeBinding.cs, Sources/OfficeIMO.Markdown/Core/MarkdownDoc.Writing.cs (+1 partial files)",
       "category": "naming",
       "notes": "Referenced in 281 .cs files (165 outside tests) across the repository. Also (lifecycle): change -> OfficeIMO.Markdown.MarkdownDocument : IDisposable (no-op) - or a documented exception",
       "phase": "A",
@@ -985,7 +985,7 @@
       "new": null,
       "replacement": "OfficeIMO.Markdown.MarkdownDocument.Create()",
       "reason": "One way to do each thing.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Two ways to create; Create() exists.",
       "phase": "A",
@@ -997,12 +997,12 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.AddTable<T>(IEnumerable<T> rows, OfficeTableOptions options = null) : TableBlock",
       "reason": "Typed data in, styled output out, the same in every format.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "TableFromOptions merges into the shared table options.",
       "phase": "B",
       "applied": "phase-b-applied",
-      "currentFile": "OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs",
+      "currentFile": "Sources/OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs",
       "note": "AddTable returns the added TableBlock. OfficeTableOptions retains include/exclude/order, header renames/transforms, formatters and shared column alignment. MarkdownTableOptions retains numeric/date heuristics. Runtime object and explicit selector overloads preserve their existing data shapes; no TableFrom wrappers remain."
     },
     {
@@ -1011,13 +1011,13 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.AddTable<T>(IEnumerable<T> rows, OfficeTableOptions options = null) : TableBlock",
       "reason": "Typed data in, styled output out, the same in every format.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "TableFromOptions merges into the shared table options.",
       "phase": "B",
       "applied": "phase-b-applied",
       "note": "AddTable returns the added TableBlock. OfficeTableOptions retains include/exclude/order, header renames/transforms, formatters and shared column alignment. MarkdownTableOptions retains numeric/date heuristics. Runtime object and explicit selector overloads preserve their existing data shapes; no TableFrom wrappers remain.",
-      "currentFile": "OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs"
+      "currentFile": "Sources/OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs"
     },
     {
       "old": "OfficeIMO.Markdown.MarkdownDoc.TableFrom<T>(IEnumerable<T> items, ValueTuple<string, Func<T, object>>[] columns)",
@@ -1025,12 +1025,12 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.AddTable<T>(IEnumerable<T> rows, OfficeTableOptions options = null) : TableBlock",
       "reason": "Typed data in, styled output out, the same in every format.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "TableFromOptions merges into the shared table options.",
       "phase": "B",
       "applied": "phase-b-applied",
-      "currentFile": "OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs",
+      "currentFile": "Sources/OfficeIMO.Markdown/Core/MarkdownDocument.Tables.cs",
       "note": "AddTable returns the added TableBlock. OfficeTableOptions retains include/exclude/order, header renames/transforms, formatters and shared column alignment. MarkdownTableOptions retains numeric/date heuristics. Runtime object and explicit selector overloads preserve their existing data shapes; no TableFrom wrappers remain."
     },
     {
@@ -1039,7 +1039,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToHtml(MarkdownHtmlExportOptions options = null) : string",
       "reason": "One way to do each thing.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Three HTML string forms; fragment/CSS become options (MarkdownHtmlExportOptions.Kind, IncludeCssInFragment). Markdown->HTML is Markdown's own string renderer with no HTML-engine dependency, so it can stay in this package (record as a documented exception to \"conversions live in adapters\").",
       "phase": "A",
@@ -1051,7 +1051,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToHtml(MarkdownHtmlExportOptions options = null) : string",
       "reason": "One way to do each thing.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Three HTML string forms; fragment/CSS become options (MarkdownHtmlExportOptions.Kind, IncludeCssInFragment). Markdown->HTML is Markdown's own string renderer with no HTML-engine dependency, so it can stay in this package (record as a documented exception to \"conversions live in adapters\").",
       "phase": "A",
@@ -1063,7 +1063,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToHtml(MarkdownHtmlExportOptions options = null) : string",
       "reason": "One way to do each thing.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Three HTML string forms; fragment/CSS become options (MarkdownHtmlExportOptions.Kind, IncludeCssInFragment). Markdown->HTML is Markdown's own string renderer with no HTML-engine dependency, so it can stay in this package (record as a documented exception to \"conversions live in adapters\").",
       "phase": "A",
@@ -1075,7 +1075,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(MarkdownHtmlExportOptions options = null) : MarkdownHtmlParts",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Separate head/body/CSS parts for hosts that compose their own page; keep, with renamed types.",
       "phase": "A",
@@ -1087,7 +1087,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.SaveAsHtml(string path | Stream stream, MarkdownHtmlExportOptions options = null) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Returns void today; no Stream overload.",
       "phase": "A",
@@ -1099,7 +1099,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.SaveAsHtmlAsync(string path | Stream stream, MarkdownHtmlExportOptions options = null) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
       "category": "lifecycle",
       "notes": "Returns void today; no Stream overload.",
       "phase": "A",
@@ -1111,7 +1111,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownLoadOptions.Encoding.",
       "phase": "A",
@@ -1123,7 +1123,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "MarkdownParseResult carries syntax tree + diagnostics.",
       "phase": "A",
@@ -1135,7 +1135,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Load(string path, MarkdownLoadOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownLoadOptions.Encoding.",
       "phase": "A",
@@ -1147,7 +1147,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Load(Stream stream, MarkdownLoadOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownLoadOptions.Encoding.",
       "phase": "A",
@@ -1159,7 +1159,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Load(path or stream, MarkdownLoadOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "phase": "A",
       "applied": "applied"
@@ -1170,7 +1170,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Load(path or stream, MarkdownLoadOptions options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "phase": "A",
       "applied": "applied"
@@ -1181,7 +1181,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.LoadAsync(string path, MarkdownLoadOptions options = null, CancellationToken cancellationToken = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownLoadOptions.Encoding.",
       "phase": "A",
@@ -1193,7 +1193,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.LoadAsync(Stream stream, MarkdownLoadOptions options = null, CancellationToken cancellationToken = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownLoadOptions.Encoding.",
       "phase": "A",
@@ -1205,7 +1205,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.LoadAsync(path or stream, MarkdownLoadOptions options) - report via a result-returning async form (see openQuestions: async + out)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "phase": "A",
       "applied": "applied"
@@ -1216,7 +1216,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.LoadAsync(path or stream, MarkdownLoadOptions options) - report via a result-returning async form (see openQuestions: async + out)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "phase": "A",
       "applied": "applied"
@@ -1227,7 +1227,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToBytes(MarkdownSaveOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1239,7 +1239,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ToBytes(MarkdownSaveOptions options, CancellationToken cancellationToken)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1252,7 +1252,7 @@
       "new": null,
       "replacement": "Use Save(Stream) or ToBytes().",
       "reason": "One way to do each thing.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "phase": "A",
       "applied": "applied"
@@ -1263,7 +1263,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Save(string path, MarkdownSaveOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1275,7 +1275,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Save(Stream stream, MarkdownSaveOptions options = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1287,7 +1287,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string path, MarkdownSaveOptions options = null, CancellationToken cancellationToken = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1299,7 +1299,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.SaveAsync(Stream stream, MarkdownSaveOptions options = null, CancellationToken cancellationToken = null)",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.IO.cs",
       "category": "lifecycle",
       "notes": "Encoding parameter moves into MarkdownSaveOptions.Encoding.",
       "phase": "A",
@@ -1312,7 +1312,7 @@
       "new": null,
       "replacement": "OfficeIMO.Markdown.MarkdownDocument.Parse(...)",
       "reason": "MarkdownReader.Parse duplicates MarkdownDocument.Parse.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.Abbreviations.cs, OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.ContainerWhitespace.cs, OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.Definitions.cs (+61 partial files)",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.Abbreviations.cs, Sources/OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.ContainerWhitespace.cs, Sources/OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.Definitions.cs (+61 partial files)",
       "category": "naming",
       "notes": "MarkdownReader.Parse is used in 198 files across 63 project folders.",
       "phase": "A",
@@ -1324,7 +1324,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions options = null)",
       "reason": "MarkdownReader.Parse -> MarkdownDocument.Parse/Load.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -1335,7 +1335,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions { Semantic = true })",
       "reason": "MarkdownReader.Parse -> MarkdownDocument.Parse/Load.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -1346,7 +1346,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions { IncludeSyntaxTree = true }, out OfficeConversionReport report)",
       "reason": "MarkdownReader.Parse -> MarkdownDocument.Parse/Load.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -1357,7 +1357,7 @@
       "action": "merge",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Parse(string markdown, MarkdownLoadOptions { IncludeSyntaxTree = true }, out OfficeConversionReport report)",
       "reason": "MarkdownReader.Parse -> MarkdownDocument.Parse/Load.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -1368,7 +1368,7 @@
       "action": "move",
       "new": "OfficeIMO.Markdown.MarkdownDocument.ParseInline(string text, MarkdownLoadOptions options = null) : InlineSequence",
       "reason": "MarkdownReader.Parse -> MarkdownDocument.Parse/Load.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReader.Inlines.Extensions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.Inlines.Extensions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -1379,7 +1379,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownHtmlExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Options/HtmlOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/HtmlOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -1390,7 +1390,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownLoadOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReaderOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReaderOptions.cs",
       "category": "options",
       "notes": "Parse and Load share one options type; Encoding moves in from the separate parameter.",
       "phase": "A",
@@ -1402,7 +1402,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownSaveOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Markdown/Options/MarkdownWriteOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/MarkdownWriteOptions.cs",
       "category": "options",
       "notes": "Encoding moves in from the separate parameter.",
       "phase": "A",
@@ -1414,7 +1414,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownTocOptions",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Options/TocOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/TocOptions.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1426,7 +1426,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownPrismOptions",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Options/PrismOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/PrismOptions.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1438,7 +1438,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownReadmeOptions",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Scaffold/ReadmeOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Scaffold/ReadmeOptions.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1450,7 +1450,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownHtmlStyle",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Options/HtmlStyle.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/HtmlStyle.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1462,7 +1462,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownHtmlParts",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Options/HtmlRenderParts.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/HtmlRenderParts.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1474,7 +1474,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownScaffold",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Scaffold/ReadmeScaffold.cs",
+      "file": "Sources/OfficeIMO.Markdown/Scaffold/ReadmeScaffold.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1486,7 +1486,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownChangelogScaffold",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Scaffold/ChangelogScaffold.cs",
+      "file": "Sources/OfficeIMO.Markdown/Scaffold/ChangelogScaffold.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1498,7 +1498,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownContributingScaffold",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Scaffold/ContributingScaffold.cs",
+      "file": "Sources/OfficeIMO.Markdown/Scaffold/ContributingScaffold.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1510,7 +1510,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownTableBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Builders/TableBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Builders/TableBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1522,7 +1522,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownTable",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/Table.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/Table.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1534,7 +1534,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownTableRow",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Blocks/TableRow.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/TableRow.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "applied": {
@@ -1550,7 +1550,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownTableCell",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Blocks/TableCell.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/TableCell.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "applied": {
@@ -1566,7 +1566,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownParagraph",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/Paragraph.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/Paragraph.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1578,7 +1578,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownListItem",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Blocks/ListItem.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/ListItem.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "applied": {
@@ -1593,7 +1593,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownUnorderedList",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/UnorderedList.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/UnorderedList.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1605,7 +1605,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownH1",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/H1.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/H1.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1617,7 +1617,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownH2",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/H2.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/H2.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1629,7 +1629,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownH3",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Model/H3.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/H3.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1641,7 +1641,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownOrderedListBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Builders/OrderedListBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Builders/OrderedListBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1653,7 +1653,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownUnorderedListBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Builders/UnorderedListBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Builders/UnorderedListBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1665,7 +1665,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownQuoteBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Builders/QuoteBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Builders/QuoteBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1677,7 +1677,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownDefinitionListBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Builders/DefinitionListBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Builders/DefinitionListBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1689,7 +1689,7 @@
       "action": "rename",
       "new": "OfficeIMO.Markdown.MarkdownBadgeBuilder",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Markdown/Scaffold/BadgeBuilder.cs",
+      "file": "Sources/OfficeIMO.Markdown/Scaffold/BadgeBuilder.cs",
       "category": "naming",
       "notes": "Generic names (Table, Paragraph, ListItem, H1) collide with Word/Excel/PowerPoint types in files that import several OfficeIMO namespaces.",
       "phase": "A",
@@ -1701,12 +1701,12 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeTableOptions",
       "reason": "Shared options use the Office prefix.",
-      "file": "OfficeIMO.Markdown/Options/TableFromOptions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/TableFromOptions.cs",
       "category": "options",
       "phase": "B",
       "applied": "phase-b-applied",
       "note": "AddTable returns the added TableBlock. OfficeTableOptions retains include/exclude/order, header renames/transforms, formatters and shared column alignment. MarkdownTableOptions retains numeric/date heuristics. Runtime object and explicit selector overloads preserve their existing data shapes; no TableFrom wrappers remain.",
-      "currentFile": "OfficeIMO.Core/OfficeTableOptions.cs"
+      "currentFile": "Sources/OfficeIMO.Core/OfficeTableOptions.cs"
     },
     {
       "old": "OfficeIMO.Markdown.MarkdownBlankLines",
@@ -1715,7 +1715,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1728,7 +1728,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1741,7 +1741,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1754,7 +1754,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs",
+      "file": "Sources/OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1767,7 +1767,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1780,7 +1780,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownFence.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownFence.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1793,7 +1793,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1806,7 +1806,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1819,7 +1819,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1832,7 +1832,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1845,7 +1845,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1858,7 +1858,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1871,7 +1871,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1884,7 +1884,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs",
+      "file": "Sources/OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1897,7 +1897,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/MarkdownSemanticKinds.cs",
+      "file": "Sources/OfficeIMO.Markdown/MarkdownSemanticKinds.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1910,7 +1910,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1923,7 +1923,7 @@
       "new": null,
       "replacement": "Use the documented document, options and result APIs.",
       "reason": "Undocumented static implementation helper; no documented public model exposes this type.",
-      "file": "OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs",
+      "file": "Sources/OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs",
       "category": "visibility",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1936,7 +1936,7 @@
       "new": "OfficeIMO.Markdown.DefinitionListBlock.AddEntry(DefinitionListEntry entry) : DefinitionListEntry",
       "replacement": "Use the returned value to edit the added content.",
       "reason": "Add methods return the actual object or row stored by the owning collection.",
-      "file": "OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1949,7 +1949,7 @@
       "new": "OfficeIMO.Markdown.DefinitionListBlock.AddEntry(string term, string definition) : DefinitionListEntry",
       "replacement": "Use the returned value to edit the added content.",
       "reason": "Add methods return the actual object or row stored by the owning collection.",
-      "file": "OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1962,7 +1962,7 @@
       "new": "OfficeIMO.Markdown.DefinitionListBlock.AddGroup(DefinitionListGroup group) : DefinitionListGroup",
       "replacement": "Use the returned value to edit the added content.",
       "reason": "Add methods return the actual object or row stored by the owning collection.",
-      "file": "OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
+      "file": "Sources/OfficeIMO.Markdown/Blocks/DefinitionListBlock.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1975,7 +1975,7 @@
       "new": "OfficeIMO.Markdown.MarkdownTable.AddRow(params string[] cells) : string[]",
       "replacement": "Use the returned value to edit the added content.",
       "reason": "Add methods return the actual object or row stored by the owning collection.",
-      "file": "OfficeIMO.Markdown/Model/Table.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/Table.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -1987,7 +1987,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.Add<T>(T block) : T where T : IMarkdownBlock",
       "reason": "Authoring Add methods return the attached objects rather than the document or void.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDocument.Blocks.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDocument.Blocks.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -2003,7 +2003,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownDocument.AddRange(IEnumerable<IMarkdownBlock> blocks) : IReadOnlyList<IMarkdownBlock>",
       "reason": "Authoring Add methods return the attached objects rather than the document or void.",
-      "file": "OfficeIMO.Markdown/Core/MarkdownDocument.Blocks.cs",
+      "file": "Sources/OfficeIMO.Markdown/Core/MarkdownDocument.Blocks.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -2019,7 +2019,7 @@
       "action": "change",
       "new": "OfficeIMO.Markdown.MarkdownUnorderedList.Add(ListItem item) : ListItem",
       "reason": "Authoring Add methods return the attached objects rather than the document or void.",
-      "file": "OfficeIMO.Markdown/Model/UnorderedList.cs",
+      "file": "Sources/OfficeIMO.Markdown/Model/UnorderedList.cs",
       "category": "authoring",
       "phase": "B",
       "applied": "phase-b-applied",
@@ -2239,31 +2239,31 @@
       "reason": "These types implement rendering, parsing, package metadata or serialization behind the documented object model. Public models, syntax nodes, exceptions, attributes and virtual contracts remain visible.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Markdown/MarkdownSemanticKinds.cs",
-        "OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs",
-        "OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs",
-        "OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs",
-        "OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs",
-        "OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownEscaper.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownFence.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.HostLabels.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Metrics.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.SignalFlow.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.StrongSpans.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Tables.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Transforms.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs",
-        "OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs"
+        "Sources/OfficeIMO.Markdown/MarkdownSemanticKinds.cs",
+        "Sources/OfficeIMO.Markdown/Options/MarkdownBlockRenderBuiltInExtensions.cs",
+        "Sources/OfficeIMO.Markdown/Options/MarkdownInlineRenderBuiltInExtensions.cs",
+        "Sources/OfficeIMO.Markdown/Reader/MarkdownReaderBuiltInExtensions.cs",
+        "Sources/OfficeIMO.Markdown/Reader/Syntax/MarkdownRoundtripWriter.cs",
+        "Sources/OfficeIMO.Markdown/Transforms/MarkdownDocumentTransformPipeline.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownBlankLines.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownDefinitionLines.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownEscaper.BackslashLiteral.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownEscaper.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownFence.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInlineCode.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizationPresets.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Fences.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.HostLabels.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Metrics.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.SignalFlow.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.StrongSpans.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Tables.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.Transforms.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownInputNormalizer.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownJsonVisualPayloadDetector.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownOrderedLists.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownStreamingPreviewNormalizer.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/MarkdownTranscriptTransportMarkers.cs"
       ]
     },
     {
@@ -2271,7 +2271,7 @@
       "reason": "Callers were identified from actual C# identifier syntax in existing projects. Public third-party plug-in contracts remain public and receive no friend access.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Markdown/OfficeIMO.Markdown.csproj"
+        "Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj"
       ],
       "friendAssemblies": [
         "OfficeIMO.Adf",
@@ -2285,8 +2285,8 @@
       "files": [
         "Build/ApiMap/PublicApi.targets",
         "Directory.Build.targets",
-        "OfficeIMO.Markdown/PublicAPI.Shipped.txt",
-        "OfficeIMO.Markdown/PublicAPI.Unshipped.txt"
+        "Sources/OfficeIMO.Markdown/PublicAPI.Shipped.txt",
+        "Sources/OfficeIMO.Markdown/PublicAPI.Unshipped.txt"
       ]
     },
     {
@@ -2294,8 +2294,8 @@
       "reason": "The existing smoke publishes for osx-arm64 with PublishAot enabled and its native executable creates, saves, reloads or renders the real document contract. Existing modern trimming and AOT analyzers remain enabled. Windows execution remains a separate qualification.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Markdown.AotSmoke/OfficeIMO.Markdown.AotSmoke.csproj",
-        "OfficeIMO.Markdown.AotSmoke/Program.cs"
+        "Sources/OfficeIMO.Markdown.AotSmoke/OfficeIMO.Markdown.AotSmoke.csproj",
+        "Sources/OfficeIMO.Markdown.AotSmoke/Program.cs"
       ],
       "qualifiedFrameworks": [
         "net8.0",
@@ -2308,8 +2308,8 @@
       "reason": "Refreshes the existing release restore graphs for the private build dependency, preserving their runtime identifiers, framework sets and platform-selection mechanism.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Markdown/packages.lock.json",
-        "OfficeIMO.Markdown/packages.nonwindows.lock.json"
+        "Sources/OfficeIMO.Markdown/packages.lock.json",
+        "Sources/OfficeIMO.Markdown/packages.nonwindows.lock.json"
       ]
     },
     {
@@ -2337,7 +2337,7 @@
       "reason": "Chart color-transform and theme-alias controls need a known input palette; new Word documents retain Modern defaults.",
       "note": "The complete Markdown net10.0 suite passes3154 cases after the two source palette fixtures are explicit. No converter or runtime default changes.",
       "files": [
-        "OfficeIMO.Markdown.Tests/Markdown.WordToMarkdown.cs"
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.WordToMarkdown.cs"
       ]
     },
     {
@@ -2393,25 +2393,25 @@
         }
       ],
       "files": [
-        "OfficeIMO.Markdown/Blocks/ImageBlock.cs",
-        "OfficeIMO.Markdown/Core/MarkdownDoc.cs",
-        "OfficeIMO.Markdown/Native/MarkdownNativeContentBlocks.cs",
-        "OfficeIMO.Markdown/README.md",
-        "OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.Images.cs",
-        "OfficeIMO.Markdown/Reader/Parsers/ImageParser.cs",
-        "OfficeIMO.Markdown.Html/Converters/HtmlToMarkdownConverter.Blocks.ImageSources.cs",
-        "OfficeIMO.Markdown.Pdf/MarkdownPdfConverterExtensions.Images.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_CurrentHead_Review_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_HtmlToMarkdown_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_Html_Render_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_Reader_TablesAndLists_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_Write_Profile_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown.Images.cs",
-        "OfficeIMO.Markup/Parsing/OfficeMarkupParser.Markdown.cs",
-        "OfficeIMO.Pdf.Tests/Pdf/Markdown.SaveAsPdf.Visuals.cs",
-        "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.BlockRenderer.cs",
+        "Sources/OfficeIMO.Markdown/Blocks/ImageBlock.cs",
+        "Sources/OfficeIMO.Markdown/Core/MarkdownDoc.cs",
+        "Sources/OfficeIMO.Markdown/Native/MarkdownNativeContentBlocks.cs",
+        "Sources/OfficeIMO.Markdown/README.md",
+        "Sources/OfficeIMO.Markdown/Reader/MarkdownReader.Blocks.Images.cs",
+        "Sources/OfficeIMO.Markdown/Reader/Parsers/ImageParser.cs",
+        "Sources/OfficeIMO.Markdown.Html/Converters/HtmlToMarkdownConverter.Blocks.ImageSources.cs",
+        "Sources/OfficeIMO.Markdown.Pdf/MarkdownPdfConverterExtensions.Images.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_CurrentHead_Review_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_HtmlToMarkdown_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_Html_Render_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_Reader_TablesAndLists_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_Write_Profile_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.Images.cs",
+        "Sources/OfficeIMO.Markup/Parsing/OfficeMarkupParser.Markdown.cs",
+        "Sources/OfficeIMO.Pdf.Tests/Pdf/Markdown.SaveAsPdf.Visuals.cs",
+        "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.BlockRenderer.cs",
         "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Markdown/AddOfficeMarkdownImageCommand.cs",
-        "OfficeIMO.Word.Tests/Markdown.MoreCases.cs"
+        "Sources/OfficeIMO.Word.Tests/Markdown.MoreCases.cs"
       ],
       "note": "Word package reader fixture also asserts typed CSS-pixel lengths; its original path, alt-text and size expectations remain unchanged."
     },
@@ -2423,22 +2423,22 @@
       "reason": "Table physical dimensions share one model across Word, PDF and HTML; CSS explicitly converts physical lengths to pixels.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Examples/Markdown/Markdown10_VisualThemesAcrossFormats.cs",
-        "OfficeIMO.Markdown/Blocks/TableBlock.cs",
-        "OfficeIMO.Markdown/Options/MarkdownTableVisualStyle.cs",
-        "OfficeIMO.Markdown/Options/MarkdownVisualTheme.cs",
-        "OfficeIMO.Markdown/Utilities/HtmlRenderer.cs",
-        "OfficeIMO.Markdown.Html/Converters/HtmlToMarkdownConverter.Blocks.Tables.cs",
-        "OfficeIMO.Markdown.Pdf/MarkdownPdfConverterExtensions.TablesCodeToc.cs",
-        "OfficeIMO.Markdown.Pdf/MarkdownPdfStyle.Markdown.cs",
-        "OfficeIMO.Markdown.Pdf/README.md",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_HtmlToMarkdown_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_Html_Render_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_TableBlock_Render_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown/Markdown_VisualTheme_Tests.cs",
-        "OfficeIMO.Markdown.Tests/Markdown.Tables.cs",
-        "OfficeIMO.Pdf.Tests/Markdown.Pdf.cs",
-        "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.Formatting.cs"
+        "Sources/OfficeIMO.Examples/Markdown/Markdown10_VisualThemesAcrossFormats.cs",
+        "Sources/OfficeIMO.Markdown/Blocks/TableBlock.cs",
+        "Sources/OfficeIMO.Markdown/Options/MarkdownTableVisualStyle.cs",
+        "Sources/OfficeIMO.Markdown/Options/MarkdownVisualTheme.cs",
+        "Sources/OfficeIMO.Markdown/Utilities/HtmlRenderer.cs",
+        "Sources/OfficeIMO.Markdown.Html/Converters/HtmlToMarkdownConverter.Blocks.Tables.cs",
+        "Sources/OfficeIMO.Markdown.Pdf/MarkdownPdfConverterExtensions.TablesCodeToc.cs",
+        "Sources/OfficeIMO.Markdown.Pdf/MarkdownPdfStyle.Markdown.cs",
+        "Sources/OfficeIMO.Markdown.Pdf/README.md",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_HtmlToMarkdown_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_Html_Render_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_TableBlock_Render_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown/Markdown_VisualTheme_Tests.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.Tables.cs",
+        "Sources/OfficeIMO.Pdf.Tests/Markdown.Pdf.cs",
+        "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.Formatting.cs"
       ],
       "note": "Null/nonpositive column hints remain unspecified. Numeric weights retain finite-positive fallback. Native MarkdownNativeTableBlock projects the same typed table, without a second width DTO or numeric compatibility property. HTML now applies the same finite-positive relative-weight fallback to numerator and denominator; infinite weights no longer emit Infinity%."
     }

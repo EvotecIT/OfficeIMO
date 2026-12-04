@@ -163,7 +163,7 @@ const options = parseArgs(process.argv.slice(2));
 const extensionRoot = path.resolve(__dirname, '..');
 const repoRoot = path.resolve(extensionRoot, '..');
 const packagePath = path.join(extensionRoot, 'package.json');
-const cliProject = path.join(repoRoot, 'OfficeIMO.Tool', 'OfficeIMO.Tool.csproj');
+const cliProject = path.join(repoRoot, 'Sources', 'OfficeIMO.Tool', 'OfficeIMO.Tool.csproj');
 
 if (!fs.existsSync(packagePath)) {
   throw new Error(`package.json not found at ${packagePath}.`);

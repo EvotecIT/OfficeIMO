@@ -6,7 +6,7 @@ import { reportColumns, serviceReliabilityDocument } from "../../OfficeIMO.JavaS
 import { inspectPdf } from "./pdf-reader.mjs";
 
 const fonts = Object.fromEntries(await Promise.all(["regular", "bold"].map(async kind => [kind,
-  new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-" +
+  new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-" +
     (kind === "regular" ? "Regular" : "Bold") + ".ttf", import.meta.url)))])));
 const input = { fonts, summary: { total: 1, Healthy: 1, Attention: 0, Offline: 0 } };
 

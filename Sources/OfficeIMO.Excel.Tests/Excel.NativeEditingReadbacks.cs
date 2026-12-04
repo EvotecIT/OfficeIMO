@@ -20,7 +20,7 @@ public sealed class ExcelNativeEditingReadbacks {
     private static string? CodeName(ExcelSheet sheet) =>
         sheet.WorksheetPart.Root.Child(SpreadsheetMain, "sheetPr").Attribute("codeName");
 
-    private static string Corpus => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus");
+    private static string Corpus => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus");
 
     [Theory]
     [InlineData("xls")]

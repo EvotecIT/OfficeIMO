@@ -113,7 +113,7 @@ public sealed class OfficeDocumentValidationTests {
     [InlineData("Charts/Excel/exploded-slices.xlsx", "Validation.IncompleteSchema", "/xl/charts/chart1.xml", OfficeConversionLossKind.Unassessed)]
     [InlineData("IWorkCorpus/native-exports/numbers-table-borders-intake.xlsx", "OpenXml.font-child-order", "/xl/styles.xml/styleSheet/fonts/font[1]", OfficeConversionLossKind.None)]
     public void ExcelSchemaReportsFindingsOrIncompleteCoverage(string fixture, string code, string location, OfficeConversionLossKind lossKind) {
-        string path = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents", fixture);
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", fixture);
         var report = OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Schema });
 
         Assert.False(report.IsValid);

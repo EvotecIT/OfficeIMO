@@ -4,7 +4,7 @@ A desktop app for reading, marking up, filling, organizing, converting, protecti
 
 ## Download
 
-Windows and Linux packages for x64 and Arm64 are on [officeimo.com/downloads](https://officeimo.com/downloads/). The packaged editions include the .NET runtime. Native apps for Mac, iPad and iPhone are in development; see [Apple/OfficeIMOStudio](../Apple/OfficeIMOStudio/README.md).
+Windows and Linux packages for x64 and Arm64 are on [officeimo.com/downloads](https://officeimo.com/downloads/). The packaged editions include the .NET runtime. Native apps for Mac, iPad and iPhone are in development; see [Apple/OfficeIMOStudio](../../Apple/OfficeIMOStudio/README.md).
 
 ## What you can do
 
@@ -22,7 +22,7 @@ Windows and Linux packages for x64 and Arm64 are on [officeimo.com/downloads](ht
 | Workbenches for larger jobs | Document health, Conversion workbench, Assemble a PDF, Batch and page-image export, Print, export and assemble in one place, Review recognized text, OCR setup check, Prepare scans, Saved jobs and run history, Publish books, Electronic invoices, File origin and Content Credentials |
 | Workspace | Keep unsaved work, English, Polish, German, French, Spanish, Italian and Brazilian Portuguese, Light, dark and high contrast, Screen readers |
 
-The [Studio page](https://officeimo.com/studio/) shows screenshots and which features are available on each platform, from [`Website/data/studio_features.json`](../Website/data/studio_features.json). The [Studio guide](../Docs/officeimo.studio-guide.md) describes each workspace in detail.
+The [Studio page](https://officeimo.com/studio/) shows screenshots and which features are available on each platform, from [`Website/data/studio_features.json`](../../Website/data/studio_features.json). The [Studio guide](../../Docs/officeimo.studio-guide.md) describes each workspace in detail.
 
 ## Requirements
 
@@ -35,14 +35,14 @@ Studio is available in English, Polish, German, French, Spanish, Italian and Bra
 ## Build and run from source
 
 ```powershell
-dotnet run --project OfficeIMO.Studio/OfficeIMO.Studio.csproj
-dotnet test OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj -c Release
+dotnet run --project Sources/OfficeIMO.Studio/OfficeIMO.Studio.csproj
+dotnet test Sources/OfficeIMO.Studio.Tests/OfficeIMO.Studio.Tests.csproj -c Release
 ./Build/Studio/Build-Studio.ps1 -Plan
 ```
 
-[`Build/Studio/README.md`](../Build/Studio/README.md) covers release targets, signing and packaging. Interface text is translated into every shipped language in the same change; see the Studio translation scripts in `Build/Studio`.
+[`Build/Studio/README.md`](../../Build/Studio/README.md) covers release targets, signing and packaging. Interface text is translated into every shipped language in the same change; see the Studio translation scripts in `Build/Studio`.
 
 ## Learn more
 
-- Planned work is in the **Desktop Studio** section of the [roadmap](../Docs/ROADMAP.md#desktop-studio).
-- Studio has no document engine of its own: PDF, conversion, workflow, security and OCR behaviour lives in the OfficeIMO packages it calls. The [Studio guide](../Docs/officeimo.studio-guide.md#capability-ownership) lists which package owns what.
+- Planned work is in the **Desktop Studio** section of the [roadmap](../../Docs/ROADMAP.md#desktop-studio).
+- Studio has no document engine of its own: PDF, conversion, workflow, security and OCR behaviour lives in the OfficeIMO packages it calls. The [Studio guide](../../Docs/officeimo.studio-guide.md#capability-ownership) lists which package owns what.

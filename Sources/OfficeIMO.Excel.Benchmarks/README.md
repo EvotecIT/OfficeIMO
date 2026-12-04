@@ -1120,7 +1120,7 @@ dotnet run -c Release --framework net8.0 --project .\OfficeIMO.Excel.Benchmarks\
 
 This block shows the published runs of the Excel library comparisons for the
 platform and framework named in each entry, from the
-[benchmark evidence catalog](../Website/static/data/benchmarks/evidence/index.json).
+[benchmark evidence catalog](../../Website/static/data/benchmarks/evidence/index.json).
 The [Excel benchmark page](https://officeimo.com/benchmarks/excel/) shows every
 platform and framework. A comparison without a published run says so instead of
 showing numbers.
@@ -1210,7 +1210,7 @@ Workload: RowCount=25000 · Case=Default
 
 EPPlus 8 is licensed under PolyForm Noncommercial unless you buy a commercial
 licence, so it is a restricted library in
-[`Build/benchmark-libraries.json`](../Build/benchmark-libraries.json). Its cases
+[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json). Its cases
 run only when `OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES` lists `epplus` (the shared
 runners set it from `-AcceptLibraryLicense epplus`) and `EPPlusLicense` holds
 your own EPPlus licence declaration. Otherwise they are left out of every run.

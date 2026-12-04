@@ -26,7 +26,7 @@
     <ProjectReference Include="..\OfficeIMO.Visio\OfficeIMO.Visio.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\Assets\OfficeIMO.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\Assets\OfficeIMO.png" Pack="true" PackagePath="\" />
     <None Include="README.md" Pack="true" PackagePath="README.md" />
   </ItemGroup>
   <ItemGroup>

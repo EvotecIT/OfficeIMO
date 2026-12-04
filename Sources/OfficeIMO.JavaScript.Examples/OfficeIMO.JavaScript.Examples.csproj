@@ -11,7 +11,7 @@
     <None Include="current-view.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="operational-inventory.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="operational-inventory-worker.js" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" Link="Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf" Link="Carlito-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" Link="Carlito-Regular.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf" Link="Carlito-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

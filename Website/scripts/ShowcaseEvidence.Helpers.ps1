@@ -38,8 +38,8 @@ function New-ShowcasePdfPreview {
 
 function New-ShowcaseReaderProjection {
     param([string] $InputPath, [string] $OutputPath, [string] $RepositoryRoot, [string] $Configuration, [string] $Framework)
-    Invoke-ShowcaseDotNet @('build', (Join-Path $RepositoryRoot 'OfficeIMO.Tool/OfficeIMO.Tool.csproj'), '-c', $Configuration, '-f', $Framework, '--nologo')
-    $readerAssembly = Join-Path $RepositoryRoot "OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
+    Invoke-ShowcaseDotNet @('build', (Join-Path $RepositoryRoot 'Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj'), '-c', $Configuration, '-f', $Framework, '--nologo')
+    $readerAssembly = Join-Path $RepositoryRoot "Sources/OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
     $startInfo = [Diagnostics.ProcessStartInfo]::new()
     $startInfo.FileName = 'dotnet'
     $startInfo.UseShellExecute = $false

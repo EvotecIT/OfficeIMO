@@ -14,28 +14,28 @@ Use this index to find package guides, cross-package contracts, generated eviden
 - [API design](officeimo.api-design.md) — naming, lifecycle, conversion and PowerShell rules shared by every package.
 - [README guide](officeimo.readme-guide.md) — how the root README and package READMEs are structured and what belongs elsewhere.
 - [Migration guide](../MIGRATION.md) — version-to-version package, API, and behavior changes.
-- [Examples](../OfficeIMO.Examples/README.md) — runnable examples across the package family.
+- [Examples](../Sources/OfficeIMO.Examples/README.md) — runnable examples across the package family.
 - [Agent plugin](../.agents/plugins/officeimo-document-tools/README.md) — local MCP and portable skills, Codex and Claude installation, authorized file access, and supported operations.
 - [Agent distribution](officeimo.agent-distribution.md) — release qualification, MCP Registry publication, and OpenAI, Claude and Cursor directory submissions.
 - [Roadmap](ROADMAP.md) — the single backlog for open cross-package and product work.
 - [Apple iWork delivery plan](ROADMAP.md#apple-iwork) — package consumers, document fidelity, shared workflows, runtime acceptance and native creation/lifecycle milestones.
 - [Microsoft Project milestones](ROADMAP.md#microsoft-project-document-library) — planned XML/MPP/MPX lifecycle, scheduling, conversions, and acceptance evidence.
 - [Microsoft Access milestones](ROADMAP.md#microsoft-access-document-library) — native MDB/ACCDB lifecycle, application objects, VBA, integrations, and independent acceptance evidence.
-- [Access native API](../OfficeIMO.Access/README.md) and [support contract](../OfficeIMO.Access/SUPPORT.md) — MDB/ACCDB catalogs and typed rows, application/VBA inspection, unchanged preservation and seed-free creation.
-- [Publisher API](../OfficeIMO.Publisher/README.md), [support contract](../OfficeIMO.Publisher/SUPPORT.md), [PDF conversion](../OfficeIMO.Publisher.Pdf/README.md), and [Reader adapter](../OfficeIMO.Reader.Publisher/README.md) — positioned pages, complete stories, in-memory authoring, bounded native source saving and explicit fidelity reports.
-- [Project document API](../OfficeIMO.Project/README.md) and [operation matrix](../OfficeIMO.Project/SUPPORT.md) — typed/fluent XML, native MPP/MPT, MPX, advanced calculation, portable reports, mapped data exchange, and producer-specific limits.
+- [Access native API](../Sources/OfficeIMO.Access/README.md) and [support contract](../Sources/OfficeIMO.Access/SUPPORT.md) — MDB/ACCDB catalogs and typed rows, application/VBA inspection, unchanged preservation and seed-free creation.
+- [Publisher API](../Sources/OfficeIMO.Publisher/README.md), [support contract](../Sources/OfficeIMO.Publisher/SUPPORT.md), [PDF conversion](../Sources/OfficeIMO.Publisher.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Publisher/README.md) — positioned pages, complete stories, in-memory authoring, bounded native source saving and explicit fidelity reports.
+- [Project document API](../Sources/OfficeIMO.Project/README.md) and [operation matrix](../Sources/OfficeIMO.Project/SUPPORT.md) — typed/fluent XML, native MPP/MPT, MPX, advanced calculation, portable reports, mapped data exchange, and producer-specific limits.
 - [GitHub Releases](https://github.com/EvotecIT/OfficeIMO/releases) — release notes, version history, and downloadable artifacts.
 - [Website guide](officeimo.website.md) — local build and publication workflow.
 - [Format-map videos and social exports](officeimo.format-map-media.md) — recorder commands, output formats, platform presets and updating scenes as the catalog grows.
 - [Website search and answer-engine operations](officeimo.website-seo-geo-operations.md) — publication and discovery checks.
 - [CI and test strategy](officeimo.ci-test-strategy.md) — test ownership and validation lanes.
-- [Native OCR quality corpus](../OfficeIMO.TestAssets/OcrQuality/README.md) — independently labelled forms and scans, bounded retries, confidence false passes, source hashes, and platform scorecards.
+- [Native OCR quality corpus](../Sources/OfficeIMO.TestAssets/OcrQuality/README.md) — independently labelled forms and scans, bounded retries, confidence false passes, source hashes, and platform scorecards.
 - [Real-world and PDF quality corpus evidence](officeimo.real-world-corpus-evidence.md) — bounded external discovery, strict provenance-bound PDF scorecards, multilingual native/OCR reconstruction measurements, deterministic sampling, isolation, and interpretation limits.
 - [Excel benchmark notes](officeimo.excel.benchmark-notes.md) — reproducible comparison-suite execution and provenance.
 - [Excel and CSV tabular performance](performance/excel-tabular-data.md) — matched materialized reads, object parsing, native writes, and allocation profiles.
 - [Excel formula calculation performance](performance/excel-formula-calculation.md) — validated lookup reports, calculation-pass shared-string reuse, and before/after measurements.
 - [PDF browser-print reading performance](performance/pdf-reading.md) — complete-output checks, column preservation and before/after read measurements.
-- [Image engine benchmarks](../OfficeIMO.Drawing.Benchmarks/README.md) — validated identification, decode, encode, resize, and placement-optimization workloads, with isolated opt-in library comparisons.
+- [Image engine benchmarks](../Sources/OfficeIMO.Drawing.Benchmarks/README.md) — validated identification, decode, encode, resize, and placement-optimization workloads, with isolated opt-in library comparisons.
 
 ## Current product contracts
 
@@ -56,25 +56,25 @@ The package README is the primary usage guide for its public API. These reposito
 - [Legacy Word DOC compatibility](officeimo.word.legacy-doc-compatibility.md)
 - [Excel large-workbook guidance](officeimo.excel.large-workbook-guidance.md)
 - [Excel remote loading](officeimo.excel.remote-loading.md)
-- [OfficeIMO JavaScript package and public layers](../OfficeIMO.JavaScript/README.md), [architecture](officeimo.javascript-architecture.md), [.NET browser assets](../OfficeIMO.JavaScript.Assets/README.md), and [offline current-view example](../OfficeIMO.JavaScript.Examples/README.md)
+- [OfficeIMO JavaScript package and public layers](../Sources/OfficeIMO.JavaScript/README.md), [architecture](officeimo.javascript-architecture.md), [.NET browser assets](../Sources/OfficeIMO.JavaScript.Assets/README.md), and [offline current-view example](../Sources/OfficeIMO.JavaScript.Examples/README.md)
 - [Legacy Excel XLS compatibility](officeimo.excel.legacy-xls-compatibility.md)
-- [Apple iWork reading and native creation support](officeimo.iwork-support-matrix.md) and [shared conversion workflows](../OfficeIMO.Workflows.IWork/README.md)
+- [Apple iWork reading and native creation support](officeimo.iwork-support-matrix.md) and [shared conversion workflows](../Sources/OfficeIMO.Workflows.IWork/README.md)
 - [Reader package family](officeimo.reader.md)
-- [Google Workspace package family](../OfficeIMO.GoogleWorkspace/README.md)
-- [XPS/OpenXPS package API](../OfficeIMO.Xps/README.md), [support matrix](../OfficeIMO.Xps/SUPPORT.md), [PDF export](../OfficeIMO.Xps.Pdf/README.md), and [Reader adapter](../OfficeIMO.Reader.Xps/README.md)
-- [DjVu document API](../OfficeIMO.DjVu/README.md), [codec and qualification contract](../OfficeIMO.DjVu/SUPPORT.md), [searchable PDF export](../OfficeIMO.DjVu.Pdf/README.md), and [Reader adapter](../OfficeIMO.Reader.DjVu/README.md)
-- [OpenDocument package family](../OfficeIMO.OpenDocument/README.md)
-- [PowerPoint package guide](../OfficeIMO.PowerPoint/README.md)
-- [Visio package guide](../OfficeIMO.Visio/README.md)
+- [Google Workspace package family](../Sources/OfficeIMO.GoogleWorkspace/README.md)
+- [XPS/OpenXPS package API](../Sources/OfficeIMO.Xps/README.md), [support matrix](../Sources/OfficeIMO.Xps/SUPPORT.md), [PDF export](../Sources/OfficeIMO.Xps.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Xps/README.md)
+- [DjVu document API](../Sources/OfficeIMO.DjVu/README.md), [codec and qualification contract](../Sources/OfficeIMO.DjVu/SUPPORT.md), [searchable PDF export](../Sources/OfficeIMO.DjVu.Pdf/README.md), and [Reader adapter](../Sources/OfficeIMO.Reader.DjVu/README.md)
+- [OpenDocument package family](../Sources/OfficeIMO.OpenDocument/README.md)
+- [PowerPoint package guide](../Sources/OfficeIMO.PowerPoint/README.md)
+- [Visio package guide](../Sources/OfficeIMO.Visio/README.md)
 
 ### Document and conversion formats
 
-- [YAML document, merge and serializer API](../OfficeIMO.Yaml/README.md), [Reader adapter](../OfficeIMO.Reader.Yaml/README.md), [benchmarks and corpus runs](../OfficeIMO.Yaml.Benchmarks/README.md)
-- [CHM archive API](../OfficeIMO.Chm/README.md), [support and qualification](../OfficeIMO.Chm/SUPPORT.md), and [Reader adapter](../OfficeIMO.Reader.Chm/README.md)
-- [Electronic invoice model and CII/UBL conversion](../OfficeIMO.Invoicing/README.md)
-- [Typed invoice PDF generation](../OfficeIMO.Invoicing.Pdf/README.md)
-- [Pinned invoice schema and business-rule validation](../OfficeIMO.Invoicing.Validation/README.md)
-- [KSeF authentication, encrypted submission and receipt retrieval](../OfficeIMO.Invoicing.KSeF/README.md)
+- [YAML document, merge and serializer API](../Sources/OfficeIMO.Yaml/README.md), [Reader adapter](../Sources/OfficeIMO.Reader.Yaml/README.md), [benchmarks and corpus runs](../Sources/OfficeIMO.Yaml.Benchmarks/README.md)
+- [CHM archive API](../Sources/OfficeIMO.Chm/README.md), [support and qualification](../Sources/OfficeIMO.Chm/SUPPORT.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Chm/README.md)
+- [Electronic invoice model and CII/UBL conversion](../Sources/OfficeIMO.Invoicing/README.md)
+- [Typed invoice PDF generation](../Sources/OfficeIMO.Invoicing.Pdf/README.md)
+- [Pinned invoice schema and business-rule validation](../Sources/OfficeIMO.Invoicing.Validation/README.md)
+- [KSeF authentication, encrypted submission and receipt retrieval](../Sources/OfficeIMO.Invoicing.KSeF/README.md)
 - [PDF current state](officeimo.pdf.current-state.md)
 - [PDF conversion support](officeimo.pdf-conversion-support-matrix.md)
 - [PDF reverse-conversion scorecard](pdf-reverse-conversion-scorecard.json) — executable 56-case producer/target matrix plus scanned, mixed, encrypted, and malformed stress evidence.
@@ -120,4 +120,4 @@ These reports are generated from repository catalogs, manifests, and test suites
 - [HTML support](officeimo.html-support-matrix.md) is generated from the HTML capability and diagnostic catalogs.
 - [PDF conversion support](officeimo.pdf-conversion-support-matrix.md) is generated from `pdf-conversion-scenarios.json`.
 - [CommonMark inventory](officeimo.markdown.commonmark-inventory.md) and [GFM inventory](officeimo.markdown.gfm-inventory.md) are generated by the Markdown test suites.
-- [Opt-in tabular comparisons](../Benchmarks/ExcelReaderTyped/README.md) explain the generated and real-data workloads, field validation, source and package selection, and equivalent-work boundaries.
+- [Opt-in tabular comparisons](../Sources/Benchmarks/ExcelReaderTyped/README.md) explain the generated and real-data workloads, field validation, source and package selection, and equivalent-work boundaries.

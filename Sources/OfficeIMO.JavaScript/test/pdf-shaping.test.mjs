@@ -8,7 +8,7 @@ import { pdfStructureElements } from "./pdf-structure-reader.mjs";
 import { createHarfBuzzTextShaper } from "../dist/pdf/providers/harfbuzz.js";
 import { isUnicode13ProfileScalar } from "../dist/pdf/providers/unicode13-profile.js";
 
-const bytes = new Uint8Array(await readFile(new URL("../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
+const bytes = new Uint8Array(await readFile(new URL("../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", import.meta.url)));
 const font = new PdfFont(bytes), otherFont = new PdfFont(bytes), program = new TrueTypeFont(bytes), id = program.glyph(65);
 const options = { fonts: { regular: font }, pageNumbers: false, compression: false };
 const paragraph = text => ({ kind: "paragraph", text });

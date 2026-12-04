@@ -45,7 +45,7 @@ public sealed class ReaderXmlModularTests {
     [InlineData(false, ".xlsb")]
     [InlineData(true, ".xlsb")]
     public void PreferContentRoutesNativeXmlSpreadsheetToTheExcelProjection(bool useStream, string extension) {
-        string fixture = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents",
+        string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "SpreadsheetXmlCorpus", "excel-geometry.xml");
         string path = Path.Combine(Path.GetTempPath(), "officeimo-spreadsheetxml-" + Guid.NewGuid().ToString("N") + extension);
         File.Copy(fixture, path);

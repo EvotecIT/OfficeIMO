@@ -11,7 +11,7 @@ solution restore, build, or runtime packages.
 Run benchmarks from the repository root with the repo's normal .NET SDK:
 
 ```powershell
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0
 ```
 
 On Windows the project also targets `net472`, the runtime Windows PowerShell 5.1 hosts the engines in, and builds it as a 64-bit process. Run it with `-f net472` and `--inProcess`. The `--parse-evidence` runner is available on .NET only.
@@ -19,9 +19,9 @@ On Windows the project also targets `net472`, the runtime Windows PowerShell 5.1
 Run a narrower benchmark by class when you only need one lane:
 
 ```powershell
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *MarkdownTransformBenchmarks*
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownBenchmarks*
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownOfficeProfileBenchmarks*
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *MarkdownTransformBenchmarks*
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownBenchmarks*
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownOfficeProfileBenchmarks*
 ```
 
 Select one Markdown corpus without changing the benchmark source by setting
@@ -29,14 +29,14 @@ Select one Markdown corpus without changing the benchmark source by setting
 
 ```powershell
 $env:OFFICEIMO_MARKDOWN_BENCHMARK_CORPUS = 'LongNestedList'
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *MarkdownParseBenchmarks.*_ParseSemantic*_CommonMark
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *MarkdownParseBenchmarks.*_ParseSemantic*_CommonMark
 Remove-Item Env:OFFICEIMO_MARKDOWN_BENCHMARK_CORPUS
 ```
 
 For a quick harness smoke without publication-grade timing, use BenchmarkDotNet's dry job:
 
 ```powershell
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownBenchmarks* --job Dry --noOverwrite
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --filter *HtmlToMarkdownBenchmarks* --job Dry --noOverwrite
 ```
 
 ## Corpus
@@ -61,7 +61,7 @@ The competitive HTML-to-Markdown class likewise checks every included corpus bef
 Run the same preflight without collecting timings:
 
 ```powershell
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --validate-equivalence
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net8.0 -- --validate-equivalence
 ```
 
 For bounded repeat evidence outside BenchmarkDotNet, run the semantic,
@@ -69,7 +69,7 @@ source-backed, explicit-syntax-tree, and Markdig parse lanes in fresh child
 processes:
 
 ```powershell
-dotnet run --project OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net10.0 -- --parse-evidence --repeat 3 --json .artifacts/markdown-parse-evidence.json
+dotnet run --project Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj -c Release -f net10.0 -- --parse-evidence --repeat 3 --json .artifacts/markdown-parse-evidence.json
 ```
 
 Use `--corpus RichAst` to select one corpus. The runner automatically chooses

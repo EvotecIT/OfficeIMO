@@ -143,7 +143,7 @@ The result retains the selected HTML surfaces and combined conversion report.
 Archive images, CSS and fonts require `ResourcePolicy.AllowEmbeddedPackageResources`.
 Local files and remote resources remain governed by their separate PDF permissions
 and an explicitly supplied resolver; loading a ZIP does not enable either permission.
-The [bundle loader](../Docs/officeimo.html-guide.md#load-a-zip-site-bundle) owns entry
+The [bundle loader](../../Docs/officeimo.html-guide.md#load-a-zip-site-bundle) owns entry
 selection, input limits, integrity checks and archive resource identities.
 
 ## Review every rendered page
@@ -221,7 +221,7 @@ Tagged output retains source hierarchy for supported text, images and rendered f
 
 The managed path supports named page rules, margin boxes, page counters, running strings, and running elements. It also maps headings and CSS bookmark controls to PDF outlines, maps supported semantic roles to the tagged structure tree, and marks repeated decorative margin content as PDF artifacts. Presentation MathML keeps its vector paint and searchable logical text inside a tagged `Formula` container. Its description follows the shared accessible-name resolution, then `alttext`, then the logical expression. Tagged formulas carry UTF-8 `application/mathml+xml` associated-file supplements. Exact original standalone MathML survives document cloning and unrelated edits; changed or recovered formulas carry current namespace-aware MathML with a normalization diagnostic. Hidden formulas and untagged output do not emit formula attachments. These associations select PDF 2.0, or PDF 1.7 when configured PDF/A-3 groundwork permits them. Association metadata alone does not establish PDF/A or PDF/UA conformance.
 
-MathML operator spacing uses the [shared rendering contract](../Docs/officeimo.html-guide.md#direct-html-rendering)
+MathML operator spacing uses the [shared rendering contract](../../Docs/officeimo.html-guide.md#direct-html-rendering)
 for both PDF and paged image output. Supported form and side spacing affect the
 same retained drawing. Unsupported side syntax or detected authored operator presentation in unqualified
 embellished contexts retains approximation diagnostics; source attachments do not make those visual
@@ -236,10 +236,10 @@ Set `HtmlPdfExportOptions.MathMlSourceModificationDate` when an archival profile
 An emitted tagged Formula MathML supplement can satisfy PDF/A-4f's embedded-file
 requirement. For reproducible archival output, supply text and mathematical fonts
 explicitly, set `MathMlSourceModificationDate`, request the profile, and validate the
-exact saved PDF. See the [PDF compliance contract](../Docs/officeimo.pdf-guide.md#generate-and-assess-validator-backed-pdfa)
+exact saved PDF. See the [PDF compliance contract](../../Docs/officeimo.pdf-guide.md#generate-and-assess-validator-backed-pdfa)
 for saved-artifact checks and external validation requirements.
 
-The [math and archive qualification](../Build/Project/Evidence/2026-09-30/html-master-convergence/math-operator-print-20261020.json) records the selected
+The [math and archive qualification](../../Build/Project/Evidence/2026-09-30/html-master-convergence/math-operator-print-20261020.json) records the selected
 ordinary-row operator fixtures and tagged PDF/A-4f archive with explicit fonts,
 complete page content, Formula supplement identity, native print comparison,
 saved-PDF rendering, exact-artifact external validation and packaged public
@@ -334,7 +334,7 @@ a described figure, decorative SVG, an internal link, a labelled checkbox and
 two-column reading content. Run it from the repository root:
 
 ```sh
-dotnet run --project OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --html-accessible
+dotnet run --project Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj -f net10.0 -- --html-accessible
 ```
 
 The example writes `HtmlAccessibleReport-PdfUa1.pdf` and
@@ -346,7 +346,7 @@ verapdf -f ua1 HtmlAccessibleReport-PdfUa1.pdf
 verapdf -f ua2 HtmlAccessibleReport-PdfUa2.pdf
 ```
 
-The [reproducible report evidence](../Build/Project/Evidence/2026-10-20/html-pdf-accessibility.json)
+The [reproducible report evidence](../../Build/Project/Evidence/2026-10-20/html-pdf-accessibility.json)
 records the saved-file hashes, fonts, independent profile results and visual
 review. Manual assistive-technology acceptance remains separate.
 

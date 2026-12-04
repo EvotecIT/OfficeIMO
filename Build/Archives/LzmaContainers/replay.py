@@ -303,7 +303,7 @@ def main():
     arguments = parser.parse_args()
     if not __debug__:
         parser.error("run without optimized mode so evidence assertions are enabled")
-    root_files = ROOT.parents[2] / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentLzmaContainers"
+    root_files = ROOT.parents[2] / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentLzmaContainers"
     checksums = ROOT / "fixtures.sha256"
     oracle_path = ROOT / "oracle.json"
     with tempfile.TemporaryDirectory(prefix="officeimo-lzma-containers-") as directory:

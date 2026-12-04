@@ -54,7 +54,7 @@ public sealed class YamlTestSuiteCase {
     }
 }
 
-/// <summary>The pinned yaml-test-suite data under <c>OfficeIMO.TestAssets/Yaml/yaml-test-suite</c>.</summary>
+/// <summary>The pinned yaml-test-suite data under <c>Sources/OfficeIMO.TestAssets/Yaml/yaml-test-suite</c>.</summary>
 public sealed class YamlTestSuite {
     private YamlTestSuite(string directory, string commit, IReadOnlyList<YamlTestSuiteCase> cases) {
         Directory = directory;
@@ -122,6 +122,6 @@ public sealed class YamlTestSuite {
 
 /// <summary>Locates the YAML test assets in the source checkout.</summary>
 public static class YamlAssetPaths {
-    /// <summary><c>OfficeIMO.TestAssets/Yaml</c> in the current checkout.</summary>
-    public static string Root => Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Yaml");
+    /// <summary><c>Sources/OfficeIMO.TestAssets/Yaml</c> in the current checkout.</summary>
+    public static string Root => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Yaml");
 }

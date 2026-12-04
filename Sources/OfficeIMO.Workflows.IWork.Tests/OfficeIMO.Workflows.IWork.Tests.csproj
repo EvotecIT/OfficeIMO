@@ -57,8 +57,8 @@
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\keynote-preserved-resized-edited-v15.4.key" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\keynote-preserved-paragraphs-v15.4.key" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\Documents\IWorkCorpus\native-exports\keynote-preserved-paragraphs-edited-v15.4.key" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansJP-OfficeIMO-Common.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\Carlito-*.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansJP-OfficeIMO-Common.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Drawing.Tests\TestAssets\NotoEmoji-VariableFont_wght.ttf" Link="Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

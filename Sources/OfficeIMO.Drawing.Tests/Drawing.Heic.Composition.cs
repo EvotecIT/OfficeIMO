@@ -278,7 +278,7 @@ public sealed class HeicCompositionTests {
     [InlineData("grid-12mp-512px-tiles.heic",4032,3024)]
     [InlineData("orientation-6.heic",1200,800)]
     public void PublicSamplesAreIdentifiedWithoutDecoding(string name,int width,int height) {
-        byte[] bytes=File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),"OfficeIMO.TestAssets","Images","Heic",name));
+        byte[] bytes=File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),"Sources", "OfficeIMO.TestAssets","Images","Heic",name));
         Assert.True(OfficeImageReader.TryIdentifyByContent(bytes,null,out var image));
         Assert.Equal(OfficeImageFormat.Heic,image.Format); Assert.Equal(width,image.Width);Assert.Equal(height,image.Height);
     }

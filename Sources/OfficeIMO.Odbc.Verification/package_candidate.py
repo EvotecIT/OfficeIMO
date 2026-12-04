@@ -53,11 +53,11 @@ def bundle(args):
     packages, notices = dependency_notices(assets)
     files = {
         **binaries, **notices,
-        "README.md": REPOSITORY / "OfficeIMO.Odbc/README.md",
+        "README.md": REPOSITORY / "Sources/OfficeIMO.Odbc/README.md",
         "LICENSE": REPOSITORY / "LICENSE",
-        "licenses/THIRD-PARTY-NOTICES.md": REPOSITORY / "OfficeIMO.Odbc/THIRD-PARTY-NOTICES.md",
+        "licenses/THIRD-PARTY-NOTICES.md": REPOSITORY / "Sources/OfficeIMO.Odbc/THIRD-PARTY-NOTICES.md",
         # The repository already carries the complete, unmodified Apache-2.0 license text.
-        "licenses/Apache-2.0.txt": REPOSITORY / "OfficeIMO.Adf/Schema/LICENSE-APACHE-2.0.txt",
+        "licenses/Apache-2.0.txt": REPOSITORY / "Sources/OfficeIMO.Adf/Schema/LICENSE-APACHE-2.0.txt",
     }
     manifest = {
         "version": version,

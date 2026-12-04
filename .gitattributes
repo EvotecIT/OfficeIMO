@@ -12,7 +12,7 @@ Website/static/downloads/integrations/** -text -whitespace
 Website/static/downloads/integrations/**/*.pdf -diff
 
 # Email authentication vectors are signed over exact CRLF bytes.
-OfficeIMO.Email.Tests/Fixtures/Authentication/*.eml -text
+Sources/OfficeIMO.Email.Tests/Fixtures/Authentication/*.eml -text
 
 # Imported PowerShell API components are bound to release fingerprints.
 Website/data/apidocs/powershell/PSWriteOffice.psd1 -text -diff
@@ -21,97 +21,97 @@ Website/data/apidocs/powershell/command-metadata.json -text -diff
 Website/data/apidocs/powershell/bundle-manifest.json text eol=lf
 
 # Access producer exports and expected-value captures have manifest-bound bytes.
-OfficeIMO.Access.Tests/Fixtures/** -text -whitespace
-OfficeIMO.Access.Tests/Fixtures/**/*.mdb -diff
-OfficeIMO.Access.Tests/Fixtures/**/*.accdb -diff
-OfficeIMO.Access.Tests/Fixtures/**/*.pdf -diff
-OfficeIMO.Access.Tests/Fixtures/**/manifest.json text eol=lf diff
+Sources/OfficeIMO.Access.Tests/Fixtures/** -text -whitespace
+Sources/OfficeIMO.Access.Tests/Fixtures/**/*.mdb -diff
+Sources/OfficeIMO.Access.Tests/Fixtures/**/*.accdb -diff
+Sources/OfficeIMO.Access.Tests/Fixtures/**/*.pdf -diff
+Sources/OfficeIMO.Access.Tests/Fixtures/**/manifest.json text eol=lf diff
 
 # Native Publisher producer reports are bound to raw-byte provenance hashes.
-OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/native-*.json -text -whitespace
+Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/native-*.json -text -whitespace
 # Reference payloads include ASCII-only PDFs whose stream/xref offsets are byte-bound.
-OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pdf -text -diff
-OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pub -text -diff
+Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pdf -text -diff
+Sources/OfficeIMO.Publisher.Tests/Fixtures/NativeComparison/**/*.pub -text -diff
 
 # DjVu inputs and decoded/text references have manifest-bound producer bytes.
-OfficeIMO.DjVu.Tests/Fixtures/** -text -whitespace
-OfficeIMO.DjVu.Tests/Fixtures/**/*.djvu -diff
-OfficeIMO.DjVu.Tests/Fixtures/**/*.iff -diff
-OfficeIMO.DjVu.Tests/Fixtures/**/*.bzz -diff
-OfficeIMO.DjVu.Tests/Fixtures/**/*.ppm -diff
-OfficeIMO.DjVu.Tests/Fixtures/**/*.pbm -diff
+Sources/OfficeIMO.DjVu.Tests/Fixtures/** -text -whitespace
+Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.djvu -diff
+Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.iff -diff
+Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.bzz -diff
+Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.ppm -diff
+Sources/OfficeIMO.DjVu.Tests/Fixtures/**/*.pbm -diff
 
 # Browser assets are generated and hashed from canonical UTF-8/LF bytes.
-OfficeIMO.JavaScript.Assets/** text eol=lf
-OfficeIMO.JavaScript/** text eol=lf
+Sources/OfficeIMO.JavaScript.Assets/** text eol=lf
+Sources/OfficeIMO.JavaScript/** text eol=lf
 Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/notebook-report.ipynb text eol=lf
-OfficeIMO.JavaScript/test/fixtures/pdf/*.jpg -text -diff
-OfficeIMO.JavaScript/test/fixtures/pdf/*.png -text -diff
+Sources/OfficeIMO.JavaScript/test/fixtures/pdf/*.jpg -text -diff
+Sources/OfficeIMO.JavaScript/test/fixtures/pdf/*.png -text -diff
 
 # Raw decoded raster evidence contains arbitrary bytes, including LF without NUL.
 # Windows checkout must not expand those sample values to CRLF.
 *.rgba -text -diff
-OfficeIMO.Html.Tests/Fixtures/ExcelRaster/*.webp -text -diff
+Sources/OfficeIMO.Html.Tests/Fixtures/ExcelRaster/*.webp -text -diff
 *.yuv16 -text -diff
 *.avif -text -diff
 *.obu -text -diff
 *.bin -text -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers/** -text -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers/** -text -diff
 Build/Archives/LzmaContainers/fixtures.sha256 text eol=lf
 Build/Archives/LzmaContainers/oracle.json text eol=lf
 Build/Archives/LzmaContainers/replay.py text eol=lf
-OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf -text -diff
-OfficeIMO.Studio.Tests/Run-StorageAcceptance.sh text eol=lf
+Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Bold.ttf -text -diff
+Sources/OfficeIMO.Studio.Tests/Run-StorageAcceptance.sh text eol=lf
 
 # Integrity-labelled document inputs and provider captures must survive Windows
 # checkout without line-ending conversion, including ASCII-only PDF containers.
-OfficeIMO.TestAssets/*Layout/*.pdf -text -diff
-OfficeIMO.TestAssets/EnglishLayout/*-provider.tsv -text -diff
-OfficeIMO.TestAssets/ScanQuality/*.pdf -text -diff
-OfficeIMO.TestAssets/ScanQuality/*.tif -text -diff
-OfficeIMO.TestAssets/ScanQuality/*.txt -text -diff
+Sources/OfficeIMO.TestAssets/*Layout/*.pdf -text -diff
+Sources/OfficeIMO.TestAssets/EnglishLayout/*-provider.tsv -text -diff
+Sources/OfficeIMO.TestAssets/ScanQuality/*.pdf -text -diff
+Sources/OfficeIMO.TestAssets/ScanQuality/*.tif -text -diff
+Sources/OfficeIMO.TestAssets/ScanQuality/*.txt -text -diff
 
 # Native iWork reference manifests pin exact producer and decoded evidence bytes.
-OfficeIMO.TestAssets/Documents/IWorkCorpus/** -text -whitespace
-OfficeIMO.TestAssets/TableGeometry/*.pdf -text -diff
-OfficeIMO.TestAssets/TableGeometry/manifest.json text eol=lf
-OfficeIMO.TestAssets/TableGeometry/ruling-controls-manifest.json text eol=lf
-OfficeIMO.TestAssets/*Layout/manifest.json text eol=lf
-OfficeIMO.TestAssets/ScanQuality/sources.json text eol=lf
+Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/** -text -whitespace
+Sources/OfficeIMO.TestAssets/TableGeometry/*.pdf -text -diff
+Sources/OfficeIMO.TestAssets/TableGeometry/manifest.json text eol=lf
+Sources/OfficeIMO.TestAssets/TableGeometry/ruling-controls-manifest.json text eol=lf
+Sources/OfficeIMO.TestAssets/*Layout/manifest.json text eol=lf
+Sources/OfficeIMO.TestAssets/ScanQuality/sources.json text eol=lf
 # Independent corpus PDFs are byte-identical upstream copies pinned by SHA-256.
-OfficeIMO.TestAssets/Pdf/IndependentCorpus/*.pdf -text -diff
+Sources/OfficeIMO.TestAssets/Pdf/IndependentCorpus/*.pdf -text -diff
 
 # Independent redaction fixtures include ASCII containers and embedded fonts.
 # Preserve source fingerprints and PDF stream/xref byte offsets on every OS.
-OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Redaction/*.pdf -text -diff
+Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Redaction/*.pdf -text -diff
 
 # Frozen HTML qualification inputs and manifests identify exact source bytes.
 # Preserve their authored line endings rather than changing their integrity pins.
-OfficeIMO.TestAssets/Documents/Html/Qualification/** -text
+Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/** -text
 
 # RTF interoperability fixtures are byte-level evidence. Do not normalize their
 # producer line endings, because corpus SHA-256 checks must match on every OS.
-OfficeIMO.Rtf.Tests/Documents/RtfCorpus/**/*.rtf -text -diff
-OfficeIMO.Rtf.Tests/Documents/RtfTableGapNative/*.rtf -text -diff
+Sources/OfficeIMO.Rtf.Tests/Documents/RtfCorpus/**/*.rtf -text -diff
+Sources/OfficeIMO.Rtf.Tests/Documents/RtfTableGapNative/*.rtf -text -diff
 
 # Native email exports are hash-bound producer evidence, including their line endings.
-OfficeIMO.Email.Tests/Corpora/native-apple-20261003/** -text -diff
-OfficeIMO.Email.Tests/Corpora/native-apple-20261003/manifest.json text eol=lf diff
+Sources/OfficeIMO.Email.Tests/Corpora/native-apple-20261003/** -text -diff
+Sources/OfficeIMO.Email.Tests/Corpora/native-apple-20261003/manifest.json text eol=lf diff
 
 # Independent LaTeX input hashes identify the upstream bytes on every platform.
-OfficeIMO.Latex.Tests/Fixtures/latex2e/*.tex -text
-OfficeIMO.Latex.Tests/Fixtures/latex2e/*.txt -text
+Sources/OfficeIMO.Latex.Tests/Fixtures/latex2e/*.tex -text
+Sources/OfficeIMO.Latex.Tests/Fixtures/latex2e/*.txt -text
 
 # Hash-bound EPUB producer fixtures retain upstream bytes on every checkout platform.
-OfficeIMO.TestAssets/Documents/Epub/IdpfPublishing/childrens-literature/** -text -whitespace
+Sources/OfficeIMO.TestAssets/Documents/Epub/IdpfPublishing/childrens-literature/** -text -whitespace
 
 # Public showcase downloads are generated binary evidence. Preserve exact bytes
 # so the committed manifest hashes remain stable across platforms and checkouts.
 Website/static/downloads/showcase/** -text -diff
 
 # Showcase generation receipts bind the exact recipe and CSV input bytes.
-OfficeIMO.Examples/PowerShell/*.ps1 text eol=lf
-OfficeIMO.Examples/PowerShell/Data/*.csv text eol=lf
+Sources/OfficeIMO.Examples/PowerShell/*.ps1 text eol=lf
+Sources/OfficeIMO.Examples/PowerShell/Data/*.csv text eol=lf
 Website/scripts/Invoke-ShowcasePowerShellExample.ps1 text eol=lf
 Website/scripts/Build-ShowcaseEvidence.ps1 text eol=lf
 Website/scripts/ShowcaseEvidence.Helpers.ps1 text eol=lf
@@ -185,96 +185,96 @@ Website/data/pdf_corpus_report.json -text -diff
 #*.RTF   diff=astextplain
 
 # Preserve unmodified upstream invoice fixtures and Schematron compiler bytes.
-OfficeIMO.Invoicing.Validation/Compiler/*.xsl -text -diff
-OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/*.xml -text -diff
-OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/LICENSE.txt -text -diff
+Sources/OfficeIMO.Invoicing.Validation/Compiler/*.xsl -text -diff
+Sources/OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/*.xml -text -diff
+Sources/OfficeIMO.Invoicing.Tests/Fixtures/KoSIT/LICENSE.txt -text -diff
 # Official FA(3) XML and imported XSDs are pinned byte-level authority evidence.
-OfficeIMO.Invoicing.Tests/Fixtures/FA3/*.xml -text -diff
-OfficeIMO.Invoicing.Validation.Tests/Fixtures/FA3/Schemas/*.xsd -text -diff
-OfficeIMO.Invoicing.KSeF/Schemas/*.xsd -text -diff
-OfficeIMO.Invoicing.KSeF/Schemas/LICENSE.txt -text -diff
-OfficeIMO.Invoicing.KSeF.Tests/Fixtures/*.xml -text -diff
+Sources/OfficeIMO.Invoicing.Tests/Fixtures/FA3/*.xml -text -diff
+Sources/OfficeIMO.Invoicing.Validation.Tests/Fixtures/FA3/Schemas/*.xsd -text -diff
+Sources/OfficeIMO.Invoicing.KSeF/Schemas/*.xsd -text -diff
+Sources/OfficeIMO.Invoicing.KSeF/Schemas/LICENSE.txt -text -diff
+Sources/OfficeIMO.Invoicing.KSeF.Tests/Fixtures/*.xml -text -diff
 
 # Hash-bound OCR inputs and independently reviewed labels must retain their original bytes.
-OfficeIMO.TestAssets/OcrQuality/*.pdf -text -diff
-OfficeIMO.TestAssets/OcrQuality/*.tif -text -diff
-OfficeIMO.TestAssets/OcrQuality/*.txt -text -whitespace
-OfficeIMO.TestAssets/OcrQuality/*.json -text
+Sources/OfficeIMO.TestAssets/OcrQuality/*.pdf -text -diff
+Sources/OfficeIMO.TestAssets/OcrQuality/*.tif -text -diff
+Sources/OfficeIMO.TestAssets/OcrQuality/*.txt -text -whitespace
+Sources/OfficeIMO.TestAssets/OcrQuality/*.json -text
 
 # Reviewed upstream license texts are hash-bound packaging inputs. Preserve their
 # bytes and original whitespace across checkout platforms.
-OfficeIMO.Studio/Licenses/ThirdParty/* -text -whitespace
+Sources/OfficeIMO.Studio/Licenses/ThirdParty/* -text -whitespace
 
 # Spreadsheet XML producer evidence retains native line endings and byte hashes.
-OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/*.xml -text -whitespace
+Sources/OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/*.xml -text -whitespace
 
 # Native Word XML producer hashes identify exact bytes on every checkout platform.
-OfficeIMO.TestAssets/Documents/WordXmlMigration/*.xml -text -whitespace
+Sources/OfficeIMO.TestAssets/Documents/WordXmlMigration/*.xml -text -whitespace
 # WordML note producer exports and authored ODF sources have provenance-bound bytes.
-OfficeIMO.TestAssets/Documents/WordMl2003Notes/*.xml -text -whitespace
-OfficeIMO.TestAssets/Documents/WordMl2003Notes/*.fodt -text
+Sources/OfficeIMO.TestAssets/Documents/WordMl2003Notes/*.xml -text -whitespace
+Sources/OfficeIMO.TestAssets/Documents/WordMl2003Notes/*.fodt -text
 
 # Legacy Visio producer inputs are hash-bound evidence, including line endings.
-OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vdx -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vsx -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vtx -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*LICENSE.txt -text -whitespace
-OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.xml -text -whitespace
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vdx -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vsx -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.vtx -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*LICENSE.txt -text -whitespace
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyXml/*.xml -text -whitespace
 # Binary Visio qualification pairs preserve the producer's exact original bytes.
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vsd -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vss -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vst -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vdx -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vsx -text -diff
-OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vtx -text -diff
-OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodg -text
-OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodp -text
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vsd -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vss -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vst -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vdx -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vsx -text -diff
+Sources/OfficeIMO.Visio.Tests/Fixtures/LegacyBinary/*.vtx -text -diff
+Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodg -text
+Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodp -text
 
 # Project producer files and observations are checked against exact hashes.
-OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.mpp -text -diff
-OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.xml -text -whitespace
-OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/weekly-observations.json -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.mpp -text -diff
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/weekly-observations.json -text -whitespace
 
 # Preserve the independent composite-font refusal fixture across checkout platforms.
-OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/CompositeTextDecoding/*.pdf -text -diff
+Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/CompositeTextDecoding/*.pdf -text -diff
 
 # Predefined-font fixtures and pinned Adobe resources are byte-level evidence.
-OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/PredefinedCjk/*.pdf -text -diff
-OfficeIMO.Pdf/Resources/AdobeCMaps/** -text -whitespace
+Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/PredefinedCjk/*.pdf -text -diff
+Sources/OfficeIMO.Pdf/Resources/AdobeCMaps/** -text -whitespace
 
-OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/StandardEncryption/*.pdf -text -diff
+Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/StandardEncryption/*.pdf -text -diff
 
 # Zstandard producer fixtures and their inputs are compared byte for byte.
-OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZstandard/manifest.json text eol=lf diff
 # The 4.0 fluent symbol ledger is generated by Build/ApiMap/FluentLedger.
 Build/ApiMap/fluent/*.json linguist-generated=true
 # xz and lzip producer fixtures and their inputs are compared byte for byte.
-OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip/manifest.json text eol=lf diff
 # Compressed TAR producer fixtures are compared byte for byte.
-OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/manifest.json text eol=lf diff
 # Encrypted ZIP producer fixtures and their inputs are compared byte for byte.
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eol=lf diff
 # ZIP volume fixtures preserve the exact producer bytes across disk boundaries.
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/PROVENANCE.md text eol=lf diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/SHA256SUMS text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/PROVENANCE.md text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/SHA256SUMS text eol=lf diff
 # Package container fixtures retain the exact bytes written by the producer.
-OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
-OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPackages/manifest.json text eol=lf diff
 Build/Archives/New-PackageContainerFixtures.sh text eol=lf
 Build/Archives/BinaryCpio/*.sh text eol=lf
 
 # Unix compress evidence is pinned byte for byte.
-OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress/* -text
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentUnixCompress/* -text
 Build/Archives/UnixCompress/evidence/* -text
 Build/Archives/UnixCompress/*.py text eol=lf
 
 # ZIP XZ evidence preserves oracle and fixture bytes across platforms.
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/* -text
-OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/* -text
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz/README.md text
 Build/Archives/ZipXz/evidence/* -text
 Build/Archives/ZipXz/*.py text eol=lf

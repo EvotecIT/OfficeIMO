@@ -122,9 +122,9 @@ Every operation is bounded: input size, entry count, per-member and aggregate ex
 - Encrypted ZIP members, other compression methods, multi-disk archives and prepended self-extracting stubs are rejected. Ambiguous ZIP layouts fail rather than being guessed.
 - Cabinet sets, continued records and Quantum compression are not supported.
 - Sparse and multi-volume TAR members are rejected. `ArchiveInspector` does not inventory TAR or gzip; use `ArchiveReader.ListTar` and `ReadTar`.
-- Encrypted 7z archives and 7z filter chains are unsupported. Brotli and RAR5 compression outside version-0 methods 1–5 are not supported. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Archives/SUPPORT.md) lists the legacy RAR, encrypted RAR5, XZ and Zstandard profiles.
+- Encrypted 7z archives and 7z filter chains are unsupported. Brotli and RAR5 compression outside version-0 methods 1–5 are not supported. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md) lists the legacy RAR, encrypted RAR5, XZ and Zstandard profiles.
 - External MSI cabinets and loose source files are listed with diagnostics but never opened. Transforms, patches, features, conditions and properties are not evaluated, so extraction shows the authored layout rather than a simulated installation.
 - CAB checksums and ZIP CRC-32 detect corruption; they do not prove authenticity.
 - Limits bound logical data, not process peak memory.
 
-See the [OfficeIMO.Archives README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Archives/README.md) and the [OfficeIMO.Archives support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Archives/SUPPORT.md).
+See the [OfficeIMO.Archives README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/README.md) and the [OfficeIMO.Archives support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md).

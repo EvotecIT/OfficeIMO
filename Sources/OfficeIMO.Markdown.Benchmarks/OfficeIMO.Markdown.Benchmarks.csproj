@@ -28,7 +28,7 @@
 
   <ItemGroup>
     <!-- The benchmark host can run from build output outside the repository, so the fixtures' location is recorded at build time. -->
-    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/..'))" />
+    <AssemblyMetadata Include="RepositoryRoot" Value="$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../..'))" />
   </ItemGroup>
 
 </Project>

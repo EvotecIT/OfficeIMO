@@ -22,5 +22,5 @@ python generate.py
 
 The regression cases cover extraction, CID-based advances, precise text-only
 redaction, neighboring text, verified removal and source immutability. Run the
-[independent reader checks](../../../../../Build/PdfViewerVerification/README.md)
+[independent reader checks](../../../../../../Build/PdfViewerVerification/README.md)
 on exported source/result pairs to qualify the selected viewer behavior.

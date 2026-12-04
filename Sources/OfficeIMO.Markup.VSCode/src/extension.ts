@@ -1146,7 +1146,7 @@ function resolveDefaultCliPath(context: vscode.ExtensionContext): string {
   const bundledDll = path.join(bundledRoot, 'OfficeIMO.Tool.dll');
   const candidates = [
     bundledDll,
-    path.join(workspaceRoot(context), 'OfficeIMO.Tool', 'OfficeIMO.Tool.csproj'),
+    path.join(workspaceRoot(context), 'Sources', 'OfficeIMO.Tool', 'OfficeIMO.Tool.csproj'),
     path.resolve(extensionPath, '..', 'OfficeIMO.Tool', 'OfficeIMO.Tool.csproj')
   ];
 

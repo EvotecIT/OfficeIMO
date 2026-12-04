@@ -33,12 +33,12 @@ retains the binary Data-stream and quick-save-history diagnostics.
 Run the manifest contract with:
 
 ```powershell
-dotnet test OfficeIMO.Word.Tests\OfficeIMO.Word.Tests.csproj -f net8.0 --filter "FullyQualifiedName~WordEvidenceCorpus"
+dotnet test Sources\OfficeIMO.Word.Tests\OfficeIMO.Word.Tests.csproj -f net8.0 --filter "FullyQualifiedName~WordEvidenceCorpus"
 ```
 
 Run the opt-in Microsoft Word layout oracle with:
 
 ```powershell
 $env:OFFICEIMO_RUN_WORD_LAYOUT_COM_VALIDATION = '1'
-dotnet test OfficeIMO.Word.Tests\OfficeIMO.Word.Tests.csproj -f net8.0 --filter "FullyQualifiedName~DrawingLayout_AnchoredGroupMatchesDesktopWordGeometry"
+dotnet test Sources\OfficeIMO.Word.Tests\OfficeIMO.Word.Tests.csproj -f net8.0 --filter "FullyQualifiedName~DrawingLayout_AnchoredGroupMatchesDesktopWordGeometry"
 ```

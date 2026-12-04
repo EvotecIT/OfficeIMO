@@ -1,13 +1,13 @@
 # Notebook benchmarks
 
-Run the optional [PowerForge notebook suite](../Build/Benchmarks/Run-NotebookBenchmarks.ps1)
+Run the optional [PowerForge notebook suite](../../Build/Benchmarks/Run-NotebookBenchmarks.ps1)
 to measure notebook reading, source projection, round-trip preservation,
 static export and source import. The workloads consume saved output and run
 without a kernel.
 The benchmark project stays outside the product solution and packages.
 
 ```powershell
-dotnet build OfficeIMO.Notebook.Benchmarks/OfficeIMO.Notebook.Benchmarks.csproj -c Release
+dotnet build Sources/OfficeIMO.Notebook.Benchmarks/OfficeIMO.Notebook.Benchmarks.csproj -c Release
 ./Build/Benchmarks/Run-NotebookBenchmarks.ps1 -Plan
 ./Build/Benchmarks/Run-NotebookBenchmarks.ps1 -Engine OfficeIMO -Cells 12 -WarmupCount 1 -IterationCount 1
 ```
@@ -69,7 +69,7 @@ of each WebPDF operation. Export comparisons use synthetic inputs only. PDF text
 and image checks establish content coverage. Inspect the retained files to compare
 pagination, styling, math, and graphics fidelity.
 
-The [advanced notebook runner](../Build/Benchmarks/AdvancedNotebook/README.md)
+The [advanced notebook runner](../../Build/Benchmarks/AdvancedNotebook/README.md)
 uses saved Plotly 3D and WebGL specifications and a linked Jupyter widget from a
 producer fixture. It checks visible PDF output and offline browser interaction
 before comparing fresh-process file export.
@@ -82,7 +82,7 @@ versions, sizes and exact input hashes are recorded with the samples.
 
 `Import` exercises .NET Polyglot, paired Jupytext percent scripts, Quarto, MyST,
 R Markdown, R Notebook HTML, Deepnote and Apache Zeppelin. It uses the [pinned
-case manifest](../Build/Benchmarks/notebook-import-fixtures.json) and the same
+case manifest](../../Build/Benchmarks/notebook-import-fixtures.json) and the same
 Python environment as the reference suite for independent nbformat validation.
 The paired Jupytext operation includes opening the supplied companion. Time and
 allocation describe each fixture's workload. The profiles have different work

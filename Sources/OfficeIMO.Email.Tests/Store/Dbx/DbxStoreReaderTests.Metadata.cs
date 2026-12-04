@@ -73,7 +73,7 @@ public sealed partial class DbxStoreReaderTests {
     [InlineData(false)]
     [InlineData(true)]
     public void IndependentDbxIndexedMetadataSurvivesCatalogProjectionAndImportanceExport(bool catalog) {
-        string fixtureRoot = Path.Combine(EmailTestRepository.FindRoot(), "OfficeIMO.Email.Tests", "Corpora",
+        string fixtureRoot = Path.Combine(EmailTestRepository.FindRoot(), "Sources", "OfficeIMO.Email.Tests", "Corpora",
             "dbx-metadata-unknown-producer");
         string sourcePath = Path.Combine(fixtureRoot, catalog ? "Folders.dbx" : "Inbox.dbx");
         using EmailStoreSession session = EmailStoreSession.Open(sourcePath);

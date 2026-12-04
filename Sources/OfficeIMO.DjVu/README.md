@@ -37,7 +37,7 @@ Indirect documents require a caller-supplied `DjVuLoadOptions.ComponentResolver`
 
 Rendering defaults to native DPI, applies display rotation, and returns an RGBA raster. `Region` selects an unrotated native rectangle before scaling and rotation. Read and render options bound input, expansion, page pixels, codec memory, symbols, and output; cancellation is observed during parsing and decoding. `DjVuRenderOptions.RenderTimeout` bounds one render and throws `OfficeImageExportTimeoutException`, which is distinct from caller cancellation. `ThrowIfLoss()` rejects reported rendering qualifications.
 
-See the [support and independent evidence contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.DjVu/SUPPORT.md), [Reader adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.DjVu/README.md), and [searchable PDF adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.DjVu.Pdf/README.md).
+See the [support and independent evidence contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.DjVu/SUPPORT.md), [Reader adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.DjVu/README.md), and [searchable PDF adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.DjVu.Pdf/README.md).
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

@@ -7,7 +7,7 @@ param([string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $targetDirectory = if ($OutputDirectory) { $OutputDirectory }
-    else { Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/RelativeDates' }
+    else { Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelPivotCorpus/RelativeDates' }
 New-Item -ItemType Directory -Path $targetDirectory -Force | Out-Null
 $targetDirectory = (Resolve-Path -LiteralPath $targetDirectory).Path
 if (-not ('OfficeIMOExcelPivotRelativeOracleProcess' -as [type])) {

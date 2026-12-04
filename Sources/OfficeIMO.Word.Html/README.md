@@ -203,8 +203,8 @@ budget can be rejected before their bodies are read.
 
 ## Deeper docs
 
-- [Word/HTML support matrix](../Docs/officeimo.word-html-support-matrix.md)
-- [Repository roadmap](../Docs/ROADMAP.md)
+- [Word/HTML support matrix](../../Docs/officeimo.word-html-support-matrix.md)
+- [Repository roadmap](../../Docs/ROADMAP.md)
 - [OfficeIMO.Word](../OfficeIMO.Word/README.md)
 
 ## Targets and license
@@ -218,7 +218,7 @@ budget can be rejected before their bodies are read.
 - **External:** Open XML SDK already used by the Word package; HTML DOM/CSS parsing comes through `OfficeIMO.Html`.
 - **OfficeIMO:** `OfficeIMO.Word`, `OfficeIMO.Html`, and `OfficeIMO.Core`. The bidirectional mapping, resource policy, and diagnostics are first-party.
 
-See the [complete OfficeIMO package map](../README.md) for related formats and conversion paths.
+See the [complete OfficeIMO package map](../../README.md) for related formats and conversion paths.
 
 ## Editable tables and images
 

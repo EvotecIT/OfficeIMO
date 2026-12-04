@@ -48,7 +48,7 @@ The Copy specimen stores four decoder records `[Copy, Copy, Copy, BCJ2]`. The la
 
 The per-output sizes are `[8,4,19,31]`. This shows that the branch opcodes stay in the main stream while selected operands go to the corresponding side stream. The three example side values match big-endian target addresses. One CALL with a large upper operand and the incomplete tail remain in the main stream. Explicit all-LZMA and automatic LZMA2-main/LZMA-side archives have the same bonds, packed mapping, sizes and direct service bytes, and all three extracted correctly.
 
-BCJ2 requires its own multi-input reader. This simple-filter study establishes the graph and stream roles. Separate qualification covers the service stream, targets, termination and supported graph shapes. See the [archive support matrix](../../../OfficeIMO.Archives/SUPPORT.md) for the available reader profiles.
+BCJ2 requires its own multi-input reader. This simple-filter study establishes the graph and stream roles. Separate qualification covers the service stream, targets, termination and supported graph shapes. See the [archive support matrix](../../../Sources/OfficeIMO.Archives/SUPPORT.md) for the available reader profiles.
 
 ## XZ applicability
 

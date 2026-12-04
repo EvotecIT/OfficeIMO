@@ -50,7 +50,7 @@ The [CSV guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo
 
 | Target | Package |
 | --- | --- |
-| Excel, both directions | [OfficeIMO.Excel.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Excel.Csv/README.md) |
+| Excel, both directions | [OfficeIMO.Excel.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.Csv/README.md) |
 
 ## Limits
 
@@ -60,7 +60,7 @@ Multi-character delimiters use `DelimiterText`; a streaming reader isn't an edit
 
 - [OfficeIMO.CSV on officeimo.com](https://officeimo.com/products/csv/) and the [CSV docs](https://officeimo.com/docs/csv/).
 - [CSV guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.csv-guide.md).
-- Reading for search and AI: [OfficeIMO.Reader.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Reader.Csv/README.md).
+- Reading for search and AI: [OfficeIMO.Reader.Csv](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Csv/README.md).
 
 ## Targets and dependencies
 

@@ -6,8 +6,8 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfPageAttributeIncrementalTests {
     [Theory]
-    [InlineData("OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")]
-    [InlineData("OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
+    [InlineData("Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf")]
+    [InlineData("Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf")]
     public void RotateResult_AppendsOnlySelectedPageAndReopensIndependentProducer(string fixture) {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), fixture));
         PdfDocument original = PdfDocument.Load(source);
@@ -50,7 +50,7 @@ public class PdfPageAttributeIncrementalTests {
     [InlineData(PdfPageBoundaryBox.ArtBox)]
     public void SetPageBoxResult_AppendsBoundaryWithoutChangingContent(PdfPageBoundaryBox box) {
         byte[] source = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf"));
+            "Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf"));
         PdfDocument original = PdfDocument.Load(source);
         int pageObjectNumber = PdfReadDocument.Open(source).Pages[0].ObjectNumber;
         PdfOperationResult<PdfDocument> result = original.Pages.SetPageBoxResult(box, 10, 20, 200, 300, PdfPageSelection.From(1));
