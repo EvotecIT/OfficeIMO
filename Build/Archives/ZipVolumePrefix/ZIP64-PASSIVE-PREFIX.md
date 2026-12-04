@@ -51,7 +51,7 @@ it exercises the bounded directory span check before classic fallback.
 
 ## Replay
 
-The [retained corpus](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
+The [retained corpus](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix)
 contains the original five Info-ZIP parts and the adjusted specimen. The replay
 independently translates the native coordinates, reconstructs the adjusted and
 all-masked forms, verifies their hashes, then checks the extracted bytes with the

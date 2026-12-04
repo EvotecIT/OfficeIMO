@@ -4,11 +4,11 @@
   "implementationCommit": "3e648bc96c5dc7a0d8096dfe25ba431b887ba1fc",
   "measuredSourceFiles": [
     {
-      "path": "OfficeIMO.Excel/Xlsb/Read/XlsbTabularDataReader.Discovery.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Read/XlsbTabularDataReader.Discovery.cs",
       "sha256": "4ad835364b913be102fb2573835554941a133368993c5d01c23b4e47e4567ef8"
     },
     {
-      "path": "OfficeIMO.Excel/Xlsb/Read/XlsbTabularDataReader.RowPlan.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Read/XlsbTabularDataReader.RowPlan.cs",
       "sha256": "bd4c9728841673caeccc7170cc1b26eb149261f3bc6f7b4781d01803688f3ee4"
     }
   ],

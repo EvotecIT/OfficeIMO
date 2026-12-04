@@ -1,0 +1,67 @@
+# OfficeIMO.Access
+
+[![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Access)](https://www.nuget.org/packages/OfficeIMO.Access)
+[![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Access?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Access)
+
+Read Access databases, edit qualified tables to a new file, and create new databases in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
+
+## Install
+
+```sh
+dotnet add package OfficeIMO.Access
+```
+
+## Quick start
+
+<!-- powerforge:code source="Build/DocumentationExamples/Access/Program.cs" region="QuickStart" -->
+```csharp
+using OfficeIMO.Access;
+
+using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
+    Format = AccessFileFormat.Accdb,
+    DatabaseTitle = "Contacts"
+});
+AccessTable contacts = database.Tables.Add("Contacts");
+contacts.Columns.AddAutoNumber("Id", seed: 101);
+contacts.Columns.Add("Name", AccessDataType.ShortText, maxLength: 120);
+contacts.Indexes.AddPrimaryKey("PK_Contacts", "Id");
+
+using (AccessUpdateScope edit = database.BeginUpdate()) {
+    contacts.AppendRow(new AccessRowValues { ["Name"] = "Ada" });
+    edit.Commit();
+}
+database.AssessSave("Contacts.accdb").ThrowIfLoss();
+database.Save("Contacts.accdb");
+```
+<!-- /powerforge:code -->
+
+`AssessSave` checks the requested save against the current operation contract and reports known target-format losses before writing.
+
+## What it does
+
+- **Read tables** with schemas, properties, indexes, relationships and forward-only rows, including binary and structured fields.
+- **Inspect** saved queries, linked tables, forms, reports, macros and modules without running them.
+- **Audit and compare** catalogs, observed dependencies, application objects and selected keyed rows. Export attachment bytes with a source manifest.
+- **Edit rows** offline in qualified Jet 4 or ACE tables and save the complete batch to a new file.
+- **Edit VBA** projects in qualified Jet 4 and ACE databases.
+- **Create** new `.mdb` and `.accdb` table databases, reproducibly, without a seed file.
+- **Preserve** an unchanged database when you save it again.
+- **Strict loss policy** by default: operations report and refuse what they can't carry.
+
+The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-guide.md) shows each of these with examples.
+
+## Limits
+
+File operations keep SQL, VBA, macros, and linked tables inert. The roadmap tracks an optional Access provider for DbaClientX. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.
+
+## Learn more
+
+- [OfficeIMO.Access on officeimo.com](https://officeimo.com/products/access/) and the [Access docs](https://officeimo.com/docs/access/).
+- [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md).
+
+## Targets and dependencies
+
+- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Dependencies: `OfficeIMO.Core` only.
+- License: MIT.
+

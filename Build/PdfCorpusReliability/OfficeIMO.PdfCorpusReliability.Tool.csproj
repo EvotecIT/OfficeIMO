@@ -9,6 +9,6 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
 </Project>

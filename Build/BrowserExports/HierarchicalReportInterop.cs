@@ -15,12 +15,12 @@ internal static class HierarchicalReportInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(assets, comparison.RootElement);
         string fixture = Path.Combine(repository, "Build", "BrowserExports", "hierarchical-report-contracts.js");
-        string bundle = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js");
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string bundle = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js");
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var hashes = new Dictionary<string, string>();
         void Capture(string path) => hashes.Add(path, Hash(path));
-        foreach (string path in new[] { fixture, bundle, Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "analytical-report-job.mjs"),
-            Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs") }) Capture(path);
+        foreach (string path in new[] { fixture, bundle, Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "analytical-report-job.mjs"),
+            Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs") }) Capture(path);
         foreach (string path in Directory.EnumerateFiles(moduleRoot, "*.js", SearchOption.AllDirectories)) Capture(path);
         var canopyInputs = new Dictionary<string, string>();
         foreach (string name in new[] { "canopyx-reporting.js", "canopyx-reporting.css", "canopyx-filter-editor.js", "canopyx-filter-editor.css", "canopyx-export.js" }) {
@@ -31,7 +31,7 @@ internal static class HierarchicalReportInterop {
             Capture(path); return Convert.ToBase64String(File.ReadAllBytes(path));
         }
         string regular = Font("Regular"), bold = Font("Bold");
-        string chartPath = Path.Combine(repository, "OfficeIMO.TestAssets", "JavaScript", "professional-service-status.png");
+        string chartPath = Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "JavaScript", "professional-service-status.png");
         string provenancePath = Path.ChangeExtension(chartPath, ".json"); Capture(chartPath); Capture(provenancePath);
         using var provenance = JsonDocument.Parse(File.ReadAllText(provenancePath));
         if (Hash(chartPath) != provenance.RootElement.GetProperty("sha256").GetString()) throw new InvalidDataException("Canonical ChartForgeX figure differs from its producer receipt.");

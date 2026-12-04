@@ -28,7 +28,7 @@ These checks qualify the selected files and readers. They do not prove Acrobat b
 
 ## Independent-producer regression corpus
 
-The [redaction corpus](../../OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Redaction/corpus-manifest.json) records producer versions, font licenses, feature coverage and source SHA-256 fingerprints. Its ReportLab and PyMuPDF inputs exercise imported TrueType and CFF fonts, inherited text state, numeric font descriptors, bookmarks and ink annotations. The outlined-letter input requires a reviewed area; text search cannot select letters represented by vector paths.
+The [redaction corpus](../../Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/Redaction/corpus-manifest.json) records producer versions, font licenses, feature coverage and source SHA-256 fingerprints. Its ReportLab and PyMuPDF inputs exercise imported TrueType and CFF fonts, inherited text state, numeric font descriptors, bookmarks and ink annotations. The outlined-letter input requires a reviewed area; text search cannot select letters represented by vector paths.
 
 `PdfRedactionImportedCorpusTests` applies the public redaction API to these inputs, verifies the saved output, preserves neighboring text and navigation/ink, and checks source immutability. Use the opt-in pair export and independent reader commands above when changing the engine. For fonts with non-breaking spaces, a criterion such as `private\s+account\s+123` matches the extracted whitespace explicitly. A substring whose conservative glyph envelope intersects unselected text remains blocked.
 

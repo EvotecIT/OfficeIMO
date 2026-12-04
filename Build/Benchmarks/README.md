@@ -12,14 +12,14 @@ Run from an unchanged checkout. PowerForge records source provenance and rejects
 
 Outputs include samples, summaries, comparison tables and environment metadata under the selected output folder. `OperationAllocatedBytes` measures managed allocations across the operation; it is not peak or retained memory. Elapsed time includes harness overhead, which matters for very short reuse operations. These measurements cover local evidence preparation and readiness only. They do not measure inference latency, model accuracy, OCR, or end-to-end UI responsiveness.
 
-The separate [iWork runtime lane](../../OfficeIMO.IWork.Benchmarks/README.md) measures Pages, Numbers and Keynote load/projection and conversion/save workloads with saved-package semantic validation.
+The separate [iWork runtime lane](../../Sources/OfficeIMO.IWork.Benchmarks/README.md) measures Pages, Numbers and Keynote load/projection and conversion/save workloads with saved-package semantic validation.
 
 ## PDF redaction workflow
 
 Build the opt-in workload and run it from a fresh PowerShell 7 process with PSPublishModule installed:
 
 ```powershell
-dotnet build OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net8.0
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net8.0
 ./Build/Benchmarks/Run-PdfRedactionRuntimeBenchmarks.ps1 -OutputRoot ./Ignore/Benchmarks/PdfRedactionRuntime
 ```
 
@@ -40,7 +40,7 @@ PowerShell 7 process with PSPublishModule 3.0.168 or newer and Poppler's `pdftot
 available:
 
 ```powershell
-dotnet build OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
+dotnet build Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj -c Release -f net10.0
 ./Build/Benchmarks/Run-PdfRuntimeBenchmarks.ps1 -OutputRoot ./Ignore/Benchmarks/PdfRuntime
 ```
 
@@ -183,7 +183,7 @@ projection and glyph rasterization rather than a separate public font phase.
 Build `OfficeIMO.AI` in Release and run from a fresh PowerShell process on .NET 10 or newer with PSPublishModule installed:
 
 ```powershell
-dotnet build OfficeIMO.AI/OfficeIMO.AI.csproj -c Release
+dotnet build Sources/OfficeIMO.AI/OfficeIMO.AI.csproj -c Release
 ./Build/Benchmarks/Run-AiPackingBenchmarks.ps1
 ```
 

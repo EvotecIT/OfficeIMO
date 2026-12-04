@@ -17,10 +17,10 @@ internal static class EditableAnalysisInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(assets, comparison.RootElement);
         string scriptPath = Path.Combine(repository, "Build", "BrowserExports", "editable-analysis-contracts.js"), script = File.ReadAllText(scriptPath);
-        string examplePath = Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs"), exampleSource = File.ReadAllText(examplePath);
-        string bundlePath = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
-        string executionPath = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo-execution.js"), execution = File.ReadAllText(executionPath);
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string examplePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs"), exampleSource = File.ReadAllText(examplePath);
+        string bundlePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
+        string executionPath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo-execution.js"), execution = File.ReadAllText(executionPath);
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var hashes = new Dictionary<string, string> { [examplePath] = Hash(examplePath), [bundlePath] = Hash(bundlePath),
             [executionPath] = Hash(executionPath), [scriptPath] = Hash(scriptPath) };
         foreach (string file in Directory.EnumerateFiles(moduleRoot, "*.js", SearchOption.AllDirectories)) hashes.Add(file, Hash(file));

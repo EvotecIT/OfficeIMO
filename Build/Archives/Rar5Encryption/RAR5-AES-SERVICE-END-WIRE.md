@@ -23,7 +23,7 @@ RARLAB RAR 7.23 produced six sets containing 34 physical volumes. Both pinned Un
 
 Additional guard controls exercise the service profile boundary. RARLAB 7.23 produced CRC-32 sets using the same inputs, solid and volume options, and respectively CMT only or QO only. UnRAR returned all three files byte-exact from both complete sets. The first volume from each demonstrates the CRC guard before QO or after CMT. A separate control increments the valid first volume's QO locator by one, recomputes the main header CRC and re-encrypts the original header span. Independent parsing confirmed that all later primary records and file bytes were preserved.
 
-The fixtures use synthetic data and the password `Archive-fixture-2026`. Regular file SHA-256s are in the [solid evidence](RAR5-AES-SOLID-WIRE.md#native-fixtures). The copied inputs in [IndependentRar5Encryption](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption) use decimal volume numbers without leading zeroes. A control file replaces the matching numbered volume in its positive set. The all-cache control supplies a full replacement set.
+The fixtures use synthetic data and the password `Archive-fixture-2026`. Regular file SHA-256s are in the [solid evidence](RAR5-AES-SOLID-WIRE.md#native-fixtures). The copied inputs in [IndependentRar5Encryption](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption) use decimal volume numbers without leading zeroes. A control file replaces the matching numbered volume in its positive set. The all-cache control supplies a full replacement set.
 
 ```text
 7b1e2a28e7280d84a5f9551b8d05221955d937346c209d9e67680e141660e928  service-cmt-and-qo-unicode.part1.rar

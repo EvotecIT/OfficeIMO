@@ -1156,7 +1156,7 @@ Every PSWriteOffice 3.5 command and alias appears once, sorted by name. **Use in
 | `Set-OfficePdfBackground` | `Set-OfficePdfBackground` | Kept | Removed: `-Document`, `-PassThru` |   |
 | `Set-OfficePdfBackgroundImage` | `Set-OfficePdfBackground` (`Image` set) | Merged | `-Path`, `-FilePath` &rarr; `-ImagePath`<br>`-Clear` &rarr; `-Clear -Target Image` | `PdfBackground -ImagePath .\paper.png -Fit Cover -Opacity 0.2` |
 | `Set-OfficePdfCompliance` | `Set-OfficePdfCompliance` | Kept |   |   |
-| `Set-OfficePdfElectronicInvoice` | &mdash; | Removed |   | Electronic invoices left PSWriteOffice; use the OfficeIMO.Invoicing packages from C#.<br>Design scope: electronic invoices (11 cmdlets and the PDF invoice alias) are removed from the module; the C# OfficeIMO.Invoicing\* packages are unaffected. |
+| `Set-OfficePdfElectronicInvoice` | &mdash; | Removed |   | Electronic invoices left PSWriteOffice; use the OfficeIMO.Invoicing packages from C#.<br>Design scope: electronic invoices (11 cmdlets and the PDF invoice alias) are removed from the module; the C# Sources\OfficeIMO.Invoicing\* packages are unaffected. |
 | `Set-OfficePdfFooter` | `Set-OfficePdfFooter` | Kept | `-Align` &rarr; `-Alignment`<br>`-FontSize` &rarr; `-Size`<br>Removed: `-Document`, `-PassThru` |   |
 | `Set-OfficePdfForm` | `Set-OfficePdfFormField` | Renamed | `-Field` &rarr; `-Value`<br>`-FilePath` &rarr; `-Path`<br>`-AppearanceFontFamilyName` &rarr; `-AppearanceFont` | `Set-OfficePdfFormField -Path .\Form.pdf -OutputPath .\Filled.pdf -Value @{ Requester = 'Ada' } -Flatten` |
 | `Set-OfficePdfHeader` | `Set-OfficePdfHeader` | Kept | `-Align` &rarr; `-Alignment`<br>`-FontSize` &rarr; `-Size`<br>Removed: `-Document`, `-PassThru` |   |
@@ -6127,7 +6127,7 @@ Check `PdfRedactionPlan.IsReviewable` and inspect `Findings` before applying
 the plan; a matching clipping-mode span requires a supported redaction strategy.
 ## Excel worksheet copies keep drawings, comments and links
 
-`CopyWorksheet`, `CopyWorksheetFrom` with `ExcelWorksheetCopyMode.Package` and package-mode `MergeWorkbookFrom` now keep the copied sheet's images, charts, shapes, legacy and threaded comments, header/footer images, background picture and external hyperlinks. Earlier versions removed them. Copied threaded comments receive new ids, and the people they mention are added to the target workbook. Code that removed these features after copying, or that expected the copy to have none, should remove them explicitly with the sheet's comment, image and hyperlink APIs. See the [worksheet copy contract](OfficeIMO.Excel/COMPATIBILITY.md#workbook-capabilities).
+`CopyWorksheet`, `CopyWorksheetFrom` with `ExcelWorksheetCopyMode.Package` and package-mode `MergeWorkbookFrom` now keep the copied sheet's images, charts, shapes, legacy and threaded comments, header/footer images, background picture and external hyperlinks. Earlier versions removed them. Copied threaded comments receive new ids, and the people they mention are added to the target workbook. Code that removed these features after copying, or that expected the copy to have none, should remove them explicitly with the sheet's comment, image and hyperlink APIs. See the [worksheet copy contract](Sources/OfficeIMO.Excel/COMPATIBILITY.md#workbook-capabilities).
 
 ## Excel worksheet copies keep sheet visibility
 
@@ -6727,7 +6727,7 @@ Applications that previously displayed only length and choice errors must also
 display these errors and block acceptance until the assessment succeeds. Correct
 numeric values to the recovered rules; use a qualified form application for
 unsupported script constraints.
-The [form review contract](OfficeIMO.Pdf.Ocr/README.md#review-values-for-existing-form-fields)
+The [form review contract](Sources/OfficeIMO.Pdf.Ocr/README.md#review-values-for-existing-form-fields)
 defines the supported helper calls; the policy does not emulate Acrobat formatting.
 ## Shared raster workflow contracts
 
@@ -6865,7 +6865,7 @@ For radial gradients with a focal point on or outside the end ellipse,
 retain native Pad fields, including stop alpha and endpoint paint outside the
 cone. Boundary/exterior Repeat and Reflect fields use bounded vector expansion
 or explicit periodic fields; PDF retains vector shading when expansion is not
-finite or exceeds its stop budget. Check the [XPS support matrix](OfficeIMO.Xps/SUPPORT.md)
+finite or exceeds its stop budget. Check the [XPS support matrix](Sources/OfficeIMO.Xps/SUPPORT.md)
 for the native-consumer and sampling limits.
 
 ## XPS gradient mapping
@@ -7126,7 +7126,7 @@ CSS `box-shadow` retains authored zero blur and spread values. Sharp inset shado
 
 ## Static HTML rendering and capability profiles
 
-`ToPdf()` keeps print-paged output. Use `HtmlRenderRequest.Create()` with `PrintPaged`, `ScreenMediaPaged`, or `ScreenSnapshotPaged` when selecting a layout contract explicitly. The API and `officeimo html convert --profile` use the same request; `officeimo html render` writes selected PNG or SVG pages and their manifest to an archive. MHTML and site-bundle inputs retain bounded archive resources without permitting network or local-file reads by default. For site-bundle image and display-list output, `ResourcePolicy.AllowEmbeddedPackageResources` controls archive reads separately from host reads. Permission changes on request snapshots apply to synchronous and asynchronous rendering. See the [HTML package](OfficeIMO.Html/README.md) and [PDF adapter](OfficeIMO.Html.Pdf/README.md) for examples and profile limits.
+`ToPdf()` keeps print-paged output. Use `HtmlRenderRequest.Create()` with `PrintPaged`, `ScreenMediaPaged`, or `ScreenSnapshotPaged` when selecting a layout contract explicitly. The API and `officeimo html convert --profile` use the same request; `officeimo html render` writes selected PNG or SVG pages and their manifest to an archive. MHTML and site-bundle inputs retain bounded archive resources without permitting network or local-file reads by default. For site-bundle image and display-list output, `ResourcePolicy.AllowEmbeddedPackageResources` controls archive reads separately from host reads. Permission changes on request snapshots apply to synchronous and asynchronous rendering. See the [HTML package](Sources/OfficeIMO.Html/README.md) and [PDF adapter](Sources/OfficeIMO.Html.Pdf/README.md) for examples and profile limits.
 
 `HtmlRenderCapability.SupportLevel` and `HtmlRenderSupportLevel` are replaced by `HtmlRenderCapability.ProfileBindings` and the versioned profile contract. Inspect the selected binding's coverage, handling, maturity, and promotion independently. Custom capability entries pass `HtmlCapabilityStage` and their profile bindings to the constructor; a single support value no longer describes every media, layout, and output profile.
 
@@ -7181,7 +7181,7 @@ The OfficeIMO.Tool STDIO MCP server requires `OFFICEIMO_MCP_ALLOWED_ROOTS` at st
 
 ## Embedded JavaScript asset package
 
-Replace the `OfficeIMO.Browser` NuGet reference with [OfficeIMO.JavaScript.Assets](OfficeIMO.JavaScript.Assets/README.md), which embeds the generated bundles for .NET report hosts. Update these public names:
+Replace the `OfficeIMO.Browser` NuGet reference with [OfficeIMO.JavaScript.Assets](Sources/OfficeIMO.JavaScript.Assets/README.md), which embeds the generated bundles for .NET report hosts. Update these public names:
 
 | Previous name | Replacement |
 | --- | --- |
@@ -7189,7 +7189,7 @@ Replace the `OfficeIMO.Browser` NuGet reference with [OfficeIMO.JavaScript.Asset
 | `BrowserAsset` | `JavaScriptAsset` |
 | `BrowserAssets` | `JavaScriptAssets` |
 
-The asset properties, including `Script`, `Module`, `XlsxScript` and `PdfScript`, retain their names. `FileName`, `Content`, `ContentHash` and `HashedFileName` retain their contracts. JavaScript bundle filenames and the global `OfficeIMO` object remain unchanged. Replace project references to `OfficeIMO.Browser/OfficeIMO.Browser.csproj` with `OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj`. Rebuild .NET consumers against the renamed assembly; the old package and type names have no compatibility wrappers.
+The asset properties, including `Script`, `Module`, `XlsxScript` and `PdfScript`, retain their names. `FileName`, `Content`, `ContentHash` and `HashedFileName` retain their contracts. JavaScript bundle filenames and the global `OfficeIMO` object remain unchanged. Replace project references to `OfficeIMO.Browser/OfficeIMO.Browser.csproj` with `Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj`. Rebuild .NET consumers against the renamed assembly; the old package and type names have no compatibility wrappers.
 
 ## DocBook, ADF and Data projection contracts
 

@@ -16,7 +16,7 @@ Install the adapters an application actually uses. Every adapter brings Core and
 | PowerPoint | `OfficeIMO.Reader.PowerPoint` |
 | Publisher source stories and page inventory | `OfficeIMO.Reader.Publisher` |
 | Markdown | `OfficeIMO.Reader.Markdown` |
-| Compiled HTML Help topics, contents and resources | [OfficeIMO.Reader.Chm](../OfficeIMO.Reader.Chm/README.md) |
+| Compiled HTML Help topics, contents and resources | [OfficeIMO.Reader.Chm](../Sources/OfficeIMO.Reader.Chm/README.md) |
 | Email, Outlook stores, and OAB | `OfficeIMO.Reader.Email` |
 | PDF | `OfficeIMO.Reader.Pdf` |
 | ZIP, 7z, CAB, TAR and supported compressed archive members | `OfficeIMO.Reader.Archives` |
@@ -95,7 +95,7 @@ providers, and native tools remain explicit host choices and are not pulled into
 - `ReadDocument(...).ExtractStructured(...)` and `ReadHierarchical(...)` provide bounded structured records and hierarchy-aware RAG leaves.
 - Ordered processors can normalize or filter every rich result in one immutable reader instance.
 
-The detailed API guide and package-ownership rules are in [OfficeIMO.Reader.Core/README.md](../OfficeIMO.Reader.Core/README.md). Open Reader and document-intelligence work is tracked in the repository [roadmap](ROADMAP.md).
+The detailed API guide and package-ownership rules are in [Sources/OfficeIMO.Reader.Core/README.md](../Sources/OfficeIMO.Reader.Core/README.md). Open Reader and document-intelligence work is tracked in the repository [roadmap](ROADMAP.md).
 
 ## Inspect review and saved content
 
@@ -341,7 +341,7 @@ For CLI exports, `officeimo reader folder --continue-on-error` publishes readabl
 individually and reports per-file outcomes as JSON on stdout. An unsafe output or asset
 root or a collision between planned destinations stops the batch before per-file export
 with exit code 6 and an error on stderr only.
-See the [folder export command](../OfficeIMO.Tool/README.md#export-folders-with-a-report).
+See the [folder export command](../Sources/OfficeIMO.Tool/README.md#export-folders-with-a-report).
 
 ## Detect encryption without opening
 

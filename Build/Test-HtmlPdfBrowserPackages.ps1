@@ -90,7 +90,7 @@ function Assert-HtmlTinkerXIdentity {
     }
 }
 
-$browserProjectPath = Join-Path $repositoryRoot 'OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj'
+$browserProjectPath = Join-Path $repositoryRoot 'Sources/OfficeIMO.Html.Pdf.Browser/OfficeIMO.Html.Pdf.Browser.csproj'
 [xml] $browserProject = Get-Content -LiteralPath $browserProjectPath -Raw
 $configuredVersionText = [string] $browserProject.Project.PropertyGroup.HtmlTinkerXVersion
 if ([string]::IsNullOrWhiteSpace($configuredVersionText)) {
@@ -130,8 +130,8 @@ try {
 
     $coreFrameworks = '--property:TargetFrameworks="netstandard2.0;net8.0;net10.0;net472"'
     foreach ($project in @(
-            'OfficeIMO.Core/OfficeIMO.Core.csproj',
-            'OfficeIMO.Pdf/OfficeIMO.Pdf.csproj')) {
+            'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+            'Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj')) {
         Invoke-DotNet restore $project $coreFrameworks --artifacts-path $artifactsPath --configfile $configPath --packages $packagesPath --no-http-cache --force-evaluate
         Invoke-DotNet pack $project $coreFrameworks --configuration Release --artifacts-path $artifactsPath --no-restore --output $feedPath --property:PackageVersion=$OfficeIMOVersion
     }

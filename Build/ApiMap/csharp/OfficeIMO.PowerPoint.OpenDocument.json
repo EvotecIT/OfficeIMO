@@ -5,7 +5,7 @@
     {
       "old": "PowerPointOpenDocumentImageExportExtensions.ExportImages(OdpPresentation, OfficeImageExportFormat, PowerPointDocumentImageExportOptions, PowerPointOpenDocumentConversionOptions, CancellationToken)",
       "new": "PowerPointOpenDocumentImageExportExtensions.ToImages(OdpPresentation, OfficeImageExportFormat, PowerPointImageExportOptions, PowerPointOpenDocumentConversionOptions, CancellationToken)",
-      "file": "OfficeIMO.PowerPoint.OpenDocument/PowerPointOpenDocumentImageExportExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.OpenDocument/PowerPointOpenDocumentImageExportExtensions.cs",
       "kind": "method",
       "action": "merge",
       "category": "options",
@@ -16,7 +16,7 @@
     {
       "old": "PowerPointOpenDocumentImageExportExtensions.ExportImages(OdpPresentation, OfficeImageExportFormat, OfficeImageExportConsumer, PowerPointDocumentImageExportOptions, PowerPointOpenDocumentConversionOptions, CancellationToken)",
       "new": "PowerPointOpenDocumentImageExportExtensions.ToImages(OdpPresentation, OfficeImageExportFormat, OfficeImageExportConsumer, PowerPointImageExportOptions, PowerPointOpenDocumentConversionOptions, CancellationToken)",
-      "file": "OfficeIMO.PowerPoint.OpenDocument/PowerPointOpenDocumentImageExportExtensions.cs",
+      "file": "Sources/OfficeIMO.PowerPoint.OpenDocument/PowerPointOpenDocumentImageExportExtensions.cs",
       "kind": "method",
       "action": "merge",
       "category": "options",

@@ -49,4 +49,4 @@ Loading is bounded by input, page, row and value limits. Binary fields and attac
 
 Existing databases are read-only for rows and schema; editing is limited to VBA and qualified form/report events. Profile conversion, protected-database decryption, signature operations and authored queries, designers or macros are not supported. Unchanged databases save as exact byte copies.
 
-Start with the [Access guide](/docs/access/) or review the [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Access/SUPPORT.md).
+Start with the [Access guide](/docs/access/) or review the [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md).

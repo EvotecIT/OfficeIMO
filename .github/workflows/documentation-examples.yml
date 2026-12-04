@@ -7,7 +7,7 @@ on:
       - 'Build/docs-sync.json'
       - 'Build/DocumentationExamples/**'
       - 'README.md'
-      - 'OfficeIMO*/**'
+      - 'Sources/OfficeIMO*/**'
       - 'global.json'
       - 'Directory.Build.*'
   workflow_dispatch:

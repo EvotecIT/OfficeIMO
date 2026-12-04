@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 
 
 NS = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
-CODEGLYPH_TEST_PROJECT = "OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
+CODEGLYPH_TEST_PROJECT = "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
 
 
 def read_layout(directory, contracts):

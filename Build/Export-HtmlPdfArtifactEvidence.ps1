@@ -31,7 +31,7 @@ $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 if ([System.Environment]::Version.Major -lt 8) { throw 'PDF artifact inspection requires PowerShell on .NET 8 or later.' }
 $inspectionFramework = [System.Environment]::Version.Major -ge 10 ? 'net10.0' : 'net8.0'
 if ([string]::IsNullOrWhiteSpace($InspectionAssemblyDirectory)) {
-    $InspectionAssemblyDirectory = Join-Path $PSScriptRoot "../OfficeIMO.Pdf/bin/Release/$inspectionFramework"
+    $InspectionAssemblyDirectory = Join-Path $PSScriptRoot "../Sources/OfficeIMO.Pdf/bin/Release/$inspectionFramework"
 }
 $pdfAssemblyPath = Join-Path $InspectionAssemblyDirectory 'OfficeIMO.Pdf.dll'
 $coreAssemblyPath = Join-Path $InspectionAssemblyDirectory 'OfficeIMO.Core.dll'

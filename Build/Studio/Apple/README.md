@@ -18,7 +18,7 @@ The iOS target includes iPhone and iPad. The native Mac target is a separate bin
 
 ## Engine and notices
 
-The apps link the engine built from the same checkout, the way the rest of the app's code is built. `Build-StudioEngine.ps1` builds it with `OfficeIMO.Studio.Native/Build-AppleEngine.ps1` into the local [Swift package](../../../Apple/OfficeIMOStudioEngine/Package.swift) and skips the build while the engine sources are unchanged. An App Store build runs it before archiving, so a release always ships the engine from the commit it was archived from. Nothing is published to build or test the apps.
+The apps link the engine built from the same checkout, the way the rest of the app's code is built. `Build-StudioEngine.ps1` builds it with `Sources/OfficeIMO.Studio.Native/Build-AppleEngine.ps1` into the local [Swift package](../../../Apple/OfficeIMOStudioEngine/Package.swift) and skips the build while the engine sources are unchanged. An App Store build runs it before archiving, so a release always ships the engine from the commit it was archived from. Nothing is published to build or test the apps.
 
 A four-slice NativeAOT build takes over an hour on GitHub's Mac runners, so pull requests don't build the engine. The Studio Apple engine workflow builds it from master each night when the engine sources changed and keeps the newest build as the `studio-apple-engine` artifact, outside the Actions cache that the NuGet caches fill. The Studio Apple job compiles the apps against that build, or against the last released engine (`studio-engine-v1.0.0`) when there is none, and warns when its engine lacks exports the native header declares. After a merge, a Studio Apple run on master whose engine is the released one or lacks new exports starts the engine workflow straight away. A pull request that changes the engine's C interface together with the Swift that calls it therefore needs a local build to check. CI checks it once the new engine is built from master.
 
@@ -108,7 +108,7 @@ Scan and conversion need the camera or a picker sheet, so they have no store sce
 
 `powerforge.store-onboarding.json` owns remote setup without archive targets. `appstoreconnect-governance.json` declares free pricing and availability outside France. The initial release excludes France while the French encryption filing is completed. Its empty `encryptionDeclarations` array contains no encryption-document declarations. Both Info.plists set `ITSAppUsesNonExemptEncryption` to true, because the engine implements PDF password encryption (AES and RC4) rather than only calling the system's; App Store Connect still asks for the matching export-compliance answer until a compliance code is added. Empty accessibility and subscription arrays make no claims and erase nothing. Plan and apply governance through PowerForge, retaining the exact reviewed plan.
 
-The native privacy manifest records required-reason APIs used by document recovery, selected files, preferences and timing. The public policy is maintained in `OfficeIMO.Studio/PRIVACY.md` and [the website privacy page](https://officeimo.com/studio/privacy/). Review the native app's actual behavior when answering Apple's privacy questionnaire.
+The native privacy manifest records required-reason APIs used by document recovery, selected files, preferences and timing. The public policy is maintained in `Sources/OfficeIMO.Studio/PRIVACY.md` and [the website privacy page](https://officeimo.com/studio/privacy/). Review the native app's actual behavior when answering Apple's privacy questionnaire.
 
 The bundled engine implements PDF encryption and certificate signatures. MIT/public source does not establish export exemption. Apple's declaration and any required documents must be accepted before the relevant review gate; do not infer readiness from a locally generated manifest.
 
@@ -120,4 +120,4 @@ The **Studio Apple monitor** runs the shared read-only Doctor daily and retains 
 
 ## Open-source distribution
 
-The first-party software remains MIT licensed. Store pricing is a separate product choice. Apple distribution does not replace the copyright notices, permission grants or third-party license obligations. See [open-source notices](../../../OfficeIMO.Studio/OPEN_SOURCE.md).
+The first-party software remains MIT licensed. Store pricing is a separate product choice. Apple distribution does not replace the copyright notices, permission grants or third-party license obligations. See [open-source notices](../../../Sources/OfficeIMO.Studio/OPEN_SOURCE.md).

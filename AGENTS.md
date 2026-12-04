@@ -10,14 +10,14 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
 - `OfficeIMO.<Format>/`: one engine or converter per project (`OfficeIMO.Word`,
   `OfficeIMO.Word.Pdf`, `OfficeIMO.Reader.*`, ...), with `<Project>.Tests/`,
   `.Benchmarks/`, `.Verification/` and `.AotSmoke/` siblings. `OfficeIMO/` is the
-  cross-format converter and batch package (tests in `OfficeIMO.Tests/`).
+  cross-format converter and batch package (tests in `Sources/OfficeIMO.Tests/`).
 - `OfficeIMO.slnx` is the full solution; `OfficeIMO.<Area>.slnf` filters scope
   it to one area (Word, Excel, Pdf, Html, Studio, PowerShell, Benchmarks, ...).
 - `PowerShell/PSWriteOffice/`: the module (C# cmdlets in `Sources/`, Pester
   tests, `Docs/`). It references the engines in this checkout.
-- `OfficeIMO.Studio*/`: desktop Studio (Avalonia, Windows and Linux).
+- `Sources/OfficeIMO.Studio*/`: desktop Studio (Avalonia, Windows and Linux).
   `Apple/`: the native Mac, iPad and iPhone apps (Swift package).
-- `OfficeIMO.Tool/`: CLI and MCP server. `.agents/plugins/officeimo-document-tools/`:
+- `Sources/OfficeIMO.Tool/`: CLI and MCP server. `.agents/plugins/officeimo-document-tools/`:
   the agent plugin that ships it.
 - `Website/`: officeimo.com (PowerForge site pipeline, `Website/build.ps1`),
   with `Website/Apps/` for the browser-local WebAssembly tools.
@@ -35,8 +35,8 @@ build and test the area you changed.
 
 ```powershell
 dotnet build OfficeIMO.Word.slnf -c Release
-dotnet test OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0 --filter "Category!=Performance"
-dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
+dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net8.0 --filter "Category!=Performance"
+dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
 ./Build/Build-Module.ps1 -IncludePackages:$false                          # unsigned PSWriteOffice build
 ./Build/Build-Module.ps1 -RunMode Documentation -IncludePackages:$false   # regenerate cmdlet docs
 cd PowerShell/PSWriteOffice; ./PSWriteOffice.Tests.ps1                    # module Pester tests
@@ -114,7 +114,7 @@ Edit the source, then regenerate. Never hand-edit the output.
 ## Product boundaries
 
 - **Project** (`Docs/ROADMAP.md#microsoft-project-document-library`,
-  `OfficeIMO.Project/SUPPORT.md`): one typed model, thin fluent wrappers,
+  `Sources/OfficeIMO.Project/SUPPORT.md`): one typed model, thin fluent wrappers,
   explicit scheduling, separate native-generation codecs, operation-level
   preservation and conversion reports.
 - **Access** (`Docs/officeimo.access-design.md`): one typed `AccessDocument`,
@@ -154,8 +154,8 @@ Edit the source, then regenerate. Never hand-edit the output.
 
 - The plugin versions with the OfficeIMO.Tool package; any bundle change, skills
   included, needs a patch release. Validate with PowerForge `agent-plugin validate
-  --source .agents/plugins/officeimo-document-tools --project OfficeIMO.Tool/OfficeIMO.Tool.csproj`.
-  `Build/validate_mcp_registry.py` checks `OfficeIMO.Tool/server.json`.
+  --source .agents/plugins/officeimo-document-tools --project Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj`.
+  `Build/validate_mcp_registry.py` checks `Sources/OfficeIMO.Tool/server.json`.
 
 ## Repository skills
 

@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.CSV/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.CSV/bin/Release/net10.0')
 $fixtureRoot = Get-BenchmarkInput FixtureRoot -Required
 $rows = Get-BenchmarkInput Rows 100000, 1000000 -Int
 $degree = Get-BenchmarkInput Degree 4 -Int

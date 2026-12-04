@@ -1,5 +1,5 @@
-#:project ../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj
-#:project ../../OfficeIMO.Security/OfficeIMO.Security.csproj
+#:project ../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj
+#:project ../../Sources/OfficeIMO.Security/OfficeIMO.Security.csproj
 // Creates the samples the PDF page tools load, in Apps/OfficeIMO.Web.Converter/wwwroot/samples:
 //   page-tools-sample.pdf          six numbered pages, so selections are easy to follow (extract, delete, reorder, rotate, split, merge)
 //   page-tools-sample-changed.pdf  the same document with page 3 edited (the "changed version" for Compare PDFs)

@@ -1,6 +1,6 @@
 # Native reading and scheduling qualification — 2026-09-10
 
-These results qualify the bounded native-reader and scheduling contracts at the source revision in `validation.json`. The paired fixtures were produced by Microsoft Project 2024 build 16.0.20326.20144. See the [verification commands](../../../README.md) and [support matrix](../../../../../OfficeIMO.Project/SUPPORT.md) for reproduction and limits.
+These results qualify the bounded native-reader and scheduling contracts at the source revision in `validation.json`. The paired fixtures were produced by Microsoft Project 2024 build 16.0.20326.20144. See the [verification commands](../../../README.md) and [support matrix](../../../../../Sources/OfficeIMO.Project/SUPPORT.md) for reproduction and limits.
 
 - `native-*.json` records comparisons across 12 unprotected MPP/XML pairs. There are no unexplained differences. The reports retain explicit-zero omissions, resource caches that disagree with assignment sums, inapplicable fields, and unqualified enterprise values as classified observations. Whole-file unchanged saves are byte-identical.
 - `schedule-*.json` records 16 calculations across eight paired scenarios, using both MPP and XML inputs. Calculated start/finish, early/late dates, float, and critical flags agree with the producer references for the selected cases.

@@ -1,7 +1,7 @@
 // Case/operation declarations only. The shared PowerForge runner owns measurement policy.
 import { readFile } from "node:fs/promises";
-import { analyticalRows, writeAnalyticalReport } from "../../OfficeIMO.JavaScript.Examples/analytical-report-job.mjs";
-import { reportColumns } from "../../OfficeIMO.JavaScript.Examples/report-engine-job.mjs";
+import { analyticalRows, writeAnalyticalReport } from "../../Sources/OfficeIMO.JavaScript.Examples/analytical-report-job.mjs";
+import { reportColumns } from "../../Sources/OfficeIMO.JavaScript.Examples/report-engine-job.mjs";
 
 export const analyticalFixtures = [
   { name: "analytical-xlsx-60000-sink", kind: "analytical", format: "xlsx", rows: 60000, delivery: "sink", currentOnly: true },

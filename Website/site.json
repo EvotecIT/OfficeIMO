@@ -22,10 +22,10 @@
   "Sources": [],
   "StaticAssets": [
     { "Source": "static" },
-    { "Source": "../OfficeIMO.JavaScript/bundles", "Destination": "assets/officeimo" },
-    { "Source": "../OfficeIMO.JavaScript.Examples/report-engine-job.mjs", "Destination": "js/report-engine-job.mjs" },
-    { "Source": "../OfficeIMO.JavaScript.Examples/analytical-report-job.mjs", "Destination": "js/analytical-report-job.mjs" },
-    { "Source": "../OfficeIMO.JavaScript.Examples/wide-analytical-report-job.mjs", "Destination": "js/wide-analytical-report-job.mjs" },
+    { "Source": "../Sources/OfficeIMO.JavaScript/bundles", "Destination": "assets/officeimo" },
+    { "Source": "../Sources/OfficeIMO.JavaScript.Examples/report-engine-job.mjs", "Destination": "js/report-engine-job.mjs" },
+    { "Source": "../Sources/OfficeIMO.JavaScript.Examples/analytical-report-job.mjs", "Destination": "js/analytical-report-job.mjs" },
+    { "Source": "../Sources/OfficeIMO.JavaScript.Examples/wide-analytical-report-job.mjs", "Destination": "js/wide-analytical-report-job.mjs" },
     { "Source": "Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", "Destination": "assets/report-fonts/Carlito-Regular.ttf" },
     { "Source": "Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf", "Destination": "assets/report-fonts/Carlito-Bold.ttf" },
     { "Source": "Apps/OfficeIMO.Web.Converter/Assets/Fonts/OFL-Carlito.txt", "Destination": "assets/report-fonts/OFL-Carlito.txt" },
@@ -36,25 +36,25 @@
     { "Source": "data/cli/commands.json", "Destination": "data/cli/commands.json" },
     { "Source": "data/pdf_corpus_publication.json", "Destination": "data/corpus/pdf-quality-windows.provenance.json" },
     { "Source": "Apps/OfficeIMO.Web.Converter/wwwroot/samples/business-summary.docx", "Destination": "downloads/samples/business-summary.docx" },
-    { "Source": "../OfficeIMO.Examples/Showcase/BrowserBusinessSample.cs", "Destination": "downloads/samples/BrowserBusinessSample.cs.txt" },
+    { "Source": "../Sources/OfficeIMO.Examples/Showcase/BrowserBusinessSample.cs", "Destination": "downloads/samples/BrowserBusinessSample.cs.txt" },
     {
-      "Source": "../OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-professional-report.page1.poppler.png",
+      "Source": "../Sources/OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-professional-report.page1.poppler.png",
       "Destination": "images/proof/pdf-professional-report.png"
     },
     {
-      "Source": "../OfficeIMO.Excel.Tests/Excel/VisualBaselines/officeimo-excel-image-premium-range.png",
+      "Source": "../Sources/OfficeIMO.Excel.Tests/Excel/VisualBaselines/officeimo-excel-image-premium-range.png",
       "Destination": "images/proof/excel-premium-range.png"
     },
     {
-      "Source": "../OfficeIMO.Visio.Tests/Visio/VisualBaselines/officeimo-visio-premium-cloud-architecture-native-page1.png",
+      "Source": "../Sources/OfficeIMO.Visio.Tests/Visio/VisualBaselines/officeimo-visio-premium-cloud-architecture-native-page1.png",
       "Destination": "images/proof/visio-cloud-architecture.png"
     },
     {
-      "Source": "../OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-native-html-invoice.page1.poppler.png",
+      "Source": "../Sources/OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-native-html-invoice.page1.poppler.png",
       "Destination": "images/proof/html-invoice-pdf.png"
     },
     {
-      "Source": "../OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-native-word-report.page1.poppler.png",
+      "Source": "../Sources/OfficeIMO.Pdf.Tests/Pdf/VisualBaselines/officeimo-pdf-native-word-report.page1.poppler.png",
       "Destination": "images/proof/word-report-pdf.png"
     }
   ],

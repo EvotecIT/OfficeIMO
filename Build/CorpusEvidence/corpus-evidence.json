@@ -4,7 +4,7 @@
     {
       "id": "office-binary-interoperability",
       "owner": "OfficeIMO.TestAssets",
-      "manifest": "OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json",
       "validationKind": "office-collections",
       "diffPolicy": {
         "kind": "package-and-semantic",
@@ -16,7 +16,7 @@
     {
       "id": "word-evidence",
       "owner": "OfficeIMO.Word",
-      "manifest": "OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json",
       "validationKind": "word-artifacts",
       "diffPolicy": {
         "kind": "package-and-semantic",
@@ -28,7 +28,7 @@
     {
       "id": "open-document-producers",
       "owner": "OfficeIMO.OpenDocument",
-      "manifest": "OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json",
+      "manifest": "Sources/OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json",
       "validationKind": "open-document-fixtures",
       "diffPolicy": {
         "kind": "package-and-semantic",
@@ -40,7 +40,7 @@
     {
       "id": "rtf-producers",
       "owner": "OfficeIMO.Rtf",
-      "manifest": "OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json",
       "validationKind": "rtf-fixtures",
       "diffPolicy": {
         "kind": "package-and-semantic",
@@ -52,7 +52,7 @@
     {
       "id": "pdf-interoperability",
       "owner": "OfficeIMO.Pdf",
-      "manifest": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/corpus-manifest.json",
       "validationKind": "pdf-source-cases",
       "diffPolicy": {
         "kind": "package-and-semantic",

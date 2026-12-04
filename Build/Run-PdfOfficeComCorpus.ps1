@@ -16,7 +16,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
 $fixtureDirectory = Join-Path $OutputDirectory 'files'
-$projectPath = Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+$projectPath = Join-Path $repositoryRoot 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
 $docxPath = Join-Path $fixtureDirectory 'officeimo-word-rich-25-page.docx'
 $wordPdfPath = Join-Path $fixtureDirectory 'microsoft-word-com-rich.pdf'
 $xlsxPath = Join-Path $fixtureDirectory 'microsoft-excel-com-workbook.xlsx'

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string] $ManifestPath = (Join-Path $PSScriptRoot '..\OfficeIMO.OpenDocument.Tests\Fixtures\producer-manifest.json'),
+    [string] $ManifestPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.OpenDocument.Tests\Fixtures\producer-manifest.json'),
     [string] $Configuration = 'Debug',
     [string] $Framework = 'net8.0',
     [switch] $NoRestore,

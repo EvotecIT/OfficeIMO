@@ -2,14 +2,14 @@
   "solution": {
     "path": "OfficeIMO.slnx",
     "projects": [
-      "OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "OfficeIMO.Ocr.Process\\OfficeIMO.Ocr.Process.csproj",
-      "OfficeIMO.Ocr.Tesseract\\OfficeIMO.Ocr.Tesseract.csproj",
-      "OfficeIMO.Ocr\\OfficeIMO.Ocr.csproj",
-      "OfficeIMO.Pdf.Ocr\\OfficeIMO.Pdf.Ocr.csproj",
-      "OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
-      "OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
-      "OfficeIMO.Reader.Ocr\\OfficeIMO.Reader.Ocr.csproj"
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Ocr.Process\\OfficeIMO.Ocr.Process.csproj",
+      "Sources\\OfficeIMO.Ocr.Tesseract\\OfficeIMO.Ocr.Tesseract.csproj",
+      "Sources\\OfficeIMO.Ocr\\OfficeIMO.Ocr.csproj",
+      "Sources\\OfficeIMO.Pdf.Ocr\\OfficeIMO.Pdf.Ocr.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
+      "Sources\\OfficeIMO.Reader.Ocr\\OfficeIMO.Reader.Ocr.csproj"
     ]
   }
 }

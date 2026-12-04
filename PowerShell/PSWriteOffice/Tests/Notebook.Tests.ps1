@@ -163,7 +163,7 @@ Describe 'Notebook command workflows' {
     }
 
     It 'can opt in to saved controls with the HTML export switch' {
-        $sample = Join-Path $PSScriptRoot '../../../OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Widgets/widget-list.ipynb'
+        $sample = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.TestAssets/Notebook/AdvancedOutputs/Widgets/widget-list.ipynb'
         $path = Join-Path $TestDrive 'widgets.html'
         $notebook = Open-OfficeNotebook -LiteralPath $sample
         try {

@@ -10,13 +10,13 @@
   ],
   "website_inputs": [
     "Website/**",
-    "OfficeIMO.JavaScript/**",
+    "Sources/OfficeIMO.JavaScript/**",
     "PowerShell/PSWriteOffice/**",
     "Docs/**",
     "README.md",
     "MIGRATION.md",
-    "OfficeIMO.*/README.md",
-    "OfficeIMO.*/SUPPORT.md",
+    "Sources/OfficeIMO.*/README.md",
+    "Sources/OfficeIMO.*/SUPPORT.md",
     ".agents/plugins/**",
     ".github/actions/contract-selection/**",
     ".github/workflows/website-*.yml",
@@ -41,7 +41,7 @@
     "Build/Benchmarks/**",
     "Build/CompatibilityCatalog/**",
     "Assets/**",
-    "OfficeIMO.TestAssets/**"
+    "Sources/OfficeIMO.TestAssets/**"
   ],
   "shared_inputs": [
     ".github/actions/contract-selection/**",
@@ -64,7 +64,7 @@
     "studio-apple": [
       ".github/workflows/studio-apple.yml",
       "Apple/**",
-      "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
+      "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf"
     ],
     "powershell-macos": [
       ".github/workflows/powershell-dotnet.yml",
@@ -78,17 +78,17 @@
       "PowerShell/PSWriteOffice/Private/**",
       "PowerShell/PSWriteOffice/Sources/**",
       "PowerShell/PSWriteOffice/Tests/**",
-      "OfficeIMO/Batches/**",
-      "OfficeIMO.Core/IO/**",
-      "OfficeIMO.Core/Internal/OfficeRuntimeCompatibility.cs",
-      "OfficeIMO.Core/Internal/OfficeTemporaryFile.cs",
-      "OfficeIMO.Core/Internal/OfficeUnixFile.cs",
-      "OfficeIMO.Core/OfficeInstalledApplicationFonts.cs",
-      "OfficeIMO.Core/OfficeSystemFontFamilyAliases.cs",
-      "OfficeIMO.Core/OfficeTrueTypeFont*.cs",
-      "OfficeIMO.Pdf/Model/PdfEmbeddedFontFamily.System.cs",
-      "OfficeIMO.Reader.Core/ReaderFileSystemSemantics.cs",
-      "OfficeIMO.SharedSource/IO/**"
+      "Sources/OfficeIMO/Batches/**",
+      "Sources/OfficeIMO.Core/IO/**",
+      "Sources/OfficeIMO.Core/Internal/OfficeRuntimeCompatibility.cs",
+      "Sources/OfficeIMO.Core/Internal/OfficeTemporaryFile.cs",
+      "Sources/OfficeIMO.Core/Internal/OfficeUnixFile.cs",
+      "Sources/OfficeIMO.Core/OfficeInstalledApplicationFonts.cs",
+      "Sources/OfficeIMO.Core/OfficeSystemFontFamilyAliases.cs",
+      "Sources/OfficeIMO.Core/OfficeTrueTypeFont*.cs",
+      "Sources/OfficeIMO.Pdf/Model/PdfEmbeddedFontFamily.System.cs",
+      "Sources/OfficeIMO.Reader.Core/ReaderFileSystemSemantics.cs",
+      "Sources/OfficeIMO.SharedSource/IO/**"
     ]
   },
   "suites": {
@@ -351,175 +351,175 @@
   "windows": [
     {
       "name": "Adf",
-      "project": "OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"
+      "project": "Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"
     },
     {
       "name": "DocBook",
-      "project": "OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"
+      "project": "Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"
     },
     {
       "name": "Access",
-      "project": "OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj"
+      "project": "Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj"
     },
     {
       "name": "Project",
-      "project": "OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"
+      "project": "Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"
     },
     {
       "name": "Publisher",
-      "project": "OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj"
+      "project": "Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj"
     },
     {
       "name": "AsciiDoc",
-      "project": "OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj"
+      "project": "Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj"
     },
     {
       "name": "AsciiDoc-Markdown",
-      "project": "OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj"
+      "project": "Sources/OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj"
     },
     {
       "name": "Bibliography",
-      "project": "OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"
+      "project": "Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj"
     },
     {
       "name": "CSV",
-      "project": "OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+      "project": "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
     },
     {
       "name": "ChartForgeX",
-      "project": "OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj"
+      "project": "Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj"
     },
     {
       "name": "ChartForgeX-Markdown",
-      "project": "OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj"
+      "project": "Sources/OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj"
     },
     {
       "name": "Chm",
-      "project": "OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj"
+      "project": "Sources/OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj"
     },
     {
       "name": "Confluence",
-      "project": "OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"
+      "project": "Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"
     },
     {
       "name": "Data-Conversions",
-      "project": "OfficeIMO.Data.Conversions.Tests/OfficeIMO.Data.Conversions.Tests.csproj"
+      "project": "Sources/OfficeIMO.Data.Conversions.Tests/OfficeIMO.Data.Conversions.Tests.csproj"
     },
     {
       "name": "Drawing",
-      "project": "OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj"
+      "project": "Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj"
     },
     {
       "name": "Drawing-CodeGlyphX",
-      "project": "OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
+      "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
     },
     {
       "name": "Email",
-      "project": "OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj"
+      "project": "Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj"
     },
     {
       "name": "Excel",
-      "project": "OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+      "project": "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
     },
     {
       "name": "GoogleWorkspace",
-      "project": "OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj"
+      "project": "Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj"
     },
     {
       "name": "Html",
-      "project": "OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj"
+      "project": "Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj"
     },
     {
       "name": "Html-Pdf-Browser",
-      "project": "OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"
+      "project": "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"
     },
     {
       "name": "Latex",
-      "project": "OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj"
+      "project": "Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj"
     },
     {
       "name": "Latex-Markdown",
-      "project": "OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj"
+      "project": "Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj"
     },
     {
       "name": "Markdown",
-      "project": "OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"
+      "project": "Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj"
     },
     {
       "name": "Markup",
-      "project": "OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"
+      "project": "Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"
     },
     {
       "name": "Mobi",
-      "project": "OfficeIMO.Mobi.Tests/OfficeIMO.Mobi.Tests.csproj"
+      "project": "Sources/OfficeIMO.Mobi.Tests/OfficeIMO.Mobi.Tests.csproj"
     },
     {
       "name": "Xps",
-      "project": "OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"
+      "project": "Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"
     },
     {
       "name": "DjVu",
-      "project": "OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj"
+      "project": "Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj"
     },
     {
       "name": "OpenDocument",
-      "project": "OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj"
+      "project": "Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj"
     },
     {
       "name": "OpenDocument-Converters",
-      "project": "OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj"
+      "project": "Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj"
     },
     {
       "name": "Notebook",
-      "project": "OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj"
+      "project": "Sources/OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj"
     },
     {
       "name": "OneNote",
-      "project": "OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"
+      "project": "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"
     },
     {
       "name": "Pdf",
-      "project": "OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj"
+      "project": "Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj"
     },
     {
       "name": "PowerPoint",
-      "project": "OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj"
+      "project": "Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj"
     },
     {
       "name": "Reader",
-      "project": "OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj"
+      "project": "Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj"
     },
     {
       "name": "Rtf",
-      "project": "OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj"
+      "project": "Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj"
     },
     {
       "name": "Shared",
-      "project": "OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj"
+      "project": "Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj"
     },
     {
       "name": "Toml",
-      "project": "OfficeIMO.Toml.Tests/OfficeIMO.Toml.Tests.csproj"
+      "project": "Sources/OfficeIMO.Toml.Tests/OfficeIMO.Toml.Tests.csproj"
     },
     {
       "name": "Toml-Configuration",
-      "project": "OfficeIMO.Toml.Configuration.Tests/OfficeIMO.Toml.Configuration.Tests.csproj"
+      "project": "Sources/OfficeIMO.Toml.Configuration.Tests/OfficeIMO.Toml.Configuration.Tests.csproj"
     },
     {
       "name": "Visio",
-      "project": "OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj"
+      "project": "Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj"
     },
     {
       "name": "Word",
-      "project": "OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"
+      "project": "Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj"
     },
     {
       "name": "Yaml",
-      "project": "OfficeIMO.Yaml.Tests/OfficeIMO.Yaml.Tests.csproj"
+      "project": "Sources/OfficeIMO.Yaml.Tests/OfficeIMO.Yaml.Tests.csproj"
     },
     {
       "name": "Yaml-Configuration",
-      "project": "OfficeIMO.Yaml.Configuration.Tests/OfficeIMO.Yaml.Configuration.Tests.csproj"
+      "project": "Sources/OfficeIMO.Yaml.Configuration.Tests/OfficeIMO.Yaml.Configuration.Tests.csproj"
     }
   ],
   "windows_shard_seconds": {

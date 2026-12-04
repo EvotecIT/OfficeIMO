@@ -236,14 +236,14 @@ if ($LASTEXITCODE -ne 0) { throw "Measured OfficeIMO artifact-evidence commit $o
 $measuredCommitIsAncestor = $LASTEXITCODE -eq 0
 
 $measuredPaths = @(
-    'OfficeIMO.Core',
-    'OfficeIMO.Html',
-    'OfficeIMO.Html.Core',
-    'OfficeIMO.Html.AngleSharp',
-    'OfficeIMO.Html.Pdf',
-    ':(glob)OfficeIMO.Html.Pdf.Browser/**/*.cs',
-    'OfficeIMO.Pdf',
-    'OfficeIMO.Pdf.Benchmarks.Comparisons'
+    'Sources/OfficeIMO.Core',
+    'Sources/OfficeIMO.Html',
+    'Sources/OfficeIMO.Html.Core',
+    'Sources/OfficeIMO.Html.AngleSharp',
+    'Sources/OfficeIMO.Html.Pdf',
+    ':(glob)Sources/OfficeIMO.Html.Pdf.Browser/**/*.cs',
+    'Sources/OfficeIMO.Pdf',
+    'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons'
 )
 & git -C $repositoryRoot diff --quiet $officeCommit HEAD -- @measuredPaths
 if ($LASTEXITCODE -ne 0) {

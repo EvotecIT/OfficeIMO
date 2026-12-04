@@ -7,6 +7,6 @@
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
+    <ProjectReference Include="../../../Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
   </ItemGroup>
 </Project>

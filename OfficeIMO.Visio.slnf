@@ -2,13 +2,13 @@
   "solution": {
     "path": "OfficeIMO.slnx",
     "projects": [
-      "OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
-      "OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
-      "OfficeIMO.Reader.Visio\\OfficeIMO.Reader.Visio.csproj",
-      "OfficeIMO.Visio.Pdf\\OfficeIMO.Visio.Pdf.csproj",
-      "OfficeIMO.Visio.Tests\\OfficeIMO.Visio.Tests.csproj",
-      "OfficeIMO.Visio\\OfficeIMO.Visio.csproj"
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.Reader.Core\\OfficeIMO.Reader.Core.csproj",
+      "Sources\\OfficeIMO.Reader.Visio\\OfficeIMO.Reader.Visio.csproj",
+      "Sources\\OfficeIMO.Visio.Pdf\\OfficeIMO.Visio.Pdf.csproj",
+      "Sources\\OfficeIMO.Visio.Tests\\OfficeIMO.Visio.Tests.csproj",
+      "Sources\\OfficeIMO.Visio\\OfficeIMO.Visio.csproj"
     ]
   }
 }

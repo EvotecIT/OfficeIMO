@@ -10,7 +10,7 @@
     {
       "id": "office-binary-interoperability",
       "owner": "OfficeIMO.TestAssets",
-      "manifest": "OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json",
       "manifestSha256": "d4086b9c86bff935a45b0d5feb1ba2970c51389e746de8dbc5bed67b831320b4",
       "recordCount": 7,
       "diffPolicy": {
@@ -33,8 +33,8 @@
     {
       "id": "word-evidence",
       "owner": "OfficeIMO.Word",
-      "manifest": "OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json",
-      "manifestSha256": "c27b1956af41059f512c834dc27e57abd1bbf40f1e4a8d69f9262fb5cc3aad5d",
+      "manifest": "Sources/OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json",
+      "manifestSha256": "56f4cbefa194c28824cb13719b6826ee00c408bf436a24d366d1d6daded1f451",
       "recordCount": 14,
       "diffPolicy": {
         "kind": "package-and-semantic",
@@ -56,7 +56,7 @@
     {
       "id": "open-document-producers",
       "owner": "OfficeIMO.OpenDocument",
-      "manifest": "OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json",
+      "manifest": "Sources/OfficeIMO.OpenDocument.Tests/Fixtures/producer-manifest.json",
       "manifestSha256": "d1d44441b8965274c344b5913e9cab55e7c4a1095ff83942e40e303e4b78df91",
       "recordCount": 11,
       "diffPolicy": {
@@ -78,7 +78,7 @@
     {
       "id": "rtf-producers",
       "owner": "OfficeIMO.Rtf",
-      "manifest": "OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.Rtf.Tests/Documents/RtfCorpus/corpus-manifest.json",
       "manifestSha256": "42749cdc68a697b001e3f1a583ae4eb485b2d379aea0f699a3c67947cd863205",
       "recordCount": 24,
       "diffPolicy": {
@@ -100,7 +100,7 @@
     {
       "id": "pdf-interoperability",
       "owner": "OfficeIMO.Pdf",
-      "manifest": "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/corpus-manifest.json",
+      "manifest": "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/corpus-manifest.json",
       "manifestSha256": "b76cd5da7c8c26aa7d5cc9319cf3540466fb649d9f5bed156c4e9389cb8342c1",
       "recordCount": 15,
       "diffPolicy": {

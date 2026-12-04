@@ -79,7 +79,7 @@ version and hash of every competitor package before measuring.
 Benchmarks record their output validation by appending one JSON object per
 library and case (`{ "library": "ClosedXML", "case": "Default", "status": "passed", "detail": "rows=65000" }`)
 to the file named by `OFFICEIMO_BENCHMARK_VALIDATION_PATH`, through
-`Benchmarks/BenchmarkOutputValidationLog.cs`. Each lane's output is checked
+`Sources/Benchmarks/BenchmarkOutputValidationLog.cs`. Each lane's output is checked
 before timing by reading it back and comparing its content with the expected
 data; a cell without a passed validation is recorded but not published.
 

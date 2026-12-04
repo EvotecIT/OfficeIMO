@@ -1,6 +1,6 @@
 # OfficeIMO.CSV guide
 
-This guide covers the `OfficeIMO.CSV` API beyond the [package README](../OfficeIMO.CSV/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.CSV` API beyond the [package README](../Sources/OfficeIMO.CSV/README.md), which shows installation and a quick start.
 
 ## Feature list
 
@@ -93,9 +93,9 @@ features expected from a document and ingestion model: schema inference and
 validation, typed values, transforms, compressed files, malformed-input policy,
 formula-injection protection, progress, cancellation, and diagnostics.
 
-Runtime, CPU, input shape, quoting, encoding, storage, warm-up, and consumer behavior all matter. Use the [benchmark website](https://officeimo.com/benchmarks/) for the current hash-pinned CSV/XLSX/XLSB comparison matrix. Missing operating-system or run-mode evidence remains visible rather than being inferred. The [benchmark harness](../OfficeIMO.CSV.Benchmarks/README.md) documents the exact commands, semantic output validation, allocation evidence, and publication path.
+Runtime, CPU, input shape, quoting, encoding, storage, warm-up, and consumer behavior all matter. Use the [benchmark website](https://officeimo.com/benchmarks/) for the current hash-pinned CSV/XLSX/XLSB comparison matrix. Missing operating-system or run-mode evidence remains visible rather than being inferred. The [benchmark harness](../Sources/OfficeIMO.CSV.Benchmarks/README.md) documents the exact commands, semantic output validation, allocation evidence, and publication path.
 
-The [opt-in tabular comparison suite](../Benchmarks/ExcelReaderTyped/README.md)
+The [opt-in tabular comparison suite](../Sources/Benchmarks/ExcelReaderTyped/README.md)
 also measures borrowed and materialized fields, typed and parallel parsing,
 UTF-8 row writing, and Arrow batches using validated, pinned workloads.
 

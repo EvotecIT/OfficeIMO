@@ -62,4 +62,4 @@ Keys are case-insensitive and joined with `:`; sequence items use their zero-bas
 
 ## Errors
 
-Malformed YAML, duplicate keys, a root that is not a mapping and a stream with more than one document throw `FormatException` with the line; a file source wraps it in an `InvalidDataException` naming the file. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Yaml.Configuration/README.md) lists every rule and how to migrate from NetEscapades.Configuration.Yaml.
+Malformed YAML, duplicate keys, a root that is not a mapping and a stream with more than one document throw `FormatException` with the line; a file source wraps it in an `InvalidDataException` naming the file. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Yaml.Configuration/README.md) lists every rule and how to migrate from NetEscapades.Configuration.Yaml.

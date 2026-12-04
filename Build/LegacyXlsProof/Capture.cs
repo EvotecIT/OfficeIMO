@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_CaptureFixtureProjections() {
-            string assets = Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Documents");
+            string assets = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents");
             foreach (string corpus in new[] { "LegacyXlsCorpus", "LegacyXlsDiagnosticCorpus", "SpreadsheetDateSerialCorpus" }) {
                 string source = Path.Combine(assets, corpus);
                 foreach (string path in Directory.EnumerateFiles(source, "*.xls", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal)) {

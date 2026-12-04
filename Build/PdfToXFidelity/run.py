@@ -104,7 +104,7 @@ def cmd_corpus(args) -> None:
     pdf_dir = os.path.join(corpus, "pdf")
     os.makedirs(src_dir, exist_ok=True)
     os.makedirs(pdf_dir, exist_ok=True)
-    docs = os.path.join(args.repo, "OfficeIMO.TestAssets", "Documents")
+    docs = os.path.join(args.repo, "Sources", "OfficeIMO.TestAssets", "Documents")
     entries: list[dict] = []
 
     def add(source: str, set_name: str, licence: str) -> None:

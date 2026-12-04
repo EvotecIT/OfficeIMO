@@ -1,6 +1,6 @@
 # Replay ZIP XZ evidence
 
-The [wire brief](WIRE.md), [fixture hashes](evidence/SHA256SUMS) and [reader observations](evidence/observations.json) describe and qualify ZIP method 95. The managed tests retain a [subset of the fixtures](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz).
+The [wire brief](WIRE.md), [fixture hashes](evidence/SHA256SUMS) and [reader observations](evidence/observations.json) describe and qualify ZIP method 95. The managed tests retain a [subset of the fixtures](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipXz).
 
 The native ZIP fixtures come from 7-Zip 26.06. The separately authored envelope controls carry full XZ Streams produced by XZ Utils 5.4.5. The replay uses the documented wire records and public command-line interfaces. It has no third-party implementation source or transcribed codec.
 

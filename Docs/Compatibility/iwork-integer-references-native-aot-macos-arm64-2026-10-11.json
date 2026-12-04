@@ -6,7 +6,7 @@
     "model": "Mac16,10 AppleM4",
     "dotnetSdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "recordedUtc": "2026-10-11T01:22:37.620660+00:00",
   "sourceRevision": "6026996e61bab1116348ef651523b7150f31563b",
   "buildCheckoutBase": "b1de27e584b673d24a3d5a493548b3a33d54af43",
@@ -131,7 +131,7 @@
       "net10.0"
     ]
   },
-  "nativeApplicationEvidence": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-references-v14.5.json",
+  "nativeApplicationEvidence": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-integer-references-v14.5.json",
   "qualificationLimits": [
     "macOS arm64 only; no other operating-system/architecture qualification for this extension.",
     "NativeAOT covers the bounded source references, preserved caches and saved/reopened XLSX operand recalculation; no PDF NativeAOT or complete PDF reconstruction is claimed.",

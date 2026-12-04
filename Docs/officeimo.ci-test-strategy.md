@@ -38,7 +38,7 @@ target frameworks to make its Ubuntu restore succeed.
 
 The solution has domain projects such as `OfficeIMO.Word.Tests`, `OfficeIMO.Excel.Tests`, `OfficeIMO.PowerPoint.Tests`, `OfficeIMO.Visio.Tests`, `OfficeIMO.Rtf.Tests`, `OfficeIMO.Html.Tests`, `OfficeIMO.Reader.Tests`, `OfficeIMO.Pdf.Tests`, `OfficeIMO.Markdown.Tests`, `OfficeIMO.Drawing.Tests`, `OfficeIMO.Markup.Tests`, `OfficeIMO.GoogleWorkspace.Tests`, `OfficeIMO.CSV.Tests`, `OfficeIMO.VerifyTests`, and `OfficeIMO.MarkdownRenderer.Wpf.Tests`. Repo-wide contracts that intentionally span product areas live in `OfficeIMO.Shared.Tests`, and shared fixtures/helpers live under `OfficeIMO.TestAssets`.
 
-`OfficeIMO.Tests` is retired as a test owner. It made sense while features were being built quickly, but it should not own product-domain suites or shared fixtures anymore. The CI workflow includes a guard that fails if root test sources or `OfficeIMO.Tests/OfficeIMO.Tests.csproj` come back.
+`OfficeIMO.Tests` is retired as a test owner. It made sense while features were being built quickly, but it should not own product-domain suites or shared fixtures anymore. The CI workflow includes a guard that fails if root test sources or `Sources/OfficeIMO.Tests/OfficeIMO.Tests.csproj` come back.
 
 `OfficeIMO.Word.Tests`, `OfficeIMO.Excel.Tests`, `OfficeIMO.PowerPoint.Tests`, `OfficeIMO.Visio.Tests`, `OfficeIMO.Rtf.Tests`, `OfficeIMO.Html.Tests`, `OfficeIMO.Reader.Tests`, `OfficeIMO.Pdf.Tests`, `OfficeIMO.Markdown.Tests`, `OfficeIMO.Drawing.Tests`, `OfficeIMO.Markup.Tests`, `OfficeIMO.GoogleWorkspace.Tests`, and `OfficeIMO.Shared.Tests` are real splits from the aggregate. `OfficeIMO.Word.Tests` owns the core Word API, Word PDF conversion, Word/Markdown round-trip conversion tests, Google Docs payload, and fixture contracts. `OfficeIMO.Excel.Tests` owns the Excel test sources, Excel image export, Excel PDF, Google Sheets payload, and Excel compatibility contracts. `OfficeIMO.PowerPoint.Tests` owns the PowerPoint presentation API, PowerPoint image export, and PowerPoint PDF conversion tests. `OfficeIMO.Visio.Tests` owns the Visio document, stencil, diagram, SVG/PNG export, validation, and visual baseline contracts. `OfficeIMO.Rtf.Tests` owns native RTF, Word RTF conversion, RTF Markdown, RTF PDF, lossless editor, tokenizer, syntax, and golden corpus contracts. `OfficeIMO.Html.Tests` owns shared HTML policy, HTML ingestion, HTML PDF, and Office-to-HTML bridge contracts. `OfficeIMO.Reader.Tests` owns the unified reader API, modular reader adapters, reader packaging guardrails, and golden reader fixtures. `OfficeIMO.Pdf.Tests` owns native PDF, PDF compliance/readback, PDF visual-quality, raster baseline, and PDF conversion scenario contracts. `OfficeIMO.Markdown.Tests` owns pure Markdown parsing, standards profiles, rendering, native/source-map behavior, HTML-to-Markdown, transcript rendering, golden fixtures, and Markdown conversion contracts that belong with the Markdown engine. `OfficeIMO.Drawing.Tests` owns shared Drawing primitives, raster/SVG rendering, image composition, sparkline rendering, shape presets, and architecture guardrails for Drawing consumers. `OfficeIMO.Markup.Tests` owns Office Markup parsing, emitters, and Word/Excel/PowerPoint export contracts for the Markup authoring surface. `OfficeIMO.GoogleWorkspace.Tests` owns Google Workspace credential, diagnostics, and Google Docs/Google Sheets transport-boundary contracts. `OfficeIMO.Shared.Tests` owns repo-wide dependency, workflow, conversion-option, font, path, and cross-application encryption contracts. These projects have their own references and friend-assembly access, so their test warnings and internal contracts no longer ride through one aggregate test assembly.
 
@@ -109,91 +109,91 @@ Example projects are executable documentation. Prefer fixing example warnings ov
 Restore and build the shared contract test project:
 
 ```powershell
-dotnet restore OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
-dotnet build OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
+dotnet build Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Word test project:
 
 ```powershell
-dotnet restore OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
-dotnet build OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
+dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Excel test project:
 
 ```powershell
-dotnet restore OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
-dotnet build OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
+dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Visio test project:
 
 ```powershell
-dotnet restore OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
-dotnet build OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
+dotnet build Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the RTF test project:
 
 ```powershell
-dotnet restore OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
-dotnet build OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
+dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the HTML test project:
 
 ```powershell
-dotnet restore OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
-dotnet build OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
+dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Reader test project:
 
 ```powershell
-dotnet restore OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
-dotnet build OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
+dotnet build Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the PDF test project:
 
 ```powershell
-dotnet restore OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
-dotnet build OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
+dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Markdown test project:
 
 ```powershell
-dotnet restore OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
-dotnet build OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
+dotnet build Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Drawing test project:
 
 ```powershell
-dotnet restore OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
-dotnet build OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
+dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Markup test project:
 
 ```powershell
-dotnet restore OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
-dotnet build OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
+dotnet build Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Restore and build the Google Workspace test project:
 
 ```powershell
-dotnet restore OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
-dotnet build OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet restore Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
+dotnet build Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration Release --framework net8.0 --no-restore
 ```
 
 Run a focused Excel partition locally:
 
 ```powershell
-dotnet test OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --filter "FullyQualifiedName~OfficeIMO.Tests.ExcelImageExport" --logger "console;verbosity=minimal"
+dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --filter "FullyQualifiedName~OfficeIMO.Tests.ExcelImageExport" --logger "console;verbosity=minimal"
 ```
 
 Run the dedicated Excel image visual smoke gate:

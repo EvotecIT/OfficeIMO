@@ -3,7 +3,7 @@
     "route": "asciidoc-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.adoc -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers asciidoc-markdown; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:27 performs the native AsciiDoc to Markdown conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers asciidoc-markdown; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:27 performs the native AsciiDoc to Markdown conversion."
   },
   {
     "route": "confluence-html",
@@ -33,7 +33,7 @@
     "route": "docx-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:61 selects docx-html; OfficeIMO/OfficeConverter.Builtins.cs:71 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:61 selects docx-html; Sources/OfficeIMO/OfficeConverter.Builtins.cs:71 performs the native conversion and writes the target."
   },
   {
     "route": "docx-jpeg",
@@ -45,19 +45,19 @@
     "route": "docx-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:62 selects docx-markdown; OfficeIMO/OfficeConverter.Builtins.cs:74 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:62 selects docx-markdown; Sources/OfficeIMO/OfficeConverter.Builtins.cs:74 performs the native conversion and writes the target."
   },
   {
     "route": "docx-odt",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./out.odt",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers docx-odt; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:36 performs the native DOCX to ODT conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers docx-odt; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:36 performs the native DOCX to ODT conversion."
   },
   {
     "route": "docx-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:60 selects docx-pdf; OfficeIMO/OfficeConverter.Builtins.cs:68 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:60 selects docx-pdf; Sources/OfficeIMO/OfficeConverter.Builtins.cs:68 performs the native conversion and writes the target."
   },
   {
     "route": "docx-png",
@@ -69,7 +69,7 @@
     "route": "docx-rtf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./out.rtf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers docx-rtf; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:44 performs the native DOCX to RTF conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers docx-rtf; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:44 performs the native DOCX to RTF conversion."
   },
   {
     "route": "docx-svg",
@@ -93,85 +93,85 @@
     "route": "email-eml-msg",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.eml | Save-OfficeEmail -Path ./out.msg -Format OutlookMsg",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-eml-oft",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.eml | Save-OfficeEmail -Path ./out.oft -Format OutlookTemplate",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-eml-tnef",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.eml | Save-OfficeEmail -Path ./out.tnef -Format Tnef",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads EML through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-msg-eml",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.msg | Save-OfficeEmail -Path ./out.eml -Format Eml",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-msg-oft",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.msg | Save-OfficeEmail -Path ./out.oft -Format OutlookTemplate",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-msg-tnef",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.msg | Save-OfficeEmail -Path ./out.tnef -Format Tnef",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads MSG through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-oft-eml",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.oft | Save-OfficeEmail -Path ./out.eml -Format Eml",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-oft-msg",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.oft | Save-OfficeEmail -Path ./out.msg -Format OutlookMsg",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-oft-tnef",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.oft | Save-OfficeEmail -Path ./out.tnef -Format Tnef",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads OFT through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Tnef to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-tnef-eml",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.tnef | Save-OfficeEmail -Path ./out.eml -Format Eml",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.Eml to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-tnef-msg",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.tnef | Save-OfficeEmail -Path ./out.msg -Format OutlookMsg",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookMsg to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "email-tnef-oft",
     "cmdlet": "Save-OfficeEmail",
     "example": "Open-OfficeEmail -Path ./in.tnef | Save-OfficeEmail -Path ./out.oft -Format OutlookTemplate",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/OpenOfficeEmailCommand.cs:75 reads TNEF through EmailDocumentReader; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Email/SaveOfficeEmailCommand.cs:52 passes EmailFileFormat.OutlookTemplate to EmailDocument.Save; Sources/OfficeIMO.Email/Writing/EmailDocumentWriter.cs:175 selects the native MIME, MSG/OFT or TNEF writer. Conversion and loss policies remain with the email owner."
   },
   {
     "route": "epub-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "epub-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "html-confluence",
@@ -183,43 +183,43 @@
     "route": "html-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:147 selects html-docx; OfficeIMO/OfficeConverter.Builtins.cs:157 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:147 selects html-docx; Sources/OfficeIMO/OfficeConverter.Builtins.cs:157 performs the native conversion and writes the target."
   },
   {
     "route": "html-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:148 selects html-markdown; OfficeIMO/OfficeConverter.Builtins.cs:161 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:148 selects html-markdown; Sources/OfficeIMO/OfficeConverter.Builtins.cs:161 performs the native conversion and writes the target."
   },
   {
     "route": "html-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:149 selects html-pdf; OfficeIMO/OfficeConverter.Builtins.cs:166 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:149 selects html-pdf; Sources/OfficeIMO/OfficeConverter.Builtins.cs:166 performs the native conversion and writes the target."
   },
   {
     "route": "html-rtf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./out.rtf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers html-rtf; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:74 performs the native HTML to RTF conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers html-rtf; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:74 performs the native HTML to RTF conversion."
   },
   {
     "route": "keynote-pptx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.key -OutputPath ./out.pptx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:31 registers keynote-pptx; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:32 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:31 registers keynote-pptx; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:32 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
   },
   {
     "route": "latex-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.tex -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers latex-markdown; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:41 performs the native LaTeX to Markdown conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers latex-markdown; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:41 performs the native LaTeX to Markdown conversion."
   },
   {
     "route": "markdown-asciidoc",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.adoc",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers markdown-asciidoc; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:47 performs the native Markdown to AsciiDoc conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers markdown-asciidoc; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:47 performs the native Markdown to AsciiDoc conversion."
   },
   {
     "route": "markdown-confluence",
@@ -231,127 +231,127 @@
     "route": "markdown-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:126 selects markdown-docx; OfficeIMO/OfficeConverter.Builtins.cs:139 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:126 selects markdown-docx; Sources/OfficeIMO/OfficeConverter.Builtins.cs:139 performs the native conversion and writes the target."
   },
   {
     "route": "markdown-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:127 selects markdown-html; OfficeIMO/OfficeConverter.Builtins.cs:143 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:127 selects markdown-html; Sources/OfficeIMO/OfficeConverter.Builtins.cs:143 performs the native conversion and writes the target."
   },
   {
     "route": "markdown-latex",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.tex",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers markdown-latex; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:51 performs the native Markdown to LaTeX conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:8 registers markdown-latex; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Text.cs:51 performs the native Markdown to LaTeX conversion."
   },
   {
     "route": "markdown-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:125 selects markdown-pdf; OfficeIMO/OfficeConverter.Builtins.cs:135 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:125 selects markdown-pdf; Sources/OfficeIMO/OfficeConverter.Builtins.cs:135 performs the native conversion and writes the target."
   },
   {
     "route": "markdown-rtf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.rtf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers markdown-rtf; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:80 performs the native Markdown to RTF conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers markdown-rtf; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:80 performs the native Markdown to RTF conversion."
   },
   {
     "route": "notebook-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.ipynb -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; OfficeIMO/OfficeConverter.Notebook.cs:49 saves an editable DOCX."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; Sources/OfficeIMO/OfficeConverter.Notebook.cs:49 saves an editable DOCX."
   },
   {
     "route": "notebook-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.ipynb -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; OfficeIMO/OfficeConverter.Notebook.cs:43 saves an offline HTML report."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; Sources/OfficeIMO/OfficeConverter.Notebook.cs:43 saves an offline HTML report."
   },
   {
     "route": "notebook-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.ipynb -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; OfficeIMO/OfficeConverter.Notebook.cs:56 saves a Markdown document."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; Sources/OfficeIMO/OfficeConverter.Notebook.cs:56 saves a Markdown document."
   },
   {
     "route": "notebook-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.ipynb -OutputPath ./out.pdf -Options @{ IncludeCode = $false }",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; OfficeIMO/OfficeConverter.Notebook.cs:39 saves a PDF using route-owned notebook settings."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:166 selects the built-in notebook conversion; Sources/OfficeIMO/OfficeConverter.Notebook.cs:39 saves a PDF using route-owned notebook settings."
   },
   {
     "route": "notebook-source-ipynb",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.qmd -OutputPath ./out.ipynb",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync. OfficeIMO/OfficeConverter.Notebook.cs:32 writes the imported Jupyter notebook."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync. Sources/OfficeIMO/OfficeConverter.Notebook.cs:32 writes the imported Jupyter notebook."
   },
   {
     "route": "notebook-source-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.qmd -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync. OfficeIMO/OfficeConverter.Notebook.cs:28 renders the imported notebook."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:280 calls OfficeConverter.ConvertAsync. Sources/OfficeIMO/OfficeConverter.Notebook.cs:28 renders the imported notebook."
   },
   {
     "route": "numbers-xlsx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.numbers -OutputPath ./out.xlsx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:27 registers numbers-xlsx; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:28 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:27 registers numbers-xlsx; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:28 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
   },
   {
     "route": "odp-pptx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.odp -OutputPath ./out.pptx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers odp-pptx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:65 performs the native ODP to PPTX conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers odp-pptx; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:65 performs the native ODP to PPTX conversion."
   },
   {
     "route": "ods-xlsx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.ods -OutputPath ./out.xlsx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers ods-xlsx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:60 performs the native ODS to XLSX conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers ods-xlsx; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:60 performs the native ODS to XLSX conversion."
   },
   {
     "route": "odt-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers odt-docx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:55 performs the native ODT to DOCX conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers odt-docx; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:55 performs the native ODT to DOCX conversion."
   },
   {
     "route": "odt-epub",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.epub",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "onenote-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.one -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-html; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:82 performs the native OneNote to HTML conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-html; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:82 performs the native OneNote to HTML conversion."
   },
   {
     "route": "onenote-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.one -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-markdown; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:65 performs the native OneNote to Markdown conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-markdown; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:65 performs the native OneNote to Markdown conversion."
   },
   {
     "route": "onenote-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.one -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-pdf; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:99 performs the native OneNote to PDF conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:11 registers onenote-pdf; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OneNote.cs:99 performs the native OneNote to PDF conversion."
   },
   {
     "route": "pages-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pages -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:23 registers pages-docx; OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:24 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after IWorkWorkflow.RegisterConversions; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:23 registers pages-docx; Sources/OfficeIMO.Workflows.IWork/IWorkWorkflow.cs:24 reconstructs the editable document and saves it through the native Office owner, retaining iWork acceptance limits."
   },
   {
     "route": "pdf-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:101 selects pdf-docx; OfficeIMO/OfficeConverter.Builtins.cs:108 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:101 selects pdf-docx; Sources/OfficeIMO/OfficeConverter.Builtins.cs:108 performs the native conversion and writes the target."
   },
   {
     "route": "epub-azw3",
@@ -387,7 +387,7 @@
     "route": "pdf-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:104 selects pdf-html; OfficeIMO/OfficeConverter.Builtins.cs:121 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:104 selects pdf-html; Sources/OfficeIMO/OfficeConverter.Builtins.cs:121 performs the native conversion and writes the target."
   },
   {
     "route": "pdf-jpeg",
@@ -405,13 +405,13 @@
     "route": "pdf-pptx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.pptx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:103 selects pdf-pptx; OfficeIMO/OfficeConverter.Builtins.cs:116 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:103 selects pdf-pptx; Sources/OfficeIMO/OfficeConverter.Builtins.cs:116 performs the native conversion and writes the target."
   },
   {
     "route": "pdf-rtf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.rtf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers pdf-rtf; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:53 performs the native PDF to RTF conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers pdf-rtf; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:53 performs the native PDF to RTF conversion."
   },
   {
     "route": "pdf-svg",
@@ -435,13 +435,13 @@
     "route": "pdf-xlsx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pdf -OutputPath ./out.xlsx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:102 selects pdf-xlsx; OfficeIMO/OfficeConverter.Builtins.cs:112 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:102 selects pdf-xlsx; Sources/OfficeIMO/OfficeConverter.Builtins.cs:112 performs the native conversion and writes the target."
   },
   {
     "route": "pptx-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pptx -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:90 selects pptx-html; OfficeIMO/OfficeConverter.Builtins.cs:94 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:90 selects pptx-html; Sources/OfficeIMO/OfficeConverter.Builtins.cs:94 performs the native conversion and writes the target."
   },
   {
     "route": "pptx-jpeg",
@@ -453,13 +453,13 @@
     "route": "pptx-odp",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pptx -OutputPath ./out.odp",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers pptx-odp; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:50 performs the native PPTX to ODP conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers pptx-odp; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:50 performs the native PPTX to ODP conversion."
   },
   {
     "route": "pptx-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pptx -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:89 selects pptx-pdf; OfficeIMO/OfficeConverter.Builtins.cs:97 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:89 selects pptx-pdf; Sources/OfficeIMO/OfficeConverter.Builtins.cs:97 performs the native conversion and writes the target."
   },
   {
     "route": "pptx-png",
@@ -489,43 +489,43 @@
     "route": "publisher-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.pub -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:101 executes publisher-pdf; OfficeIMO.Workflows/OfficeWorkflowRunner.Publisher.cs:23 creates native PDF output with conversion evidence."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:101 executes publisher-pdf; Sources/OfficeIMO.Workflows/OfficeWorkflowRunner.Publisher.cs:23 creates native PDF output with conversion evidence."
   },
   {
     "route": "rtf-docx",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.docx",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-docx; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:34 performs the native RTF to DOCX conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-docx; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:34 performs the native RTF to DOCX conversion."
   },
   {
     "route": "rtf-epub",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.epub",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "rtf-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-html; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:25 performs the native RTF to HTML conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-html; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:25 performs the native RTF to HTML conversion."
   },
   {
     "route": "rtf-markdown",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.md",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-markdown; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:30 performs the native RTF to Markdown conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:9 registers rtf-markdown; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.Rtf.cs:30 performs the native RTF to Markdown conversion."
   },
   {
     "route": "rtf-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:156 executes rtf-pdf; OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:164 creates native PDF output with conversion evidence."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:156 executes rtf-pdf; Sources/OfficeIMO.Workflows/OfficeWorkflowRunner.Conversions.cs:164 creates native PDF output with conversion evidence."
   },
   {
     "route": "txt-epub",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.txt -OutputPath ./out.epub",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs calls the shared workflow converter; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs registers the route."
   },
   {
     "route": "visio-jpeg",
@@ -567,7 +567,7 @@
     "route": "xlsx-html",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.xlsx -OutputPath ./out.html",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers xlsx-html; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.ExcelHtml.cs:16 performs the native XLSX to HTML conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers xlsx-html; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.ExcelHtml.cs:16 performs the native XLSX to HTML conversion."
   },
   {
     "route": "xlsx-jpeg",
@@ -579,13 +579,13 @@
     "route": "xlsx-ods",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.xlsx -OutputPath ./out.ods",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers xlsx-ods; OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:43 performs the native XLSX to ODS conversion."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter after workflow registration; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.cs:10 registers xlsx-ods; Sources/OfficeIMO.Workflows/OfficeWorkflow.Registration.Pairs.OpenDocument.cs:43 performs the native XLSX to ODS conversion."
   },
   {
     "route": "xlsx-pdf",
     "cmdlet": "Convert-OfficeDocument",
     "example": "Convert-OfficeDocument -Path ./in.xlsx -OutputPath ./out.pdf",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; OfficeIMO/OfficeConverter.Builtins.cs:80 selects xlsx-pdf; OfficeIMO/OfficeConverter.Builtins.cs:85 performs the native conversion and writes the target."
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/ConvertOfficeDocumentCommand.cs:285 calls OfficeConverter.ConvertAsync; Sources/OfficeIMO/OfficeConverter.Builtins.cs:80 selects xlsx-pdf; Sources/OfficeIMO/OfficeConverter.Builtins.cs:85 performs the native conversion and writes the target."
   },
   {
     "route": "xlsx-png",

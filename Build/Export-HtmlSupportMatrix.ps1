@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$testProject = Join-Path $repoRoot 'OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj'
+$testProject = Join-Path $repoRoot 'Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj'
 $outputPath = Join-Path $repoRoot 'Docs/officeimo.html-support-matrix.md'
 
 if ($Check) {

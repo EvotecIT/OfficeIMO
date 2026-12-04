@@ -5,9 +5,9 @@
 Set-StrictMode -Version Latest
 
 $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
-$script:DesktopFolder = Join-Path $script:Root 'OfficeIMO.Studio/Localization'
+$script:DesktopFolder = Join-Path $script:Root 'Sources/OfficeIMO.Studio/Localization'
 $script:DesktopNeutral = Join-Path $script:DesktopFolder 'StudioStrings.resx'
-$script:CultureCatalog = Join-Path $script:Root 'OfficeIMO.Studio/Infrastructure/Localization/StudioCultureCatalog.cs'
+$script:CultureCatalog = Join-Path $script:Root 'Sources/OfficeIMO.Studio/Infrastructure/Localization/StudioCultureCatalog.cs'
 $script:AppleFolder = Join-Path $script:Root 'Apple/OfficeIMOStudio/Shared'
 $script:AppleCatalogs = @('Localizable', 'AppShortcuts', 'InfoPlist')
 $script:AppleProject = Join-Path $script:Root 'Apple/OfficeIMOStudio/OfficeIMOStudio.xcodeproj/project.pbxproj'

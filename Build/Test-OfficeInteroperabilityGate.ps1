@@ -14,17 +14,17 @@ $PSNativeCommandUseErrorActionPreference = $true
 $repoRoot = Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')
 $projects = @{
     CompatibilityCatalog = Join-Path $repoRoot 'Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj'
-    Drawing = Join-Path $repoRoot 'OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj'
-    Excel = Join-Path $repoRoot 'OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj'
+    Drawing = Join-Path $repoRoot 'Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj'
+    Excel = Join-Path $repoRoot 'Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj'
     ExternalEvidence = Join-Path $repoRoot 'Build/ProducerCorpus/ExternalEvidenceVerifier/ExternalEvidenceVerifier.csproj'
-    OpenDocument = Join-Path $repoRoot 'OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj'
-    Pdf = Join-Path $repoRoot 'OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'
-    PowerPoint = Join-Path $repoRoot 'OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj'
-    Rtf = Join-Path $repoRoot 'OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj'
-    Word = Join-Path $repoRoot 'OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj'
-    WordBenchmarks = Join-Path $repoRoot 'OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj'
+    OpenDocument = Join-Path $repoRoot 'Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj'
+    Pdf = Join-Path $repoRoot 'Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'
+    PowerPoint = Join-Path $repoRoot 'Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj'
+    Rtf = Join-Path $repoRoot 'Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj'
+    Word = Join-Path $repoRoot 'Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj'
+    WordBenchmarks = Join-Path $repoRoot 'Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj'
 }
-$wordEvidenceManifestPath = Join-Path $repoRoot 'OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json'
+$wordEvidenceManifestPath = Join-Path $repoRoot 'Sources/OfficeIMO.TestAssets/Documents/Word/EvidenceCorpus/corpus-manifest.json'
 
 function Test-CompatibilityCatalogArtifacts {
     Write-Host ""

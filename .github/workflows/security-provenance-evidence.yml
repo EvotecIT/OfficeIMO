@@ -12,12 +12,12 @@ on:
       - 'Build/BenchmarkBudgets/security-provenance.json'
       - 'Build/Benchmarks/OfficeEvidenceBudget.cs'
       - 'Build/Compatibility/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.SharedSource/Compatibility/**'
-      - 'OfficeIMO.SharedSource/Compound/**'
-      - 'OfficeIMO.Provenance.Benchmarks/**'
-      - 'OfficeIMO.Security/**'
-      - 'OfficeIMO.Security.Benchmarks/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.SharedSource/Compatibility/**'
+      - 'Sources/OfficeIMO.SharedSource/Compound/**'
+      - 'Sources/OfficeIMO.Provenance.Benchmarks/**'
+      - 'Sources/OfficeIMO.Security/**'
+      - 'Sources/OfficeIMO.Security.Benchmarks/**'
   push:
     branches: [master]
   workflow_dispatch:
@@ -62,16 +62,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet restore OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj
-          dotnet restore OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj
+          dotnet restore Sources/OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj
+          dotnet restore Sources/OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj
 
       - name: Validate equivalent workloads and exact outputs
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj -- validate
-          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj -- validate
+          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project Sources/OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj -- validate
+          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project Sources/OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj -- validate
 
       - name: Capture and enforce evidence budgets
         if: github.event_name == 'workflow_dispatch'
@@ -81,8 +81,8 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $output = ".benchmark-artifacts/security-evidence/${{ runner.os }}"
           $budget = 'Build/BenchmarkBudgets/security-provenance.json'
-          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj -- evidence --repeat 3 --json "$output/security-cms.json" --budget $budget
-          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj -- evidence --repeat 3 --json "$output/provenance.json" --budget $budget
+          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project Sources/OfficeIMO.Security.Benchmarks/OfficeIMO.Security.Benchmarks.csproj -- evidence --repeat 3 --json "$output/security-cms.json" --budget $budget
+          dotnet run --configuration $env:BUILD_CONFIGURATION --framework net10.0 --no-restore --project Sources/OfficeIMO.Provenance.Benchmarks/OfficeIMO.Provenance.Benchmarks.csproj -- evidence --repeat 3 --json "$output/provenance.json" --budget $budget
 
       - name: Upload evidence
         if: always() && github.event_name == 'workflow_dispatch'

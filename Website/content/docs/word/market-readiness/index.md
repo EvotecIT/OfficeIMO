@@ -22,7 +22,7 @@ commands:
 verified: 2026-11-14
 ---
 
-A production pipeline does more than write a file: it checks the input, generates the document, checks the output, and records what happened. The tasks below chain the APIs from the other Word guides into that shape. The repository's `OfficeIMO.Examples` project runs the full set as a proof gallery (`dotnet run --project OfficeIMO.Examples -- --word-market-readiness`), writing each input, output, and diagnostic report next to a `proof-manifest.json`.
+A production pipeline does more than write a file: it checks the input, generates the document, checks the output, and records what happened. The tasks below chain the APIs from the other Word guides into that shape. The repository's `OfficeIMO.Examples` project runs the full set as a proof gallery (`dotnet run --project Sources/OfficeIMO.Examples -- --word-market-readiness`), writing each input, output, and diagnostic report next to a `proof-manifest.json`.
 
 ## Generate a document from a template and validate it
 

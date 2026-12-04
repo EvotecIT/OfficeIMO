@@ -6,7 +6,7 @@ Creates Excel-produced SORT collation cases in a separate desktop Excel instance
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$outputDirectory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$outputDirectory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $existingExcelIds = @(Get-Process -Name EXCEL -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
 $excel = $null
 $workbook = $null

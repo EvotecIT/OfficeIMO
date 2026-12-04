@@ -164,7 +164,7 @@ $familyDefinitions = @(
         Slug = 'word'
         Title = 'Microsoft Word'
         Package = 'OfficeIMO.Word'
-        Project = 'OfficeIMO.Word\OfficeIMO.Word.csproj'
+        Project = 'Sources\OfficeIMO.Word\OfficeIMO.Word.csproj'
         Contracts = @(
             [ordered]@{
                 File = 'word-legacy-doc.json'
@@ -182,7 +182,7 @@ $familyDefinitions = @(
         Slug = 'excel'
         Title = 'Microsoft Excel'
         Package = 'OfficeIMO.Excel'
-        Project = 'OfficeIMO.Excel\OfficeIMO.Excel.csproj'
+        Project = 'Sources\OfficeIMO.Excel\OfficeIMO.Excel.csproj'
         Contracts = @(
             [ordered]@{
                 File = 'excel-legacy-xls.json'
@@ -210,7 +210,7 @@ $familyDefinitions = @(
         Slug = 'powerpoint'
         Title = 'Microsoft PowerPoint'
         Package = 'OfficeIMO.PowerPoint'
-        Project = 'OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj'
+        Project = 'Sources\OfficeIMO.PowerPoint\OfficeIMO.PowerPoint.csproj'
         Contracts = @(
             [ordered]@{
                 File = 'powerpoint-legacy-ppt.json'

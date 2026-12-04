@@ -186,9 +186,9 @@ internal static partial class ReportEngineInterop {
         }
         Require(served.OrderBy(pair => pair.Key).SequenceEqual((await ServedHashesAsync()).OrderBy(pair => pair.Key)), "The served workbench candidate changed during qualification.");
         File.WriteAllText(Path.Combine(evidence, "report-engine-interop.json"), JsonSerializer.Serialize(new {
-            exampleSha256 = Hash(Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs")),
-            analyticalExampleSha256 = Hash(Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "analytical-report-job.mjs")),
-            wideExampleSha256 = Hash(Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "wide-analytical-report-job.mjs")), served, reports
+            exampleSha256 = Hash(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs")),
+            analyticalExampleSha256 = Hash(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "analytical-report-job.mjs")),
+            wideExampleSha256 = Hash(Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "wide-analytical-report-job.mjs")), served, reports
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
 

@@ -16,7 +16,7 @@ internal sealed class MetadataCatalog {
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
         var targets = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string package in packages) {
-            string path = Path.Combine(root, package, "bin", "Release", framework, package + ".dll");
+            string path = Path.Combine(root, "Sources", package, "bin", "Release", framework, package + ".dll");
             if (!File.Exists(path)) throw new FileNotFoundException($"Build the {framework} Release surface before analysis.", path);
             paths[package] = path;
             targets[package] = path;
@@ -31,7 +31,7 @@ internal sealed class MetadataCatalog {
     }
 
     private static void AddCompileDependencies(string root, string package, string framework, Dictionary<string, string> paths) {
-        string path = Path.Combine(root, package, "obj", "project.assets.json");
+        string path = Path.Combine(root, "Sources", package, "obj", "project.assets.json");
         if (!File.Exists(path)) return;
         using var assets = JsonDocument.Parse(File.ReadAllText(path));
         if (!assets.RootElement.GetProperty("targets").TryGetProperty(framework, out var target)) return;

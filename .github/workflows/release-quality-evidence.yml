@@ -4,16 +4,16 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - "OfficeIMO.Core/**"
-      - "OfficeIMO.Word/**"
-      - "OfficeIMO.Excel/**"
-      - "OfficeIMO.PowerPoint/**"
-      - "OfficeIMO.Html/**"
-      - "OfficeIMO.OneNote/**"
-      - "OfficeIMO.Visio/**"
-      - "OfficeIMO.Drawing.Benchmarks/**"
+      - "Sources/OfficeIMO.Core/**"
+      - "Sources/OfficeIMO.Word/**"
+      - "Sources/OfficeIMO.Excel/**"
+      - "Sources/OfficeIMO.PowerPoint/**"
+      - "Sources/OfficeIMO.Html/**"
+      - "Sources/OfficeIMO.OneNote/**"
+      - "Sources/OfficeIMO.Visio/**"
+      - "Sources/OfficeIMO.Drawing.Benchmarks/**"
       - "Assets/Images/Others/**"
-      - "OfficeIMO.Examples/Images/**"
+      - "Sources/OfficeIMO.Examples/Images/**"
       - "Build/Benchmarks/release-quality-images.benchmark.ps1"
       - "Build/Benchmarks/Run-ReleaseQualityImageEvidence.ps1"
       - ".github/workflows/release-quality-evidence.yml"
@@ -64,7 +64,7 @@ jobs:
         run: Install-Module PSPublishModule -RequiredVersion 3.0.141 -Scope CurrentUser -Force -AllowClobber
 
       - name: Build release-quality workload
-        run: dotnet build OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0
+        run: dotnet build Sources/OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0
 
       - name: Checkout comparison source
         if: github.event_name == 'workflow_dispatch' && inputs.reference_ref != ''
@@ -80,8 +80,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $sourceProject = './OfficeIMO.Drawing.Benchmarks'
-          $referenceProject = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks'
+          $sourceProject = './Sources/OfficeIMO.Drawing.Benchmarks'
+          # Reference commits from before the Sources move keep the project at the repository root.
+          $referenceProject = './artifacts/reference-source/Sources/OfficeIMO.Drawing.Benchmarks'
+          if (-not (Test-Path -LiteralPath $referenceProject)) { $referenceProject = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks' }
           foreach ($name in @('ImageProcessMemorySampler.cs', 'ImageReleaseQualityWorkload.cs', 'ImageCancellationEvidence.cs')) {
             Copy-Item -LiteralPath (Join-Path $sourceProject $name) -Destination (Join-Path $referenceProject $name) -Force
           }
@@ -94,8 +96,10 @@ jobs:
         id: reference
         shell: pwsh
         run: |
+          $referenceBinaryRoot = './artifacts/reference-source/Sources/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0'
+          if (-not (Test-Path -LiteralPath $referenceBinaryRoot)) { $referenceBinaryRoot = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0' }
           ./Build/Benchmarks/Run-ReleaseQualityImageEvidence.ps1 `
-              -BinaryRoot './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0' `
+              -BinaryRoot $referenceBinaryRoot `
               -OutputRoot './artifacts/reference-evidence'
           $summary = Get-ChildItem ./artifacts/reference-evidence -Filter summary.json -Recurse | Select-Object -First 1
           if (-not $summary) { throw 'The matching reference measurement did not produce summary.json.' }
@@ -117,7 +121,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Path ./artifacts/release-quality-images -Force | Out-Null
-          dotnet run --project OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0 --no-build -- --validate | Tee-Object ./artifacts/release-quality-images/codec-validation.txt
+          dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0 --no-build -- --validate | Tee-Object ./artifacts/release-quality-images/codec-validation.txt
 
       - name: Capture isolated peak-memory evidence
         if: github.event_name == 'workflow_dispatch'
@@ -125,7 +129,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet run --project OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0 --no-build -- --memory-evidence Screenshot AlphaGraphic Photo Scan | Tee-Object ./artifacts/release-quality-images/peak-memory.txt
+          dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks/OfficeIMO.Drawing.Benchmarks.csproj --configuration Release --framework net10.0 --no-build -- --memory-evidence Screenshot AlphaGraphic Photo Scan | Tee-Object ./artifacts/release-quality-images/peak-memory.txt
 
       - name: Upload evidence
         if: always()

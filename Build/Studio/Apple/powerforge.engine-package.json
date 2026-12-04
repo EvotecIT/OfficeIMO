@@ -8,7 +8,7 @@
   "Targets": [
     {
       "Name": "Studio.Native.Engine",
-      "ProjectPath": "OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj",
+      "ProjectPath": "Sources/OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj",
       "Publish": { "Framework": "net10.0", "Runtimes": ["osx-arm64"], "Style": "AotSize" }
     }
   ],

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readFile, copyFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../../OfficeIMO.JavaScript/',import.meta.url));
+const root = fileURLToPath(new URL('../../Sources/OfficeIMO.JavaScript/',import.meta.url));
 const compilerVersion = JSON.parse(await readFile(join(root,'node_modules/typescript/package.json'),'utf8')).version;
 const output = process.argv[2] && resolve(process.argv[2]);
 if (!output || !process.env.npm_execpath) throw new Error('Use npm run test:datatables-types -- <packed-evidence-directory>.');

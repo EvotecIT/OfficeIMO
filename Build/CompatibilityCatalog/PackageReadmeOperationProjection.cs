@@ -54,7 +54,7 @@ internal static class PackageReadmeOperationProjection {
 
     private static string? ResolvePackageReadme(string root, string packageId) {
         ValidatePackageId(packageId);
-        string packageDirectory = ValidateProjectionPath(root, Path.Combine(root, packageId));
+        string packageDirectory = ValidateProjectionPath(root, Path.Combine(root, "Sources", packageId));
         if (!Directory.Exists(packageDirectory)) return null;
         return FindReadme(root, packageDirectory);
     }

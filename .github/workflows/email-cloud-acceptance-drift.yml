@@ -6,10 +6,10 @@ on:
       - '.github/workflows/ci-coverage.yml'
       - 'Build/AcceptanceManifest/**'
       - 'Docs/Compatibility/generated/email-cloud-acceptance.md'
-      - 'OfficeIMO.Email/**'
-      - 'OfficeIMO.GoogleWorkspace*/**'
-      - 'OfficeIMO.Email.Tests/**'
-      - 'OfficeIMO.GoogleWorkspace.Tests/**'
+      - 'Sources/OfficeIMO.Email/**'
+      - 'Sources/OfficeIMO.GoogleWorkspace*/**'
+      - 'Sources/OfficeIMO.Email.Tests/**'
+      - 'Sources/OfficeIMO.GoogleWorkspace.Tests/**'
       - '.github/workflows/email-cloud-acceptance-drift.yml'
   push:
     branches: [ master ]

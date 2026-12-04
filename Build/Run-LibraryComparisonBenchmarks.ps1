@@ -156,7 +156,7 @@ if ($localOnlyRun -and $Publish) {
 
 if ($containsQuestPdfWorkload) {
     [xml] $comparisonProject = Get-Content -LiteralPath (
-        Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
+        Join-Path $repositoryRoot 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
     $questPdfReference = @($comparisonProject.Project.ItemGroup.PackageReference) |
         Where-Object Include -eq 'QuestPDF' |
         Select-Object -First 1
@@ -476,7 +476,7 @@ foreach ($name in $selected) {
     $restoreArguments += @(@($workloadPlan.Commands | Where-Object Kind -eq 'measure')[0].Arguments | Where-Object { $_ -like '-p:*' })
     # The PDF comparisons build HtmlTinkerX from source or from its package depending on HTMLTINKERX_PROJECT_PATH;
     # restore with the same choice as the measurement, so the recorded packages are the ones that are timed.
-    $isPdfComparison = $definition.Project -eq 'OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+    $isPdfComparison = $definition.Project -eq 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
     $previousRestoreHtmlTinkerX = $env:HTMLTINKERX_PROJECT_PATH
     try {
         if ($isPdfComparison) { $env:HTMLTINKERX_PROJECT_PATH = $htmlTinkerXProjectPath }
@@ -538,7 +538,7 @@ foreach ($name in $selected) {
     }
     if ($name -in @('pdfhtml', 'pdfhtmlpayload')) {
         [xml] $pdfComparisonProject = Get-Content -LiteralPath (
-            Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
+            Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
         $peachVersionNode = $pdfComparisonProject.SelectSingleNode('//PeachPdfBenchmarkVersion')
         if ($null -eq $peachVersionNode -or [string] $peachVersionNode.InnerText -notmatch '^\d+\.\d+\.\d+$') {
             throw 'The HTML comparison must declare an exact PeachPDF package version.'

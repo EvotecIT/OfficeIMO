@@ -97,123 +97,123 @@
   ],
   "productionAndSmokeSourceFiles": [
     {
-      "path": "OfficeIMO.Excel.IWork/ExcelIWorkConverter.TableStyles.cs",
+      "path": "Sources/OfficeIMO.Excel.IWork/ExcelIWorkConverter.TableStyles.cs",
       "sha256": "61d600352061d85cb470f8997e3619c7838235c22c55aa9ad1f9fa8c45610409"
     },
     {
-      "path": "OfficeIMO.Excel.IWork/ExcelIWorkConverter.cs",
+      "path": "Sources/OfficeIMO.Excel.IWork/ExcelIWorkConverter.cs",
       "sha256": "f10263a524e45479014d7b3865bcc8ce447b1059ecac5a4e807d12e278bcd036"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersFixedDurationSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersFixedDurationSmoke.cs",
       "sha256": "097e8cfc8c3ae53d576854583bb58c269814f58f356a368c46807f079f530bd5"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativeNumbersWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativeNumbersWriterSmoke.cs",
       "sha256": "0edbb6533ae766de7d3caa46ee3bd31aa684908d7ceff9b17cdcc18a7daad5fd"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/NativePagesTableWriterSmoke.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/NativePagesTableWriterSmoke.cs",
       "sha256": "8d4c961680139e7945f336ce525189d71ae9ea3dfe9e94fd9629e5ba5250563d"
     },
     {
-      "path": "OfficeIMO.IWork.AotSmoke/Program.cs",
+      "path": "Sources/OfficeIMO.IWork.AotSmoke/Program.cs",
       "sha256": "0d942e425991e53ad4bdd5d15017c0eeaece97a93a8b3a08b93ed3a22cb485d8"
     },
     {
-      "path": "OfficeIMO.IWork/Creation/IWorkPagesBodyBlock.cs",
+      "path": "Sources/OfficeIMO.IWork/Creation/IWorkPagesBodyBlock.cs",
       "sha256": "6f3d72df3f1f4c4a67da6fdcc121202eb821bfa47e575a4bc16a14a75e33b9f4"
     },
     {
-      "path": "OfficeIMO.IWork/Creation/IWorkPagesDocument.cs",
+      "path": "Sources/OfficeIMO.IWork/Creation/IWorkPagesDocument.cs",
       "sha256": "559b9e6952aa4407e53f102e5e950aaa073a427eb3c4d82512afc0748627c6d6"
     },
     {
-      "path": "OfficeIMO.IWork/Creation/IWorkPagesParagraphData.cs",
+      "path": "Sources/OfficeIMO.IWork/Creation/IWorkPagesParagraphData.cs",
       "sha256": "99f998f4880d404dbb9ee1539c5bbb17802ef1ab5338715e3d6bf810c5dd1410"
     },
     {
-      "path": "OfficeIMO.IWork/Creation/IWorkPagesTable.cs",
+      "path": "Sources/OfficeIMO.IWork/Creation/IWorkPagesTable.cs",
       "sha256": "3fc6a19707a8fe3c82e02093e107da82e32e7fa8a47e17e45354ac8f1834b3f1"
     },
     {
-      "path": "OfficeIMO.IWork/IWorkCellPadding.cs",
+      "path": "Sources/OfficeIMO.IWork/IWorkCellPadding.cs",
       "sha256": "8ff37f505ce49b1fb4ce2dbc5a8db564c898bb7b2071447f2db3e0c46bd2f8ae"
     },
     {
-      "path": "OfficeIMO.IWork/IWorkPagesWriteOptions.cs",
+      "path": "Sources/OfficeIMO.IWork/IWorkPagesWriteOptions.cs",
       "sha256": "70a2311f34016e8cc355ad68fb05f7141c9e1c5906b81a7159eb49a458ab54f7"
     },
     {
-      "path": "OfficeIMO.IWork/IWorkTable.CellLayout.cs",
+      "path": "Sources/OfficeIMO.IWork/IWorkTable.CellLayout.cs",
       "sha256": "604cc68ce28bc6a00dd2c49984b2b98529b48dd4856f5d12b4fb9db864fc7787"
     },
     {
-      "path": "OfficeIMO.IWork/IWorkTable.cs",
+      "path": "Sources/OfficeIMO.IWork/IWorkTable.cs",
       "sha256": "55947ad8c04e7a732ee085cd6d1161def14e27d62d4576fde3cf079bc879e110"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/IWorkCellLayoutReader.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/IWorkCellLayoutReader.cs",
       "sha256": "b335e3c92efd854bf33f6b19336591ec72f439e81cfac4c169df4ea968424c9f"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/IWorkTableCellLayoutReader.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/IWorkTableCellLayoutReader.cs",
       "sha256": "80936ac66b8342a93a26c6384c0602b59f54d50e7fbda00ee63eccc88d95c4b9"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/IWorkTableCellStyleCatalog.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/IWorkTableCellStyleCatalog.cs",
       "sha256": "5aa3f14a0c827cf250556a51d16c5c9e08f88ea453e9a305ea19852ada201a8b"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/IWorkTableReader.Cells.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/IWorkTableReader.Cells.cs",
       "sha256": "4badb4382d7cef39864c4181ba2f2d5910ddcf855af73f5492ec2703277e0dcd"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/IWorkTableReader.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/IWorkTableReader.cs",
       "sha256": "be3f131733a0aca421a9d20c59c542c09bd7aae0a89ea1c98f145e34f11c8c2f"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/Writing/IWorkNativeCreationGraph.Tables.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/Writing/IWorkNativeCreationGraph.Tables.cs",
       "sha256": "262b77c9bfa12867a3236e5d72f66e74f57a4fb39955f6664cb66393bed849d2"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/Writing/IWorkNativeCreationGraph.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/Writing/IWorkNativeCreationGraph.cs",
       "sha256": "652579e5bba0f340db332477d1941360fc9f1e53c05656d06e7084a2a66a7926"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/Writing/IWorkNativeTableData.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/Writing/IWorkNativeTableData.cs",
       "sha256": "912464a197330a4db74b84aff28ee04de8a24286ba700803f1c546dea798fc91"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/Writing/IWorkPagesArchiveBuilder.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/Writing/IWorkPagesArchiveBuilder.cs",
       "sha256": "7a548dac6cffd442fd881d0962ee31ead436aede2d8ac3e1dbf6b19676f176ea"
     },
     {
-      "path": "OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs",
+      "path": "Sources/OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs",
       "sha256": "a97ca6b208edee5ec235a7b84e118487d8cf03689b201275c99c26b6e2eaf205"
     },
     {
-      "path": "OfficeIMO.PowerPoint.IWork/PowerPointIWorkConverter.Tables.cs",
+      "path": "Sources/OfficeIMO.PowerPoint.IWork/PowerPointIWorkConverter.Tables.cs",
       "sha256": "0fbbdfed28f7284215f830715e9273f06a09582a680dc0504fa1eb14c6b57fe1"
     },
     {
-      "path": "OfficeIMO.PowerPoint.IWork/PowerPointIWorkConverter.cs",
+      "path": "Sources/OfficeIMO.PowerPoint.IWork/PowerPointIWorkConverter.cs",
       "sha256": "1a8da8ff23fc05ce0eb532f5f18e2ee5c0e8d5ea9bb9884c6251a8bc7ed2a5ce"
     },
     {
-      "path": "OfficeIMO.Reader.IWork/IWorkReadProjection.Content.cs",
+      "path": "Sources/OfficeIMO.Reader.IWork/IWorkReadProjection.Content.cs",
       "sha256": "de099a0034dd7127c45ba1f7873d78e88a14e9dc02e27039cd699cb0a9737428"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.TableRowHeights.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.TableRowHeights.cs",
       "sha256": "924672ebb5023bfa3d56e239b70e29d9f03c96753104eb858fd50813f6c6d20c"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.Tables.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.Tables.cs",
       "sha256": "5abd1b67f6f08e1cc139bc5eb8d7f351f21d33d4bb29c6416773de9c3589d0aa"
     },
     {
-      "path": "OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs",
+      "path": "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs",
       "sha256": "00eb19d4706ba3dc51077017a492b9e81c60673c9321bb947d165c85156f196e"
     }
   ],
@@ -285,7 +285,7 @@
     }
   ],
   "nativeAndPdfQualification": {
-    "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-tables-v15.4.json",
+    "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-tables-v15.4.json",
     "sha256": "bac598f610c8cee97fd96160f1a7928b6ac6c7f087d5138ee095e738498d2112"
   },
   "review": {
@@ -306,7 +306,7 @@
     "Native Apple original PDF and edited DOCX support their stated profiles; localized display, emoji, paragraph/table gaps and receiving-application DOCX row-height appearance remain limited."
   ],
   "reproduction": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 -p:UserAotValidation=true -o <task-output>",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 -p:UserAotValidation=true -o <task-output>",
     "Run the produced OfficeIMO.IWork.AotSmoke executable directly; all 26 PASS lines must be present."
   ]
 }

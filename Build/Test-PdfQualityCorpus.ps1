@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $repositoryRoot 'Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj'
-$fixtureRoot = Join-Path $repositoryRoot 'OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability'
+$fixtureRoot = Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability'
 $manifest = Join-Path $fixtureRoot 'corpus-manifest.json'
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repositoryRoot 'artifacts/pdf-quality-corpus'

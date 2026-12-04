@@ -662,7 +662,7 @@ One bounded narrow-PDF trace of that earlier runtime produced byte-identical, in
 
 One separate wide-PDF diagnostic pair also produced byte-identical, independently readable output with matching 1,088 sink writes and 1,161 compressed reads. That perturbed pair did not reproduce a current-only bottleneck or establish the cause of the fixed-cohort latency difference. It provides no acceptance timing or RSS result, does not replace the 36-output cohort, and does not waive its M9 losses.
 
-For reproduction, use the committed `OfficeIMO.JavaScript/bundles/officeimo.mjs` bytes for M8 and M9 without rebuilding them, and verify the hashes before running the existing canonical wrapper:
+For reproduction, use the committed `Sources/OfficeIMO.JavaScript/bundles/officeimo.mjs` bytes for M8 and M9 without rebuilding them, and verify the hashes before running the existing canonical wrapper:
 
 | Runtime | Revision | `officeimo.mjs` SHA-256 |
 |---|---|---|

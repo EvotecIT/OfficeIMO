@@ -1,5 +1,5 @@
 param(
-    [string] $OutputPath = (Join-Path $PSScriptRoot '..\OfficeIMO.Core\OfficeOpenXmlValueTypes.Generated.cs')
+    [string] $OutputPath = (Join-Path $PSScriptRoot '..\Sources\OfficeIMO.Core\OfficeOpenXmlValueTypes.Generated.cs')
 )
 
 $types = @(

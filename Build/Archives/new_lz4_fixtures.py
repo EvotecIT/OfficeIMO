@@ -16,7 +16,7 @@ def digest(data):
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    fixtures = root / "OfficeIMO.Archives.Tests" / "Fixtures"
+    fixtures = root / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, default=fixtures / "IndependentLz4")
     parser.add_argument("--tar", type=Path, default=fixtures / "IndependentTarWrappers" / "archive.tar")

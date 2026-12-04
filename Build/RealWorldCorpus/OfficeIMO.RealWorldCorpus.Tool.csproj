@@ -7,15 +7,15 @@
   </PropertyGroup>
   <!-- The Open XML differential compares OfficeIMO's own package layer with the SDK. Branches without that layer
        still build the runner; their owned lanes report "unavailable". -->
-  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../OfficeIMO.Core/Internal/OpenXml/OfficeOpenXmlTextReader.cs')">
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Core/Internal/OpenXml/OfficeOpenXmlTextReader.cs')">
     <DefineConstants>$(DefineConstants);OFFICEIMO_OWNED_OPENXML</DefineConstants>
   </PropertyGroup>
-  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../OfficeIMO.Word/WordStreamedBodyText.cs')">
+  <PropertyGroup Condition="Exists('$(MSBuildThisFileDirectory)../../Sources/OfficeIMO.Word/WordStreamedBodyText.cs')">
     <DefineConstants>$(DefineConstants);OFFICEIMO_WORD_STREAMED_BODY</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../OfficeIMO.Reader.All/OfficeIMO.Reader.All.csproj" />
-    <ProjectReference Include="../../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Reader.All/OfficeIMO.Reader.All.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK is a comparison lane and an independent check of written packages here; OfficeIMO does not use it. -->

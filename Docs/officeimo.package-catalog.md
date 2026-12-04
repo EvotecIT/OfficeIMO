@@ -23,7 +23,7 @@ OfficeIMO keeps document engines first-party and optional integrations isolated.
 | Visio | `System.IO.Packaging` | VSDX/VSTX/VSSX and macro-enabled package model, bounded legacy binary import, diagram builders, editing, validation, topology, and PNG/JPEG/TIFF/SVG/WebP export |
 | MarkdownRenderer.Wpf | Microsoft WebView2 | Rendering shell, presets, plug-in model, and WPF host contract |
 | Jupyter Notebook | `System.Text.Json` | Bounded notebook reads, typed editing and structural preservation of saved JSON |
-| Optional document AI | [OfficeIMO.AI](../OfficeIMO.AI/README.md) and [IntelligenceX adapter](../OfficeIMO.AI.IntelligenceX/README.md) | Read-only questions, summaries, field extraction and proposed structure with bounded source evidence; .NET 10 and caller-selected model execution |
+| Optional document AI | [OfficeIMO.AI](../Sources/OfficeIMO.AI/README.md) and [IntelligenceX adapter](../Sources/OfficeIMO.AI.IntelligenceX/README.md) | Read-only questions, summaries, field extraction and proposed structure with bounded source evidence; .NET 10 and caller-selected model execution |
 | Optional Apple raster codec | Installed Apple ImageIO, CoreGraphics and CoreFoundation frameworks | Bounded HEIC/HEIF composition, transforms, alpha and color policy in Core, with explicit .NET registration |
 | Optional OCR providers | A caller-supplied executable or an installed Tesseract CLI | Neutral request/result/geometry contracts, bounded provider execution, and opt-in Reader/PDF integrations |
 | Google Workspace packages | `System.Text.Json` and platform HTTP/cryptography | Credentials abstraction, request/retry logic, Drive placement, translation plans, and reports; no Google client SDK |
@@ -47,7 +47,7 @@ Every checked item below is implemented today. Detailed behavior, examples, and 
 
 ### Native formats and shared foundations
 
-#### [OfficeIMO.Core](../OfficeIMO.Core/README.md)
+#### [OfficeIMO.Core](../Sources/OfficeIMO.Core/README.md)
 
 - [x] Common `Save`, `SaveAsync`, `SaveCopy`, `ToBytes`, and `ToStream` lifecycle contracts used across formats
 - [x] Immutable RGBA colors, named colors, hexadecimal parsing, palettes, and cross-format visual themes
@@ -67,7 +67,7 @@ Every checked item below is implemented today. Detailed behavior, examples, and 
 
 _Dependency footprint:_ zero third-party runtime dependencies.
 
-#### [OfficeIMO.Archives](../OfficeIMO.Archives/README.md)
+#### [OfficeIMO.Archives](../Sources/OfficeIMO.Archives/README.md)
 
 - [x] Bounded ZIP metadata traversal with ingestion warnings and verified member reads in memory
 - [x] Managed ZIP extraction with path, declared-size, decoded-length and CRC validation
@@ -77,9 +77,9 @@ _Dependency footprint:_ zero third-party runtime dependencies.
 - [x] TAR (ustar, pax, GNU, v7) reading and extraction, plain or wrapped in gzip, Zstandard, xz or lzip, and single compressed files; links and device records are listed but never created
 - [x] Reproducible ZIP, TAR, .tar.gz and gzip creation with a managed Deflate encoder that gives identical bytes on every platform
 
-_Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../OfficeIMO.Archives/SUPPORT.md).
+_Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute installers or custom actions. Cabinet sets, external MSI payloads, and action-dependent installation layouts are unsupported; see the [support matrix](../Sources/OfficeIMO.Archives/SUPPORT.md).
 
-#### [OfficeIMO.IWork](../OfficeIMO.IWork/README.md)
+#### [OfficeIMO.IWork](../Sources/OfficeIMO.IWork/README.md)
 
 - [x] Bounded ZIP, directory-bundle, nested `Index.zip`, Snappy-framed IWA, ArchiveInfo, MessageInfo, and protobuf-envelope reading
 - [x] Application detection, producer build history, raster/PDF preview discovery, defensive package-entry access, and preservation of primary and auxiliary IWA payloads
@@ -92,7 +92,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`; extraction does not execute insta
 
 _Dependency footprint:_ only `OfficeIMO.Core`; the package and IWA readers are first-party implementations. Word, Excel, and PowerPoint remain independent unless an iWork adapter is installed explicitly.
 
-#### [OfficeIMO.Data.Arrow](../OfficeIMO.Data.Arrow/README.md)
+#### [OfficeIMO.Data.Arrow](../Sources/OfficeIMO.Data.Arrow/README.md)
 
 - [x] Bounded synchronous and asynchronous Apache Arrow record batches from any forward-only `DbDataReader`
 - [x] Native Boolean, numeric, decimal, temporal, GUID, binary, and text arrays with explicit unsupported-type policy
@@ -100,7 +100,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`; the package and IWA readers are f
 
 _Dependency footprint:_ `OfficeIMO.Core` and Apache.Arrow; Excel and CSV remain independently usable.
 
-#### [OfficeIMO.Data.Conversions](../OfficeIMO.Data.Conversions/README.md)
+#### [OfficeIMO.Data.Conversions](../Sources/OfficeIMO.Data.Conversions/README.md)
 
 - [x] Streaming conversions between JSON, JSON Lines, YAML, XML and CSV, with exact numbers and per-code loss reports
 - [x] Rows of JSON, YAML and XML as a public `DbDataReader` (`StructuredDataReader`) for bulk copy, Arrow and other ADO.NET consumers
@@ -108,13 +108,13 @@ _Dependency footprint:_ `OfficeIMO.Core` and Apache.Arrow; Excel and CSV remain 
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Yaml` and `OfficeIMO.CSV`; `System.Text.Json` on netstandard2.0 and net472 only.
 
-#### [OfficeIMO.Data.Conversions.Excel](../OfficeIMO.Data.Conversions.Excel/README.md)
+#### [OfficeIMO.Data.Conversions.Excel](../Sources/OfficeIMO.Data.Conversions.Excel/README.md)
 
 - [x] Worksheets and workbooks to JSON, JSON Lines and XML; JSON, YAML and XML rows to workbooks through the streaming writer
 
 _Dependency footprint:_ `OfficeIMO.Data.Conversions` and `OfficeIMO.Excel`.
 
-#### [OfficeIMO.Data.Generators](../OfficeIMO.Data.Generators/README.md)
+#### [OfficeIMO.Data.Generators](../Sources/OfficeIMO.Data.Generators/README.md)
 
 - [x] Compile-time `RowMapper<T>` configuration shared by Excel, CSV, and other `DbDataReader` sources
 - [x] Primary column names, aliases, inherited writable properties, and build diagnostics for unsupported model shapes
@@ -122,14 +122,14 @@ _Dependency footprint:_ `OfficeIMO.Data.Conversions` and `OfficeIMO.Excel`.
 
 _Dependency footprint:_ build-time Roslyn analyzer only; no generator assembly is deployed with the application.
 
-#### [OfficeIMO.Drawing.ImageIO](../OfficeIMO.Drawing.ImageIO/README.md)
+#### [OfficeIMO.Drawing.ImageIO](../Sources/OfficeIMO.Drawing.ImageIO/README.md)
 
 - [x] Opt-in Apple ImageIO tile decoding for Core's bounded HEIC/HEIF composition
 - [x] Explicit .NET codec registration for image conversion and document insertion, with no automatic activation in PSWriteOffice, Tool or Studio
 
 _Dependency footprint:_ only `OfficeIMO.Core` and the installed Apple ImageIO, CoreGraphics and CoreFoundation frameworks; no native decoder is bundled. The package targets .NET 8 and .NET 10. Native macOS tests and PDF comparisons cover the qualified fixtures; iOS and Mac Catalyst execution require qualification in the consuming app.
 
-#### [OfficeIMO.Drawing.HarfBuzz](../OfficeIMO.Drawing.HarfBuzz/README.md)
+#### [OfficeIMO.Drawing.HarfBuzz](../Sources/OfficeIMO.Drawing.HarfBuzz/README.md)
 
 - [x] Optional full OpenType GSUB/GPOS shaping through the shared `IOfficeTextShapingProvider` contract
 - [x] Stable logical cluster mappings and positioned glyph advances for TrueType and OpenType/CFF fonts
@@ -137,7 +137,7 @@ _Dependency footprint:_ only `OfficeIMO.Core` and the installed Apple ImageIO, C
 
 _Dependency footprint:_ `OfficeIMO.Core`, HarfBuzzSharp, and its platform-native runtime assets.
 
-#### [OfficeIMO.Drawing.CodeGlyphX](../OfficeIMO.Drawing.CodeGlyphX/README.md)
+#### [OfficeIMO.Drawing.CodeGlyphX](../Sources/OfficeIMO.Drawing.CodeGlyphX/README.md)
 
 - [x] Optional typed bridge from CodeGlyphX QR, matrix, and linear barcode symbols to reusable `OfficeDrawing` scenes
 - [x] Neutral SVG handoff without making either core package depend on the other
@@ -148,15 +148,15 @@ _Dependency footprint:_ only `OfficeIMO.Core` and CodeGlyphX 3.1 or later; both 
 
 #### QR code and barcode adapters
 
-- [x] [`OfficeIMO.Word.CodeGlyphX`](../OfficeIMO.Word.CodeGlyphX/README.md): `AddQrCode` and `AddBarcode` on documents and paragraphs
-- [x] [`OfficeIMO.Excel.CodeGlyphX`](../OfficeIMO.Excel.CodeGlyphX/README.md): codes anchored at a worksheet cell
-- [x] [`OfficeIMO.PowerPoint.CodeGlyphX`](../OfficeIMO.PowerPoint.CodeGlyphX/README.md): codes at a slide position or fitted to a layout box
-- [x] [`OfficeIMO.Pdf.CodeGlyphX`](../OfficeIMO.Pdf.CodeGlyphX/README.md): vector codes in the content flow or at page coordinates
+- [x] [`OfficeIMO.Word.CodeGlyphX`](../Sources/OfficeIMO.Word.CodeGlyphX/README.md): `AddQrCode` and `AddBarcode` on documents and paragraphs
+- [x] [`OfficeIMO.Excel.CodeGlyphX`](../Sources/OfficeIMO.Excel.CodeGlyphX/README.md): codes anchored at a worksheet cell
+- [x] [`OfficeIMO.PowerPoint.CodeGlyphX`](../Sources/OfficeIMO.PowerPoint.CodeGlyphX/README.md): codes at a slide position or fitted to a layout box
+- [x] [`OfficeIMO.Pdf.CodeGlyphX`](../Sources/OfficeIMO.Pdf.CodeGlyphX/README.md): vector codes in the content flow or at page coordinates
 - [x] Every CodeGlyphX symbology through one `SymbolFormat` argument, with alternative text from the payload by default
 
 _Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.Drawing.CodeGlyphX` and CodeGlyphX.
 
-#### [OfficeIMO.ChartForgeX](../OfficeIMO.ChartForgeX/README.md)
+#### [OfficeIMO.ChartForgeX](../Sources/OfficeIMO.ChartForgeX/README.md)
 
 - [x] Optional bridge from every ChartForgeX `VisualArtifact` to reusable SVG and `OfficeDrawing` representations
 - [x] Vector-native placement in Word, Excel, and PowerPoint plus first-party PDF composition through OfficeIMO.Drawing
@@ -166,7 +166,7 @@ _Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.Dra
 
 _Dependency footprint:_ ChartForgeX and the OfficeIMO Word, Excel, PowerPoint, PDF, Visio, and Core packages. Existing format packages remain independently usable and do not depend on ChartForgeX.
 
-#### [OfficeIMO.ChartForgeX.Markdown](../OfficeIMO.ChartForgeX.Markdown/README.md)
+#### [OfficeIMO.ChartForgeX.Markdown](../Sources/OfficeIMO.ChartForgeX.Markdown/README.md)
 
 - [x] Optional static Mermaid and draw.io fence rendering for Word, PDF, HTML, and Office Markup presentations
 - [x] SVG by default with a PNG option for document transforms, captions, accessibility text, diagnostics, and source fallback
@@ -174,7 +174,7 @@ _Dependency footprint:_ ChartForgeX and the OfficeIMO Word, Excel, PowerPoint, P
 
 _Dependency footprint:_ ChartForgeX.Markup.Mermaid, ChartForgeX.Drawio, and OfficeIMO.MarkdownRenderer. The document and Markdown cores remain independently usable.
 
-#### [OfficeIMO.Word](../OfficeIMO.Word/README.md)
+#### [OfficeIMO.Word](../Sources/OfficeIMO.Word/README.md)
 
 - [x] Create, load, edit, append, inspect, and save `.docx` documents
 - [x] Read, write, and convert the supported first-party Word 97–2003 `.doc` subset with loss preflight
@@ -194,7 +194,7 @@ _Dependency footprint:_ ChartForgeX.Markup.Mermaid, ChartForgeX.Drawio, and Offi
 
 _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.doc` support and image export are OfficeIMO implementations. Apple Pages import is opt-in through `OfficeIMO.Word.IWork`.
 
-#### [OfficeIMO.Excel](../OfficeIMO.Excel/README.md)
+#### [OfficeIMO.Excel](../Sources/OfficeIMO.Excel/README.md)
 
 - [x] Create, load, edit, inspect, and save `.xlsx` workbooks
 - [x] Read, write, and convert the supported first-party BIFF8 `.xls` subset with loss preflight
@@ -219,7 +219,7 @@ _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.doc` suppor
 
 _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.xls` support and image export are OfficeIMO implementations. Apple Numbers import is opt-in through `OfficeIMO.Excel.IWork`.
 
-#### [OfficeIMO.PowerPoint](../OfficeIMO.PowerPoint/README.md)
+#### [OfficeIMO.PowerPoint](../Sources/OfficeIMO.PowerPoint/README.md)
 
 - [x] Create, load, edit, inspect, and save editable `.pptx` presentations
 - [x] Read, author, edit, preserve, encrypt, and convert `.ppt`, `.pot`, and `.pps` through a versioned capability contract and loss preflight
@@ -238,7 +238,7 @@ _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.xls` suppor
 
 _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy binary support, composition, editing, charting, and managed image export are OfficeIMO implementations. Apple Keynote import is opt-in through `OfficeIMO.PowerPoint.IWork`.
 
-#### [OfficeIMO.Visio](../OfficeIMO.Visio/README.md)
+#### [OfficeIMO.Visio](../Sources/OfficeIMO.Visio/README.md)
 
 - [x] Create, load, edit, inspect, and save drawing, template, stencil, and macro-enabled Open XML Visio packages without Visio automation
 - [x] Explicit VDX/VSX/VTX XML import/export through the same model, with bounded loading and fidelity reports
@@ -255,27 +255,27 @@ _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy binary suppor
 
 _Dependency footprint:_ `System.IO.Packaging` plus `OfficeIMO.Core`; the VSDX model and renderers are first-party, while PDF conversion reuses the shared Reader/PDF projection.
 
-#### [OfficeIMO.Invoicing](../OfficeIMO.Invoicing/README.md)
+#### [OfficeIMO.Invoicing](../Sources/OfficeIMO.Invoicing/README.md)
 
 Typed invoice and credit-note authoring, parsing, editing and bounded CII/UBL
 conversion. One decimal calculation owns quantities, adjustments, VAT and payable
 totals. Unsupported source data is reported before rewriting. The core has no
 external runtime dependencies.
 
-[OfficeIMO.Invoicing.Validation](../OfficeIMO.Invoicing.Validation/README.md) adds
+[OfficeIMO.Invoicing.Validation](../Sources/OfficeIMO.Invoicing.Validation/README.md) adds
 hash-pinned XSD and Schematron releases for all five Factur-X 1.09.2 profiles,
 EN 16931, XRechnung and UBL Peppol BIS, plus pinned independent corpus evidence.
 Business-rule execution uses an explicitly configured local Java/Saxon runtime.
-[`OfficeIMO.Invoicing.Pdf`](../OfficeIMO.Invoicing.Pdf/README.md) renders localized or
+[`OfficeIMO.Invoicing.Pdf`](../Sources/OfficeIMO.Invoicing.Pdf/README.md) renders localized or
 multilingual layouts and attaches the exact captured XML through `PdfInvoiceDocument`.
 Native Polish FA(3) reading and bounded authoring keep national declarations
 separate from EN totals, with an offline pinned-schema validator and official
-fixtures. [`OfficeIMO.Invoicing.KSeF`](../OfficeIMO.Invoicing.KSeF/README.md) owns token
+fixtures. [`OfficeIMO.Invoicing.KSeF`](../Sources/OfficeIMO.Invoicing.KSeF/README.md) owns token
 authentication, encrypted online submission, status and UPO retrieval. Submission
 references, accepted status, receipt binding and receipt schema results remain
 distinct.
 
-#### [OfficeIMO.Pdf](../OfficeIMO.Pdf/README.md)
+#### [OfficeIMO.Pdf](../Sources/OfficeIMO.Pdf/README.md)
 
 - [x] Create PDFs with page setup, rich text, TrueType/OpenType-CFF subsetting, bounded managed Arabic plus shaping-provider positioning, multilingual font fallback, dictionary hyphenation, mixed inline visuals, typed business recipes, page-aware components, styled multipage containers, balanced block-flow columns, tables, and images
 - [x] Conditional and replayable flow, position capture, semantic sections, generated TOCs, named destinations, outlines, and generated optional-content layers
@@ -299,7 +299,7 @@ distinct.
 
 _Dependency footprint:_ `OfficeIMO.Core` and `System.Memory` for .NET Standard 2.0 and .NET Framework 4.7.2. Parsing, writing, rendering, and PDF password security are first-party. Install `OfficeIMO.Pdf.Ocr` only for scanned-page recognition and searchable output, and `OfficeIMO.Security` only for its built-in CMS/X.509/RFC 3161 adapter.
 
-#### [OfficeIMO.Invoicing.Pdf](../OfficeIMO.Invoicing.Pdf/README.md)
+#### [OfficeIMO.Invoicing.Pdf](../Sources/OfficeIMO.Invoicing.Pdf/README.md)
 
 - [x] Capture a typed invoice once for visible PDF content and its embedded CII XML
 - [x] Render invoices and credit notes with line items, VAT breakdowns, payment details, identifiers, and totals
@@ -309,7 +309,7 @@ _Dependency footprint:_ `OfficeIMO.Core` and `System.Memory` for .NET Standard 2
 
 _Dependency footprint:_ `OfficeIMO.Invoicing` and `OfficeIMO.Pdf`. Install this optional adapter only when combining the XML invoice engine with PDF generation.
 
-#### [OfficeIMO.Pdf.Ocr](../OfficeIMO.Pdf.Ocr/README.md)
+#### [OfficeIMO.Pdf.Ocr](../Sources/OfficeIMO.Pdf.Ocr/README.md)
 
 - [x] Any `IOcrEngine` over bounded rendered PDF pages without a Reader or provider dependency
 - [x] Standalone raster image recognition at source resolution, with reusable text/table reconstruction and review snapshots for editable format adapters
@@ -319,7 +319,7 @@ _Dependency footprint:_ `OfficeIMO.Invoicing` and `OfficeIMO.Pdf`. Install this 
 
 _Dependency footprint:_ only `OfficeIMO.Ocr` and `OfficeIMO.Pdf`; providers and native runtimes remain explicit application choices.
 
-#### [OfficeIMO.Pdf.Testing](../OfficeIMO.Pdf.Testing/README.md)
+#### [OfficeIMO.Pdf.Testing](../Sources/OfficeIMO.Pdf.Testing/README.md)
 
 - [x] Snapshot tests for PDFs in xUnit, NUnit, MSTest or any framework that reports exceptions
 - [x] Approved page images from the managed renderer plus an exact structure file with logical text, page sizes, outline, form fields and render diagnostics
@@ -329,7 +329,7 @@ _Dependency footprint:_ only `OfficeIMO.Ocr` and `OfficeIMO.Pdf`; providers and 
 
 _Dependency footprint:_ only `OfficeIMO.Pdf`; no test framework or image-comparison dependency.
 
-#### [OfficeIMO.Security](../OfficeIMO.Security/README.md)
+#### [OfficeIMO.Security](../Sources/OfficeIMO.Security/README.md)
 
 - [x] Detached and encapsulated CMS signing and verification with bounded parsing and structured findings
 - [x] RSA and ECDSA verification, platform X.509 chain/revocation policy, and RFC 3161 timestamp validation
@@ -354,7 +354,7 @@ _Dependency footprint:_ `OfficeIMO.Core` contracts plus `BouncyCastle.Cryptograp
 Install `OfficeIMO.Security` only in applications that use a provider-backed operation. Its cryptographic dependencies
 therefore do not change the restore graph, trimming roots, or NativeAOT surface of ordinary format consumers.
 
-#### [OfficeIMO.OpenDocument](../OfficeIMO.OpenDocument/README.md)
+#### [OfficeIMO.OpenDocument](../Sources/OfficeIMO.OpenDocument/README.md)
 
 - [x] Native ODT, ODS, ODP, and ODG package and flat-XML loading, editing, inspection, and deterministic saving
 - [x] ODT paragraphs, headings, runs, styles, lists, tables, links, bookmarks, sections, page layout, headers/footers, images, and tracked changes
@@ -366,51 +366,51 @@ therefore do not change the restore graph, trimming roots, or NativeAOT surface 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no OpenDocument SDK and no LibreOffice runtime.
 
-#### [OfficeIMO.Publisher](../OfficeIMO.Publisher/README.md)
+#### [OfficeIMO.Publisher](../Sources/OfficeIMO.Publisher/README.md)
 
 Native Publisher publication recovery into positioned pages, styled text stories,
 table cells and embedded image assets, with SVG export and explicit fidelity
-reports. [OfficeIMO.Publisher.Pdf](../OfficeIMO.Publisher.Pdf/README.md) adds multi-page
+reports. [OfficeIMO.Publisher.Pdf](../Sources/OfficeIMO.Publisher.Pdf/README.md) adds multi-page
 PDF conversion through the shared drawing and PDF engines. The
-[support contract](../OfficeIMO.Publisher/SUPPORT.md) identifies profile and rendering
+[support contract](../Sources/OfficeIMO.Publisher/SUPPORT.md) identifies profile and rendering
 limits. The reader references only `OfficeIMO.Core` and does not require Publisher.
-The [Reader adapter](../OfficeIMO.Reader.Publisher/README.md) retains complete stories,
+The [Reader adapter](../Sources/OfficeIMO.Reader.Publisher/README.md) retains complete stories,
 physical page inventory and image descriptors for semantic ingestion.
-#### [OfficeIMO.Comic](../OfficeIMO.Comic/README.md)
+#### [OfficeIMO.Comic](../Sources/OfficeIMO.Comic/README.md)
 
 CBZ, CBT, CB7 and supported CBR input through Reader and the Workflows conversions to EPUB,
 PDF, HTML, and Markdown. Converts CBT, CB7 and supported CBR to CBZ with the original raster
-pages and valid ComicInfo. See the [support matrix](../OfficeIMO.Comic/SUPPORT.md) for format
+pages and valid ComicInfo. See the [support matrix](../Sources/OfficeIMO.Comic/SUPPORT.md) for format
 profiles and output limits.
 
-#### [OfficeIMO.Chm](../OfficeIMO.Chm/README.md)
+#### [OfficeIMO.Chm](../Sources/OfficeIMO.Chm/README.md)
 
 Compiled HTML Help reading with exact entry extraction, topics, embedded resources,
-hierarchical contents, and the keyword index. Optional [Markdown](../OfficeIMO.Chm.Markdown/README.md),
-[EPUB](../OfficeIMO.Chm.Epub/README.md), and [PDF](../OfficeIMO.Chm.Pdf/README.md) adapters reuse
-the existing conversion engines and expose fidelity reports. [Reader ingestion](../OfficeIMO.Reader.Chm/README.md)
-retains archive hashes and topic citations. See [supported profiles](../OfficeIMO.Chm/SUPPORT.md)
+hierarchical contents, and the keyword index. Optional [Markdown](../Sources/OfficeIMO.Chm.Markdown/README.md),
+[EPUB](../Sources/OfficeIMO.Chm.Epub/README.md), and [PDF](../Sources/OfficeIMO.Chm.Pdf/README.md) adapters reuse
+the existing conversion engines and expose fidelity reports. [Reader ingestion](../Sources/OfficeIMO.Reader.Chm/README.md)
+retains archive hashes and topic citations. See [supported profiles](../Sources/OfficeIMO.Chm/SUPPORT.md)
 for ITSF/LZX coverage and export limits. Loading is inert and needs no Windows help viewer.
 
-#### [OfficeIMO.DjVu](../OfficeIMO.DjVu/README.md)
+#### [OfficeIMO.DjVu](../Sources/OfficeIMO.DjVu/README.md)
 
 Managed DjVu scanned-book reading, stored UTF-8 text and word geometry, bounded
-page rendering, and source navigation. [OfficeIMO.DjVu.Pdf](../OfficeIMO.DjVu.Pdf/README.md)
+page rendering, and source navigation. [OfficeIMO.DjVu.Pdf](../Sources/OfficeIMO.DjVu.Pdf/README.md)
 adds searchable scanned-page PDFs and explicit OCR for missing text;
-[OfficeIMO.Reader.DjVu](../OfficeIMO.Reader.DjVu/README.md) projects the native document
-into Reader. See the [codec and independent qualification contract](../OfficeIMO.DjVu/SUPPORT.md).
+[OfficeIMO.Reader.DjVu](../Sources/OfficeIMO.Reader.DjVu/README.md) projects the native document
+into Reader. See the [codec and independent qualification contract](../Sources/OfficeIMO.DjVu/SUPPORT.md).
 
-#### [OfficeIMO.Xps](../OfficeIMO.Xps/README.md)
+#### [OfficeIMO.Xps](../Sources/OfficeIMO.Xps/README.md)
 
 Portable XPS/OpenXPS package reading, native page editing, and writing, with
 embedded fonts, paths, images, and explicit conversion diagnostics. SVG and raster
-export reuse the shared drawing engine; [OfficeIMO.Xps.Pdf](../OfficeIMO.Xps.Pdf/README.md)
-adds vector PDF export. [Rendering and preservation boundaries](../OfficeIMO.Xps/SUPPORT.md)
-are documented separately. [OfficeIMO.Reader.Xps](../OfficeIMO.Reader.Xps/README.md)
+export reuse the shared drawing engine; [OfficeIMO.Xps.Pdf](../Sources/OfficeIMO.Xps.Pdf/README.md)
+adds vector PDF export. [Rendering and preservation boundaries](../Sources/OfficeIMO.Xps/SUPPORT.md)
+are documented separately. [OfficeIMO.Reader.Xps](../Sources/OfficeIMO.Reader.Xps/README.md)
 adds bounded Unicode, logical-order and page ingestion. The core package references
 only `OfficeIMO.Core`.
 
-#### [OfficeIMO.Rtf](../OfficeIMO.Rtf/README.md)
+#### [OfficeIMO.Rtf](../Sources/OfficeIMO.Rtf/README.md)
 
 - [x] Bounded RTF lexer/parser with a lossless syntax tree and exact unchanged-source round trips
 - [x] Editable semantic model for paragraphs, runs, styles, lists, tables, sections, headers/footers, notes, fields, images, shapes, objects, comments, and revisions
@@ -419,7 +419,7 @@ only `OfficeIMO.Core`.
 
 _Dependency footprint:_ `System.Text.Encoding.CodePages` plus `OfficeIMO.Core`; no third-party RTF parser.
 
-#### [OfficeIMO.Markdown](../OfficeIMO.Markdown/README.md)
+#### [OfficeIMO.Markdown](../Sources/OfficeIMO.Markdown/README.md)
 
 - [x] Typed Markdown AST and fluent builder for headings, paragraphs, lists, tasks, tables, code, callouts, details, definitions, front matter, footnotes, TOCs, and semantic fenced blocks
 - [x] YAML front matter on the YAML engine: nested values, typed reads, lossless save of unedited front matter, and invalid-YAML diagnostics
@@ -429,7 +429,7 @@ _Dependency footprint:_ `System.Text.Encoding.CodePages` plus `OfficeIMO.Core`; 
 
 _Dependency footprint:_ `OfficeIMO.Core` and `OfficeIMO.Yaml`, which reads and writes front matter; Markdown parsing and writing are first-party.
 
-#### [OfficeIMO.Adf](../OfficeIMO.Adf/README.md)
+#### [OfficeIMO.Adf](../Sources/OfficeIMO.Adf/README.md)
 
 - [x] Lossless Atlas Document Format JSON model with unknown nodes, marks, attributes, and extension properties preserved
 - [x] Structural validation plus Markdown and HTML projections with explicit fidelity diagnostics
@@ -437,19 +437,19 @@ _Dependency footprint:_ `OfficeIMO.Core` and `OfficeIMO.Yaml`, which reads and w
 
 _Dependency footprint:_ OfficeIMO Markdown, Markdown.Html, and HTML plus `System.Text.Json` on compatibility targets; no Atlassian SDK.
 
-#### [OfficeIMO.Html.Core](../OfficeIMO.Html.Core/README.md)
+#### [OfficeIMO.Html.Core](../Sources/OfficeIMO.Html.Core/README.md)
 
 - [x] Owned HTML nodes, attributes, document modes, source offsets and separate template contents
 - [x] Immutable snapshots, independent edits, stable node IDs and detached-node ownership
 - [x] Parser, selector/serialization and charset contracts without graphics or browser dependencies
 
-#### [OfficeIMO.Html.AngleSharp](../OfficeIMO.Html.AngleSharp/README.md)
+#### [OfficeIMO.Html.AngleSharp](../Sources/OfficeIMO.Html.AngleSharp/README.md)
 
 - [x] Inert full-document parsing with source limits and cooperative cancellation
 - [x] Selectors and serialization over owned nodes, preserving parser recovery during edits
 - [x] Existing web encoding aliases and code-page support behind a replaceable provider
 
-#### [OfficeIMO.Html](../OfficeIMO.Html/README.md)
+#### [OfficeIMO.Html](../Sources/OfficeIMO.Html/README.md)
 
 - [x] Canonical `HtmlConversionDocument` with DOM, base-URI, media, resource, and URL-policy ownership
 - [x] CSS-aware layout scene shared by PNG, JPEG, TIFF, SVG, WebP, PDF, and Office adapters
@@ -460,21 +460,21 @@ _Dependency footprint:_ OfficeIMO Markdown, Markdown.Html, and HTML plus `System
 
 _Dependency footprint:_ first-party Core, Html.Core, Html.AngleSharp and Pdf, plus AngleSharp and AngleSharp.Css. Email, RTF and MHTML remain separate adapters.
 
-#### [OfficeIMO.Html.Rtf](../OfficeIMO.Html.Rtf/README.md)
+#### [OfficeIMO.Html.Rtf](../Sources/OfficeIMO.Html.Rtf/README.md)
 
 - [x] Semantic HTML-to-RTF and RTF-to-HTML conversion with structured fidelity diagnostics
 - [x] Existing `OfficeIMO.Html` conversion namespaces retained while package ownership becomes explicit
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Html`, and `OfficeIMO.Rtf`.
 
-#### [OfficeIMO.Mhtml](../OfficeIMO.Mhtml/README.md)
+#### [OfficeIMO.Mhtml](../Sources/OfficeIMO.Mhtml/README.md)
 
 - [x] MHTML/MHT loading and deterministic saving with HTML root selection
 - [x] CID and Content-Location resource resolution through the shared HTML resource policy
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Html`, and `OfficeIMO.Email` for MIME parsing.
 
-#### [OfficeIMO.Email.Html](../OfficeIMO.Email.Html/README.md)
+#### [OfficeIMO.Email.Html](../Sources/OfficeIMO.Email.Html/README.md)
 
 - [x] One safe HTML/RTF/text body-selection contract with untrusted sanitization and remote resources blocked by default
 - [x] CID, Content-Location, absolute-location, and filename resource resolution with bounded operation-scoped reads
@@ -482,21 +482,21 @@ _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Html`, and `OfficeIMO.Email
 
 _Dependency footprint:_ `OfficeIMO.Email`, `OfficeIMO.Html`, and `OfficeIMO.Html.Rtf`; the base Email package remains HTML-free.
 
-#### [OfficeIMO.Email.Image](../OfficeIMO.Email.Image/README.md)
+#### [OfficeIMO.Email.Image](../Sources/OfficeIMO.Email.Image/README.md)
 
 - [x] Email body export through the HTML image pipeline with plain-text and RTF fallbacks
 - [x] Inline MIME/CID resources, page selection, diagnostics, and bounded output
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Email`, `OfficeIMO.Email.Html`, and `OfficeIMO.Html`.
 
-#### [OfficeIMO.Mhtml.Pdf](../OfficeIMO.Mhtml.Pdf/README.md)
+#### [OfficeIMO.Mhtml.Pdf](../Sources/OfficeIMO.Mhtml.Pdf/README.md)
 
 - [x] Bounded MHTML-to-PDF conversion with embedded MIME resources and combined diagnostics
 - [x] First-party PDF document, bytes, stream, path, sync, and async result paths
 
 _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Mhtml`, `OfficeIMO.Html.Pdf`, and `OfficeIMO.Pdf`.
 
-#### [OfficeIMO.AsciiDoc](../OfficeIMO.AsciiDoc/README.md)
+#### [OfficeIMO.AsciiDoc](../Sources/OfficeIMO.AsciiDoc/README.md)
 
 - [x] Dependency-free, source-preserving AsciiDoc parser, typed tree, semantic model, and writer
 - [x] Headings, paragraphs, lists, definitions, admonitions, delimited blocks, tables, images, anchors, attributes, and STEM content
@@ -505,7 +505,7 @@ _Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Mhtml`, `OfficeIMO.Html.Pdf
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no Asciidoctor process or parser package.
 
-#### [OfficeIMO.Latex](../OfficeIMO.Latex/README.md)
+#### [OfficeIMO.Latex](../Sources/OfficeIMO.Latex/README.md)
 
 - [x] Source-preserving parser for a bounded LaTeX2e interoperability profile
 - [x] Tokens, groups, commands, environments, comments, headings, lists, figures, tables, labels, references, citations, theorems, and math
@@ -514,7 +514,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`; no Asciidoctor process or parser 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no TeX runtime, compiler, or parser dependency.
 
-#### [OfficeIMO.Bibliography](../OfficeIMO.Bibliography/README.md)
+#### [OfficeIMO.Bibliography](../Sources/OfficeIMO.Bibliography/README.md)
 
 - [x] Format-neutral citation keys, item kinds, contributors, dates, identifiers, publication fields, keywords, notes, and ordered native extensions
 - [x] Source-preserving read, edit, deterministic write, and reopen workflows for BibTeX/BibLaTeX, CSL JSON, RIS, NBIB/MEDLINE, and EndNote XML
@@ -524,7 +524,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`; no TeX runtime, compiler, or pars
 
 _Dependency footprint:_ `System.Text.Json` and `System.Text.Encoding.CodePages` on compatibility targets; no dependency on another OfficeIMO package, Word, Open XML, TeX, EndNote, rendering, or network clients.
 
-#### [OfficeIMO.Opml](../OfficeIMO.Opml/README.md)
+#### [OfficeIMO.Opml](../Sources/OfficeIMO.Opml/README.md)
 
 - [x] OPML 1.0/2.0 create, read, edit, validate, convert, and deterministic write
 - [x] Nested outlines, subscription attributes, qualified extension attributes, and exact unchanged-source output
@@ -532,7 +532,7 @@ _Dependency footprint:_ `System.Text.Json` and `System.Text.Encoding.CodePages` 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no external parser or runtime dependency.
 
-#### [OfficeIMO.Project](../OfficeIMO.Project/README.md)
+#### [OfficeIMO.Project](../Sources/OfficeIMO.Project/README.md)
 
 - [x] Microsoft Project XML create, read, edit, validate, and source-preserving save
 - [x] Qualified MPP/MPT 8, 9, 12, and 14 authoring and editing, document templates, MPX 4 exchange, and assessed format conversion
@@ -541,11 +541,11 @@ _Dependency footprint:_ only `OfficeIMO.Core`; no external parser or runtime dep
 - [x] Portable project views and mapped tables; optional PDF/HTML/image and editable Office reports through `OfficeIMO.Workflows`
 - [x] Explicit input limits, cancellation, stable identities, and loss assessment
 
-Native producer profiles, opaque-record preservation, scheduling, legacy formats, and rendering have separate [operation boundaries](../OfficeIMO.Project/SUPPORT.md).
+Native producer profiles, opaque-record preservation, scheduling, legacy formats, and rendering have separate [operation boundaries](../Sources/OfficeIMO.Project/SUPPORT.md).
 
 _Dependency footprint:_ only the matching coordinated `OfficeIMO.Core` release; no COM, external parser, or network dependency in file operations.
 
-#### [OfficeIMO.DocBook](../OfficeIMO.DocBook/README.md)
+#### [OfficeIMO.DocBook](../Sources/OfficeIMO.DocBook/README.md)
 
 - [x] DocBook 4.5 and 5.2 article/book creation, bounded reading, editing, validation, conversion, and writing
 - [x] Typed common structures for metadata, sections, lists, tables, code, links, notes, media, and indexes
@@ -553,7 +553,7 @@ _Dependency footprint:_ only the matching coordinated `OfficeIMO.Core` release; 
 
 _Dependency footprint:_ only `OfficeIMO.Core`; external schemas are identified but not downloaded at runtime.
 
-#### [OfficeIMO.CSV](../OfficeIMO.CSV/README.md)
+#### [OfficeIMO.CSV](../Sources/OfficeIMO.CSV/README.md)
 
 - [x] First-class headers/rows document model with file, stream, text, in-memory, and forward-only streaming lifecycles
 - [x] Single- and multi-character delimiters, culture, encoding, newline, quote, escape, whitespace, comment, and null-token controls
@@ -570,7 +570,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`; external schemas are identified b
 
 _Dependency footprint:_ BCL compatibility packages only; no third-party CSV parser.
 
-#### [OfficeIMO.Yaml](../OfficeIMO.Yaml/README.md)
+#### [OfficeIMO.Yaml](../Sources/OfficeIMO.Yaml/README.md)
 
 - [x] YAML 1.2.2 reading checked against the yaml-test-suite, with Failsafe, JSON, Core and YAML 1.1 schemas, anchors, aliases, merge keys, tags and multi-document streams
 - [x] Lossless `YamlDocument`: unchanged files save byte for byte, and edits rewrite only the edited text while comments, quoting, indentation and spellings survive elsewhere
@@ -582,7 +582,7 @@ _Dependency footprint:_ BCL compatibility packages only; no third-party CSV pars
 
 _Dependency footprint:_ only `OfficeIMO.Core`, plus `System.Buffers`/`System.Memory` on .NET Standard 2.0 and .NET Framework; no third-party YAML parser.
 
-#### [OfficeIMO.Yaml.Configuration](../OfficeIMO.Yaml.Configuration/README.md)
+#### [OfficeIMO.Yaml.Configuration](../Sources/OfficeIMO.Yaml.Configuration/README.md)
 
 - [x] `AddYamlFile` and `AddYamlStream` for `Microsoft.Extensions.Configuration`, with the JSON provider's overloads, optional files and reload on change
 - [x] Keys flattened with `:` and sequence indexes; scalars keep their decoded text, nulls become empty strings, aliases and merge keys resolve
@@ -590,7 +590,7 @@ _Dependency footprint:_ only `OfficeIMO.Core`, plus `System.Buffers`/`System.Mem
 
 _Dependency footprint:_ `OfficeIMO.Yaml` plus `Microsoft.Extensions.Configuration.FileExtensions`.
 
-#### [OfficeIMO.Toml](../OfficeIMO.Toml/README.md)
+#### [OfficeIMO.Toml](../Sources/OfficeIMO.Toml/README.md)
 
 - [x] TOML 1.1 pull reader with full syntax checking, positioned errors and no per-token allocation
 - [x] Lossless document model: unchanged files save byte for byte, including comments, alignment, spelling and a UTF-8 BOM
@@ -601,7 +601,7 @@ _Dependency footprint:_ `OfficeIMO.Yaml` plus `Microsoft.Extensions.Configuratio
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no third-party TOML parser.
 
-#### [OfficeIMO.Toml.Configuration](../OfficeIMO.Toml.Configuration/README.md)
+#### [OfficeIMO.Toml.Configuration](../Sources/OfficeIMO.Toml.Configuration/README.md)
 
 - [x] `AddTomlFile` and `AddTomlStream` for `Microsoft.Extensions.Configuration`, with the JSON provider's overloads, optional files and reload on change
 - [x] Tables, dotted keys, inline tables and arrays of tables flattened with `:` and indexes; date-times as ISO 8601 and integers as decimals so they bind
@@ -609,19 +609,19 @@ _Dependency footprint:_ only `OfficeIMO.Core`; no third-party TOML parser.
 
 _Dependency footprint:_ `OfficeIMO.Toml` plus `Microsoft.Extensions.Configuration.FileExtensions`.
 
-#### [OfficeIMO.JavaScript.Assets](../OfficeIMO.JavaScript.Assets/README.md)
+#### [OfficeIMO.JavaScript.Assets](../Sources/OfficeIMO.JavaScript.Assets/README.md)
 
 - [x] Value-only tabular XLSX and CSV exports from synchronous or asynchronous JavaScript row iterables
 - [x] Current-view projection, multiple sheets, column styles, date formats, frozen headers and autofilters
 - [x] Platform raw-deflate compression with stored ZIP fallback, cooperative yielding, progress and cancellation
 - [x] CSV formula protection with shared .NET/JavaScript byte vectors
-- [x] [Strict TypeScript library](../OfficeIMO.JavaScript/README.md) under `@evotecit/officeimo`, compiled ES modules and generated declarations
+- [x] [Strict TypeScript library](../Sources/OfficeIMO.JavaScript/README.md) under `@evotecit/officeimo`, compiled ES modules and generated declarations
 - [x] Public core, ZIP, XML, OPC, XLSX and CSV subpaths, reusable style registry, custom column writers and package parts
-- [x] Embedded .NET assets with content-hashed names and a [single-file/bundle example](../OfficeIMO.JavaScript.Examples/README.md)
+- [x] Embedded .NET assets with content-hashed names and a [single-file/bundle example](../Sources/OfficeIMO.JavaScript.Examples/README.md)
 
 _Dependency footprint:_ no JavaScript or third-party .NET runtime dependencies.
 
-#### [OfficeIMO.Email](../OfficeIMO.Email/README.md)
+#### [OfficeIMO.Email](../Sources/OfficeIMO.Email/README.md)
 
 - [x] Read, create, edit, and write MIME/EML messages
 - [x] Native Outlook MSG/OFT/MAPI model with messages, templates, contacts, appointments, tasks, attachments, recipients, properties, and named properties
@@ -632,7 +632,7 @@ _Dependency footprint:_ no JavaScript or third-party .NET runtime dependencies.
 - [x] Structured artifact write evidence for preserved/regenerated source selection, attachment lifetime, diagnostic codes, and strict loss disposition
 - [x] Explicit-provider S/MIME verification/decryption with trust-policy diagnostics and decrypt-then-verify ordering
 
-##### [Store API](../OfficeIMO.Email/Store/README.md)
+##### [Store API](../Sources/OfficeIMO.Email/Store/README.md)
 
 - [x] Fully managed, lazy PST and OST sessions with bounded page caches, selective summaries, queries, and explicit item reads
 - [x] Bounded Outlook for Mac OLM, individual EMLX, unified Mbox, lazy Apple Mail trees, Maildir, and EML/MIME directory ingestion
@@ -644,7 +644,7 @@ _Dependency footprint:_ no JavaScript or third-party .NET runtime dependencies.
 - [x] Existing Unicode PST folder/item mutation through a locked, verified, optionally backed-up atomic rewrite transaction
 - [x] Configurable source, cache, tree, item, attachment, archive, XML, directory, and recursion limits with structured diagnostics
 
-##### [AddressBook API](../OfficeIMO.Email/AddressBook/README.md)
+##### [AddressBook API](../Sources/OfficeIMO.Email/AddressBook/README.md)
 
 - [x] Bounded Outlook OAB component discovery with v4, display-template, and legacy v2/v3 role inspection
 - [x] Lazy v4 Full Details entry and distribution-list enumeration with dynamic schemas and retained raw properties
@@ -654,7 +654,7 @@ _Dependency footprint:_ no JavaScript or third-party .NET runtime dependencies.
 
 _Dependency footprint:_ `System.Text.Encoding.CodePages` plus first-party OfficeIMO Drawing and RTF. `OfficeIMO.Security` is optional for S/MIME signing, encryption, verification, and decryption and is never pulled transitively; there is no Outlook installation, native library, or third-party message/store/OAB parser.
 
-#### [OfficeIMO.OneNote](../OfficeIMO.OneNote/README.md)
+#### [OfficeIMO.OneNote](../Sources/OfficeIMO.OneNote/README.md)
 
 - [x] Managed read, create, edit, save, and round-trip writing for desktop and FSSHTTP-encoded `.one` sections
 - [x] Native `.onetoc2` notebook hierarchy and managed Cabinet `.onepkg` read/write
@@ -665,28 +665,28 @@ _Dependency footprint:_ `System.Text.Encoding.CodePages` plus first-party Office
 
 _Dependency footprint:_ only first-party `OfficeIMO.Core`; zero third-party runtime dependencies and no Microsoft Graph, GraphEssentialsX, COM, installed OneNote, or commercial SDK.
 
-#### [OfficeIMO.Notebook](../OfficeIMO.Notebook/README.md)
+#### [OfficeIMO.Notebook](../Sources/OfficeIMO.Notebook/README.md)
 
 - [x] Create, read, edit and save Jupyter `.ipynb` with a typed cell and saved-output model
 - [x] Preserve unknown v4 JSON structurally and open v3 notebooks with worksheet normalization diagnostics
-- [x] Read notebook text through [OfficeIMO.Reader.Notebook](../OfficeIMO.Reader.Notebook/README.md)
-- [x] Export with the focused [PDF](../OfficeIMO.Notebook.Pdf/README.md), [Word](../OfficeIMO.Notebook.Word/README.md), [HTML](../OfficeIMO.Notebook.Html/README.md), [Markdown](../OfficeIMO.Notebook.Markdown/README.md) and [Spreadsheet](../OfficeIMO.Notebook.Spreadsheet/README.md) packages
+- [x] Read notebook text through [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
+- [x] Export with the focused [PDF](../Sources/OfficeIMO.Notebook.Pdf/README.md), [Word](../Sources/OfficeIMO.Notebook.Word/README.md), [HTML](../Sources/OfficeIMO.Notebook.Html/README.md), [Markdown](../Sources/OfficeIMO.Notebook.Markdown/README.md) and [Spreadsheet](../Sources/OfficeIMO.Notebook.Spreadsheet/README.md) packages
 
-The [notebook support matrix](../OfficeIMO.Notebook/SUPPORT.md) specifies the supported notebook versions and saved output types.
+The [notebook support matrix](../Sources/OfficeIMO.Notebook/SUPPORT.md) specifies the supported notebook versions and saved output types.
 
-#### [OfficeIMO.Notebook.Import](../OfficeIMO.Notebook.Import/README.md)
+#### [OfficeIMO.Notebook.Import](../Sources/OfficeIMO.Notebook.Import/README.md)
 
 - [x] Import explicitly selected Polyglot, Jupytext, Quarto, MyST, R Markdown, R Notebook HTML, Deepnote, and Zeppelin profiles into `NotebookDocument`
 - [x] Pair saved Jupyter results with Jupytext cells after checking source, order, and available identity
 - [x] Retain supported saved results and report omissions and approximations with source locations
 
-#### [OfficeIMO.Mobi](../OfficeIMO.Mobi/README.md)
+#### [OfficeIMO.Mobi](../Sources/OfficeIMO.Mobi/README.md)
 
 Mobipocket and Kindle input through Reader and the Workflows conversions to EPUB, PDF, HTML,
-and Markdown. See the [support matrix](../OfficeIMO.Mobi/SUPPORT.md) for the read profile
+and Markdown. See the [support matrix](../Sources/OfficeIMO.Mobi/SUPPORT.md) for the read profile
 and output limits.
 
-#### [OfficeIMO.Epub](../OfficeIMO.Epub/README.md)
+#### [OfficeIMO.Epub](../Sources/OfficeIMO.Epub/README.md)
 
 - [x] EPUB container, OPF package, manifest, spine, nav, and NCX parsing
 - [x] Metadata and deterministic spine-ordered chapter extraction
@@ -695,13 +695,13 @@ and output limits.
 
 _Dependency footprint:_ only `OfficeIMO.Core`; no third-party EPUB engine.
 
-#### [OfficeIMO.Fb2](../OfficeIMO.Fb2/README.md)
+#### [OfficeIMO.Fb2](../Sources/OfficeIMO.Fb2/README.md)
 
 FictionBook 2 input through Reader and the Workflows conversions to EPUB, PDF, HTML,
-and Markdown. See the [support matrix](../OfficeIMO.Fb2/SUPPORT.md) for the read profile
+and Markdown. See the [support matrix](../Sources/OfficeIMO.Fb2/SUPPORT.md) for the read profile
 and output limits.
 
-#### [OfficeIMO.Epub.Image](../OfficeIMO.Epub.Image/README.md)
+#### [OfficeIMO.Epub.Image](../Sources/OfficeIMO.Epub.Image/README.md)
 
 - [x] Direct chapter-to-image export through the shared HTML rendering scene
 - [x] Retained EPUB resources, chapter selection, continuous or paged output, cancellation, batch budgets, and fidelity policy
@@ -709,7 +709,7 @@ and output limits.
 
 _Dependency footprint:_ only first-party OfficeIMO EPUB, HTML, and Drawing packages; no browser or second EPUB engine.
 
-#### [OfficeIMO.GoogleWorkspace](../OfficeIMO.GoogleWorkspace/README.md)
+#### [OfficeIMO.GoogleWorkspace](../Sources/OfficeIMO.GoogleWorkspace/README.md)
 
 - [x] Application-owned OAuth/service-account credential abstraction and domain-wide delegation support
 - [x] Shared session, safety-aware retry, timeout, diagnostics, scopes, normalized errors, and failure classification
@@ -718,7 +718,7 @@ _Dependency footprint:_ only first-party OfficeIMO EPUB, HTML, and Drawing packa
 
 _Dependency footprint:_ `System.Text.Json` and platform HTTP/cryptography; no Google client SDK.
 
-#### [OfficeIMO.GoogleWorkspace.Drive](../OfficeIMO.GoogleWorkspace.Drive/README.md)
+#### [OfficeIMO.GoogleWorkspace.Drive](../Sources/OfficeIMO.GoogleWorkspace.Drive/README.md)
 
 - [x] Typed files, folders, metadata, capabilities, shared drives, copy/move/delete, and permissions
 - [x] Import/export discovery, download/export, multipart/resumable upload, progress, and cancellation
@@ -726,7 +726,7 @@ _Dependency footprint:_ `System.Text.Json` and platform HTTP/cryptography; no Go
 
 _Dependency footprint:_ only OfficeIMO GoogleWorkspace plus `System.Text.Json` on compatibility targets.
 
-#### [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](../OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
+#### [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](../Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
 
 - [x] Optional `GoogleCredential`, `UserCredential`, and `ITokenAccess` adapters
 - [x] Installed-application authorization with PKCE
@@ -734,7 +734,7 @@ _Dependency footprint:_ only OfficeIMO GoogleWorkspace plus `System.Text.Json` o
 
 _Dependency footprint:_ Google authentication libraries plus OfficeIMO GoogleWorkspace; not required by the core packages.
 
-#### [OfficeIMO.GoogleWorkspace.Sync](../OfficeIMO.GoogleWorkspace.Sync/README.md)
+#### [OfficeIMO.GoogleWorkspace.Sync](../Sources/OfficeIMO.GoogleWorkspace.Sync/README.md)
 
 - [x] User and per-shared-drive change-feed consumption with independent checkpoint advancement
 - [x] Minimal cursors and stable identity/version evidence without document-content storage
@@ -744,7 +744,7 @@ _Dependency footprint:_ only OfficeIMO GoogleWorkspace and Drive.
 
 ### Conversion and cloud bridges
 
-#### [OfficeIMO.Confluence](../OfficeIMO.Confluence/README.md)
+#### [OfficeIMO.Confluence](../Sources/OfficeIMO.Confluence/README.md)
 
 - [x] Confluence Cloud v2 page read, cursor listing, create, update, dry-run request plans, and optimistic version contracts
 - [x] Attachment listing/download plus non-retried upload/versioning, cancellation, timeouts, and caller-owned credentials
@@ -752,7 +752,7 @@ _Dependency footprint:_ only OfficeIMO GoogleWorkspace and Drive.
 
 _Dependency footprint:_ only OfficeIMO ADF and Markdown plus platform HTTP and `System.Text.Json` on compatibility targets; no Atlassian SDK.
 
-#### [OfficeIMO.Word.Html](../OfficeIMO.Word.Html/README.md)
+#### [OfficeIMO.Word.Html](../Sources/OfficeIMO.Word.Html/README.md)
 
 - [x] Word to HTML and HTML to editable Word conversion
 - [x] Headings, paragraphs, styles, lists, tables, captions, links, images/SVG, form controls, notes, comments, sections, headers, and footers
@@ -768,7 +768,7 @@ _Dependency footprint:_ OfficeIMO Word, HTML, and Drawing plus the Open XML SDK 
 
 _Dependency footprint:_ included in `OfficeIMO.Word`; no separate package, native office application, process execution, or third-party parser runtime.
 
-#### [OfficeIMO.Word.Markdown](../OfficeIMO.Word.Markdown/README.md)
+#### [OfficeIMO.Word.Markdown](../Sources/OfficeIMO.Word.Markdown/README.md)
 
 - [x] Word to GitHub-friendly Markdown with headings, lists, tasks, tables, images, links, code, and footnotes
 - [x] Typed Markdown AST to editable Word conversion
@@ -776,7 +776,7 @@ _Dependency footprint:_ included in `OfficeIMO.Word`; no separate package, nativ
 
 _Dependency footprint:_ only OfficeIMO Word, Markdown, HTML, and Drawing packages.
 
-#### [OfficeIMO.Word.Pdf](../OfficeIMO.Word.Pdf/README.md)
+#### [OfficeIMO.Word.Pdf](../Sources/OfficeIMO.Word.Pdf/README.md)
 
 - [x] Word to PDF with sections, columns, headers/footers, tables, links, images, shapes, controls, notes, and TOC links
 - [x] PDF to editable Word recovery for parser-supported text, headings, lists, tables, links, destinations, images, and form placeholders
@@ -784,7 +784,7 @@ _Dependency footprint:_ only OfficeIMO Word, Markdown, HTML, and Drawing package
 
 _Dependency footprint:_ only OfficeIMO Word, PDF, and Drawing packages; no browser, native renderer, or commercial PDF SDK.
 
-#### [OfficeIMO.Word.OpenDocument](../OfficeIMO.Word.OpenDocument/README.md)
+#### [OfficeIMO.Word.OpenDocument](../Sources/OfficeIMO.Word.OpenDocument/README.md)
 
 - [x] Word to ODT and ODT to Word conversion
 - [x] Ordered body blocks, headings, formatting, links, lists, tables/merges, inline images, page layout, bookmarks, and default headers/footers
@@ -792,7 +792,7 @@ _Dependency footprint:_ only OfficeIMO Word, PDF, and Drawing packages; no brows
 
 _Dependency footprint:_ only OfficeIMO Word and OpenDocument packages.
 
-#### [OfficeIMO.Word.Rtf](../OfficeIMO.Word.Rtf/README.md)
+#### [OfficeIMO.Word.Rtf](../Sources/OfficeIMO.Word.Rtf/README.md)
 
 - [x] RTF to editable Word and Word to semantic RTF conversion
 - [x] Paragraphs, rich runs, tables, images, notes, sections, styles, numbering, links, bookmarks, revisions, and comments
@@ -800,7 +800,7 @@ _Dependency footprint:_ only OfficeIMO Word and OpenDocument packages.
 
 _Dependency footprint:_ only OfficeIMO Word and RTF packages.
 
-#### [OfficeIMO.Word.GoogleDocs](../OfficeIMO.Word.GoogleDocs/README.md)
+#### [OfficeIMO.Word.GoogleDocs](../Sources/OfficeIMO.Word.GoogleDocs/README.md)
 
 - [x] Plan, create, tab-aware revision-safe replace, native import, and Drive DOCX fallback
 - [x] Core Word structures, links, comments, renderer-owned fallbacks, and explicit unsupported-feature policy
@@ -808,7 +808,7 @@ _Dependency footprint:_ only OfficeIMO Word and RTF packages.
 
 _Dependency footprint:_ OfficeIMO Word and GoogleWorkspace plus `System.Text.Json`; no Google client SDK.
 
-#### [OfficeIMO.Excel.Csv](../OfficeIMO.Excel.Csv/README.md)
+#### [OfficeIMO.Excel.Csv](../Sources/OfficeIMO.Excel.Csv/README.md)
 
 - [x] Bidirectional CSV-to-Excel and Excel-to-CSV conversion
 - [x] File, stream, decoded-text, and materialized `CsvDocument` imports
@@ -825,7 +825,7 @@ _Dependency footprint:_ only OfficeIMO Excel and CSV packages.
 
 _Dependency footprint:_ included in `OfficeIMO.Excel`; no separate package, and macros, embedded objects, and external connections stay inert.
 
-#### [OfficeIMO.Excel.Html](../OfficeIMO.Excel.Html/README.md)
+#### [OfficeIMO.Excel.Html](../Sources/OfficeIMO.Excel.Html/README.md)
 
 - [x] Semantic Excel-to-HTML and HTML-to-editable-Excel round trips
 - [x] Sheet names/visibility, used ranges, typed values, formulas, comments, merges, images, and chart inventory
@@ -833,7 +833,7 @@ _Dependency footprint:_ included in `OfficeIMO.Excel`; no separate package, and 
 
 _Dependency footprint:_ only OfficeIMO Excel, HTML, and Drawing packages.
 
-#### [OfficeIMO.Excel.Pdf](../OfficeIMO.Excel.Pdf/README.md)
+#### [OfficeIMO.Excel.Pdf](../Sources/OfficeIMO.Excel.Pdf/README.md)
 
 - [x] Excel to PDF using print areas, page setup, breaks, repeated titles, headers/footers, and images
 - [x] Cell display values, number formats, fills, fonts, alignment, borders, merges, links, conditional visuals, tables, worksheet images, and chart snapshots
@@ -841,7 +841,7 @@ _Dependency footprint:_ only OfficeIMO Excel, HTML, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO Excel, PDF, and Drawing packages.
 
-#### [OfficeIMO.Excel.OpenDocument](../OfficeIMO.Excel.OpenDocument/README.md)
+#### [OfficeIMO.Excel.OpenDocument](../Sources/OfficeIMO.Excel.OpenDocument/README.md)
 
 - [x] Excel to ODS and ODS to Excel conversion
 - [x] Worksheets, typed values, formulas, links, merges, row/column layout, names, and basic styles
@@ -849,7 +849,7 @@ _Dependency footprint:_ only OfficeIMO Excel, PDF, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO Excel and OpenDocument packages.
 
-#### [OfficeIMO.Excel.GoogleSheets](../OfficeIMO.Excel.GoogleSheets/README.md)
+#### [OfficeIMO.Excel.GoogleSheets](../Sources/OfficeIMO.Excel.GoogleSheets/README.md)
 
 - [x] Plan, create, version-safe replace, native/range import, and Drive XLSX fallback
 - [x] Formula policy, values batching, styles, validation, filters, protection, conditional rules, charts, pivots, outlines, and tables at documented levels
@@ -857,7 +857,7 @@ _Dependency footprint:_ only OfficeIMO Excel and OpenDocument packages.
 
 _Dependency footprint:_ OfficeIMO Excel and GoogleWorkspace plus `System.Text.Json`; no Google client SDK.
 
-#### [OfficeIMO.PowerPoint.GoogleSlides](../OfficeIMO.PowerPoint.GoogleSlides/README.md)
+#### [OfficeIMO.PowerPoint.GoogleSlides](../Sources/OfficeIMO.PowerPoint.GoogleSlides/README.md)
 
 - [x] Plan, create, template-copy, revision-safe replace, native import, and Drive PPTX fallback
 - [x] Editable text, tables, pictures, basic shapes, backgrounds, links, and speaker notes
@@ -865,7 +865,7 @@ _Dependency footprint:_ OfficeIMO Excel and GoogleWorkspace plus `System.Text.Js
 
 _Dependency footprint:_ OfficeIMO PowerPoint, GoogleWorkspace, and Drive plus `System.Text.Json` on compatibility targets; no Google client SDK.
 
-#### [OfficeIMO.PowerPoint.Html](../OfficeIMO.PowerPoint.Html/README.md)
+#### [OfficeIMO.PowerPoint.Html](../Sources/OfficeIMO.PowerPoint.Html/README.md)
 
 - [x] Semantic PowerPoint-to-HTML and HTML-to-editable-PowerPoint round trips
 - [x] Slide order/visibility, drawing order, geometry, transforms, notes, table merges, pictures, and chart data
@@ -873,7 +873,7 @@ _Dependency footprint:_ OfficeIMO PowerPoint, GoogleWorkspace, and Drive plus `S
 
 _Dependency footprint:_ only OfficeIMO PowerPoint, HTML, and Drawing packages.
 
-#### [OfficeIMO.PowerPoint.Pdf](../OfficeIMO.PowerPoint.Pdf/README.md)
+#### [OfficeIMO.PowerPoint.Pdf](../Sources/OfficeIMO.PowerPoint.Pdf/README.md)
 
 - [x] Slides, notes pages, and handout PDF profiles
 - [x] Backgrounds, text boxes, hyperlinks, pictures, tables, charts, and basic auto-shapes
@@ -881,7 +881,7 @@ _Dependency footprint:_ only OfficeIMO PowerPoint, HTML, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO PowerPoint, PDF, and Drawing packages.
 
-#### [OfficeIMO.PowerPoint.OpenDocument](../OfficeIMO.PowerPoint.OpenDocument/README.md)
+#### [OfficeIMO.PowerPoint.OpenDocument](../Sources/OfficeIMO.PowerPoint.OpenDocument/README.md)
 
 - [x] PowerPoint to ODP and ODP to PowerPoint conversion
 - [x] Slide size/order, hidden slides, text, images, tables/merges, basic shapes, backgrounds, transitions, and notes
@@ -889,7 +889,7 @@ _Dependency footprint:_ only OfficeIMO PowerPoint, PDF, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO PowerPoint and OpenDocument packages.
 
-#### [OfficeIMO.Visio.Pdf](../OfficeIMO.Visio.Pdf/README.md)
+#### [OfficeIMO.Visio.Pdf](../Sources/OfficeIMO.Visio.Pdf/README.md)
 
 - [x] Document-shaped `ToPdf`, `ToPdfDocument`, and path/stream save entry points
 - [x] Searchable diagram text and topology through the shared Reader projection
@@ -897,7 +897,7 @@ _Dependency footprint:_ only OfficeIMO PowerPoint and OpenDocument packages.
 
 _Dependency footprint:_ OfficeIMO Visio, Reader.Visio, Reader.Pdf, and PDF; conversion behavior remains owned by the shared Reader/PDF pipeline.
 
-#### [OfficeIMO.OpenDocument.Odt.Pdf](../OfficeIMO.OpenDocument.Odt.Pdf/README.md)
+#### [OfficeIMO.OpenDocument.Odt.Pdf](../Sources/OfficeIMO.OpenDocument.Odt.Pdf/README.md)
 
 - [x] Bidirectional ODT and PDF workflows through the Word semantic engine
 - [x] Path, stream, synchronous, asynchronous, and result-bearing entry points
@@ -905,7 +905,7 @@ _Dependency footprint:_ OfficeIMO Visio, Reader.Visio, Reader.Pdf, and PDF; conv
 
 _Dependency footprint:_ Word, Word OpenDocument, PDF, and native OpenDocument only; no Excel or PowerPoint stack.
 
-#### [OfficeIMO.OpenDocument.Ods.Pdf](../OfficeIMO.OpenDocument.Ods.Pdf/README.md)
+#### [OfficeIMO.OpenDocument.Ods.Pdf](../Sources/OfficeIMO.OpenDocument.Ods.Pdf/README.md)
 
 - [x] Bidirectional ODS and PDF workflows through the Excel semantic engine
 - [x] Editable detected-table recovery with non-table page-content loss reporting
@@ -913,7 +913,7 @@ _Dependency footprint:_ Word, Word OpenDocument, PDF, and native OpenDocument on
 
 _Dependency footprint:_ Excel, Excel OpenDocument, PDF, and native OpenDocument only; no Word or PowerPoint stack.
 
-#### [OfficeIMO.OpenDocument.Odp.Pdf](../OfficeIMO.OpenDocument.Odp.Pdf/README.md)
+#### [OfficeIMO.OpenDocument.Odp.Pdf](../Sources/OfficeIMO.OpenDocument.Odp.Pdf/README.md)
 
 - [x] Bidirectional ODP and PDF workflows through the PowerPoint semantic engine
 - [x] Visual-page reconstruction by default, with explicit editable-table mode
@@ -921,7 +921,7 @@ _Dependency footprint:_ Excel, Excel OpenDocument, PDF, and native OpenDocument 
 
 _Dependency footprint:_ PowerPoint, PowerPoint OpenDocument, PDF, and native OpenDocument only; no Word or Excel stack. The current package graph has no all-formats umbrella or bridge-specific Core package.
 
-#### [OfficeIMO.Markdown.Html](../OfficeIMO.Markdown.Html/README.md)
+#### [OfficeIMO.Markdown.Html](../Sources/OfficeIMO.Markdown.Html/README.md)
 
 - [x] HTML to typed Markdown conversion
 - [x] Headings, lists, quotes, code, tables, figures, details, definitions, links, images, and selected inline HTML
@@ -929,7 +929,7 @@ _Dependency footprint:_ PowerPoint, PowerPoint OpenDocument, PDF, and native Ope
 
 _Dependency footprint:_ only OfficeIMO HTML and Markdown packages; AngleSharp remains isolated in `OfficeIMO.Html`.
 
-#### [OfficeIMO.Markdown.Pdf](../OfficeIMO.Markdown.Pdf/README.md)
+#### [OfficeIMO.Markdown.Pdf](../Sources/OfficeIMO.Markdown.Pdf/README.md)
 
 - [x] Markdown to PDF with metadata, outlines, headings, rich text, links, lists/tasks, tables, code, callouts, details, definitions, footnotes, and TOCs
 - [x] Shared visual themes, Unicode/font fallback policy, page decoration, and structured conversion warnings
@@ -937,7 +937,7 @@ _Dependency footprint:_ only OfficeIMO HTML and Markdown packages; AngleSharp re
 
 _Dependency footprint:_ only OfficeIMO Markdown, PDF, and Drawing packages.
 
-#### [OfficeIMO.OneNote.Markdown](../OfficeIMO.OneNote.Markdown/README.md)
+#### [OfficeIMO.OneNote.Markdown](../Sources/OfficeIMO.OneNote.Markdown/README.md)
 
 - [x] Shared semantic projection for OneNote hierarchy, rich text, lists, tables, links, assets, math, conflicts, and version history
 - [x] Markdown text, UTF-8 bytes, and typed `MarkdownDocument` output
@@ -946,7 +946,7 @@ _Dependency footprint:_ only OfficeIMO Markdown, PDF, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO OneNote and Markdown; it is the single semantic projection owner used by Reader and the semantic HTML/PDF paths.
 
-#### [OfficeIMO.OneNote.Html](../OfficeIMO.OneNote.Html/README.md)
+#### [OfficeIMO.OneNote.Html](../Sources/OfficeIMO.OneNote.Html/README.md)
 
 - [x] Standalone HTML documents, embeddable fragments, bytes, streams, and sync/async save paths
 - [x] Offline rendering through the shared OneNote projection and first-party Markdown HTML renderer
@@ -954,7 +954,7 @@ _Dependency footprint:_ only OfficeIMO OneNote and Markdown; it is the single se
 
 _Dependency footprint:_ OfficeIMO OneNote.Markdown, Markdown, and Drawing.
 
-#### [OfficeIMO.OneNote.Pdf](../OfficeIMO.OneNote.Pdf/README.md)
+#### [OfficeIMO.OneNote.Pdf](../Sources/OfficeIMO.OneNote.Pdf/README.md)
 
 - [x] PDF document, bytes, streams, and sync/async save paths with first-party conversion diagnostics
 - [x] OneNote hierarchy and semantic content rendered through the shared Markdown projection
@@ -963,16 +963,16 @@ _Dependency footprint:_ OfficeIMO OneNote.Markdown, Markdown, and Drawing.
 
 _Dependency footprint:_ OfficeIMO OneNote.Markdown, Markdown.Pdf, PDF, and Drawing.
 
-#### [OfficeIMO.Html.Pdf](../OfficeIMO.Html.Pdf/README.md)
+#### [OfficeIMO.Html.Pdf](../Sources/OfficeIMO.Html.Pdf/README.md)
 
 - [x] PDF-to-HTML logical projection and result-bearing diagnostics
 - [x] Positioned review HTML with explicit font, image and page-appearance limits
 
-HTML-to-PDF and PDF-backed page images are included in [OfficeIMO.Html](../OfficeIMO.Html/README.md).
+HTML-to-PDF and PDF-backed page images are included in [OfficeIMO.Html](../Sources/OfficeIMO.Html/README.md).
 
 _Dependency footprint:_ only OfficeIMO HTML, PDF, and Drawing packages; no browser process or native HTML renderer.
 
-#### [OfficeIMO.Html.Pdf.Browser](../OfficeIMO.Html.Pdf.Browser/README.md)
+#### [OfficeIMO.Html.Pdf.Browser](../Sources/OfficeIMO.Html.Pdf.Browser/README.md)
 
 - [x] Explicit Chromium capture for live websites, JavaScript-rendered pages, and browser layout
 - [x] HtmlTinkerX lifecycle, navigation, readiness, authentication, and network-policy ownership
@@ -980,7 +980,7 @@ _Dependency footprint:_ only OfficeIMO HTML, PDF, and Drawing packages; no brows
 
 _Dependency footprint:_ OfficeIMO Core and PDF plus HtmlTinkerX. This optional package does not change the managed `OfficeIMO.Html.Pdf` dependency graph.
 
-#### [OfficeIMO.Workflows](../OfficeIMO.Workflows/README.md)
+#### [OfficeIMO.Workflows](../Sources/OfficeIMO.Workflows/README.md)
 
 - [x] Typed, bounded conversion, PDF health, page export, assembly, printing, and cross-format provenance workflows
 - [x] Canonical format-owner routing for provenance inspection, combined assessment, and strict selective removal
@@ -988,9 +988,9 @@ _Dependency footprint:_ OfficeIMO Core and PDF plus HtmlTinkerX. This optional p
 
 _Dependency footprint:_ first-party OfficeIMO format and conversion packages only; no hosted service, browser process, vendor detector, or bundled provenance executable.
 
-[OfficeIMO.Workflows.IWork](../OfficeIMO.Workflows.IWork/README.md) adds opt-in Pages-to-Word, Numbers-to-Excel, and Keynote-to-PowerPoint ZIP/stream routes with typed fidelity evidence, complete-preview acceptance, source snapshots, and the same validated publication contract. It keeps iWork outside the default workflow dependency graph.
+[OfficeIMO.Workflows.IWork](../Sources/OfficeIMO.Workflows.IWork/README.md) adds opt-in Pages-to-Word, Numbers-to-Excel, and Keynote-to-PowerPoint ZIP/stream routes with typed fidelity evidence, complete-preview acceptance, source snapshots, and the same validated publication contract. It keeps iWork outside the default workflow dependency graph.
 
-#### [OfficeIMO.Tool](../OfficeIMO.Tool/README.md)
+#### [OfficeIMO.Tool](../Sources/OfficeIMO.Tool/README.md)
 
 - [x] One `officeimo` executable with explicit `html`, `reader`, `markup`, `workflow`, `provenance`, `agent`, and `mcp` command areas
 - [x] Bounded HTML/MHTML-to-PDF conversion, document extraction, capability discovery, Markup validation, code emission, and Office export
@@ -999,7 +999,7 @@ _Dependency footprint:_ first-party OfficeIMO format and conversion packages onl
 
 _Dependency footprint:_ the first-party HTML/PDF, Reader.All, and Markup exporter graphs; no browser process, hosted provider, or separate conversion engine.
 
-#### [OfficeIMO.Rtf.Markdown](../OfficeIMO.Rtf.Markdown/README.md)
+#### [OfficeIMO.Rtf.Markdown](../Sources/OfficeIMO.Rtf.Markdown/README.md)
 
 - [x] Semantic RTF to Markdown and Markdown to RTF conversion
 - [x] Rich inline formatting, lists, tables, links, images, footnotes, and endnotes
@@ -1007,7 +1007,7 @@ _Dependency footprint:_ the first-party HTML/PDF, Reader.All, and Markup exporte
 
 _Dependency footprint:_ only OfficeIMO RTF, Markdown, and Drawing packages.
 
-#### [OfficeIMO.Rtf.Pdf](../OfficeIMO.Rtf.Pdf/README.md)
+#### [OfficeIMO.Rtf.Pdf](../Sources/OfficeIMO.Rtf.Pdf/README.md)
 
 - [x] RTF to PDF with page setup, sections, paragraph layout, tabs, lists, tables/merges, images, notes, annotations, and first/even headers and footers
 - [x] PDF to editable RTF recovery for parser-supported metadata, headings, lists, paragraphs, and page transitions
@@ -1015,7 +1015,7 @@ _Dependency footprint:_ only OfficeIMO RTF, Markdown, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO RTF, PDF, and Drawing packages.
 
-#### [OfficeIMO.AsciiDoc.Markdown](../OfficeIMO.AsciiDoc.Markdown/README.md)
+#### [OfficeIMO.AsciiDoc.Markdown](../Sources/OfficeIMO.AsciiDoc.Markdown/README.md)
 
 - [x] AsciiDoc to typed Markdown and Markdown to canonical AsciiDoc
 - [x] Inline formatting, metadata, lists/definitions, admonitions, tables/spans, images, code metadata, anchors, and STEM mappings
@@ -1023,7 +1023,7 @@ _Dependency footprint:_ only OfficeIMO RTF, PDF, and Drawing packages.
 
 _Dependency footprint:_ only OfficeIMO AsciiDoc and Markdown packages.
 
-#### [OfficeIMO.AsciiDoc.Pdf](../OfficeIMO.AsciiDoc.Pdf/README.md)
+#### [OfficeIMO.AsciiDoc.Pdf](../Sources/OfficeIMO.AsciiDoc.Pdf/README.md)
 
 - [x] Direct AsciiDoc-to-PDF lifecycle over the existing loss-aware Markdown projection
 - [x] Combined native parser, semantic projection, and PDF diagnostics
@@ -1031,7 +1031,7 @@ _Dependency footprint:_ only OfficeIMO AsciiDoc and Markdown packages.
 
 _Dependency footprint:_ only OfficeIMO AsciiDoc.Markdown and Markdown.Pdf; no additional renderer or external dependency.
 
-#### [OfficeIMO.Latex.Markdown](../OfficeIMO.Latex.Markdown/README.md)
+#### [OfficeIMO.Latex.Markdown](../Sources/OfficeIMO.Latex.Markdown/README.md)
 
 - [x] Bounded-profile LaTeX to typed Markdown and Markdown to canonical LaTeX
 - [x] Front matter, headings, formatting, links, lists/definitions, figures, tables, theorems, verbatim/code, and math transport
@@ -1039,7 +1039,7 @@ _Dependency footprint:_ only OfficeIMO AsciiDoc.Markdown and Markdown.Pdf; no ad
 
 _Dependency footprint:_ only OfficeIMO LaTeX and Markdown packages.
 
-#### [OfficeIMO.Latex.Pdf](../OfficeIMO.Latex.Pdf/README.md)
+#### [OfficeIMO.Latex.Pdf](../Sources/OfficeIMO.Latex.Pdf/README.md)
 
 - [x] Direct bounded-profile LaTeX-to-PDF lifecycle over the existing loss-aware Markdown projection
 - [x] Combined native parser, semantic projection, and PDF diagnostics
@@ -1049,7 +1049,7 @@ _Dependency footprint:_ only OfficeIMO Latex.Markdown and Markdown.Pdf; no addit
 
 ### Unified Reader family
 
-#### [OfficeIMO.Reader.Core](../OfficeIMO.Reader.Core/README.md)
+#### [OfficeIMO.Reader.Core](../Sources/OfficeIMO.Reader.Core/README.md)
 
 - [x] Dependency-light contracts, schemas, routing, limits, processors, and immutable instance-scoped readers
 - [x] Normalized Markdown/text chunks, tables, visuals, assets, locations, hashes, metadata, diagnostics, and rich results
@@ -1059,7 +1059,7 @@ _Dependency footprint:_ only OfficeIMO Latex.Markdown and Markdown.Pdf; no addit
 
 _Dependency footprint:_ no OfficeIMO format-engine dependency; only `System.Text.Json` on compatibility targets.
 
-#### [OfficeIMO.Reader.All](../OfficeIMO.Reader.All/README.md)
+#### [OfficeIMO.Reader.All](../Sources/OfficeIMO.Reader.All/README.md)
 
 - [x] One composition-only `AddAllOfficeIMOHandlers()` preset for local optional Reader formats
 - [x] Per-adapter options without duplicating parsers, providers, models, or global registration state
@@ -1068,7 +1068,7 @@ _Dependency footprint:_ no OfficeIMO format-engine dependency; only `System.Text
 
 _Dependency footprint:_ the selective `OfficeIMO.Reader.*` adapter packages; this preset adds no parser or native runtime of its own.
 
-#### [OfficeIMO.Reader.AsciiDoc](../OfficeIMO.Reader.AsciiDoc/README.md)
+#### [OfficeIMO.Reader.AsciiDoc](../Sources/OfficeIMO.Reader.AsciiDoc/README.md)
 
 - [x] `.adoc`, `.asciidoc`, and `.asc` registration
 - [x] Block-aware chunks with source lines, heading paths, tables, compound lists, and typed Markdown projection
@@ -1076,14 +1076,14 @@ _Dependency footprint:_ the selective `OfficeIMO.Reader.*` adapter packages; thi
 
 _Dependency footprint:_ only OfficeIMO.Reader.Core, AsciiDoc, and AsciiDoc.Markdown.
 
-#### [OfficeIMO.Reader.Csv](../OfficeIMO.Reader.Csv/README.md)
+#### [OfficeIMO.Reader.Csv](../Sources/OfficeIMO.Reader.Csv/README.md)
 
 - [x] CSV/TSV table-aware chunks with row locations and deterministic identifiers
 - [x] Path/stream input, size limits, configurable chunk rows, headers, and Markdown previews
 
 _Dependency footprint:_ only OfficeIMO.Reader.Core and CSV.
 
-#### [OfficeIMO.Reader.Dbf](../OfficeIMO.Reader.Dbf/README.md)
+#### [OfficeIMO.Reader.Dbf](../Sources/OfficeIMO.Reader.Dbf/README.md)
 
 - [x] Bounded DBF/xBase table chunks through the DbaClientX codec
 - [x] Opt-in path memo sidecars, physical record locations and inert Base64 binary values
@@ -1091,14 +1091,14 @@ _Dependency footprint:_ only OfficeIMO.Reader.Core and CSV.
 
 _Dependency footprint:_ OfficeIMO.Reader.Core and DBAClientX.Dbf; no database driver.
 
-#### [OfficeIMO.Reader.DocBook](../OfficeIMO.Reader.DocBook/README.md)
+#### [OfficeIMO.Reader.DocBook](../Sources/OfficeIMO.Reader.DocBook/README.md)
 
 - [x] Dedicated `.dbk` and `.docbook` registration while generic `.xml` remains with Reader.Xml
 - [x] Bounded common-structure chunks with section paths and profile warnings
 
 _Dependency footprint:_ only OfficeIMO.Reader.Core and DocBook.
 
-#### [OfficeIMO.Reader.DocumentExtraction](../OfficeIMO.Reader.DocumentExtraction/README.md)
+#### [OfficeIMO.Reader.DocumentExtraction](../Sources/OfficeIMO.Reader.DocumentExtraction/README.md)
 
 - [x] `OfficeIMODocumentExtractionClient` for the preview `Microsoft.Extensions.DocumentExtraction` abstraction, using whichever Reader handlers the application registers
 - [x] Headings as nested sections, list items, tables with header rows, images with alternative and OCR text, page, slide and sheet frames, and PDF regions
@@ -1106,7 +1106,7 @@ _Dependency footprint:_ only OfficeIMO.Reader.Core and DocBook.
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` plus the preview `Microsoft.Extensions.DocumentExtraction` packages (which bring `Microsoft.Extensions.AI.Abstractions`); `net8.0` and `net10.0` only.
 
-#### [OfficeIMO.Reader.Email](../OfficeIMO.Reader.Email/README.md)
+#### [OfficeIMO.Reader.Email](../Sources/OfficeIMO.Reader.Email/README.md)
 
 - [x] One adapter package for EML, MSG/OFT, TNEF, Mbox/MBX, iCalendar, vCard, PST/OST/OLM/EMLX, mailbox directories, and OAB
 - [x] Dedicated MHT/MHTML registration with archive resources projected through the lean HTML Reader
@@ -1116,7 +1116,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core` plus the preview `Microsoft.Exte
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Email`, `OfficeIMO.Mhtml`, and `OfficeIMO.Reader.Html`; Store and AddressBook do not add NuGet layers.
 
-#### [OfficeIMO.Reader.Word](../OfficeIMO.Reader.Word/README.md)
+#### [OfficeIMO.Reader.Word](../Sources/OfficeIMO.Reader.Word/README.md)
 
 - [x] DOCX/DOCM and legacy DOC extraction through the owning Word engine
 - [x] Optional legacy-word handler over the owning `OfficeIMO.Word` importer, without duplicating parsing or conversion
@@ -1124,7 +1124,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Email`, `OfficeIMO.M
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Word`, and `OfficeIMO.Core`.
 
-#### [OfficeIMO.Reader.Excel](../OfficeIMO.Reader.Excel/README.md)
+#### [OfficeIMO.Reader.Excel](../Sources/OfficeIMO.Reader.Excel/README.md)
 
 - [x] XLSX/XLSM/XLSB and legacy XLS extraction through the owning Excel engine
 - [x] Optional legacy-spreadsheet handler over the owning `OfficeIMO.Excel` importer, without duplicating parsing or conversion
@@ -1132,28 +1132,28 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Word`, and `OfficeIM
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Excel`, and `OfficeIMO.Core`.
 
-#### [OfficeIMO.Reader.PowerPoint](../OfficeIMO.Reader.PowerPoint/README.md)
+#### [OfficeIMO.Reader.PowerPoint](../Sources/OfficeIMO.Reader.PowerPoint/README.md)
 
 - [x] PPTX/PPTM and legacy PPT/POT/PPS extraction through the owning PowerPoint engine
 - [x] Slide, notes, table, image, metadata, diagnostic, and password-aware projection
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.PowerPoint`.
 
-#### [OfficeIMO.Reader.Publisher](../OfficeIMO.Reader.Publisher/README.md)
+#### [OfficeIMO.Reader.Publisher](../Sources/OfficeIMO.Reader.Publisher/README.md)
 
 Complete native `.pub` story extraction, bullet markers, physical page inventory
 and optional embedded-image payloads, with explicit semantic projection losses.
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.Publisher`.
 
-#### [OfficeIMO.Reader.Markdown](../OfficeIMO.Reader.Markdown/README.md)
+#### [OfficeIMO.Reader.Markdown](../Sources/OfficeIMO.Reader.Markdown/README.md)
 
 - [x] Typed Markdown parsing with source spans, heading paths, tables, and supported visual fences
 - [x] Deterministic bounded chunks without a document-format dependency
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.Markdown`.
 
-#### [OfficeIMO.Reader.Epub](../OfficeIMO.Reader.Epub/README.md)
+#### [OfficeIMO.Reader.Epub](../Sources/OfficeIMO.Reader.Epub/README.md)
 
 - [x] Chapter-aligned text and Markdown chunks with virtual EPUB source paths
 - [x] Pages, HTML blocks, tables, links, forms, manifest image assets, metadata, and parser diagnostics
@@ -1161,7 +1161,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.Markdown`.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, Reader.Html, and EPUB.
 
-#### [OfficeIMO.Reader.IWork](../OfficeIMO.Reader.IWork/README.md)
+#### [OfficeIMO.Reader.IWork](../Sources/OfficeIMO.Reader.IWork/README.md)
 
 - [x] Pages, Numbers, and Keynote package registration through the owning iWork source model
 - [x] Logical document, sheet, and slide pages with text, tables, links, images, and diagnostics
@@ -1169,7 +1169,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core`, Reader.Html, and EPUB.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and `OfficeIMO.IWork`.
 
-#### [OfficeIMO.Reader.Html](../OfficeIMO.Reader.Html/README.md)
+#### [OfficeIMO.Reader.Html](../Sources/OfficeIMO.Reader.Html/README.md)
 
 - [x] HTML/HTM/XHTML-to-Markdown chunks with heading-aware splitting
 - [x] Tables, figures, links, forms, media visuals, metadata, and bounded data-URI assets
@@ -1177,7 +1177,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and `OfficeIMO.IWork`.
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Html`, and `OfficeIMO.Markdown.Html`; Email, RTF, and MHTML stay outside the HTML Reader graph.
 
-#### [OfficeIMO.Reader.Image](../OfficeIMO.Reader.Image/README.md)
+#### [OfficeIMO.Reader.Image](../Sources/OfficeIMO.Reader.Image/README.md)
 
 - [x] Standalone PNG, JPEG, GIF, BMP, TIFF, SVG, EMF, WMF, ICO, PCX, and WebP registration
 - [x] Header-level format, dimensions, DPI, asset, visual, and OCR-candidate projection
@@ -1185,7 +1185,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core`, `OfficeIMO.Html`, and `OfficeIM
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.Core`; no pixel-decoding or OCR package.
 
-#### [OfficeIMO.Reader.Json](../OfficeIMO.Reader.Json/README.md)
+#### [OfficeIMO.Reader.Json](../Sources/OfficeIMO.Reader.Json/README.md)
 
 - [x] JSON AST traversal into path/type/value rows
 - [x] Chunked structured output and optional Markdown tables
@@ -1193,7 +1193,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core` and `OfficeIMO.Core`; no pixel-d
 
 _Dependency footprint:_ `System.Text.Json` plus `OfficeIMO.Reader.Core`.
 
-#### [OfficeIMO.Reader.Latex](../OfficeIMO.Reader.Latex/README.md)
+#### [OfficeIMO.Reader.Latex](../Sources/OfficeIMO.Reader.Latex/README.md)
 
 - [x] `.tex` ingestion without compiling TeX or loading packages
 - [x] Source-located chunks for headings, paragraphs, lists, figures, tables, theorems, and math
@@ -1201,7 +1201,7 @@ _Dependency footprint:_ `System.Text.Json` plus `OfficeIMO.Reader.Core`.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, LaTeX, and LaTeX.Markdown.
 
-#### [OfficeIMO.Reader.Notebook](../OfficeIMO.Reader.Notebook/README.md)
+#### [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
 
 - [x] Bounded Jupyter `.ipynb` Markdown, raw, and code-cell projection
 - [x] Text, Markdown, stream, and error outputs with explicit count and character limits
@@ -1209,14 +1209,14 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core`, LaTeX, and LaTeX.Markdown.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`; JSON comes from Reader's established runtime graph.
 
-#### [OfficeIMO.Reader.Opml](../OfficeIMO.Reader.Opml/README.md)
+#### [OfficeIMO.Reader.Opml](../Sources/OfficeIMO.Reader.Opml/README.md)
 
 - [x] `.opml` registration with one or more bounded chunks per nested outline
 - [x] Stable IDs, hierarchy paths, and OPML validation warnings
 
 _Dependency footprint:_ only OfficeIMO.Reader.Core and OPML.
 
-#### [OfficeIMO.Reader.OneNote](../OfficeIMO.Reader.OneNote/README.md)
+#### [OfficeIMO.Reader.OneNote](../Sources/OfficeIMO.Reader.OneNote/README.md)
 
 - [x] Offline `.one`, `.onetoc2`, and `.onepkg` path/stream ingestion with async, non-seekable, cancellation, and input-limit behavior
 - [x] Page/subpage hierarchy, chunks, tables, links, assets, metadata, conflicts/version counts, diagnostics, hashes, and Markdown/text projections
@@ -1226,7 +1226,7 @@ _Dependency footprint:_ only OfficeIMO.Reader.Core and OPML.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, OneNote, and OneNote.Markdown.
 
-#### [OfficeIMO.Reader.OpenDocument](../OfficeIMO.Reader.OpenDocument/README.md)
+#### [OfficeIMO.Reader.OpenDocument](../Sources/OfficeIMO.Reader.OpenDocument/README.md)
 
 - [x] ODT paragraph-, heading-, and table-aligned chunks
 - [x] Bounded ODS sheet/table chunks with sheet and A1-range locations
@@ -1234,7 +1234,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core`, OneNote, and OneNote.Markd
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and OpenDocument; no LibreOffice runtime.
 
-#### [OfficeIMO.Ocr](../OfficeIMO.Ocr/README.md)
+#### [OfficeIMO.Ocr](../Sources/OfficeIMO.Ocr/README.md)
 
 - [x] Format-neutral `IOcrEngine`, request, result, capability, geometry, hierarchy, confidence, provenance, and diagnostic contracts
 - [x] Explicit pixel, point, and normalized coordinate units for raster, page, slide, worksheet-image, and future source integrations
@@ -1242,7 +1242,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and OpenDocument; no LibreO
 
 _Dependency footprint:_ none; no Reader, PDF, process, network, or native runtime dependency.
 
-#### [OfficeIMO.Ocr.Process](../OfficeIMO.Ocr.Process/README.md)
+#### [OfficeIMO.Ocr.Process](../Sources/OfficeIMO.Ocr.Process/README.md)
 
 - [x] Versioned JSON request/response protocol for caller-configured OCR executables
 - [x] Shell-free process launch, isolated request directories, timeout/output bounds, and process-tree containment
@@ -1250,7 +1250,7 @@ _Dependency footprint:_ none; no Reader, PDF, process, network, or native runtim
 
 _Dependency footprint:_ `OfficeIMO.Ocr`, plus `System.Text.Json` on legacy targets; the OCR executable is supplied by the application.
 
-#### [OfficeIMO.Ocr.Tesseract](../OfficeIMO.Ocr.Tesseract/README.md)
+#### [OfficeIMO.Ocr.Tesseract](../Sources/OfficeIMO.Ocr.Tesseract/README.md)
 
 - [x] Optional `IOcrEngine` for an installed Tesseract CLI
 - [x] Runtime, language, and version discovery; page-segmentation options; and TSV parsing
@@ -1259,7 +1259,7 @@ _Dependency footprint:_ `OfficeIMO.Ocr`, plus `System.Text.Json` on legacy targe
 
 _Dependency footprint:_ `OfficeIMO.Ocr.Process` plus an external Tesseract installation; no bundled native binaries or default language payloads.
 
-#### [OfficeIMO.Reader.Ocr](../OfficeIMO.Reader.Ocr/README.md)
+#### [OfficeIMO.Reader.Ocr](../Sources/OfficeIMO.Reader.Ocr/README.md)
 
 - [x] Bounded, deterministic OCR execution over image candidates from modular Reader adapters
 - [x] Candidate-to-asset/hash validation, timeouts, concurrency control, result limits, and diagnostic mapping
@@ -1267,7 +1267,7 @@ _Dependency footprint:_ `OfficeIMO.Ocr.Process` plus an external Tesseract insta
 
 _Dependency footprint:_ only `OfficeIMO.Ocr` and `OfficeIMO.Reader.Core`; no provider, format package, PDF engine, process runner, cloud SDK, or native runtime dependency.
 
-#### [OfficeIMO.Reader.Pdf](../OfficeIMO.Reader.Pdf/README.md)
+#### [OfficeIMO.Reader.Pdf](../Sources/OfficeIMO.Reader.Pdf/README.md)
 
 - [x] Page-aware text and Markdown chunks with logical tables and confidence/diagnostic signals
 - [x] Metadata, outlines, links, forms, annotations, layers, attachments, tags, security/signatures, and passive-action summaries
@@ -1276,7 +1276,7 @@ _Dependency footprint:_ only `OfficeIMO.Ocr` and `OfficeIMO.Reader.Core`; no pro
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, `OfficeIMO.Core`, and the first-party OfficeIMO PDF engine.
 
-#### [OfficeIMO.Reader.Rtf](../OfficeIMO.Reader.Rtf/README.md)
+#### [OfficeIMO.Reader.Rtf](../Sources/OfficeIMO.Reader.Rtf/README.md)
 
 - [x] Paragraph, list, table, note, header/footer, object, shape, and image chunks
 - [x] Semantic blocks, links, fields, image/object assets, metadata, and structured parser/binder diagnostics
@@ -1284,7 +1284,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core`, `OfficeIMO.Core`, and the 
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and the first-party OfficeIMO RTF engine.
 
-#### [OfficeIMO.Reader.Subtitles](../OfficeIMO.Reader.Subtitles/README.md)
+#### [OfficeIMO.Reader.Subtitles](../Sources/OfficeIMO.Reader.Subtitles/README.md)
 
 - [x] Local SubRip (`.srt`) and WebVTT (`.vtt`) ingestion
 - [x] Source-ordered cue chunks with line locations and machine-readable timing metadata
@@ -1292,7 +1292,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and the first-party OfficeI
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and platform APIs; no audio codec, downloader, or model.
 
-#### [OfficeIMO.Reader.Toml](../OfficeIMO.Reader.Toml/README.md)
+#### [OfficeIMO.Reader.Toml](../Sources/OfficeIMO.Reader.Toml/README.md)
 
 - [x] TOML table traversal into path/type/value rows whose paths `TomlDocument.Select` accepts
 - [x] Chunked structured output and optional Markdown tables
@@ -1300,7 +1300,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and platform APIs; no audio
 
 _Dependency footprint:_ `OfficeIMO.Toml` plus `OfficeIMO.Reader.Core`.
 
-#### [OfficeIMO.Reader.Visio](../OfficeIMO.Reader.Visio/README.md)
+#### [OfficeIMO.Reader.Visio](../Sources/OfficeIMO.Reader.Visio/README.md)
 
 - [x] Page-aware `.vsdx`, `.vstx`, `.vssx`, `.vsdm`, `.vstm`, and `.vssm` extraction, with valid page-less stencil handling
 - [x] Pages, shapes, connectors, hyperlinks, Shape Data tables, and preview metadata
@@ -1308,7 +1308,7 @@ _Dependency footprint:_ `OfficeIMO.Toml` plus `OfficeIMO.Reader.Core`.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and Visio.
 
-#### [OfficeIMO.Reader.Web](../OfficeIMO.Reader.Web/README.md)
+#### [OfficeIMO.Reader.Web](../Sources/OfficeIMO.Reader.Web/README.md)
 
 - [x] Explicit caller-injected HTTP(S) transport over an existing Reader instance
 - [x] Response-byte, timeout, host, private-target, metadata-privacy, and concurrency bounds
@@ -1316,7 +1316,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and Visio.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core` and framework `System.Net.Http`; no HTTP SDK, browser, process, model, or provider.
 
-#### [OfficeIMO.Reader.Xml](../OfficeIMO.Reader.Xml/README.md)
+#### [OfficeIMO.Reader.Xml](../Sources/OfficeIMO.Reader.Xml/README.md)
 
 - [x] Element/attribute tree traversal into path rows
 - [x] Chunked structured output and optional Markdown tables
@@ -1324,7 +1324,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and framework `System.Net.H
 
 _Dependency footprint:_ `OfficeIMO.Reader.Core` plus platform XML APIs.
 
-#### [OfficeIMO.Reader.Yaml](../OfficeIMO.Reader.Yaml/README.md)
+#### [OfficeIMO.Reader.Yaml](../Sources/OfficeIMO.Reader.Yaml/README.md)
 
 - [x] YAML document traversal into path/type/value rows whose paths select their node in `YamlDocument`
 - [x] Multi-document streams, chunked output with source lines, and optional Markdown tables
@@ -1332,7 +1332,7 @@ _Dependency footprint:_ `OfficeIMO.Reader.Core` plus platform XML APIs.
 
 _Dependency footprint:_ `OfficeIMO.Yaml` plus `OfficeIMO.Reader.Core`.
 
-#### [OfficeIMO.Reader.Archives](../OfficeIMO.Reader.Archives/README.md)
+#### [OfficeIMO.Reader.Archives](../Sources/OfficeIMO.Reader.Archives/README.md)
 
 - [x] Documents inside ZIP, 7z, Cabinet, plain and compressed TAR, single compressed files and, on request, Windows Installer packages, chosen from content
 - [x] Bounded nested-archive traversal across all of these kinds, and non-seekable stream support
@@ -1342,7 +1342,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and `OfficeIMO.Archives`.
 
 ### Markdown rendering and OfficeIMO Markup
 
-#### [OfficeIMO.MarkdownRenderer](../OfficeIMO.MarkdownRenderer/README.md)
+#### [OfficeIMO.MarkdownRenderer](../Sources/OfficeIMO.MarkdownRenderer/README.md)
 
 - [x] Complete browser/WebView HTML shells and body fragments for Markdown surfaces
 - [x] Incremental update scripts and streaming-friendly output
@@ -1351,7 +1351,7 @@ _Dependency footprint:_ only `OfficeIMO.Reader.Core` and `OfficeIMO.Archives`.
 
 _Dependency footprint:_ OfficeIMO Markdown/Markdown.Html plus `System.Text.Json`; Mermaid, chart, math, and Prism support stays in optional shell assets.
 
-#### [OfficeIMO.MarkdownRenderer.Wpf](../OfficeIMO.MarkdownRenderer.Wpf/README.md)
+#### [OfficeIMO.MarkdownRenderer.Wpf](../Sources/OfficeIMO.MarkdownRenderer.Wpf/README.md)
 
 - [x] WPF/WebView2 control hosting the OfficeIMO Markdown shell
 - [x] Presets, CSS overrides, renderer options, link handling, and clipboard messages
@@ -1359,7 +1359,7 @@ _Dependency footprint:_ OfficeIMO Markdown/Markdown.Html plus `System.Text.Json`
 
 _Dependency footprint:_ Microsoft WebView2 plus OfficeIMO MarkdownRenderer.
 
-#### [OfficeIMO.MarkdownRenderer.IntelligenceX](../OfficeIMO.MarkdownRenderer.IntelligenceX/README.md)
+#### [OfficeIMO.MarkdownRenderer.IntelligenceX](../Sources/OfficeIMO.MarkdownRenderer.IntelligenceX/README.md)
 
 - [x] IntelligenceX transcript and desktop-shell presets
 - [x] Transcript visual aliases and compatibility transforms
@@ -1367,7 +1367,7 @@ _Dependency footprint:_ Microsoft WebView2 plus OfficeIMO MarkdownRenderer.
 
 _Dependency footprint:_ only OfficeIMO MarkdownRenderer and Markdown.Html.
 
-#### [OfficeIMO.MarkdownRenderer.SamplePlugin](../OfficeIMO.MarkdownRenderer.SamplePlugin/README.md)
+#### [OfficeIMO.MarkdownRenderer.SamplePlugin](../Sources/OfficeIMO.MarkdownRenderer.SamplePlugin/README.md)
 
 - [x] Demonstrates third-party-style renderer asset registration
 - [x] Demonstrates Markdown document transforms and matching HTML round-trip hints
@@ -1375,7 +1375,7 @@ _Dependency footprint:_ only OfficeIMO MarkdownRenderer and Markdown.Html.
 
 _Dependency footprint:_ OfficeIMO MarkdownRenderer/Markdown.Html plus `System.Text.Json`; this is a sample package, not part of the coordinated release set.
 
-#### [OfficeIMO.Markup](../OfficeIMO.Markup/README.md)
+#### [OfficeIMO.Markup](../Sources/OfficeIMO.Markup/README.md)
 
 - [x] Markdown-inspired semantic authoring model for presentations, documents, and workbooks
 - [x] Front matter, containers, slides, sections, sheets, charts, Mermaid, ranges, formulas, tables, text boxes, columns, and cards
@@ -1383,7 +1383,7 @@ _Dependency footprint:_ OfficeIMO MarkdownRenderer/Markdown.Html plus `System.Te
 
 _Dependency footprint:_ only OfficeIMO Markdown and Drawing; this package is currently outside the coordinated release set.
 
-#### [OfficeIMO.Markup.Word](../OfficeIMO.Markup.Word/README.md)
+#### [OfficeIMO.Markup.Word](../Sources/OfficeIMO.Markup.Word/README.md)
 
 - [x] Export markup headings, paragraphs, lists, tables, and images to editable `.docx`
 - [x] Page breaks, sections, headers, footers, TOC directives, and native chart output
@@ -1391,7 +1391,7 @@ _Dependency footprint:_ only OfficeIMO Markdown and Drawing; this package is cur
 
 _Dependency footprint:_ only OfficeIMO Markup, Word, and Drawing; currently outside the coordinated release set.
 
-#### [OfficeIMO.Markup.Excel](../OfficeIMO.Markup.Excel/README.md)
+#### [OfficeIMO.Markup.Excel](../Sources/OfficeIMO.Markup.Excel/README.md)
 
 - [x] Export sheets, ranges, formulas, tables, and cell styles to editable `.xlsx`
 - [x] Create dashboard charts from inline CSV, ranges, or named tables
@@ -1399,7 +1399,7 @@ _Dependency footprint:_ only OfficeIMO Markup, Word, and Drawing; currently outs
 
 _Dependency footprint:_ only OfficeIMO Markup and Excel; currently outside the coordinated release set.
 
-#### [OfficeIMO.Markup.PowerPoint](../OfficeIMO.Markup.PowerPoint/README.md)
+#### [OfficeIMO.Markup.PowerPoint](../Sources/OfficeIMO.Markup.PowerPoint/README.md)
 
 - [x] Export slides, real sections, text, lists, tables, images, and backgrounds to editable `.pptx`
 - [x] Native gradients, overlays, notes, transitions, and charts
@@ -1407,7 +1407,7 @@ _Dependency footprint:_ only OfficeIMO Markup and Excel; currently outside the c
 
 _Dependency footprint:_ only OfficeIMO Markup, PowerPoint, and Drawing; Mermaid CLI is optional and external.
 
-#### [OfficeIMO.Markup.VSCode](../OfficeIMO.Markup.VSCode/README.md)
+#### [OfficeIMO.Markup.VSCode](../Sources/OfficeIMO.Markup.VSCode/README.md)
 
 - [x] Syntax highlighting, snippets, inline validation, and live preview for `.omd` and `.office.md`
 - [x] Generate C# or PowerShell and export Word, Excel, and PowerPoint from the editor
@@ -1415,7 +1415,7 @@ _Dependency footprint:_ only OfficeIMO Markup, PowerPoint, and Drawing; Mermaid 
 
 _Dependency footprint:_ VS Code plus the bundled `officeimo markup` command; Mermaid CLI integration is optional.
 
-#### [OfficeIMO.Examples](../OfficeIMO.Examples/README.md)
+#### [OfficeIMO.Examples](../Sources/OfficeIMO.Examples/README.md)
 
 - [x] Runnable Word, Excel, PowerPoint, Visio, OneNote, PDF, OpenDocument, Markdown, Markup, Reader, and conversion samples
 - [x] Focused switches for PDF, presentation, OpenDocument, and Visio showcase artifacts

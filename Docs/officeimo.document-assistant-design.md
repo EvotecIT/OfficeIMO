@@ -2,7 +2,7 @@
 
 `OfficeIMO.AI` provides read-only questions, explanations, summaries, typed field extraction, and proposed blocks/tables over immutable Reader evidence. `OfficeIMO.AI.IntelligenceX` supplies an optional IntelligenceX Treatment executor. Both target .NET 10. The engine and [headless example](../Examples/OfficeIMO.AI.Example/README.md) run without Studio.
 
-Public API examples belong in the [engine README](../OfficeIMO.AI/README.md) and [adapter README](../OfficeIMO.AI.IntelligenceX/README.md). [ROADMAP.md](ROADMAP.md#document-assistant) owns open work. This page records ownership, supported behavior, and qualification limits.
+Public API examples belong in the [engine README](../Sources/OfficeIMO.AI/README.md) and [adapter README](../Sources/OfficeIMO.AI.IntelligenceX/README.md). [ROADMAP.md](ROADMAP.md#document-assistant) owns open work. This page records ownership, supported behavior, and qualification limits.
 
 Questions, explanations and summaries collect source-linked batch observations and combine them within shared request limits. The engine attaches contributing citations locally and rejects invented or dropped draft identifiers. Incomplete combination retains observations and reports `Partial`. Protocol and citation tests qualify this orchestration; independent answer labels and live model evaluation remain necessary to qualify interpretation across distant pages.
 
@@ -77,7 +77,7 @@ Field cases require exact normalized values. Table cases require the expected ce
 
 Deterministic tests cover schema rejection, scope, source identity, bounded planning, cancellation/lifetime, scalar fidelity, evidence projections, compatible transport behavior and response limits. Installed-package validation exercises the packaged dependency graph separately from source builds.
 
-The separate [native OCR corpus](../OfficeIMO.TestAssets/OcrQuality/README.md) measures hash-bound independent forms and scans, baseline/adaptive text error, confidence false passes, source preservation and raster geometry. These recognition measurements do not qualify hosted semantic answers or source-fact omission.
+The separate [native OCR corpus](../Sources/OfficeIMO.TestAssets/OcrQuality/README.md) measures hash-bound independent forms and scans, baseline/adaptive text error, confidence false passes, source preservation and raster geometry. These recognition measurements do not qualify hosted semantic answers or source-fact omission.
 
 The finite synthetic cases cover selected diagrams and regional columns; they do not establish general diagram comprehension, reading-order accuracy or geometry alignment. Specialist recognition comparison, independently produced semantic-answer cases, diverse scripts and equivalent-work performance benchmarks remain separate qualification work. Deployment and model-quality evidence must identify the exact model, route and resource profile; missing usage counters remain unknown.
 

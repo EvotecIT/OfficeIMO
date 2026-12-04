@@ -274,7 +274,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3023,
       "passed": 3023,
       "failed": 0,
@@ -297,7 +297,7 @@
         "OfficeIMO.Pdf": "873EA34F2ECBDE6429045F087A716922D7A4DDACB46A35C804FC253CBCFE7C01"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -351,7 +351,7 @@
         "OfficeIMO.Html": "CCBC97B8A8BFE929D392E5ACEAC9D25B9A141B2C7F4A0DF79114B8DB52CD1D5D"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3023,
       "passed": 3023,
       "failed": 0,
@@ -374,7 +374,7 @@
         "OfficeIMO.Pdf": "5081B984EBD0649F55E2636F4D93DDD983F5E694A4BAA9E1F302654B02EE1C23"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -448,7 +448,7 @@
   "nativeReference": {
     "producer": "Pages15.4 (7051.0.79)",
     "profile": "Mixed whole-point run sizes and font families in non-tiered decimal items, levels 0..8; first-run marker size at native scale1",
-    "manifest": "../../OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-lists-v15.4.json",
+    "manifest": "../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-lists-v15.4.json",
     "manifestSha256": "F013BE81780076FE2FC812E6A9889A5FA8F76B29C1E5830F4BA1064D928F093F",
     "artifactCount": 40,
     "artifactBytes": 3182426,
@@ -490,22 +490,22 @@
     "Actual smoke covers IWork conversion/creation/preservation, not composed PDF NativeAOT or signed sandbox/device host workflows."
   ],
   "commands": [
-    "dotnet test OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
-    "dotnet test OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-artifacts> --no-restore -o <native-publish>",
+    "dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
+    "dotnet test Sources/OfficeIMO.Workflows.IWork.Tests/OfficeIMO.Workflows.IWork.Tests.csproj -c Release -f <net8.0|net10.0> --artifacts-path <warm-artifacts> --no-restore -p:BuildProjectReferences=false",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-artifacts> --no-restore -o <native-publish>",
     "<native-publish>/OfficeIMO.IWork.AotSmoke",
     "python Build/IWork/verify-pages-mixed-size-lists.py <native-artifacts> --descriptor <pinned-descriptor> --out <independent-receipt>"
   ],
   "sourceFilesSha256": {
-    "OfficeIMO.IWork/Internal/IWorkDecimalListLayout.cs": "4EE83BC3701C3611C100BE8C7830AE86E7E34E7D042F21454A5BE3310A20C9B4",
-    "OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "7E0560741B59521C4204267AC7F651683192B42A27496AAF81122BC3CFEAEE8A",
-    "OfficeIMO.IWork/Creation/IWorkPagesNumberedList.cs": "F3BE9F0312C404A3ACC0676670F64273C976D1E5AF2565D6A58BE878EDC4A970",
-    "OfficeIMO.Word.IWork/WordIWorkConverter.cs": "C04FBAB62E9CED46C52A68EC229CDC4F5CB558EC0064E6EBD4B18D60451FDEE1",
-    "OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs": "666191C51D77E4356DF59C7BFF5FC87339307D816556FA15CDF8D198D76017F6",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMixedSizeListSmoke.cs": "A3E3A74B299232970D043885BEA47B6C2C62B431D08AF446ED015AA850E4933F",
-    "OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "C866503D944F652C54F48401A477EAC2811F6B34F9566785B9B485AD16D8D978",
-    "OfficeIMO.IWork.AotSmoke/Program.cs": "945F125AAD0999D7AF7F212444B52943CA29A3AC67DC2ED6C393AEEF70C54459",
-    "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "C9382DF6237D815E7D67D35521C09516003A4E710FF6EE47D53C55073B02496B"
+    "Sources/OfficeIMO.IWork/Internal/IWorkDecimalListLayout.cs": "4EE83BC3701C3611C100BE8C7830AE86E7E34E7D042F21454A5BE3310A20C9B4",
+    "Sources/OfficeIMO.IWork/Internal/Writing/IWorkPagesPackageWriter.cs": "7E0560741B59521C4204267AC7F651683192B42A27496AAF81122BC3CFEAEE8A",
+    "Sources/OfficeIMO.IWork/Creation/IWorkPagesNumberedList.cs": "F3BE9F0312C404A3ACC0676670F64273C976D1E5AF2565D6A58BE878EDC4A970",
+    "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.cs": "C04FBAB62E9CED46C52A68EC229CDC4F5CB558EC0064E6EBD4B18D60451FDEE1",
+    "Sources/OfficeIMO.Word.IWork/WordIWorkConverter.Validation.cs": "666191C51D77E4356DF59C7BFF5FC87339307D816556FA15CDF8D198D76017F6",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMixedSizeListSmoke.cs": "A3E3A74B299232970D043885BEA47B6C2C62B431D08AF446ED015AA850E4933F",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativePagesMixedFontListSmoke.cs": "C866503D944F652C54F48401A477EAC2811F6B34F9566785B9B485AD16D8D978",
+    "Sources/OfficeIMO.IWork.AotSmoke/Program.cs": "945F125AAD0999D7AF7F212444B52943CA29A3AC67DC2ED6C393AEEF70C54459",
+    "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "C9382DF6237D815E7D67D35521C09516003A4E710FF6EE47D53C55073B02496B"
   },
   "publicReaderValidation": {
     "owner": "OfficeIMO.Reader.IWork",

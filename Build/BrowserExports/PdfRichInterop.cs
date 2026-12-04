@@ -10,14 +10,14 @@ internal static class PdfRichInterop {
         var moduleUri = new Uri(moduleBase.TrimEnd('/') + "/");
         if (!moduleUri.IsLoopback || moduleUri.Scheme != "http") throw new ArgumentException("Rich PDF module qualification requires loopback HTTP.");
         string script = File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "pdf-rich-contracts.js"));
-        string fixtureRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "test", "fixtures", "pdf");
+        string fixtureRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "test", "fixtures", "pdf");
         var fixtures = new Dictionary<string, string>();
         foreach (string name in new[] { "rgb-pillow.png", "rgba-pillow.png", "rgba-filters.png" })
             fixtures[name] = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(fixtureRoot, name)));
         string drawingFont = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repository, "Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "Carlito-Regular.ttf")));
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var hashes = ModuleHashes(moduleRoot);
-        string bundlePath = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
+        string bundlePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
         string bundleHash = FileHash(bundlePath);
         var reports = new List<object>();
         foreach (HtmlBrowserEngine engine in DataTablesInterop.Engines(args)) {

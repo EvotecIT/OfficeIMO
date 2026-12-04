@@ -12,7 +12,7 @@
       "phase": "A",
       "applied": "applied",
       "reason": "The approved design gives each conversion direction its own adapter. Source PdfDocument.ToTarget, out-report and async OfficeConversionResult<T> forms replace the old result pairs.",
-      "file": "OfficeIMO.Pdf.PowerPoint/OfficeIMO.Pdf.PowerPoint.csproj"
+      "file": "Sources/OfficeIMO.Pdf.PowerPoint/OfficeIMO.Pdf.PowerPoint.csproj"
     },
     {
       "old": "OfficeIMO.Pdf.PowerPoint.PowerPointPdfImportOptions",

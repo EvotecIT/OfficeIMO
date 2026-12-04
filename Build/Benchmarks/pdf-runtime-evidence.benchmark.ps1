@@ -1,7 +1,7 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $family = Get-BenchmarkInput Family 'StructuredRead'
 if ($family -notin 'StructuredRead', 'Destination') { throw 'Unknown PDF evidence family.' }
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0')
 $pageCounts = Get-BenchmarkInput Pages $(if ($family -eq 'StructuredRead') { 20, 100, 500 } else { 1, 20, 100 }) -Int
 $validationRoot = Get-BenchmarkInput ValidationRoot (Join-Path $repositoryRoot 'Ignore/Benchmarks/PdfRuntimeEvidence/inputs')
 $textTool = Get-BenchmarkInput TextTool 'pdftotext'
@@ -24,7 +24,7 @@ New-BenchmarkSuite "officeimo-pdf-$($family.ToLowerInvariant())" {
     Add-BenchmarkMetadata SpecSha256 (Get-FileHash -LiteralPath $specPath -Algorithm SHA256).Hash
     Add-BenchmarkMetadata WrapperSha256 (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'Run-PdfRuntimeEvidenceBenchmarks.ps1') -Algorithm SHA256).Hash
     foreach ($name in 'PdfRuntimeCorpus.cs', 'PdfRuntimeWorkload.cs', 'PdfRuntimeWorkload.Validation.cs', 'PdfRuntimeWorkload.Destination.cs', 'PdfStructuredReadRuntimeWorkload.cs') {
-        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
+        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "Sources/OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
     }
     foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Pdf', 'OfficeIMO.Pdf.Benchmarks') {
         $path = Join-Path $binaryRoot "$name.dll"

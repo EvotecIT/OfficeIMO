@@ -13,6 +13,6 @@
     <PackageReference Include="OfficeIMO.Pdf" Version="[$(OfficeIMODocumentationPackageVersion)]" />
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMODocumentationUsePublishedPackages)' != 'true'">
-    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="$(OfficeIMODocumentationSourceRoot)/Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
   </ItemGroup>
 </Project>

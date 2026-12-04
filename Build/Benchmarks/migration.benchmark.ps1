@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'OfficeIMO.Migration.Benchmarks/bin/Release/net10.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Migration.Benchmarks/bin/Release/net10.0')
 $profiles = (Get-BenchmarkInput Profiles 'Word69,Biff4,IWork09,Dbx,OfficeXml') -split ','
 $scales = (Get-BenchmarkInput Scales 'Small,Medium,Large') -split ','
 $measureRetainedMemory = Get-BenchmarkInput MeasureRetainedMemory $false -Bool

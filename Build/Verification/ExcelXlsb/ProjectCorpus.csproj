@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
-    <ProjectReference Include="$(ExcelSourceRoot)/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
+    <ProjectReference Include="$(ExcelSourceRoot)/Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" Condition="Exists('$(ExcelSourceRoot)/Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj')" />
+    <!-- Revisions before the move keep projects at the repository root. -->
+    <ProjectReference Include="$(ExcelSourceRoot)/OfficeIMO.Excel/OfficeIMO.Excel.csproj" Condition="!Exists('$(ExcelSourceRoot)/Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj')" />
   </ItemGroup>
 </Project>

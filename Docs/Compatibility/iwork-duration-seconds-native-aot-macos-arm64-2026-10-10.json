@@ -80,7 +80,7 @@
     }
   ],
   "nativeReference": {
-    "fixture": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-seconds-v14.5.numbers",
+    "fixture": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-seconds-v14.5.numbers",
     "sha256": "08936b0937a8b07cd70e567f213f2f77c7389f4362b4f2791dc239fd9c4ec823",
     "bytes": 693438,
     "nativeXlsxSha256": "92808e6bf1a42cde39e58f2657bbc71217b20b6f59761167f8ff061b8354b851",
@@ -94,7 +94,7 @@
     "producer": "Numbers 14.5 (7045.0.17)",
     "independentDecoder": "numbers-parser 4.19.0"
   },
-  "nativeAcceptanceManifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-seconds-v14.5.json",
+  "nativeAcceptanceManifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-duration-seconds-v14.5.json",
   "managedValidation": {
     "iworkTestsEachTarget": 2709,
     "excelTestsEachTarget": 5805,
@@ -106,7 +106,7 @@
   },
   "elapsedBoundaryRegression": {
     "trigger": "11 / 86400 day serial converted to 109999999 ticks and displayed 10 seconds before correction. Minute and hour boundaries share the same truncation defect.",
-    "owner": "OfficeIMO.Core/Spreadsheet/SpreadsheetNumberFormatDisplay.Temporal.cs",
+    "owner": "Sources/OfficeIMO.Core/Spreadsheet/SpreadsheetNumberFormatDisplay.Temporal.cs",
     "scope": "Nearest-tick conversion before existing format precision; both signs, saved/reopened cells, negative sections, formula recalculation, shared text adapters, both PDF worksheet layouts and out-of-range omissions.",
     "before": "18 new iWork cases failed, 9 controls passed. Actual .NET 8.0.23 and 10.0.12 public probes reproduced \u00b111s -> \u00b110s.",
     "after": "Actual public probes show \u00b111s preserved and 3661.75s still truncates whole seconds. Generated two-page elapsed-boundary PDF inspected: seconds/minutes/hours and both signs retained."
@@ -119,7 +119,7 @@
     "Millisecond/automatic/other duration ranges and additional producer versions remain outside this five-profile source boundary."
   ],
   "reproduction": [
-    "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
+    "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <task-aot-build> -o <task-publish> -p:UserAotValidation=true",
     "Run the published OfficeIMO.IWork.AotSmoke executable directly."
   ],
   "localReview": {

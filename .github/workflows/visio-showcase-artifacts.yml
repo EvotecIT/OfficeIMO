@@ -6,12 +6,12 @@ on:
       - master
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - 'OfficeIMO.Visio/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Examples/OfficeIMO.Examples.csproj'
-      - 'OfficeIMO.Examples/Visio/**'
-      - 'OfficeIMO.Examples/Program.cs'
-      - 'OfficeIMO.Examples/README.md'
+      - 'Sources/OfficeIMO.Visio/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj'
+      - 'Sources/OfficeIMO.Examples/Visio/**'
+      - 'Sources/OfficeIMO.Examples/Program.cs'
+      - 'Sources/OfficeIMO.Examples/README.md'
       - 'Docs/officeimo.visio*.md'
       - '.github/scripts/Assert-VisioShowcase*.ps1'
       - '.github/workflows/visio-showcase-artifacts.yml'
@@ -19,12 +19,12 @@ on:
     branches:
       - master
     paths:
-      - 'OfficeIMO.Visio/**'
-      - 'OfficeIMO.Core/**'
-      - 'OfficeIMO.Examples/OfficeIMO.Examples.csproj'
-      - 'OfficeIMO.Examples/Visio/**'
-      - 'OfficeIMO.Examples/Program.cs'
-      - 'OfficeIMO.Examples/README.md'
+      - 'Sources/OfficeIMO.Visio/**'
+      - 'Sources/OfficeIMO.Core/**'
+      - 'Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj'
+      - 'Sources/OfficeIMO.Examples/Visio/**'
+      - 'Sources/OfficeIMO.Examples/Program.cs'
+      - 'Sources/OfficeIMO.Examples/README.md'
       - 'Docs/officeimo.visio*.md'
       - '.github/scripts/Assert-VisioShowcase*.ps1'
       - '.github/workflows/visio-showcase-artifacts.yml'
@@ -41,7 +41,7 @@ permissions:
 
 env:
   BUILD_CONFIGURATION: Release
-  SHOWCASE_PATH: OfficeIMO.Examples/bin/Release/net8.0/Documents/Visio Showcase
+  SHOWCASE_PATH: Sources/OfficeIMO.Examples/bin/Release/net8.0/Documents/Visio Showcase
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
@@ -76,10 +76,10 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Build examples
-        run: dotnet build OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
+        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
 
       - name: Generate Visio showcase and native previews
-        run: dotnet OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-native-preview
+        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-native-preview
 
       - name: Validate showcase summary
         shell: pwsh
@@ -134,10 +134,10 @@ jobs:
           }
 
       - name: Build examples
-        run: dotnet build OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
+        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
 
       - name: Generate Visio showcase and desktop previews
-        run: dotnet OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-preview
+        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-preview
 
       - name: Validate showcase summary
         shell: pwsh

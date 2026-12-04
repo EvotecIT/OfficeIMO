@@ -6,8 +6,8 @@ BeforeAll {
     }
     Import-Module $ModuleManifest -Global -ErrorAction Stop
     . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
-    $documentAssets = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../OfficeIMO.TestAssets/Documents')).ProviderPath
-    $dbxAssets = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../OfficeIMO.Email.Tests/Corpora/dbx-metadata-unknown-producer')).ProviderPath
+    $documentAssets = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.TestAssets/Documents')).ProviderPath
+    $dbxAssets = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Email.Tests/Corpora/dbx-metadata-unknown-producer')).ProviderPath
 }
 
 Describe 'Legacy Office conversion cmdlets' {

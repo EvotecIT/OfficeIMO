@@ -185,12 +185,12 @@
       "SyncAgentPluginCompatibility": true
     },
     {
-      "Path": "OfficeIMO.Tool/server.json",
+      "Path": "Sources/OfficeIMO.Tool/server.json",
       "Project": "OfficeIMO.Tool",
       "Pattern": "(?m)(?<=^  \"version\": \")\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?"
     },
     {
-      "Path": "OfficeIMO.Tool/server.json",
+      "Path": "Sources/OfficeIMO.Tool/server.json",
       "Project": "OfficeIMO.Tool",
       "Pattern": "(?m)(?<=^      \"version\": \")\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?"
     },

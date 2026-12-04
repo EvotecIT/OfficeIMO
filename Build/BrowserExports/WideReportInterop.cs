@@ -13,8 +13,8 @@ internal static class WideReportInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(assets, comparison.RootElement);
         string fixture = Path.Combine(repository, "Build", "BrowserExports", "wide-report-contracts.js");
-        string bundle = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js");
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string bundle = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js");
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var hashes = new Dictionary<string, string>();
         void Capture(string path) => hashes.Add(path, Hash(path));
         Capture(fixture); Capture(bundle);

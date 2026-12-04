@@ -1,6 +1,6 @@
 # OfficeIMO.Markdown guide
 
-This guide covers the `OfficeIMO.Markdown` API beyond the [package README](../OfficeIMO.Markdown/README.md), which shows installation and a quick start. Coverage is in the [compatibility matrix](officeimo.markdown.compatibility-matrix.md).
+This guide covers the `OfficeIMO.Markdown` API beyond the [package README](../Sources/OfficeIMO.Markdown/README.md), which shows installation and a quick start. Coverage is in the [compatibility matrix](officeimo.markdown.compatibility-matrix.md).
 
 ## Building documents
 
@@ -158,7 +158,7 @@ string markdown = document.ToMarkdown();
 
 ### Read and edit front matter as YAML
 
-Front matter is read and written by [`OfficeIMO.Yaml`](../OfficeIMO.Yaml/README.md), so nested mappings, lists, comments and quoting behave as they do in Jekyll, Hugo and other YAML tools.
+Front matter is read and written by [`OfficeIMO.Yaml`](../Sources/OfficeIMO.Yaml/README.md), so nested mappings, lists, comments and quoting behave as they do in Jekyll, Hugo and other YAML tools.
 
 ```csharp
 var document = MarkdownDocument.Load("post.md");
@@ -180,7 +180,7 @@ document.Save();
 
 ### TOML front matter
 
-Front matter between `+++` lines, as Hugo and Zola write it, is read and written by [`OfficeIMO.Toml`](../OfficeIMO.Toml/README.md) on the same `FrontMatterBlock`:
+Front matter between `+++` lines, as Hugo and Zola write it, is read and written by [`OfficeIMO.Toml`](../Sources/OfficeIMO.Toml/README.md) on the same `FrontMatterBlock`:
 
 ```csharp
 var document = MarkdownDocument.Load("content/post.md");   // starts with +++

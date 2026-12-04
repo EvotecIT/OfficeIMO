@@ -12,7 +12,7 @@ on:
       - "PowerShell/PSWriteOffice/**"
       - "Build/Build-Module.ps1"
       - "Build/Build-Release.ps1"
-      - "OfficeIMO.*/**"
+      - "Sources/OfficeIMO.*/**"
       - "Directory.Build.*"
       - "global.json"
       - "Docs/Compatibility/generated/**"

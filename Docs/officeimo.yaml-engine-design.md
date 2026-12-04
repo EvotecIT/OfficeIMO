@@ -1,6 +1,6 @@
 # YAML engine design
 
-`OfficeIMO.Yaml` is OfficeIMO's own YAML engine. It reads, edits, and writes YAML without changing anything the caller didn't change. The package has no runtime dependencies beyond `OfficeIMO.Core`, like `OfficeIMO.CSV`. This document owns the architecture and the qualification contract. The [package README](../OfficeIMO.Yaml/README.md) owns the supported API, and open work belongs in the [roadmap](ROADMAP.md#yaml-engine).
+`OfficeIMO.Yaml` is OfficeIMO's own YAML engine. It reads, edits, and writes YAML without changing anything the caller didn't change. The package has no runtime dependencies beyond `OfficeIMO.Core`, like `OfficeIMO.CSV`. This document owns the architecture and the qualification contract. The [package README](../Sources/OfficeIMO.Yaml/README.md) owns the supported API, and open work belongs in the [roadmap](ROADMAP.md#yaml-engine).
 
 ## Goals
 
@@ -182,7 +182,7 @@ baseDoc.Save("values.merged.yaml");
 - **Aliases that cannot follow their anchor:** an overlay alias whose anchored node merged into an existing base node, or that would come before its anchor in the base, is written as a copy of the anchored node and reported (`yaml-merge-alias-expanded`), because the merged base node no longer holds the overlay's value.
 - **Empty overlay documents** change nothing. With `NullRemovesKey`, a null for a key the base lacks adds nothing. A key that a null cannot remove (a merge provides it, or aliases refer into it) stays and is reported (`yaml-merge-key-not-removed`).
 - **`YamlMergeReport`** lists every added, replaced and removed path, plus diagnostics for conflicts (`yaml-merge-kind-conflict`), alias edits (`yaml-aliased-node-edited`) and renamed anchors (`yaml-merge-anchor-renamed`). `Merge-OfficeDocument -PassThruReport` writes it to the pipeline.
-- **Qualification:** committed base and overlay pairs (`OfficeIMO.TestAssets/Yaml/Merge`) must change only the lines the report accounts for, load in YamlDotNet to the result of an independent Helm-rules merge of YamlDotNet-loaded data, load alike in SharpYaml, and merge to the same bytes every time.
+- **Qualification:** committed base and overlay pairs (`Sources/OfficeIMO.TestAssets/Yaml/Merge`) must change only the lines the report accounts for, load in YamlDotNet to the result of an independent Helm-rules merge of YamlDotNet-loaded data, load alike in SharpYaml, and merge to the same bytes every time.
 
 ### Patching
 
@@ -336,7 +336,7 @@ Exceeding a limit throws `YamlLimitExceededException` with the limit's name and 
 
 No full comparison run is published yet. The seven operations above are declared as the `yaml` area of the [library comparison catalog](../Build/LibraryComparisonBenchmarks.md) against YamlDotNet 18.1.0, SharpYaml 3.17.0, VYaml 1.6.1 and OneYaml 1.2.1, and the [YAML benchmarks page](https://officeimo.com/benchmarks/yaml/) lists Windows, Linux and macOS as missing until a full run for that platform is merged. Each published run records the machine, operating system, runtime and library versions.
 
-The [benchmark README](../OfficeIMO.Yaml.Benchmarks/README.md) explains each suite and how its output is validated, including the cases a library cannot run, such as VYaml's `ManySmallFiles` load.
+The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md) explains each suite and how its output is validated, including the cases a library cannot run, such as VYaml's `ManySmallFiles` load.
 
 ## Qualification
 
@@ -350,6 +350,6 @@ The [benchmark README](../OfficeIMO.Yaml.Benchmarks/README.md) explains each sui
   - every file round-trips byte for byte;
   - scripted edits change only the edited lines (diff-checked);
   - output from OfficeIMO parses to the same data in YamlDotNet and SharpYaml, plus PyYAML/ruamel.yaml in an opt-in run, because independent readers accept what we write.
-- **Large corpus** (opt-in): about 13,000 real-world files from CI systems, Kubernetes and Helm, Compose, OpenAPI, Ansible, CloudFormation and SAM, Home Assistant, front matter and application configuration, pinned in `OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json` and fetched into a local cache that is never committed. Every file goes through the parse, value-equivalence, byte-exact round-trip and default-versus-`Strict` checks, and every Helm values file through the merge checks. The [benchmark README](../OfficeIMO.Yaml.Benchmarks/README.md#large-real-world-corpus) has the commands.
+- **Large corpus** (opt-in): about 13,000 real-world files from CI systems, Kubernetes and Helm, Compose, OpenAPI, Ansible, CloudFormation and SAM, Home Assistant, front matter and application configuration, pinned in `Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json` and fetched into a local cache that is never committed. Every file goes through the parse, value-equivalence, byte-exact round-trip and default-versus-`Strict` checks, and every Helm values file through the merge checks. The [benchmark README](../Sources/OfficeIMO.Yaml.Benchmarks/README.md#large-real-world-corpus) has the commands.
 - **Hostile input:** limit tests at the parser boundary, plus an opt-in, seeded mutation run over the large corpus in which only `YamlException`, `YamlLimitExceededException` or `OperationCanceledException` may escape, nothing may hang and allocation stays within budget.
 - **Targets:** net472/net8.0/net10.0 test lanes, an AotSmoke consumer for the reader, model and generated serializer, and a package consumer for the final package.

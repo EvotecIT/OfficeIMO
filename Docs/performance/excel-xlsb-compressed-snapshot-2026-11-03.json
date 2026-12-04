@@ -4,23 +4,23 @@
   "implementation_commit": "11d6fff204316a74989904d7d3b6a2974b391fa1",
   "reviewed_source_files": [
     {
-      "path": "OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedWriteBenchmarks.cs",
+      "path": "Sources/OfficeIMO.Excel.Benchmarks/ExcelReaderGeneratedWriteBenchmarks.cs",
       "sha256": "30a1008998b69503283776f7532b55837773d84c5fe4a1ff13f02c2a6de8a318"
     },
     {
-      "path": "OfficeIMO.Excel.Tests/Excel.Xlsb.NativeWrite.Streaming.cs",
+      "path": "Sources/OfficeIMO.Excel.Tests/Excel.Xlsb.NativeWrite.Streaming.cs",
       "sha256": "3a2bd64ffb2bc7e5204e76ca05eb44240c1926dd5cea7859c89472b2ea94e21f"
     },
     {
-      "path": "OfficeIMO.Excel/ExcelDocument.DirectDataSet.TableModel.cs",
+      "path": "Sources/OfficeIMO.Excel/ExcelDocument.DirectDataSet.TableModel.cs",
       "sha256": "eacc5c736070dc2b9a5da05bbe9cec1bc32703c7dbba45fb5fd2d6923ce9ce64"
     },
     {
-      "path": "OfficeIMO.Excel/Xlsb/Write/XlsbNewPackageWriter.Buffer.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Write/XlsbNewPackageWriter.Buffer.cs",
       "sha256": "9821c0561c616c512b3d0a77d43fbafc6bbc2370bed16204c88c1473e9795d2c"
     },
     {
-      "path": "OfficeIMO.Excel/Xlsb/Write/XlsbNewPackageWriter.cs",
+      "path": "Sources/OfficeIMO.Excel/Xlsb/Write/XlsbNewPackageWriter.cs",
       "sha256": "a828b10bf258f332e24a85f91ba01cabb42534817dda7019bb8c9193a7b4b8be"
     }
   ],

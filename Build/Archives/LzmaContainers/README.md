@@ -1,6 +1,6 @@
 # ZIP LZMA and LZMA-alone wire evidence
 
-The [retained fixtures](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers) contain an original 6,126-byte signal, empty streams, native archives and targeted framing mutations. The [fixture manifest](fixtures.sha256) has SHA-256 `95e887f31132c00ed5f127d9aa47677478f4c6a2a677c1964737087c7ce59e89`. The [oracle results](oracle.json) include executable hashes, ZIP wire fields and the observed status and output for each reader. The standard test suite exercises these bytes without native tools.
+The [retained fixtures](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers) contain an original 6,126-byte signal, empty streams, native archives and targeted framing mutations. The [fixture manifest](fixtures.sha256) has SHA-256 `95e887f31132c00ed5f127d9aa47677478f4c6a2a677c1964737087c7ce59e89`. The [oracle results](oracle.json) include executable hashes, ZIP wire fields and the observed status and output for each reader. The standard test suite exercises these bytes without native tools.
 
 ## Wire and reader policy
 
@@ -26,7 +26,7 @@ The first property byte can range from 0 through 224. The following unsigned 32-
 
 ## Descriptor replay
 
-[Descriptor evidence](descriptor-oracle.json) records the exact archive and plaintext hashes, tool identities and native extraction results for the [retained descriptor fixtures](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers/Descriptors). Run the supplemental replay with the recorded 7-Zip and Windows bsdtar executables. The compressed LZMA members come from the retained native ZIP files. The script rebuilds their descriptor and ZIP metadata envelopes.
+[Descriptor evidence](descriptor-oracle.json) records the exact archive and plaintext hashes, tool identities and native extraction results for the [retained descriptor fixtures](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers/Descriptors). Run the supplemental replay with the recorded 7-Zip and Windows bsdtar executables. The compressed LZMA members come from the retained native ZIP files. The script rebuilds their descriptor and ZIP metadata envelopes.
 
 ```sh
 python3 Build/Archives/LzmaContainers/replay_descriptors.py --7zz "$seven_zip" --bsdtar "$bsd_tar"
@@ -40,7 +40,7 @@ Run on Linux x64 using 7-Zip 26.06, XZ Utils 5.4.5 and CPython 3.12.3 with the e
 
 ```sh
 python3 -B Build/Archives/LzmaContainers/replay.py --7zz "$seven_zip" &&
-    (cd OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers &&
+    (cd Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentLzmaContainers &&
         sha256sum --check ../../../Build/Archives/LzmaContainers/fixtures.sha256)
 ```
 

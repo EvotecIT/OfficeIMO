@@ -26,7 +26,7 @@ New-BenchmarkSuite "officeimo-pdf-$($family.ToLowerInvariant())" {
     Add-BenchmarkMetadata SpecSha256 (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'pdf-phases.benchmark.ps1') -Algorithm SHA256).Hash
     Add-BenchmarkMetadata WrapperSha256 (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'Run-PdfPhaseBenchmarks.ps1') -Algorithm SHA256).Hash
     foreach ($name in 'PdfRuntimeCorpus.cs', 'PdfRuntimeWorkload.cs', 'PdfRuntimeWorkload.Validation.cs', 'PdfRuntimeWorkload.Destination.cs', 'PdfRuntimeWorkload.FirstWrite.cs', 'FirstWriteFileStream.cs', 'PdfRenderStageWorkload.cs', 'PdfRenderStageWorkload.Validation.cs', 'PdfClosedLedgerRuntimeWorkload.cs') {
-        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
+        Add-BenchmarkMetadata "$name.Sha256" (Get-FileHash -LiteralPath (Join-Path $repositoryRoot "Sources/OfficeIMO.Pdf.Benchmarks/$name") -Algorithm SHA256).Hash
     }
     foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Pdf', 'OfficeIMO.Pdf.Benchmarks') {
         $path = Join-Path $binaryRoot "$name.dll"
@@ -56,7 +56,7 @@ New-BenchmarkSuite "officeimo-pdf-$($family.ToLowerInvariant())" {
                 $workload = [OfficeIMO.Pdf.Benchmarks.PdfRuntimeWorkload]::new($selector)
                 $workload.PrepareDestination()
             } else {
-                $path = Join-Path $repositoryRoot "OfficeIMO.TestAssets/TableGeometry/ruled-ledger-$selector-native.pdf"
+                $path = Join-Path $repositoryRoot "Sources/OfficeIMO.TestAssets/TableGeometry/ruled-ledger-$selector-native.pdf"
                 $geometry = [OfficeIMO.Pdf.Benchmarks.PdfClosedLedgerExpectedGeometry] $expectedGeometry
                 $workload = [OfficeIMO.Pdf.Benchmarks.PdfClosedLedgerRuntimeWorkload]::new($path, $geometry)
             }

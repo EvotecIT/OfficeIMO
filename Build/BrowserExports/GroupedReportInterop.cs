@@ -16,9 +16,9 @@ internal static class GroupedReportInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(assets, comparison.RootElement);
         string fixturePath = Path.Combine(repository, "Build", "BrowserExports", "grouped-report-contracts.js");
-        string bundlePath = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js");
-        string examplePath = Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs");
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string bundlePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js");
+        string examplePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs");
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var hashes = new Dictionary<string, string> { [fixturePath] = Hash(fixturePath), [bundlePath] = Hash(bundlePath), [examplePath] = Hash(examplePath) };
         foreach (string file in Directory.EnumerateFiles(moduleRoot, "*.js", SearchOption.AllDirectories)) hashes.Add(file, Hash(file));
         var canopyInputs = new Dictionary<string, string>();

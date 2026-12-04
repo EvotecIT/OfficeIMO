@@ -10,7 +10,7 @@
     "architecture": "arm64",
     "sdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "executions": [
     {
       "targetFramework": "net8.0",
@@ -155,7 +155,7 @@
     "targetedConfirmationUsed": false
   },
   "nativeApplicationEvidence": {
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-resized-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-resized-v15.4.json",
     "manifestSha256": "e67bfec21cb7dccb3dc5953b84379c34c497fa7d4ad4fe33665f6bc8322a4485",
     "producer": "Keynote 15.4 (7051.0.79)",
     "workflow": "Open all three slides without repair; JPEG width420 to421; save/close/reopen; native PPTX/PDF export and nine inspected native/composed PDF rasters.",

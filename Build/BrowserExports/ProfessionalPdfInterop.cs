@@ -16,9 +16,9 @@ internal static class ProfessionalPdfInterop {
         using var comparison = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "Build", "BrowserExports", "comparison-assets.json")));
         DataTablesInterop.VerifyAssets(assets, comparison.RootElement);
         string scriptPath = Path.Combine(repository, "Build", "BrowserExports", "professional-pdf-contracts.js"), script = File.ReadAllText(scriptPath);
-        string examplePath = Path.Combine(repository, "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs");
-        string bundlePath = Path.Combine(repository, "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
-        string moduleRoot = Path.Combine(repository, "OfficeIMO.JavaScript", "dist");
+        string examplePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript.Examples", "report-engine-job.mjs");
+        string bundlePath = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "bundles", "officeimo.js"), bundle = File.ReadAllText(bundlePath);
+        string moduleRoot = Path.Combine(repository, "Sources", "OfficeIMO.JavaScript", "dist");
         var moduleHashes = Directory.EnumerateFiles(moduleRoot, "*.js", SearchOption.AllDirectories).ToDictionary(path => Path.GetRelativePath(moduleRoot, path), Hash);
         string exampleHash = Hash(examplePath), bundleHash = Hash(bundlePath), scriptHash = Hash(scriptPath);
         var canopyInputs = new Dictionary<string, string>();
@@ -26,7 +26,7 @@ internal static class ProfessionalPdfInterop {
             canopyInputs.Add(name, File.ReadAllText(Path.Combine(canopy, name)));
         var canopyHashes = canopyInputs.ToDictionary(pair => pair.Key, pair => Hash(Path.Combine(canopy, pair.Key)));
         string Font(string name) => Convert.ToBase64String(File.ReadAllBytes(Path.Combine(repository, "Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "Carlito-" + name + ".ttf")));
-        string chartPath = Path.Combine(repository, "OfficeIMO.TestAssets", "JavaScript", "professional-service-status.png");
+        string chartPath = Path.Combine(repository, "Sources", "OfficeIMO.TestAssets", "JavaScript", "professional-service-status.png");
         string chartProvenancePath = Path.ChangeExtension(chartPath, ".json");
         using var chartProvenance = JsonDocument.Parse(File.ReadAllText(chartProvenancePath));
         string chartHash = Hash(chartPath), chartProvenanceHash = Hash(chartProvenancePath);

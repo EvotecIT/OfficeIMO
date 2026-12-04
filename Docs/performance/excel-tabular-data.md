@@ -203,11 +203,11 @@ The matrix uses the existing runner, with the pinned input root supplied through
 
 ```sh
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --filter '*ExcelReaderGenerated*' --inProcess --warmupCount 8 --iterationCount 12 \
   --invocationCount 16 --unrollFactor 1 --outliers DontRemove --artifacts <output>/bdn
 lockf -k "${EVOTEC_SCRATCH_ROOT:?Set EVOTEC_SCRATCH_ROOT}/heavy-run.lock" \
-  dotnet OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
+  dotnet Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll \
   --compare-xlbench-shapes 9 2
 ```
 
@@ -1549,7 +1549,7 @@ removed. I retain repeatable smaller gains alongside the 20% research target.
 The opt-in comparison is reproducible with the existing runner.
 
 ```sh
-dotnet run --project OfficeIMO.CSV.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
+dotnet run --project Sources/OfficeIMO.CSV.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
 ```
 
 The library compiles for all four targets. The final .NET 10 suites pass 8,120

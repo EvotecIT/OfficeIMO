@@ -11,8 +11,8 @@ Usage (Python 3, no third-party packages):
 
 Inputs are https://github.com/adobe-type-tools/cmap-resources and
 https://github.com/adobe-type-tools/mapping-resources-pdf (both BSD-3-Clause). The script writes
-OfficeIMO.Pdf/Resources/AdobeCMaps/Adobe-<Ordering>.bin, source.json with the upstream revisions and
-input hashes, and OfficeIMO.Pdf/Reading/Font/PdfPredefinedCMap.Catalog.Generated.cs.
+Sources/OfficeIMO.Pdf/Resources/AdobeCMaps/Adobe-<Ordering>.bin, source.json with the upstream revisions and
+input hashes, and Sources/OfficeIMO.Pdf/Reading/Font/PdfPredefinedCMap.Catalog.Generated.cs.
 """
 import hashlib
 import json
@@ -39,8 +39,8 @@ COPYRIGHT = ("Mapping data derived from Adobe CMap Resources and Adobe Mapping R
 
 TOKEN = re.compile(rb"<[0-9A-Fa-f\s]*>|/[^\s/<>\[\]()]+|\[|\]|[^\s/<>\[\]()%]+|%[^\r\n]*")
 REPO = Path(__file__).resolve().parent.parent
-OUTPUT = REPO / "OfficeIMO.Pdf" / "Resources" / "AdobeCMaps"
-CATALOG = REPO / "OfficeIMO.Pdf" / "Reading" / "Font" / "PdfPredefinedCMap.Catalog.Generated.cs"
+OUTPUT = REPO / "Sources" / "OfficeIMO.Pdf" / "Resources" / "AdobeCMaps"
+CATALOG = REPO / "Sources" / "OfficeIMO.Pdf" / "Reading" / "Font" / "PdfPredefinedCMap.Catalog.Generated.cs"
 
 
 def tokens(data):

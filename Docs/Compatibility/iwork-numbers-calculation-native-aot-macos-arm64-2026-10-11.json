@@ -6,7 +6,7 @@
     "model": "Mac16,10 AppleM4",
     "dotnetSdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "recordedUtc": "2026-10-11T03:00:05.110702+00:00",
   "sourceRevision": "58363542ae7af9ad3c593c27226001aff0699483",
   "buildCheckoutBase": "892658ba61efa35fbf46cfbd354d73e352734ac4",
@@ -173,7 +173,7 @@
     "logSha256": "d8f3f20759f2f68d0491f3da32d573c8dc2b04e5d99e2e5e5d1e09267decdfbf"
   },
   "nativeManifest": {
-    "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-calculation-v14.5.json",
+    "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-calculation-v14.5.json",
     "sha256": "56b3bf6a28274a13a7464b8c6a90b3e34839b3a8583b0b0532c3a94371446665"
   },
   "nativeApplicationEvidence": {

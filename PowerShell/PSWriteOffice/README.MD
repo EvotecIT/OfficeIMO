@@ -284,7 +284,7 @@ Get-Command -Module PSWriteOffice -Noun OfficeExcel*
 - [Examples](Examples), runnable scripts for every format.
 - [Migration guide](../../MIGRATION.md) for scripts written against 3.5 and earlier.
 
-Electronic invoices are no longer part of PSWriteOffice; use the [OfficeIMO.Invoicing](../../OfficeIMO.Invoicing/README.md) packages from .NET.
+Electronic invoices are no longer part of PSWriteOffice; use the [OfficeIMO.Invoicing](../../Sources/OfficeIMO.Invoicing/README.md) packages from .NET.
 
 ## Contributing
 

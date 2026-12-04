@@ -1,0 +1,118 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <None Include="..\..\Assets\OfficeIMO.png" Link="NativeOptionAssets\OfficeIMO.png" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">
+      $(TargetFrameworks);net472
+    </TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit assertions and Open XML value wrappers establish non-null test fixtures that Roslyn cannot track consistently across legacy TFMs. Keep nullable return, write, and explicit-null diagnostics enabled. -->
+    <NoWarn>$(NoWarn);CS8600;CS8602;CS8604</NoWarn>
+    <LangVersion>Latest</LangVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(WordPerformanceEvidence)' == 'true'">
+    <DefineConstants>$(DefineConstants);WORD_PERFORMANCE_EVIDENCE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoFixture" Version="4.18.1" />
+    <!-- Tests read saved packages with the Open XML SDK as an independent reader; the engine does not use it. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="OpenMcdf" Version="3.1.4" />
+    <PackageReference Include="PdfPig" Version="0.1.14" />
+    <PackageReference Include="SemanticComparison" Version="4.1.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="coverlet.collector" Version="10.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
+    <ProjectReference Include="..\OfficeIMO.GoogleWorkspace\OfficeIMO.GoogleWorkspace.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Markdown\OfficeIMO.Markdown.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Pdf\OfficeIMO.Pdf.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Security\OfficeIMO.Security.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word.GoogleDocs\OfficeIMO.Word.GoogleDocs.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\OfficeIMO.TestAssets\ChartImageThemeFixture.cs" Link="Shared\ChartImageThemeFixture.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\TestStreams\**\*.cs" Link="TestStreams\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\OpenXmlValidationFormatting.cs" Link="Shared\OpenXmlValidationFormatting.cs" />
+    <Compile Include="..\OfficeIMO.Pdf.Tests\Pdf\PdfPngTestImages.cs" Link="Pdf\PdfPngTestImages.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\OfficeInteroperabilityCorpusManifest.cs" Link="OfficeInteroperabilityCorpusManifest.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\WordEvidenceCorpusManifest.cs" Link="WordEvidenceCorpusManifest.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\RasterColorTestSupport.cs" Link="RasterColorTestSupport.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.ColorEmoji.cs" Link="ManagedTextShapingTestAssets.ColorEmoji.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.HorizontalMetrics.cs" Link="ManagedTextShapingTestAssets.HorizontalMetrics.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.Measurement.cs" Link="ManagedTextShapingTestAssets.Measurement.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\Pdf\PdfOperatorSearchText.cs" Link="Pdf\PdfOperatorSearchText.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\Pdf\OfficeSvgPartDamage.cs" Link="Pdf\OfficeSvgPartDamage.cs" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.Text" />
+    <Using Include="System.Collections" />
+    <Using Include="OfficeIMO.TestSupport" />
+    <Using Include="OfficeIMO.Tests.OpenXmlValidationFormatting" Static="true" />
+    <Using Include="OfficeIMO.Drawing" />
+    <Using Include="OfficeIMO.Security.OfficePackageSignatureArchive" Alias="OfficePackageSignatureArchive" />
+    <Using Include="OfficeIMO.Security.OfficePackageDigestResult" Alias="OfficePackageDigestResult" />
+    <Using Include="OfficeIMO.Security.OfficePackageSigningOptions" Alias="OfficePackageSigningOptions" />
+    <Using Include="OfficeIMO.Security.OfficePackageSigningResult" Alias="OfficePackageSigningResult" />
+    <Using Include="OfficeIMO.Security.OfficePackageSignatureWriter" Alias="OfficePackageSignatureWriter" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\OfficeIMO.TestAssets\Documents\**" Link="Documents\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
+    <None Include="..\OfficeIMO.TestAssets\Images\**" Link="Images\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="Always" />
+    <None Include="..\OfficeIMO.Pdf.Tests\Pdf\ReferenceBaselines\*.docx" Link="WordLayoutFixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.Drawing.Tests\TestAssets\NotoSansSC-BaselineSubset.ttf" Link="Fonts\NotoSansSC-BaselineSubset.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Assets\PowerPointTemplates\PowerPointAdvancedRoadmap.pptx" Link="Documents\Charts\SeriesPaint\advanced-ribbon.pptx" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\OfficeIMO.TestAssets\Images\Kulek.jpg" Link="Images\Kulek.jpg" LogicalName="OfficeIMO.Tests.Images.Kulek.jpg" />
+  </ItemGroup>
+
+  <PropertyGroup Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' == 'false' ">
+    <RestoreAdditionalProjectFallbackFolders></RestoreAdditionalProjectFallbackFolders>
+  </PropertyGroup>
+
+  <ItemGroup><Using Include="OfficeIMO.Word.Pdf" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\OfficeIMO.Pdf.Word\OfficeIMO.Pdf.Word.csproj" /></ItemGroup>
+  <ItemGroup><Using Include="OfficeIMO.Pdf.Word" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordNodeXml.cs" Link="Shared\WordNodeXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPackageXml.cs" Link="Shared\WordPackageXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordChartXml.cs" Link="Shared\WordChartXml.cs" />
+    <Compile Include="..\OfficeIMO.Examples\Word\MarketReadiness\MarketReadinessGalleryFolder.cs" Link="Examples\MarketReadinessGalleryFolder.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);WORD_SCHEMA_CHECKS_OFFICE_ERRORS</DefineConstants>
+  </PropertyGroup>
+</Project>

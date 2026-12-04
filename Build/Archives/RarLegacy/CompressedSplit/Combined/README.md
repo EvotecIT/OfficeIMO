@@ -2,7 +2,7 @@
 
 The [wire supplement](V29-SOLID-SPLIT-SUPPLEMENT.md) covers the intersection of the standalone solid and ordered split profiles. It qualifies unencrypted old- and new-name RAR4 volumes with regular version-29 method-`0x33` members and a 64 KiB dictionary. Every nonfinal volume has an open file part. Each volume has a checked footer followed by exact EOF.
 
-The [fixture index](../../../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/combined/cases.json) gives ordered paths, expected member lengths and SHA-256 values, and replacement-volume numbers for each control.
+The [fixture index](../../../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/split-compressed-v29/combined/cases.json) gives ordered paths, expected member lengths and SHA-256 values, and replacement-volume numbers for each control.
 
 | Fixture | Verified behavior |
 | --- | --- |

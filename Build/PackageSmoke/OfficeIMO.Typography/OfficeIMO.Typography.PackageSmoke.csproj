@@ -19,10 +19,10 @@
     <None Include="..\..\..\Website\Apps\OfficeIMO.Web.Converter\Assets\Fonts\NotoSansArabic-Regular.ttf"
           Link="TestAssets\NotoSansArabic-Regular.ttf"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Regular.woff2"
+    <None Include="..\..\..\Sources\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Regular.woff2"
           Link="TestAssets\OpenSans-Regular.woff2"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\OfficeIMO.Drawing.Tests\TestAssets\RobotoFlex.ttf"
+    <None Include="..\..\..\Sources\OfficeIMO.Drawing.Tests\TestAssets\RobotoFlex.ttf"
           Link="TestAssets\RobotoFlex.ttf"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

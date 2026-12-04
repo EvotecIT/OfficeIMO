@@ -95,23 +95,23 @@
   "assemblyHashes": [
     {
       "sha256": "91fc793a2d32d673f893016e9e7e87521a9e212939d0c88d404eadc815d7c642",
-      "artifact": "OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.dll"
+      "artifact": "Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.dll"
     },
     {
       "sha256": "1c421ddd63dec8adcda87910ee66f6a21fc9d9d36188e272805676a88d8b4729",
-      "artifact": "OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Core.dll"
+      "artifact": "Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Core.dll"
     },
     {
       "sha256": "eefc9cf9661ef1d5cd061076a6c51f68b5e668441212739a57ce4743eee1f852",
-      "artifact": "OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll"
+      "artifact": "Sources/OfficeIMO.Excel.Benchmarks/bin/Release/net10.0/OfficeIMO.Excel.Benchmarks.dll"
     },
     {
       "sha256": "30526fd9bdfd34053c4014167b02ef0edcd11c335c9e7ce4b3d0974b59234572",
-      "artifact": "OfficeIMO.CSV.Benchmarks/bin/Release/net10.0/OfficeIMO.CSV.dll"
+      "artifact": "Sources/OfficeIMO.CSV.Benchmarks/bin/Release/net10.0/OfficeIMO.CSV.dll"
     },
     {
       "sha256": "d6d28f58030b7c153f85a47273e1d62cc92359f97a93f2107353631c3b3fd54a",
-      "artifact": "OfficeIMO.CSV.Benchmarks/bin/Release/net10.0/OfficeIMO.CSV.Benchmarks.dll"
+      "artifact": "Sources/OfficeIMO.CSV.Benchmarks/bin/Release/net10.0/OfficeIMO.CSV.Benchmarks.dll"
     },
     {
       "sha256": "b80aeb1f551c421c7d14721b49c93256d1f665e7be428670c4412f2a7ce1d809",

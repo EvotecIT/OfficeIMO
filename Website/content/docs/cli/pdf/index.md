@@ -77,7 +77,7 @@ officeimo pdf providers --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesser
 officeimo pdf ocr scan.pdf --output searchable.pdf --ocr-provider tesseract-cli --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll --ocr-language eng
 ```
 
-OCR adds a text layer to the source pages. Configure the provider with repeated `--ocr-option key=value` entries and set a minimum recognition confidence with `--ocr-min-confidence 0..1`; `--pages` and `--dpi` limit the work. Recognition confidence is provider evidence, not a guarantee of correct text. The [Tesseract provider options](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Ocr.Tesseract/README.md) list the supported keys.
+OCR adds a text layer to the source pages. Configure the provider with repeated `--ocr-option key=value` entries and set a minimum recognition confidence with `--ocr-min-confidence 0..1`; `--pages` and `--dpi` limit the work. Recognition confidence is provider evidence, not a guarantee of correct text. The [Tesseract provider options](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Ocr.Tesseract/README.md) list the supported keys.
 
 ## Page images
 

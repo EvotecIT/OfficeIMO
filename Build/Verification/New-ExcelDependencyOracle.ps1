@@ -9,7 +9,7 @@ are producer artifacts, not an expected numeric solution to an unsupported cycle
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $application = $null
 $workbooks = $null
 $records = @()

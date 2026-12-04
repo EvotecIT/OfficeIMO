@@ -12,7 +12,7 @@
   <ItemGroup Condition="'$(EnableOfficeIMOIWorkPackageSmoke)' == 'true'">
     <PackageReference Include="OfficeIMO.Reader.IWork" Version="[$(OfficeIMOIWorkPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Workflows.IWork" Version="[$(OfficeIMOIWorkPackageVersion)]" />
-    <None Include="../../../OfficeIMO.TestAssets/Documents/IWorkCorpus/nim-iwork/simple.*"
+    <None Include="../../../Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/nim-iwork/simple.*"
           Link="Fixtures/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -4,9 +4,9 @@ This guide captures the current public extension surface for `OfficeIMO.Markdown
 
 Runnable sample:
 
-- `OfficeIMO.Examples/Markdown/Markdown07_Custom_Extensions.cs`
-- `OfficeIMO.Examples/Markdown/Markdown08_Custom_Block_Parsers.cs`
-- `OfficeIMO.Examples/Markdown/Markdown09_Custom_Markdown_Write_Overrides.cs`
+- `Sources/OfficeIMO.Examples/Markdown/Markdown07_Custom_Extensions.cs`
+- `Sources/OfficeIMO.Examples/Markdown/Markdown08_Custom_Block_Parsers.cs`
+- `Sources/OfficeIMO.Examples/Markdown/Markdown09_Custom_Markdown_Write_Overrides.cs`
 
 ## What You Can Extend Today
 
@@ -265,7 +265,7 @@ Render and write contexts expose `TryCreateSourceSlice(...)` and `TryCreateOrigi
 - `BuildTocEntries(...)`
 - `RenderBlock(...)`
 
-See `OfficeIMO.Examples/Markdown/Markdown09_Custom_Markdown_Write_Overrides.cs` for a runnable example that writes both default markdown and a customized markdown profile using a contextual TOC override plus a legacy-compatible callout override.
+See `Sources/OfficeIMO.Examples/Markdown/Markdown09_Custom_Markdown_Write_Overrides.cs` for a runnable example that writes both default markdown and a customized markdown profile using a contextual TOC override plus a legacy-compatible callout override.
 
 `MarkdownSaveOptions.InlineRenderExtensions` provides the matching seam for inline Markdown output. Register a `MarkdownInlineMarkdownRenderExtension` for the inline type you want to override during `MarkdownDocument.ToMarkdown(...)`. Later registrations win when several extensions match the same inline object, and returning `null` from the delegate falls back to the inline's own `IRenderableMarkdownInline.RenderMarkdown()` implementation. Use `MarkdownInlineMarkdownRenderExtension.CreateContextual(...)` when serialization needs the active `MarkdownSaveOptions`, top-level document context helpers, or parsed source spans from the semantic object tree.
 

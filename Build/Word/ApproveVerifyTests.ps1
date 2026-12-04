@@ -10,7 +10,7 @@ if ($SolutionRoot -and (Test-Path -Path $SolutionPath)) {
 
     # Limit the search to the Verify snapshots for Word tests so we don't
     # recurse the entire repo (which can be very slow on Windows).
-    $verifyRoot = [io.path]::Combine($SolutionRoot, 'OfficeIMO.VerifyTests', 'Word', 'verified')
+    $verifyRoot = [io.path]::Combine($SolutionRoot, 'Sources', 'OfficeIMO.VerifyTests', 'Word', 'verified')
     if (-not (Test-Path -Path $verifyRoot)) {
         Write-Host "Verify directory not found at $verifyRoot" -ForegroundColor Yellow
         return

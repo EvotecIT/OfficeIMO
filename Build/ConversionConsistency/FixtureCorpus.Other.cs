@@ -11,7 +11,7 @@ namespace OfficeIMO.ConversionConsistency;
 internal static partial class FixtureCorpus {
     private static async Task AddOtherFormatsAsync(string repository, string output, string family, List<ConsistencyCase> cases) {
         const int width = 480, height = 320;
-        byte[] font = File.ReadAllBytes(Path.Combine(repository, "OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2"));
+        byte[] font = File.ReadAllBytes(Path.Combine(repository, "Sources/OfficeIMO.Drawing.Tests/TestAssets/OpenSans-Regular.woff2"));
         string commonCss = $"@font-face{{font-family:'{family}';src:url(data:font/woff2;base64,{Convert.ToBase64String(font)})}}" +
             $"html,body{{margin:0;padding:0;background:white;font-family:'{family}';font-size:16px;line-height:24px}}" +
             "p{margin:0 0 12px 0}";

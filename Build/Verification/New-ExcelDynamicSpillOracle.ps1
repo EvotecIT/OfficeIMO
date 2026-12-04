@@ -6,7 +6,7 @@ Creates independent dynamic-spill lifecycle cases using a separate desktop Excel
 param()
 $ErrorActionPreference = 'Stop'
 $repositoryRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$directory = Join-Path $repositoryRoot 'OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
+$directory = Join-Path $repositoryRoot 'Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaCorpus'
 $path = Join-Path $directory 'dynamic-spills.xlsx'
 $application = $null
 $workbooks = $null

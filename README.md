@@ -14,9 +14,9 @@ OfficeIMO creates, edits, reads and converts Word, Excel, PowerPoint and PDF fil
 | --- | --- | --- |
 | .NET | Focused NuGet packages, one per format or conversion | `dotnet add package OfficeIMO` |
 | PowerShell 5.1 and 7 | [PSWriteOffice](PowerShell/PSWriteOffice/README.MD) | `Install-Module PSWriteOffice` |
-| A terminal or CI job | The `officeimo` command line ([OfficeIMO.Tool](OfficeIMO.Tool/README.md)) | `dotnet tool install --global OfficeIMO.Tool` (.NET 10 SDK) |
+| A terminal or CI job | The `officeimo` command line ([OfficeIMO.Tool](Sources/OfficeIMO.Tool/README.md)) | `dotnet tool install --global OfficeIMO.Tool` (.NET 10 SDK) |
 | An AI agent | The same tool as an MCP server, with the [Document Tools plugin](.agents/plugins/officeimo-document-tools/README.md) for Claude Code, Codex, VS Code and Cursor | `officeimo mcp serve --stdio` |
-| A desktop app | [OfficeIMO Studio](https://officeimo.com/studio/) for reading, marking up, filling, converting, protecting and signing documents on Windows and Linux ([README](OfficeIMO.Studio/README.md)); native Mac, iPad and iPhone apps are in development ([README](Apple/OfficeIMOStudio/README.md)) | [Downloads](https://officeimo.com/downloads/) |
+| A desktop app | [OfficeIMO Studio](https://officeimo.com/studio/) for reading, marking up, filling, converting, protecting and signing documents on Windows and Linux ([README](Sources/OfficeIMO.Studio/README.md)); native Mac, iPad and iPhone apps are in development ([README](Apple/OfficeIMOStudio/README.md)) | [Downloads](https://officeimo.com/downloads/) |
 | A browser | [Browser tools](https://officeimo.com/convert/) that convert and organize files in the tab, without uploading them | [officeimo.com](https://officeimo.com/) |
 
 ## Why OfficeIMO
@@ -86,7 +86,7 @@ using (var deck = PowerPointDocument.Create("Sales.pptx")) {
 record Sale(string Region, decimal Revenue, double Growth);
 ```
 <!-- /powerforge:code -->
-Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` and `Save`; `AddParagraph`, `AddTable` and `AddChart` return what they created; `SaveAsPdf` and the other `SaveAs` methods write another format and return the conversion report. The other engines keep the same `Create`, `Load` and `Save` lifecycle with content APIs that fit their format, such as `OneNoteSection` for OneNote. `OfficeConverter.Convert` converts files and whole folders, with resumable batches; the [OfficeIMO package README](OfficeIMO/README.md) shows how. Themes, colors and lengths are shared by every format and described in [OfficeIMO.Core](OfficeIMO.Core/README.md).
+Word, Excel and PowerPoint share one shape: `{Format}Document.Create`, `Load` and `Save`; `AddParagraph`, `AddTable` and `AddChart` return what they created; `SaveAsPdf` and the other `SaveAs` methods write another format and return the conversion report. The other engines keep the same `Create`, `Load` and `Save` lifecycle with content APIs that fit their format, such as `OneNoteSection` for OneNote. `OfficeConverter.Convert` converts files and whole folders, with resumable batches; the [OfficeIMO package README](Sources/OfficeIMO/README.md) shows how. Themes, colors and lengths are shared by every format and described in [OfficeIMO.Core](Sources/OfficeIMO.Core/README.md).
 
 ## Formats
 
@@ -115,9 +115,9 @@ Pick two formats on the [interactive format map](https://officeimo.com/) to see 
 
 ## Read documents for search and AI
 
-`OfficeDocumentReader` from [OfficeIMO.Reader.All](OfficeIMO.Reader.All/README.md) reads any supported format into text, tables, metadata and chunks with source locations, ready for indexing or an AI pipeline. [OfficeIMO.Reader.DocumentExtraction](OfficeIMO.Reader.DocumentExtraction/README.md) offers the same reading as a provider for `Microsoft.Extensions.DocumentExtraction` (preview). Scanned pages go through an optional OCR provider ([OfficeIMO.Ocr](OfficeIMO.Ocr/README.md)). The `officeimo` MCP server exposes the same reading, search and conversion to agents.
+`OfficeDocumentReader` from [OfficeIMO.Reader.All](Sources/OfficeIMO.Reader.All/README.md) reads any supported format into text, tables, metadata and chunks with source locations, ready for indexing or an AI pipeline. [OfficeIMO.Reader.DocumentExtraction](Sources/OfficeIMO.Reader.DocumentExtraction/README.md) offers the same reading as a provider for `Microsoft.Extensions.DocumentExtraction` (preview). Scanned pages go through an optional OCR provider ([OfficeIMO.Ocr](Sources/OfficeIMO.Ocr/README.md)). The `officeimo` MCP server exposes the same reading, search and conversion to agents.
 
-Before a document leaves your hands, the engines can find and remove author names, comments, tracked changes, hidden text and other [hidden data](Docs/officeimo.hidden-data-support-matrix.md), check accessibility, and sign Word, PDF and email with [OfficeIMO.Security](OfficeIMO.Security/README.md).
+Before a document leaves your hands, the engines can find and remove author names, comments, tracked changes, hidden text and other [hidden data](Docs/officeimo.hidden-data-support-matrix.md), check accessibility, and sign Word, PDF and email with [OfficeIMO.Security](Sources/OfficeIMO.Security/README.md).
 
 ## Packages
 
@@ -125,24 +125,24 @@ Each format has its own package. Most conversions live in an adapter named `Offi
 
 | Area | Package | Document type |
 | --- | --- | --- |
-| Word `.docx`, `.doc` | [OfficeIMO.Word](OfficeIMO.Word/README.md) | `WordDocument` |
-| Excel `.xlsx`, `.xlsb`, `.xls` | [OfficeIMO.Excel](OfficeIMO.Excel/README.md) | `ExcelDocument` |
-| PowerPoint `.pptx`, `.ppt` | [OfficeIMO.PowerPoint](OfficeIMO.PowerPoint/README.md) | `PowerPointDocument` |
-| PDF | [OfficeIMO.Pdf](OfficeIMO.Pdf/README.md) | `PdfDocument` |
-| Markdown | [OfficeIMO.Markdown](OfficeIMO.Markdown/README.md) | `MarkdownDocument` |
-| HTML | [OfficeIMO.Html](OfficeIMO.Html/README.md) | `HtmlDocument` |
-| Visio | [OfficeIMO.Visio](OfficeIMO.Visio/README.md) | `VisioDocument` |
-| Project | [OfficeIMO.Project](OfficeIMO.Project/README.md) | `ProjectDocument` |
-| Access | [OfficeIMO.Access](OfficeIMO.Access/README.md) | `AccessDocument` |
-| OpenDocument | [OfficeIMO.OpenDocument](OfficeIMO.OpenDocument/README.md) | |
-| Apple Pages, Numbers, Keynote | [OfficeIMO.IWork](OfficeIMO.IWork/README.md) | |
-| OneNote | [OfficeIMO.OneNote](OfficeIMO.OneNote/README.md) | `OneNoteSection` |
-| Email and mail stores | [OfficeIMO.Email](OfficeIMO.Email/README.md) | |
-| EPUB | [OfficeIMO.Epub](OfficeIMO.Epub/README.md) | `EpubDocument` |
-| RTF | [OfficeIMO.Rtf](OfficeIMO.Rtf/README.md) | `RtfDocument` |
-| CSV, YAML, TOML | [OfficeIMO.CSV](OfficeIMO.CSV/README.md), [OfficeIMO.Yaml](OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](OfficeIMO.Toml/README.md) | |
-| Archives (ZIP, 7z, CAB, MSI, TAR, gzip) | [OfficeIMO.Archives](OfficeIMO.Archives/README.md) | |
-| File and folder conversion, printing | [OfficeIMO](OfficeIMO/README.md), [OfficeIMO.Workflows](OfficeIMO.Workflows/README.md) | `OfficeConverter` |
+| Word `.docx`, `.doc` | [OfficeIMO.Word](Sources/OfficeIMO.Word/README.md) | `WordDocument` |
+| Excel `.xlsx`, `.xlsb`, `.xls` | [OfficeIMO.Excel](Sources/OfficeIMO.Excel/README.md) | `ExcelDocument` |
+| PowerPoint `.pptx`, `.ppt` | [OfficeIMO.PowerPoint](Sources/OfficeIMO.PowerPoint/README.md) | `PowerPointDocument` |
+| PDF | [OfficeIMO.Pdf](Sources/OfficeIMO.Pdf/README.md) | `PdfDocument` |
+| Markdown | [OfficeIMO.Markdown](Sources/OfficeIMO.Markdown/README.md) | `MarkdownDocument` |
+| HTML | [OfficeIMO.Html](Sources/OfficeIMO.Html/README.md) | `HtmlDocument` |
+| Visio | [OfficeIMO.Visio](Sources/OfficeIMO.Visio/README.md) | `VisioDocument` |
+| Project | [OfficeIMO.Project](Sources/OfficeIMO.Project/README.md) | `ProjectDocument` |
+| Access | [OfficeIMO.Access](Sources/OfficeIMO.Access/README.md) | `AccessDocument` |
+| OpenDocument | [OfficeIMO.OpenDocument](Sources/OfficeIMO.OpenDocument/README.md) | |
+| Apple Pages, Numbers, Keynote | [OfficeIMO.IWork](Sources/OfficeIMO.IWork/README.md) | |
+| OneNote | [OfficeIMO.OneNote](Sources/OfficeIMO.OneNote/README.md) | `OneNoteSection` |
+| Email and mail stores | [OfficeIMO.Email](Sources/OfficeIMO.Email/README.md) | |
+| EPUB | [OfficeIMO.Epub](Sources/OfficeIMO.Epub/README.md) | `EpubDocument` |
+| RTF | [OfficeIMO.Rtf](Sources/OfficeIMO.Rtf/README.md) | `RtfDocument` |
+| CSV, YAML, TOML | [OfficeIMO.CSV](Sources/OfficeIMO.CSV/README.md), [OfficeIMO.Yaml](Sources/OfficeIMO.Yaml/README.md), [OfficeIMO.Toml](Sources/OfficeIMO.Toml/README.md) | |
+| Archives (ZIP, 7z, CAB, MSI, TAR, gzip) | [OfficeIMO.Archives](Sources/OfficeIMO.Archives/README.md) | |
+| File and folder conversion, printing | [OfficeIMO](Sources/OfficeIMO/README.md), [OfficeIMO.Workflows](Sources/OfficeIMO.Workflows/README.md) | `OfficeConverter` |
 
 The [package catalog](Docs/officeimo.package-catalog.md) lists every package, from Publisher, XPS and DjVu to Google Workspace, Confluence and electronic invoices, with its dependencies. The [operation contract](Docs/Compatibility/generated/package-operations.md) shows what each package can create, read, edit and convert.
 
@@ -158,7 +158,7 @@ Keep every OfficeIMO package in an application on the same version.
 
 - [officeimo.com](https://officeimo.com/): guides, the format map, examples and API reference.
 - [Documentation index](Docs/README.md): guides, support matrices and evidence in this repository.
-- [Examples](OfficeIMO.Examples/README.md): runnable examples for every package.
+- [Examples](Sources/OfficeIMO.Examples/README.md): runnable examples for every package.
 - [Migration guide](MIGRATION.md) and [GitHub Releases](https://github.com/EvotecIT/OfficeIMO/releases).
 - [Roadmap](Docs/ROADMAP.md).
 

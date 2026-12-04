@@ -7,7 +7,7 @@ four paragraphs and an eight-row bordered table per section. The input has
 2,655,493 bytes and SHA-256
 `d9bc26d9d04f22032d5a07813358b4344e96518eecd12c98fdc00fa9c273d51c`.
 The large PDF is an external reproduction input; the compact browser-column
-fixtures live in `OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/BrowserColumns`.
+fixtures live in `Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/BrowserColumns`.
 
 Measurements use Apple M4, macOS 27.0.1 ARM64, SDK 10.0.403 and Release builds.
 The baseline is `186819ce958a928a0d3b13cd41e9d8f808d1481b`.

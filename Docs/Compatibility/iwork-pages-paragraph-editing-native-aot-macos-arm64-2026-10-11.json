@@ -11,7 +11,7 @@
     "model": "Mac16,10 AppleM4",
     "dotnetSdk": "10.0.112"
   },
-  "project": "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
+  "project": "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj",
   "executions": [
     {
       "targetFramework": "net8.0",
@@ -168,7 +168,7 @@
     "targetedConfirmationUsed": false
   },
   "nativeApplicationEvidence": {
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-preserved-paragraphs-v15.4.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-preserved-paragraphs-v15.4.json",
     "manifestSha256": "99ebdd257d23186a79f286d21abf0c4c11f0cb40a0b6b012f050cc6ca0aba6e2",
     "producer": "Pages15.4 (7051.0.79)",
     "workflow": "Open without repair; retain three replacements/tabs/spacing and untouched rich paragraph; further native edit; save/close/reopen; native DOCX and best-quality one-page PDF export.",
@@ -185,7 +185,7 @@
   ],
   "renderingBaselineComparison": {
     "recordedUtc": "2026-10-11T00:25:17.066801+00:00",
-    "baseline": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-composed-v15.4.pdf",
+    "baseline": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-layout-composed-v15.4.pdf",
     "candidate": "pages-preserved-paragraphs-v15.4-composed.pdf",
     "renderer": "pdftocairo 26.09.0, -png -singlefile -scale-to 1200",
     "selectedUnchangedRichParagraphRectanglePixels": [

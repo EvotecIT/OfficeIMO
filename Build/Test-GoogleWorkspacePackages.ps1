@@ -17,11 +17,11 @@ $configPath = Join-Path $workingPath 'NuGet.Config'
 try {
     New-Item -ItemType Directory -Path $feed | Out-Null
     $projects = @(
-        'OfficeIMO.Core/OfficeIMO.Core.csproj',
-        'OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj',
-        'OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj',
-        'OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj',
-        'OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj'
+        'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj',
+        'Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj'
     )
     foreach ($project in $projects) {
         dotnet pack (Join-Path $repositoryRoot $project) -c Release -p:PackageVersion=$Version -o $feed

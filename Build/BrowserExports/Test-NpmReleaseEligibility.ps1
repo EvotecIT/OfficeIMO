@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 $entrypoint = Join-Path $PSScriptRoot 'Get-NpmReleaseEligibility.ps1'
 $root = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } elseif ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [IO.Path]::GetTempPath() }
 $fixture = Join-Path $root ('officeimo-npm-eligibility-' + [Guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path (Join-Path $fixture 'OfficeIMO.JavaScript/src') -Force
+$null = New-Item -ItemType Directory -Path (Join-Path $fixture 'Sources/OfficeIMO.JavaScript/src') -Force
 $names = @('GITHUB_EVENT_NAME', 'SOURCE_SHA', 'REQUESTED_QUALITY_RUN', 'REQUESTED_PUBLISH', 'REQUESTED_BOOTSTRAP', 'GITHUB_STEP_SUMMARY', 'GITHUB_OUTPUT')
 $global:OfficeNpmEligibilityFixtureState = [pscustomobject]@{ RegistryStatus = 0; RegistryBody = ''; QualityResponse = '' }
 $saved = @{}
@@ -60,9 +60,9 @@ try {
     $null = Invoke-FixtureGit -Arguments @('config', 'user.name', 'Synthetic fixture')
     $null = Invoke-FixtureGit -Arguments @('config', 'user.email', 'fixture@example.invalid')
     $null = Invoke-FixtureGit -Arguments @('config', 'commit.gpgsign', 'false')
-    $manifest = Join-Path $fixture 'OfficeIMO.JavaScript/package.json'
+    $manifest = Join-Path $fixture 'Sources/OfficeIMO.JavaScript/package.json'
     [IO.File]::WriteAllText($manifest, '{"name":"@evotecit/officeimo","version":"0.1.0"}')
-    [IO.File]::WriteAllText((Join-Path $fixture 'OfficeIMO.JavaScript/src/index.ts'), 'export const value = 1;')
+    [IO.File]::WriteAllText((Join-Path $fixture 'Sources/OfficeIMO.JavaScript/src/index.ts'), 'export const value = 1;')
     $null = Invoke-FixtureGit -Arguments @('add', '.')
     $null = Invoke-FixtureGit -Arguments @('commit', '-qm', 'Published package')
     $null = Invoke-FixtureGit -Arguments @('tag', 'npm-v0.1.0')
@@ -70,7 +70,7 @@ try {
     $null = Invoke-FixtureGit -Arguments @('add', '.')
     $null = Invoke-FixtureGit -Arguments @('commit', '-qm', 'Native only')
     $nativeCommit = [string](Invoke-FixtureGit -Arguments @('rev-parse', 'HEAD'))
-    [IO.File]::WriteAllText((Join-Path $fixture 'OfficeIMO.JavaScript/src/index.ts'), 'export const value = 2;')
+    [IO.File]::WriteAllText((Join-Path $fixture 'Sources/OfficeIMO.JavaScript/src/index.ts'), 'export const value = 2;')
     $null = Invoke-FixtureGit -Arguments @('add', '.')
     $null = Invoke-FixtureGit -Arguments @('commit', '-qm', 'JavaScript update')
     $script:JavaScriptCommit = [string](Invoke-FixtureGit -Arguments @('rev-parse', 'HEAD'))

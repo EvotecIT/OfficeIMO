@@ -311,7 +311,7 @@
     }
   ],
   "managedValidation": {
-    "OfficeIMO.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.IWork.Tests/net8.0": {
       "total": 3043,
       "passed": 3043,
       "failed": 0,
@@ -324,7 +324,7 @@
         "OfficeIMO.Excel.IWork": "7DF2F3EB192CAEDE2EAE62CB344A6CAC93A4FB63518D4053135229F397D7D0E6"
       }
     },
-    "OfficeIMO.Excel.Tests/net8.0": {
+    "Sources/OfficeIMO.Excel.Tests/net8.0": {
       "total": 5896,
       "passed": 5891,
       "failed": 0,
@@ -335,7 +335,7 @@
         "OfficeIMO.Excel": "AF6DD98CF1FB2C64632AC204072C2A37E197B9A083D21B048D950EB79721096E"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net8.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net8.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -376,7 +376,7 @@
         "testSha256": "6a46077e98cc284cd690c7c08912639bd17a7357c01f32a31beec0c865aaf96d"
       }
     },
-    "OfficeIMO.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.IWork.Tests/net10.0": {
       "total": 3043,
       "passed": 3043,
       "failed": 0,
@@ -389,7 +389,7 @@
         "OfficeIMO.Excel.IWork": "F446DEA0D075377D7135195E6B95137F50119883FFCD9FF28016E0329A4DB2E2"
       }
     },
-    "OfficeIMO.Excel.Tests/net10.0": {
+    "Sources/OfficeIMO.Excel.Tests/net10.0": {
       "total": 5896,
       "passed": 5891,
       "failed": 0,
@@ -400,7 +400,7 @@
         "OfficeIMO.Excel": "826A12829AA7584499FF226140FF321DA220653358B63AA5E3AE36E28D3D7C1F"
       }
     },
-    "OfficeIMO.Workflows.IWork.Tests/net10.0": {
+    "Sources/OfficeIMO.Workflows.IWork.Tests/net10.0": {
       "total": 140,
       "passed": 140,
       "failed": 0,
@@ -467,7 +467,7 @@
   ],
   "nativeReference": {
     "producer": "Microsoft Excel 16.113.3 (16.113.26092714)",
-    "manifest": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json",
+    "manifest": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/excel-future-functions-v16.113.3.json",
     "manifestSha256": "01A226938B2D27E02B2958E3CD85E4C3A9B9DCE4FF6EFF016711A5A832FB7A44",
     "artifactCount": 8,
     "artifactBytes": 1067984,
@@ -486,7 +486,7 @@
     },
     "inputAuthoring": {
       "sourceRevision": "c612e177b5edfb75265220b4c38cfc1b9816d186",
-      "owner": "OfficeIMO.Excel/ExcelFormulaStorage.cs",
+      "owner": "Sources/OfficeIMO.Excel/ExcelFormulaStorage.cs",
       "ownerSha256": "69652fe5a44d5ced1add55e9084133b095dcf6d0daab323093a73d600eef0c7f",
       "publicApis": [
         "CellFormula",
@@ -562,18 +562,18 @@
     "Composed PDF NativeAOT and signed sandbox/device host acceptance retain separate gates."
   ],
   "commands": {
-    "publish": "dotnet publish OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
+    "publish": "dotnet publish Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj -c Release -f <net8.0|net10.0> -r osx-arm64 --artifacts-path <warm-graph> --no-restore -o <native-output> -p:UseSharedCompilation=false -m:1",
     "execute": "Execute the produced arm64 Mach-O directly with all74 declared fixture copies and the unchanged native-runtime guard assertions."
   },
   "sourceFilesSha256": {
-    "OfficeIMO.Excel/ExcelFormulaStorage.cs": "56D5B69011DF9FF17D032E08967392E7E7C9BAF0538806DB2F4EC0A76CEE7FB9",
-    "OfficeIMO.Excel.Tests/Excel.FutureFunctionStorage.cs": "6A46077E98CC284CD690C7C08912639BD17A7357C01F32A31BEEC0C865AAF96D",
-    "OfficeIMO.IWork.AotSmoke/NativeExcelFutureFunctionStorageSmoke.cs": "B366A9A8CE0ED2F4338C76E083C612DFE56D1485FF2586A4234C9B29A6948ED6",
-    "OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "54A6662D1360055BAF311A6179B7BFCFC22C12BC1032FED04771227A8D9E5333",
-    "OfficeIMO.IWork.AotSmoke/Program.cs": "1A88A28ACAB21C12B554F958862886FD36D5E7EEF6A4A82D9CE4B9BAD99C74C2",
+    "Sources/OfficeIMO.Excel/ExcelFormulaStorage.cs": "56D5B69011DF9FF17D032E08967392E7E7C9BAF0538806DB2F4EC0A76CEE7FB9",
+    "Sources/OfficeIMO.Excel.Tests/Excel.FutureFunctionStorage.cs": "6A46077E98CC284CD690C7C08912639BD17A7357C01F32A31BEEC0C865AAF96D",
+    "Sources/OfficeIMO.IWork.AotSmoke/NativeExcelFutureFunctionStorageSmoke.cs": "B366A9A8CE0ED2F4338C76E083C612DFE56D1485FF2586A4234C9B29A6948ED6",
+    "Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj": "54A6662D1360055BAF311A6179B7BFCFC22C12BC1032FED04771227A8D9E5333",
+    "Sources/OfficeIMO.IWork.AotSmoke/Program.cs": "1A88A28ACAB21C12B554F958862886FD36D5E7EEF6A4A82D9CE4B9BAD99C74C2",
     "Build/IWork/extract-excel-future-functions.py": "E8A9D7720032110684E39FDBCA79D6FE3EC05FAACAF128D23D6A5FE988428638",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.cs": "C8E8212C34CD3733BA3CA10026FDB07A957013AA6931063E28760AC8A1665C16",
-    "OfficeIMO.Excel/ExcelSheet.Formulas.FunctionNames.cs": "7101A32C8EF5175771E37CBEFB94F0F3C4459857637756D6CA3F97B0F7CF077A",
-    "OfficeIMO.Excel/Utilities/ExcelSanitizer.cs": "F97CC691E99B918D68B33E4F4C553D4BB32D147088DC9F56A3F123534E26DD40"
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.cs": "C8E8212C34CD3733BA3CA10026FDB07A957013AA6931063E28760AC8A1665C16",
+    "Sources/OfficeIMO.Excel/ExcelSheet.Formulas.FunctionNames.cs": "7101A32C8EF5175771E37CBEFB94F0F3C4459857637756D6CA3F97B0F7CF077A",
+    "Sources/OfficeIMO.Excel/Utilities/ExcelSanitizer.cs": "F97CC691E99B918D68B33E4F4C553D4BB32D147088DC9F56A3F123534E26DD40"
   }
 }

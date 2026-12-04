@@ -53,7 +53,7 @@ if (-not $OutputPath) {
 }
 
 if (-not $ToolPath) {
-    $project = Join-Path $RepositoryRoot 'OfficeIMO.Tool/OfficeIMO.Tool.csproj'
+    $project = Join-Path $RepositoryRoot 'Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj'
     if (-not (Test-Path -LiteralPath $project -PathType Leaf)) {
         throw "OfficeIMO.Tool project was not found: $project"
     }
@@ -61,7 +61,7 @@ if (-not $ToolPath) {
     if ($LASTEXITCODE -ne 0) {
         throw "Building OfficeIMO.Tool failed with exit code $LASTEXITCODE."
     }
-    $ToolPath = Join-Path $RepositoryRoot "OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
+    $ToolPath = Join-Path $RepositoryRoot "Sources/OfficeIMO.Tool/bin/$Configuration/$Framework/OfficeIMO.Tool.dll"
 }
 if (-not (Test-Path -LiteralPath $ToolPath -PathType Leaf)) {
     throw "The built OfficeIMO.Tool assembly was not found: $ToolPath"

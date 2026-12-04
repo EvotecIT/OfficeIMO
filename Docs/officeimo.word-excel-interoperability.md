@@ -126,7 +126,7 @@ preserve the original chart/VBA package parts and host identities. Native XLSB
 output rejects mutations to those parts or sheet bindings. Chart-sheet records
 that are not projected, such as view and print metadata, still require an
 explicit loss decision for conversion to another format. The
-[populated native controls](../OfficeIMO.TestAssets/Documents/ExcelPreservationCorpus/README.md)
+[populated native controls](../Sources/OfficeIMO.TestAssets/Documents/ExcelPreservationCorpus/README.md)
 separate encoded-part preservation from chart appearance and macro execution.
 
 ## Import or convert DOC and XLS with an approved loss decision
@@ -245,7 +245,7 @@ Microsoft Word, Microsoft Excel, Apache POI, and OpenPreserve sources:
 - one Microsoft Word COM-authored DOC file, complemented by generated binary DOC
   parser/writer contracts.
 
-[`corpus-manifest.json`](../OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json)
+[`corpus-manifest.json`](../Sources/OfficeIMO.TestAssets/Documents/OfficeInteroperabilityCorpus/corpus-manifest.json)
 locks artifact identity, provenance, purpose, and required reports. The tests
 reject changed, missing, duplicate, and untracked binaries. Run the same focused
 gate used by CI with:

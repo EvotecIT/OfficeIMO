@@ -2,7 +2,7 @@
 .SYNOPSIS
 Checks that the restricted-library benchmark filter keeps open libraries and drops restricted ones unless enabled.
 .DESCRIPTION
-Benchmarks/BenchmarkLibraryFilter.cs reads the library policy embedded from Build/benchmark-libraries.json. This lists
+Sources/Benchmarks/BenchmarkLibraryFilter.cs reads the library policy embedded from Build/benchmark-libraries.json. This lists
 the 65K XLSX comparison of OfficeIMO.Excel.Benchmarks, whose OfficeIMO case carries library:OfficeIMO (open) and whose
 EPPlus case carries library:epplus (acceptance-required), and requires:
 - without OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES, the OfficeIMO case is listed and the EPPlus case is not;
@@ -34,13 +34,13 @@ $projectName, $officeImoCase, $restrictedCase, $restrictedId = if ($Framework -e
     'OfficeIMO.Excel.Benchmarks', 'OfficeIMO.Excel.Benchmarks.MarkPflug65KXlsxBenchmarks.OfficeIMO',
     'OfficeIMO.Excel.Benchmarks.MarkPflug65KXlsxBenchmarks.EPPlus', 'epplus'
 }
-$project = Join-Path $repositoryRoot "$projectName/$projectName.csproj"
+$project = Join-Path $repositoryRoot "Sources/$projectName/$projectName.csproj"
 if (-not $NoBuild) {
     & dotnet build $project -c Release -f $Framework -nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw "Building $project failed." }
 }
 $extension = if ($Framework -eq 'net472') { 'exe' } else { 'dll' }
-$assembly = Join-Path $repositoryRoot "$projectName/bin/Release/$Framework/$projectName.$extension"
+$assembly = Join-Path $repositoryRoot "Sources/$projectName/bin/Release/$Framework/$projectName.$extension"
 if (-not (Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "No Release build at $assembly; run without -NoBuild." }
 
 function Get-ListedCases {

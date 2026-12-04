@@ -6,7 +6,7 @@
       "phase": "A",
       "applied": "applied",
       "files": [
-        "OfficeIMO.Pdf.Ocr/PdfOcrLogicalDocumentBuilder.cs"
+        "Sources/OfficeIMO.Pdf.Ocr/PdfOcrLogicalDocumentBuilder.cs"
       ],
       "note": "OCR word and line inference evidence uses the M1 catalog codes while retaining its geometry, confidence and provider hierarchy."
     }

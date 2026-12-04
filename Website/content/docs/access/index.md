@@ -125,7 +125,7 @@ Use `AccessFileFormat.Mdb` with an `.mdb` path for Jet 4 output. Creation writes
 
 ## Related
 
-- [Access support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Access/SUPPORT.md) with qualified profiles and independent evidence
-- [Generated operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Access/CAPABILITIES.md)
+- [Access support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md) with qualified profiles and independent evidence
+- [Generated operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/CAPABILITIES.md)
 - [API reference](/api/access/)
 - [OfficeIMO.Access product page](/products/access/)

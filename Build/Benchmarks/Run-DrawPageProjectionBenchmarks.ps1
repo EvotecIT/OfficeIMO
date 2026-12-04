@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../OfficeIMO.OpenDocument.Benchmarks/bin/Release/net8.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.OpenDocument.Benchmarks/bin/Release/net8.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/DrawPageProjection'),
     [string] $ModulePath = 'PSPublishModule',
     [ValidateRange(1, 1000)] [int[]] $PageCount = @(100, 500, 1000),

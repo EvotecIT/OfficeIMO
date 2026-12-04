@@ -18,7 +18,7 @@ MIDDLE = "B-MIDDLE.STO"
 SECOND = "C-SECOND.BIN"
 STAMP = 1577836800
 TEXT = b"Legacy archive text mode as a separate producer control. The synthetic source is public.\n" * 1024
-FIXTURES = ROOT.parents[3] / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentRarLegacy"
+FIXTURES = ROOT.parents[3] / "Sources" / "OfficeIMO.Archives.Tests" / "Fixtures" / "IndependentRarLegacy"
 
 
 def main_header(flags=0):

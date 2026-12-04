@@ -29,7 +29,7 @@ if ($data.pluginVersion -ne $plugin.version) {
 }
 
 # Tools: exactly the names the server registers with [McpServerTool(Name = "...")].
-$registered = Get-ChildItem -LiteralPath (Join-Path $repository 'OfficeIMO.Tool/Mcp') -Filter '*.cs' |
+$registered = Get-ChildItem -LiteralPath (Join-Path $repository 'Sources/OfficeIMO.Tool/Mcp') -Filter '*.cs' |
     ForEach-Object { [regex]::Matches((Get-Content -LiteralPath $_.FullName -Raw), '\[McpServerTool\([^\]]*?Name\s*=\s*"([^"]+)"') } |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
 $listed = @($data.tools.name)

@@ -35,38 +35,38 @@
         "file": "<qualification-output>/publish-net10.0/OfficeIMO.Workflows.IWork.AotSmoke: Mach-O 64-bit executable arm64"
       },
       "nativeGuard": {
-        "source": "OfficeIMO.Workflows.IWork.AotSmoke/Program.cs",
+        "source": "Sources/OfficeIMO.Workflows.IWork.AotSmoke/Program.cs",
         "sha256": "a346e3d4b0e9c8afc91fa657f8a9208420ae4d7375ddf63d1d700fac0da73722",
         "dynamicCodeSupportedAndCompiledMustBothBeFalse": true
       },
       "fixtureAndFontCopies": [
         {
           "path": "Corpus/pages-created-edited-v15.4.pages",
-          "source": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-edited-v15.4.pages",
+          "source": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-created-edited-v15.4.pages",
           "bytes": 298435,
           "sha256": "dc07fa4028ac9f261fdb7cb23f8b409cd80e092cdf8a8ed938adc420b37ad6b4"
         },
         {
           "path": "Corpus/pages-mixed-size-edited-v15.4.pages",
-          "source": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-edited-v15.4.pages",
+          "source": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-edited-v15.4.pages",
           "bytes": 92443,
           "sha256": "6511df28a9eb82c1a3f437165395f4541d07afecdcf96e1b8256f3793e15f9d8"
         },
         {
           "path": "Corpus/keynote-preserved-paragraphs-edited-v15.4.key",
-          "source": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-paragraphs-edited-v15.4.key",
+          "source": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/keynote-preserved-paragraphs-edited-v15.4.key",
           "bytes": 98720,
           "sha256": "9ff8299c1acfa80055368f0b541544273087b747e51d1f6ae43e1ab4d8771212"
         },
         {
           "path": "Corpus/numbers-created-edited-v14.5.numbers",
-          "source": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-edited-v14.5.numbers",
+          "source": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/numbers-created-edited-v14.5.numbers",
           "bytes": 86050,
           "sha256": "c907c567584786ce9c5183a376f61d813f3bf56757de531cbdbfb1fefb4fcfd6"
         },
         {
           "path": "Corpus/numbers-unpadded-scalar.numbers",
-          "source": "OfficeIMO.TestAssets/Documents/IWorkCorpus/synthetic/numbers-unpadded-scalar.numbers",
+          "source": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/synthetic/numbers-unpadded-scalar.numbers",
           "bytes": 268,
           "sha256": "95878a6826028fd6f49badff7885436fe78734a768212694539b9655f679d9f3"
         },
@@ -102,7 +102,7 @@
         },
         {
           "path": "Fonts/NotoEmoji-VariableFont_wght.ttf",
-          "source": "OfficeIMO.Drawing.Tests/TestAssets/NotoEmoji-VariableFont_wght.ttf",
+          "source": "Sources/OfficeIMO.Drawing.Tests/TestAssets/NotoEmoji-VariableFont_wght.ttf",
           "bytes": 1989588,
           "sha256": "dbd8394b0ee513b356b5a101fb0f64628ce9508294523e051a0efb1679bb34e3"
         }
@@ -397,7 +397,7 @@
       "pdftoppm": "pdftoppm version 26.09.0"
     },
     "nativeMarkerReference": {
-      "path": "OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-independent-verification.json",
+      "path": "Sources/OfficeIMO.TestAssets/Documents/IWorkCorpus/native-exports/pages-mixed-size-independent-verification.json",
       "sha256": "fe6d6d370fd74a83f3b39af9503d561da071338cf15e0c67c760d59f1164e557"
     },
     "documents": [
@@ -558,7 +558,7 @@
       }
     },
     "strictNativeGuard": {
-      "source": "OfficeIMO.Workflows.IWork.AotSmoke/Program.cs",
+      "source": "Sources/OfficeIMO.Workflows.IWork.AotSmoke/Program.cs",
       "sha256": "a346e3d4b0e9c8afc91fa657f8a9208420ae4d7375ddf63d1d700fac0da73722",
       "dynamicCodeSupportedAndCompiledMustBothBeFalse": true
     }
@@ -604,7 +604,7 @@
     "Other architectures, the complete workflow API, installed packages, signed sandbox hosts and physical devices are unqualified by this receipt."
   ],
   "commands": [
-    "dotnet publish OfficeIMO.Workflows.IWork.AotSmoke/OfficeIMO.Workflows.IWork.AotSmoke.csproj -c Release -f net10.0 -r osx-arm64 -p:PublishAot=true",
+    "dotnet publish Sources/OfficeIMO.Workflows.IWork.AotSmoke/OfficeIMO.Workflows.IWork.AotSmoke.csproj -c Release -f net10.0 -r osx-arm64 -p:PublishAot=true",
     "OfficeIMO.Workflows.IWork.AotSmoke <qualification-output>"
   ]
 }

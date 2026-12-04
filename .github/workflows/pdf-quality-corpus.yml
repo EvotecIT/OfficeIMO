@@ -4,10 +4,10 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ci-coverage.yml'
-      - "OfficeIMO.Core/**"
-      - "OfficeIMO.Pdf/**"
-      - "OfficeIMO.SharedSource/**"
-      - "OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/**"
+      - "Sources/OfficeIMO.Core/**"
+      - "Sources/OfficeIMO.Pdf/**"
+      - "Sources/OfficeIMO.SharedSource/**"
+      - "Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/**"
       - "Build/PdfQualityCorpus/**"
       - "Build/Compatibility/IsExternalInit.cs"
       - "Build/Test-PdfQualityCorpus.ps1"

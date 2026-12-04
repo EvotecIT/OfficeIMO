@@ -10,7 +10,7 @@ The qualified archives contain only regular file records between their main and 
 
 ## Native fixtures
 
-The fixtures in [IndependentRar5Encryption](../../../OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption) were produced by RARLAB RAR 7.23 on Linux. The source was synthetic. Each positive contains `a.bin` (starter), `b.bin` (continuation), and `c.bin` (new starter). The native producer used `-m3 -md128k -s=2f -qo-`, with `-htc` or `-htb` and `-p` or `-hp` as indicated below. It uses exponent 15. Both UnRAR and 7-Zip returned all twelve selected member outputs byte-exact. An independent observer also checked the declared framing and repetitions, decrypted every encrypted member, compared its packed bytes with the clear native archive, and rebuilt a clear archive from those bytes. UnRAR returned the original payloads from the reconstructed archive.
+The fixtures in [IndependentRar5Encryption](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRar5Encryption) were produced by RARLAB RAR 7.23 on Linux. The source was synthetic. Each positive contains `a.bin` (starter), `b.bin` (continuation), and `c.bin` (new starter). The native producer used `-m3 -md128k -s=2f -qo-`, with `-htc` or `-htb` and `-p` or `-hp` as indicated below. It uses exponent 15. Both UnRAR and 7-Zip returned all twelve selected member outputs byte-exact. An independent observer also checked the declared framing and repetitions, decrypted every encrypted member, compared its packed bytes with the clear native archive, and rebuilt a clear archive from those bytes. UnRAR returned the original payloads from the reconstructed archive.
 
 | Fixture | Header mode | Member integrity | SHA-256 |
 | --- | --- | --- | --- |

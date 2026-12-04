@@ -5,7 +5,7 @@
     {
       "old": "ExcelOpenDocumentImageExportExtensions.ExportImages(OdsDocument, OfficeImageExportFormat, ExcelWorkbookImageExportOptions, ExcelOpenDocumentConversionOptions, CancellationToken)",
       "new": "ExcelOpenDocumentImageExportExtensions.ToImages(OdsDocument, OfficeImageExportFormat, ExcelImageExportOptions, ExcelOpenDocumentConversionOptions, CancellationToken)",
-      "file": "OfficeIMO.Excel.OpenDocument/ExcelOpenDocumentImageExportExtensions.cs",
+      "file": "Sources/OfficeIMO.Excel.OpenDocument/ExcelOpenDocumentImageExportExtensions.cs",
       "kind": "method",
       "action": "merge",
       "category": "options",
@@ -16,7 +16,7 @@
     {
       "old": "ExcelOpenDocumentImageExportExtensions.ExportImages(OdsDocument, OfficeImageExportFormat, OfficeImageExportConsumer, ExcelWorkbookImageExportOptions, ExcelOpenDocumentConversionOptions, CancellationToken)",
       "new": "ExcelOpenDocumentImageExportExtensions.ToImages(OdsDocument, OfficeImageExportFormat, OfficeImageExportConsumer, ExcelImageExportOptions, ExcelOpenDocumentConversionOptions, CancellationToken)",
-      "file": "OfficeIMO.Excel.OpenDocument/ExcelOpenDocumentImageExportExtensions.cs",
+      "file": "Sources/OfficeIMO.Excel.OpenDocument/ExcelOpenDocumentImageExportExtensions.cs",
       "kind": "method",
       "action": "merge",
       "category": "options",

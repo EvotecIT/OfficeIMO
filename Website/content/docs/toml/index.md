@@ -142,4 +142,4 @@ Get-OfficeTomlNode -Document $document -Select 'package.name'
 Close-OfficeToml -Document $document
 ```
 
-To extract TOML into chunks for search or indexing, use `OfficeIMO.Reader.Toml`, which emits one path, type and value row per value with the same path grammar as `Select`. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Toml/README.md) lists every node type and editing method.
+To extract TOML into chunks for search or indexing, use `OfficeIMO.Reader.Toml`, which emits one path, type and value row per value with the same path grammar as `Select`. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Toml/README.md) lists every node type and editing method.

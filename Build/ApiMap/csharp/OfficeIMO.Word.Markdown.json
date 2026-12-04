@@ -19,7 +19,7 @@
     "packageMoves": 1
   },
   "projectReferences": {
-    "csproj": "OfficeIMO.Word.Markdown/OfficeIMO.Word.Markdown.csproj",
+    "csproj": "Sources/OfficeIMO.Word.Markdown/OfficeIMO.Word.Markdown.csproj",
     "targetFrameworks": [
       "netstandard2.0;net8.0;net10.0",
       "$(TargetFrameworks);net472"
@@ -73,12 +73,12 @@
     "today": "ProjectReferences OfficeIMO.Word.Html and OfficeIMO.Markdown.Html, which bring OfficeIMO.Html and AngleSharp.",
     "callSites": [
       {
-        "file": "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.RenderHosts.cs:44",
+        "file": "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.RenderHosts.cs:44",
         "code": "public void InsertHtml(string html) => _document.AddHtmlToBody(HtmlConversionDocument.Parse(html));",
         "use": "Raw HTML blocks and HTML comments in Markdown (BlockRenderer.cs:256, 262) are inserted through the Word HTML importer."
       },
       {
-        "file": "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.SemanticBlocks.cs:27-30",
+        "file": "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.SemanticBlocks.cs:27-30",
         "code": "HtmlConversionDocument.Parse(html).ToMarkdownDocument(HtmlToMarkdownOptions.CreateOfficeIMOProfile())",
         "use": "TryRenderHtmlFallbackViaMarkdownAst: HTML fragments are converted back to Markdown AST and rendered natively."
       }
@@ -103,7 +103,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsMarkdown(string path, WordMarkdownExportOptions options = null) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns WordToMarkdownResult today.",
       "phase": "A",
@@ -115,7 +115,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsMarkdown(Stream stream, WordMarkdownExportOptions options = null) : OfficeConversionReport",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns WordToMarkdownResult today.",
       "phase": "A",
@@ -127,7 +127,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsMarkdownAsync(string path, WordMarkdownExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<WordToMarkdownResult> today.",
       "phase": "A",
@@ -139,7 +139,7 @@
       "action": "change",
       "new": "WordDocument.SaveAsMarkdownAsync(Stream stream, WordMarkdownExportOptions options = null, CancellationToken cancellationToken = default) : Task<OfficeConversionReport>",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns Task<WordToMarkdownResult> today.",
       "phase": "A",
@@ -151,7 +151,7 @@
       "action": "change",
       "new": "WordDocument.ToMarkdown(WordMarkdownExportOptions options = null, CancellationToken cancellationToken = default) : MarkdownDocument",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Returns string today; the string form becomes doc.ToMarkdown().ToMarkdown(). Breaks every caller that uses the string.",
       "phase": "A",
@@ -163,7 +163,7 @@
       "action": "merge",
       "new": "WordDocument.ToMarkdown(WordMarkdownExportOptions options, out OfficeConversionReport report) : MarkdownDocument",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -174,7 +174,7 @@
       "action": "merge",
       "new": "WordDocument.ToMarkdown(WordMarkdownExportOptions options = null, CancellationToken cancellationToken = default) : MarkdownDocument",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied"
@@ -185,7 +185,7 @@
       "action": "merge",
       "new": "MarkdownDocument.ToWord(MarkdownWordExportOptions options = null) / MarkdownDocument.ToWord(options, out OfficeConversionReport report)",
       "reason": "One method per form and target: the throwing and ...Result pairs merge. Failures throw; loss is reported in OfficeConversionReport.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "phase": "A",
       "applied": "applied",
@@ -198,7 +198,7 @@
       "action": "rename",
       "new": "MarkdownDocument.ToWord(MarkdownWordExportOptions options = null) / MarkdownDocument.ToWord(options, out OfficeConversionReport report)",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "Extension on MarkdownDoc today (md.ToWordDocument()); static WordDocument.FromMarkdown needs a C# 14 static extension member.",
       "phase": "A",
@@ -212,7 +212,7 @@
       "action": "merge",
       "new": "MarkdownDocument.ToWord(MarkdownWordExportOptions options = null) / MarkdownDocument.ToWord(options, out OfficeConversionReport report)",
       "reason": "Conversion forms are SaveAs{Target} and To{Target}, always called on the source document; there are no static From\u2026 factories (design: Conversion).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
       "category": "conversion",
       "notes": "MarkdownToWordTemplateOptions merges into MarkdownWordExportOptions.",
       "phase": "A",
@@ -226,7 +226,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.MarkdownWordExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -237,7 +237,7 @@
       "action": "merge",
       "new": "OfficeIMO.Word.Markdown.MarkdownWordExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownToWordTemplateOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownToWordTemplateOptions.cs",
       "category": "options",
       "notes": "Template becomes MarkdownWordExportOptions.Template.",
       "phase": "A",
@@ -249,7 +249,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownExportOptions",
       "reason": "Options are {Format}{Create|Load|Save}Options, or {Format}{Target}ExportOptions / {Format}{Source}ImportOptions for conversions.",
-      "file": "OfficeIMO.Word.Markdown/Options/WordToMarkdownOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/WordToMarkdownOptions.cs",
       "category": "options",
       "phase": "A",
       "applied": "applied"
@@ -260,7 +260,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -272,7 +272,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -284,7 +284,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -296,7 +296,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeConversionReport",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -308,7 +308,7 @@
       "action": "merge",
       "new": "OfficeIMO.OfficeDiagnostic",
       "reason": "OfficeConversionReport with OfficeDiagnostic is the single conversion report type.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -320,7 +320,7 @@
       "action": "merge",
       "new": "report.ThrowIfLoss() / Core loss exception",
       "reason": "report.HasLoss, report.ThrowIfLoss() and FailOnLoss are the only loss controls.",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownConversionResult.cs",
       "category": "conversion",
       "phase": "A/B",
       "applied": "phase-b-applied",
@@ -332,7 +332,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownImageExportMode",
       "reason": "Format types start with the format name.",
-      "file": "OfficeIMO.Word.Markdown/Options/ImageExportMode.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/ImageExportMode.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -343,7 +343,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Converter plumbing on an options type (ApplyDefaults mutates a WordDocument; CreateReaderOptions builds parser options).",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -360,7 +360,7 @@
       "action": "keep",
       "new": "MarkdownWordExportOptions.CreateReaderOptions() : MarkdownLoadOptions",
       "reason": "Public source parsing must apply Word semantic fences and import reader settings before image preparation and template conversion. PSWriteOffice uses this existing library factory through public APIs, as required by the design.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -377,7 +377,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Converter plumbing on an options type.",
-      "file": "OfficeIMO.Word.Markdown/Options/WordToMarkdownOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/WordToMarkdownOptions.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -394,7 +394,7 @@
       "action": "internalize",
       "new": null,
       "reason": "Parser-configuration plumbing (CreateReaderOptions/ConfigureReaderOptions).",
-      "file": "OfficeIMO.Word.Markdown/WordMarkdownSemanticBlocks.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/WordMarkdownSemanticBlocks.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -411,7 +411,7 @@
       "action": "merge",
       "new": "OfficeIMO.Word.Markdown.MarkdownWordExportOptions.CreateIntelligenceXTranscript(IReadOnlyList<string> allowedImageDirectories = null, OfficeLength? visualMaxWidth = null) : MarkdownWordExportOptions",
       "reason": "Options are created on the options type, as WordHtmlExportOptions.Create\u2026Profile does. The preset is documented in the package README, so it stays public (design: Visibility) in the adapter that owns Markdown to Word (design: Packages).",
-      "file": "OfficeIMO.Word.Markdown/Presets/MarkdownToWordPresets.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Presets/MarkdownToWordPresets.cs",
       "category": "visibility",
       "notes": "Candidate.",
       "implementation": {
@@ -421,7 +421,7 @@
       "phase": "B",
       "applied": "phase-b-applied",
       "note": "The documented factory is merged into MarkdownWordExportOptions. Its visual width takes OfficeLength; the existing 96-DPI rounding, 320\u20132,000 pixel clamp, transcript defaults and local-image policy are preserved. No preset facade remains.",
-      "currentFile": "OfficeIMO.Word.Markdown/Options/WordMarkdownImportOptions.Transcript.cs"
+      "currentFile": "Sources/OfficeIMO.Word.Markdown/Options/WordMarkdownImportOptions.Transcript.cs"
     },
     {
       "old": "OfficeIMO.Word.Markdown.MarkdownImageLayoutOptions",
@@ -429,7 +429,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -440,7 +440,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownImageFitMode",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -451,7 +451,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -462,7 +462,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
       "category": "naming",
       "notes": "MarkdownImageLayoutDiagnostic merges into OfficeDiagnostic instead.",
       "phase": "A",
@@ -474,7 +474,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownPageBreakMode",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownPageBreakMode.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownPageBreakMode.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -485,7 +485,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownUnsupportedContentMode",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownUnsupportedContentMode.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownUnsupportedContentMode.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -496,7 +496,7 @@
       "action": "rename",
       "new": "OfficeIMO.Word.Markdown.WordMarkdownVisualFallbackMode",
       "reason": "Format types start with the format name. Markdown* names in this adapter collide with OfficeIMO.Markdown types.",
-      "file": "OfficeIMO.Word.Markdown/Options/MarkdownVisualFallbackMode.cs",
+      "file": "Sources/OfficeIMO.Word.Markdown/Options/MarkdownVisualFallbackMode.cs",
       "category": "naming",
       "phase": "A",
       "applied": "applied"
@@ -612,16 +612,16 @@
       "reason": "Markdown image layout exposes physical document lengths while keeping intrinsic encoded pixel metadata and CSS-pixel calculations at their owning boundary.",
       "applied": "phase-b-applied",
       "files": [
-        "OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
-        "OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
-        "OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
-        "OfficeIMO.Word.Markdown/Options/MarkdownWordExportOptions.Transcript.cs",
-        "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.Images.cs",
-        "OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.BlockRenderer.cs",
+        "Sources/OfficeIMO.Word.Markdown/Options/MarkdownToWordOptions.cs",
+        "Sources/OfficeIMO.Word.Markdown/Options/MarkdownImageLayoutOptions.cs",
+        "Sources/OfficeIMO.Word.Markdown/WordMarkdownConverterExtensions.cs",
+        "Sources/OfficeIMO.Word.Markdown/Options/MarkdownWordExportOptions.Transcript.cs",
+        "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.Images.cs",
+        "Sources/OfficeIMO.Word.Markdown/Converters/MarkdownToWordConverter.BlockRenderer.cs",
         "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ConvertFromOfficeWordMarkdownCommand.cs",
-        "OfficeIMO.Markdown.Tests/Markdown.Images.cs",
-        "OfficeIMO.Markdown.Tests/Markdown.DefinitionListsToWord.cs",
-        "OfficeIMO.Word.Markdown/README.md"
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.Images.cs",
+        "Sources/OfficeIMO.Markdown.Tests/Markdown.DefinitionListsToWord.cs",
+        "Sources/OfficeIMO.Word.Markdown/README.md"
       ],
       "note": "Null and nonpositive cap handling, aspect ratio, percentage hints and resource limits are unchanged. Native pixel calculations explicitly convert through 96-DPI OfficeLength.Pixels. Existing PowerShell pixel-named parameters keep their behavior through mechanical conversion to the new library properties.",
       "propertyRenames": [

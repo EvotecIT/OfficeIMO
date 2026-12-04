@@ -19,7 +19,7 @@ Required files (relative to the directory, with or without their UCD subfolder):
     emoji/emoji-data.txt. Download them from https://www.unicode.org/Public/16.0.0/ucd/.
 
 The conformance files auxiliary/WordBreakTest.txt and auxiliary/GraphemeBreakTest.txt are vendored separately under
-OfficeIMO.Drawing.Tests/TestAssets/Unicode and are not read by this script.
+Sources/OfficeIMO.Drawing.Tests/TestAssets/Unicode and are not read by this script.
 """
 import hashlib
 import re
@@ -130,7 +130,7 @@ def main():
     out += array("RangeValues", "ushort", [str(value) for value in values], 20)
     out += ["}", ""]
 
-    target = (Path(__file__).resolve().parents[1] / "OfficeIMO.Core" / "TextAnalysis" /
+    target = (Path(__file__).resolve().parents[1] / "Sources" / "OfficeIMO.Core" / "TextAnalysis" /
               "UnicodeSegmentationData.Generated.cs")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes("\n".join(out).encode("utf-8"))

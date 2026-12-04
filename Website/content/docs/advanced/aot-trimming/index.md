@@ -23,7 +23,7 @@ The 158 native-validated projects are not all proved in the same way:
 
 The [machine-readable project matrix](/data/aot-compatibility.json) names every production project and records which proof applies to each one. A passing native workflow does not establish that every optional third-party API has been executed.
 
-The Cabinet/MSI archive, CHM, DjVu, Publisher, XPS, Project and invoice libraries, their PDF bridges and Reader adapters, and the Draw PDF bridge are rooted in the main host. The complete Reader preset host also extracts a CHM topic, DjVu hidden text, a Publisher story, XPS page text and a DBF table from real fixtures. `OfficeIMO.Invoicing.Validation` runs its business rules in an external Java process; only the host adapter is native. `OfficeIMO.Project` also has bounded Linux NativeAOT lifecycle smoke evidence described in its [Project runtime and scale support](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Project/SUPPORT.md#runtime-and-scale).
+The Cabinet/MSI archive, CHM, DjVu, Publisher, XPS, Project and invoice libraries, their PDF bridges and Reader adapters, and the Draw PDF bridge are rooted in the main host. The complete Reader preset host also extracts a CHM topic, DjVu hidden text, a Publisher story, XPS page text and a DBF table from real fixtures. `OfficeIMO.Invoicing.Validation` runs its business rules in an external Java process; only the host adapter is native. `OfficeIMO.Project` also has bounded Linux NativeAOT lifecycle smoke evidence described in its [Project runtime and scale support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#runtime-and-scale).
 
 ## Publish your application
 

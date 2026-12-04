@@ -19,7 +19,7 @@ $null = New-Item -ItemType Directory -Path $reports
 $env:TEMP = Join-Path $OutputPath 'tmp'; $env:TMP = $env:TEMP
 $null = New-Item -ItemType Directory -Path $env:TEMP
 $project = Join-Path $PSScriptRoot 'PackageConsumer/PackageConsumer.csproj'
-$corpus = Join-Path $repo 'OfficeIMO.Archives.Tests/Fixtures/IndependentZip'
+$corpus = Join-Path $repo 'Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZip'
 $msi = Join-Path $OutputPath '7z2604-x64.msi'
 # Pinned 7-Zip 26.04 release asset; the API avoids the release-page download gateway.
 $downloadHeaders = @{ Accept = 'application/octet-stream' }
@@ -42,8 +42,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Packed consumer build failed.' }
 foreach ($framework in @('net8.0', 'net10.0', 'net472')) {
     $arguments = @($corpus, (Join-Path $OutputPath "extracted-$framework"), (Join-Path $reports "$framework.json"), $msi,
         (Join-Path $PSScriptRoot 'Evidence/7zip-26.04-msi-payloads.json'),
-        (Join-Path $repo 'OfficeIMO.OneNote.Tests/Fixtures/makecab-lzx-testOneNote2016.cab'),
-        (Join-Path $repo 'OfficeIMO.OneNote.Tests/Fixtures/testOneNote2016.one'))
+        (Join-Path $repo 'Sources/OfficeIMO.OneNote.Tests/Fixtures/makecab-lzx-testOneNote2016.cab'),
+        (Join-Path $repo 'Sources/OfficeIMO.OneNote.Tests/Fixtures/testOneNote2016.one'))
     $binary = Join-Path $artifacts "bin/PackageConsumer/release_$framework/PackageConsumer"
     if ($framework -eq 'net472') { & "$binary.exe" @arguments }
     else { & dotnet "$binary.dll" @arguments }

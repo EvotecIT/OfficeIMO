@@ -34,4 +34,4 @@ The capability results bind `static-screen-v1` to both screen intents and `paged
 - The typography specimen admits a bounded cross-block float-layout difference. OfficeIMO currently reserves the float-only formatting context vertically, so the following block starts below it instead of flowing beside it.
 - Chromium PDF text extraction varies on Linux for some complex layouts. The source-marker and ordered-token checks remain mandatory on every platform.
 
-The executable runner and report format are documented in the [comparison benchmark guide](../../../../../OfficeIMO.Pdf.Benchmarks.Comparisons/README.md).
+The executable runner and report format are documented in the [comparison benchmark guide](../../../../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/README.md).

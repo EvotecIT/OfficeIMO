@@ -748,7 +748,7 @@ try {
 
     $testArgs = @(
         'test',
-        (Join-Path $repoRoot 'OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'),
+        (Join-Path $repoRoot 'Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj'),
         '--configuration', $Configuration,
         '--framework', $Framework,
         '--filter', 'FullyQualifiedName~PdfComplianceGateTests',
@@ -766,7 +766,7 @@ try {
         & dotnet @testArgs
         $testExitCode = $LASTEXITCODE
         # The gate suite temporarily changes process environment variables. Keep adapter artifacts in a separate test process.
-        $testArgs[1] = Join-Path $repoRoot 'OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj'
+        $testArgs[1] = Join-Path $repoRoot 'Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj'
         $testArgs[7] = 'FullyQualifiedName~VisiblePdfAndAttachmentUseTheCapturedInvoice'
         & dotnet @testArgs
         if ($LASTEXITCODE -ne 0) { $testExitCode = $LASTEXITCODE }

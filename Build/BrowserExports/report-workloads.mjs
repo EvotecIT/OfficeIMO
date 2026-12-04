@@ -318,9 +318,9 @@ try {
       throw Error("Equivalent baseline declarations apply only to explicitly selected current-only wide inventory cases: " + name);
     const cases = selected.map(item => equivalentBaselineCases.includes(item.name) ? { ...item, currentOnly: false,
       equivalentBaselineContract: "Operator declares that the selected baseline implements the same complete horizontal bands, repeated identifiers, logical cells and sink workload; both artifacts require independent readback." } : item);
-    const examplePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../OfficeIMO.JavaScript.Examples/report-engine-job.mjs");
+    const examplePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../Sources/OfficeIMO.JavaScript.Examples/report-engine-job.mjs");
     const additionalPaths = cases.some(item => item.kind === "analytical") ? ["report-workloads-analytical.mjs", "verify-analytical-workload.py",
-      "../../OfficeIMO.JavaScript.Examples/analytical-report-job.mjs", "../../OfficeIMO.JavaScript.Examples/report-engine-job.mjs",
+      "../../Sources/OfficeIMO.JavaScript.Examples/analytical-report-job.mjs", "../../Sources/OfficeIMO.JavaScript.Examples/report-engine-job.mjs",
       "../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", "../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf"] : [];
     if (cases.some(item => item.embeddedFonts)) additionalPaths.push("report-workloads-analytical.mjs",
       "../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf", "../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Bold.ttf");

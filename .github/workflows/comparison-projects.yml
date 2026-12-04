@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-comparison-nuget-${{ hashFiles('OfficeIMO.*.Benchmarks*/**/*.csproj') }}
+          key: ${{ runner.os }}-comparison-nuget-${{ hashFiles('Sources/OfficeIMO.*.Benchmarks*/**/*.csproj') }}
           restore-keys: |
             ${{ runner.os }}-comparison-nuget-
 
@@ -60,11 +60,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $projects = @(
-            'OfficeIMO.Excel.Benchmarks.LegacyEpPlus/OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj',
-            'OfficeIMO.Excel.Benchmarks.NPOI/OfficeIMO.Excel.Benchmarks.NPOI.csproj',
-            'OfficeIMO.Pdf.Benchmarks.TextExtraction/OfficeIMO.Pdf.Benchmarks.TextExtraction.csproj',
-            'OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj',
-            'OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj'
+            'Sources/OfficeIMO.Excel.Benchmarks.LegacyEpPlus/OfficeIMO.Excel.Benchmarks.LegacyEpPlus.csproj',
+            'Sources/OfficeIMO.Excel.Benchmarks.NPOI/OfficeIMO.Excel.Benchmarks.NPOI.csproj',
+            'Sources/OfficeIMO.Pdf.Benchmarks.TextExtraction/OfficeIMO.Pdf.Benchmarks.TextExtraction.csproj',
+            'Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj',
+            'Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj'
           )
           foreach ($project in $projects) {
             dotnet restore $project
@@ -130,7 +130,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
           $failedFrameworks = @()
           foreach ($framework in @('net8.0', 'net10.0')) {
-            dotnet test OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework $framework --filter 'Category!=Performance' --logger "trx;LogFileName=html-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework $framework --filter 'Category!=Performance' --logger "trx;LogFileName=html-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
             if ($LASTEXITCODE -ne 0) { $failedFrameworks += $framework }
           }
           if ($failedFrameworks.Count -gt 0) { throw "Static correctness failed: $($failedFrameworks -join ', ')" }
@@ -141,7 +141,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           foreach ($framework in @('net8.0', 'net10.0')) {
-            dotnet test OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework $framework --filter 'FullyQualifiedName~InstalledMathFontRetainsOperationBoundsAndCancellationWhenAvailable' --logger "trx;LogFileName=drawing-math-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework $framework --filter 'FullyQualifiedName~InstalledMathFontRetainsOperationBoundsAndCancellationWhenAvailable' --logger "trx;LogFileName=drawing-math-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
           }
       - name: Validate bounded raster and numeric font-face contracts
         if: ${{ !cancelled() && inputs.suite == 'html-static-pdf-probe' }}
@@ -152,7 +152,7 @@ jobs:
           $failures = @()
           $filter = 'FullyQualifiedName~MinificationIncludesOutputAndFloatScratchInTheSharedPixelBudget|FullyQualifiedName~EncodedImageMinificationEnforcesTheCallerLimitButNearestNeighborNeedsNoPrefilter|FullyQualifiedName~ExhaustedSamplingBudgetReportsUnavailableVisualInspectionAndRetainsStructuralFindings|FullyQualifiedName~NumericFaceSelectsTheSameAdvanceAndMathConstantsAsTheOnlyMatchingFace|FullyQualifiedName~NumericFaceUsesItsDesignedOperatorVariantRatherThanRegularFaceFallback'
           foreach ($framework in @('net8.0', 'net10.0')) {
-            dotnet test OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework $framework --filter $filter --logger "trx;LogFileName=drawing-bounded-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework $framework --filter $filter --logger "trx;LogFileName=drawing-bounded-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
             if ($LASTEXITCODE -ne 0) { $failures += $framework }
           }
           if ($failures.Count -gt 0) { throw "Bounded raster/font correctness failed: $($failures -join ', ')" }
@@ -165,7 +165,7 @@ jobs:
           $failures = @()
           $filter = 'FullyQualifiedName~HtmlFlexPdf_|FullyQualifiedName~HtmlRenderingRepresentativeCorpus_ProvesSharedSceneImageAndSearchablePdf'
           foreach ($framework in @('net8.0', 'net10.0')) {
-            dotnet test OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework $framework --filter $filter --logger "trx;LogFileName=html-logical-order-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework $framework --filter $filter --logger "trx;LogFileName=html-logical-order-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
             if ($LASTEXITCODE -ne 0) { $failures += $framework }
           }
           if ($failures.Count -gt 0) { throw "Logical order/scene correctness failed: $($failures -join ', ')" }
@@ -186,13 +186,13 @@ jobs:
             ConvertTo-Json | Set-Content "$env:RUNNER_TEMP/html-static-tests/text-validator-identity.json"
           $failures = @()
           foreach ($framework in @('net8.0', 'net10.0')) {
-            dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework $framework --filter 'FullyQualifiedName~PdfSystemFontCollectionTests|FullyQualifiedName~PdfSystemFontNameTests|FullyQualifiedName~PdfSystemFontStyleTests|FullyQualifiedName~TryFromSystemFontFiles' --logger "trx;LogFileName=pdf-fonts-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework $framework --filter 'FullyQualifiedName~PdfSystemFontCollectionTests|FullyQualifiedName~PdfSystemFontNameTests|FullyQualifiedName~PdfSystemFontStyleTests|FullyQualifiedName~TryFromSystemFontFiles' --logger "trx;LogFileName=pdf-fonts-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
             if ($LASTEXITCODE -ne 0) { $failures += "font selection $framework" }
           }
           $pdfFilter = if ($probeOnly) { 'FullyQualifiedName~LogicalTextReplacesPaintExactlyOnceInIndependentExtraction|FullyQualifiedName~PdfDocument_RegisteredFallback|FullyQualifiedName~BoundedLogicalSpan|FullyQualifiedName~SearchableCarrierKeepsDeclaredWidth|FullyQualifiedName~PdfRawStructureTests|FullyQualifiedName~PdfNoteStructureTests|FullyQualifiedName~PdfStructureAssociatedFileTests|FullyQualifiedName~PdfDocumentComplianceAssessmentTaggedListTableTests|FullyQualifiedName~PdfDocumentComplianceAssessmentTaggedTextImageLinkTests|FullyQualifiedName~PdfComplianceGateTests' } else { 'Category!=Performance' }
           $pdfFrameworks = if ($probeOnly) { @('net8.0', 'net10.0') } else { @('net10.0') }
           foreach ($framework in $pdfFrameworks) {
-            dotnet test OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework $framework --no-build --no-restore --filter $pdfFilter --logger "trx;LogFileName=pdf-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
+            dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework $framework --no-build --no-restore --filter $pdfFilter --logger "trx;LogFileName=pdf-$framework.trx" --results-directory "$env:RUNNER_TEMP/html-static-tests"
             if ($LASTEXITCODE -ne 0) { $failures += "PDF correctness $framework" }
           }
           if ($failures.Count -gt 0) { throw "PDF correctness failed: $($failures -join ', ')" }

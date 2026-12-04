@@ -54,7 +54,7 @@ New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
 
 ## Chart explicit series and style it
 
-Use `ExcelChartData` when the values do not come from a list of objects. The returned `ExcelChart` has fluent methods for the legend, axis titles, number formats, and data labels. Combination charts (series on primary and secondary axes), trendlines, data-label templates, and scatter charts are shown in `OfficeIMO.Examples/Excel/ChartsExcel.cs` in the repository.
+Use `ExcelChartData` when the values do not come from a list of objects. The returned `ExcelChart` has fluent methods for the legend, axis titles, number formats, and data labels. Combination charts (series on primary and secondary axes), trendlines, data-label templates, and scatter charts are shown in `Sources/OfficeIMO.Examples/Excel/ChartsExcel.cs` in the repository.
 
 ### C#
 

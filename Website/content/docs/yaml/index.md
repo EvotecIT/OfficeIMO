@@ -145,4 +145,4 @@ Get-OfficeYamlNode -Document $document -Select 'image.tag'
 Close-OfficeYaml -Document $document
 ```
 
-Exceeding `MaxDepth`, `MaxNodes`, `MaxAliasExpansion`, `MaxScalarLength` or `MaxInputBytes` throws `YamlLimitExceededException` with the limit's name. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/OfficeIMO.Yaml/README.md) covers anchors, tags, schemas and every supported serializer type.
+Exceeding `MaxDepth`, `MaxNodes`, `MaxAliasExpansion`, `MaxScalarLength` or `MaxInputBytes` throws `YamlLimitExceededException` with the limit's name. The [package README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Yaml/README.md) covers anchors, tags, schemas and every supported serializer type.

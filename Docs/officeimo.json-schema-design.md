@@ -116,9 +116,9 @@ later one that reaches it throw the same way. Validation findings otherwise neve
 
 ## Qualification
 
-`OfficeIMO.Yaml.Tests/JsonSchema/JsonSchemaTestSuiteTests` runs the official
+`Sources/OfficeIMO.Yaml.Tests/JsonSchema/JsonSchemaTestSuiteTests` runs the official
 [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (MIT), vendored at a pinned commit in
-`OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite` by `Update-JsonSchemaTestSuite.ps1`, for draft 7 and draft 2020-12
+`Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite` by `Update-JsonSchemaTestSuite.ps1`, for draft 7 and draft 2020-12
 with the suite's compatibility rules; format-assertion cases run with `ValidateFormats` on and format-annotation cases
 with it off. Known failures are listed with a reason, and a listed case that starts passing fails the run.
 

@@ -147,7 +147,7 @@ and nested storage for subsequent native preservation saves. See the
 for security limits and the native XLSB profile. Workbook/sheet protection is a
 separate contract.
 
-The [native formula corpus](../OfficeIMO.TestAssets/Documents/ExcelFormulaOperandCorpus/manifest.json)
+The [native formula corpus](../Sources/OfficeIMO.TestAssets/Documents/ExcelFormulaOperandCorpus/manifest.json)
 qualifies 24 aggregate, range-returning, lookup, financial, IF and CHOOSE cases,
 plus direct and nested fixed-array cases, in plain and password-encrypted XLS and XLSB. Excel recalculates
 the controls and saves readbacks with the expected values. Native operand classes
@@ -158,7 +158,7 @@ Native Excel opens the encrypted pivot control with its total of 13,210 and
 retained chart, and opens and saves a writable copy of the revision control.
 Revision-history UI editing is not qualified on macOS. Native Excel also opens
 and saves the encrypted CryptoAPI document-property control, retaining its title,
-subject, charts and plaintext VBA hosts. The [native encryption corpus](../OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md)
+subject, charts and plaintext VBA hosts. The [native encryption corpus](../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md)
 qualifies a Mac Excel-produced CryptoAPI workbook containing an embedded XLSX
 package. Import restores its encrypted compound storage, accepts an identical
 native clear mirror, and rejects conflicting copies. Plain and password-rotated

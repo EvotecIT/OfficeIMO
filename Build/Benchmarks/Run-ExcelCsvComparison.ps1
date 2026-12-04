@@ -30,10 +30,10 @@ if (-not $FixtureRoot) { $FixtureRoot = Join-Path $scratchRoot 'fixtures' }
 $OutputRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputRoot)
 $FixtureRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($FixtureRoot)
 
-$excelProject = Join-Path $repositoryRoot 'OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj'
-$csvProject = Join-Path $repositoryRoot 'OfficeIMO.CSV.Benchmarks/OfficeIMO.CSV.Benchmarks.csproj'
+$excelProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj'
+$csvProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.CSV.Benchmarks/OfficeIMO.CSV.Benchmarks.csproj'
 # CsvHelper 34 replaced the APIs of the main CSV project, so its lanes run in the Modern project.
-$csvModernProject = Join-Path $repositoryRoot 'OfficeIMO.CSV.Benchmarks.Modern/OfficeIMO.CSV.Benchmarks.Modern.csproj'
+$csvModernProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.CSV.Benchmarks.Modern/OfficeIMO.CSV.Benchmarks.Modern.csproj'
 $lanes = [ordered]@{
     # 65K sales workbook: OfficeIMO default and single-pass reading against each library's primary reader.
     Xlsx65K = @{ Project = 'Excel'; Filters = @('OfficeIMO', 'OfficeIMO_SinglePass', 'ExcelReaderNet', 'Sylvan', 'ExcelDataReader',
@@ -166,7 +166,7 @@ foreach ($kind in @($selected | ForEach-Object { $lanes[$_].Project } | Sort-Obj
     if ($kind -eq 'XLBench') {
         if (-not $xlbenchAvailable) { continue }
         # The checkout must build against this repository's OfficeIMO.Excel through its OfficeImoSource property.
-        $buildArguments = @('build', $xlbenchProject, '-c', 'Release', "-p:OfficeImoSource=$(Join-Path $repositoryRoot 'OfficeIMO.Excel/OfficeIMO.Excel.csproj')")
+        $buildArguments = @('build', $xlbenchProject, '-c', 'Release', "-p:OfficeImoSource=$(Join-Path $repositoryRoot 'Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj')")
         $binaryDirectory = Join-Path $XLBenchRoot "src/XLBench/bin/Release/$Framework"
         $binaries[$kind] = Join-Path $binaryDirectory 'XLBench.dll'
     } elseif ($LatestCompetitors) {

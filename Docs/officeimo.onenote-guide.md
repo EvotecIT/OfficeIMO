@@ -1,6 +1,6 @@
 # OfficeIMO.OneNote guide
 
-This guide covers the `OfficeIMO.OneNote` API beyond the [package README](../OfficeIMO.OneNote/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.OneNote` API beyond the [package README](../Sources/OfficeIMO.OneNote/README.md), which shows installation and a quick start.
 
 ## Supported artifacts
 

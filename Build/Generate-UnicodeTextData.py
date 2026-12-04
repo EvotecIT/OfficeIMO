@@ -130,7 +130,7 @@ def generate_combining(root):
             "    /// <summary>Modifier_Combining_Mark membership used by Unicode AMTRA.</summary>",
             "    internal static bool IsModifierCombiningMark(int scalar) =>",
             "        System.Array.BinarySearch(ModifierCombiningMarks, scalar) >= 0;", "}", ""]
-    target = Path(__file__).resolve().parents[1] / "OfficeIMO.Core" / "OfficeUnicodeTextData.Combining.Generated.cs"
+    target = Path(__file__).resolve().parents[1] / "Sources" / "OfficeIMO.Core" / "OfficeUnicodeTextData.Combining.Generated.cs"
     target.write_text("\n".join(out), encoding="utf-8")
     print(f"Wrote {target}: {len(starts)} combining ranges, {len(modifiers)} modifier marks")
 
@@ -260,7 +260,7 @@ def main():
         "}",
         "",
     ]
-    target = Path(__file__).resolve().parents[1] / "OfficeIMO.Core" / "OfficeUnicodeTextData.Generated.cs"
+    target = Path(__file__).resolve().parents[1] / "Sources" / "OfficeIMO.Core" / "OfficeUnicodeTextData.Generated.cs"
     target.write_text("\n".join(out), encoding="utf-8")
     print(f"Wrote {target}: {len(bidi_starts)} bidi, {len(lb_starts)} line-break, {len(wide_starts)} width, "
           f"{len(pict_starts)} pictographic ranges, {len(brackets)} brackets")
