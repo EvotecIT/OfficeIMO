@@ -48,8 +48,12 @@ internal static class OneNoteSectionWriter {
         OneNoteExternalFileSink? externalFiles = externalMinimum.HasValue ? new OneNoteExternalFileSink(externalMinimum.Value) : null;
         byte[] data = Write(section, options, externalFiles);
         string fullPath = Path.GetFullPath(path);
+        string folder = OneNoteExternalFiles.FolderFor(fullPath);
+        if (externalFiles != null && RenameChangedFiles(section, folder, externalFiles)) {
+            externalFiles = new OneNoteExternalFileSink(externalMinimum!.Value);
+            data = Write(section, options, externalFiles);
+        }
         if (externalFiles != null && externalFiles.Files.Count > 0) {
-            string folder = OneNoteExternalFiles.FolderFor(fullPath);
             Directory.CreateDirectory(folder);
             foreach (KeyValuePair<string, byte[]> file in externalFiles.Files) {
                 byte[] bytes = file.Value;
@@ -57,5 +61,34 @@ internal static class OneNoteSectionWriter {
             }
         }
         OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
+    }
+
+    /// <summary>
+    /// Gives a new file-data identity to each attachment whose file already exists in the onefiles folder with other
+    /// bytes. The section on disk still references that file, so overwriting it would change that section's attachment
+    /// even if this save then fails. Returns true when the section has to be serialized again.
+    /// </summary>
+    private static bool RenameChangedFiles(OneNoteSection section, string folder, OneNoteExternalFileSink externalFiles) {
+        var changed = new Dictionary<Guid, Guid>();
+        foreach (KeyValuePair<string, byte[]> file in externalFiles.Files) {
+            string existing = Path.Combine(folder, file.Key);
+            if (!File.Exists(existing) || !OneNoteExternalFiles.TryParseName(file.Key, out Guid id)) continue;
+            if (new FileInfo(existing).Length != file.Value.LongLength || !File.ReadAllBytes(existing).SequenceEqual(file.Value)) {
+                changed[id] = Guid.NewGuid();
+            }
+        }
+        if (changed.Count == 0) return false;
+        foreach (OneNotePage page in section.Pages) RenameChangedFiles(page, changed);
+        return true;
+    }
+
+    private static void RenameChangedFiles(OneNotePage page, Dictionary<Guid, Guid> changed) {
+        foreach (OneNoteElement element in OneNoteElementTraversal.Enumerate(page)) {
+            if (element is OneNoteBinaryElement binary && binary.PayloadFileDataId is Guid id && changed.TryGetValue(id, out Guid renamed)) {
+                binary.PayloadFileDataId = renamed;
+            }
+        }
+        foreach (OneNotePage conflict in page.ConflictPages) RenameChangedFiles(conflict, changed);
+        foreach (OneNotePage version in page.VersionHistory) RenameChangedFiles(version, changed);
     }
 }

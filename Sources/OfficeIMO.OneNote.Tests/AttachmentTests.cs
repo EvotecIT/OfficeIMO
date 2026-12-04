@@ -65,7 +65,90 @@ public sealed class AttachmentTests {
         }
     }
 
+    [Fact]
+    public void AFileSwappedForALinkAfterLoadingIsCheckedAgainWhenRead() {
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            byte[] large = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
+            string path = Path.Combine(folder, "Files.one");
+            Section(large, new byte[] { 1 }).Save(path, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+            string external = Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles")));
+            OneNoteSection loaded = OneNoteSection.Load(path, new OneNoteLoadOptions {
+                ExternalFilePathFilter = candidate => !candidate.EndsWith("private.bin", StringComparison.Ordinal)
+            });
+            OneNoteBinaryPayload payload = Attachments(loaded)[0].Payload!;
+            Assert.Equal(large, payload.ToArray(long.MaxValue));
+
+            string target = Path.Combine(Path.GetDirectoryName(external)!, "private.bin");
+            File.Move(external, target);
+            try {
+                File.CreateSymbolicLink(external, target);
+            } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException || exception is PlatformNotSupportedException) {
+                return; // Creating symbolic links needs a privilege this machine does not grant.
+            }
+
+            Assert.Throws<UnauthorizedAccessException>(() => payload.ToArray(long.MaxValue));
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
+
 #endif
+
+    [Fact]
+    public void SavingAChangedAttachmentLeavesTheFileTheSavedSectionUses() {
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            byte[] original = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
+            byte[] changed = original.Select(value => (byte)~value).ToArray();
+            var options = new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 };
+            string path = Path.Combine(folder, "Files.one");
+            Section(original, new byte[] { 1 }).Save(path, options);
+            string external = Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles")));
+            OneNoteSection loaded = OneNoteSection.Load(path);
+            Attachments(loaded)[0].Payload = OneNoteBinaryPayload.FromBytes(changed);
+
+            loaded.Save(path, options);
+
+            Assert.Equal(original, File.ReadAllBytes(external));
+            Assert.Equal(changed, Attachments(OneNoteSection.Load(path))[0].Payload!.ToArray(long.MaxValue));
+        } finally {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void PackagedAttachmentsFollowTheAssetLimits() {
+        byte[] first = Enumerable.Range(0, 1500).Select(index => (byte)index).ToArray();
+        byte[] second = first.Select(value => (byte)~value).ToArray();
+        var notebook = new OneNoteNotebook { Name = "Files" };
+        notebook.Sections.Add(Section(first, second));
+        byte[] package = OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+
+        OneNoteSection perFile = Read(package, new OneNoteLoadOptions { MaxAssetBytes = 1024 });
+        OneNoteSection total = Read(package, new OneNoteLoadOptions { MaxAssetBytes = 2000, MaxTotalAssetBytes = 2000 });
+
+        Assert.All(Attachments(perFile), attachment => Assert.Null(attachment.Payload));
+        Assert.Contains(perFile.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_UNAVAILABLE");
+        Assert.Single(Attachments(total), attachment => attachment.Payload == null);
+
+        static OneNoteSection Read(byte[] bytes, OneNoteLoadOptions options) => Assert.Single(OneNotePackageReader.Read(new MemoryStream(bytes), "Files.onepkg",
+            new OneNoteNotebookReaderOptions { OneNoteOptions = options }).Sections);
+    }
+
+    [Fact]
+    public void ExtractionStopsWhenCancelled() {
+        OneNoteSection section = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "testOneNoteEmbeddedWordDoc.one"));
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => OneNoteFileExtractor.Extract(section, folder, null, cancellation.Token));
+
+        Assert.False(Directory.Exists(folder));
+    }
 
     [Fact]
     public void NotebookFoldersAndPackagesCarryTheOnefilesFolder() {

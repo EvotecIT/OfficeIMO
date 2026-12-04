@@ -65,24 +65,32 @@ internal static class OneNoteFileExtraction {
         IReadOnlyList<OneNoteExtractedFile> files;
         bool complete = true;
         string extension = Path.GetExtension(input);
-        var loadOptions = new OneNoteLoadOptions { ExternalFilePathFilter = attachmentPathFilter };
+        // Attachments up to the extraction limit must load; attachment files are read on demand, so no total cap applies.
+        var loadOptions = new OneNoteLoadOptions {
+            ExternalFilePathFilter = attachmentPathFilter,
+            MaxAssetBytes = Math.Max(OneNoteLoadOptions.DefaultMaxAssetBytes, options.MaxFileBytes),
+            MaxTotalAssetBytes = long.MaxValue
+        };
         if (extension.Equals(".one", StringComparison.OrdinalIgnoreCase)) {
             using OneNoteSection section = OneNoteSection.Load(input, loadOptions);
             cancellationToken.ThrowIfCancellationRequested();
-            files = Write(() => OneNoteFileExtractor.Extract(section, outputDirectory, options));
+            files = Write(outputDirectory, () => OneNoteFileExtractor.Extract(section, outputDirectory, options, cancellationToken));
         } else {
             OneNoteNotebook notebook = extension.Equals(".onepkg", StringComparison.OrdinalIgnoreCase)
                 ? OneNotePackageReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions })
                 : OneNoteNotebookReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions });
             complete = notebook.IsContentComplete;
             cancellationToken.ThrowIfCancellationRequested();
-            files = Write(() => OneNoteFileExtractor.Extract(notebook, outputDirectory, options));
+            files = Write(outputDirectory, () => OneNoteFileExtractor.Extract(notebook, outputDirectory, options, cancellationToken));
         }
+        cancellationToken.ThrowIfCancellationRequested();
         return CreateResult(input, Path.GetFullPath(outputDirectory), complete, files);
     }
 
-    private static IReadOnlyList<OneNoteExtractedFile> Write(Func<IReadOnlyList<OneNoteExtractedFile>> extract) {
+    private static IReadOnlyList<OneNoteExtractedFile> Write(string outputDirectory, Func<IReadOnlyList<OneNoteExtractedFile>> extract) {
         try {
+            // The folder exists afterwards even when nothing is written.
+            Directory.CreateDirectory(outputDirectory);
             return extract();
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             throw new OneNoteExtractionOutputException("The extracted files could not be written: " + exception.Message, exception);

@@ -136,6 +136,41 @@ public sealed class OneNoteCommandTests {
         }
     }
 
+    [Fact]
+    public async Task ExtractionReadsAttachmentsUpToTheFileLimitAndAlwaysCreatesTheOutputFolder() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-tool-onenote-limit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            var section = new OneNoteSection { Name = "Files" };
+            var page = new OneNotePage { Title = "Attachments" };
+            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Payload = OneNoteBinaryPayload.FromBytes(new byte[4096]) });
+            section.Pages.Add(page);
+            string input = Path.Combine(directory, "Files.one");
+            section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+            long length = OneNoteLoadOptions.DefaultMaxAssetBytes + 1;
+            using (var attachment = new FileStream(Assert.Single(Directory.GetFiles(Path.Combine(directory, "Files_onefiles"))), FileMode.Open)) {
+                attachment.SetLength(length);
+            }
+            string output = Path.Combine(directory, "out");
+            string empty = Path.Combine(directory, "empty");
+
+            (int exitCode, string json) = await RunAsync("onenote", "extract-files", input, "--output", output);
+            (int emptyExitCode, _) = await RunAsync("onenote", "extract-files", input, "--output", empty, "--include", "images");
+
+            Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
+            using (JsonDocument document = JsonDocument.Parse(json)) {
+                JsonElement file = Assert.Single(document.RootElement.GetProperty("files").EnumerateArray());
+                Assert.Equal(length, file.GetProperty("length").GetInt64());
+            }
+            Assert.Equal(length, new FileInfo(Assert.Single(Directory.GetFiles(output))).Length);
+            Assert.Equal((int)OfficeImoToolExitCode.Success, emptyExitCode);
+            Assert.True(Directory.Exists(empty));
+            Assert.Empty(Directory.GetFiles(empty));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static Task<AgentInspectResult> InspectAsync(string input, string allowed) =>
         new OfficeImoAgentService(new AgentPathPolicy([allowed])).InspectAsync(input);
 
