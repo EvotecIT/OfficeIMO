@@ -256,8 +256,13 @@ internal sealed partial class CrystalReportProgram {
         byte hasSource = source.Length == 0 ? (byte)0 : (byte)1;
         Require(formula.Consume([0, 0, hasSource, 0, 0, 0, 0, 0, 0, 0]), "Formula attributes");
         int selectionFlag = formula.ReadNarrow();
+        bool emptySelection = originalSource.Length == 0 && references == 0 && kind is 1 or 2 or 23;
+        // This producer option is qualified only on selection slots with no source or dependencies.
+        bool validTail = emptySelection
+            ? formula.Consume([0, 0, 0, 0, 0]) && formula.Remaining == 3 && formula.ReadNarrow() is 0 or 1 && formula.Matches([0, 0])
+            : formula.Matches([0, 0, 0, 0, 0, 0, 0, 0]);
         Require((selectionFlag == (kind == 1 ? hasSource : 0) || (kind == 1 && references == 2 && selectionFlag == 0))
-            && formula.Matches([0, 0, 0, 0, 0, 0, 0, 0])
+            && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
             Require(!crossTabOrder && references == 0, "Empty formula with dependencies");

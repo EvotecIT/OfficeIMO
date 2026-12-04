@@ -66,13 +66,41 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Constant text formula", error.Message);
     }
 
+    [Fact]
+    public void EmptySelectionRecordsWithTheProducerOptionRetainEveryRow() {
+        var attributes = new byte[19];
+        attributes[16] = 1;
+        var compiled = Compile(Definition(PrinterSettings(), selectionAttributes: attributes));
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add("West");
+        rows.Rows.Add("East");
+        rows.Rows.Add("West");
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        using var evaluated = compiled.Dataset.Execution!.Evaluate(rows, scope, default).Table;
+        Assert.Equal(new[] { "East", "West", "West" }, evaluated.Rows.Cast<DataRow>().Select(row => (string)row[GroupField]));
+        Assert.False(compiled.Dataset.Execution.HasSelection);
+    }
+
+    [Fact]
+    public void EmptySelectionProducerOptionCannotQualifyAnActiveFormula() {
+        var attributes = new byte[19];
+        attributes[2] = attributes[10] = attributes[16] = 1;
+        byte[] active = Formula("Record Selection", 1, "{" + GroupField + "} = \"East\"",
+            dependency: Reference(GroupField, 0, 0), flags: attributes);
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), recordSelection: active)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Formula attributes", error.Message);
+    }
+
     private static CrystalCompiledDefinition Compile(byte[] definition, OfficeLegacyImportLimits? limits = null, long promptLength = 0) {
         limits ??= new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
         return CrystalReportProgram.Read(definition, fields, promptLength, limits, default);
     }
 
-    private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'") => [
+    private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
+        byte[]? selectionAttributes = null, byte[]? recordSelection = null) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
         .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
@@ -80,13 +108,14 @@ public sealed partial class CrystalReportProgramTests {
         .. Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),
         .. TextFormula("Caption", text, "Account's \"name\"".Length),
-        .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+        .. recordSelection ?? Formula("Record Selection", 1, flags: selectionAttributes),
+        .. Formula("Group Selection", 2, flags: selectionAttributes),
         .. Group(orderOrdinal), .. Record(0x00e6),
         .. Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),
         .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
             [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
-        .. Formula("Saved Data Selection", 23)
+        .. Formula("Saved Data Selection", 23, flags: selectionAttributes)
     ];
 
     private static byte[] PrinterSettings(bool formName = false, int extraField = 0, byte[]? closingPayload = null, string formLabel = "Letter") {
