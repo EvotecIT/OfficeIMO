@@ -81,7 +81,7 @@ internal sealed partial class CrystalReportProgram {
                 tokens.Read() is { Kind: TokenKind.Integer, Text: "1" } && tokens.Read().Kind == TokenKind.End,
                 "Print-time counter assignment");
             _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, null,
-                "The formula requires a global counter evaluated while printing records."));
+                "The formula requires a global counter evaluated while printing records.") { IsPrintCounter = true });
             _printCounterVariable = variable.Text;
             return true;
         }

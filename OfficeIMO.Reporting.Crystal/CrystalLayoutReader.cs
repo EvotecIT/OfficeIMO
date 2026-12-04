@@ -11,6 +11,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly ReportDataset _dataset;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
+    private readonly int? _printCounterOrdinal;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
@@ -27,6 +28,8 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
+    private bool _placedPrintCounter;
+    private bool _printCounterInSuppressedObjects;
     private bool _requiresPageHeaderRecord;
     private bool _requiresPageFooterRecord;
     private bool _requiresReportFooterRecord;
@@ -43,6 +46,7 @@ internal sealed partial class CrystalLayoutReader {
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
+        _printCounterOrdinal = _computedFields.Where(pair => pair.Value.IsPrintCounter).Select(pair => (int?)pair.Key).SingleOrDefault();
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _crossTabs = compiled.CrossTabs;
@@ -122,6 +126,11 @@ internal sealed partial class CrystalLayoutReader {
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
                     _hasGroupBands = true;
                     break;
+                case 0x0116 when _printCounterOrdinal.HasValue:
+                    // The data compiler already validated the print counter's variable directory.
+                    reader.ReadRecord(0x0118, Schema);
+                    reader.ReadRecord(0x0117, Schema);
+                    break;
                 // Data rules already validated by CrystalReportProgram.
                 case 0x0077: case 0x007f: case 0x0080: case 0x0160: case 0x016d: case 0x018b:
                 case 0x0029 when schema == 0x0701:
@@ -183,6 +192,8 @@ internal sealed partial class CrystalLayoutReader {
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
         var detail = Bands(0x0095)[0];
+        Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
+            !detail.HasSectionSuppression && !detail.SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), detail, Bands(0x0099), _betweenGroups)

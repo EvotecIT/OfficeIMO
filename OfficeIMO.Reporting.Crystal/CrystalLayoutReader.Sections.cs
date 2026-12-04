@@ -95,8 +95,13 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private void ReadSuppressedObject(CrystalRecordReader records) {
-        records.ReadRecord(out ushort startTag, out ushort? startSchema);
+        var source = records.ReadRecord(out ushort startTag, out ushort? startSchema);
         Require(startSchema == Schema && startTag is 0x009f or 0x00a5 or 0x00aa or 0x00af, "Suppressed band object");
+        if (_printCounterOrdinal is int counter && startTag == 0x009f) {
+            source.ReadRecord(0x009e, Schema);
+            _printCounterInSuppressedObjects |= !source.TryReadFieldObjectReference(_limits.MaxTextCharacters,
+                ref _remainingCharacters, out var reference, out _) || (reference.Pool == 1 && reference.Index == counter);
+        }
         int endTag = startTag + 1;
         while (records.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
@@ -105,6 +110,10 @@ internal sealed partial class CrystalLayoutReader {
             if (tag == endTag) {
                 Require(record.Remaining == 0, "Suppressed object end record");
                 return;
+            }
+            if (_printCounterOrdinal is int embeddedCounter && tag == 0x00c4) {
+                _printCounterInSuppressedObjects |= !record.TryReadEmbeddedFieldMetadata(out int pool, out int index)
+                    || (pool == 1 && index == embeddedCounter);
             }
             Require(tag is 0x0008 or 0x0009 or 0x00bd or 0x00be or 0x00bf or >= 0x00c0 and <= 0x00c5
                 or 0x00ea or 0x00eb or 0x00ed or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9

@@ -283,7 +283,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(decimalComma || (groupSeparator == "," && decimalSeparator == "."), "Numeric separators");
         string inactiveSymbol = ReadString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
-        Require(!digitsOnly || inactiveSymbol.Length == 0, "Digits-only currency symbol");
+        Require(!digitsOnly || inactiveSymbol is "" or "$", "Digits-only currency symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         ReadUnsetReferences(wrapper, 14);

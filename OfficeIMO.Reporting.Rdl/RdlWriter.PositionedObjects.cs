@@ -245,6 +245,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.DataRefresh refresh when binding.DataRefreshName is { } parameter => refresh.AsTime
                 ? $"DateTime.MinValue.Add(CDate(Parameters!{parameter}.Value).TimeOfDay)"
                 : $"CDate(Parameters!{parameter}.Value).Date",
+            ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")
         };

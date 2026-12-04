@@ -21,6 +21,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
     internal sealed record DataRefresh(bool AsTime) : ReportExpressionDefinition;
+    internal sealed record DetailRecordNumber : ReportExpressionDefinition;
 }
 
 internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }

@@ -78,7 +78,9 @@ internal sealed partial class CrystalLayoutReader {
             Require(source.TryReadFieldObjectReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var field,
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
-            var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
+            var (expression, fieldType, explicitFormat) = field.Pool == 1 && field.Index == _printCounterOrdinal
+                ? (BindDetailPrintCounter(field, bandType, visibility), CrystalSavedFieldType.Number, null)
+                : ResolvePrintField(field, bandType);
             var dataRefresh = GetDataRefreshField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
@@ -401,6 +403,17 @@ internal sealed partial class CrystalLayoutReader {
     private static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
+
+    private ReportExpression BindDetailPrintCounter((string Name, int Pool, int Index) field, ushort bandType, ObjectVisibility visibility) {
+        Require(!_placedPrintCounter && bandType == 0x0095 && !visibility.Suppressed && visibility.Condition is null
+            && field.Name == "@" + _computedFields[field.Index].Name, "Print-time counter field placement");
+        _placedPrintCounter = true;
+        // A single visible increment in the report's one unsuppressed detail band runs once per prepared row.
+        // The ordinal is stable when pagination measures a row again.
+        return new CrystalStaticExpression(field.Name, scope => scope.CurrentRecordNumber()
+            ?? throw new ReportException("CRYSTAL_PRINT_COUNTER_SCOPE", field.Name, "The print-time counter requires a selected detail record."),
+            definition: new ReportExpressionDefinition.DetailRecordNumber());
+    }
 
     private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {
         ("Data Date", 3, 4) => DataRefreshField.Date,

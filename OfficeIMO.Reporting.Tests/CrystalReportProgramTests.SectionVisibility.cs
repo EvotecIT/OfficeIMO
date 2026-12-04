@@ -80,17 +80,20 @@ public sealed partial class CrystalReportProgramTests {
         byte headerPool = 1, (string Group, string Decimal)? headerSeparators = null,
         string? pageFooterName = null, int reportFooterHeight = 400, int pageHeight = 2100, bool conditionalPageFooter = false,
         byte pageFooterPool = 1, int pageFooterIndex = 11, byte[]? reportHeaderExtra = null, bool conditionalPageHeader = true,
-        byte[]? pageHeaderObject = null, bool includeReportFooter = true, bool emptyReportHeader = false) {
+        byte[]? pageHeaderObject = null, bool includeReportFooter = true, bool emptyReportHeader = false,
+        byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
-        byte[] Format(byte area, bool conditional = false) => Record(0x00ff,
-            Record(0x00fe, [area], Word(0), Word(0), Word(conditional ? 0 : 1), Word(1), new byte[14], Dword(-1),
+        byte[] Format(byte area, bool conditional = false, bool suppressed = false) => Record(0x00ff,
+            Record(0x00fe, [area], Word(0), Word(0), Word(conditional || suppressed ? 0 : 1), Word(1), new byte[14], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)),
             conditional ? [.. Reference("@Section_Visibility", 1, 8), .. Unset(13)] : Unset(14));
-        byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false, byte[]? background = null) {
-            int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1);
+        byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
+            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false) {
+            int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
             byte[] band = field is null ? [] : [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
-                .. Record(0x009d), .. Format(area, conditional), .. background ?? [], .. field, .. Record((ushort)(tag + 1))];
+                .. Record(0x009d), .. Format(area, conditional, suppressed), .. background ?? [],
+                .. extraObjects?.SelectMany(item => item) ?? [], .. field, .. Record((ushort)(tag + 1))];
             return [.. Record(0x008a, Dword(0), Word(field is null ? 0 : 1)), .. Record(0x009c), .. Format(area),
                 .. band, .. Record(0x008b)];
         }
@@ -119,7 +122,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 background: reportHeaderExtra) : emptyReportHeader ? Area(2, 0x008d, 0, []) : Area(2)),
-            .. (includeReportFooter ? Area(2, 0x008f, reportFooterHeight, Text(footerName, footerPool, footerIndex, numericFurniture)) : Area(2)),
+            .. (suppressedReportFooter is not null ? Area(2, 0x008f, reportFooterHeight, suppressedReportFooter, suppressed: true)
+                : includeReportFooter ? Area(2, 0x008f, reportFooterHeight, Text(footerName, footerPool, footerIndex, numericFurniture)) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, 0x0091, 400, pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
@@ -128,7 +132,8 @@ public sealed partial class CrystalReportProgramTests {
             .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
                 conditional: conditionalPageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
-            .. Area(4, 0x0095, 500, Text("Items.Label", 0, 1)), .. Area(4), .. Record(0x0087)
+            .. Area(4, 0x0095, 500, Text("Items.Label", 0, 1), conditionalDetail, extraObjects: detailExtras),
+            .. Area(4), .. Record(0x0087)
         ];
     }
 }
