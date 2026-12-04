@@ -282,6 +282,9 @@ internal sealed partial class ExtractionDocumentMapper {
             for (int index = _lists.Count - 1; index >= 0; index--) {
                 if (!string.Equals(_lists[index].ListId, listId, StringComparison.Ordinal)) continue;
                 _lists.RemoveRange(index + 1, _lists.Count - index - 1);
+                // A shallower item of the root list rebases it, as it does for items without an identity.
+                if (index == 0 && level is int rootLevel && rootLevel < _lists[0].Level)
+                    _lists[0] = (rootLevel, _lists[0].Section, _lists[0].ListId);
                 return _lists[index].Section;
             }
         }
