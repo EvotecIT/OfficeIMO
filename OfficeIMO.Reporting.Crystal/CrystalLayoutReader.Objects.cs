@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -24,6 +25,7 @@ internal sealed partial class CrystalLayoutReader {
 
         var expressions = new List<ReportExpression>();
         string? numberFormat = null;
+        CultureInfo? numberCulture = null;
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
@@ -72,7 +74,7 @@ internal sealed partial class CrystalLayoutReader {
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            numberFormat = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
+            (numberFormat, numberCulture) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool == 0 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
@@ -93,7 +95,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
-            conditions: conditions);
+            conditions: conditions) { NumberCulture = numberCulture };
     }
 
     private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,

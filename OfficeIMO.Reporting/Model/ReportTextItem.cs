@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace OfficeIMO.Reporting.Model;
 
 internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
@@ -49,6 +51,7 @@ internal sealed class ReportTextItem : ReportItem {
     internal ReportTextAlignment Alignment => _alignment;
     internal bool Bold => _bold;
     internal string? NumberFormat => _numberFormat;
+    internal CultureInfo? NumberCulture { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
@@ -89,7 +92,7 @@ internal sealed class ReportTextItem : ReportItem {
                 if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
             }
             string piece = item is IFormattable formatted && _numberFormat is not null
-                ? formatted.ToString(_numberFormat, scope.Culture)
+                ? formatted.ToString(_numberFormat, NumberCulture ?? scope.Culture)
                 : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
@@ -121,7 +124,8 @@ internal sealed class ReportTextItem : ReportItem {
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
                 FlowLabel = scope.CaptureFlow ? _flowLabel : null,
                 ScalarValue = scalarValue,
-                ScalarFormat = _runs.Count == 1 ? _numberFormat : null
+                ScalarFormat = _runs.Count == 1 ? _numberFormat : null,
+                NumberCulture = _runs.Count == 1 ? NumberCulture : null
             } });
     }
 

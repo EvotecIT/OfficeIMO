@@ -15,6 +15,14 @@ public static partial class ReportExcelExtensions {
             case byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal:
                 if (!CanWriteExcelNumber(text.ScalarValue)) throw UnrepresentableExcelNumber(location);
                 string? numberFormat = GetNumberFormat(text.ScalarValue, text.ScalarFormat, culture, location);
+                if (text.NumberCulture is { } authored && numberFormat is not null) {
+                    var target = culture.NumberFormat;
+                    var source = authored.NumberFormat;
+                    if ((numberFormat.IndexOf(',') >= 0 && target.NumberGroupSeparator != source.NumberGroupSeparator)
+                        || (numberFormat.IndexOf('.') >= 0 && target.NumberDecimalSeparator != source.NumberDecimalSeparator)) {
+                        throw LayoutError(location, "The field's separators differ from the worksheet locale. Excel uses one set of numeric separators for the workbook.");
+                    }
+                }
                 cell.SetValue(text.ScalarValue);
                 if (numberFormat is not null) cell.SetNumberFormat(numberFormat);
                 VerifyScalarDisplay(cell, text, culture, location);

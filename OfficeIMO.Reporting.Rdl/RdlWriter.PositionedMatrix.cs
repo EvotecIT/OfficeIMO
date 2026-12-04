@@ -92,7 +92,7 @@ internal sealed partial class RdlWriter {
         var run = new XElement(_ns + "TextRun",
             new XElement(_ns + "Value", expression ? null : new XAttribute("EvaluationMode", "Constant"), value),
             WritePositionedFont(style.FontSize, style.Bold, style.Appearance, false, style.NumberFormat, name,
-                style.Appearance.TextRgb is int ink ? Color(ink) : null));
+                style.Appearance.TextRgb is int ink ? Color(ink) : null, style.NumberCulture));
         var boxStyle = WritePositionedTextBoxStyle(style.Appearance, default,
             style.Appearance.BackgroundRgb is int fill ? Color(fill) : null) ?? new XElement(_ns + "Style");
         boxStyle.Add(Size("PaddingLeft", padding, name), Size("PaddingRight", padding, name),

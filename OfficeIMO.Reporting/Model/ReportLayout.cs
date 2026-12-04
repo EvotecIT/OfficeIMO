@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 
 namespace OfficeIMO.Reporting.Model;
 
@@ -47,6 +48,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
     internal object? ScalarValue { get; init; }
     internal string? ScalarFormat { get; init; }
+    internal CultureInfo? NumberCulture { get; init; }
     internal double ContentPadding { get; init; }
 }
 

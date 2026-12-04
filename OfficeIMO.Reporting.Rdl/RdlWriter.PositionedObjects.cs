@@ -54,7 +54,7 @@ internal sealed partial class RdlWriter {
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
         var (foreground, background) = PositionedColors(text, values, binding, name);
         var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
-            text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground)));
+            text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground, text.NumberCulture)));
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
         return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", false),
@@ -70,14 +70,15 @@ internal sealed partial class RdlWriter {
             })));
 
     private XElement WritePositionedFont(double fontSize, bool bold, ReportTextAppearance appearance, bool underline,
-        string? numberFormat, string name, string? foreground) =>
+        string? numberFormat, string name, string? foreground, CultureInfo? numberCulture = null) =>
         new(_ns + "Style", Size("FontSize", fontSize, name, positive: true),
             appearance.FontFamily is { } family ? new XElement(_ns + "FontFamily", family) : null,
             bold ? new XElement(_ns + "FontWeight", "Bold") : null,
             appearance.Italic ? new XElement(_ns + "FontStyle", "Italic") : null,
             underline ? new XElement(_ns + "TextDecoration", "Underline") : null,
             foreground is not null ? new XElement(_ns + "Color", foreground) : null,
-            numberFormat is { } format ? new XElement(_ns + "Format", format) : null);
+            numberFormat is { } format ? new XElement(_ns + "Format", format) : null,
+            numberCulture is not null ? new XElement(_ns + "Language", numberCulture.Name) : null);
 
     private XElement? WritePositionedTextBoxStyle(ReportTextAppearance appearance, ReportTextDecoration decoration, string? background) {
         var style = new XElement(_ns + "Style");

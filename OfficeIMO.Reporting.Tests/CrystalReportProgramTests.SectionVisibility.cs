@@ -76,7 +76,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] RecordScopedPageLayout(string headerName = "@Page", int headerIndex = 9,
         string footerName = "@Last label", byte footerPool = 1, int footerIndex = 10, bool numericFurniture = false,
-        bool includeReportHeader = false, byte[]? pageHeaderBackground = null) {
+        bool includeReportHeader = false, byte[]? pageHeaderBackground = null,
+        byte headerPool = 1, (string Group, string Decimal)? headerSeparators = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false) => Record(0x00ff,
@@ -89,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
             return [.. Record(0x008a, Dword(0), Word(field is null ? 0 : 1)), .. Record(0x009c), .. Format(area),
                 .. band, .. Record(0x008b)];
         }
-        byte[] Text(string field, byte pool, int ordinal, bool numeric = false) => [
+        byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null) => [
             .. Record(0x009f, Record(0x009e, Dword(5000), Dword(250), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
@@ -101,8 +102,9 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
             .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9),
-            .. (numeric ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0), [0],
-                Name(","), Name("."), Name(string.Empty), new byte[6], Name("<Default Format>")), Unset(14)) : Record(0x00f9)),
+            .. (numeric ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(separators.HasValue ? 1 : 0), Word(1), Word(2),
+                [9, 0], Word(0), [0], Name(separators?.Group ?? ","), Name(separators?.Decimal ?? "."),
+                Name(string.Empty), new byte[6], Name("<Default Format>")), Unset(14)) : Record(0x00f9)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
             .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), Unset(7)),
             .. Record(0x00eb), .. Record(0x00a0)
@@ -111,10 +113,10 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
             .. Record(0x018e, Dword(9000), Dword(2100), Unset(4), Word(1)),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
-            .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, 1, headerIndex, numericFurniture)) : Area(2)),
+            .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators)) : Area(2)),
             .. Area(2, 0x008f, 400, Text(footerName, footerPool, footerIndex, numericFurniture)), .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
-            .. Area(1, 0x0091, 400, Text(headerName, 1, headerIndex, numericFurniture),
+            .. Area(1, 0x0091, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 conditional: !numericFurniture && pageHeaderBackground is null, background: pageHeaderBackground),
             .. Area(1), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),

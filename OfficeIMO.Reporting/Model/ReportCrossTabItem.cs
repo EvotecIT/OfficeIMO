@@ -1,7 +1,11 @@
+using System.Globalization;
+
 namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportCrossTabCellStyle(double FontSize, ReportTextAlignment Alignment,
-    bool Bold, ReportTextAppearance Appearance, string? NumberFormat = null);
+    bool Bold, ReportTextAppearance Appearance, string? NumberFormat = null) {
+    internal CultureInfo? NumberCulture { get; init; }
+}
 
 internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidth, double HeaderHeight, double RowHeight,
     ReportCrossTabCellStyle RowLabel, ReportCrossTabCellStyle ColumnLabel, ReportCrossTabCellStyle Value,
@@ -105,7 +109,7 @@ internal sealed class ReportCrossTabItem : ReportItem {
 
         void Add(object? value, ReportCrossTabCellStyle style, double width) {
             string text = value is IFormattable formattable && style.NumberFormat is not null
-                ? formattable.ToString(style.NumberFormat, scope.Culture)
+                ? formattable.ToString(style.NumberFormat, style.NumberCulture ?? scope.Culture)
                 : Convert.ToString(value, scope.Culture) ?? string.Empty;
             scope.SpendWork(text.Length);
             var rectangle = new ReportRectangle(left, 0, width, height);
@@ -114,6 +118,7 @@ internal sealed class ReportCrossTabItem : ReportItem {
                 Appearance = style.Appearance,
                 ScalarValue = value,
                 ScalarFormat = style.NumberFormat,
+                NumberCulture = style.NumberCulture,
                 ContentPadding = _layout.CellPadding,
                 ClipOverflow = style.NumberFormat is null
             });
