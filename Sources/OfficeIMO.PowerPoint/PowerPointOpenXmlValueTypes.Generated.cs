@@ -247,11 +247,11 @@ public enum PowerPointTextDirection {
     /// <summary>Represents the Open XML value <c>wordArtVert</c>.</summary>
     WordArtVertical,
     /// <summary>Represents the Open XML value <c>eaVert</c>.</summary>
-    EastAsianVetical,
+    EastAsianVertical,
     /// <summary>Represents the Open XML value <c>mongolianVert</c>.</summary>
     MongolianVertical,
     /// <summary>Represents the Open XML value <c>wordArtVertRtl</c>.</summary>
-    WordArtLeftToRight,
+    WordArtVerticalRightToLeft,
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>

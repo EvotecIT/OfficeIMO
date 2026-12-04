@@ -22,8 +22,8 @@ public enum ExcelDrawingTextOrientation {
     /// <summary>WordArt vertical text layout.</summary>
     WordArtVertical,
 
-    /// <summary>WordArt left-to-right vertical text layout.</summary>
-    WordArtLeftToRight,
+    /// <summary>WordArt vertical text layout read from right to left.</summary>
+    WordArtVerticalRightToLeft,
 
     /// <summary>Text orientation could not be mapped to a known DrawingML value.</summary>
     Unknown

@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             if (string.Equals(vertical, "wordArtVertRtl", StringComparison.OrdinalIgnoreCase)) {
-                return ExcelDrawingTextOrientation.WordArtLeftToRight;
+                return ExcelDrawingTextOrientation.WordArtVerticalRightToLeft;
             }
 
             return ExcelDrawingTextOrientation.Unknown;

@@ -755,3 +755,7 @@ OfficeIMO.PowerPoint.PowerPointChart.SaveAsImage(string! path, OfficeIMO.Drawing
 OfficeIMO.PowerPoint.PowerPointChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.PowerPoint.PowerPointSlide.AllCharts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointChart!>!
 OfficeIMO.PowerPoint.PowerPointDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointTextDirection.EastAsianVetical = 4 -> OfficeIMO.PowerPoint.PowerPointTextDirection
+*REMOVED*OfficeIMO.PowerPoint.PowerPointTextDirection.WordArtLeftToRight = 6 -> OfficeIMO.PowerPoint.PowerPointTextDirection
+OfficeIMO.PowerPoint.PowerPointTextDirection.EastAsianVertical = 4 -> OfficeIMO.PowerPoint.PowerPointTextDirection
+OfficeIMO.PowerPoint.PowerPointTextDirection.WordArtVerticalRightToLeft = 6 -> OfficeIMO.PowerPoint.PowerPointTextDirection
