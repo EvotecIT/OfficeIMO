@@ -51,7 +51,9 @@ internal sealed partial class CrystalLayoutReader {
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
             expressions.Add(ReadLiteralRun(records, out font));
             if (runCount == 2) {
-                expressions.Add(ReadPageNumberRun(records, bandType, font));
+                Require(bandType == 0x0093, "Embedded page number outside the footer");
+                (numberFormat, numberCulture) = ReadEmbeddedRun(records, font, "Page Number", 17, CrystalSavedFieldType.Int32, null);
+                expressions.Add(ResolvePrintField(("Page Number", 3, 17), bandType).Item1);
             } else if (runCount == 4) {
                 ReadPageTotalRuns(records, font, expressions);
                 flowRunCount = 2;
@@ -75,7 +77,8 @@ internal sealed partial class CrystalLayoutReader {
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            (numberFormat, numberCulture) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
+            (numberFormat, numberCulture) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger,
+                isPageNumber: field is ("Page Number", 3, 17));
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool == 0 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
@@ -126,20 +129,16 @@ internal sealed partial class CrystalLayoutReader {
         return expression;
     }
 
-    private void ReadEmbeddedRun(CrystalRecordReader records, PrintFont expectedFont, string name, byte fieldIndex,
+    private (string? Format, CultureInfo? NumberCulture) ReadEmbeddedRun(CrystalRecordReader records, PrintFont expectedFont, string name, byte fieldIndex,
         CrystalSavedFieldType type, string? format) {
         var field = records.ReadRecord(0x00c4, Schema);
         Require(ReadFieldReference(field) == (name, 3, (int)fieldIndex)
             && field.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, fieldIndex, 3]), "Embedded text field metadata");
         Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
-        ReadFieldFormats(records, type, format, out _, embeddedTotalFooter: fieldIndex is 0 or 16);
+        var formatting = ReadFieldFormats(records, type, format, out _, embeddedTotalFooter: fieldIndex is 0 or 16,
+            isPageNumber: fieldIndex == 17);
         Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
-    }
-
-    private ReportExpression ReadPageNumberRun(CrystalRecordReader records, ushort bandType, PrintFont font) {
-        Require(bandType == 0x0093, "Embedded page number outside the footer");
-        ReadEmbeddedRun(records, font, "Page Number", 17, CrystalSavedFieldType.Int32, "0");
-        return ResolvePrintField(("Page Number", 3, 17), bandType).Item1;
+        return formatting;
     }
 
     private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
@@ -286,7 +285,7 @@ internal sealed partial class CrystalLayoutReader {
             case 3 when field is ("Page Number", 3, 17) && bandType is 0x0091 or 0x0093:
                 _requiresPageScope = true;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
-                    definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, "0");
+                    definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
                 return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
                     ?? throw Unsupported("Missing group name"), definition: new ReportExpressionDefinition.GroupKey()), CrystalSavedFieldType.String, null);

@@ -124,7 +124,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private (string? Format, CultureInfo? NumberCulture) ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false) {
+        out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false, bool isPageNumber = false) {
         requiresNonNegativeInteger = false;
         var start = records.ReadRecord(0x00ea, Schema);
         var common = records.ReadRecord(0x00f1, Schema);
@@ -151,7 +151,7 @@ internal sealed partial class CrystalLayoutReader {
             numberFormat = "$#,##0.00;($#,##0.00)";
         } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
             (numberFormat, numberCulture) =
-                ReadNumberFormat(numeric, type, isPageNumber: explicitFormat == "0", out requiresNonNegativeInteger);
+                ReadNumberFormat(numeric, type, isPageNumber, out requiresNonNegativeInteger);
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
@@ -211,22 +211,28 @@ internal sealed partial class CrystalLayoutReader {
         int rounding = format.ReadNarrow();
         bool unit = decimals == 0 && rounding == 11;
         Require(!requiresNonNegativeInteger || (unit && grouping == 0), "Integral field formatting");
-        Require((isPageNumber ? unit && grouping == 1 : unit || (decimals <= 8 && rounding == 9))
+        Require((unit || (!isPageNumber && decimals <= 8 && rounding == 9))
             && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
             "Numeric rounding or currency symbol");
         string groupSeparator = ReadString(format);
         string decimalSeparator = ReadString(format);
-        bool decimalComma = groupSeparator == "." && decimalSeparator == "," && !isPageNumber && !requiresNonNegativeInteger;
+        bool decimalComma = groupSeparator == "." && decimalSeparator == "," && !requiresNonNegativeInteger;
         Require(decimalComma || (groupSeparator == "," && decimalSeparator == "."), "Numeric separators");
         string inactiveSymbol = ReadString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         ReadUnsetReferences(wrapper, 14);
-        Require(!requiresNonNegativeInteger || (inactiveSymbol == "$" && wrapper.Remaining == 0
+        Require(!requiresNonNegativeInteger || inactiveSymbol == "$", "Integral field currency symbol");
+        Require(!(isPageNumber || requiresNonNegativeInteger) || (wrapper.Remaining == 0
             && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
         string pattern = (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
         // Use the culture only for this field's display. The expression still runs in the report's culture.
-        return (pattern, decimalComma && (grouping == 1 || decimals > 0) ? CultureInfo.GetCultureInfo("de-DE") : null);
+        CultureInfo? numberCulture = null;
+        if (grouping == 1 || decimals > 0) {
+            if (decimalComma) numberCulture = CultureInfo.GetCultureInfo("de-DE");
+            else if (isPageNumber) numberCulture = CultureInfo.GetCultureInfo("en-US");
+        }
+        return (pattern, numberCulture);
     }
 }

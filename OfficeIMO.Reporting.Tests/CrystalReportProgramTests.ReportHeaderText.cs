@@ -92,44 +92,44 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] ShortPrintDateField(byte order = 0) {
         var unset = Reference(string.Empty, 0, 0xffff);
         return [
-            .. Record(0x009f, HeaderTextGeometry(1200, 240), Reference("Print Date", 3, 0), new byte[6], Word(0), [3]),
-            .. HeaderTextProperties(visible: true, unset),
-            .. HeaderTextFont(),
+            .. Record(0x009f, NativeTextGeometry(1200, 240), Reference("Print Date", 3, 0), new byte[6], Word(0), [3]),
+            .. NativeTextProperties(visible: true, unset, left: 1400, top: 20),
+            .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
             .. Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), HeaderUnsetReferences(15)),
-            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [order, 0, 0, 0, 3, 32, 32, 0]), HeaderUnsetReferences(2)),
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), UnsetTextReferences(15)),
+            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [order, 0, 0, 0, 3, 32, 32, 0]), UnsetTextReferences(2)),
             .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
         ];
     }
 
     private static byte[] ConditionallyHiddenLiteral() => [
-        .. Record(0x00a5, HeaderTextGeometry(200, 240), new byte[8], Word(1), Dword(0), Word(0)),
-        .. HeaderTextProperties(visible: false, Reference("@Object_Visibility", 1, 7)),
+        .. Record(0x00a5, NativeTextGeometry(200, 240), new byte[8], Word(1), Dword(0), Word(0)),
+        .. NativeTextProperties(visible: false, Reference("@Object_Visibility", 1, 7), left: 1400, top: 20),
         .. Record(0x00c0, new byte[12], [2], Word(0), Word(1), [0], Dword(65536)),
-        .. Record(0x00c2, Name(":"), Dword(0)), .. HeaderTextFont(), .. Record(0x00c3),
+        .. Record(0x00c2, Name(":"), Dword(0)), .. NativeTextFont(), .. Record(0x00c3),
         .. Record(0x00c1), .. Record(0x00a6)
     ];
 
-    private static byte[] HeaderTextGeometry(int width, int height) =>
+    private static byte[] NativeTextGeometry(int width, int height) =>
         Record(0x009e, Dword(width), Dword(height), new byte[8], Name(string.Empty), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty));
 
-    private static byte[] HeaderTextProperties(bool visible, byte[] condition) => [
-        .. Record(0x00be, Word(1400), Word(20)),
+    private static byte[] NativeTextProperties(bool visible, byte[] condition, int left, int top) => [
+        .. Record(0x00be, Word(left), Word(top)),
         .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [0, 6], Word(1), new byte[4], Name(string.Empty),
-            Name(string.Empty), Word(0), Name(string.Empty)), condition, HeaderUnsetReferences(13)),
+            Name(string.Empty), Word(0), Name(string.Empty)), condition, UnsetTextReferences(13)),
         .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
-            [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), HeaderUnsetReferences(11))
+            [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11))
     ];
 
-    private static byte[] HeaderTextFont() => [
-        .. Record(0x0101, Record(0x0100, Dword(0)), HeaderUnsetReferences(6)),
+    private static byte[] NativeTextFont() => [
+        .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
         .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
         .. Record(0x0102)
     ];
 
-    private static byte[] HeaderUnsetReferences(int count) =>
+    private static byte[] UnsetTextReferences(int count) =>
         Enumerable.Range(0, count).SelectMany(_ => Reference(string.Empty, 0, 0xffff)).ToArray();
 }
