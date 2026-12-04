@@ -152,8 +152,9 @@ public static class OneNoteMarkdownProjection {
     private static void AppendText(StringBuilder builder, OneNoteElement element) {
         if (element is OneNoteParagraph paragraph) {
             string text = OneNoteTextProjection.Normalize(string.Concat(OneNoteFieldCodes.ResolveRuns(paragraph.Runs).Select(run => run.Text)));
-            if (!string.IsNullOrWhiteSpace(text)) {
+            if (!string.IsNullOrWhiteSpace(text) || paragraph.Tags.Count > 0) {
                 if (paragraph.List != null) builder.Append(paragraph.List.Ordered ? "1. " : "- ");
+                builder.Append(TextTagPrefix(paragraph));
                 builder.AppendLine(text);
             }
             foreach (OneNoteElement child in paragraph.Children) AppendText(builder, child);
@@ -180,13 +181,17 @@ public static class OneNoteMarkdownProjection {
         Func<OneNoteBinaryElement, string?>? assetUriResolver) {
         if (element is OneNoteParagraph paragraph) {
             string content = string.Concat(OneNoteFieldCodes.ResolveRuns(paragraph.Runs).Select(FormatRun));
-            if (!string.IsNullOrWhiteSpace(content)) {
+            if (!string.IsNullOrWhiteSpace(content) || paragraph.Tags.Count > 0) {
+                OneNoteTag? task = TaskTag(paragraph);
                 if (paragraph.List != null) {
                     int level = Math.Min(OneNoteListInfo.MaxLevel, Math.Max(0, paragraph.List.Level));
                     builder.Append(new string(' ', level * 2));
                     builder.Append(paragraph.List.Ordered ? "1. " : "- ");
+                } else if (task != null) {
+                    builder.Append("- ");
                 }
-                builder.AppendLine(content);
+                if (task != null) builder.Append(task.IsCompleted ? "[x] " : "[ ] ");
+                builder.AppendLine(MarkdownTagPrefix(paragraph, task) + HighlightTagged(paragraph, content));
                 builder.AppendLine();
             }
             foreach (OneNoteElement child in paragraph.Children) AppendMarkdown(builder, child, assetUriResolver);
@@ -268,7 +273,7 @@ public static class OneNoteMarkdownProjection {
         if (element is OneNoteParagraph paragraph) {
             var parts = new List<string>();
             string text = string.Concat(OneNoteFieldCodes.ResolveRuns(paragraph.Runs).Select(FormatRun));
-            if (!string.IsNullOrWhiteSpace(text)) parts.Add(text);
+            if (!string.IsNullOrWhiteSpace(text) || paragraph.Tags.Count > 0) parts.Add(MarkdownTagPrefix(paragraph, null) + HighlightTagged(paragraph, text));
             foreach (OneNoteElement child in paragraph.Children) {
                 string nested = InlineMarkdown(child, resolver);
                 if (!string.IsNullOrWhiteSpace(nested)) parts.Add(nested);
@@ -306,6 +311,43 @@ public static class OneNoteMarkdownProjection {
         if (run.Style.IsMath == true) value = "$" + value + "$";
         if (!string.IsNullOrWhiteSpace(run.Hyperlink)) value = "[" + value + "](" + EscapeDestination(run.Hyperlink!) + ")";
         return value;
+    }
+
+    private static OneNoteTag? TaskTag(OneNoteParagraph paragraph) =>
+        paragraph.Tags.FirstOrDefault(static tag => tag.IsCheckable || tag.IsTask);
+
+    // A checkable tag that is not rendered as GFM task syntax keeps its ballot-box symbol.
+    private static string MarkdownTagPrefix(OneNoteParagraph paragraph, OneNoteTag? taskSyntax) {
+        if (paragraph.Tags.Count == 0) return string.Empty;
+        var prefix = new StringBuilder();
+        foreach (OneNoteTag tag in paragraph.Tags) {
+            if (ReferenceEquals(tag, taskSyntax)) continue;
+            string? marker = tag.Symbol;
+            if (marker == null) {
+                if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) continue;
+                marker = "\\[" + Escape(tag.Name) + "\\]";
+            }
+            prefix.Append(marker).Append(' ');
+        }
+        return prefix.ToString();
+    }
+
+    private static string HighlightTagged(OneNoteParagraph paragraph, string content) {
+        if (string.IsNullOrWhiteSpace(content)) return content;
+        foreach (OneNoteTag tag in paragraph.Tags) {
+            if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) return "<mark>" + content + "</mark>";
+        }
+        return content;
+    }
+
+    private static string TextTagPrefix(OneNoteParagraph paragraph) {
+        if (paragraph.Tags.Count == 0) return string.Empty;
+        var prefix = new StringBuilder();
+        foreach (OneNoteTag tag in paragraph.Tags) {
+            if (tag.IsCheckable || tag.IsTask) prefix.Append(tag.IsCompleted ? "[x] " : "[ ] ");
+            else prefix.Append(tag.Symbol ?? "[" + OneNoteTextProjection.Normalize(tag.Name) + "]").Append(' ');
+        }
+        return prefix.ToString();
     }
 
     private static string? ResolveAssetUri(OneNoteBinaryElement element, Func<OneNoteBinaryElement, string?>? resolver) =>

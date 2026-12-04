@@ -71,7 +71,8 @@ internal static class OneNoteHtmlDiagnosticCollector {
         OneNoteMarkdownExportOptions options,
         int depth) {
         if (depth >= options.MaxContentDepth) return 0;
-        int count = element.Tags.Count > 0 || element.Author != null ? 1 : 0;
+        // Paragraph tags are emitted as tag markers; tags on other content have no HTML representation.
+        int count = (element.Tags.Count > 0 && element is not OneNoteParagraph) || element.Author != null ? 1 : 0;
         if (element is OneNoteOutline outline) {
             foreach (OneNoteElement child in outline.Children) {
                 count += CountUnrepresentedFormatting(child, options, depth + 1);

@@ -107,7 +107,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         }
         string tag = HeadingTag(paragraph.Style.StyleId);
         html.Append('<').Append(tag).Append(ParagraphStyle(paragraph.Style)).Append('>');
-        foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) AppendRun(html, run);
+        AppendParagraphContent(html, paragraph);
         html.Append("</").Append(tag).Append('>');
         AppendElements(html, paragraph.Children, options, depth + 1);
     }
@@ -153,7 +153,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         int? previousOrdinal = null;
         foreach (OneNoteParagraph paragraph in paragraphs) {
             int? ordinal = AppendListItemStart(html, paragraph.List!, previousOrdinal);
-            foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) AppendRun(html, run);
+            AppendParagraphContent(html, paragraph);
             AppendElements(html, paragraph.Children, options, depth + 1);
             html.Append("</li>");
             previousOrdinal = ordinal;
@@ -198,7 +198,7 @@ internal static class OneNoteSemanticHtmlRenderer {
             if (list.Level != level || list.Ordered != first.Ordered) break;
 
             int? ordinal = AppendListItemStart(html, list, previousOrdinal);
-            foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) AppendRun(html, run);
+            AppendParagraphContent(html, paragraph);
             AppendElements(html, paragraph.Children, options, depth + 1);
             index++;
             while (index < paragraphs.Count && paragraphs[index].List!.Level > level) {
@@ -225,6 +225,64 @@ internal static class OneNoteSemanticHtmlRenderer {
         html.Append('>');
         return ordinal;
     }
+
+    private static void AppendParagraphContent(StringBuilder html, OneNoteParagraph paragraph) {
+        OneNoteTag? styled = null;
+        foreach (OneNoteTag tag in paragraph.Tags) {
+            AppendTag(html, tag);
+            if (styled == null && (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue)) styled = tag;
+        }
+        if (styled != null) {
+            html.Append("<mark class=\"officeimo-onenote-tag-highlight\" style=\"");
+            if (styled.HighlightColorArgb.HasValue) html.Append("background-color:").Append(Color(styled.HighlightColorArgb.Value)).Append(';');
+            else html.Append("background-color:transparent;");
+            if (styled.TextColorArgb.HasValue) html.Append("color:").Append(Color(styled.TextColorArgb.Value)).Append(';');
+            html.Append("\">");
+        }
+        foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) AppendRun(html, run);
+        if (styled != null) html.Append("</mark>");
+    }
+
+    private static void AppendTag(StringBuilder html, OneNoteTag tag) {
+        string name = tag.Name;
+        bool checkable = tag.IsCheckable || tag.IsTask;
+        html.Append("<span class=\"officeimo-onenote-tag\" data-onenote-tag=\"").Append(TagKindToken(tag.Kind))
+            .Append("\" data-onenote-tag-name=\"").Append(Attribute(OneNoteTextProjection.Normalize(name))).Append('"');
+        if (checkable) html.Append(" data-onenote-tag-checked=\"").Append(tag.IsCompleted ? "true" : "false").Append('"');
+        if (tag.Shape.HasValue) html.Append(" data-onenote-tag-shape=\"").Append(tag.Shape.Value.ToString(CultureInfo.InvariantCulture)).Append('"');
+        if (tag.HighlightColorArgb.HasValue) html.Append(" data-onenote-tag-highlight=\"").Append(Color(tag.HighlightColorArgb.Value)).Append('"');
+        if (tag.TextColorArgb.HasValue) html.Append(" data-onenote-tag-color=\"").Append(Color(tag.TextColorArgb.Value)).Append('"');
+        if (tag.DueUtc.HasValue) html.Append(" data-onenote-tag-due=\"").Append(Timestamp(tag.DueUtc.Value)).Append('"');
+        if (tag.IsCompleted && tag.CompletedUtc.HasValue) html.Append(" data-onenote-tag-completed=\"").Append(Timestamp(tag.CompletedUtc.Value)).Append('"');
+        if (checkable) {
+            html.Append("><input type=\"checkbox\" disabled");
+            if (tag.IsCompleted) html.Append(" checked");
+            html.Append(" aria-label=\"").Append(Attribute(OneNoteTextProjection.Normalize(name))).Append("\"></span> ");
+            return;
+        }
+        string? symbol = tag.Symbol;
+        html.Append(" title=\"").Append(Attribute(OneNoteTextProjection.Normalize(name))).Append('"');
+        if (symbol == null) {
+            html.Append("></span>");
+            return;
+        }
+        html.Append(" role=\"img\" aria-label=\"").Append(Attribute(OneNoteTextProjection.Normalize(name))).Append("\">")
+            .Append(Text(symbol)).Append("</span> ");
+    }
+
+    private static string TagKindToken(OneNoteTagKind kind) {
+        string value = kind.ToString();
+        var token = new StringBuilder(value.Length + 4);
+        for (int index = 0; index < value.Length; index++) {
+            char character = value[index];
+            if (char.IsUpper(character) && index > 0) token.Append('-');
+            token.Append(char.ToLowerInvariant(character));
+        }
+        return token.ToString();
+    }
+
+    private static string Timestamp(DateTime value) =>
+        DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     private static void AppendRun(StringBuilder html, OneNoteTextRun run) {
         bool linked = !string.IsNullOrWhiteSpace(run.Hyperlink);

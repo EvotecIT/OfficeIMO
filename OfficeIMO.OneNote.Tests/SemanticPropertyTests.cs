@@ -88,8 +88,8 @@ public sealed class SemanticPropertyTests {
         Assert.Equal("Important", tag.Label);
         Assert.True(tag.IsCheckable);
         Assert.False(tag.IsCompleted);
-        Assert.Equal(0x0000FFFFU, tag.HighlightColorArgb);
-        Assert.Equal(0x000000FFU, tag.TextColorArgb);
+        Assert.Equal(0xFFFFFF00U, tag.HighlightColorArgb);
+        Assert.Equal(0xFFFF0000U, tag.TextColorArgb);
         Assert.Null(tag.CompletedUtc);
     }
 

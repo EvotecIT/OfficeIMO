@@ -44,22 +44,23 @@ internal static partial class OneNoteSemanticMapper {
             isTask = IsTaskActionItemType(actionItemType);
         }
 
+        bool isCheckable = shape.HasValue && IsCheckableTagShape(shape.Value);
         return new OneNoteTag {
             DefinitionId = definitionId,
             ActionItemType = actionItemType,
             Label = isTask ? null : ReadString(definition, NoteTagLabel),
             Shape = shape,
             IsTask = isTask,
-            IsCheckable = shape.HasValue && IsCheckableTagShape(shape.Value),
-            IsCompleted = (status & 0x01U) != 0,
+            IsCheckable = isCheckable,
+            IsCompleted = isCheckable && (status & 0x01U) != 0,
             IsDisabled = (status & 0x02U) != 0,
             IsUnsynchronized = (status & 0x08U) != 0,
             IsRemoved = (status & 0x10U) != 0,
             DueUtc = isTask ? ReadTime32(state, TaskTagDueDate) : null,
             CreatedUtc = ReadTime32(state, NoteTagCreated),
             CompletedUtc = ReadTime32(state, NoteTagCompleted),
-            TextColorArgb = isTask ? null : ReadUInt32(definition, NoteTagTextColor),
-            HighlightColorArgb = isTask ? null : ReadUInt32(definition, NoteTagHighlightColor)
+            TextColorArgb = isTask ? null : OneNoteColorRef.ToArgb(ReadUInt32(definition, NoteTagTextColor)),
+            HighlightColorArgb = isTask ? null : OneNoteColorRef.ToArgb(ReadUInt32(definition, NoteTagHighlightColor))
         };
     }
 

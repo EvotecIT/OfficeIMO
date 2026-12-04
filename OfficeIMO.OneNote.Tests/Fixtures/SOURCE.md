@@ -18,6 +18,13 @@ the Mozilla Public License 2.0; `LICENSE-MPL-2.0.txt` retains that license. This
 OfficeIMO.OneNote does not copy or depend on `onenote.rs` parser code. Samples in the upstream `joplin/`
 subdirectory are intentionally excluded because they carry separate AGPL-3.0-or-later terms.
 
+`tags-and-todo.one` is copied unchanged from the NoteCraft repository at commit
+`90bbfda4b2f5f5a0d44e639f54ea46f70e5d4acc`, path `crates/import/tests/fixtures/tags/tags-and-todo.one`.
+NoteCraft is licensed under the MIT License or the Apache License 2.0; this fixture is used under the
+Apache License 2.0 retained in `LICENSE-APACHE-2.0.txt`. It is a OneNote-authored section with every
+built-in note tag, checked and unchecked To Do tags, and the same tags inside a table cell. This fixture
+is test input only.
+
 The `makecab-lzx-*.cab` files were generated from the corresponding unchanged
 `.one` fixtures with the Windows `makecab` utility using LZX compression and a
 21-bit window. They are independent compressed-artifact oracles for aligned,
@@ -44,6 +51,7 @@ through `OneNotePackageReader`.
 | `testOneNoteFromOffice365.one` | 29,387 | `093F20ECB2196F8E6C07CFA6D7C7ACB65A50AD3126A95444FE33086A37AAA4D5` |
 | `testOneNoteFromOffice365-2.one` | 69,986 | `8CD245ED549043534118A00CE29715147C880C38CA88C3481ACC19AE28E980C2` |
 | `handwriting_recognition.one` | 180,020 | `2CFF8769CCF0AF6209D96D5E0650661077EDBA2D2BAE4E4AA691F06CAEA35456` |
+| `tags-and-todo.one` | 202,664 | `CECE37295A9DEB90370F86A407585229D70D66ABBB9C53DFE5E985E044B3BCA7` |
 | `makecab-lzx-testOneNote2016.cab` | 2,974 | `531F6465AB1AE92E5011D6CDB614130A91358E714F5EEF995AF50799EFAD5BEC` |
 | `makecab-lzx-testOneNoteFromOffice365-2.cab` | 8,027 | `F79E91DE0D23296D602AD50FF15DC1947A95C12AED5A84B7FA45EDAC4ABA3E02` |
 | `makecab-lzx-e8.cab` | 223 | `4510A5D1579FA302372A8671BF480190CD90ED669E3B87C9A55801467E932F48` |
@@ -70,3 +78,5 @@ revision. Both files are unchanged output from that producer.
 | --- | ---: | --- |
 | `Open Notebook.onetoc2` | 6,216 | `5A7798D3215DB44EFEC0D6F4980ABD1D1FC55C127E24DC51222273BCB807DB13` |
 | `Independent Proof.one` | 14,504 | `CC317FBD322B375831FDA8AB73165CB9B6D7E742DD593637537C006D2E53C532` |
+
+Tag fixture source: https://github.com/AlienTechSoftware/notecraft/blob/90bbfda4b2f5f5a0d44e639f54ea46f70e5d4acc/crates/import/tests/fixtures/tags/tags-and-todo.one

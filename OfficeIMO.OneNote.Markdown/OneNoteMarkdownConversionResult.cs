@@ -174,7 +174,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
             state.HasPositionedLayout = true;
         }
         state.OpaqueItemCount += element.UnknownProperties.Count;
-        if (element.Tags.Count > 0 || element.Author != null) state.SimplifiedFormattingCount++;
+        if (element.Author != null || HasUnrepresentedTags(element)) state.SimplifiedFormattingCount++;
 
         if (element is OneNoteOutline outline) {
             foreach (OneNoteElement child in outline.Children) InspectElement(child, options, resolvedAssets, state);
@@ -204,6 +204,13 @@ internal static class OneNoteMarkdownDiagnosticCollector {
             if (!resolved) state.PlaceholderAssetCount++;
             else if (binary is not OneNoteImage) state.LinkedBinaryCount++;
         }
+    }
+
+    // Paragraph tags project to task syntax and symbols; due dates, exact tag colors and tags on other content do not.
+    private static bool HasUnrepresentedTags(OneNoteElement element) {
+        if (element.Tags.Count == 0) return false;
+        if (element is not OneNoteParagraph) return true;
+        return element.Tags.Any(static tag => tag.DueUtc.HasValue || tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue);
     }
 
     private static void AddSourceDiagnostics(List<OneNoteMarkdownDiagnostic> target, IEnumerable<OneNoteDiagnostic> sourceDiagnostics, string fallbackSource) {

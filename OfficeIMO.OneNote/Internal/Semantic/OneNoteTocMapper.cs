@@ -19,7 +19,7 @@ internal static class OneNoteTocMapper {
             ?? throw new OneNoteFormatException("ONENOTE_TOC_ROOT", "The table-of-contents root object is missing.");
 
         var result = new OneNoteTocData {
-            ColorArgb = OneNoteSemanticMapper.ReadUInt32(root, NotebookColor),
+            ColorArgb = OneNoteColorRef.ToArgb(OneNoteSemanticMapper.ReadUInt32(root, NotebookColor)),
             HistoryEnabled = OneNoteSemanticMapper.ReadBoolean(root, EnableHistory),
             RootObjectId = root.Id,
             StorageFormat = store.Header.StorageFormat
@@ -37,7 +37,7 @@ internal static class OneNoteTocMapper {
                 Id = ReadGuid(item!, FileIdentityGuid),
                 Name = name!,
                 Order = OneNoteSemanticMapper.ReadUInt32(item, NotebookElementOrderingId) ?? uint.MaxValue,
-                ColorArgb = NormalizeColor(OneNoteSemanticMapper.ReadUInt32(item, NotebookColor))
+                ColorArgb = OneNoteColorRef.ToArgb(OneNoteSemanticMapper.ReadUInt32(item, NotebookColor))
             });
         }
         foreach (OneNoteRevisionStoreObject item in space.Objects) {
@@ -51,7 +51,6 @@ internal static class OneNoteTocMapper {
         return data != null && data.Length == 16 ? new Guid(data) : (Guid?)null;
     }
 
-    private static uint? NormalizeColor(uint? value) => value == 0xFFFFFFFFU ? null : value;
 }
 
 internal sealed class OneNoteTocData {
