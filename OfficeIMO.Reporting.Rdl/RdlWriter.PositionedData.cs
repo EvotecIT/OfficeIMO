@@ -30,7 +30,7 @@ internal sealed partial class RdlWriter {
         var fields = new XElement(_ns + "Fields", dataset.Fields.Select(field => {
             _token.ThrowIfCancellationRequested();
             if (!dataset.FieldTypes.TryGetValue(field.Key, out Type? type) ||
-                (type != typeof(string) && type != typeof(int) && type != typeof(double) &&
+                (type != typeof(string) && type != typeof(short) && type != typeof(int) && type != typeof(double) &&
                  type != typeof(decimal) && type != typeof(DateTime) && type != typeof(bool))) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_FIELD", field.Key, "The Crystal field type has no qualified RDL binding.");
             }

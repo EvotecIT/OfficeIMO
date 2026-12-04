@@ -43,27 +43,33 @@ internal sealed partial class RdlWriter {
         if (text.HasOpaqueConditionalAppearance) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", name, "The Crystal conditional text appearance has no qualified RDL translation.");
         }
-        var visibility = PositionedTextVisibility(text, binding, scope, name);
         if (text.Appearance.Shadow) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
         _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
+        var visibility = PositionedTextVisibility(text, values, binding, scope, name);
         var (foreground, background) = PositionedColors(text, values, binding, scope, name);
         foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
         var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
             text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground, text.NumberCulture)));
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
+        var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", false),
             visibility, WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background),
-            WriteRectangle(visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 }, name));
+            WriteRectangle(localBounds, name));
         if (visibility is null) return textbox;
 
         string slot = AnonymousName("Rectangle");
-        // A visible container preserves the textbox's layout space when its contents are suppressed.
-        return new XElement(_ns + "Rectangle", new XAttribute("Name", slot), new XElement(_ns + "ReportItems", textbox),
+        string reservedSpace = AnonymousName("Rectangle");
+        // A statically hidden item reserves space even when ReportViewer removes the conditional textbox from layout.
+        var spacer = new XElement(_ns + "Rectangle", new XAttribute("Name", reservedSpace),
+            new XElement(_ns + "DataElementOutput", "NoOutput"),
+            new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", true)), WriteRectangle(localBounds, reservedSpace));
+        textbox.Add(new XElement(_ns + "ZIndex", 1));
+        return new XElement(_ns + "Rectangle", new XAttribute("Name", slot), new XElement(_ns + "ReportItems", spacer, textbox),
             WriteRectangle(rectangle, slot));
     }
 

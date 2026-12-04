@@ -6,18 +6,49 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private bool _positionedComparesText;
 
-    private XElement? PositionedTextVisibility(ReportTextItem text, PositionedBinding binding, PositionedScope scope, string location) {
+    private XElement? PositionedTextVisibility(ReportTextItem text, XElement[] values, PositionedBinding binding,
+        PositionedScope scope, string location) {
         if (text.TextConditions is not { } conditions) return null;
-        if (conditions.SuppressIfZero) throw UnsupportedTextCondition(location);
 
         string fallback = conditions.SuppressedByDefault ? "True" : "False";
-        string? hidden = conditions.Suppress switch {
-            null => conditions.SuppressedByDefault ? "true" : null,
-            { Definition: ReportExpressionDefinition.Comparison comparison } =>
-                "=" + WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False"),
-            _ => throw UnsupportedTextCondition(location)
-        };
+        string? hidden = conditions.SuppressIfZero
+            ? PositionedZeroVisibility(text, values, conditions, binding, location)
+            : conditions.Suppress switch {
+                null => conditions.SuppressedByDefault ? "true" : null,
+                { Definition: ReportExpressionDefinition.Comparison comparison } =>
+                    "=" + WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False"),
+                _ => throw UnsupportedTextCondition(location)
+            };
         return hidden is null ? null : new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", hidden));
+    }
+
+    private static string PositionedZeroVisibility(ReportTextItem text, XElement[] values, ReportTextConditions conditions,
+        PositionedBinding binding, string location) {
+        if (conditions.Suppress is not null || text.Runs.Count != 1 || text.Runs[0].DependsOnPage ||
+            !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
+            throw UnsupportedTextCondition(location);
+        }
+        Type? FieldType(string field) =>
+            binding.Dataset.FieldTypes?.TryGetValue(field, out Type? type) == true ? type : null;
+        Type? valueType = text.Runs[0].Definition switch {
+            ReportExpressionDefinition.Field field => FieldType(field.Name),
+            ReportExpressionDefinition.NonNegativeIntegerField => typeof(int),
+            ReportExpressionDefinition.ScaledNumber or ReportExpressionDefinition.CharacterCount => typeof(double),
+            ReportExpressionDefinition.Sum sum => FieldType(sum.FieldName) == typeof(double) ? typeof(double) : typeof(decimal),
+            _ => null
+        };
+        string zero;
+        if (valueType == typeof(short)) zero = "CShort(0)";
+        else if (valueType == typeof(int)) zero = "0I";
+        else if (valueType == typeof(decimal)) zero = "0D";
+        else if (valueType == typeof(double)) zero = "0R";
+        else throw UnsupportedTextCondition(location);
+
+        string value = $"CObj({values[0].Value.Substring(1)})";
+        string boxedZero = $"CObj({zero})";
+        // Boxed equality preserves the numeric type. The two-argument If handles Nothing without re-evaluating the field.
+        if (conditions.SuppressedByDefault) value = $"If({value}, {boxedZero})";
+        return $"=System.Object.Equals({value}, {boxedZero})";
     }
 
     private string? PositionedConditionalColor(ReportTextItem text, string? foreground, PositionedBinding binding,
