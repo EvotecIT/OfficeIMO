@@ -7,6 +7,8 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Compiles bounded Crystal numeric formulas with local variables, string operands and structured statements.</summary>
 internal sealed class CrystalLocalNumberFormula : ReportExpression {
+    internal const int MaximumLoopChecks = 100_000;
+
     private delegate double Number(Invocation state);
     private delegate string Text(Invocation state);
     private delegate void Statement(Invocation state);
@@ -24,10 +26,13 @@ internal sealed class CrystalLocalNumberFormula : ReportExpression {
         _localCount = localCount;
         _statements = statements;
         _result = result;
+        Definition = CrystalCharacterCountPattern.Match(name, source, field);
     }
 
     internal static CrystalLocalNumberFormula Compile(string name, string source, string field) =>
         new Parser(name, source, field).Compile();
+
+    internal override ReportExpressionDefinition? Definition { get; }
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -66,7 +71,7 @@ internal sealed class CrystalLocalNumberFormula : ReportExpression {
 
         internal void CheckLoop() {
             SpendWork(1);
-            if (++_loopChecks > 100_000) {
+            if (++_loopChecks > MaximumLoopChecks) {
                 throw new ReportException("CRYSTAL_FORMULA_LOOP_LIMIT", name, "The formula exceeded its loop condition limit.");
             }
         }

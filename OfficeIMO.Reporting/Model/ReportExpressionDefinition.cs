@@ -7,6 +7,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
+    internal sealed record CharacterCount(string FieldName, char Character, int MaximumInputCodeUnits) : ReportExpressionDefinition;
     internal sealed record GroupKey : ReportExpressionDefinition;
     internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;

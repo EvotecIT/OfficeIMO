@@ -131,7 +131,26 @@ internal sealed partial class RdlWriter {
         ? number.ToString("G17", CultureInfo.InvariantCulture)
         : throw new ReportException("RDL_EXPORT_EXPRESSION", "Number", "An RDL numeric literal must be finite.");
 
-    private static string VbString(string text) => text.IndexOf('\r') < 0 && text.IndexOf('\n') < 0
-        ? "\"" + text.Replace("\"", "\"\"") + "\""
-        : throw new ReportException("RDL_EXPORT_EXPRESSION", "String", "A multiline expression operand has no qualified RDL translation.");
+    private static string VbString(string text) {
+        if (text.IndexOfAny(['\r', '\n', '\u0085', '\u2028', '\u2029']) >= 0) {
+            throw new ReportException("RDL_EXPORT_EXPRESSION", "String", "A multiline expression operand has no qualified RDL translation.");
+        }
+        var terms = new List<string>();
+        int start = 0;
+        // Visual Basic parses these characters as string delimiters as well as the ASCII quote.
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] is not ('\u201C' or '\u201D' or '\uFF02')) continue;
+            if (index > start) terms.Add(Quoted(text.Substring(start, index - start)));
+            terms.Add(VbCharacter(text[index]));
+            start = index + 1;
+        }
+        if (terms.Count == 0) return Quoted(text);
+        if (start < text.Length) terms.Add(Quoted(text.Substring(start)));
+        return string.Join(" & ", terms);
+
+        static string Quoted(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+    }
+
+    private static string VbCharacter(char character) =>
+        "ChrW(" + ((int)character).ToString(CultureInfo.InvariantCulture) + ")";
 }

@@ -11,7 +11,7 @@ public sealed class CrystalRdlExportTests {
 
     [Fact]
     public void RdlAuthoringKeepsScopedCrystalBandsAndSeparatesAliasesFromSourceColumns() {
-        var selection = new ReportRecordSelection.TextEquals("Sales.Region", "North");
+        var selection = new ReportRecordSelection.TextEquals("Sales.Region", "North “Q” and ＂R＂");
         var dataset = new ReportDataset("Records", new Dictionary<string, string>(StringComparer.Ordinal) {
             ["Sales.Region"] = "Source Region",
             ["Sales.Amount"] = "Order Amount",
@@ -70,7 +70,9 @@ public sealed class CrystalRdlExportTests {
         Assert.Equal("Constant", (string?)constant.Attribute("EvaluationMode"));
         var pageFooter = Assert.Single(xml.Descendants(Rdl + "PageFooter"));
         Assert.Contains(pageFooter.Descendants(Rdl + "Value"), item => item.Value.Contains("Globals!TotalPages"));
-        Assert.Contains(xml.Descendants(Rdl + "FilterExpression"), item => item.Value.Contains("CompareOrdinal"));
+        Assert.Contains(xml.Descendants(Rdl + "FilterExpression"), item => item.Value.Contains(
+            "CompareOrdinal(CStr(Fields!" + fields["Source Region"] +
+            ".Value), \"North \" & ChrW(8220) & \"Q\" & ChrW(8221) & \" and \" & ChrW(65282) & \"R\" & ChrW(65282)) = 0"));
     }
 
     [Theory]
@@ -99,6 +101,99 @@ public sealed class CrystalRdlExportTests {
         Assert.Contains(" * " + literal + " / ", expression.Value);
         var choice = Assert.Single(xml.Descendants(Rdl + "ParameterValue"));
         Assert.Equal(literal, choice.Element(Rdl + "Value")!.Value);
+    }
+
+    [Theory]
+    [InlineData("x", 120)]
+    [InlineData("“", 8220)]
+    public void CrystalCharacterCountExportsOnlyAnEquivalentCaseSensitiveFormula(string character, int codeUnit) {
+        const string field = "Items.Label";
+        const string formula = """
+            Local NumberVar Position;
+            Local NumberVar matches := 0;
+            Local NumberVar limit := Length({Items.Label});
+            // Local names are case insensitive, but the character operand is case sensitive.
+            For position := 1 To limit Step 1 Do (
+                If ({Items.Label}[Position] = "x") Then (matches := matches + 1;)
+                Else (matches := matches;)
+            );
+            matches
+            """;
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { [field] = "Source Label" },
+            new Dictionary<string, Type> { [field] = typeof(string) });
+        var title = Band(new CrystalStaticExpression("Title"));
+        var header = Band(new CrystalStaticExpression("Heading"));
+        var footer = Band(new CrystalStaticExpression("Footer"));
+        string source = formula.Replace("\"x\"", "\"" + character + "\"");
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(FromFormula(source), output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CHARACTER_COUNT_RANGE"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        var xml = XDocument.Load(output);
+        var declaredField = Assert.Single(xml.Descendants(Rdl + "Field"));
+        Assert.Equal("Source Label", declaredField.Element(Rdl + "DataField")!.Value);
+        string value = $"Fields!{(string?)declaredField.Attribute("Name")}.Value";
+        Assert.Contains(xml.Descendants(Rdl + "Value"), item => item.Value ==
+            $"=If(IsNothing({value}), Nothing, CObj(CDbl(Len(CStr({value})) - Len(Replace(CStr({value}), ChrW({codeUnit}), \"\", 1, -1, 0)))))");
+
+        byte[] previous = output.ToArray();
+        string weighted = source.Replace("matches + 1", "matches + 2");
+        var blocked = Assert.Throws<OfficeConversionException>(() =>
+            RdlReport.Save(FromFormula(weighted), output, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION");
+        Assert.Equal(previous, output.ToArray());
+
+        ReportDefinition FromFormula(string expression) => Definition(dataset, title, header, footer,
+            Band(CrystalLocalNumberFormula.Compile("Matched characters", expression, field), "F0", dataset.Name));
+    }
+
+    [Fact]
+    public void RdlAuthoringKeepsTheAlwaysVisibleGroupHeaderAndOrderedSubtotalStyles() {
+        const string field = "Sales.Amount";
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> {
+            ["Sales.Region"] = "Source Region", [field] = "Source Amount"
+        }, new Dictionary<string, Type> { ["Sales.Region"] = typeof(string), [field] = typeof(decimal) },
+            new ReportRecordExecution(include: null,
+                new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSum(0, field, true) }));
+        var title = Band(new CrystalStaticExpression("Title"));
+        var header = Band(new CrystalStaticExpression("Heading"));
+        var footer = Band(new CrystalStaticExpression("Footer"));
+        var detail = Band(new CrystalStaticExpression("Detail value", field), "N2", dataset.Name);
+        var highlights = new ReportCurrencyHighlights(new[] {
+            new ReportCurrencyHighlight(true, 1000.00000000000000000001m, 0xff0000, null),
+            new ReportCurrencyHighlight(false, 500m, 0x008000, 0xc0c0c0)
+        });
+        var subtotal = new ReportTextItem(new ReportRectangle(0, 0, 200, 15),
+            new[] { Described("Subtotal", new ReportExpressionDefinition.Sum(field, InGroup: true)) },
+            10, numberFormat: "N2", appearance: default(ReportTextAppearance) with { BackgroundRgb = 0xffffff },
+            currencyHighlights: highlights);
+        var groupFooter = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { subtotal });
+        using var output = new MemoryStream();
+        RdlReport.Save(FromGroupHeading(new CrystalStaticExpression("Order amount")), output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        Assert.Contains(xml.Descendants(Rdl + "Value"), item => item.Value == "Order amount");
+        var textBox = Assert.Single(xml.Descendants(Rdl + "Textbox"), item =>
+            item.Descendants(Rdl + "Value").Any(value => value.Value.Contains("Sum(")));
+        string ink = Assert.Single(textBox.Descendants(Rdl + "Color")).Value;
+        string fill = Assert.Single(textBox.Descendants(Rdl + "BackgroundColor")).Value;
+        Assert.Contains("<= 1000.00000000000000000001D, \"#FF0000\", If(", ink);
+        Assert.Contains(">= 500D, \"#008000\", \"Black\")))", ink);
+        Assert.Contains("<= 1000.00000000000000000001D, \"#FFFFFF\", If(", fill);
+        Assert.Contains(">= 500D, \"#C0C0C0\", \"#FFFFFF\")))", fill);
+
+        byte[] previous = output.ToArray();
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(
+            FromGroupHeading(Described("Potentially blank group", new ReportExpressionDefinition.GroupKey())),
+            output, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
+        Assert.Equal(previous, output.ToArray());
+
+        ReportDefinition FromGroupHeading(ReportExpression label) {
+            var groupHeader = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16),
+                new[] { new ReportTextItem(new ReportRectangle(0, 0, 200, 15), new[] { label }, 10) }, suppressIfBlank: true);
+            return Definition(dataset, title, header, footer,
+                new ReportPositionedGroupItem(dataset.Name, new[] { groupHeader }, detail, new[] { groupFooter }));
+        }
     }
 
     [Fact]

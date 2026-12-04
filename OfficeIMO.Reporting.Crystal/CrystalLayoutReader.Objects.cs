@@ -27,7 +27,7 @@ internal sealed partial class CrystalLayoutReader {
         bool clipOverflow = false;
         int flowRunCount = 0;
         string? flowLabel = null;
-        Func<object?, ReportTextAppearance, ReportTextAppearance>? highlights = null;
+        ReportCurrencyHighlights? highlights = null;
         if (tag == 0x00a5) {
             source.Skip(8);
             Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
@@ -86,8 +86,7 @@ internal sealed partial class CrystalLayoutReader {
             alignment, font.Bold, numberFormat, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
-            }, highlights,
-            clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel);
+            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights);
     }
 
     private static ReportTextAlignment TextAlignment(int value) => value switch {

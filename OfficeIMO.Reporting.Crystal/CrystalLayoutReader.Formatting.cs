@@ -74,9 +74,9 @@ internal sealed partial class CrystalLayoutReader {
 
     private static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
 
-    private Func<object?, ReportTextAppearance, ReportTextAppearance> ReadHighlights(CrystalRecordReader records, int count) {
+    private ReportCurrencyHighlights ReadHighlights(CrystalRecordReader records, int count) {
         Require(count is 1 or 2, "Currency highlight count");
-        var highlights = new CurrencyHighlight[count];
+        var highlights = new ReportCurrencyHighlight[count];
         for (int i = 0; i < count; i++) {
             var rule = records.ReadRecord(0x00bf, Schema);
             int comparison = rule.ReadNarrow();
@@ -91,20 +91,10 @@ internal sealed partial class CrystalLayoutReader {
             Require(textRgb <= 0xffffff && fillMode is 0 or 2
                 && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Currency highlight styling");
             int? fill = fillMode == 0 ? ToRgb(fillValue) : null;
-            highlights[i] = new CurrencyHighlight(comparison == 3, threshold, ToRgb(textRgb), fill);
+            highlights[i] = new ReportCurrencyHighlight(comparison == 3, threshold, ToRgb(textRgb), fill);
         }
-        return (value, appearance) => {
-            if (value is not decimal amount) return appearance;
-            foreach (var highlight in highlights) {
-                if (highlight.AtMost ? amount <= highlight.Threshold : amount >= highlight.Threshold) {
-                    return appearance with { TextRgb = highlight.Color, BackgroundRgb = highlight.Fill ?? appearance.BackgroundRgb };
-                }
-            }
-            return appearance;
-        };
+        return new ReportCurrencyHighlights(highlights);
     }
-
-    private readonly record struct CurrencyHighlight(bool AtMost, decimal Threshold, int Color, int? Fill);
 
     private string? ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
         out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false) {

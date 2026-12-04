@@ -21,7 +21,7 @@ internal sealed class ReportTextItem : ReportItem {
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
         Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
-        string? name = null, int flowRunCount = 0, string? flowLabel = null)
+        string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportCurrencyHighlights? currencyHighlights = null)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
@@ -32,6 +32,7 @@ internal sealed class ReportTextItem : ReportItem {
         _isFieldHeading = isFieldHeading;
         _appearance = appearance;
         _applyAppearance = applyAppearance;
+        CurrencyHighlights = currencyHighlights;
         _clipOverflow = clipOverflow;
         _dependsOnPage = _runs.Any(run => run.DependsOnPage);
         _flowRunCount = flowRunCount;
@@ -47,9 +48,10 @@ internal sealed class ReportTextItem : ReportItem {
     internal string? NumberFormat => _numberFormat;
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
-    internal bool HasConditionalAppearance => _applyAppearance is not null;
+    internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
+    internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
-        || _isFieldHeading || _appearance != default || _applyAppearance is not null || _clipOverflow;
+        || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || CurrencyHighlights is not null || _clipOverflow;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
@@ -67,7 +69,10 @@ internal sealed class ReportTextItem : ReportItem {
         for (int i = 0; i < runCount; i++) {
             object? item = _runs[i].Evaluate(scope, cancellationToken);
             if (_runs.Count == 1) scalarValue = item;
-            if (_applyAppearance is not null && i == 0) appearance = _applyAppearance(item, appearance);
+            if (i == 0) {
+                if (_applyAppearance is not null) appearance = _applyAppearance(item, appearance);
+                if (CurrencyHighlights is not null) appearance = CurrencyHighlights.Apply(item, appearance);
+            }
             string piece = item is IFormattable formatted && _numberFormat is not null
                 ? formatted.ToString(_numberFormat, scope.Culture)
                 : Convert.ToString(item, scope.Culture) ?? string.Empty;

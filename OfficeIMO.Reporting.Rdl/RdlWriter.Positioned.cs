@@ -51,7 +51,7 @@ internal sealed partial class RdlWriter {
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,
-            "The RDL renderer measures text and paginates positioned Crystal bands using its own layout metrics.",
+            "The RDL renderer uses its own text metrics and pagination. Text in fixed or overlapping boxes may wrap, clip, or collide differently.",
             location, lossKind: OfficeConversionLossKind.Approximation));
         return root;
     }
@@ -162,7 +162,10 @@ internal sealed partial class RdlWriter {
     }
 
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
-        if (item is not ReportPositionedBandItem band || band.SuppressesIfBlank ||
+        if (item is not ReportPositionedBandItem band ||
+            (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
+                text.Runs.All(run => !run.DependsOnPage) &&
+                text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||
             (scope != PositionedScope.Detail && band.DetailDataset is not null)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
                 "A Crystal band's repetition or suppression behavior has no qualified RDL translation.");
