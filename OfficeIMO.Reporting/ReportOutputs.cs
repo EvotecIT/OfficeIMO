@@ -11,4 +11,10 @@ public enum ReportOutputs {
 
     /// <summary>CSV export of an evaluated dataset selected by name.</summary>
     Csv = 4,
+
+    /// <summary>JSON containing typed dataset rows, evaluated groups, and summaries.</summary>
+    DataJson = 8,
+
+    /// <summary>XML containing typed dataset rows, evaluated groups, and summaries.</summary>
+    DataXml = 16,
 }

@@ -6,7 +6,10 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
 internal sealed record ReportRecordSum(int Index, string Field, bool InGroup);
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
-    IReadOnlyDictionary<int, object> Summaries);
+    IReadOnlyDictionary<int, object> Summaries) {
+    internal string? GroupField { get; init; }
+    internal IReadOnlyList<ReportRecordSum> SummaryDefinitions { get; init; } = Array.Empty<ReportRecordSum>();
+}
 
 /// <summary>Evaluates selection, stable group ordering and sums over one prepared typed dataset.</summary>
 internal sealed class ReportRecordExecution {
@@ -14,6 +17,7 @@ internal sealed class ReportRecordExecution {
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSum[] _groupSums;
     private readonly ReportRecordSum[] _reportSums;
+    private readonly ReportRecordSum[] _summaryDefinitions;
 
     internal bool HasGroups => _group is not null;
 
@@ -21,8 +25,9 @@ internal sealed class ReportRecordExecution {
         ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
         _include = include;
         _group = group;
-        _groupSums = sums.Where(summary => summary.InGroup).ToArray();
-        _reportSums = sums.Where(summary => !summary.InGroup).ToArray();
+        _summaryDefinitions = sums.ToArray();
+        _groupSums = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
+        _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {
@@ -65,7 +70,10 @@ internal sealed class ReportRecordExecution {
                     result.ImportRow(row);
                 }
             }
-            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token));
+            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token)) {
+                GroupField = _group?.Field,
+                SummaryDefinitions = _summaryDefinitions
+            };
         } catch {
             result.Dispose();
             throw;
