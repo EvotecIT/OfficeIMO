@@ -4,15 +4,19 @@ using OfficeIMO.Reporting.Crystal;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class CrystalSavedIndexTests {
-    // Both fixtures use a synthetic zero key, two 65-byte rows and a 16-field catalog.
-    // The second fixture sets one reserved bit in the third presence byte of row two.
+    // The batches use a synthetic zero key, two 65-byte rows and a 16-field catalog.
+    // Field10 stores zero in row one and has its presence bit cleared in row two.
     private const string WideBatch =
-        "PENj6/snkAbPCqeYx5+kZSn/w8sVD7HyOZ3VOLwKW9UhIHsj/jdgssZORvIP3ypTkRmNs+G9wfRo+BmFSNXa+zdbhaxJm9+VT2cOUk/E05Wdty3gIZxBt5Y6rxJemYE/";
+        "PENj7fknlwbPypdaYRG8DfiT/mCcBTt78qG6IW7izCs0rXc9Gteo68oJ5JFd23+VSv+WHLsp9RgayjpqTe2URzgoZ7F0p1QvHUVcr/aX3u469EN+uvAkg7zWnpA=";
+    // Set one reserved bit in the third presence byte of row two.
     private const string InvalidWideBatch =
-        "PENj6/snkBbPypco15QcZW8RXiMyMB5fkwEXOn2OKMZ0K2wmFYRVsCc6iFAHWyqaXqhxJWTJVkLxs2cF6kOilF1JliWAxYriTq4piQ81Eo+hO0dr1J5OvHiSPAoH/Nk=";
+        "PENj7fknkAbLCqdIqKVzbyzCOh1ERZDYFVpIFbxVZHp4cdDhIzUrLX8UUWQXHWiuCJa3aAZOB6eaOQ92bt7em0ciiIhXPyXHDiuI7CSaUYxLOnXWNDbUKrXH3GbZ8og=";
+    // Store a nonzero payload in the absent Field10 slot.
+    private const string AbsentIntegerWithPayload =
+        "PENj7fsnkAbLypdIhp8cZfnc6xMr+BjH28CApyWXZKTmgmbViKQusJC7hcnmVABq1UTo6984mmRSMOxyilD7cgr3Mus1zEC3DIqsFxKRZpRzPSA2TmUGCFg/q8uQS9Q=";
 
     [Fact]
-    public void ReadsASecondPresenceByteAndPreservesSignedInt16Values() {
+    public void ReadsSecondPresenceByteNullsAndPreservesSignedIntegers() {
         var limits = new OfficeLegacyImportLimits();
         using var stream = new MemoryStream(Convert.FromBase64String(WideBatch));
         var catalog = CreateCatalog((int)stream.Length, limits);
@@ -25,8 +29,21 @@ public sealed class CrystalSavedIndexTests {
         Assert.Equal(short.MinValue, Assert.IsType<short>(rows.Rows[1]["Table.Field15"]));
         Assert.Equal("ok", rows.Rows[0]["Table.Field8"]);
         Assert.True(rows.Rows[1].IsNull("Table.Field8"));
+        Assert.Equal(typeof(int), rows.Columns["Table.Field10"]!.DataType);
+        Assert.Equal(0, Assert.IsType<int>(rows.Rows[0]["Table.Field10"]));
+        Assert.True(rows.Rows[1].IsNull("Table.Field10"));
         Assert.Equal(119, rows.Rows[1]["Table.Field9"]);
         Assert.Equal(124, rows.Rows[1]["Table.Field14"]);
+    }
+
+    [Fact]
+    public void RejectsNonzeroPayloadForAnAbsentSavedInteger() {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(AbsentIntegerWithPayload));
+        var catalog = CreateCatalog((int)stream.Length, limits);
+        var error = Assert.Throws<NotSupportedException>(() =>
+            CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+        Assert.Contains("unqualified payload data", error.Message);
     }
 
     [Fact]

@@ -110,17 +110,17 @@ internal static class CrystalSavedIndex {
     }
 
     private static object ReadAbsentValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot) {
-        if (slot.Type != CrystalSavedFieldType.String) {
-            throw new NotSupportedException("An absent Crystal saved field is outside the qualified string profile.");
+        if (slot.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Int32)) {
+            throw new NotSupportedException("An absent Crystal saved field is outside the qualified string and Int32 profiles.");
         }
 
         for (int i = 0; i < slot.Width; i++) {
             if (bytes[offset + i] != 0) {
-                throw new NotSupportedException("An absent Crystal saved string contains unqualified payload data.");
+                throw new NotSupportedException("An absent Crystal saved field contains unqualified payload data.");
             }
         }
 
-        // A cleared presence bit with a zeroed string slot denotes a database null.
+        // A cleared presence bit distinguishes a zeroed null slot from a stored zero or empty string.
         return DBNull.Value;
     }
 
