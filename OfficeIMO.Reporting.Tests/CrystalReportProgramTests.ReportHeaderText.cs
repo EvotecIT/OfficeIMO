@@ -4,6 +4,8 @@ using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -58,6 +60,38 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new ReportRectangle(80, 11, 10, 12), Assert.Single(shownPage, text => text.Value == ":").Rectangle);
     }
 
+    [Fact]
+    public void CrystalCalculatedHeaderClipsThePdfAndPreservesTheFullReadingValue() {
+        const string caption = "Printed...............................................EndOfLine";
+        const string name = "CaptionForFixedWidth";
+        var formula = TextFormula(name, "'" + caption + "'", caption.Length);
+        byte[] heading = [
+            .. Record(0x009f, NativeTextGeometry(1650, 250), Reference("@" + name, 1, 11), new byte[6], Word(11), [1]),
+            .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 2400, top: 20), .. NativeTextFont(),
+            .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), Reference(string.Empty, 0, 0xffff)),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+            .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
+            .. Record(0x00eb), .. Record(0x00a0)
+        ];
+        var (definition, fields) = ReadReportHeaderItem(heading, formula);
+        using var rows = HeaderRows(fields);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        pdf.Position = 0;
+        using var document = PdfDocument.Load(pdf);
+        string line = Assert.Single(document.ExtractText().Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries),
+            item => item.IndexOf("Printed", StringComparison.Ordinal) >= 0);
+        string value = line.Substring(line.IndexOf("Printed", StringComparison.Ordinal));
+        Assert.StartsWith("Printed...", value);
+        Assert.StartsWith(value, caption);
+        Assert.True(value.Length < caption.Length);
+        Assert.Contains(caption, FlowText(result));
+    }
+
     private static string[] FlowText(ReportResult result) {
         using var html = new MemoryStream();
         result.SaveAsFlowHtml(html);
@@ -73,12 +107,14 @@ public sealed partial class CrystalReportProgramTests {
         return rows;
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadReportHeaderItem(byte[] item) {
+    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadReportHeaderItem(byte[] item,
+        byte[]? extraFormula = null) {
         byte[] formulas = [
             .. PrintCondition("Object_Visibility", 22, "{?FromDate} = Date(1753,01,01)", [Reference("?FromDate", 5, 1)]),
             .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Page", "'Account transaction'", CrystalSavedFieldType.String, false, false, []),
-            .. Calculated("Last label", "'End of this report!'", CrystalSavedFieldType.String, false, false, [])
+            .. Calculated("Last label", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
+            .. extraFormula ?? []
         ];
         byte[] layout = RecordScopedPageLayout(includeReportHeader: true, reportHeaderExtra: item, conditionalPageHeader: false);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("FromDate", 1),

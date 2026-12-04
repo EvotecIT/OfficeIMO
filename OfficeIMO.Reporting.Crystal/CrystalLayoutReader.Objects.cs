@@ -80,7 +80,7 @@ internal sealed partial class CrystalLayoutReader {
             (numberFormat, numberCulture) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger,
                 isPageNumber: field is ("Page Number", 3, 17));
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
-            clipOverflow = field.Pool == 0 && fieldType == CrystalSavedFieldType.String
+            clipOverflow = field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
                 && alignmentCode == 0) {
