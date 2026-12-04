@@ -2,7 +2,7 @@
   "solution": {
     "path": "../../OfficeIMO.slnx",
     "projects": [
-      "Examples\\OfficeIMO.AI.Example\\OfficeIMO.AI.Example.csproj",
+      "Sources\\OfficeIMO.AI.Example\\OfficeIMO.AI.Example.csproj",
       "Sources\\OfficeIMO.AI.IntelligenceX\\OfficeIMO.AI.IntelligenceX.csproj",
       "Sources\\OfficeIMO.AI.Tests\\OfficeIMO.AI.Tests.csproj",
       "Sources\\OfficeIMO.AI\\OfficeIMO.AI.csproj",
