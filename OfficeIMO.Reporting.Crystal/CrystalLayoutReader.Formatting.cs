@@ -65,14 +65,15 @@ internal sealed partial class CrystalLayoutReader {
     private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
-        int rgb = color.ReadInt32();
-        Require(rgb <= 0xffffff && color.Remaining == 0, "Text color");
+        int colorRef = color.ReadSignedInt32();
+        int prefix = (int)((uint)colorRef >> 24);
+        Require(prefix is 0 or 0xff && color.Remaining == 0, "Text color");
         var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor) : null;
         ReadUnsetReferences(wrapper, conditionalField ? 5 : 6);
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
-        Require(name is "Arial" or "Helvetica" or "Verdana", "Standard sans-serif font substitution");
+        Require(name is "Arial" or "Helvetica" or "Verdana" or "Tahoma", "Standard sans-serif font substitution");
         for (int i = 0; i < 3; i++) font.ReadNarrow();
         font.Skip(2); // The twip size retains the fractional part of the size in points.
         int italic = font.ReadUInt16();
@@ -82,7 +83,7 @@ internal sealed partial class CrystalLayoutReader {
         int size = font.ReadInt32();
         Require(weight is 400 or 700 && size > 0 && italic is 0 or 1 && font.Remaining == 0, "Font weight or size");
         records.ReadRecord(0x0102, Schema);
-        return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(rgb), condition);
+        return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(colorRef & 0x00ffffff), condition);
     }
 
     private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property) {

@@ -10,10 +10,11 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(10)]
-    public void AttachedCrystalConditionsPreserveVisibilityAndColorInRenderingAndRdl(int characterCode) {
+    [InlineData(0, 0xff0000, 0x0000ff, "Arial")]
+    [InlineData(1, unchecked((int)0xff1f3a5f), 0x5f3a1f, "Tahoma")]
+    [InlineData(10, 0xff0000, 0x0000ff, "Arial")]
+    public void AttachedCrystalConditionsPreserveVisibilityAndColorInRenderingAndRdl(
+        int characterCode, int colorRef, int fallbackColor, string fontName) {
         string code = characterCode.ToString(CultureInfo.InvariantCulture);
         string condition = characterCode == 0 ? "'hide'" : $"Chr({code})";
         string hiddenLabel = characterCode == 0 ? "hide" : ((char)characterCode).ToString();
@@ -26,7 +27,7 @@ public sealed partial class CrystalReportProgramTests {
             .. color
         ];
         var limits = new OfficeLegacyImportLimits();
-        byte[] layout = ConditionalDetailLayout(7, 8);
+        byte[] layout = ConditionalDetailLayout(7, 8, colorRef, fontName);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("Cutoff", 1),
             codeType: CrystalSavedFieldType.Number, extraFields: fields), .. layout];
         var nativeFields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
@@ -48,14 +49,16 @@ public sealed partial class CrystalReportProgramTests {
         var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         var texts = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().ToArray();
         Assert.Equal(new[] { "12/5/2026", "12/7/2026", "12/8/2026" }, texts.Select(text => text.Value));
-        Assert.Equal(new int?[] { 0xff0000, 0x008000, 0x0000ff }, texts.Select(text => text.Appearance.TextRgb));
+        Assert.Equal(new int?[] { 0xff0000, 0x008000, fallbackColor }, texts.Select(text => text.Appearance.TextRgb));
+        Assert.All(texts, text => Assert.Equal(fontName, text.Appearance.FontFamily));
         Assert.Equal(50d, texts[1].Rectangle.Top - texts[0].Rectangle.Top);
         using var html = new MemoryStream();
         report.SaveAsFlowHtml(html);
         html.Position = 0;
         var body = XDocument.Load(html).Root!.Element("body")!;
         Assert.DoesNotContain("12/6/2026", body.Value);
-        foreach ((string text, string rgb) in new[] { ("12/5/2026", "#FF0000"), ("12/7/2026", "#008000"), ("12/8/2026", "#0000FF") }) {
+        string fallbackHex = "#" + fallbackColor.ToString("X6", CultureInfo.InvariantCulture);
+        foreach ((string text, string rgb) in new[] { ("12/5/2026", "#FF0000"), ("12/7/2026", "#008000"), ("12/8/2026", fallbackHex) }) {
             Assert.Contains(body.Descendants(), element => !element.HasElements && element.Value == text
                 && ((string?)element.Attribute("style"))?.IndexOf("color:" + rgb, StringComparison.Ordinal) >= 0);
         }
@@ -69,8 +72,9 @@ public sealed partial class CrystalReportProgramTests {
         var box = Assert.Single(generated.Descendants(rdlNs + "Textbox"));
         Assert.Equal($"=If(IsNothing(Fields!Items_Label.Value), True, If(System.String.CompareOrdinal(CStr(Fields!Items_Label.Value), CStr({exportedOperand})) = 0, True, False))",
             box.Element(rdlNs + "Visibility")?.Element(rdlNs + "Hidden")?.Value);
-        Assert.Equal("=If(IsNothing(Fields!Items_DueDate.Value), \"#0000FF\", If(CDate(Fields!Items_DueDate.Value) < CDate(CDate(Parameters!Cutoff.Value).Date), \"#FF0000\", \"#008000\"))",
+        Assert.Equal($"=If(IsNothing(Fields!Items_DueDate.Value), \"{fallbackHex}\", If(CDate(Fields!Items_DueDate.Value) < CDate(CDate(Parameters!Cutoff.Value).Date), \"#FF0000\", \"#008000\"))",
             Assert.Single(box.Descendants(rdlNs + "Color")).Value);
+        Assert.Equal(fontName, Assert.Single(box.Descendants(rdlNs + "FontFamily")).Value);
         var fixedSlot = box.Parent!.Parent!;
         Assert.Equal(rdlNs + "Rectangle", fixedSlot.Name);
         Assert.Equal("20pt", fixedSlot.Element(rdlNs + "Height")?.Value);
@@ -99,7 +103,7 @@ public sealed partial class CrystalReportProgramTests {
             references.SelectMany(reference => reference).ToArray(), FormulaSource(source), [6, selector], flags), new byte[4]);
     }
 
-    private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot) {
+    private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial") {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] SectionFormat() => Record(0x00ff,
@@ -114,8 +118,8 @@ public sealed partial class CrystalReportProgramTests {
                 Word(0), Name(string.Empty)), Reference("@Object_Visibility", 1, suppressionSlot), Unset(13)),
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
-            .. Record(0x0101, Record(0x0100, Dword(255 << 16)), Reference("@Font_Color", 1, colorSlot), Unset(5)),
-            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
+            .. Record(0x0101, Record(0x0100, Dword(colorRef)), Reference("@Font_Color", 1, colorSlot), Unset(5)),
+            .. Record(0x0008, Name(fontName), new byte[11], Word(400), Dword(200)),
             .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
             .. Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
