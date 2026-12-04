@@ -7,8 +7,20 @@ internal sealed partial class RdlWriter {
     private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord }
 
     private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
-        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName) {
+        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName, string? DataRefreshName) {
         internal Dictionary<string, string> PageRecordFields { get; } = new(StringComparer.Ordinal);
+    }
+
+    private static string ReserveEnvironmentParameter(string preferred, HashSet<string> parameterNames) {
+        if (parameterNames.Add(preferred)) return preferred;
+        string fallback = "Crystal" + preferred;
+        string candidate = fallback;
+        int suffix = 1;
+        while (!parameterNames.Add(candidate)) {
+            candidate = fallback + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            suffix++;
+        }
+        return candidate;
     }
 
     private XElement WritePositionedReport(ReportDefinition definition) {
@@ -25,16 +37,10 @@ internal sealed partial class RdlWriter {
         var fields = AllocateAliases(dataset.Fields.Keys, "Field");
         var parameters = AllocateAliases(definition.Parameters.Select(parameter => parameter.Name), "Parameter");
         string? groupName = dataset.Execution?.HasGroups == true ? AnonymousName("Group") : null;
-        string? printDate = pageBands.RequiresPrintDate
-            ? parameters.Values.Contains("PrintDate", StringComparer.OrdinalIgnoreCase) ? "CrystalPrintDate" : "PrintDate"
-            : null;
-        if (printDate is not null) {
-            int suffix = 1;
-            while (parameters.Values.Contains(printDate, StringComparer.OrdinalIgnoreCase)) {
-                printDate = FormattableString.Invariant($"CrystalPrintDate{suffix++}");
-            }
-        }
-        var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate);
+        var parameterNames = new HashSet<string>(parameters.Values, StringComparer.OrdinalIgnoreCase);
+        string? printDate = pageBands.RequiresPrintDate ? ReserveEnvironmentParameter("PrintDate", parameterNames) : null;
+        string? refresh = pageBands.RequiresDataRefresh ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
+        var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
         var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
         if (matrix is not null && dataset.Execution?.Sorts.Count > 0) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SORT", location,

@@ -79,12 +79,23 @@ internal sealed partial class CrystalLayoutReader {
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
+            var dataRefresh = GetDataRefreshField(field);
             Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17));
+            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17),
+                dataRefresh: dataRefresh);
+            if (dataRefresh != DataRefreshField.None) {
+                if (visibility is { Suppressed: true, Condition: null }) {
+                    // Keep the hidden object's layout without binding a value the report never reads.
+                    expression = new CrystalStaticExpression(string.Empty);
+                    formatting = default;
+                } else {
+                    _requiresDataRefresh = true;
+                }
+            }
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = !canGrow && field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
@@ -300,6 +311,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private (ReportExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,
         ushort bandType) {
+        var refresh = GetDataRefreshField(field);
         switch (field.Pool) {
             case 0:
                 Require(field.Index < _fields.Count, "Unresolved record field");
@@ -352,6 +364,11 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope),
                     definition: new ReportExpressionDefinition.PrintDate(AsText: false)),
                     CrystalSavedFieldType.DateTime, "d");
+            case 3 when bandType == 0x0091 && refresh != DataRefreshField.None:
+                bool timeOnly = refresh == DataRefreshField.Time;
+                return (new CrystalStaticExpression(field.Name, scope => ReadDataRefreshValue(scope, timeOnly),
+                    definition: new ReportExpressionDefinition.DataRefresh(AsTime: timeOnly)),
+                    timeOnly ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.Date, timeOnly ? null : "d");
             case 3 when field is ("Report Title", 3, 6) && bandType == 0x008d:
                 string title = _resources.ReadTitle();
                 if (title.Length > _remainingCharacters) {
@@ -384,4 +401,17 @@ internal sealed partial class CrystalLayoutReader {
     private static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
             "Supply the print date in the report run options.");
+
+    private static DataRefreshField GetDataRefreshField((string Name, int Pool, int Index) field) => field switch {
+        ("Data Date", 3, 4) => DataRefreshField.Date,
+        ("Data Time", 3, 5) => DataRefreshField.Time,
+        _ => DataRefreshField.None
+    };
+
+    private static object ReadDataRefreshValue(ReportScope scope, bool timeOnly) {
+        var refresh = scope.DataRefreshedAt ?? throw new ReportException("REPORT_DATA_REFRESH_MISSING",
+            nameof(ReportRunOptions.DataRefreshedAt), "Supply the data retrieval time and local offset in the report run options.");
+        if (timeOnly) return refresh.TimeOfDay;
+        return refresh.Date;
+    }
 }

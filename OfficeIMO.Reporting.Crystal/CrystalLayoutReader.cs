@@ -26,6 +26,7 @@ internal sealed partial class CrystalLayoutReader {
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
+    private bool _requiresDataRefresh;
     private bool _requiresPageHeaderRecord;
     private bool _requiresPageFooterRecord;
     private bool _requiresReportFooterRecord;
@@ -174,7 +175,8 @@ internal sealed partial class CrystalLayoutReader {
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
             HeaderRequiresPageCount: _headerRequiresPageCount) {
             HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null,
-            FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null
+            FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null,
+            RequiresDataRefresh = _requiresDataRefresh
         };
         Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
             || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&

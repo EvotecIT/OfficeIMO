@@ -65,8 +65,17 @@ internal sealed partial class RdlWriter {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
             var runFormat = isLiteralRun ? default : text.FormatForRun(index);
             _positionedFormatsNumbers |= runFormat.Pattern is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
+            string? pattern = runFormat.Pattern;
+            if (text.Runs[index].Definition is ReportExpressionDefinition.DataRefresh { AsTime: true }) {
+                pattern = pattern switch {
+                    @"h\:mm" => "H':'mm",
+                    @"hh\:mm" => "HH':'mm",
+                    _ => throw new ReportException("RDL_EXPORT_CRYSTAL_DATA_REFRESH_FORMAT", name,
+                        "The Crystal data retrieval time format has no qualified RDL translation.")
+                };
+            }
             return new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
-                text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? runFormat.Pattern, name, foreground,
+                text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? pattern, name, foreground,
                 runFormat.Culture, runFormat.GregorianDate));
         });
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
@@ -233,6 +242,9 @@ internal sealed partial class RdlWriter {
                 ? "\"Page \" & Globals!PageNumber & \" of \" & Globals!TotalPages" : "Globals!PageNumber",
             ReportExpressionDefinition.PrintDate date when binding.PrintDateName is { } parameter => date.AsText
                 ? $"Format(Parameters!{parameter}.Value, \"d\")" : $"Parameters!{parameter}.Value",
+            ReportExpressionDefinition.DataRefresh refresh when binding.DataRefreshName is { } parameter => refresh.AsTime
+                ? $"DateTime.MinValue.Add(CDate(Parameters!{parameter}.Value).TimeOfDay)"
+                : $"CDate(Parameters!{parameter}.Value).Date",
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")
         };

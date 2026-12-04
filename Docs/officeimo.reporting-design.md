@@ -98,6 +98,8 @@ RDL expressions follow the published RDL specification, with the built-in collec
 
 Culture, time zone, print date and time, fonts and paper defaults are explicit run inputs with documented defaults. Nothing reads the host machine's culture or clock implicitly. Pure numeric and date primitives shared with other OfficeIMO evaluators move to Core only where the semantics are identical and tested as such.
 
+For qualified Crystal Data Date and Data Time fields, set `ReportRunOptions.DataRefreshedAt` to the retrieval instant with the offset at the data source. Preparation snapshots it and requires it when a presentation output can display the fields. Tabular exports can run without this metadata. The generated RDL exposes a DateTime parameter for the local date and time at retrieval. Layout XLSX stores the time as a fraction of a day and requires whole-millisecond precision.
+
 ## Data, functions and providers
 
 The engine executes selection, joins between linked tables, grouping, sorting and summaries itself. A caller supplies data per table scope as:

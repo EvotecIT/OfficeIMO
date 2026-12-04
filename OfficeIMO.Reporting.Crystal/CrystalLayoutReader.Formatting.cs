@@ -132,9 +132,10 @@ internal sealed partial class CrystalLayoutReader {
         bool RequiresNonNegativeInteger, bool SuppressZero);
 
     private enum EmbeddedFieldKind { None, TotalFooter, Database, Calculated }
+    private enum DataRefreshField { None, Date, Time }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false) {
+        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
         var start = records.ReadRecord(0x00ea, Schema);
@@ -148,6 +149,10 @@ internal sealed partial class CrystalLayoutReader {
                 or (EmbeddedFieldKind.Calculated, CrystalSavedFieldType.Number) ? (byte)0 : (byte)1;
             Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]),
                 "Embedded field defaults");
+        }
+        if (dataRefresh != DataRefreshField.None) {
+            byte defaults = dataRefresh == DataRefreshField.Date ? (byte)1 : (byte)0;
+            Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]), "Data refresh field defaults");
         }
         var currency = records.ReadRecord(0x00f9, Schema);
         var numeric = records.ReadRecord(0x00f9, Schema);
@@ -173,7 +178,7 @@ internal sealed partial class CrystalLayoutReader {
         var date = records.ReadRecord(0x00f3, Schema);
         bool shortPrintDate = false;
         bool gregorianDate = false;
-        if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
+        if (dataRefresh != DataRefreshField.Time && type is (CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)) {
             var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embedded == EmbeddedFieldKind.Database);
             gregorianDate = authoredCalendar;
             shortPrintDate = shortStyle && explicitFormat == "d";
@@ -181,11 +186,12 @@ internal sealed partial class CrystalLayoutReader {
             Require(!(strictEmbedded || shortStyle) || date.Remaining == 0, "Additional date options");
             if (explicitFormat is null) numberFormat = dateFormat;
         }
-        records.ReadRecord(0x00f7, Schema);
+        var time = records.ReadRecord(0x00f7, Schema);
+        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time);
         var dateTime = records.ReadRecord(0x00f5, Schema);
-        if (type == CrystalSavedFieldType.Date || shortPrintDate ||
+        if (dataRefresh == DataRefreshField.Time || type == CrystalSavedFieldType.Date || shortPrintDate ||
             (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
-            byte order = type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
+            byte order = dataRefresh == DataRefreshField.Time ? (byte)3 : type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
             Require(dateTime.ReadRecord(0x00f4, Schema).Matches([order, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");
@@ -201,8 +207,19 @@ internal sealed partial class CrystalLayoutReader {
                 "Additional embedded text options");
         }
         var end = records.ReadRecord(0x00eb, Schema);
-        Require(!strictEmbedded || end.Remaining == 0, "Embedded field format boundary");
+        Require(!(strictEmbedded || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger, suppressZero);
+    }
+
+    private string ReadDataTimeFormat(CrystalRecordReader wrapper) {
+        var format = wrapper.ReadRecord(0x00f6, Schema);
+        Require(format.Consume([1, 1]), "Data time clock style");
+        int hour = format.ReadNarrow();
+        Require(hour is 0 or 1 && format.Consume([0, 2]) && ReadString(format) == " am" && ReadString(format) == " pm"
+            && ReadString(format) == ":" && ReadString(format).Length == 0 && format.Remaining == 0, "Data time display style");
+        ReadUnsetReferences(wrapper, 9);
+        Require(wrapper.Remaining == 0, "Additional data time options");
+        return hour == 0 ? @"hh\:mm" : @"h\:mm";
     }
 
     private (string Format, bool ShortStyle, bool GregorianDate) ReadDateFieldFormat(CrystalRecordReader date,

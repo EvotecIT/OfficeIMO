@@ -13,13 +13,14 @@ public sealed class PreparedReport {
     private readonly IReadOnlyDictionary<string, object> _parameters;
     private readonly CultureInfo _culture;
     private readonly DateTime? _printDate;
+    private readonly DateTimeOffset? _dataRefreshedAt;
     private readonly int _maxPages;
     private readonly int _maxWork;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
-        CultureInfo culture, DateTime? printDate, int maxPages, int maxWork) {
+        CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, int maxPages, int maxWork) {
         _outputs = outputs;
         _sections = sections;
         _datasets = datasets;
@@ -27,6 +28,7 @@ public sealed class PreparedReport {
         _parameters = parameters;
         _culture = culture;
         _printDate = printDate;
+        _dataRefreshedAt = dataRefreshedAt;
         _maxPages = maxPages;
         _maxWork = maxWork;
     }
@@ -40,7 +42,8 @@ public sealed class PreparedReport {
             foreach (var dataset in _datasets) {
                 if (dataset.Execution is null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
-                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters);
+                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters,
+                    dataRefreshedAt: _dataRefreshedAt);
                 evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], inputScope, cancellationToken));
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
@@ -50,7 +53,7 @@ public sealed class PreparedReport {
             bool paginate = (_outputs & ReportDefinition.PaginatedOutputs) != 0;
             if (paginate || flow is not null) {
                 var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters,
-                    captureFlow: flow is not null, omitPageFields: !paginate);
+                    captureFlow: flow is not null, omitPageFields: !paginate, dataRefreshedAt: _dataRefreshedAt);
                 if (paginate) {
                     pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken, flow);
                 } else {

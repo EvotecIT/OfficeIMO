@@ -17,6 +17,9 @@ public sealed class ReportRunOptions {
     /// <summary>Gets or sets the instant used by the report's print date and time fields.</summary>
     public DateTimeOffset? PrintDate { get; set; }
 
+    /// <summary>Gets or sets the last data retrieval instant and its local offset for reports that display refresh metadata.</summary>
+    public DateTimeOffset? DataRefreshedAt { get; set; }
+
     /// <summary>Gets or sets the time zone used for print date and time fields. The default is UTC.</summary>
     public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
 

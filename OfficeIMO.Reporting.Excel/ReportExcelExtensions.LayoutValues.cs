@@ -38,6 +38,14 @@ public static partial class ReportExcelExtensions {
                 cell.SetValue(date).SetNumberFormat(GetDateFormat(text.ScalarFormat, culture, location));
                 VerifyScalarDisplay(cell, text, culture, location);
                 break;
+            case TimeSpan time when text.ScalarFormat is @"h\:mm" or @"hh\:mm":
+                if (time < TimeSpan.Zero || time >= TimeSpan.FromDays(1) || time.Ticks % TimeSpan.TicksPerMillisecond != 0) {
+                    throw LayoutError(location, "The time of day is outside Excel's display range or has sub-millisecond precision.");
+                }
+                string timeFormat = text.ScalarFormat == @"h\:mm" ? "h\":\"mm" : "hh\":\"mm";
+                cell.SetValue(time).SetNumberFormat(timeFormat);
+                VerifyScalarDisplay(cell, text, culture, location);
+                break;
             case bool value when text.ScalarFormat is null:
                 cell.SetValue(value);
                 break;
