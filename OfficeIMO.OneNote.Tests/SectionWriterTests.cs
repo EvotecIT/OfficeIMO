@@ -371,8 +371,8 @@ public sealed class SectionWriterTests {
             Label = "Important",
             IsCheckable = true,
             CreatedUtc = created,
-            TextColorArgb = 0x000000FF,
-            HighlightColorArgb = 0x0000FFFF
+            TextColorArgb = 0xFFFF0000,
+            HighlightColorArgb = 0xFFFFFF00
         });
         paragraph.Tags.Add(new OneNoteTag {
             ActionItemType = 105,
@@ -393,6 +393,9 @@ public sealed class SectionWriterTests {
         OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
         OneNoteRevisionStoreObject definition = Assert.Single(store.Objects, item => item.Jcid.Value == OneNoteSchema.JcidNoteTagSharedDefinition);
         Assert.Equal(1U, definition.ReferenceCount);
+        // OneNote stores tag colors as COLORREF (0x00BBGGRR).
+        Assert.Equal(0x000000FFUL, definition.PropertySet!.Find(OneNoteSchema.NoteTagTextColor)!.ScalarValue);
+        Assert.Equal(0x0000FFFFUL, definition.PropertySet!.Find(OneNoteSchema.NoteTagHighlightColor)!.ScalarValue);
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(data));
         OneNoteParagraph result = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children[0]);
         Assert.Collection(result.Tags,
@@ -401,8 +404,8 @@ public sealed class SectionWriterTests {
                 Assert.Equal(8U, normal.ActionItemType);
                 Assert.Equal(1U, normal.Shape);
                 Assert.Equal("Important", normal.Label);
-                Assert.Equal(0x000000FFU, normal.TextColorArgb);
-                Assert.Equal(0x0000FFFFU, normal.HighlightColorArgb);
+                Assert.Equal(0xFFFF0000U, normal.TextColorArgb);
+                Assert.Equal(0xFFFFFF00U, normal.HighlightColorArgb);
                 Assert.Equal(created, normal.CreatedUtc);
             },
             task => {
@@ -441,7 +444,7 @@ public sealed class SectionWriterTests {
         OneNoteTag result = Assert.Single(resultParagraph.Tags);
         Assert.False(result.IsCheckable);
         Assert.Equal(13U, result.Shape);
-        Assert.True(result.IsCompleted);
+        Assert.False(result.IsCompleted);
         Assert.Equal(created, result.CompletedUtc);
     }
 

@@ -23,7 +23,7 @@ using PdfDocument pdf = section.ToPdf();
 
 OneNote pages are free-form canvases. The current `SemanticDocument` mode intentionally flattens them into reading order. The conversion report covers canvas flattening, formatting simplification, unresolved asset placeholders, link-only binary assets, opaque omissions, and source diagnostics. It does not claim pixel parity with the OneNote desktop canvas.
 
-Use `OneNotePdfExportOptions.ProjectionOptions` for conflict/version inclusion and asset destinations, and `OneNotePdfExportOptions.MarkdownOptions` for the intermediate Markdown-to-PDF layout, fonts, image policy, and diagnostics.
+Pictures and ink drawings are embedded by default, and To Do tags appear as ☐/☑ with other tags as their symbol. Use `OneNotePdfExportOptions.ProjectionOptions` for conflict/version inclusion and asset destinations, and `OneNotePdfExportOptions.MarkdownOptions` for the intermediate Markdown-to-PDF layout, fonts, image policy, and diagnostics.
 
 OneNote PDF export adds multilingual fallback candidates in addition to the normal document, monospace, and symbol candidates. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit. Conversion clones both projection and PDF options so reusable caller configuration is not mutated:
 

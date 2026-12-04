@@ -129,7 +129,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         OneNoteExtendedGuid metadataId = IdOrNew(sourceSectionSpace?.GetRoot(2)?.Id);
         var metadataProperties = new List<OneNoteWriteProperty> {
             Data(OneNoteSchema.SectionDisplayName, Unicode(section.Name)),
-            Scalar(OneNoteSchema.NotebookColor, section.ColorArgb ?? 0xFFFFFFFFU),
+            Scalar(OneNoteSchema.NotebookColor, section.ColorArgb.HasValue ? OneNoteColorRef.FromArgb(section.ColorArgb.Value) : 0xFFFFFFFFU),
             Scalar(OneNoteSchema.SchemaRevisionInOrderToRead, 40),
             Scalar(OneNoteSchema.SchemaRevisionInOrderToWrite, 40)
         };
@@ -168,7 +168,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 Data(OneNoteSchema.FileIdentityGuid, entry.Id.ToByteArray()),
                 Scalar(OneNoteSchema.NotebookElementOrderingId, entry.Order),
                 Data(OneNoteSchema.FolderChildFilename, Unicode(entry.Name)),
-                Scalar(OneNoteSchema.NotebookColor, entry.ColorArgb ?? 0xFFFFFFFFU)
+                Scalar(OneNoteSchema.NotebookColor, entry.ColorArgb.HasValue ? OneNoteColorRef.FromArgb(entry.ColorArgb.Value) : 0xFFFFFFFFU)
             };
             space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidPropertyContainer, properties));
             entryIds.Add(id);
@@ -177,7 +177,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         OneNoteExtendedGuid rootId = AnyIdOrNew(retainedRoot?.Id ?? preservedRootId);
         var rootProperties = new List<OneNoteWriteProperty>();
         if (entryIds.Count > 0) rootProperties.Add(ObjectReferences(OneNoteSchema.TocEntryIndex, entryIds));
-        if (colorArgb.HasValue) rootProperties.Add(Scalar(OneNoteSchema.NotebookColor, colorArgb.Value));
+        if (colorArgb.HasValue) rootProperties.Add(Scalar(OneNoteSchema.NotebookColor, OneNoteColorRef.FromArgb(colorArgb.Value)));
         if (historyEnabled.HasValue) rootProperties.Add(Boolean(OneNoteSchema.EnableHistory, historyEnabled.Value));
         space.Objects.Add(new OneNoteWriteObject(rootId, OneNoteSchema.JcidPropertyContainer, rootProperties));
         space.Roots[1] = rootId;

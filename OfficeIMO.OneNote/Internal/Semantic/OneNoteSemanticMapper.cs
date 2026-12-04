@@ -115,7 +115,7 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteRevisionStoreObject? metadata = sectionSpace.GetRoot(2);
         if (metadata?.Jcid.Value == JcidSectionMetadata) {
             section.Name = ReadString(metadata, SectionDisplayName) ?? string.Empty;
-            section.ColorArgb = ReadUInt32(metadata, NotebookColor);
+            section.ColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(metadata, NotebookColor));
         }
         foreach (OneNoteRevisionManifest manifest in materializer.GetRevisionChain(sectionSpace.Revision)) {
             section.Revisions.Add(MapRevision(manifest, manifest == sectionSpace.Revision));
@@ -228,7 +228,8 @@ internal static partial class OneNoteSemanticMapper {
                 foreach (OneNoteExtendedGuid titleId in GetReferences(pageNode, StructureElementChildNodes)) {
                     OneNoteRevisionStoreObject? title = space.GetObject(titleId);
                     if (title?.Jcid.Value != JcidTitleNode) continue;
-                    page.Title = string.Join(" ", GetReferences(title, ElementChildNodes)
+                    // The first title outline holds the title text; the outlines after it hold the page date and time.
+                    page.Title = string.Join(" ", GetReferences(title, ElementChildNodes).Take(1)
                         .Select(id => BuildElement(space, id, materializer, options, 0, new HashSet<OneNoteExtendedGuid>()))
                         .Where(element => element != null)
                         .SelectMany(EnumerateText)
@@ -456,7 +457,7 @@ internal static partial class OneNoteSemanticMapper {
             foreach (OneNoteExtendedGuid cellId in GetReferences(rowObject, ElementChildNodes)) {
                 OneNoteRevisionStoreObject? cellObject = space.GetObject(cellId);
                 if (cellObject?.Jcid.Value != JcidTableCellNode) continue;
-                var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = ReadUInt32(cellObject, CellShadingColor) };
+                var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(cellObject, CellShadingColor)) };
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
                     if (content != null) cell.Content.Add(content);
@@ -494,8 +495,8 @@ internal static partial class OneNoteSemanticMapper {
         target.Style.FontFamily = ReadString(style, Font);
         ushort? fontSize = ReadUInt16(style, FontSize);
         if (fontSize.HasValue) target.Style.FontSize = fontSize.Value / 2.0;
-        target.Style.ColorArgb = ReadUInt32(style, FontColor);
-        target.Style.HighlightColorArgb = ReadUInt32(style, Highlight);
+        target.Style.ColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, FontColor));
+        target.Style.HighlightColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, Highlight));
         target.Style.LanguageId = ReadUInt32(style, OneNoteSchema.LanguageId);
         target.Style.IsMath = ReadBoolean(style, MathFormatting);
         target.HyperlinkProtected = ReadBoolean(style, HyperlinkProtected) ?? false;

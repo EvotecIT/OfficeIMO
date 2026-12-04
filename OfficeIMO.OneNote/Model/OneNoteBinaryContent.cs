@@ -208,6 +208,28 @@ public sealed class OneNoteInk : OneNoteBinaryElement {
 
     /// <summary>Decoded strokes in paint order.</summary>
     public IReadOnlyList<OfficeInkStroke> Strokes => Ink.Strokes;
+
+    /// <summary>
+    /// Renders the strokes to a standalone SVG document cropped to the ink bounds, measured in points.
+    /// Stroke color, width, pen tip, pressure, and highlighter transparency are kept.
+    /// </summary>
+    /// <param name="options">Optional ink rendering settings.</param>
+    /// <returns>SVG markup, or an empty SVG document when the ink has no strokes.</returns>
+    public string ToSvg(OfficeInkRenderOptions? options = null) {
+        var scaled = new OfficeInkDocument();
+        OfficeTransform scale = OfficeTransform.Scale(OneNotePageRenderer.PointsPerHalfInch, OneNotePageRenderer.PointsPerHalfInch);
+        foreach (OfficeInkStroke stroke in Strokes) {
+            OfficeInkStroke clone = stroke.Clone();
+            clone.Transform = (clone.Transform ?? OfficeTransform.Identity).Then(scale);
+            scaled.Add(clone);
+        }
+        OfficeInkBounds bounds = scaled.GetBounds();
+        if (bounds.IsEmpty) return OfficeDrawingSvgExporter.ToSvg(new OfficeDrawing(1D, 1D));
+        const double Padding = 1D;
+        var drawing = new OfficeDrawing(Math.Max(1D, bounds.Width + Padding * 2D), Math.Max(1D, bounds.Height + Padding * 2D));
+        OfficeInkRenderer.AddToDrawing(drawing, scaled, Padding - bounds.X, Padding - bounds.Y, options);
+        return OfficeDrawingSvgExporter.ToSvg(drawing);
+    }
 }
 
 /// <summary>

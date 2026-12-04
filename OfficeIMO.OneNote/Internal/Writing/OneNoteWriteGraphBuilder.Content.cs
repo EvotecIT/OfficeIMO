@@ -167,7 +167,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 foreach (OneNoteElement content in cell.Content) contentIds.Add(BuildOutlineChild(space, content, lastModifiedTime));
                 var cellProperties = new List<OneNoteWriteProperty> { Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime) };
                 if (contentIds.Count > 0) cellProperties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, contentIds));
-                if (cell.ShadingColorArgb.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, cell.ShadingColorArgb.Value));
+                if (cell.ShadingColorArgb.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, OneNoteColorRef.FromArgb(cell.ShadingColorArgb.Value)));
                 OneNoteExtendedGuid cellId = IdOrNew(cell.ObjectId);
                 cell.ObjectId = cellId;
                 space.Objects.Add(new OneNoteWriteObject(cellId, OneNoteSchema.JcidTableCellNode, cellProperties));
@@ -488,8 +488,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         properties.Add(Boolean(OneNoteSchema.MathFormatting, run.Style.IsMath ?? false));
         if (!string.IsNullOrWhiteSpace(run.Style.FontFamily)) properties.Add(Data(OneNoteSchema.Font, Unicode(run.Style.FontFamily!)));
         if (run.Style.FontSize.HasValue) properties.Add(Scalar(OneNoteSchema.FontSize, FontSizeHalfPoints(run.Style.FontSize.Value)));
-        if (run.Style.ColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.FontColor, run.Style.ColorArgb.Value));
-        if (run.Style.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.Highlight, run.Style.HighlightColorArgb.Value));
+        if (run.Style.ColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.FontColor, OneNoteColorRef.FromArgb(run.Style.ColorArgb.Value)));
+        if (run.Style.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.Highlight, OneNoteColorRef.FromArgb(run.Style.HighlightColorArgb.Value)));
         properties.Add(Scalar(OneNoteSchema.Charset, 0));
         properties.Add(Scalar(OneNoteSchema.LanguageId, run.Style.LanguageId ?? 0x0409U));
         bool hasHyperlink = !string.IsNullOrWhiteSpace(run.Hyperlink);
@@ -617,8 +617,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
             Scalar(OneNoteSchema.NoteTagPropertyStatus, 9)
         };
         AddString(properties, OneNoteSchema.NoteTagLabel, tag.Label ?? "Tag");
-        if (tag.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagHighlightColor, tag.HighlightColorArgb.Value));
-        if (tag.TextColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagTextColor, tag.TextColorArgb.Value));
+        if (tag.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagHighlightColor, OneNoteColorRef.FromArgb(tag.HighlightColorArgb.Value)));
+        if (tag.TextColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagTextColor, OneNoteColorRef.FromArgb(tag.TextColorArgb.Value)));
         OneNoteWriteObject? existing = space.Objects.FirstOrDefault(item => item.Id.Equals(id));
         if (existing != null) {
             if (existing.Jcid == OneNoteSchema.JcidNoteTagSharedDefinition && PropertiesEqual(existing.Properties, properties)) {

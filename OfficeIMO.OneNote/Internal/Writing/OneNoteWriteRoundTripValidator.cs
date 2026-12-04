@@ -208,7 +208,7 @@ internal static class OneNoteWriteRoundTripValidator {
             for (int cellIndex = 0; cellIndex < expectedRow.Cells.Count; cellIndex++) {
                 OneNoteTableCell expectedCell = expectedRow.Cells[cellIndex];
                 OneNoteTableCell actualCell = actualRow.Cells[cellIndex];
-                if (expectedCell.ShadingColorArgb != actualCell.ShadingColorArgb) {
+                if (Opaque(expectedCell.ShadingColorArgb) != actualCell.ShadingColorArgb) {
                     Fail(path + "/row[" + rowIndex + "]/cell[" + cellIndex + "] shading");
                 }
                 ValidateElementList(
@@ -320,8 +320,8 @@ internal static class OneNoteWriteRoundTripValidator {
             : (double?)null;
         if (!NormalizedStringEquals(expected.FontFamily, actual.FontFamily) ||
             !ExpectedNullableEquals(expectedFontSize, actual.FontSize) ||
-            !ExpectedNullableEquals(expected.ColorArgb, actual.ColorArgb) ||
-            !ExpectedNullableEquals(expected.HighlightColorArgb, actual.HighlightColorArgb) ||
+            !ExpectedNullableEquals(Opaque(expected.ColorArgb), actual.ColorArgb) ||
+            !ExpectedNullableEquals(Opaque(expected.HighlightColorArgb), actual.HighlightColorArgb) ||
             !ExpectedNullableEquals(expected.Bold, actual.Bold) ||
             !ExpectedNullableEquals(expected.Italic, actual.Italic) ||
             !ExpectedNullableEquals(expected.Underline, actual.Underline) ||
@@ -348,6 +348,9 @@ internal static class OneNoteWriteRoundTripValidator {
 
     private static bool FloatEquals(double? expected, double? actual) =>
         !expected.HasValue ? !actual.HasValue : actual.HasValue && FloatEquals(expected.Value, actual.Value);
+
+    // Native colors carry no alpha channel; serialization stores the RGB components only.
+    private static uint? Opaque(uint? argb) => argb.HasValue ? argb.Value | 0xFF000000U : null;
 
     private static bool ExpectedNullableEquals<T>(T? expected, T? actual) where T : struct =>
         !expected.HasValue || expected.Equals(actual);

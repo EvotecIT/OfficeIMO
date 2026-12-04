@@ -35,6 +35,12 @@ public sealed class OneNoteMarkdownExportOptions {
     /// </summary>
     public Func<OneNoteBinaryElement, string?>? AssetUriResolver { get; set; }
 
+    /// <summary>
+    /// Embeds images and ink that <see cref="AssetUriResolver"/> does not place as <c>data:</c> URIs, so the output
+    /// is self-contained. Images are embedded when their content is PNG, JPEG, GIF, BMP, or WebP; ink is embedded as SVG.
+    /// </summary>
+    public bool EmbedImages { get; set; }
+
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
@@ -54,9 +60,21 @@ public sealed class OneNoteMarkdownExportOptions {
             MaxPageRelationshipDepth = MaxPageRelationshipDepth,
             MaxContentDepth = MaxContentDepth,
             AssetUriResolver = AssetUriResolver,
-            FailOnLoss = FailOnLoss
+            EmbedImages = EmbedImages,
+            FailOnLoss = FailOnLoss,
+            TextMarkerTagSymbols = TextMarkerTagSymbols,
+            WrittenTagSymbols = WrittenTagSymbols
         };
     }
+
+    /// <summary>
+    /// Tag symbols written as text markers (<c>[ ]</c>, <c>[x]</c>, <c>[Important]</c>) instead. PDF output sets it to the
+    /// symbols no available font covers.
+    /// </summary>
+    internal ISet<string>? TextMarkerTagSymbols { get; set; }
+
+    /// <summary>Collects the tag symbols the projection writes, when set.</summary>
+    internal ISet<string>? WrittenTagSymbols { get; set; }
 
     private static void ValidateDepth(int value, string parameterName) {
         if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {

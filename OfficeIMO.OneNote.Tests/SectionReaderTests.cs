@@ -2,11 +2,34 @@ namespace OfficeIMO.OneNote.Tests;
 
 public sealed class SectionReaderTests {
     [Fact]
+    public void ReadsNativeRunColorsAsOpaqueArgb() {
+        OneNoteSection section = OneNoteSection.Load(FixturePath("handwriting_recognition.one"));
+        OneNoteTextRun[] runs = section.Pages.SelectMany(page => page.Outlines)
+            .SelectMany(Descendants).OfType<OneNoteParagraph>().SelectMany(paragraph => paragraph.Runs).ToArray();
+
+        Assert.Equal(new uint?[] { 0xFFFFC000U }, runs.Select(run => run.Style.HighlightColorArgb).Where(color => color.HasValue).Distinct());
+        Assert.Equal(new uint?[] { 0xFF7F7F7FU }, runs.Select(run => run.Style.ColorArgb).Where(color => color.HasValue).Distinct());
+    }
+
+    private static IEnumerable<OneNoteElement> Descendants(OneNoteElement element) {
+        yield return element;
+        IEnumerable<OneNoteElement> children = element switch {
+            OneNoteOutline outline => outline.Children,
+            OneNoteParagraph paragraph => paragraph.Children,
+            OneNoteTable table => table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Content),
+            _ => Enumerable.Empty<OneNoteElement>()
+        };
+        foreach (OneNoteElement child in children) {
+            foreach (OneNoteElement nested in Descendants(child)) yield return nested;
+        }
+    }
+
+    [Fact]
     public void ReadsPageTitleAndParagraphText() {
         OneNoteSection section = OneNoteSection.Load(FixturePath("testOneNote2016.one"));
 
         OneNotePage page = Assert.Single(section.Pages);
-        Assert.Equal(0x00E4A88AU, section.ColorArgb);
+        Assert.Equal(0xFF8AA8E4U, section.ColorArgb);
         Assert.Equal("So good", page.Title);
         Assert.Contains("This is one note 2016", ExtractText(page));
         Assert.NotEmpty(page.Revisions);
@@ -60,7 +83,8 @@ public sealed class SectionReaderTests {
         Assert.NotNull(version.RevisionContextId);
         Assert.NotEmpty(version.Revisions);
         Assert.All(version.Revisions, revision => Assert.True(revision.IsVersionHistory));
-        Assert.Equal("Thursday, November 11, 2021 5:03 PM", version.Title);
+        // The version is untitled; the date and time under the title are not its title.
+        Assert.Equal(string.Empty, version.Title);
     }
 
     private static string ExtractText(OneNotePage page) {

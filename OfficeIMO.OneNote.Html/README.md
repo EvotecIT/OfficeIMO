@@ -22,6 +22,8 @@ string html = section.ToHtml(null, out OfficeConversionReport report);
 section.SaveAsHtml("Section.html");
 ```
 
+Note tags stay visible and machine-readable. A To Do paragraph starts with `<span class="officeimo-onenote-tag" data-onenote-tag="to-do" data-onenote-tag-name="To Do" data-onenote-tag-checked="true"><input type="checkbox" disabled checked aria-label="To Do"></span>`; other tags carry their kind and name in the same attributes and show their symbol, and highlight tags wrap the text in `<mark>`. Pictures are embedded as data URIs unless `OneNoteHtmlExportOptions.EmbedImages` is false, and ink is drawn as one SVG picture per drawing with its recognized text as alt text. Links to other notes keep their `onenote:` target.
+
 Use `OneNoteMarkdownExportOptions` to include conflict copies or version-history pages and to resolve extracted asset destinations. HTML rendering remains fully offline unless a caller explicitly configures external assets in `MarkdownHtmlExportOptions`. The separate Markdown conversion remains syntax-oriented and reports font, color, underline, and script details that portable Markdown cannot represent; semantic HTML no longer inherits that loss.
 
 ## Visual page HTML

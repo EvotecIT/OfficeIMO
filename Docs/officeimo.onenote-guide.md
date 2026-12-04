@@ -163,6 +163,28 @@ OneNote permits content directly below a page object. OfficeIMO reads that conte
 
 New notebooks, groups, sections, pages, and content receive their native logical identities on first serialization. The assigned identities remain on the typed model and are reused by later saves; physical transaction and file-version identifiers still change for each artifact.
 
+## Note tags and To Do state
+
+Each paragraph carries its tags in `OneNoteParagraph.Tags`, including paragraphs inside table cells. A `OneNoteTag` exposes:
+
+- `Kind`, the built-in tag from the native action-item type (`ToDo`, `Important`, `Question`, `RememberForLater` and the rest of OneNote's gallery), or `Custom` and `OutlookTask`;
+- `Name`, the stored label or the built-in name, so renamed and custom tags keep their own name;
+- `Symbol`, a readable Unicode symbol for the icon (`☐`/`☑` for checkable tags), or null for tags that show only a highlight;
+- `IsCheckable` and `IsCompleted` (always false for tags that cannot be checked);
+- `Shape`, `HighlightColorArgb`, `TextColorArgb`, `DueUtc`, `CreatedUtc` and `CompletedUtc`.
+
+```csharp
+foreach (OneNoteParagraph paragraph in outline.Children.OfType<OneNoteParagraph>()) {
+    foreach (OneNoteTag tag in paragraph.Tags) {
+        Console.WriteLine($"{tag.Symbol} {tag.Name} ({tag.Kind}) done={tag.IsCompleted}");
+    }
+}
+```
+
+All color properties in the model are ARGB. Native files store COLORREF values; the reader converts them and the writer converts them back, so `0xFFFF0000` is red in both directions.
+
+Semantic HTML renders a checkable tag as `<input type="checkbox" disabled>` (`checked` when done) inside a `span` with `data-onenote-tag` (the kind, such as `to-do`), `data-onenote-tag-name` and `data-onenote-tag-checked`. Other tags show their symbol in the same `span`, and highlight tags wrap the paragraph text in `<mark>`. Markdown writes To Do paragraphs as GitHub task-list items (`- [ ]` and `- [x]`), other tags as their symbol, and highlight tags as `<mark>`. Plain text uses `[ ]`, `[x]`, the symbol, or `[Name]`. Semantic PDF draws To Do items as check boxes and keeps other tag symbols; a tag whose symbol no available font covers is written as `[Name]` instead.
+
 ## Deliberate write boundaries
 
 
@@ -225,6 +247,8 @@ The canvas includes positioned outlines, styled text, lists and tags, tables, im
 - `OfficeIMO.OneNote.Html` offers semantic Markdown-backed HTML and position-preserving responsive SVG-page HTML.
 - `OfficeIMO.OneNote.Pdf` offers semantic, selectable-text PDF and position-preserving visual PDF from the same Drawing canvas used by image export.
 - `OfficeIMO.Reader.OneNote` emits page-aware chunks, hierarchy, tables, links, assets, metadata, hashes, diagnostics, and Markdown/text projections.
+
+Semantic HTML embeds pictures as data URIs by default (`OneNoteHtmlExportOptions.EmbedImages`); Markdown does so when `OneNoteMarkdownExportOptions.EmbedImages` is set, and semantic PDF does by default. A caller's `AssetUriResolver` wins over embedding. Ink has no stored picture, so these outputs draw it: consecutive positioned ink objects, which OneNote stores one per stroke group, become one SVG drawing with the recognized text as its alt text. `OneNoteInk.ToSvg()` gives the same drawing directly. Links between notes (`onenote:` targets) stay links in semantic HTML and Markdown; visual outputs and PDF link annotations keep only web and mail targets.
 
 Conflict copies and version-history snapshots are opt-in in direct conversions through `OneNoteMarkdownExportOptions`. Reader reports their counts in structured metadata while keeping current pages as the default chunk surface.
 

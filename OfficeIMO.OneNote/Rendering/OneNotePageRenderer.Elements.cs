@@ -758,7 +758,7 @@ public static partial class OneNotePageRenderer {
             }
             foreach (OneNoteTag tag in paragraph.Tags) {
                 if (tag.IsCheckable || tag.IsTask) builder.Append(tag.IsCompleted ? "☑ " : "☐ ");
-                else if (!string.IsNullOrWhiteSpace(tag.Label)) builder.Append('[').Append(tag.Label).Append("] ");
+                else if (tag.Shape != 0 || !tag.HighlightColorArgb.HasValue) builder.Append('[').Append(tag.Name).Append("] ");
             }
             return builder.ToString();
         }

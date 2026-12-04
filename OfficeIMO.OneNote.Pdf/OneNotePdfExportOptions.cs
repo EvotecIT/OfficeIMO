@@ -14,13 +14,16 @@ public sealed class OneNotePdfExportOptions {
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
-    private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions();
+    private OneNoteMarkdownExportOptions _projectionOptions = new OneNoteMarkdownExportOptions { EmbedImages = true };
     private MarkdownPdfExportOptions _markdownOptions = new MarkdownPdfExportOptions();
 
     /// <summary>Projection mode. OfficeIMO currently supports only the explicit semantic-document contract.</summary>
     public OneNotePdfProjectionMode ProjectionMode { get; set; } = OneNotePdfProjectionMode.SemanticDocument;
 
-    /// <summary>OneNote hierarchy, related-page, and binary-asset projection settings.</summary>
+    /// <summary>
+    /// OneNote hierarchy, related-page, and binary-asset projection settings. By default pictures and ink drawings
+    /// are embedded so the PDF carries them; other attachments stay as named placeholders.
+    /// </summary>
     public OneNoteMarkdownExportOptions ProjectionOptions {
         get => _projectionOptions;
         set => _projectionOptions = value ?? throw new ArgumentNullException(nameof(value));

@@ -233,8 +233,10 @@ internal static partial class PdfTextDiagnostics {
                 continue;
             }
 
-            foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(sourceRun)) {
-                AnalyzeRun(run);
+            foreach (PdfTextRun part in PdfMathAlphanumericFallback.TrySplit(sourceRun, options, font) ?? new[] { sourceRun }) {
+                foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(part)) {
+                    AnalyzeRun(run);
+                }
             }
             runIndex++;
         }
