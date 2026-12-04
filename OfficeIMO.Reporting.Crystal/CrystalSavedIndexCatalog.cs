@@ -71,7 +71,7 @@ internal sealed class CrystalSavedIndexCatalog {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
         header.Skip(2);
-        return new Field(name, header.ReadUInt16(), definition.Type, definition.IsSingleCharacter);
+        return new Field(name, header.ReadUInt16(), definition.Type, definition.FixedStringWidth);
     }
 
     private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields,
@@ -128,10 +128,9 @@ internal sealed class CrystalSavedIndexCatalog {
                 if (fields.Count <= 8) {
                     throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
                 }
-                // Check the framed values and finish validating the span before classifying its layout.
-                record.Skip(storedColumnCount * sizeof(int));
-                columns = Array.Empty<int>();
-                unqualifiedColumnLayout = true;
+                columns = ReadSparseStringDirectory(record, fields, width, packedWidth, storedColumnCount, columnCount)
+                    ?? Array.Empty<int>();
+                unqualifiedColumnLayout |= columns.Length == 0;
             }
             batches[i] = new Batch(rows, packedWidth, offset, length, columns);
             bytePosition += length;
@@ -146,8 +145,57 @@ internal sealed class CrystalSavedIndexCatalog {
         return new CrystalSavedIndexCatalog(fields, streamId, width, count, presenceBytes, batches);
     }
 
+    private static int[]? ReadSparseStringDirectory(CrystalRecordReader record, List<Field> fields, int width,
+        int packedWidth, int storedColumnCount, int columnCount) {
+        int metadataBytes = storedColumnCount * sizeof(int);
+        if (storedColumnCount == 0 || storedColumnCount >= columnCount || storedColumnCount % 3 != 0
+            || record.Remaining != metadataBytes + 10
+            || fields.Any(field => field.Type == CrystalSavedFieldType.String && field.FixedStringWidth == 0)) {
+            record.Skip(metadataBytes);
+            return null;
+        }
+
+        var stored = new int[storedColumnCount];
+        for (int column = 0; column < stored.Length; column++) stored[column] = record.ReadSignedInt32();
+        if (!record.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])) return null;
+
+        var columns = new int[columnCount];
+        int input = 0, output = 0, compactedBytes = 0;
+        for (int index = 0; index < fields.Count; index++) {
+            var field = fields[index];
+            if (field.Type != CrystalSavedFieldType.String) continue;
+            int declaredEnd = field.Offset + field.FixedStringWidth;
+            if (declaredEnd > (index + 1 == fields.Count ? width : fields[index + 1].Offset)) {
+                throw new InvalidDataException("A Crystal saved string exceeds its declared field slot.");
+            }
+
+            int unpackedEnd = declaredEnd - compactedBytes;
+            int suffixWidth = width - declaredEnd;
+            int packedEnd = unpackedEnd;
+            // The second word gives the original suffix width and identifies which string this triple compacts.
+            if (input < stored.Length && stored[input + 1] == suffixWidth) {
+                packedEnd = stored[input + 2];
+                int packedStart = field.Offset - compactedBytes;
+                if (stored[input] != unpackedEnd || packedEnd <= packedStart || packedEnd > unpackedEnd || (packedEnd - packedStart) % 2 != 0) {
+                    throw new InvalidDataException("A Crystal saved string has invalid packed boundaries.");
+                }
+                compactedBytes += unpackedEnd - packedEnd;
+                input += 3;
+            }
+
+            columns[output++] = unpackedEnd;
+            columns[output++] = suffixWidth;
+            columns[output++] = packedEnd;
+        }
+        if (input != stored.Length) throw new InvalidDataException("Crystal saved string metadata does not match the declared field boundaries.");
+        if (width - compactedBytes != packedWidth) {
+            throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
+        }
+        return columns;
+    }
+
     internal sealed class Field : CrystalDatabaseField {
-        internal Field(string name, int offset, CrystalSavedFieldType type, bool isSingleCharacter = false) : base(name, type, isSingleCharacter) => Offset = offset;
+        internal Field(string name, int offset, CrystalSavedFieldType type, int fixedStringWidth = 0) : base(name, type, fixedStringWidth) => Offset = offset;
         internal int Offset { get; }
     }
 
