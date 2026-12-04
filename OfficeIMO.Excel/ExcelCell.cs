@@ -516,6 +516,13 @@ namespace OfficeIMO.Excel {
             return this;
         }
 
+        internal void SetFillColor(OfficeColor color, CancellationToken cancellationToken) {
+            ForEachCell((row, column) => {
+                cancellationToken.ThrowIfCancellationRequested();
+                Sheet.CellBackground(row, column, color);
+            });
+        }
+
         /// <summary>Sets the horizontal alignment of every cell in the range.</summary>
         public ExcelRange SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
             ForEachCell((row, column) => Sheet.CellAlign(row, column, alignment));

@@ -25,7 +25,7 @@ public static partial class ReportExcelExtensions {
         return conversion!;
     }
 
-    /// <summary>Writes positioned text, rules and images from prepared pages to a caller-owned Excel stream.</summary>
+    /// <summary>Writes positioned text, section backgrounds, rules and images from prepared pages to a caller-owned Excel stream.</summary>
     /// <remarks>Each page has its own worksheet. Textbox edges are rounded to the worksheet grid.</remarks>
     /// <exception cref="ReportException">The prepared output or a representable worksheet layout is unavailable.</exception>
     public static void SaveAsLayoutXlsx(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
@@ -81,6 +81,7 @@ public static partial class ReportExcelExtensions {
         CancellationToken token) {
         var grid = ReportExcelPageGrid.Create(sheet, page, location, token);
         ReportExcelPaintOrder.Validate(page, location, token);
+        ReportExcelPaintOrder.ValidateSectionBackgrounds(page, location, ref remainingWork, token);
         sheet.View.ShowGridlines = false;
         grid.ApplyDimensions(sheet, token);
         ConfigurePrint(sheet.PageSetup, grid.PrintArea(sheet), page);
@@ -88,13 +89,16 @@ public static partial class ReportExcelExtensions {
             token.ThrowIfCancellationRequested();
             switch (item) {
                 case PlacedReportText text:
-                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, ref remainingWork);
+                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, ref remainingWork, token);
                     break;
                 case PlacedReportImage image:
                     WriteImage(sheet, image, location, imageFormats, token);
                     break;
                 case PlacedReportRule rule:
                     WriteRule(sheet, rule, location);
+                    break;
+                case PlacedReportFilledBox { IsSectionBackground: true, CornerRadius: 0 } background:
+                    WriteFill(sheet, grid.GetCells(background.Rectangle), background.FillRgb, location, ref remainingWork, token);
                     break;
                 case PlacedReportFilledBox:
                     throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill.");
@@ -124,7 +128,7 @@ public static partial class ReportExcelExtensions {
     }
 
     private static void WriteText(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportText text,
-        string page, CultureInfo culture, ReportExcelTextLayout textLayout, ref long remainingWork) {
+        string page, CultureInfo culture, ReportExcelTextLayout textLayout, ref long remainingWork, CancellationToken token) {
         ExcelCell cell = sheet.Cell(cells.Top, cells.Left);
         string location = page + "!" + cell.Address;
         if (text.Appearance.Shadow) {
@@ -149,13 +153,20 @@ public static partial class ReportExcelExtensions {
         if (text.Appearance.Italic) cell.SetItalic();
         if (fit.Family is { } family) cell.SetFontFamily(family);
         if (text.Appearance.TextRgb is int color) cell.SetColor(Rgb(color));
-        if (text.Appearance.BackgroundRgb is int fill) cell.SetFillColor(Rgb(fill));
+        if (text.Appearance.BackgroundRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
         if (text.Appearance.Frame) {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
             sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Thin);
         }
         WriteHorizontalBorder(sheet, cells.Top, cells, ExcelCellBorders.Top, text.Decoration.Top, text.Appearance.Frame);
         WriteHorizontalBorder(sheet, cells.Bottom, cells, ExcelCellBorders.Bottom, text.Decoration.Bottom, text.Appearance.Frame);
+    }
+
+    private static void WriteFill(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, int fill, string location,
+        ref long remainingWork, CancellationToken token) {
+        long cellCount = (long)(cells.Right - cells.Left + 1) * (cells.Bottom - cells.Top + 1);
+        SpendLayoutWork(ref remainingWork, cellCount, location);
+        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).SetFillColor(Rgb(fill), token);
     }
 
     private static void WriteHorizontalBorder(ExcelSheet sheet, int row, ReportExcelPageGrid.CellRectangle cells,
@@ -200,4 +211,9 @@ public static partial class ReportExcelExtensions {
     private static OfficeColor Rgb(int rgb) => OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
     internal static ReportException LayoutError(string location, string message) => new("REPORT_XLSX_LAYOUT", location, message);
+
+    internal static void SpendLayoutWork(ref long remainingWork, long amount, string location) {
+        remainingWork -= amount;
+        if (remainingWork < 0) throw new ReportException("REPORT_WORK_LIMIT", location, "The worksheet layout exceeds the run work limit.");
+    }
 }

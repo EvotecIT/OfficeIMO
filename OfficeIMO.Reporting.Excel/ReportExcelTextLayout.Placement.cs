@@ -13,6 +13,7 @@ internal sealed partial class ReportExcelTextLayout {
         if (_policy != OfficeConversionLossPolicy.Allow) return _page;
         // An adjustment cannot turn an already unrepresentable source paint order into an accepted layout.
         ReportExcelPaintOrder.Validate(_page, _name, token);
+        ReportExcelPaintOrder.ValidateSectionBackgrounds(_page, _name, ref remainingWork, token);
         var items = _page.Items.ToArray();
         var boxes = new List<TextBox>();
         for (int i = 0; i < items.Length; i++) {

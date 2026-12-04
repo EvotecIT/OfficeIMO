@@ -157,10 +157,8 @@ internal sealed partial class ReportExcelTextLayout {
     private static OfficeFontStyle FontStyle(PlacedReportText text) => (text.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
         | (text.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
 
-    private void Spend(ref long remainingWork, long amount) {
-        remainingWork -= amount;
-        if (remainingWork < 0) throw new ReportException("REPORT_WORK_LIMIT", _name, "The worksheet layout exceeds the run work limit.");
-    }
+    private void Spend(ref long remainingWork, long amount) =>
+        ReportExcelExtensions.SpendLayoutWork(ref remainingWork, amount, _name);
 
     private void Approximation(string code, string location, string message) =>
         _diagnostics.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Information, message, location,

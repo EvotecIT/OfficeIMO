@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
@@ -114,6 +115,79 @@ public sealed class ReportExcelLayoutTests {
         using var accepted = new MemoryStream();
         Prepare(Section(textbox, rule)).SaveAsLayoutXlsx(accepted);
         Assert.True(accepted.Length > 0);
+    }
+
+    [Fact]
+    public void SectionColorFillsEditableCellsAndUnusedSpaceWithoutLeakingIntoTheNextBand() {
+        var amount = Text(0, 0, 60, 12, 72.5m, "F2");
+        var heading = new ReportTextItem(new ReportRectangle(0, 12, 75, 12), new[] { new Literal("Paid") }, 9,
+            appearance: new ReportTextAppearance { BackgroundRgb = 0xffaa11 });
+        var coloredBand = new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 24), new[] { amount, heading }) {
+            BackgroundRgb = 0x123456
+        };
+        var nextBand = new ReportPositionedBandItem(new ReportRectangle(0, 24, 108, 12), new[] { Text(0, 0, 60, 12, "Next") });
+        var section = new ReportSection(120, 48, 6, 6, 6, 6, 36, new[] { coloredBand, nextBand });
+        using var output = new MemoryStream();
+
+        Prepare(section).SaveAsLayoutXlsx(output);
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        XElement sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        XElement styles = Read(workbook, "xl/styles.xml");
+        AssertNumber(Cell(sheet, "B2"), 72.5m, styles, "0.00");
+        Assert.Equal("FF123456", FillColor(Cell(sheet, "B2"), styles));
+        Assert.Equal("FF123456", FillColor(Cell(sheet, "D2"), styles));
+        Assert.Equal("FFFFAA11", FillColor(Cell(sheet, "B3"), styles));
+        Assert.Equal("FFFFAA11", FillColor(Cell(sheet, "C3"), styles));
+        Assert.Equal("FF123456", FillColor(Cell(sheet, "D3"), styles));
+        Assert.Null(FillColor(Cell(sheet, "B4"), styles));
+        Assert.Contains(sheet.Descendants(Xlsx + "mergeCell"), element => (string?)element.Attribute("ref") == "B3:C3");
+    }
+
+    private static string? FillColor(XElement cell, XElement styles) {
+        int style = (int)cell.Attribute("s")!;
+        int fill = (int)styles.Element(Xlsx + "cellXfs")!.Elements(Xlsx + "xf").ElementAt(style).Attribute("fillId")!;
+        return (string?)styles.Element(Xlsx + "fills")!.Elements(Xlsx + "fill").ElementAt(fill)
+            .Descendants(Xlsx + "fgColor").SingleOrDefault()?.Attribute("rgb");
+    }
+
+    [Fact]
+    public void SectionColorCannotMoveBehindAnEarlierDrawingItCovers() {
+        var line = new PlacedReportRule(new ReportRectangle(4, 6, 60, 0), .75);
+        var fill = new PlacedReportFilledBox(new ReportRectangle(0, 6, 108, 12), 0x123456, 0) { IsSectionBackground = true };
+        var page = new ReportPage(120, 48, new PlacedReportItem[] { line, fill }, true);
+        var result = new ReportResult(ReportOutputs.LayoutXlsx, new[] { page }, new Dictionary<string, DataTable>(),
+            new Dictionary<string, ReportEvaluatedRecords>()) { WorkLimit = 100 };
+        using var output = new MemoryStream();
+
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
+
+        Assert.Equal("REPORT_XLSX_LAYOUT", failure.Code);
+        Assert.Contains("would move behind a drawing", failure.Message);
+        Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public void SectionColorAndTextCanShareAnAuthoredBandBoundary() {
+        var lead = new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 11.10), Array.Empty<ReportItem>());
+        var colored = new ReportPositionedBandItem(new ReportRectangle(0, 11.10, 108, 11.05), Array.Empty<ReportItem>()) {
+            BackgroundRgb = 0x123456
+        };
+        var next = new ReportPositionedBandItem(new ReportRectangle(0, 11.10 + 11.05, 108, 14),
+            new[] { Text(0, 0, 60, 14, 3) });
+        var section = new ReportSection(144, 84, 18, 18, 18, 18, 48, new[] { lead, colored, next });
+        using var output = new MemoryStream();
+
+        Prepare(section).SaveAsLayoutXlsx(output);
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        XElement sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        XElement styles = Read(workbook, "xl/styles.xml");
+        Assert.Equal("FF123456", FillColor(Cell(sheet, "B2"), styles));
+        Assert.Equal(3m, (decimal)Cell(sheet, "B3").Element(Xlsx + "v")!);
+        Assert.Null(FillColor(Cell(sheet, "B3"), styles));
     }
 
     [Fact]
