@@ -417,7 +417,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
         byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false,
         int? textBytes = null, bool currentDate = false, bool runningSum = false) {
-        int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : type == CrystalSavedFieldType.Date ? 4 : 8;
+        int width = longText ? 255 : type == CrystalSavedFieldType.String ? (textBytes ?? 40) / 2 : type == CrystalSavedFieldType.Date ? 4 : 8;
         int size = textBytes ?? (longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width);
         var flags = new byte[19];
         if (hasField) flags[2] = 1;

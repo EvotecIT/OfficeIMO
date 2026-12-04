@@ -311,8 +311,12 @@ internal sealed partial class CrystalReportProgram {
                 return new CrystalDeclarativeFormula.Operand(type, true, (scope, _) =>
                     scope.CurrentRecordField(field.Name) switch { short value => (double)value, int value => (double)value, var value => value },
                     IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
-                    Definition: field.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime
-                        ? new ReportExpressionDefinition.FormulaField(field.Name) : null);
+                    Definition: field.Type switch {
+                        CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => new ReportExpressionDefinition.Field(field.Name),
+                        CrystalSavedFieldType.String or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime =>
+                            new ReportExpressionDefinition.FormulaField(field.Name),
+                        _ => null
+                    });
             case 1:
                 var calculated = bindFormula(reference.Index);
                 Require(reference.Name == "@" + calculated.Name, "Unresolved declarative calculated field");
@@ -331,7 +335,7 @@ internal sealed partial class CrystalReportProgram {
                 int depth = formula is null ? 1 : 1 + formula.Depth;
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
                     formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None, IsInteger: formula?.IsInteger == true,
-                    Definition: formula?.Definition);
+                    Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal);
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
                     PageUsage: CrystalDeclarativeFormula.PageFields.Number, IsInteger: true);

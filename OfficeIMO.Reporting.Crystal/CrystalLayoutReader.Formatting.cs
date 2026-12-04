@@ -131,8 +131,10 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
         bool RequiresNonNegativeInteger, bool SuppressZero);
 
+    private enum EmbeddedFieldKind { None, TotalFooter, Database, Calculated }
+
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
+        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
         var start = records.ReadRecord(0x00ea, Schema);
@@ -140,9 +142,10 @@ internal sealed partial class CrystalLayoutReader {
         var defaultFormat = common.ReadRecord(0x00f0, Schema);
         Require(defaultFormat.ReadUInt16() == 0, "Duplicate-value suppression");
         ReadUnsetReferences(common, 1);
-        bool strictEmbedded = embeddedTotalFooter || embeddedDatabase;
+        bool strictEmbedded = embedded != EmbeddedFieldKind.None;
         if (strictEmbedded) {
-            byte defaults = embeddedDatabase && type == CrystalSavedFieldType.DateTime ? (byte)0 : (byte)1;
+            byte defaults = (embedded, type) is (EmbeddedFieldKind.Database, CrystalSavedFieldType.DateTime)
+                or (EmbeddedFieldKind.Calculated, CrystalSavedFieldType.Number) ? (byte)0 : (byte)1;
             Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]),
                 "Embedded field defaults");
         }
@@ -164,14 +167,14 @@ internal sealed partial class CrystalLayoutReader {
             numberFormat = "$#,##0.00;($#,##0.00)";
         } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
             (numberFormat, numberCulture, suppressZero) =
-                ReadNumberFormat(numeric, type, isPageNumber, out requiresNonNegativeInteger);
+                ReadNumberFormat(numeric, type, isPageNumber, embedded == EmbeddedFieldKind.Calculated, out requiresNonNegativeInteger);
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
         bool shortPrintDate = false;
         bool gregorianDate = false;
         if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
-            var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embeddedDatabase);
+            var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embedded == EmbeddedFieldKind.Database);
             gregorianDate = authoredCalendar;
             shortPrintDate = shortStyle && explicitFormat == "d";
             ReadUnsetReferences(date, 15);
@@ -232,8 +235,8 @@ internal sealed partial class CrystalLayoutReader {
         return (shortStyle ? "d" : "MM'/'dd'/'yyyy", shortStyle, false);
     }
 
-    private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper, CrystalSavedFieldType type, bool isPageNumber,
-        out bool requiresNonNegativeInteger) {
+    private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper,
+        CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, out bool requiresNonNegativeInteger) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         int zeroStyle = format.ReadUInt16();
         bool suppressZero = zeroStyle == 1 && type == CrystalSavedFieldType.Number && !isPageNumber;
@@ -241,7 +244,9 @@ internal sealed partial class CrystalLayoutReader {
         int negativeStyle = format.ReadNarrow();
         bool digitsOnly = negativeStyle == 0 && !isPageNumber && !suppressZero;
         requiresNonNegativeInteger = negativeStyle == 3 && !isPageNumber && type == CrystalSavedFieldType.Int32;
-        Require(negativeStyle == 1 || requiresNonNegativeInteger || digitsOnly, "Numeric negative-value layout");
+        bool bracketed = negativeStyle == 3 && embeddedCalculated && type == CrystalSavedFieldType.Number && !suppressZero;
+        Require(!embeddedCalculated || digitsOnly || bracketed, "Embedded calculated numeric format");
+        Require(negativeStyle == 1 || requiresNonNegativeInteger || digitsOnly || bracketed, "Numeric negative-value layout");
         int grouping = format.ReadUInt16();
         int leadingZero = format.ReadUInt16();
         int decimals = format.ReadUInt16();
@@ -250,13 +255,14 @@ internal sealed partial class CrystalLayoutReader {
         Require(grouping is 0 or 1 && (leadingZero == 1 || (digitsOnly && unit && leadingZero == 0)),
             "Numeric grouping or leading zero");
         Require(!digitsOnly || unit, "Digits-only number formatting");
-        Require(!requiresNonNegativeInteger || (unit && grouping == 0), "Integral field formatting");
+        bool integral = requiresNonNegativeInteger || bracketed;
+        Require(!integral || (unit && grouping == 0), "Integral field formatting");
         Require((unit || (!isPageNumber && decimals <= 8 && rounding == 9))
             && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
             "Numeric rounding or currency symbol");
         string groupSeparator = ReadString(format);
         string decimalSeparator = ReadString(format);
-        bool decimalComma = groupSeparator == "." && decimalSeparator == "," && !requiresNonNegativeInteger;
+        bool decimalComma = groupSeparator == "." && decimalSeparator == "," && !integral;
         Require(decimalComma || (groupSeparator == "," && decimalSeparator == "."), "Numeric separators");
         string inactiveSymbol = ReadString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
@@ -264,13 +270,16 @@ internal sealed partial class CrystalLayoutReader {
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         ReadUnsetReferences(wrapper, 14);
-        Require(!requiresNonNegativeInteger || inactiveSymbol == "$", "Integral field currency symbol");
-        Require(!(isPageNumber || requiresNonNegativeInteger || digitsOnly) || (wrapper.Remaining == 0
+        Require(!integral || inactiveSymbol == "$", "Integral field currency symbol");
+        Require(!(isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
             && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
         // A separate negative format section controls display while the bound value remains signed.
-        string pattern = digitsOnly
-            ? grouping == 1 ? "#,##0;#,##0" : "0;0"
-            : (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
+        string pattern = (digitsOnly, bracketed, grouping) switch {
+            (true, _, 1) => "#,##0;#,##0",
+            (true, _, _) => "0;0",
+            (_, true, _) => "0;(0)",
+            _ => (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture)
+        };
         // Use the culture only for this field's display. The expression still runs in the report's culture.
         CultureInfo? numberCulture = null;
         if (grouping == 1 || decimals > 0) {

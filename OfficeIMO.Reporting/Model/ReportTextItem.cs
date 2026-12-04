@@ -4,8 +4,11 @@ namespace OfficeIMO.Reporting.Model;
 
 internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
 
+internal readonly record struct ReportTextRunFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate = false);
+
 internal sealed partial class ReportTextItem : ReportItem {
     private readonly IReadOnlyList<ReportExpression> _runs;
+    private readonly ReportTextRunFormat[]? _runFormats;
     private readonly double _fontSize;
     private readonly ReportTextAlignment _alignment;
     private readonly bool _bold;
@@ -25,9 +28,13 @@ internal sealed partial class ReportTextItem : ReportItem {
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
         Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
         string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportCurrencyHighlights? currencyHighlights = null,
-        ReportTextConditions? conditions = null)
+        ReportTextConditions? conditions = null, IReadOnlyList<ReportTextRunFormat>? runFormats = null)
         : base(rectangle) {
         _runs = runs.ToArray();
+        if (runFormats is not null && runFormats.Count != _runs.Count) {
+            throw new ArgumentException("Supply one format for each text run.", nameof(runFormats));
+        }
+        _runFormats = runFormats?.ToArray();
         _fontSize = fontSize;
         _alignment = alignment;
         _bold = bold;
@@ -61,9 +68,12 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow;
+
+    internal ReportTextRunFormat FormatForRun(int index) =>
+        _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate);
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
@@ -97,9 +107,10 @@ internal sealed partial class ReportTextItem : ReportItem {
                 if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
             }
             scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
+            var runFormat = FormatForRun(i);
             string piece = scalarDisplaySuppressed ? string.Empty
-                : item is IFormattable formatted && _numberFormat is not null
-                    ? formatted.ToString(_numberFormat, GregorianDate ? scope.GregorianCulture : NumberCulture ?? scope.Culture)
+                : item is IFormattable formatted && runFormat.Pattern is not null
+                    ? formatted.ToString(runFormat.Pattern, runFormat.GregorianDate ? scope.GregorianCulture : runFormat.Culture ?? scope.Culture)
                     : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
@@ -125,6 +136,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         }
 
         var rectangle = Rectangle with { Top = 0, Height = height };
+        var scalarFormat = _runs.Count == 1 ? FormatForRun(0) : default;
         yield return new ReportBand(Grows ? paintedHeight : height,
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
@@ -137,8 +149,8 @@ internal sealed partial class ReportTextItem : ReportItem {
                 ScalarValue = scalarValue,
                 WrappedText = wrappedText,
                 ScalarDisplaySuppressed = scalarDisplaySuppressed,
-                ScalarFormat = _runs.Count == 1 ? _numberFormat : null,
-                NumberCulture = _runs.Count == 1 ? NumberCulture : null
+                ScalarFormat = scalarFormat.Pattern,
+                NumberCulture = scalarFormat.Culture
             } });
     }
 

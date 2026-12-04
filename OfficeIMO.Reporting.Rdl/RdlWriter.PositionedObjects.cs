@@ -51,22 +51,23 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
-        _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
         var visibility = PositionedTextVisibility(text, values, binding, scope, name);
-        string? numberFormat = text.NumberFormat;
+        string? zeroDisplayFormat = null;
         if (text.SuppressZeroDisplay) {
-            if (numberFormat is null) throw UnsupportedTextCondition(name);
+            if (text.FormatForRun(0).Pattern is not { } numberFormat) throw UnsupportedTextCondition(name);
             string isZero = PositionedIsZero(text, values, binding, name);
-            numberFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
+            zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
         var (foreground, background) = PositionedColors(text, values, binding, scope, name);
         foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
         var runs = values.Select((value, index) => {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
+            var runFormat = isLiteralRun ? default : text.FormatForRun(index);
+            _positionedFormatsNumbers |= runFormat.Pattern is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
             return new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
-                text.Appearance, text.Decoration.Underline, isLiteralRun ? null : numberFormat, name, foreground,
-                isLiteralRun ? null : text.NumberCulture, !isLiteralRun && text.GregorianDate));
+                text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? runFormat.Pattern, name, foreground,
+                runFormat.Culture, runFormat.GregorianDate));
         });
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
         var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };

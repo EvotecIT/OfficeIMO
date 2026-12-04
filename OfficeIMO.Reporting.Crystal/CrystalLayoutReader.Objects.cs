@@ -25,6 +25,7 @@ internal sealed partial class CrystalLayoutReader {
 
         var expressions = new List<ReportExpression>();
         FieldPrintFormat formatting = default;
+        ReportTextRunFormat[]? runFormats = null;
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
@@ -48,28 +49,23 @@ internal sealed partial class CrystalLayoutReader {
                 && (runCount == 1 || paragraph.Matches([0]))
                 && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
-            expressions.Add(ReadLiteralRun(records, out font));
-            if (runCount is 2 or 3) {
-                var reference = ReadEmbeddedFieldReference(records);
-                bool pageNumber = reference is ("Page Number", 3, 17);
-                Require(pageNumber ? runCount == 2 && bandType == 0x0093 : reference.Pool == 0 && !canGrow,
-                    "Embedded text field or layout");
-                var (expression, fieldType, format) = ResolvePrintField(reference, bandType);
-                Require(pageNumber || fieldType is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime,
-                    "Embedded database field type");
-                formatting = ReadEmbeddedFieldFormat(records, font, fieldType, format,
-                    isPageNumber: pageNumber, embeddedDatabase: !pageNumber);
-                clipOverflow = fieldType == CrystalSavedFieldType.String && height < 2 * font.Size;
-                expressions.Add(expression);
-                if (runCount == 3) {
-                    expressions.Add(ReadLiteralRun(records, out var lastFont));
-                    Require(lastFont == font, "Mixed embedded text styling");
-                }
-            } else if (runCount == 4) {
-                ReadPageTotalRuns(records, font, expressions);
-                flowRunCount = 2;
+            var firstRun = records.ReadRecord(out ushort runTag, out ushort? runSchema);
+            Require(runSchema == Schema && runTag is 0x00c2 or 0x00c4, "Initial text run");
+            if (runTag == 0x00c4) {
+                Require(runCount == 3 && bandType == 0x0091 && !canGrow, "Calculated text paragraph layout");
+                runFormats = ReadCalculatedTitleRuns(records, firstRun, bandType, expressions, out font);
+                clipOverflow = height < 2 * font.Size;
             } else {
-                Require(!canGrow, "Growing text object");
+                expressions.Add(ReadLiteralRun(records, firstRun, out font));
+                if (runCount is 2 or 3) {
+                    formatting = ReadLiteralLeadingField(records, bandType, runCount, canGrow, font, expressions, out bool isString);
+                    clipOverflow = isString && height < 2 * font.Size;
+                } else if (runCount == 4) {
+                    ReadPageTotalRuns(records, font, expressions);
+                    flowRunCount = 2;
+                } else {
+                    Require(!canGrow, "Growing text object");
+                }
             }
             records.ReadRecord(0x00c1, Schema);
             if (heading == 1) {
@@ -110,7 +106,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
-            conditions: conditions) {
+            conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,
                 GregorianDate = formatting.GregorianDate,
                 SuppressZeroDisplay = formatting.SuppressZero,
@@ -136,8 +132,50 @@ internal sealed partial class CrystalLayoutReader {
         _ => ReportTextAlignment.Left
     };
 
-    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, out PrintFont font) {
-        var text = records.ReadRecord(0x00c2, Schema);
+    private FieldPrintFormat ReadLiteralLeadingField(CrystalRecordReader records, ushort bandType, int runCount, bool canGrow,
+        PrintFont font, List<ReportExpression> expressions, out bool isString) {
+        var reference = ReadEmbeddedFieldReference(records);
+        bool pageNumber = reference is ("Page Number", 3, 17);
+        Require(pageNumber ? runCount == 2 && bandType == 0x0093 : reference.Pool == 0 && !canGrow,
+            "Embedded text field or layout");
+        var (expression, fieldType, format) = ResolvePrintField(reference, bandType);
+        Require(pageNumber || fieldType is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime,
+            "Embedded database field type");
+        isString = fieldType == CrystalSavedFieldType.String;
+        var formatting = ReadEmbeddedFieldFormat(records, font, fieldType, format,
+            pageNumber ? EmbeddedFieldKind.None : EmbeddedFieldKind.Database, isPageNumber: pageNumber);
+        expressions.Add(expression);
+        if (runCount == 3) {
+            expressions.Add(ReadLiteralRun(records, out var lastFont));
+            Require(lastFont == font, "Mixed embedded text styling");
+        }
+        return formatting;
+    }
+
+    private ReportTextRunFormat[] ReadCalculatedTitleRuns(CrystalRecordReader records, CrystalRecordReader firstRun,
+        ushort bandType, List<ReportExpression> expressions, out PrintFont font) {
+        var title = DecodeEmbeddedFieldReference(firstRun);
+        Require(title.Pool == 1, "Embedded calculated text field");
+        var (titleExpression, titleType, titleFormat) = ResolvePrintField(title, bandType);
+        Require(titleType == CrystalSavedFieldType.String && !titleExpression.DependsOnPage, "Embedded calculated title");
+        font = ReadFont(records);
+        ReadEmbeddedFieldStyles(records, titleType, titleFormat, EmbeddedFieldKind.Calculated);
+        var separator = ReadLiteralRun(records, out var separatorFont);
+        Require(separatorFont == font, "Mixed embedded text styling");
+        var number = ReadEmbeddedFieldReference(records);
+        Require(number.Pool == 1, "Embedded calculated text field");
+        var (numberExpression, numberType, numberFormat) = ResolvePrintField(number, bandType);
+        Require(numberType == CrystalSavedFieldType.Number && !numberExpression.DependsOnPage, "Embedded calculated number");
+        var formatting = ReadEmbeddedFieldFormat(records, font, numberType, numberFormat, EmbeddedFieldKind.Calculated);
+        Require(!formatting.SuppressZero, "Embedded calculated number zero layout");
+        expressions.AddRange([titleExpression, separator, numberExpression]);
+        return [default, default, new ReportTextRunFormat(formatting.Pattern, formatting.Culture)];
+    }
+
+    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, out PrintFont font) =>
+        ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out font);
+
+    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font) {
         var expression = new CrystalStaticExpression(ReadString(text));
         Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
         font = ReadFont(records);
@@ -145,30 +183,37 @@ internal sealed partial class CrystalLayoutReader {
         return expression;
     }
 
-    private (string Name, int Pool, int Index) ReadEmbeddedFieldReference(CrystalRecordReader records) {
-        var field = records.ReadRecord(0x00c4, Schema);
+    private (string Name, int Pool, int Index) ReadEmbeddedFieldReference(CrystalRecordReader records) =>
+        DecodeEmbeddedFieldReference(records.ReadRecord(0x00c4, Schema));
+
+    private (string Name, int Pool, int Index) DecodeEmbeddedFieldReference(CrystalRecordReader field) {
         Require(field.TryReadEmbeddedFieldReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var reference),
             "Embedded text field metadata");
         return reference;
     }
 
     private FieldPrintFormat ReadEmbeddedFieldFormat(CrystalRecordReader records, PrintFont expectedFont,
-        CrystalSavedFieldType type, string? format, bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
+        CrystalSavedFieldType type, string? format, EmbeddedFieldKind embedded, bool isPageNumber = false) {
         Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
-        var formatting = ReadFieldFormats(records, type, format, embeddedTotalFooter, isPageNumber, embeddedDatabase);
+        return ReadEmbeddedFieldStyles(records, type, format, embedded, isPageNumber);
+    }
+
+    private FieldPrintFormat ReadEmbeddedFieldStyles(CrystalRecordReader records, CrystalSavedFieldType type,
+        string? format, EmbeddedFieldKind embedded, bool isPageNumber = false) {
+        var formatting = ReadFieldFormats(records, type, format, embedded, isPageNumber);
         Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
         return formatting;
     }
 
     private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
         Require(ReadEmbeddedFieldReference(records) == ("Print Date", 3, 0), "Embedded text field metadata");
-        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.DateTime, "d", embeddedTotalFooter: true);
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.DateTime, "d", EmbeddedFieldKind.TotalFooter);
         expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture),
             definition: new ReportExpressionDefinition.PrintDate(AsText: true)));
         expressions.Add(ReadLiteralRun(records, out var separatorFont));
         Require(separatorFont == font, "Mixed embedded text styling");
         Require(ReadEmbeddedFieldReference(records) == ("Page N of M", 3, 16), "Embedded text field metadata");
-        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.String, null, embeddedTotalFooter: true);
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.String, null, EmbeddedFieldKind.TotalFooter);
         expressions.Add(BindPageTotal(0x0093));
         _requiresPrintDate = true;
     }
