@@ -32,7 +32,7 @@ internal sealed partial class CrystalReportProgram {
         if (first.Kind == TokenKind.Field) {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
-            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" };
+            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" };
         }
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
