@@ -10,7 +10,7 @@ internal static class CrystalParameterReader {
 
     internal static (int Identifier, ReportParameter Parameter) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
-        ref int remainingItems, bool allowLinkedProfile) {
+        ref int remainingItems, bool allowLinkedProfile, bool detailChild = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
@@ -54,13 +54,19 @@ internal static class CrystalParameterReader {
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         for (int i = 0; i < 16; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
         int commandBinding = record.ReadNarrow();
-        Require((commandBinding == 0 || (allowLinkedProfile && commandBinding == 2 && name.EndsWith("@", StringComparison.Ordinal)))
+        Require((commandBinding == 0 || (allowLinkedProfile && commandBinding == 2 && (name.EndsWith("@", StringComparison.Ordinal)
+                || (detailChild && type == 6))))
             && record.Consume([0, 0, 0])
             && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
             && record.Consume([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), "Parameter scalar settings");
 
         string storedName = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-        Require(string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+        // Linked children may retain the authored string prompt alias after the canonical target is renamed.
+        // The native parameter identifier and canonical name own the data binding.
+        bool retainedPromptAlias = detailChild && type == 11 && lookup.Length == 0 && commandBinding == 0
+            && storedName.Length != 0 && storedName.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+        Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+                || retainedPromptAlias)
             && record.Consume([0, 0, 0, 0, 0, 0, 0, 0]), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {

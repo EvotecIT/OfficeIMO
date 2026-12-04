@@ -4,10 +4,13 @@ using System.Globalization;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal sealed record ReportSubreportLink(string ParentParameter, string ChildParameter, string SourceLanguage, string SourceText);
+internal enum ReportLinkValueKind { Parameter, Field, Formula }
 
-internal sealed record ReportSubreportDataRequest(ReportSubreportSite Site, string ChildId, string ChildName, int PageNumber,
-    IReadOnlyDictionary<string, object> Parameters, IReadOnlyDictionary<string, Type> Columns);
+internal sealed record ReportSubreportLink(string SourceName, string ChildParameter, string SourceLanguage, string SourceText,
+    ReportLinkValueKind SourceKind = ReportLinkValueKind.Parameter, ReportExpression? Formula = null);
+
+internal sealed record ReportSubreportDataRequest(ReportSubreportSite Site, string ChildId, string ChildName, int? PageNumber,
+    IReadOnlyDictionary<string, object> Parameters, IReadOnlyDictionary<string, Type> Columns, int? DetailRowIndex);
 
 internal sealed record ReportSubreportData(ReportSubreportDataRequest Request, DataTable Rows) : IDisposable {
     public void Dispose() => Rows.Dispose();
@@ -35,15 +38,21 @@ internal sealed record ReportLinkedChildDefinition {
 }
 
 internal sealed record ReportLinkedChild(ReportSubreportSite Site, ReportLinkedChildDefinition Definition,
-    IReadOnlyList<ReportSubreportLink> Links);
+    IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null);
 
-/// <summary>Resolves the application data for linked child definitions in an explicit parent page scope.</summary>
+/// <summary>Resolves application data for linked children within one parent page or a bound detail rowset.</summary>
 internal sealed class ReportLinkedDataPlan {
-    internal ReportLinkedDataPlan(IEnumerable<ReportParameter> parentParameters, IEnumerable<ReportLinkedChild> children) {
+    internal ReportLinkedDataPlan(IEnumerable<ReportParameter> parentParameters, IEnumerable<ReportLinkedChild> children,
+        ReportDataset? parentDataset = null) {
         ParentParameters = Array.AsReadOnly(parentParameters.ToArray());
         Children = Array.AsReadOnly(children.ToArray());
+        ParentDataset = parentDataset;
         var sites = new HashSet<(int Section, string Object)>();
+        var band = parentDataset is null ? ReportBandKind.PageHeader : ReportBandKind.Detail;
         foreach (var child in Children) {
+            if (child.Site.Band != band || (child.SuppressCondition is not null) != (band == ReportBandKind.Detail)) {
+                throw ScopeMismatch(child.Site.SectionName);
+            }
             if (!sites.Add((child.Site.SectionOrdinal, child.Site.ObjectName))) {
                 throw new ReportException("REPORT_SUBREPORT_SCOPE", child.Site.ObjectName, "The invocation site is repeated.");
             }
@@ -52,6 +61,7 @@ internal sealed class ReportLinkedDataPlan {
 
     internal IReadOnlyList<ReportParameter> ParentParameters { get; }
     internal IReadOnlyList<ReportLinkedChild> Children { get; }
+    internal ReportDataset? ParentDataset { get; }
 
     internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportRunOptions options, int pageNumber,
         Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
@@ -59,35 +69,85 @@ internal sealed class ReportLinkedDataPlan {
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
         if (pageNumber <= 0 || pageNumber > options.MaxPages) throw new ArgumentOutOfRangeException(nameof(pageNumber));
+        if (ParentDataset is not null) throw ScopeMismatch(ParentDataset.Name);
+        return Resolve(options, resolver, token, pageNumber, null);
+    }
+
+    internal IReadOnlyList<ReportSubreportData> ResolveDetailRows(ReportRunOptions options,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(resolver);
+        token.ThrowIfCancellationRequested();
+        if (ParentDataset is not { } dataset) throw ScopeMismatch("Report");
+        if (!options.Data.TryGetValue(dataset.Name, out var input) || input is null) {
+            throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", dataset.Name, "Supply the parent detail dataset.");
+        }
+        return Resolve(options, resolver, token, null, input);
+    }
+
+    private IReadOnlyList<ReportSubreportData> Resolve(ReportRunOptions options,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token,
+        int? pageNumber, DataTable? parentInput) {
         int maxRows = options.MaxRows;
         int maxCells = options.MaxDataCells;
-        if (maxRows <= 0 || maxCells <= 0 || options.MaxWork <= 0) {
+        int maxWork = options.MaxWork;
+        if (maxRows <= 0 || maxCells <= 0 || maxWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Report limits must be positive.");
         }
-        var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
-            options.MaxWork, parameters: options.Parameters.Snapshot(ParentParameters, token)).ForPage(pageNumber);
 
+        int parentRows = parentInput?.Rows.Count ?? 0;
+        int parentFieldCount = ParentDataset?.Fields.Count ?? 0;
+        long parentCells = (long)parentRows * parentFieldCount;
+        CheckDataLimits(ParentDataset?.Name ?? "Report", parentRows, parentCells, maxRows, maxCells);
+        long parentCost = (long)(parentInput?.Columns.Count ?? 0) + parentFieldCount + parentRows + parentCells;
+        if (parentCost > maxWork) throw new ReportException("REPORT_WORK_LIMIT", "Report", "The report exceeds the run work limit.");
+        var parameters = options.Parameters.Snapshot(ParentParameters, token);
+        using var snapshot = parentInput is null ? null : ParentDataset!.Snapshot(parentInput, token);
+        var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
+            maxWork - (int)parentCost, parameters: parameters);
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
+        if (snapshot is null) {
+            CollectRequests(parent.ForPage(pageNumber!.Value), pageNumber, null, null, requests, token);
+        } else {
+            for (int i = 0; i < snapshot.Rows.Count; i++) {
+                var row = snapshot.Rows[i];
+                CollectRequests(parent.Child(null, new[] { row }), null, i, row, requests, token);
+            }
+        }
+        return ResolveRequests(requests, resolver, token, parent, maxRows, maxCells, parentRows, parentCells);
+    }
+
+    private void CollectRequests(ReportScope scope, int? pageNumber, int? rowIndex, DataRow? row,
+        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests, CancellationToken token) {
         foreach (var child in Children) {
             token.ThrowIfCancellationRequested();
-            if (child.Site.Band != ReportBandKind.PageHeader) {
-                throw new ReportException("REPORT_SUBREPORT_SCOPE", child.Site.SectionName,
-                    "This linked data plan requires a page-header invocation.");
+            scope.SpendWork(child.Links.Count + 1);
+            if (child.SuppressCondition is { } condition) {
+                if (condition.Evaluate(scope, token) is not bool suppress) throw ScopeMismatch(child.Site.SectionName);
+                if (suppress) continue;
             }
-            parent.SpendWork(child.Links.Count + 1);
             var bindings = new ReportParameterBindings();
             foreach (var link in child.Links) {
-                bindings.Set(link.ChildParameter, parent.Parameter<object>(link.ParentParameter));
+                object? value = link.SourceKind switch {
+                    ReportLinkValueKind.Parameter => scope.Parameter<object>(link.SourceName),
+                    ReportLinkValueKind.Field => ReportScope.Field(row, link.SourceName),
+                    ReportLinkValueKind.Formula when link.Formula is not null => link.Formula.Evaluate(scope, token),
+                    _ => throw ScopeMismatch(child.Site.SectionName),
+                };
+                bindings.Set(link.ChildParameter, value);
             }
             var arguments = new ReadOnlyDictionary<string, object>(bindings.Snapshot(child.Definition.Parameters, token));
             var dataset = child.Definition.Dataset;
-            requests.Add((new ReportSubreportDataRequest(child.Site, child.Definition.Id, child.Definition.Name, parent.PageNumber,
-                arguments, child.Definition.SourceColumns), dataset));
+            requests.Add((new ReportSubreportDataRequest(child.Site, child.Definition.Id, child.Definition.Name, pageNumber,
+                arguments, child.Definition.SourceColumns, rowIndex), dataset));
         }
+    }
 
+    private static IReadOnlyList<ReportSubreportData> ResolveRequests(
+        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token,
+        ReportScope parent, int maxRows, int maxCells, long rowCount, long cellCount) {
         var results = new List<ReportSubreportData>();
-        long rowCount = 0;
-        long cellCount = 0;
         try {
             foreach (var (request, dataset) in requests) {
                 token.ThrowIfCancellationRequested();
@@ -98,10 +158,7 @@ internal sealed class ReportLinkedDataPlan {
                 rowCount += table.Rows.Count;
                 long childCells = (long)table.Rows.Count * dataset.Fields.Count;
                 cellCount += childCells;
-                if (rowCount > maxRows || cellCount > maxCells) {
-                    throw new ReportException("REPORT_SUBREPORT_DATA_LIMIT", request.ChildId,
-                        "The combined child datasets exceed the report data limits.");
-                }
+                CheckDataLimits(request.ChildId, rowCount, cellCount, maxRows, maxCells);
                 parent.SpendWork((long)table.Columns.Count + dataset.Fields.Count + childCells);
                 results.Add(new ReportSubreportData(request, dataset.Snapshot(table, token)));
             }
@@ -111,4 +168,13 @@ internal sealed class ReportLinkedDataPlan {
             throw;
         }
     }
+
+    private static void CheckDataLimits(string location, long rows, long cells, int maxRows, int maxCells) {
+        if (rows > maxRows || cells > maxCells) {
+            throw new ReportException("REPORT_SUBREPORT_DATA_LIMIT", location, "The linked datasets exceed the report data limits.");
+        }
+    }
+
+    private static ReportException ScopeMismatch(string location) =>
+        new("REPORT_SUBREPORT_SCOPE", location, "The linked data plan does not match the requested parent scope.");
 }

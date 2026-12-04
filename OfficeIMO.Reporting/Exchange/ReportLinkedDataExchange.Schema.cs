@@ -13,6 +13,10 @@ internal static partial class ReportLinkedDataExchange {
             "version": { "const": 0 },
             "kind": { "const": "linkedData" },
             "parentParameters": { "$ref": "#/$defs/parameters" },
+            "parentDataset": {
+              "type": "object", "required": ["name", "fields"], "additionalProperties": false,
+              "properties": { "name": { "$ref": "#/$defs/name" }, "fields": { "$ref": "#/$defs/fields" } }
+            },
             "childDefinitions": {
               "type": "array", "minItems": 1, "maxItems": 4096,
               "items": { "$ref": "#/$defs/child" }
@@ -51,15 +55,16 @@ internal static partial class ReportLinkedDataExchange {
                 "name": { "$ref": "#/$defs/name" },
                 "parameters": { "$ref": "#/$defs/parameters" },
                 "dataset": { "$ref": "#/$defs/name" },
-                "fields": {
-                  "type": "array", "minItems": 1, "maxItems": 4096, "items": {
-                    "type": "object", "required": ["name", "column", "type"], "additionalProperties": false,
-                    "properties": {
-                      "name": { "$ref": "#/$defs/name" },
-                      "column": { "$ref": "#/$defs/name" },
-                      "type": { "enum": ["string", "number", "int32", "currency", "dateTime"] }
-                    }
-                  }
+                "fields": { "$ref": "#/$defs/fields" }
+              }
+            },
+            "fields": {
+              "type": "array", "minItems": 1, "maxItems": 4096, "items": {
+                "type": "object", "required": ["name", "column", "type"], "additionalProperties": false,
+                "properties": {
+                  "name": { "$ref": "#/$defs/name" },
+                  "column": { "$ref": "#/$defs/name" },
+                  "type": { "enum": ["string", "number", "int32", "currency", "dateTime"] }
                 }
               }
             },
@@ -67,19 +72,31 @@ internal static partial class ReportLinkedDataExchange {
               "type": "object",
               "required": ["child", "band", "section", "sectionOrdinal", "object", "links"],
               "additionalProperties": false,
+              "if": { "properties": { "band": { "const": "Detail" } } },
+              "then": { "required": ["suppressSource"] },
+              "else": { "not": { "required": ["suppressSource"] } },
               "properties": {
                 "child": { "$ref": "#/$defs/name" },
-                "band": { "const": "PageHeader" },
+                "band": { "enum": ["PageHeader", "Detail"] },
                 "section": { "$ref": "#/$defs/name" },
                 "sectionOrdinal": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
                 "object": { "$ref": "#/$defs/name" },
+                "suppressSource": { "$ref": "#/$defs/name" },
                 "links": {
                   "type": "array", "minItems": 1, "maxItems": 4096, "items": {
                     "type": "object",
-                    "required": ["parentParameter", "childParameter", "sourceLanguage", "sourceText"],
+                    "required": ["childParameter", "sourceLanguage", "sourceText"],
+                    "oneOf": [
+                      { "required": ["parentParameter"] },
+                      { "required": ["parentField"] },
+                      { "required": ["formulaName", "formulaSource"] }
+                    ],
                     "additionalProperties": false,
                     "properties": {
                       "parentParameter": { "$ref": "#/$defs/name" },
+                      "parentField": { "$ref": "#/$defs/name" },
+                      "formulaName": { "$ref": "#/$defs/name" },
+                      "formulaSource": { "$ref": "#/$defs/name" },
                       "childParameter": { "$ref": "#/$defs/name" },
                       "sourceLanguage": { "const": "Crystal" },
                       "sourceText": { "$ref": "#/$defs/name" }

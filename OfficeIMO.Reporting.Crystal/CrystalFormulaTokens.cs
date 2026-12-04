@@ -28,8 +28,8 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             while (_position < source.Length && source[_position] is >= '0' and <= '9') _position++;
             return FromSource(TokenKind.Integer, start);
         }
-        if (ch is '{' or '"') {
-            char end = ch == '{' ? '}' : '"';
+        if (ch is '{' or '"' or '\'') {
+            char end = ch == '{' ? '}' : ch;
             int finish = source.IndexOf(end, _position);
             if (finish < 0) throw Unsupported(start, "A field reference or string literal is incomplete.");
             if (finish - _position > MaxLiteralCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
@@ -41,7 +41,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or '+' or '-' or '=') {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '=') {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");
