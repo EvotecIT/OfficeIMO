@@ -13,7 +13,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(designHeight > 0 && right > left && Math.Abs(right - left - width) < .001
             && drawing.Matches([0, 0]) && source.Matches([0, 1]), "Box coordinates or options");
 
-        // Section indices are in print order. One report header precedes the first page header.
+        // The qualified filled box starts and ends in the first page header.
         bool inBand = bandType == 0x0091 && bandIndex == 0 && endSection == 1;
         // The qualified spanning sequence is report header, page header, details, report footer.
         Require(inBand || (bandType == 0x008d && endSection == 3), "Box section reference");
@@ -24,7 +24,9 @@ internal sealed partial class CrystalLayoutReader {
         ReportItem? item = inBand
             ? ReadFilledBox(border, new ReportRectangle(left, startOffset, width, designHeight), endOffset)
             : null;
-        if (!inBand) {
+        if (inBand) {
+            RegisterInBandDrawing(bandType, bandIndex, endSection, right);
+        } else {
             Require(border.Consume([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]),
                 "Spanning box fill or edge styles");
             int stroke = border.ReadInt32();
@@ -45,7 +47,6 @@ internal sealed partial class CrystalLayoutReader {
         double radius = Points(border.ReadWideNarrow());
         Require(radius == Points(border.ReadWideNarrow()) && radius <= Math.Min(bounds.Width, bounds.Height) / 2
             && border.ReadInt32() == 0 && border.Remaining == 0, "In-band box rounding");
-        _inBandPageHeaderBoxRight = Math.Max(_inBandPageHeaderBoxRight, bounds.Left + bounds.Width);
         return new ReportFilledBox(bounds, ToRgb(fill), radius);
     }
 }

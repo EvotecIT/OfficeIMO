@@ -6,7 +6,8 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
-    internal void AddAbsoluteLine(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, OfficeLength stroke) {
+    internal void AddAbsoluteLine(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, OfficeLength stroke,
+        OfficeColor strokeColor) {
         const long maximumDrawingLineWidth = 20116800;
         long startX = x.ToEmus();
         long startY = y.ToEmus();
@@ -41,7 +42,7 @@ public partial class ExcelSheet {
                         transform.With(transform.New(A, "off").Attr("x", startX).Attr("y", startY),
                             transform.New(A, "ext").Attr("cx", widthEmu).Attr("cy", heightEmu)),
                         geometry.With(geometry.New(A, "avLst")),
-                        line.With(fill.With(fill.New(A, "srgbClr").Attr("val", "000000"))))),
+                        line.With(fill.With(fill.New(A, "srgbClr").Attr("val", strokeColor.ToRgbHex()))))),
                 anchor.New(Xdr, "clientData")));
             part.SaveRoot();
             ExcelPartRef.SaveWorksheetElement(this);

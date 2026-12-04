@@ -2,20 +2,26 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>A fixed horizontal rule inside a positioned report band.</summary>
 internal sealed class ReportHorizontalRule : ReportItem {
-    internal ReportHorizontalRule(ReportRectangle rectangle, double thickness) : base(rectangle) => _thickness = thickness;
+    internal ReportHorizontalRule(ReportRectangle rectangle, double thickness, int strokeRgb = 0) : base(rectangle) {
+        Thickness = thickness;
+        StrokeRgb = strokeRgb;
+    }
 
-    private readonly double _thickness;
-    internal double Thickness => _thickness;
+    internal double Thickness { get; }
+    internal int StrokeRgb { get; }
+
+    internal bool FitsBandHeight(double remainingBandHeight) =>
+        Rectangle.Top + .001 >= Thickness / 2 && remainingBandHeight + .001 >= Thickness / 2;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
         double availableBandHeight, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(1);
-        if (Rectangle.Top < _thickness / 2 || _thickness / 2 > availableBandHeight ||
-            Rectangle.Left + Rectangle.Width > availableWidth + .001) {
+        if (!FitsBandHeight(availableBandHeight) || Rectangle.Left + Rectangle.Width > availableWidth + .001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Horizontal rule", "The rule exceeds its positioned band.");
         }
-        yield return new ReportBand(0, new[] { new PlacedReportRule(Rectangle with { Top = 0 }, _thickness) {
+        yield return new ReportBand(0, new[] { new PlacedReportRule(Rectangle with { Top = 0 }, Thickness) {
+            StrokeRgb = StrokeRgb,
             RepeatOnHorizontalPages = RepeatOnHorizontalPages
         } });
     }

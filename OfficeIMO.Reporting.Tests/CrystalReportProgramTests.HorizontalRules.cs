@@ -1,0 +1,123 @@
+using System.Data;
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false, 3, 39, 29)]
+    [InlineData(true, 2, 29, 19)]
+    public void CrystalHorizontalRulesFollowTheirNativeHeaderAndFooterSections(bool suppressFirstHeader, int pageCount,
+        double firstTop, double repeatTop) {
+        var (definition, fields) = ReadHorizontalRules(suppressFirstHeader);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        for (int i = 0; i < 5; i++) rows.Rows.Add((double)i, "Item");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        Assert.Equal(pageCount, result.PageCount);
+        for (int i = 0; i < pageCount; i++) {
+            var rules = result.Pages[i].Items.OfType<PlacedReportRule>().ToArray();
+            Assert.Equal(i == pageCount - 1 ? 3 : 2, rules.Length);
+            Assert.Equal(new ReportRectangle(30, i == 0 ? firstTop : repeatTop, 90, 0), rules[0].Rectangle);
+            Assert.Equal(0x563412, rules[0].StrokeRgb);
+            Assert.Equal(1d, rules[0].Thickness);
+            Assert.Equal(new ReportRectangle(30, 103, 95, 0), rules.Last().Rectangle);
+        }
+        var reportFooter = result.Pages.Last().Items.OfType<PlacedReportRule>().ElementAt(1);
+        Assert.Equal(new ReportRectangle(30, suppressFirstHeader ? 68 : 38, 80, 0), reportFooter.Rectangle);
+        Assert.Equal(0, reportFooter.StrokeRgb);
+
+        using var workbook = new MemoryStream();
+        result.SaveAsLayoutXlsx(workbook);
+        workbook.Position = 0;
+        using (var zip = new ZipArchive(workbook, ZipArchiveMode.Read)) {
+            XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            using var shapes = zip.GetEntry("xl/drawings/drawing1.xml")!.Open();
+            Assert.Equal(new[] { "563412", "000000" },
+                XDocument.Load(shapes).Descendants(drawing + "srgbClr").Select(color => color.Attribute("val")!.Value));
+        }
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var doc = XDocument.Load(rdl);
+        var ns = doc.Root!.Name.Namespace;
+        var color = Assert.Single(doc.Descendants(ns + "Line").SelectMany(line => line.Descendants(ns + "Color")),
+            item => item.Value != "Black");
+        Assert.Equal("#563412", color.Value);
+    }
+
+    [Theory]
+    [InlineData(1, 180, 1800, "section reference")]
+    [InlineData(2, 280, 1800, "section height")]
+    [InlineData(2, 180, 3800, "printable width")]
+    public void CrystalHorizontalRuleRejectsTheWrongSectionOrOutOfBoundsStroke(int end, int top, int width, string diagnostic) {
+        var failure = Assert.Throws<ReportException>(() => ReadHorizontalRules(false, end, top, width));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains(diagnostic, failure.Message);
+    }
+
+    [Fact]
+    public void CrystalHorizontalRuleCanTouchTheBandBottomExactly() {
+        var (definition, fields) = ReadHorizontalRules(false, headerTop: 313, headerHeight: 323);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "Item");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var rule = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportRule>(), item => item.StrokeRgb == 0x563412);
+        Assert.Equal(45.65, rule.Rectangle.Top, 4);
+    }
+
+    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
+        bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280) {
+        var unset = Reference(string.Empty, 0, 0xffff);
+        byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
+        byte[] Format(byte area, bool visible = true) => Record(0x00ff,
+            Record(0x00fe, [area], Word(0), Word(0), Word(visible ? 1 : 0), Word(1), new byte[14], Dword(-1),
+                new byte[8], Name(string.Empty), new byte[7], Dword(0)), Unset(14));
+        byte[] Band(ushort tag, byte area, int height, byte[]? line = null, bool visible = true) => [
+            .. Record(tag, Record(0x008c, Dword(height), Word(0), Word(line is null ? 0 : 1))),
+            .. Record(0x009d), .. Format(area, visible), .. line ?? [], .. Record((ushort)(tag + 1))
+        ];
+        byte[] Area(byte area, params byte[][] bands) => [
+            .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
+            .. bands.SelectMany(item => item), .. Record(0x008b)
+        ];
+        byte[] Line(int end, int top, int width, int bgr = 0) => [
+            .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
+                Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
+                Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
+            .. Record(0x00be, Word(400), Word(top)),
+            .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty)), Unset(14)),
+            .. Record(0x00ed, Record(0x00ec, [0, 0, 1, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
+                [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
+            .. Record(0x00ab)
+        ];
+        byte[] layout = [
+            .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
+            .. Record(0x018e, Dword(4000), Dword(2400), Unset(4), Word(1)),
+            .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
+            .. Area(1, Band(0x0091, 1, 200, visible: !suppressFirstHeader),
+                Band(0x0091, 1, headerHeight, Line(headerEnd, headerTop, headerWidth, 0x123456))),
+            .. Area(1, Band(0x0093, 1, 200, Line(5, 60, 1900))), .. Record(0x0085),
+            .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
+            .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, Line(4, 80, 1600))), .. Record(0x0083),
+            .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
+            .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
+        ];
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number), .. layout];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
+        return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
+    }
+}

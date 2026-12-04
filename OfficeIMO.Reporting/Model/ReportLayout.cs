@@ -54,7 +54,9 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
 
 internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes) : PlacedReportItem(Rectangle);
 
-internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle);
+internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle) {
+    internal int StrokeRgb { get; init; }
+}
 
 internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering }
 

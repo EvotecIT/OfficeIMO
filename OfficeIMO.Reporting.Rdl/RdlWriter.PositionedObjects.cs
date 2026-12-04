@@ -132,12 +132,13 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LINE", name, "The Crystal stroke width is outside the RDL border range.");
         }
         return new XElement(_ns + "Line", new XAttribute("Name", name), WriteRectangle(rectangle, name),
-            new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, rule.Thickness)));
+            new XElement(_ns + "Style", Border("Border", ReportLineStyle.Single, rule.Thickness,
+                rule.StrokeRgb == 0 ? "Black" : Color(rule.StrokeRgb))));
     }
 
-    private XElement Border(string element, ReportLineStyle style, double width) =>
+    private XElement Border(string element, ReportLineStyle style, double width, string color = "Black") =>
         new(_ns + element, new XElement(_ns + "Style", style == ReportLineStyle.Double ? "Double" : "Solid"),
-            new XElement(_ns + "Color", "Black"), Size("Width", width, element, positive: true));
+            new XElement(_ns + "Color", color), Size("Width", width, element, positive: true));
 
     private XElement WritePositionedBox(ReportFilledBox box, ReportRectangle rectangle) {
         string name = AnonymousName("Rectangle");

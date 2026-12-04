@@ -3,6 +3,28 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    // The stream stores the areas in pairs. Drawing references count authored sections in print order.
+    private static readonly ushort[] BandPrintOrder = [0x008d, 0x0091, 0x0097, 0x0095, 0x0099, 0x008f, 0x0093];
+
+    private void RegisterInBandDrawing(ushort bandType, int bandIndex, int endSection, double right) {
+        var anchor = (bandType, bandIndex);
+        Require(!_inBandDrawingAnchors.TryGetValue(anchor, out int end) || end == endSection, "In-band drawing section reference");
+        _inBandDrawingAnchors[anchor] = endSection;
+        _inBandDrawingRight = Math.Max(_inBandDrawingRight, right);
+    }
+
+    private void ValidateInBandDrawings(double printableWidth) {
+        foreach (var drawing in _inBandDrawingAnchors) {
+            int ordinal = drawing.Key.Index;
+            foreach (ushort type in BandPrintOrder) {
+                if (type == drawing.Key.Type) break;
+                if (_authoredBandCounts.TryGetValue(type, out int count)) ordinal += count;
+            }
+            Require(ordinal == drawing.Value, "In-band drawing section reference");
+        }
+        Require(_inBandDrawingRight <= printableWidth + .001, "In-band drawing printable width");
+    }
+
     private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
         bool emptyFooter = false, bool grouped = false) {
         var code = records.ReadRecord(0x009b, Schema);
@@ -50,6 +72,8 @@ internal sealed partial class CrystalLayoutReader {
                     if (ReadObject(records, tag, countBefore + i) is { } item) {
                         Require(item is not ReportFilledBox || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "In-band box section height");
+                        Require(item is not ReportHorizontalRule rule || rule.FitsBandHeight(height - item.Rectangle.Top),
+                            "In-band line section height");
                         objects.Add(item);
                     }
                 }
