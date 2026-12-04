@@ -34,7 +34,7 @@ public sealed class RunningSumTests {
         };
         var execution = new ReportRecordExecution((row, _, _) => (bool)row["Include"], null, []);
         var source = new ReportDataset("Orders", fields, types, execution);
-        var value = new ReportRunningSum("#Total", "Orders", "Amount", "Order");
+        var value = ReportRunningSum.OnIntegerChange("#Total", "Orders", "Amount", "Order");
         var text = new ReportTextItem(new ReportRectangle(0, 0, 70, 14), new[] { value }, 10, numberFormat: "F2");
         var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 70, 24), new[] { text }, "Orders");
         var section = new ReportSection(200, 64, 5, 5, 5, 5, 24, new[] { detail });

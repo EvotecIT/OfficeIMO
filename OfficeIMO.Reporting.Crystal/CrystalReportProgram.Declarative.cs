@@ -41,7 +41,9 @@ internal sealed partial class CrystalReportProgram {
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
-            Require(ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date,
+            bool usesRunningSum = references.Any(reference => reference.Pool == 9);
+            Require(!usesRunningSum || (!alias && type == CrystalSavedFieldType.Number), "Running sum formula result type");
+            Require(ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
                 out bool usesPrintPhase, out bool usesCurrentDate), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
@@ -73,7 +75,7 @@ internal sealed partial class CrystalReportProgram {
         return false;
     }
 
-    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate,
+    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate, bool usesRunningSum,
         out bool usesPrintPhase, out bool usesCurrentDate) {
         usesPrintPhase = usesCurrentDate = false;
         if (!formula.Consume([0, 0])) return false;
@@ -87,9 +89,10 @@ internal sealed partial class CrystalReportProgram {
         usesPrintPhase = printPhase == 1;
         usesCurrentDate = currentDate == 1;
         int dependency = formula.ReadNarrow();
-        if (dependency is not (0 or 1) || !formula.Consume([0, 0, 0, 0, 0])) return false;
+        if (dependency is not (0 or 1) || !formula.Consume([0, 0, 0, usesRunningSum ? (byte)1 : (byte)0, 0])) return false;
         int fieldEvaluation = formula.ReadNarrow();
-        return fieldEvaluation is 0 or 1 && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
+        return fieldEvaluation is 0 or 1 && (!usesRunningSum || (field == 1 && printPhase == 0 && fieldEvaluation == 1))
+            && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
     }
 
     private void ReadPrintCounterDeclaration(CrystalRecordReader opening, CrystalRecordReader records) {
@@ -125,8 +128,8 @@ internal sealed partial class CrystalReportProgram {
     private static bool IsWord(Token token, string word) =>
         token.Kind == TokenKind.Word && string.Equals(token.Text, word, StringComparison.OrdinalIgnoreCase);
 
-    private void BindDeclarativeFormulas(CancellationToken token) {
-        if (_declarativeFormulas.Count == 0) return;
+    private IReadOnlyList<CrystalRunningSum> BindDeclarativeFormulas(CancellationToken token) {
+        if (_declarativeFormulas.Count == 0 && _runningSumSources.Count == 0) return Array.Empty<CrystalRunningSum>();
         var fields = _fields.Select((field, ordinal) => (field, ordinal))
             .ToLookup(item => item.field.Name, StringComparer.OrdinalIgnoreCase);
         var parameters = _parameters.Select((parameter, ordinal) => (parameter, ordinal))
@@ -135,7 +138,33 @@ internal sealed partial class CrystalReportProgram {
             .Concat(_declarativeFormulas.Select(item => (Name: item.Value.Name, Ordinal: item.Key)))
             .ToDictionary(item => item.Name, item => item.Ordinal, StringComparer.OrdinalIgnoreCase);
         var active = new HashSet<int>();
+        var runningDependencies = new HashSet<int>();
+        var runningSums = new Dictionary<int, CrystalRunningSum>();
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
+        return Enumerable.Range(0, _runningSumSources.Count).Select(BindRunningSum).ToArray();
+
+        CrystalRunningSum BindRunningSum(int index) {
+            token.ThrowIfCancellationRequested();
+            if (runningSums.TryGetValue(index, out var cached)) return cached;
+            Require((uint)index < (uint)_runningSumSources.Count, "Unresolved running sum reference");
+            var source = _runningSumSources[index];
+            ReportExpression expression;
+            int depth = 1;
+            if (source.ChangeField is { } changeField) {
+                expression = ReportRunningSum.OnIntegerChange(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name, changeField);
+            } else {
+                var input = Bind(source.Value.Index);
+                Require(source.Value.Name == "@" + input.Name && input.Type == CrystalSavedFieldType.Number
+                    && input.Expression is { DependsOnPage: false } && !runningDependencies.Contains(source.Value.Index),
+                    "Unresolved or ordered running sum operand");
+                depth += input.Expression is CrystalDeclarativeFormula formula ? formula.Depth : 1;
+                Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Running sum evaluation depth");
+                expression = ReportRunningSum.ForEachNumber(source.Name, CrystalLayoutReader.DatasetName, input.Expression!);
+            }
+            var result = new CrystalRunningSum(source.Type, expression, depth);
+            runningSums.Add(index, result);
+            return result;
+        }
 
         CrystalComputedField Bind(int ordinal) {
             token.ThrowIfCancellationRequested();
@@ -171,7 +200,16 @@ internal sealed partial class CrystalReportProgram {
                 Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 var reference = BindReference(symbol, references);
-                operand = DeclarativeOperand(reference, Bind);
+                if (reference.Pool == 9) {
+                    var total = BindRunningSum(reference.Index);
+                    Require(reference.Name == total.Expression.Source && total.Type == CrystalSavedFieldType.Number,
+                        "Unqualified running sum reference");
+                    operand = new CrystalDeclarativeFormula.Operand(total.Type, true, total.Expression.Evaluate, total.Depth);
+                    runningDependencies.Add(ordinal);
+                } else {
+                    operand = DeclarativeOperand(reference, Bind);
+                    if (reference.Pool == 1 && runningDependencies.Contains(reference.Index)) runningDependencies.Add(ordinal);
+                }
                 operands.Add(symbol, operand);
                 return operand;
             }, pending.UsesCurrentDate);

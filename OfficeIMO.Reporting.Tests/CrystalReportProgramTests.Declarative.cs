@@ -367,7 +367,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
-        byte[]? extraFields = null) {
+        byte[]? extraFields = null, byte[]? recordSelection = null) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -390,7 +390,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Calculated("Detached", "{Items.Legacy}", CrystalSavedFieldType.Number, hasFormula: false, hasField: true, []),
             .. extraFormulas ?? [],
             .. LanguageParameter("LanguageCode", 0), .. additionalParameter ?? [],
-            .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+            .. recordSelection ?? Formula("Record Selection", 1), .. Formula("Group Selection", 2),
             .. Record(0x0116, Word(1)), .. Record(0x0118, Name(counterName), [1, 1]), .. Record(0x0117),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
@@ -405,7 +405,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
         byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false,
-        int? textBytes = null, bool currentDate = false) {
+        int? textBytes = null, bool currentDate = false, bool runningSum = false) {
         int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : type == CrystalSavedFieldType.Date ? 4 : 8;
         int size = textBytes ?? (longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width);
         var flags = new byte[19];
@@ -414,6 +414,7 @@ public sealed partial class CrystalReportProgramTests {
         if (printCounter) flags[6] = flags[12] = 1;
         if (printPhase) flags[6] = 1;
         if (currentDate) flags[8] = 1;
+        if (runningSum) flags[14] = 1;
         if (fieldEvaluation) flags[16] = 1;
         return Record(0x0077, Record(0x0076,
             Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(size)),

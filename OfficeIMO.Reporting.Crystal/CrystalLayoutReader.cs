@@ -14,7 +14,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
-    private readonly IReadOnlyList<ReportRunningSum> _runningSums;
+    private readonly IReadOnlyList<CrystalRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;

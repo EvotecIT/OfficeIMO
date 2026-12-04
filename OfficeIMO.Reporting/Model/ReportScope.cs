@@ -74,13 +74,13 @@ internal sealed class ReportScope {
     }
 
     /// <summary>Shares the detail values of an ordered expression across all placements in a run.</summary>
-    internal IReadOnlyDictionary<DataRow, decimal> RunningValues(ReportRunningSum expression,
-        Func<IReadOnlyDictionary<DataRow, decimal>> evaluate) {
+    internal IReadOnlyDictionary<DataRow, T> RunningValues<T>(ReportExpression expression,
+        Func<IReadOnlyDictionary<DataRow, T>> evaluate) {
         if (!_state.RunningSums.TryGetValue(expression, out var values)) {
             values = evaluate();
             _state.RunningSums.Add(expression, values);
         }
-        return values;
+        return (IReadOnlyDictionary<DataRow, T>)values;
     }
 
     internal IReadOnlyList<DataRow> Dataset(string name) {
@@ -172,7 +172,7 @@ internal sealed class ReportScope {
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
-        internal Dictionary<ReportRunningSum, IReadOnlyDictionary<DataRow, decimal>> RunningSums { get; } = new();
+        internal Dictionary<ReportExpression, object> RunningSums { get; } = new();
         internal Dictionary<ReportCrossTab, ReportCrossTabValues> CrossTabs { get; } = new();
     }
 }

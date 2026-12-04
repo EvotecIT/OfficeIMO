@@ -334,8 +334,8 @@ internal sealed partial class CrystalLayoutReader {
             case 9:
                 Require(bandType == 0x0095 && field.Index < _runningSums.Count, "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];
-                Require(field.Name == runningSum.Source, "Conflicting running sum name");
-                return (runningSum, CrystalSavedFieldType.Currency, null);
+                Require(field.Name == runningSum.Expression.Source, "Conflicting running sum name");
+                return (runningSum.Expression, runningSum.Type, null);
             default:
                 throw Unsupported("Unqualified print field or scope");
         }

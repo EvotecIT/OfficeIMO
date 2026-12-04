@@ -15,7 +15,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly List<ReportRecordSum> _sums = new();
-    private readonly List<ReportRunningSum> _runningSums = new();
+    private readonly List<RunningSumSource> _runningSumSources = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private (string Field, int Ordinal)? _orderGuard;
     private int _groupOrderOrdinal;
@@ -143,13 +143,13 @@ internal sealed partial class CrystalReportProgram {
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
-        BindDeclarativeFormulas(token);
+        var runningSums = BindDeclarativeFormulas(token);
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums,
+            _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             BindCrossTabs());
     }
 
@@ -389,21 +389,32 @@ internal sealed partial class CrystalReportProgram {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         string name = "#" + ReadString(metadata);
-        Require(name.Length > 1 && metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+        var type = (CrystalSavedFieldType)metadata.ReadNarrow();
+        Require(name.Length > 1 && type is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+            && metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             "Running sum type metadata");
         Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
             "Running total operation");
-        var value = Resolve(ReadReference(summary));
+        var value = ReadReference(summary);
         ReadUnset(summary);
-        Require(value.Type == CrystalSavedFieldType.Currency && summary.Matches([0, 0, 0, 0]),
-            "Running sum operand or summary options");
-        Require(wrapper.ReadUInt16() == 1, "Running sum evaluation mode");
-        var change = Resolve(ReadReference(wrapper));
-        Require(change.Type == CrystalSavedFieldType.Int32 && wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0,
-            "Running sum change field or reset mode");
+        Require(summary.Matches([0, 0, 0, 0]), "Running sum summary options");
+        int evaluationMode = wrapper.ReadUInt16();
+        string? changeField = null;
+        if (type == CrystalSavedFieldType.Currency) {
+            Require(evaluationMode == 1 && Resolve(value).Type == type, "Currency running sum evaluation mode or operand");
+            var change = Resolve(ReadReference(wrapper));
+            Require(change.Type == CrystalSavedFieldType.Int32, "Running sum change field");
+            changeField = change.Name;
+        } else {
+            Require(evaluationMode == 0 && value.Pool == 1, "Calculated running sum evaluation mode or operand");
+        }
+        Require(wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0, "Running sum reset mode");
         Require(_runningSumNames.Add(name), "Duplicate running sum name");
-        _runningSums.Add(new ReportRunningSum(name, CrystalLayoutReader.DatasetName, value.Name, change.Name));
+        _runningSumSources.Add(new RunningSumSource(name, type, value, changeField));
     }
+
+    private sealed record RunningSumSource(string Name, CrystalSavedFieldType Type,
+        (string Name, int Pool, int Index) Value, string? ChangeField);
 
     private CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {
         Require(reference.Pool == 0 && (uint)reference.Index < (uint)_fields.Count
