@@ -298,6 +298,16 @@ namespace OfficeIMO.Word {
         private void SetParagraphTwips(string element, string attribute, string? text) =>
             EditParagraphProperties().GetOrAddChild(W, element, WPPrView.Order).SetAttribute(W, attribute, text);
 
+        /// <summary>
+        /// Sets or clears one side of <c>w:ind</c> under its <c>w:left</c>/<c>w:right</c> name and drops the equivalent
+        /// <c>w:start</c>/<c>w:end</c> spelling, so the two can't disagree.
+        /// </summary>
+        private void SetParagraphIndentation(string attribute, string alias, string? text) {
+            OfficeXmlNode indentation = EditParagraphProperties().GetOrAddChild(W, "ind", WPPrView.Order);
+            indentation.SetAttribute(W, attribute, text);
+            indentation.RemoveAttribute(W, alias);
+        }
+
         /// <summary>Turns a paragraph on/off property on by keeping its element without a value, or off by removing it.</summary>
         private void SetParagraphFlag(string name, bool value) {
             OfficeXmlNode properties = EditParagraphProperties();
