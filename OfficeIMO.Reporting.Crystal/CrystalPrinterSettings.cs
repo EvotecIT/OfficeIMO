@@ -19,6 +19,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private const int FormNameField = 0x10000;
     private const int DefaultFormFields = OrientationField | PaperSizeField | SourceField | DuplexField | FormNameField;
     private const string DefaultFormName = "crPaperSizeDefault";
+    private const string NamedA4Form = "A4 (210x297mm)";
     private const int SubstituteDeviceFonts = 3;
     private const int ShortFields = 0xff1f;
     private const int Letter = 1;
@@ -72,13 +73,18 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     internal bool MatchesPageSetupTail(CrystalRecordReader setup) {
         if (FormName == DefaultFormName) return setup.Matches(DefaultFormPageSetupTail);
         if (setup.Remaining == 0) return true;
-        if (Orientation != 1 || PaperSize != A4 || FormName.Length != 0) return setup.Matches(PageSetupTail);
 
-        int length = setup.Remaining;
         // The observed portrait A4 record also occurs without its final zero word.
-        if (length != CompactPortraitA4Length && length != PageSetupTail.Length) return false;
+        var (alternate, shortLength) = (Orientation, PaperSize, FormName) switch {
+            (1, A4, "") => (CompactPortraitA4PageSetupTail, 101),
+            (2, A4, NamedA4Form) => (NamedLandscapeA4PageSetupTail, 0),
+            _ => ((byte[]?)null, 0)
+        };
+        if (alternate is null) return setup.Matches(PageSetupTail);
+        int length = setup.Remaining;
+        if (length != PageSetupTail.Length && length != shortLength) return false;
         var tail = setup.ReadBytes(length);
-        return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(CompactPortraitA4PageSetupTail.Take(length));
+        return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(alternate.Take(length));
     }
 
     // The known extended PageSetup payload follows the four margins.
@@ -93,12 +99,13 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
-    private const int CompactPortraitA4Length = 101;
-    private static readonly byte[] CompactPortraitA4PageSetupTail = CreateCompactPortraitA4PageSetupTail();
+    private static readonly byte[] CompactPortraitA4PageSetupTail = CreateA4PageSetupTail(landscape: false);
+    private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
 
-    private static byte[] CreateCompactPortraitA4PageSetupTail() {
+    private static byte[] CreateA4PageSetupTail(bool landscape) {
         var tail = (byte[])PageSetupTail.Clone();
         tail[19] = 0;
+        tail[79] = landscape ? (byte)1 : (byte)0;
         return tail;
     }
 
@@ -115,7 +122,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         if (!HasCompatibleDeviceOptions || Orientation is not (1 or 2)) return false;
         var (shortEdge, longEdge) = PaperSize switch {
             Letter when FormName is "" or "Letter" or "8.5x11'' (Letter)" => (12240, 15840),
-            A4 when FormName is "" or "A4" or "A4 (210x297mm)" or DefaultFormName => (11906, 16838),
+            A4 when FormName is "" or "A4" or NamedA4Form or DefaultFormName => (11906, 16838),
             _ => (0, 0)
         };
         if (shortEdge == 0) return false;

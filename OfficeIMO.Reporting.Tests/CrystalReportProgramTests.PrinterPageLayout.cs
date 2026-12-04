@@ -64,6 +64,36 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Printer page setup options", error.Message);
     }
 
+    [Fact]
+    public void CrystalNamedLandscapeA4PageSetupKeepsAuthoredGeometry() {
+        const string formName = "A4 (210x297mm)";
+        var extension = CompactPortraitPageSetup(2);
+        extension[79] = 1;
+        var definition = ReadPrinterPageLayout(2, 9, formName, 16840, 11907, setupExtension: extension);
+        using var rows = PrinterRows();
+        var run = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var page = Assert.Single(run.Pages);
+        Assert.Equal(842, page.Width);
+        Assert.Equal(595.35, page.Height);
+        var text = Assert.Single(page.Items.OfType<PlacedReportText>());
+        Assert.Equal("First row", text.Value);
+        Assert.Equal(new ReportRectangle(12, 18, 110, 12.5), text.Rectangle);
+    }
+
+    [Theory]
+    [InlineData("", 2, 1)]
+    [InlineData("A4", 2, 1)]
+    [InlineData("A4 (210x297mm)", 0, 1)]
+    [InlineData("A4 (210x297mm)", 2, 2)]
+    public void CrystalNamedLandscapeA4PageSetupRejectsUnqualifiedVariants(string formName, int trailingBytes, byte option) {
+        var extension = CompactPortraitPageSetup(trailingBytes);
+        extension[79] = option;
+        var error = Assert.Throws<ReportException>(() => ReadPrinterPageLayout(2, 9, formName, 16840, 11907,
+            setupExtension: extension));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Printer page setup options", error.Message);
+    }
+
     private static byte[] CompactPortraitPageSetup(int trailingBytes) => [
         0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
         0, 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -211,9 +241,9 @@ public sealed partial class CrystalReportProgramTests {
 
     private static ReportDefinition ReadPrinterPageLayout(
         int orientation, int paperSize, string formName, int width, int height, int scale = 100, int color = 2,
-        byte[]? paperExtension = null, int fontOption = 2, bool portableFonts = false) {
+        byte[]? paperExtension = null, int fontOption = 2, bool portableFonts = false, byte[]? setupExtension = null) {
         byte[] source = PrinterPageDefinition(orientation, paperSize, formName, width, height, scale, color,
-            paperExtension ?? [], fontOption);
+            paperExtension ?? [], fontOption, setupExtension: setupExtension);
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 0, limits, default);
