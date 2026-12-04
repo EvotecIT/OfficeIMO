@@ -21,11 +21,34 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException(exception.Message, exception);
         }
         try {
-            return Task.FromResult(OneNoteFileExtraction.Extract(input, destination, options, cancellationToken));
+            return Task.FromResult(OneNoteFileExtraction.Extract(input, destination, options, IsAllowedAttachment, cancellationToken));
         } catch (OneNoteExtractionOutputException exception) {
             throw new AgentUsageException(exception.Message, exception);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or FormatException or IOException) {
             throw new AgentUsageException("The OneNote file could not be read: " + exception.Message, exception);
+        }
+    }
+
+    /// <summary>Allows an attachment file only when its final target, links included, is inside the allowed roots.</summary>
+    private bool IsAllowedAttachment(string path) {
+        try {
+            _pathPolicy.ResolveInput(path);
+            return true;
+        } catch (UnauthorizedAccessException) {
+            return false;
+        } catch (FileNotFoundException) {
+            // A missing file stays unresolved and is reported as such; an unreadable link target is refused.
+            return !File.Exists(path) && !IsLink(path);
+        } catch (IOException) {
+            return false;
+        }
+    }
+
+    private static bool IsLink(string path) {
+        try {
+            return new FileInfo(path).LinkTarget != null;
+        } catch (IOException) {
+            return true;
         }
     }
 }

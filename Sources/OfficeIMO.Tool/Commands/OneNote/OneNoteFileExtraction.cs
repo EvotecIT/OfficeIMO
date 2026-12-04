@@ -48,9 +48,16 @@ internal static class OneNoteFileExtraction {
     }
 
     /// <summary>Reads <paramref name="input"/> and writes the selected payloads to <paramref name="outputDirectory"/>.</summary>
+    /// <param name="input">The section, notebook or package.</param>
+    /// <param name="outputDirectory">The folder that receives the files.</param>
+    /// <param name="options">Which payloads to write.</param>
+    /// <param name="attachmentPathFilter">
+    /// Approves each attachment file read from a onefiles folder before it is opened; refused files are reported as skipped.
+    /// </param>
+    /// <param name="cancellationToken">Stops the extraction.</param>
     /// <exception cref="OneNoteExtractionOutputException">The output folder could not be created or written.</exception>
     internal static OneNoteFileExtractionResultDto Extract(string input, string outputDirectory, OneNoteFileExtractionOptions options,
-        CancellationToken cancellationToken) {
+        Func<string, bool>? attachmentPathFilter, CancellationToken cancellationToken) {
         if (File.Exists(outputDirectory)) {
             throw new OneNoteExtractionOutputException("The output must be a folder, not an existing file: " + outputDirectory);
         }
@@ -58,14 +65,15 @@ internal static class OneNoteFileExtraction {
         IReadOnlyList<OneNoteExtractedFile> files;
         bool complete = true;
         string extension = Path.GetExtension(input);
+        var loadOptions = new OneNoteLoadOptions { ExternalFilePathFilter = attachmentPathFilter };
         if (extension.Equals(".one", StringComparison.OrdinalIgnoreCase)) {
-            using OneNoteSection section = OneNoteSection.Load(input);
+            using OneNoteSection section = OneNoteSection.Load(input, loadOptions);
             cancellationToken.ThrowIfCancellationRequested();
             files = Write(() => OneNoteFileExtractor.Extract(section, outputDirectory, options));
         } else {
             OneNoteNotebook notebook = extension.Equals(".onepkg", StringComparison.OrdinalIgnoreCase)
-                ? OneNotePackageReader.Read(input)
-                : OneNoteNotebookReader.Read(input);
+                ? OneNotePackageReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions })
+                : OneNoteNotebookReader.Read(input, new OneNoteNotebookReaderOptions { OneNoteOptions = loadOptions });
             complete = notebook.IsContentComplete;
             cancellationToken.ThrowIfCancellationRequested();
             files = Write(() => OneNoteFileExtractor.Extract(notebook, outputDirectory, options));

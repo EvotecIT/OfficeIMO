@@ -25,8 +25,14 @@ internal static class OneNoteExternalFiles {
         string? folder = options.ExternalFileFolder ?? (sectionPath == null ? null : FolderFor(sectionPath));
         if (folder == null) return null;
         long maxBytes = options.MaxAssetBytes;
+        Func<string, bool>? filter = options.ExternalFilePathFilter;
         return name => {
-            string path = Path.Combine(folder, name);
+            string path = Path.GetFullPath(Path.Combine(folder, name));
+            if (filter != null && !filter(path)) {
+                return OneNoteBinaryPayload.FromStreamFactory(
+                    () => throw new UnauthorizedAccessException("The attachment file " + name + " is outside the folders this reader may open."),
+                    null);
+            }
             var file = new FileInfo(path);
             if (!file.Exists || file.Length > maxBytes) return null;
             long length = file.Length;

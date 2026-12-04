@@ -3,7 +3,9 @@ using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using OfficeIMO.OneNote;
 using OfficeIMO.Tool.Agent;
+using OfficeIMO.Tool.Commands.OneNote;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -55,6 +57,46 @@ public sealed class OneNoteCommandTests {
             Assert.Equal(File.ReadAllBytes(written), File.ReadAllBytes(mcpWritten));
         } finally {
             Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task McpExtractionRefusesAnAttachmentFileLinkedOutsideTheAllowedRoots() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-tool-onenote-link-" + Guid.NewGuid().ToString("N"));
+        string allowed = Path.Combine(root, "allowed");
+        string outside = Path.Combine(root, "outside");
+        Directory.CreateDirectory(allowed);
+        Directory.CreateDirectory(outside);
+        try {
+            byte[] payload = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
+            var section = new OneNoteSection { Name = "Files" };
+            var page = new OneNotePage { Title = "Attachments" };
+            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Payload = OneNoteBinaryPayload.FromBytes(payload) });
+            section.Pages.Add(page);
+            string input = Path.Combine(allowed, "Files.one");
+            section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+            string attachment = Assert.Single(Directory.GetFiles(Path.Combine(allowed, "Files_onefiles"), "*.onebin"));
+            var service = new OfficeImoAgentService(new AgentPathPolicy([allowed]));
+            OneNoteFileExtractionResultDto inside = await service.ExtractOneNoteFilesAsync(input, Path.Combine(allowed, "inside"));
+            Assert.Equal(payload, File.ReadAllBytes(Assert.Single(inside.Files).OutputPath!));
+            string secret = Path.Combine(outside, "secret.bin");
+            File.WriteAllBytes(secret, Encoding.UTF8.GetBytes("outside the allowed root"));
+            File.Delete(attachment);
+            try {
+                File.CreateSymbolicLink(attachment, secret);
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException) {
+                return; // Creating symbolic links needs a privilege this machine does not grant.
+            }
+            string output = Path.Combine(allowed, "out");
+
+            OneNoteFileExtractionResultDto result = await service.ExtractOneNoteFilesAsync(input, output);
+
+            OneNoteExtractedFileDto file = Assert.Single(result.Files);
+            Assert.Null(file.OutputName);
+            Assert.Contains("outside the folders", file.SkipReason, StringComparison.Ordinal);
+            Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output).Any());
+        } finally {
+            Directory.Delete(root, recursive: true);
         }
     }
 

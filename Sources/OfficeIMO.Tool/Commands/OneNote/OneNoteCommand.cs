@@ -47,7 +47,7 @@ JSON is the default output and carries a versioned schema identifier.
 
         OneNoteFileExtractionResultDto result;
         try {
-            result = OneNoteFileExtraction.Extract(input, Path.GetFullPath(parsed.Output!), parsed.Options, cancellationToken);
+            result = OneNoteFileExtraction.Extract(input, Path.GetFullPath(parsed.Output!), parsed.Options, null, cancellationToken);
         } catch (OperationCanceledException) {
             await standardError.WriteLineAsync("OneNote file extraction cancelled.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Cancelled;

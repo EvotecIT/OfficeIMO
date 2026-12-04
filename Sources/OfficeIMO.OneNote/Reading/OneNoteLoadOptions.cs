@@ -121,6 +121,14 @@ public sealed class OneNoteLoadOptions {
     /// </summary>
     public string? ExternalFileFolder { get; set; }
 
+    /// <summary>
+    /// Called with the full path of each external attachment file before it is opened. Return <see langword="false"/>
+    /// to refuse the file: the attachment keeps its metadata, and reading its payload fails with
+    /// <see cref="UnauthorizedAccessException"/>. Use it to keep reads inside allowed folders when the onefiles folder
+    /// can contain links.
+    /// </summary>
+    public Func<string, bool>? ExternalFilePathFilter { get; set; }
+
     /// <summary>Resolves an external file-data name such as <c>{guid}.onebin</c>; set by package and round-trip readers.</summary>
     internal Func<string, OneNoteBinaryPayload?>? ExternalFileResolver { get; set; }
 
