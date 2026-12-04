@@ -14,6 +14,8 @@ internal sealed class CrystalReportProgram {
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly List<ReportRecordSum> _sums = new();
+    private readonly List<ReportRunningSum> _runningSums = new();
+    private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string> _orderGuards = new();
     private readonly List<ReportParameter> _parameters = new();
     private readonly HashSet<string> _parameterNames = new(StringComparer.OrdinalIgnoreCase);
@@ -66,6 +68,9 @@ internal sealed class CrystalReportProgram {
                 case 0x007f:
                     ReadSummary(record);
                     break;
+                case 0x0080:
+                    ReadRunningSum(record);
+                    break;
                 case 0x0079:
                     Require(!groupName, "Multiple group names");
                     var nameMetadata = record.ReadRecord(0x0071, Schema);
@@ -102,7 +107,7 @@ internal sealed class CrystalReportProgram {
                 // Printable objects, bands and formatting do not add records to the tabular export.
                 case 0x0008: case 0x0009: case 0x0066: case 0x0067: case 0x006c:
                 case >= 0x0082 and <= 0x009d and not 0x008c: case 0x009f: case 0x00a0:
-                case 0x00a5: case 0x00a6: case 0x00aa: case 0x00ab: case 0x00af: case 0x00b0:
+                case 0x00a5: case 0x00a6: case 0x00aa: case 0x00ab: case 0x00ac: case 0x00ad: case 0x00af: case 0x00b0:
                 case 0x00bd: case 0x00be: case 0x00bf: case >= 0x00c0 and <= 0x00c5:
                 case 0x00e6: case 0x00ea: case 0x00eb: case 0x00ed: case 0x00ef: case 0x00f1:
                 case 0x00f3: case 0x00f5: case 0x00f7: case 0x00f9: case 0x00fb: case 0x00fd:
@@ -124,7 +129,7 @@ internal sealed class CrystalReportProgram {
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums);
+            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums);
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
@@ -342,6 +347,26 @@ internal sealed class CrystalReportProgram {
         int level = wrapper.ReadUInt16();
         Require(level is 0 or 1 && wrapper.Remaining == 0, "Unsupported summary scope");
         _sums.Add(new ReportRecordSum(_sums.Count, field.Name, level != 0));
+    }
+
+    private void ReadRunningSum(CrystalRecordReader wrapper) {
+        var summary = wrapper.ReadRecord(0x007e, Schema);
+        var metadata = summary.ReadRecord(0x0071, Schema);
+        string name = "#" + ReadString(metadata);
+        Require(name.Length > 1 && metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            "Running sum type metadata");
+        Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0,
+            "Running total operation");
+        var value = Resolve(ReadReference(summary));
+        ReadUnset(summary);
+        Require(value.Type == CrystalSavedFieldType.Currency && summary.Matches([0, 0, 0, 0]),
+            "Running sum operand or summary options");
+        Require(wrapper.ReadUInt16() == 1, "Running sum evaluation mode");
+        var change = Resolve(ReadReference(wrapper));
+        Require(change.Type == CrystalSavedFieldType.Int32 && wrapper.ReadUInt16() == 0 && wrapper.Remaining == 0,
+            "Running sum change field or reset mode");
+        Require(_runningSumNames.Add(name), "Duplicate running sum name");
+        _runningSums.Add(new ReportRunningSum(name, CrystalLayoutReader.DatasetName, value.Name, change.Name));
     }
 
     private CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {

@@ -13,6 +13,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyList<CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyList<ReportRecordSum> _sums;
+    private readonly IReadOnlyList<ReportRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
@@ -32,6 +33,7 @@ internal sealed partial class CrystalLayoutReader {
         _computedFields = compiled.ComputedFields;
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries;
+        _runningSums = compiled.RunningSums;
         _resources = resources;
         _limits = limits;
         _token = token;
@@ -91,7 +93,7 @@ internal sealed partial class CrystalLayoutReader {
                     _hasGroupBands = true;
                     break;
                 // Data rules already validated by CrystalReportProgram.
-                case 0x0077: case 0x007f: case 0x0160: case 0x016d: case 0x018b:
+                case 0x0077: case 0x007f: case 0x0080: case 0x0160: case 0x016d: case 0x018b:
                 case 0x007a when schema == 0x0701:
                     break;
                 // Definition framing, inert database descriptors, saved-data and authoring metadata.

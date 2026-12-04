@@ -67,6 +67,16 @@ internal sealed class ReportScope {
         return value;
     }
 
+    /// <summary>Shares the detail values of an ordered expression across all placements in a run.</summary>
+    internal IReadOnlyDictionary<DataRow, decimal> RunningValues(ReportRunningSum expression,
+        Func<IReadOnlyDictionary<DataRow, decimal>> evaluate) {
+        if (!_state.RunningSums.TryGetValue(expression, out var values)) {
+            values = evaluate();
+            _state.RunningSums.Add(expression, values);
+        }
+        return values;
+    }
+
     internal IReadOnlyList<DataRow> Dataset(string name) {
         if (!_state.Datasets.TryGetValue(name, out IReadOnlyList<DataRow>? rows)) {
             throw new ReportException("REPORT_SCOPE_MISSING", name, $"Dataset '{name}' is not defined.");
@@ -143,5 +153,6 @@ internal sealed class ReportScope {
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
+        internal Dictionary<ReportRunningSum, IReadOnlyDictionary<DataRow, decimal>> RunningSums { get; } = new();
     }
 }

@@ -235,6 +235,11 @@ internal sealed partial class CrystalLayoutReader {
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
                 return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
                     ?? throw Unsupported("Missing group name")), CrystalSavedFieldType.String, null);
+            case 9:
+                Require(bandType == 0x0095 && field.Index < _runningSums.Count, "Unresolved running sum scope");
+                var runningSum = _runningSums[field.Index];
+                Require(field.Name == runningSum.Source, "Conflicting running sum name");
+                return (runningSum, CrystalSavedFieldType.Currency, null);
             default:
                 throw Unsupported("Unqualified print field or scope");
         }
