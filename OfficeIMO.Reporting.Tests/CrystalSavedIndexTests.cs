@@ -1,0 +1,99 @@
+using System.Text;
+using OfficeIMO.Reporting.Crystal;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed class CrystalSavedIndexTests {
+    // Both fixtures use a synthetic zero key, two 65-byte rows and a 16-field catalog.
+    // The second fixture sets one reserved bit in the third presence byte of row two.
+    private const string WideBatch =
+        "PENj6/snkAbPCqeYx5+kZSn/w8sVD7HyOZ3VOLwKW9UhIHsj/jdgssZORvIP3ypTkRmNs+G9wfRo+BmFSNXa+zdbhaxJm9+VT2cOUk/E05Wdty3gIZxBt5Y6rxJemYE/";
+    private const string InvalidWideBatch =
+        "PENj6/snkBbPypco15QcZW8RXiMyMB5fkwEXOn2OKMZ0K2wmFYRVsCc6iFAHWyqaXqhxJWTJVkLxs2cF6kOilF1JliWAxYriTq4piQ81Eo+hO0dr1J5OvHiSPAoH/Nk=";
+
+    [Fact]
+    public void ReadsASecondPresenceByteAndPreservesSignedInt16Values() {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(WideBatch));
+        var catalog = CreateCatalog((int)stream.Length, limits);
+        using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
+
+        Assert.Equal(16, rows.Columns.Count);
+        Assert.Equal(2, rows.Rows.Count);
+        Assert.Equal(typeof(short), rows.Columns["Table.Field15"]!.DataType);
+        Assert.Equal((short)-1, Assert.IsType<short>(rows.Rows[0]["Table.Field15"]));
+        Assert.Equal(short.MinValue, Assert.IsType<short>(rows.Rows[1]["Table.Field15"]));
+        Assert.Equal("ok", rows.Rows[0]["Table.Field8"]);
+        Assert.True(rows.Rows[1].IsNull("Table.Field8"));
+        Assert.Equal(119, rows.Rows[1]["Table.Field9"]);
+        Assert.Equal(124, rows.Rows[1]["Table.Field14"]);
+    }
+
+    [Fact]
+    public void RejectsReservedBitsBeyondTheSixteenthSavedField() {
+        var limits = new OfficeLegacyImportLimits();
+        using var stream = new MemoryStream(Convert.FromBase64String(InvalidWideBatch));
+        var catalog = CreateCatalog((int)stream.Length, limits);
+        var error = Assert.Throws<NotSupportedException>(() =>
+            CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+        Assert.Contains("field-presence bitmap", error.Message);
+    }
+
+    [Fact]
+    public void ReportsAnUnsupportedWideColumnDirectoryWithoutTreatingItsBoundsAsCorrupt() {
+        int compressedLength = Convert.FromBase64String(WideBatch).Length;
+        var error = Assert.Throws<NotSupportedException>(() =>
+            CreateCatalog(compressedLength, new OfficeLegacyImportLimits(), packedColumnValues: 0));
+        Assert.Contains("packed column metadata layout", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0, "invalid batch bounds")]
+    [InlineData(0, 65, 1, "do not cover the declared stream span")]
+    [InlineData(1, 65, 0, "exceeds its payload bounds")]
+    public void RejectsMalformedWideBoundsBeforeClassifyingAnUnsupportedColumnDirectory(
+        int packedColumnValues, int packedWidth, int spanAdjustment, string message) {
+        int compressedLength = Convert.FromBase64String(WideBatch).Length;
+        var error = Assert.Throws<InvalidDataException>(() => CreateCatalog(compressedLength, new OfficeLegacyImportLimits(),
+            packedColumnValues, packedWidth, spanAdjustment));
+        Assert.Contains(message, error.Message);
+    }
+
+    private static CrystalSavedIndexCatalog CreateCatalog(int compressedLength, OfficeLegacyImportLimits limits,
+        int packedColumnValues = 3, int? packedWidth = null, int spanAdjustment = 0) {
+        var definition = new List<byte>();
+        var catalog = new List<byte>();
+        int offset = 3;
+        int stringBoundary = 0;
+        for (int ordinal = 0; ordinal < 16; ordinal++) {
+            string name = FormattableString.Invariant($"Field{ordinal}");
+            byte type = ordinal == 8 ? (byte)11 : ordinal == 15 ? (byte)2 : (byte)4;
+            definition.AddRange(Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name(name), [type]))));
+            byte[] reference = Frame(0x40, 0x0701, Name("Table." + name), [0], UInt16(ordinal), UInt16(ordinal));
+            catalog.AddRange(Frame(0x07, 0x0701, Frame(0x41, 0x0701, reference, [0, 0], UInt16(offset))));
+            offset += ordinal == 15 ? 2 : 4;
+            if (ordinal == 8) stringBoundary = offset;
+        }
+
+        byte[] columnDirectory = packedColumnValues == 3 ? Int32(stringBoundary).Concat(Int32(0)).Concat(Int32(stringBoundary)).ToArray() : [];
+        byte[] batch = Frame(0x6d, 0x0800, Int32(2), Int32(packedWidth ?? offset), Int32(0), Int32(compressedLength), UInt16(packedColumnValues),
+            columnDirectory);
+        catalog.AddRange(Frame(0x2d, 0x0701, UInt16(offset), new byte[4], Int32(2), new byte[12], Int32(0),
+            new byte[26], Int32(compressedLength + spanAdjustment), new byte[32], UInt16(1), new byte[6], batch));
+        return CrystalSavedIndexCatalog.Read(definition.ToArray(), catalog.ToArray(), limits, default);
+    }
+
+    private static byte[] Frame(byte tag, ushort schema, params byte[][] pieces) {
+        byte[] payload = pieces.SelectMany(piece => piece).ToArray();
+        return new byte[] { 0xa0, tag }.Concat(UInt16(schema)).Concat(UInt16(payload.Length)).Concat(payload).ToArray();
+    }
+
+    private static byte[] Name(string value) {
+        byte[] bytes = Encoding.ASCII.GetBytes(value + "\0");
+        return Int32(bytes.Length).Concat(bytes).ToArray();
+    }
+
+    private static byte[] UInt16(int value) => [(byte)(value >> 8), (byte)value];
+
+    private static byte[] Int32(int value) => [(byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value];
+}

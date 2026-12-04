@@ -12,6 +12,7 @@ internal class CrystalDatabaseField {
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
     internal Type ClrType => Type switch {
+        CrystalSavedFieldType.Int16 => typeof(short),
         CrystalSavedFieldType.Int32 => typeof(int),
         CrystalSavedFieldType.Number => typeof(double),
         CrystalSavedFieldType.Currency => typeof(decimal),

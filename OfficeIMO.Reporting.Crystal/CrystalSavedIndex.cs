@@ -45,18 +45,20 @@ internal static class CrystalSavedIndex {
                     throw new InvalidDataException("The Crystal saved index batch header disagrees with its directory.");
                 }
                 var layout = GetLayout(catalog, batch);
+                int lastPresenceByte = catalog.PresenceBytes - 1;
+                int usedBitsInLastByte = layout.Length - lastPresenceByte * 8;
                 for (int row = 0; row < batch.Rows; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int start = headerLength + row * batch.Width;
-                    int presence = logical[start];
-                    if ((presence >> layout.Length) != 0) {
+                    if ((logical[start + lastPresenceByte] >> usedBitsInLastByte) != 0) {
                         throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap.");
                     }
                     var values = new object[layout.Length];
                     for (int column = 0; column < layout.Length; column++) {
                         var slot = layout[column];
                         int offset = start + slot.Offset;
-                        values[column] = (presence & (1 << column)) != 0
+                        bool present = (logical[start + column / 8] & (1 << (column % 8))) != 0;
+                        values[column] = present
                             ? ReadValue(logical, offset, slot, ref remainingCharacters, limits.MaxTextCharacters)
                             : ReadAbsentValue(logical, offset, slot);
                     }
@@ -72,7 +74,7 @@ internal static class CrystalSavedIndex {
 
     private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog, CrystalSavedIndexCatalog.Batch batch) {
         var layout = new (CrystalSavedFieldType, int, int)[catalog.Fields.Count];
-        int priorEnd = 1;
+        int priorEnd = catalog.PresenceBytes;
         int compactedBytes = 0;
         int triple = 0;
         for (int i = 0; i < layout.Length; i++) {
@@ -89,7 +91,11 @@ internal static class CrystalSavedIndex {
                 }
                 compactedBytes += uncompressedBoundary - end;
             } else {
-                end = start + (field.Type == CrystalSavedFieldType.Int32 ? 4 : 8);
+                end = start + (field.Type switch {
+                    CrystalSavedFieldType.Int16 => 2,
+                    CrystalSavedFieldType.Int32 => 4,
+                    _ => 8
+                });
             }
             if (start < priorEnd || end <= start || end > batch.Width) {
                 throw new InvalidDataException("A packed Crystal field overlaps another field or exceeds its row.");
@@ -121,6 +127,8 @@ internal static class CrystalSavedIndex {
     private static object ReadValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot,
         ref int remainingCharacters, int characterLimit) {
         switch (slot.Type) {
+            case CrystalSavedFieldType.Int16:
+                return unchecked((short)OfficeLegacyImportBuffer.ReadUInt16(bytes, offset));
             case CrystalSavedFieldType.Int32:
                 return ReadInt32(bytes, offset);
             case CrystalSavedFieldType.Number:
@@ -146,7 +154,7 @@ internal static class CrystalSavedIndex {
                     throw new NotSupportedException("The Crystal saved date is outside the qualified date-only value profile.");
                 }
                 return new DateTime(days * TimeSpan.TicksPerDay);
-            default:
+            case CrystalSavedFieldType.String:
                 int length = 0;
                 while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;
                 int characters = length / 2;
@@ -155,6 +163,8 @@ internal static class CrystalSavedIndex {
                 }
                 remainingCharacters -= characters;
                 return StrictUtf16.GetString(bytes, offset, length);
+            default:
+                throw new NotSupportedException($"Crystal saved field type {(int)slot.Type} is unsupported.");
         }
     }
 

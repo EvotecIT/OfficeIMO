@@ -17,11 +17,12 @@ public static partial class CrystalReportImport {
             var result = new CrystalReportInspection(GetSha256(sourceBytes), GetSha256(data), features);
             cancellationToken.ThrowIfCancellationRequested();
             try {
-                var report = CompileReport(compound, data, inspectedRecords, formatKey, useSavedData: false,
+                var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, inspectedRecords, formatKey, options, cancellationToken);
+                result = result with { DeclaredSavedRows = catalog?.RecordCount };
+                var report = CompileReport(compound, data, catalog, decodedBytes, formatKey, useSavedData: false,
                     defaultPrintMarginTwips, options, cancellationToken);
                 return result with {
                     Definition = report.Definition,
-                    DeclaredSavedRows = report.DeclaredSavedRows,
                     RecordSelectionUsesParameters = report.RecordSelectionUsesParameters
                 };
             } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {

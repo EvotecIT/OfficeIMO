@@ -4,11 +4,13 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed class CrystalSavedIndexCatalog {
     private const ushort CatalogSchema = 0x0701;
 
-    private CrystalSavedIndexCatalog(List<Field> fields, int streamId, int recordWidth, int recordCount, Batch[] batches) {
+    private CrystalSavedIndexCatalog(List<Field> fields, int streamId, int recordWidth, int recordCount, int presenceBytes,
+        Batch[] batches) {
         Fields = fields;
         StreamId = streamId;
         RecordWidth = recordWidth;
         RecordCount = recordCount;
+        PresenceBytes = presenceBytes;
         Batches = batches;
     }
 
@@ -16,6 +18,7 @@ internal sealed class CrystalSavedIndexCatalog {
     internal int StreamId { get; }
     internal int RecordWidth { get; }
     internal int RecordCount { get; }
+    internal int PresenceBytes { get; }
     internal IReadOnlyList<Batch> Batches { get; }
 
     internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
@@ -36,8 +39,8 @@ internal sealed class CrystalSavedIndexCatalog {
                 structure = record;
                 continue;
             }
-            if (fields.Count == 8) {
-                throw new NotSupportedException("The Crystal saved-data index supports up to eight inline fields in this profile.");
+            if (fields.Count == limits.MaxItems) {
+                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var field = ReadField(record, definitions, limits.MaxTextCharacters, ref remainingCharacters);
             if (!names.Add(field.Name) || (fields.Count != 0 && fields[fields.Count - 1].Offset >= field.Offset)) {
@@ -79,8 +82,12 @@ internal sealed class CrystalSavedIndexCatalog {
         if ((long)count * fields.Count > limits.MaxItems) {
             throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
         }
-        if (fields[0].Offset == 0 || fields[fields.Count - 1].Offset >= width) {
+        int presenceBytes = fields.Count <= 8 ? 1 : fields.Count / 8 + 1;
+        if (fields[0].Offset < presenceBytes || fields[fields.Count - 1].Offset >= width) {
             throw new InvalidDataException("The Crystal saved field layout exceeds its persistent record width.");
+        }
+        if (fields.Count > 8 && fields[0].Offset != presenceBytes) {
+            throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap width.");
         }
         structure.Skip(12);
         int streamId = structure.ReadInt32();
@@ -100,6 +107,7 @@ internal sealed class CrystalSavedIndexCatalog {
         int bytePosition = 0;
         int rowPosition = 0;
         int columnCount = fields.Count(field => field.Type == CrystalSavedFieldType.String) * 3;
+        bool unqualifiedColumnLayout = false;
         for (int i = 0; i < batches.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             var record = structure.ReadRecord(0x006d, 0x0800);
@@ -108,12 +116,23 @@ internal sealed class CrystalSavedIndexCatalog {
             int offset = record.ReadInt32();
             int length = record.ReadInt32();
             if (rows != Math.Min(1000, count - rowPosition) || offset != bytePosition || length < 1
-                || length > batchBytes - bytePosition || packedWidth < 1 || packedWidth > width
-                || record.ReadUInt16() != columnCount) {
+                || length > batchBytes - bytePosition || packedWidth < presenceBytes || packedWidth > width) {
                 throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
             }
-            var columns = new int[columnCount];
-            for (int column = 0; column < columns.Length; column++) columns[column] = record.ReadInt32();
+            int storedColumnCount = record.ReadUInt16();
+            int[] columns;
+            if (storedColumnCount == columnCount) {
+                columns = new int[columnCount];
+                for (int column = 0; column < columns.Length; column++) columns[column] = record.ReadInt32();
+            } else {
+                if (fields.Count <= 8) {
+                    throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
+                }
+                // Check the framed values and finish validating the span before classifying its layout.
+                record.Skip(storedColumnCount * sizeof(int));
+                columns = Array.Empty<int>();
+                unqualifiedColumnLayout = true;
+            }
             batches[i] = new Batch(rows, packedWidth, offset, length, columns);
             bytePosition += length;
             rowPosition += rows;
@@ -121,7 +140,10 @@ internal sealed class CrystalSavedIndexCatalog {
         if (bytePosition != batchBytes || rowPosition != count) {
             throw new InvalidDataException("The Crystal saved index batches do not cover the declared stream span.");
         }
-        return new CrystalSavedIndexCatalog(fields, streamId, width, count, batches);
+        if (unqualifiedColumnLayout) {
+            throw new NotSupportedException("The Crystal wide saved index uses an unqualified packed column metadata layout.");
+        }
+        return new CrystalSavedIndexCatalog(fields, streamId, width, count, presenceBytes, batches);
     }
 
     internal sealed class Field : CrystalDatabaseField {
@@ -141,6 +163,7 @@ internal sealed class CrystalSavedIndexCatalog {
 }
 
 internal enum CrystalSavedFieldType {
+    Int16 = 2,
     Int32 = 4,
     Number = 6,
     Currency = 7,

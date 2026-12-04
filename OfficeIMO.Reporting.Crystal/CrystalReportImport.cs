@@ -101,26 +101,28 @@ public static partial class CrystalReportImport {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            var report = CompileReport(compound, data, inspectedRecords, formatKey, useSavedData,
+            var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, inspectedRecords, formatKey, settings, cancellationToken);
+            var report = CompileReport(compound, data, catalog, decodedBytes, formatKey, useSavedData,
                 defaultPrintMarginTwips, settings, cancellationToken);
             return (report.Definition, report.SavedData);
         });
 
-    private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
-        int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
+    private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes) ReadSavedCatalog(
+        OfficeCompoundFileReader.ReadSession compound, byte[] data, int inspectedRecords, byte[]? formatKey,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         using Stream? manager = TryOpenRootStream(compound, "DataSourceManager", indexed: true);
-        if (manager is null && useSavedData) {
-            throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
-        }
+        if (manager is null) return (null, data.Length);
 
-        CrystalSavedIndexCatalog? catalog = null;
-        int decodedBytes = data.Length;
-        if (manager is not null) {
-            byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-                schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes);
-            catalog = CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken);
-            decodedBytes += metadata.Length;
+        byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
+            schema: 0x0701, remainingBytes: settings.MaxResourceBytes - data.Length);
+        return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), data.Length + metadata.Length);
+    }
+
+    private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
+        CrystalSavedIndexCatalog? catalog, int decodedBytes, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        if (catalog is null && useSavedData) {
+            throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
         }
 
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
@@ -146,22 +148,20 @@ public static partial class CrystalReportImport {
         var saved = useSavedData
             ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey!, settings, cancellationToken)
             : null;
-        return new CrystalReportCompilation(definition, saved, catalog?.RecordCount, compiled.RecordSelectionUsesParameters);
+        return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters);
     }
 
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
-        int? DeclaredSavedRows, bool RecordSelectionUsesParameters);
+        bool RecordSelectionUsesParameters);
 
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         using Stream contents = OpenRootStream(compound, "Contents");
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-        using Stream manager = OpenRootStream(compound, "DataSourceManager", indexed: true);
-        byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, schema: 0x0701,
-            remainingBytes: settings.MaxResourceBytes - definition.Length);
-        var catalog = CrystalSavedIndexCatalog.Read(definition, metadata, settings, cancellationToken);
-        return (definition, catalog, definition.Length + metadata.Length);
+        var (catalog, decodedBytes) = ReadSavedCatalog(compound, definition, inspectedRecords, formatKey, settings, cancellationToken);
+        return (definition, catalog ?? throw new InvalidDataException("The Crystal report must have one root DataSourceManager stream."),
+            decodedBytes);
     }
 
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
@@ -193,8 +193,8 @@ public static partial class CrystalReportImport {
         }
     }
 
-    private static Stream OpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) =>
-        TryOpenRootStream(compound, name, indexed)
+    private static Stream OpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name) =>
+        TryOpenRootStream(compound, name)
             ?? throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
 
     private static Stream? TryOpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) {
