@@ -4,7 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow) {
+    private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         Require(format.ReadUInt16() == 1, "Suppressed object");
@@ -16,6 +16,7 @@ internal sealed partial class CrystalLayoutReader {
         canGrow = grow == 1;
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        Require(expectedTail is null || format.Matches(expectedTail), "Extended object formatting");
         ReadUnsetReferences(wrapper, 14);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;

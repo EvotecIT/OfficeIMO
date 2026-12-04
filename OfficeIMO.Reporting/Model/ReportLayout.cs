@@ -4,7 +4,8 @@ internal readonly record struct ReportRectangle(double Left, double Top, double 
 
 internal sealed record ReportSection(double Width, double Height, double LeftMargin, double TopMargin,
     double RightMargin, double BottomMargin, double BodyHeight, IReadOnlyList<ReportItem> Items,
-    ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false);
+    ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
+    IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null);
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
@@ -34,8 +35,10 @@ internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickn
 
 internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering }
 
+internal readonly record struct ReportBandAnchor(int Id, double Top, double Height);
+
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
-    ReportPageBreak PageBreak = ReportPageBreak.None) {
+    ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 }
 

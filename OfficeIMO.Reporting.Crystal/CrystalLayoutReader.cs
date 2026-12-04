@@ -18,6 +18,8 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
+    private readonly Dictionary<ushort, int> _authoredBandCounts = new();
+    private readonly List<ReportSpanningBox> _spanningBoxes = new();
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
@@ -113,6 +115,12 @@ internal sealed partial class CrystalLayoutReader {
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
+        if (_spanningBoxes.Count != 0) {
+            Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
+                && HasOneAuthoredBand(0x0095) && HasOneAuthoredBand(0x008f)
+                && Bands(0x008d).Count == 1 && Bands(0x008f).Count == 1,
+                "Spanning box section order or visibility");
+        }
         var pageHeader = Bands(0x0091);
         var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
@@ -130,13 +138,16 @@ internal sealed partial class CrystalLayoutReader {
             bodyHeight += band.Rectangle.Height;
         }
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
-            Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true);
+            Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true,
+            SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray());
         return new ReportDefinition("Crystal-Classic-PositionedBands", new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
     }
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
         _bands.TryGetValue(tag, out var values) ? values : Array.Empty<ReportPositionedBandItem>();
+
+    private bool HasOneAuthoredBand(ushort tag) => _authoredBandCounts.TryGetValue(tag, out int count) && count == 1;
 
     private string ReadString(CrystalRecordReader reader) => reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters);
 

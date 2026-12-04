@@ -1,0 +1,91 @@
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>Defines an open-on-break frame whose corners are attached to two report bands.</summary>
+internal sealed record ReportSpanningBox(int StartBand, int EndBand, double Left, double Right,
+    double StartOffset, double EndOffset, double Thickness);
+
+/// <summary>Resolves frames after header, body and footer bands have been placed.</summary>
+internal sealed class ReportSpanningBoxPlacement {
+    private readonly int _firstPage;
+    private readonly ReportSection _section;
+    private readonly HashSet<int> _anchorIds;
+    private readonly Dictionary<int, PlacedAnchor> _anchors = new();
+    private readonly List<PageBody> _bodies = new();
+
+    internal ReportSpanningBoxPlacement(ReportSection section, int firstPage) {
+        _section = section;
+        _firstPage = firstPage;
+        _anchorIds = new HashSet<int>(section.SpanningBoxes!.SelectMany(box => new[] { box.StartBand, box.EndBand }));
+    }
+
+    internal void Record(ReportBand band, double top, int page) {
+        if (band.Anchors is null) return;
+        foreach (var anchor in band.Anchors) {
+            if (!_anchorIds.Contains(anchor.Id)) continue;
+            if (_anchors.ContainsKey(anchor.Id)) throw Invalid("A box anchor appears more than once in the report section.");
+            _anchors.Add(anchor.Id, new PlacedAnchor(page, _section.TopMargin + top + anchor.Top, anchor.Height));
+        }
+    }
+
+    internal void EndPage(double headerBottom, double bodyBottom) =>
+        _bodies.Add(new PageBody(_section.TopMargin + headerBottom, _section.TopMargin + bodyBottom));
+
+    internal void Place(List<ReportPage> pages, ReportScope scope, CancellationToken token) {
+        var strokes = new Dictionary<int, List<PlacedReportItem>>();
+        foreach (var box in _section.SpanningBoxes!) {
+            var start = Resolve(box.StartBand, box.StartOffset);
+            var end = Resolve(box.EndBand, box.EndOffset);
+            if (start.Page > end.Page) throw Invalid("A box ends on a page before its start.");
+
+            double left = _section.LeftMargin + box.Left;
+            double width = box.Right - box.Left;
+            double halfStroke = box.Thickness / 2;
+            if (box.Left < 0 || !IsPositive(width) || box.Right > _section.Width - _section.LeftMargin - _section.RightMargin + .001
+                || !IsPositive(box.Thickness) || left - halfStroke < 0 || left + width + halfStroke > _section.Width) {
+                throw Invalid("A box stroke exceeds the horizontal page bounds or has an invalid width.");
+            }
+            scope.SpendWork(4L * (end.Page - start.Page + 1));
+            for (int page = start.Page; page <= end.Page; page++) {
+                token.ThrowIfCancellationRequested();
+                var body = _bodies[page - _firstPage];
+                double top = page == start.Page ? start.Top : body.Top;
+                double bottom = page == end.Page ? end.Top : body.Bottom;
+                double height = bottom - top;
+                if (!IsPositive(height)) throw Invalid("A box has no vertical extent on one of its pages.");
+                if (top < 0 || bottom > _section.Height || (page == start.Page && top - halfStroke < 0)
+                    || (page == end.Page && bottom + halfStroke > _section.Height)) {
+                    throw Invalid("A box stroke exceeds the vertical page bounds.");
+                }
+
+                if (!strokes.TryGetValue(page, out var items)) strokes.Add(page, items = new List<PlacedReportItem>());
+                items.Add(new PlacedReportRule(new ReportRectangle(left, top, 0, height), box.Thickness));
+                items.Add(new PlacedReportRule(new ReportRectangle(left + width, top, 0, height), box.Thickness));
+                if (page == start.Page) items.Add(new PlacedReportRule(new ReportRectangle(left, top, width, 0), box.Thickness));
+                if (page == end.Page) items.Add(new PlacedReportRule(new ReportRectangle(left, bottom, width, 0), box.Thickness));
+            }
+        }
+
+        foreach (var entry in strokes) {
+            token.ThrowIfCancellationRequested();
+            var page = pages[entry.Key];
+            scope.SpendWork(page.Items.Count);
+            entry.Value.AddRange(page.Items);
+            pages[entry.Key] = page with { Items = entry.Value.ToArray() };
+        }
+    }
+
+    private (int Page, double Top) Resolve(int id, double offset) {
+        if (!_anchors.TryGetValue(id, out var anchor)) throw Invalid("A box anchor was not placed on the report.");
+        if (double.IsNaN(offset) || offset < 0 || offset > anchor.Height + .001) {
+            throw Invalid("A box corner lies outside its anchored band.");
+        }
+        return (anchor.Page, anchor.Top + offset);
+    }
+
+    private static bool IsPositive(double value) => value > 0 && !double.IsInfinity(value);
+
+    private static ReportException Invalid(string message) => new("REPORT_DRAWING_BOUNDS", "Spanning box", message);
+
+    private readonly record struct PlacedAnchor(int Page, double Top, double Height);
+    private readonly record struct PageBody(double Top, double Bottom);
+}

@@ -13,6 +13,7 @@ internal enum CrystalReportFeature {
     FieldObject,
     TextObject,
     LineObject,
+    BoxObject,
     PictureObject,
     SubreportObject
 }
@@ -44,6 +45,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 (0x0700, 0x009f) => CrystalReportFeature.FieldObject,
                 (0x0700, 0x00a5) => CrystalReportFeature.TextObject,
                 (0x0700, 0x00aa) => CrystalReportFeature.LineObject,
+                (0x0700, 0x00ac) => CrystalReportFeature.BoxObject,
                 (0x0700, 0x00af) => CrystalReportFeature.PictureObject,
                 (0x0700, 0x00a3) => CrystalReportFeature.SubreportObject,
                 _ => null

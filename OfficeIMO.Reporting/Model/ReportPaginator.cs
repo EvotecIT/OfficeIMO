@@ -27,6 +27,7 @@ internal static class ReportPaginator {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
+        var boxes = section.SpanningBoxes is { Count: > 0 } ? new ReportSpanningBoxPlacement(section, pages.Count) : null;
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
         bool footerNeedsPageCount = section.PageBands?.FooterRequiresPageCount == true;
         int pageNumber = pages.Count + 1;
@@ -42,6 +43,7 @@ internal static class ReportPaginator {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
         }
         double used = firstHeader.Height;
+        double headerBottom = firstHeader.Height;
         double designBottom = 0;
 
         void EndPage() {
@@ -54,6 +56,7 @@ internal static class ReportPaginator {
                 Append(items, footer, section, bodyBottom, scope, repeat: true);
             }
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics));
+            boxes?.EndPage(headerBottom, bodyBottom);
             items.Clear();
         }
 
@@ -76,12 +79,15 @@ internal static class ReportPaginator {
                 }
                 Append(items, header, section, 0, scope, repeat: true);
                 used = header.Height;
+                headerBottom = header.Height;
             }
+            boxes?.Record(band, used, pages.Count);
             Append(items, band, section, used, scope);
             used += band.Height;
         }
 
         Append(items, firstHeader, section, 0, scope);
+        boxes?.Record(firstHeader, 0, pages.Count);
         foreach (var item in section.Items.OrderBy(item => item.Rectangle.Top)) {
             cancellationToken.ThrowIfCancellationRequested();
             double top = item.Rectangle.Top;
@@ -106,6 +112,7 @@ internal static class ReportPaginator {
         }
 
         EndPage();
+        boxes?.Place(pages, scope, cancellationToken);
     }
 
     private static double ReserveFooterHeight(IReadOnlyList<ReportItem> items) {
@@ -138,15 +145,20 @@ internal static class ReportPaginator {
         double height, CancellationToken cancellationToken) {
         if (items is null || items.Count == 0) return ReportBand.Space(0);
         var placedItems = new List<PlacedReportItem>();
+        List<ReportBandAnchor>? anchors = null;
         double top = 0;
         foreach (var item in items) {
             foreach (var band in item.Measure(scope, width, height - top, cancellationToken)) {
+                if (band.Anchors is not null) {
+                    anchors ??= new List<ReportBandAnchor>();
+                    foreach (var anchor in band.Anchors) anchors.Add(anchor with { Top = top + anchor.Top });
+                }
                 foreach (var placed in band.Items) {
                     placedItems.Add(placed with { Rectangle = placed.Rectangle with { Top = top + placed.Rectangle.Top } });
                 }
                 top += band.Height;
             }
         }
-        return new ReportBand(top, placedItems);
+        return new ReportBand(top, placedItems, Anchors: anchors);
     }
 }

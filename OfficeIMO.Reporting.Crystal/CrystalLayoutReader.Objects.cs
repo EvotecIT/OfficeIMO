@@ -3,10 +3,14 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private ReportItem ReadObject(CrystalRecordReader records, ushort bandType) {
+    private ReportItem? ReadObject(CrystalRecordReader records, ushort bandType) {
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
-        Require(schema == Schema && tag is 0x00a5 or 0x009f or 0x00aa or 0x00af, "Unsupported band object");
+        Require(schema == Schema && tag is 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af, "Unsupported band object");
         if (tag == 0x00aa) return ReadLine(records, source, bandType);
+        if (tag == 0x00ac) {
+            ReadSpanningBox(records, source, bandType);
+            return null;
+        }
         if (tag == 0x00af) return ReadPicture(records, source);
         var geometry = source.ReadRecord(0x009e, Schema);
         var (width, height) = ReadObjectSize(geometry);
@@ -150,9 +154,9 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportImageItem(new ReportRectangle(left, top, width, height), _resources.ReadPicture(ordinal));
     }
 
-    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry) {
+    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool signedHeight = false) {
         double width = Points(geometry.ReadInt32());
-        double height = Points(geometry.ReadInt32());
+        double height = Points(signedHeight ? geometry.ReadSignedInt32() : geometry.ReadInt32());
         for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
         ReadString(geometry);
         Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
@@ -173,9 +177,8 @@ internal sealed partial class CrystalLayoutReader {
     private ReportHorizontalRule ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
         var drawing = source.ReadRecord(0x00a9, Schema);
         var geometry = drawing.ReadRecord(0x009e, Schema);
-        var (width, height) = ReadObjectSize(geometry);
-        Require(height == 0 && geometry.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-            255, 255, 255, 255, 255, 255, 255, 255]), "Line object metadata");
+        var (width, height) = ReadDrawingSize(geometry);
+        Require(height == 0, "Non-horizontal drawing line");
         int endSection = drawing.ReadUInt16();
         double right = Points(drawing.ReadWideNarrow());
         double bottom = Points(drawing.ReadWideNarrow());
@@ -192,6 +195,37 @@ internal sealed partial class CrystalLayoutReader {
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ab, Schema).Remaining == 0, "Conditional drawing line");
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke));
+    }
+
+    private void ReadSpanningBox(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
+        var drawing = source.ReadRecord(0x00a9, Schema);
+        var (width, designHeight) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema));
+        int endSection = drawing.ReadUInt16();
+        double right = Points(drawing.ReadWideNarrow());
+        double endOffset = Points(drawing.ReadWideNarrow());
+        var (left, startOffset) = ReadObjectPosition(records);
+        // The qualified ungrouped sequence is report header, page header, details, report footer.
+        Require(bandType == 0x008d && endSection == 3 && designHeight > 0 && right > left
+            && Math.Abs(right - left - width) < .001 && drawing.Matches([0, 0]) && source.Matches([0, 1]),
+            "Spanning box coordinates or section reference");
+        Require(ReadObjectFormat(records, out bool canGrow, [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]) == 0
+            && !canGrow, "Spanning box object options");
+        var wrapper = records.ReadRecord(0x00ed, Schema);
+        var border = wrapper.ReadRecord(0x00ec, Schema);
+        Require(border.Consume([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]),
+            "Spanning box fill or edge styles");
+        int stroke = border.ReadInt32();
+        Require(stroke > 0 && border.Matches([1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), "Spanning box border options");
+        ReadUnsetReferences(wrapper, 11);
+        Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ad, Schema).Remaining == 0, "Conditional spanning box");
+        _spanningBoxes.Add(new ReportSpanningBox(0x008d, 0x008f, left, right, startOffset, endOffset, Points(stroke)));
+    }
+
+    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry) {
+        var size = ReadObjectSize(geometry, signedHeight: true);
+        Require(geometry.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
+            255, 255, 255, 255, 255, 255, 255, 255]), "Drawing object metadata");
+        return size;
     }
 
     private (ReportExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,

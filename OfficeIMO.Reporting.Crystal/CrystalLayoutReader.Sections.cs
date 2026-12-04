@@ -25,6 +25,8 @@ internal sealed partial class CrystalLayoutReader {
         records.ReadRecord(0x009c, Schema);
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
         if (bandType is ushort tag) {
+            _authoredBandCounts.TryGetValue(tag, out int countBefore);
+            _authoredBandCounts[tag] = countBefore + sectionCount;
             if (!_bands.TryGetValue(tag, out var bands)) _bands[tag] = bands = new List<ReportPositionedBandItem>();
             Require(tag != 0x0095 || bands.Count == 0, "Multiple repeating detail areas");
             for (int i = 0; i < sectionCount; i++) {
@@ -42,10 +44,13 @@ internal sealed partial class CrystalLayoutReader {
                     continue;
                 }
                 var objects = new List<ReportItem>();
-                for (int j = 0; j < count; j++) objects.Add(ReadObject(records, tag));
+                for (int j = 0; j < count; j++) {
+                    if (ReadObject(records, tag) is { } item) objects.Add(item);
+                }
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
-                    tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank));
+                    tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
+                    anchorId: tag is 0x008d or 0x008f ? tag : null));
             }
         }
         records.ReadRecord(0x008b, Schema);

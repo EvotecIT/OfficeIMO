@@ -7,16 +7,18 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly IReadOnlyList<ReportItem> _items;
     private readonly string? _detailDataset;
     private readonly bool _suppressIfBlank;
+    private readonly int? _anchorId;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
-        string? detailDataset = null, bool suppressIfBlank = false) : base(rectangle) {
+        string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null) : base(rectangle) {
         _items = items;
         _detailDataset = detailDataset;
         _suppressIfBlank = suppressIfBlank;
+        _anchorId = anchorId;
     }
 
     internal ReportPositionedBandItem AtDesignTop(double top) =>
-        new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank);
+        new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId);
 
     internal bool HasFixedHeight => _detailDataset is null && !_suppressIfBlank;
 
@@ -52,6 +54,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             && decoration == default)) {
             return ReportBand.Space(0);
         }
-        return new ReportBand(Rectangle.Height, items);
+        var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, Rectangle.Height) } : null;
+        return new ReportBand(Rectangle.Height, items, Anchors: anchors);
     }
 }
