@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using OfficeIMO.Reporting.Model;
 using Token = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.Token;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
@@ -25,11 +26,13 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
     }
 
     private sealed class Parser {
+        private readonly string _name;
         private readonly CrystalFormulaTokens _tokens;
         private readonly Func<string, Operand> _resolve;
         private Token _current;
 
         internal Parser(string name, string source, Func<string, Operand> resolve) {
+            _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
             _current = _tokens.Read();
@@ -44,64 +47,141 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
 
         private Operand ReadValue(int depth) {
             Require(depth < 16, "The formula exceeds the conditional nesting limit.");
-            if (Take(TokenKind.Word, "Switch")) return ReadSwitch();
+            var first = ReadPrimary(depth);
+            if (!Take(TokenKind.Symbol, "+")) return first;
+            var terms = new List<Operand> { first };
+            do {
+                terms.Add(ReadPrimary(depth));
+            } while (Take(TokenKind.Symbol, "+"));
+            Require(terms.All(term => term.Type == CrystalSavedFieldType.String), "Concatenation requires text operands.");
+            string name = _name;
+            return new Operand(CrystalSavedFieldType.String, terms.Any(term => term.RequiresDetailRows), Concatenate,
+                1 + terms.Max(term => term.Depth));
+
+            string? Concatenate(ReportScope scope, CancellationToken token) {
+                var result = new StringBuilder();
+                foreach (var term in terms) {
+                    token.ThrowIfCancellationRequested();
+                    if (term.Value(scope, token) is not string text) return null;
+                    if (text.Length > CrystalFormulaTokens.MaximumStringCharacters - result.Length) {
+                        throw StringTooLong(name);
+                    }
+                    scope.SpendWork(text.Length + 1L);
+                    result.Append(text);
+                }
+                return result.ToString();
+            }
+        }
+
+        private Operand ReadPrimary(int depth) {
+            if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "If")) {
-                var test = ReadComparison();
+                var test = ReadComparison(depth + 1);
                 Expect(TokenKind.Word, "Then");
                 var positive = ReadValue(depth + 1);
                 Expect(TokenKind.Word, "Else");
                 var negative = ReadValue(depth + 1);
                 Require(positive.Type == negative.Type, "The conditional branches have different types.");
-                return new Operand(positive.Type, test.Operand.RequiresDetailRows || positive.RequiresDetailRows || negative.RequiresDetailRows,
+                return new Operand(positive.Type, test.RequiresDetailRows || positive.RequiresDetailRows || negative.RequiresDetailRows,
                     (scope, token) => test.Evaluate(scope, token) switch {
                         true => positive.Value(scope, token),
                         false => negative.Value(scope, token),
                         null => null
-                    }, 1 + Math.Max(test.Operand.Depth, Math.Max(positive.Depth, negative.Depth)));
+                    }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)));
             }
             if (_current.Kind == TokenKind.Field) return ReadReference();
-            string text = Read(TokenKind.String);
-            return new Operand(CrystalSavedFieldType.String, false, (_, _) => text);
+            if (Take(TokenKind.Symbol, "(")) {
+                var grouped = ReadValue(depth + 1);
+                Expect(TokenKind.Symbol, ")");
+                return grouped;
+            }
+            if (Take(TokenKind.Word, "Chr")) {
+                Expect(TokenKind.Symbol, "(");
+                int code = ReadInteger();
+                Require(code is >= 1 and <= 127, "The character is outside the qualified ASCII Chr range.");
+                Expect(TokenKind.Symbol, ")");
+                return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
+            }
+            return Constant(CrystalSavedFieldType.String, Read(TokenKind.String));
         }
 
-        private Operand ReadSwitch() {
+        private Operand ReadSwitch(int depth) {
             Expect(TokenKind.Symbol, "(");
-            var cases = new List<(Comparison Test, string Text)>();
+            var cases = new List<(Comparison Test, Operand Value)>();
             while (!Take(TokenKind.Word, "True")) {
-                var test = ReadComparison();
+                var test = ReadComparison(depth + 1);
                 Expect(TokenKind.Symbol, ",");
-                cases.Add((test, Read(TokenKind.String)));
+                cases.Add((test, ReadValue(depth + 1)));
                 Expect(TokenKind.Symbol, ",");
             }
             Expect(TokenKind.Symbol, ",");
-            string fallback = Read(TokenKind.String);
+            var fallback = ReadValue(depth + 1);
             Expect(TokenKind.Symbol, ")");
-            return new Operand(CrystalSavedFieldType.String, cases.Any(item => item.Test.Operand.RequiresDetailRows),
-                (scope, token) => {
-                    foreach (var item in cases) {
-                        switch (item.Test.Evaluate(scope, token)) {
-                            case true: return item.Text;
-                            case null: return null;
-                        }
-                    }
-                    return fallback;
-                }, 1 + (cases.Count == 0 ? 0 : cases.Max(item => item.Test.Operand.Depth)));
+            Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
+            return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
+                Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))));
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                object? selected = null;
+                // Crystal evaluates the arguments in order, even after finding the first matching expression.
+                foreach (var item in cases) {
+                    bool? matches = item.Test.Evaluate(scope, token);
+                    if (matches is null) return null;
+                    object? value = item.Value.Value(scope, token);
+                    if (value is null) return null;
+                    if (matches == true && selected is null) selected = value;
+                }
+                object? otherwise = fallback.Value(scope, token);
+                return otherwise is null ? null : selected ?? otherwise;
+            }
         }
 
-        private Comparison ReadComparison() {
-            var operand = ReadReference();
+        private Comparison ReadComparison(int depth) {
+            Require(depth < 16, "The formula exceeds the conditional nesting limit.");
+            if (Take(TokenKind.Symbol, "(")) {
+                var grouped = ReadComparison(depth + 1);
+                Expect(TokenKind.Symbol, ")");
+                return grouped;
+            }
+            var left = ReadReference();
             bool notEqual = Take(TokenKind.Symbol, "<>");
             if (!notEqual) Expect(TokenKind.Symbol, "=");
-            if (operand.Type == CrystalSavedFieldType.String) return new Comparison(operand, Read(TokenKind.String), notEqual);
-            Require(operand.Type == CrystalSavedFieldType.Number, "A comparison requires a text or numeric operand.");
+            Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number,
+                "A comparison requires a text or numeric operand.");
+            var right = _current.Kind == TokenKind.Field ? ReadReference() : left.Type == CrystalSavedFieldType.String
+                ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : Constant(CrystalSavedFieldType.Number, (double)ReadInteger());
+            Require(left.Type == right.Type, "The comparison operands have different types.");
+            return new Comparison(left, right, notEqual);
+        }
+
+        private int ReadInteger() {
             bool negative = Take(TokenKind.Symbol, "-");
             string digits = Read(TokenKind.Integer);
             Require(int.TryParse(negative ? "-" + digits : digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
                 out int number), "The numeric comparison literal exceeds the signed integer range.");
-            return new Comparison(operand, (double)number, notEqual);
+            return number;
         }
 
-        private Operand ReadReference() => _resolve(Read(TokenKind.Field));
+        private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value);
+
+        private Operand ReadReference() {
+            var reference = _resolve(Read(TokenKind.Field));
+            if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
+            string name = _name;
+            return reference with { Value = ReadCheckedValue };
+
+            object? ReadCheckedValue(ReportScope scope, CancellationToken token) {
+                var value = reference.Value(scope, token);
+                if (value is string text && text.Length > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
+                if (value is double number && (double.IsNaN(number) || double.IsInfinity(number))) {
+                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The formula requires a finite number.");
+                }
+                return value;
+            }
+        }
+
+        private static ReportException StringTooLong(string name) =>
+            new("CRYSTAL_FORMULA_RANGE", name, "The text exceeds the Crystal formula length limit.");
 
         private string Read(TokenKind kind) {
             Require(_current.Kind == kind, "The formula contains an unexpected operand.");
@@ -124,12 +204,17 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         }
     }
 
-    private sealed record Comparison(Operand Operand, object Literal, bool NotEqual) {
+    private sealed record Comparison(Operand Left, Operand Right, bool NotEqual) {
+        internal bool RequiresDetailRows => Left.RequiresDetailRows || Right.RequiresDetailRows;
+        internal int Depth => Math.Max(Left.Depth, Right.Depth);
+
         internal bool? Evaluate(ReportScope scope, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            object? value = Operand.Value(scope, token);
-            scope.SpendWork(value is string text ? text.Length + 1L : 1);
-            return value is null ? null : Equals(value, Literal) != NotEqual;
+            object? left = Left.Value(scope, token);
+            if (left is null) return null;
+            object? right = Right.Value(scope, token);
+            scope.SpendWork(left is string text ? Math.Min(text.Length, (right as string)?.Length ?? 0) + 1L : 1);
+            return right is null ? null : Equals(left, right) != NotEqual;
         }
     }
 }

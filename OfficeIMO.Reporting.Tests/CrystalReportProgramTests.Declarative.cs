@@ -56,6 +56,7 @@ public sealed partial class CrystalReportProgramTests {
             DeclarativeDefinition(languageOrdinal: cycle ? 0 : 3, cycle: cycle), promptLength: 16));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains(message, error.Message);
+        Assert.Equal("Caption", error.Location);
     }
 
     [Fact]
@@ -93,15 +94,80 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Empty(document.Choices);
     }
 
+    [Fact]
+    public void FieldDrivenTextFormulasPreserveLongTextAndCrystalBranchEvaluation() {
+        string value = new string('Æ', 300) + " ";
+        byte[] formulas = [
+            .. Calculated("Long description", "{Items.Label}", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Label", 0, 1)], longText: true),
+            .. Calculated("Choice", "Switch({Items.Code} = 4, 'OK' + Chr(13), True, Switch({Items.Code} = 3, '03', True, {@Long description}))",
+                CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("@Long description", 1, 7)],
+                longText: true, fieldEvaluation: true),
+            .. Calculated("Caption with label", "If ({Items.Code} = 4) Then 'ID ' + {@Choice} Else ' ' + {@Long description}",
+                CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("@Choice", 1, 8), Reference("@Long description", 1, 7)],
+                longText: true, fieldEvaluation: true),
+            .. Calculated("Optional label", "If ({Items.Code} = 4) Then 'Independent' Else ' ' + {@Long description}",
+                CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("@Long description", 1, 7)],
+                longText: true, fieldEvaluation: true),
+            .. Calculated("Grouped label", "( ' ' + {@Long description} )", CrystalSavedFieldType.String, false, true,
+                [Reference("@Long description", 1, 7)], longText: true),
+            .. Calculated("Label with comment", "// opening }\r\n{@Long description} // retained }\r\n + 'end'",
+                CrystalSavedFieldType.String, false, true, [Reference("@Long description", 1, 7)], longText: true),
+            .. Calculated("Compare values", "If {Items.Code} = {@Price} Then 'Same' Else 'Different'", CrystalSavedFieldType.String,
+                true, true, [Reference("Items.Code", 0, 0), Reference("@Price", 1, 2)])
+        ];
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, memoLabel: true, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        Assert.Equal(typeof(string), compiled.Dataset.FieldTypes!["Items.Label"]);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        var root = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 5000);
+        var first = root.Child(null, new[] { rows.Rows.Add((short)4, value) });
+        var second = root.Child(null, new[] { rows.Rows.Add((short)3, value) });
+        var missing = root.Child(null, new[] { rows.Rows.Add((short)4, DBNull.Value) });
+        var excessive = root.Child(null, new[] { rows.Rows.Add((short)3, new string('x', 65_534)) });
+        var invalidField = root.Child(null, new[] { rows.Rows.Add((short)4, new string('x', 65_535)) });
+        var invalidNumber = root.Child(null, new[] { rows.Rows.Add(double.NaN, value) });
+
+        Assert.Equal(value, compiled.ComputedFields[7].Expression!.Evaluate(first, default));
+        Assert.Equal("OK\r", compiled.ComputedFields[8].Expression!.Evaluate(first, default));
+        Assert.Equal("03", compiled.ComputedFields[8].Expression!.Evaluate(second, default));
+        Assert.Equal(" " + value, compiled.ComputedFields[9].Expression!.Evaluate(second, default));
+        Assert.Null(compiled.ComputedFields[8].Expression!.Evaluate(missing, default));
+        Assert.Equal("Independent", compiled.ComputedFields[10].Expression!.Evaluate(missing, default));
+        Assert.Equal(" " + value, compiled.ComputedFields[11].Expression!.Evaluate(first, default));
+        Assert.Equal(value + "end", compiled.ComputedFields[12].Expression!.Evaluate(first, default));
+        Assert.Equal("Same", compiled.ComputedFields[13].Expression!.Evaluate(first, default));
+        var numberError = Assert.Throws<ReportException>(() => compiled.ComputedFields[13].Expression!.Evaluate(invalidNumber, default));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", numberError.Code);
+        var error = Assert.Throws<ReportException>(() => compiled.ComputedFields[10].Expression!.Evaluate(excessive, default));
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", error.Code);
+        foreach (int ordinal in new[] { 7, 8 }) {
+            var fieldError = Assert.Throws<ReportException>(() => compiled.ComputedFields[ordinal].Expression!.Evaluate(invalidField, default));
+            Assert.Equal("CRYSTAL_FORMULA_RANGE", fieldError.Code);
+        }
+    }
+
+    [Fact]
+    public void TextFormulaStillRejectsPrintEvaluationFlags() {
+        var formula = Calculated("Print scope", "{Items.Label} + ' suffix'", CrystalSavedFieldType.String,
+            false, true, [Reference("Items.Label", 0, 1)], printCounter: true, longText: true, fieldEvaluation: true);
+        var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Declarative formula attributes", error.Message);
+    }
+
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
-        bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null) {
+        bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
+        byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
         return [
             .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
-            .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Code"), [(byte)CrystalSavedFieldType.Int16]))),
-            .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Label"), [(byte)CrystalSavedFieldType.String]))),
+            .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Code"), [(byte)codeType]))),
+            .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Label"), [(byte)(memoLabel ? CrystalSavedFieldType.Memo : CrystalSavedFieldType.String)]))),
             .. Calculated("Caption", caption, CrystalSavedFieldType.String, hasFormula: true, hasField: false,
                 includeDependencies ? [Reference(languageReference, 1, languageOrdinal)] : []),
             .. Calculated("Language", "Switch({?LanguageCode} = 11, 'DK', {?LanguageCode} = 9, 'DE', True, 'EN')",
@@ -114,6 +180,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Calculated("Counter", "WhilePrintingRecords; Global NumberVar Sequence; Sequence := Sequence + 1",
                 CrystalSavedFieldType.Number, hasFormula: false, hasField: false, [], printCounter: true),
             .. Calculated("Detached", "{Items.Legacy}", CrystalSavedFieldType.Number, hasFormula: false, hasField: true, []),
+            .. extraFormulas ?? [],
             .. LanguageParameter("LanguageCode", 0), .. additionalParameter ?? [],
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
             .. Record(0x0116, Word(1)), .. Record(0x0118, Name(counterName), [1, 1]), .. Record(0x0117),
@@ -129,14 +196,16 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
-        byte[][] references, bool printCounter = false) {
-        int width = type == CrystalSavedFieldType.String ? 20 : 8;
+        byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false) {
+        int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : 8;
+        int size = longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width;
         var flags = new byte[19];
         if (hasField) flags[2] = 1;
         if (hasFormula) flags[10] = 1;
         if (printCounter) flags[6] = flags[12] = 1;
+        if (fieldEvaluation) flags[16] = 1;
         return Record(0x0077, Record(0x0076,
-            Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(type == CrystalSavedFieldType.String ? 2 * width : width)),
+            Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(size)),
             Word(references.Length), references.SelectMany(reference => reference).ToArray(), FormulaSource(expression), [0], flags),
             new byte[4]);
     }

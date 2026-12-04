@@ -12,28 +12,34 @@ internal sealed partial class CrystalReportProgram {
     private string? _printCounterVariable;
     private bool _printCounterDeclared;
 
-    private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource, string source,
+    private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens, Token first) {
+        bool textValue = false;
         if (first.Kind == TokenKind.String && references.Length == 0) {
-            Require(tokens.Read().Kind == TokenKind.End, "Constant text formula");
-            int storedCharacters = first.Text.Length + 1;
-            Require(ReadDeclarativeType(metadata, storedCharacters) == CrystalSavedFieldType.String
-                && formula.Matches(new byte[19]), "Constant text formula attributes");
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(first.Text)));
-            return true;
+            var next = tokens.Read();
+            if (next.Kind == TokenKind.End) {
+                int storedCharacters = first.Text.Length + 1;
+                Require(ReadDeclarativeType(metadata, storedCharacters) == CrystalSavedFieldType.String
+                    && formula.Matches(new byte[19]), "Constant text formula attributes");
+                _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(first.Text)));
+                return true;
+            }
+            Require(next is { Kind: TokenKind.Symbol, Text: "+" }, "Constant text formula");
         }
 
-        bool alias = first.Kind == TokenKind.Field && source.IndexOf('}') == source.Length - 1;
-        bool conditional = IsWord(first, "If");
-        bool choice = IsWord(first, "Switch");
-        if (alias || conditional || choice) {
+        bool alias = false;
+        if (first.Kind == TokenKind.Field) {
+            var following = tokens.Read();
+            alias = following.Kind == TokenKind.End;
+            textValue = following is { Kind: TokenKind.Symbol, Text: "+" };
+        }
+        textValue |= first.Kind == TokenKind.String || first is { Kind: TokenKind.Symbol, Text: "(" }
+            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr");
+        if (alias || textValue) {
             var type = ReadDeclarativeType(metadata);
-            Require(alias || type == CrystalSavedFieldType.String, "Conditional text formula value type");
-            byte hasField = alias || conditional ? (byte)1 : (byte)0;
-            Require(formula.Consume([0, 0, hasField, 0, 0, 0, 0, 0, 0, 0])
-                && (alias ? formula.ReadNarrow() == 0 : formula.ReadNarrow() is 0 or 1)
-                && formula.Matches(new byte[8]), "Declarative formula attributes");
+            Require(alias || type == CrystalSavedFieldType.String, "Declarative text formula value type");
+            Require(ReadDeclarativeAttributes(formula, alias), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
@@ -64,6 +70,14 @@ internal sealed partial class CrystalReportProgram {
         return false;
     }
 
+    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias) {
+        if (alias) return formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        // The observed declarative profiles vary at these three positions. Require zero for all other flags.
+        return formula.Consume([0, 0]) && formula.ReadNarrow() is 0 or 1 && formula.Consume(new byte[7])
+            && formula.ReadNarrow() is 0 or 1 && formula.Consume(new byte[5])
+            && formula.ReadNarrow() is 0 or 1 && formula.Matches([0, 0]);
+    }
+
     private void ReadPrintCounterDeclaration(CrystalRecordReader opening, CrystalRecordReader records) {
         Require(!_printCounterDeclared && opening.ReadUInt16() == 1 && opening.Remaining == 0, "Print-time variable directory");
         var variable = records.ReadRecord(0x0118, Schema);
@@ -78,7 +92,8 @@ internal sealed partial class CrystalReportProgram {
         Require(metadata.ReadInt32() == 1 && metadata.ReadNarrow() == 0, "Declarative formula value metadata");
         int bytes = metadata.ReadInt32();
         Require(metadata.Remaining == 0 && (type switch {
-            CrystalSavedFieldType.String => width > 0 && bytes == 2 * width && (stringLength is null || stringLength == width),
+            CrystalSavedFieldType.String when stringLength is { } exact => width == exact && bytes == 2 * width,
+            CrystalSavedFieldType.String => width > 0 && (bytes == 2 * width || (width == 255 && bytes == 0x1fffe)),
             CrystalSavedFieldType.Number or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
@@ -103,16 +118,25 @@ internal sealed partial class CrystalReportProgram {
         CrystalComputedField Bind(int ordinal) {
             token.ThrowIfCancellationRequested();
             if (_computedFields.TryGetValue(ordinal, out var bound)) return bound;
-            Require(_declarativeFormulas.ContainsKey(ordinal) && active.Count < CrystalDeclarativeFormula.MaximumEvaluationDepth && active.Add(ordinal),
-                "Cyclic, deep, or unresolved formula dependency");
-            var pending = _declarativeFormulas[ordinal];
+            Require(_declarativeFormulas.TryGetValue(ordinal, out var pending), "Unresolved formula dependency");
+            string name = pending!.Name;
+            try {
+                Require(active.Count < CrystalDeclarativeFormula.MaximumEvaluationDepth && active.Add(ordinal),
+                    "Cyclic or deep formula dependency");
+                return BindFormula(ordinal, pending);
+            } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
+                throw new ReportException(ex.Code, name, ex.Message, ex);
+            }
+        }
+
+        CrystalComputedField BindFormula(int ordinal, DeclarativeSource pending) {
             // Producers may retain aliases to deleted database fields. These cannot define a printed value or operand.
             if (pending.UnlistedDatabaseAlias is { } alias && !fields.Contains(alias)) {
-                bound = new CrystalComputedField(pending.Name, pending.Type, null,
+                var unavailable = new CrystalComputedField(pending.Name, pending.Type, null,
                     "The formula alias refers to a database field absent from the report dataset.");
-                _computedFields.Add(ordinal, bound);
+                _computedFields.Add(ordinal, unavailable);
                 active.Remove(ordinal);
-                return bound;
+                return unavailable;
             }
             var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
             foreach (var reference in pending.References) {
@@ -129,7 +153,7 @@ internal sealed partial class CrystalReportProgram {
             });
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
             active.Remove(ordinal);
-            bound = new CrystalComputedField(pending.Name, pending.Type, expression);
+            var bound = new CrystalComputedField(pending.Name, pending.Type, expression);
             _computedFields.Add(ordinal, bound);
             return bound;
         }
@@ -157,7 +181,11 @@ internal sealed partial class CrystalReportProgram {
         switch (reference.Pool) {
             case 0:
                 var field = Resolve(reference);
-                var type = field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 ? CrystalSavedFieldType.Number : field.Type;
+                var type = field.Type switch {
+                    CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => CrystalSavedFieldType.Number,
+                    CrystalSavedFieldType.Memo => CrystalSavedFieldType.String,
+                    _ => field.Type
+                };
                 return new CrystalDeclarativeFormula.Operand(type, true, (scope, _) =>
                     ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name) switch { short value => (double)value, int value => (double)value, var value => value });
             case 1:

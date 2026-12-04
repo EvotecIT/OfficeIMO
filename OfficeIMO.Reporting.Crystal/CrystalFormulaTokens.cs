@@ -9,7 +9,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
 
     private const int MaxTokens = 2048;
     private const int MaxIdentifierCharacters = 254;
-    private const int MaxLiteralCharacters = 65534;
+    internal const int MaximumStringCharacters = 65534;
     private int _position;
     private int _count;
 
@@ -34,7 +34,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
         if (ch == '{') {
             int finish = source.IndexOf('}', _position);
             if (finish < 0) throw Unsupported(start, "A field reference is incomplete.");
-            if (finish - _position > MaxLiteralCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
+            if (finish - _position > MaximumStringCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
             string value = source.Substring(_position, finish - _position);
             _position = finish + 1;
             return new Token(TokenKind.Field, value, start);
@@ -47,7 +47,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '=') {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '=') {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");
@@ -65,7 +65,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             if (character != delimiter) continue;
             bool doubled = _position < source.Length && source[_position] == delimiter;
             int segmentLength = _position - segmentStart - (doubled ? 0 : 1);
-            if ((value?.Length ?? 0) + segmentLength > MaxLiteralCharacters) {
+            if ((value?.Length ?? 0) + segmentLength > MaximumStringCharacters) {
                 throw Unsupported(start, "The operand exceeds the Crystal length limit.");
             }
             if (!doubled) {

@@ -262,6 +262,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(bandType == 0x0095 && field.Index < _fields.Count, "Unresolved detail field");
                 var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
+                Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
                 return (new CrystalStaticExpression(field.Name, detail.Name), detail.Type, null);
             case 1:
                 if (!_computedFields.TryGetValue(field.Index, out var calculation) || field.Name != "@" + calculation.Name) {

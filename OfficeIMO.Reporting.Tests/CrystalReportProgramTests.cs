@@ -60,8 +60,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
-    public void TextFormulaRejectsAdditionalExpressions() {
-        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), text: "\"Literal\" + \"Suffix\"")));
+    public void TextFormulaRejectsUnqualifiedStatementSequences() {
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), text: "\"Literal\"; \"Suffix\"")));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("Constant text formula", error.Message);
     }

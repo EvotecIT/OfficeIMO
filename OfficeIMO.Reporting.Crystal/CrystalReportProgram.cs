@@ -208,7 +208,11 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
-            ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper);
+            try {
+                ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper);
+            } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED" && ex.Location == "Contents") {
+                throw new ReportException(ex.Code, name, ex.Message, ex);
+            }
             return;
         }
         string expectedName = kind switch {
@@ -333,7 +337,7 @@ internal sealed partial class CrystalReportProgram {
         }
         var tokens = new CrystalFormulaTokens(originalSource, name);
         var first = tokens.Read();
-        if (ReadDeclarativeFormula(ordinal, name, originalSource, source, references, metadata, formula, tokens, first)) return;
+        if (ReadDeclarativeFormula(ordinal, name, originalSource, references, metadata, formula, tokens, first)) return;
 
         Require(references.Length == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "Calculated number binding");
         var field = Resolve(references[0]);

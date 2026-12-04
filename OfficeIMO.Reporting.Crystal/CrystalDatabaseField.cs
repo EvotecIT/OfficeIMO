@@ -16,7 +16,7 @@ internal class CrystalDatabaseField {
         CrystalSavedFieldType.Int32 => typeof(int),
         CrystalSavedFieldType.Number => typeof(double),
         CrystalSavedFieldType.Currency => typeof(decimal),
-        CrystalSavedFieldType.String => typeof(string),
+        CrystalSavedFieldType.String or CrystalSavedFieldType.Memo => typeof(string),
         CrystalSavedFieldType.DateTime => typeof(DateTime),
         _ => throw new NotSupportedException($"Crystal database field type {(int)Type} is unsupported.")
     };
