@@ -79,6 +79,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 
 - [OfficeIMO.Excel on officeimo.com](https://officeimo.com/products/excel/) and the [Excel docs](https://officeimo.com/docs/excel/).
 - [Excel guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md), including [formula calculation](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-guide.md#formula-inspection-and-calculation-policy) and [remote loading](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel.remote-loading.md).
+- [Excel support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.excel-support-matrix.md): what can be created, read, edited and preserved for each XLSX capability.
 - [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Excel) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeExcel`, `New-OfficeExcel`). Command line: `officeimo convert book.xlsx book.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 

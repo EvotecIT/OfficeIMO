@@ -1,0 +1,133 @@
+# OfficeIMO Excel support matrix
+
+Last reviewed: 2026-12-04
+
+This matrix lists what `OfficeIMO.Excel` does with each SpreadsheetML capability in `.xlsx`, `.xlsm`, `.xltx` and `.xltm` workbooks. It covers the engine's own package layer; no Open XML SDK or Office installation is involved. A cell reads `Yes` only when a test or a runnable example exercises that operation. The [compatibility matrix](../Sources/OfficeIMO.Excel/COMPATIBILITY.md) covers XLS, XLSB and XML Spreadsheet 2003, and the [Excel guide](officeimo.excel-guide.md) shows the APIs with examples.
+
+Columns:
+
+- **Create**: the public API writes the feature into a new or loaded workbook.
+- **Read**: a typed API exposes the feature on a loaded workbook.
+- **Edit**: the public API changes or removes an existing instance.
+- **Preserve**: the feature survives load and save unchanged when the caller doesn't touch it.
+
+`Partial` means a useful subset with the limit named in the last column. `No` means there is no public API for that operation.
+
+## Cells and formatting
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Numbers, text, booleans | Yes | Yes | Yes | Yes | `ExcelCell.SetValue`, `ExcelSheet.CellValue`, `SetValues`, `GetValue`/`TryGetValue`. Integers beyond 15 digits use an exact text path. |
+| Dates and times | Yes | Yes | Yes | Yes | `DateTime`, `DateOnly`, `TimeOnly`, `TimeSpan` and `DateTimeOffset` with automatic number formats; 1900 and 1904 date systems. Offsets before the epoch are written as text. |
+| Error values | Yes | Yes | Yes | Yes | `SetError` with `ExcelErrorCode`. `#SPILL!` and `#CALC!` rich-value errors are read from cell metadata. |
+| Rich text runs | Yes | Yes | Yes | Yes | `SetRichText`, `GetRichText`, `ExcelRichTextRun`. |
+| Inline strings | Partial | Yes | Yes | Yes | The writer chooses shared or inline strings; there is no switch to force inline storage. |
+| Number formats | Yes | Yes | Yes | Yes | `SetNumberFormat` with built-in IDs or custom codes. The built-in table maps IDs 0–4, 9–22, 27, 30, 36–40 and 45–49; the locale-dependent IDs 5–8 and 41–44 aren't mapped. |
+| Fonts | Yes | Yes | Yes | Yes | Family, size, bold, italic, underline, strikethrough, colour, superscript and subscript on cells and ranges; `GetStyle()` returns `ExcelCellStyleInfo`. |
+| Fills | Yes | Yes | Yes | Yes | Solid fills through `SetFillColor` and linear gradients through `SetGradientFill`. Other pattern fills and path gradients are read and preserved but have no setter. |
+| Borders | Yes | Yes | Yes | Yes | `SetBorder` and `SetDiagonalBorder` per edge. |
+| Alignment, wrap, shrink, rotation | Yes | Yes | Yes | Yes | Horizontal and vertical alignment, `SetWrapText`, `SetShrinkToFit`, `SetTextRotation` (0–180 and stacked). |
+| Indent | No | Yes | No | Yes | Read through `ExcelCellStyleInfo.TextIndent`; there is no setter. |
+| Named cell styles | Yes | Yes | Yes | Yes | `DefineNamedStyle`, `GetNamedStyles`, `RemoveNamedStyle`, `ApplyNamedStyle`. `ExcelStyleDefinition` covers font, fill colour, alignment, wrap and number format, not borders or protection. |
+| Cell locked and formula hidden | No | No | No | Yes | Existing protection flags in the stylesheet are kept, but cells can't be unlocked or have formulas hidden through the API. |
+
+## Formulas and calculation
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Formulas | Yes | Yes | Yes | Yes | `SetFormula`, `GetFormulaText`, `GetFormulaCells`, `InspectFormulas`, `SearchFormulas`. A1 and R1C1 share one syntax tree, which also rewrites references after structural edits. |
+| Shared formulas | No | Yes | Partial | Yes | Read as expanded formulas and kept as written. Structural edits materialize them when they need to; the API never writes new shared formulas. |
+| Legacy array formulas | Yes | Yes | Yes | Yes | `SetArrayFormula`, `ClearArrayFormula`, `ExcelFormulaArrayInfo`. |
+| Dynamic arrays and spills | Yes | Yes | Yes | Yes | `SetDynamicArrayFormula`; recalculation resizes spill ranges and reports blocked spills. |
+| Newer functions | Yes | Yes | Yes | Yes | `_xlfn.` and `_xlws.` prefixes are added and removed automatically on write and read. |
+| Calculation engine | Partial | n/a | n/a | n/a | `Calculate`, `RecalculateSupportedFormulas` and custom functions through `ExcelCalculationOptions`. 206 functions are evaluated, covering logic, text, lookup (including `XLOOKUP`, `FILTER`, `SORT`, `UNIQUE`), statistics, date and time, and common financial functions. Formulas that use other functions keep their cached values. |
+| Calculation chain | n/a | n/a | n/a | Yes | Kept byte-identical on an untouched save and updated when formula edits require it. |
+| Recalculate on open | Yes | Partial | Yes | Yes | Calculation properties and full-calculation-on-load requests. |
+| Defined names | Yes | Yes | Yes | Yes | `SetNamedRange`, `SetNamedFormula`, `GetNamedRange`, `GetAllNamedRanges`, `RemoveNamedRange`, rename; workbook and sheet scope, hidden names. |
+
+## Worksheet structure and views
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Merged cells | Yes | Yes | Yes | Yes | `ExcelRange.Merge`, `Unmerge`, `GetMergedRanges`. |
+| Row heights and column widths | Yes | Yes | Yes | Yes | Per row and column plus sheet defaults; widths use the workbook's default-font grid. |
+| Hidden rows and columns | Yes | Yes | Yes | Yes | `SetRowHidden`, `SetColumnHidden`. |
+| Outline grouping | Yes | Yes | Yes | Yes | `GroupRows`, `GroupColumns`, outline levels and summary positions. |
+| AutoFit | Yes | n/a | Yes | n/a | Rows and columns, measured with font metrics; results can differ slightly from Excel's own measurement. |
+| Insert and delete rows, columns and cells | Yes | n/a | Yes | n/a | Formulas, names, tables, validation, conditional formatting, charts and pivots are remapped. `Plan*` methods dry-run the change; conflicts with pivots, arrays or tables fail before anything is written. |
+| Copy, move and transpose ranges | Yes | n/a | Yes | n/a | `CopyTo`, `MoveTo`, `TransposeTo`, with relative references translated. |
+| Sort a range | Yes | n/a | Yes | n/a | `SortByColumn` on ranges and tables sorts the cells physically. |
+| Find and replace | Yes | n/a | Yes | n/a | `FindFirst`, `ReplaceAll`, `Find` over values; formats aren't searched. |
+| Add, delete, rename and reorder sheets | Yes | Yes | Yes | Yes | Renaming rewrites formulas, charts, validation and conditional formatting. |
+| Copy sheets and merge workbooks | Yes | n/a | Yes | n/a | `CopyWorksheet`, `CopyWorksheetFrom`, `MergeWorkbookFrom`. Slicer frames are dropped when copying a sheet into another workbook. |
+| Hidden and very hidden sheets, tab colour | Yes | Yes | Yes | Yes | `SetHidden`, `SetVeryHidden`, `SetTabColor`. |
+| Freeze panes | Yes | Yes | Yes | Yes | `ExcelSheetView.Freeze` and unfreeze. |
+| Split panes | No | Partial | No | Yes | Split position and pane state are readable; splits can't be authored. |
+| Sheet view options | Yes | Yes | Yes | Yes | Zoom, gridlines, right-to-left, headings, zero values, normal, page layout and page break preview. Custom views are preserved only. |
+
+## Data features
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Conditional formatting | Yes | Yes | Yes | Yes | Cell value, formula, colour scales, data bars, icon sets, top/bottom, above average, duplicate and unique values, text, blanks, errors and dates occurring, including the Excel 2010 extensions. Rules can be read, updated, cloned, reordered and removed. Unknown imported rule types are editable only in their common fields. |
+| Data validation | Yes | Yes | Partial | Yes | Lists (inline, range, named range), whole number, decimal, date, time, text length and custom formulas, with input and error messages. Existing rules can have their messages updated or be removed; their criteria can't be changed in place. The Excel 2010 cross-sheet form is read and remapped but not written. |
+| Tables | Yes | Yes | Yes | Yes | `AddTable`, styles and banding options, totals row, resize, rename, schema and append. Calculated columns are preserved and remapped but can't be authored. |
+| Structured references | Yes | Yes | Yes | Yes | In formulas; the calculation engine evaluates the common forms. |
+| AutoFilter | Yes | Yes | Yes | Yes | Value lists, custom criteria, top 10, blanks and dynamic filters. Filter state is written; rows aren't hidden until Excel applies the filter. |
+| Pivot tables | Yes | Yes | Yes | Yes | Worksheet-range sources with rows, columns, values, filters, calculated fields, date and number grouping and styles; read back, materialize, update the source and refresh on open. OLAP and data-model sources aren't supported. |
+| Pivot charts | Yes | Partial | Partial | Yes | `AddPivotChartFromRange`. |
+| Slicers and timelines | Yes | Yes | Partial | Yes | Pivot slicers and timelines can be added, read and removed. Table slicers are read and preserved only. |
+| Query tables and connections | Partial | Yes | Partial | Yes | Connection and query-table chains can be authored, inspected and refreshed through a caller-provided host. Power Query definitions are kept as metadata and never executed. |
+
+## Charts and drawings
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Charts | Yes | Yes | Yes | Yes | Column, bar, line, area, pie, doughnut, scatter, bubble, radar, stock and surface charts, the 3-D variants and pie-of-pie, with stacked and 100% forms. Titles, axes, legends, data labels, point styles, style presets and data or range updates. |
+| Newer chart types | Yes | Yes | Partial | Yes | Funnel, waterfall, box and whisker, treemap, sunburst, histogram and Pareto. Data in imported charts of these types is read-only. |
+| Combo charts and secondary axes | Yes | Yes | Yes | Yes | |
+| Trendlines | Yes | Partial | Yes | Yes | `SetSeriesTrendline`, `ClearSeriesTrendline`. |
+| Error bars | No | Partial | No | Yes | Read for image export only. |
+| Chart sheets | No | Partial | Partial | Yes | Existing chart sheets are kept, hidden and copied; new ones can't be created. |
+| Sparklines | Yes | Yes | Yes | Yes | `AddSparklines`, `GetSparklines`, `SetSparklineType`, `RemoveSparklines`. |
+| Pictures | Yes | Yes | Partial | Yes | `AddImage` with one-cell, two-cell and absolute anchors, SVG with a PNG fallback, alt text, crop, rotation and flip. Pictures can be moved and resized but not removed or given new image bytes. |
+| Pictures in cells | Yes | Yes | Yes | Yes | `SetInCellImage`, `GetInCellImages`, `RemoveInCellImage`; they follow structural edits. |
+| Shapes and text boxes | No | Partial | No | Yes | Drawn in image and PDF export; no typed model or authoring. |
+| Form controls and ActiveX | No | Partial | Partial | Yes | Listed, extracted, replaced and removed as embedded payloads. |
+| OLE objects | No | Yes | Partial | Yes | Payloads can be listed, extracted, replaced and removed; new objects can't be inserted. |
+
+## Comments, links and review
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Notes (legacy comments) | Yes | Yes | Yes | Yes | `SetComment`, `SetCommentRichText`, `GetComments`, `FindComments`, `UpdateComments`, `ClearComment`. |
+| Threaded comments | Yes | Yes | Yes | Yes | Add, reply, resolve, update and remove. Mentions aren't authored. |
+| Hyperlinks | Yes | Yes | Yes | Yes | External URLs, internal cell links and picture links with tooltips. `mailto:` links use the same external path and aren't covered by an XLSX test. |
+| External workbook links | No | Partial | Partial | Yes | Links are preserved, remapped when sheets are copied, and their cached values can be removed. Targets aren't exposed, and links can't be updated or broken. |
+
+## Security, macros and workbook settings
+
+| Capability | Create | Read | Edit | Preserve | API and limits |
+| --- | --- | --- | --- | --- | --- |
+| Sheet protection | Yes | Yes | Yes | Yes | `Protect` with `ExcelSheetProtectionOptions`, `Unprotect`, table-editing preset. |
+| Workbook structure protection | Yes | Yes | Yes | Yes | `ProtectWorkbook`, `UnprotectWorkbook` for structure and windows separately. |
+| Allowed edit ranges | Yes | Yes | Yes | Yes | `SetAllowedEditRange`, `GetAllowedEditRanges`, `RemoveAllowedEditRange`. |
+| Password to open | Yes | Yes | Yes | Yes | Agile encryption on load and save, including `SaveCopy`. Workbooks using the older Standard encryption are rejected on load. |
+| Macros | Yes | Yes | Yes | Yes | `.xlsm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveMacros`, `ExtractMacros`, VBA signing and validation. Macros are never executed. |
+| Page setup | Yes | Yes | Yes | Yes | Orientation, paper size, margins, scaling, fit to page, centring and page order through `PageSetup` and `ApplyLayout`. |
+| Print headers and footers | Yes | Yes | Yes | Yes | Odd, even and first-page variants, section-level edits and header pictures. |
+| Print area, titles and page breaks | Yes | Yes | Yes | Yes | `PrintArea`, `SetPrintTitles`, manual row and column breaks. |
+| Document properties | Yes | Yes | Yes | Yes | Core, extended and custom properties. |
+| Themes | Yes | Yes | Yes | Yes | Create with a theme, read it, apply, rename and reset. |
+| Templates | Yes | Yes | Yes | Yes | Saving to `.xltx` or `.xltm` changes the package type; marker templates are filled through `ApplyTemplate`. |
+| Strict Open XML | n/a | Partial | Partial | Partial | Strict namespaces are recognized when loading and kept when saving styles, pivots and comments. The evidence uses converted test packages rather than workbooks saved by Excel in Strict mode. |
+
+## Large files and data exchange
+
+| Capability | Status | API and limits |
+| --- | --- | --- |
+| Streaming write | Yes | `CreateWriter` and the incremental table writer produce output while the source is still being read, without loading the workbook into memory. See [large-workbook guidance](officeimo.excel.large-workbook-guidance.md). |
+| Streaming read | Yes | `OpenReader` returns a `DbDataReader`; `EnumerateCells` walks a sheet without building the full model. |
+| Import | Yes | Objects, `DataTable`, `DataSet` and `DbDataReader` into sheets or tables. |
+| Export | Yes | `ToDataTable`, `RowsAs<T>`, JSON and XML table mappings. |
+| Other formats | Yes | XLSB and XLS load into the same model and save within their [documented subsets](../Sources/OfficeIMO.Excel/COMPATIBILITY.md); CSV, OpenDocument, PDF, HTML and image output come from the sibling packages. |

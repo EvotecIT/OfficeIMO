@@ -76,6 +76,7 @@ Conversions are methods on the document. `SaveAs*` methods return an `OfficeConv
 
 - [OfficeIMO.Word on officeimo.com](https://officeimo.com/products/word/) and the [Word docs](https://officeimo.com/docs/word/).
 - [Word guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-guide.md), [advanced contracts](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-advanced-contracts.md), [templates and mail merge](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-template-mail-merge-scenarios.md) and [Word and HTML support](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-html-support-matrix.md).
+- [Word support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.word-support-matrix.md): what can be created, read, edited and preserved for each DOCX capability.
 - [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/Word) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficeWord`, `Export-OfficeWord`). Command line: `officeimo convert report.docx report.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 

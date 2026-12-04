@@ -48,6 +48,7 @@ The package README is the primary usage guide for its public API. These reposito
 
 ### Office formats and interoperability
 
+- [Word support matrix](officeimo.word-support-matrix.md), [Excel support matrix](officeimo.excel-support-matrix.md) and [PowerPoint support matrix](officeimo.powerpoint-support-matrix.md) — create, read, edit and preserve coverage for each Open XML capability.
 - [Security and protected-content capabilities](officeimo.security-capabilities.md)
 - [Word and Excel interoperability](officeimo.word-excel-interoperability.md)
 - [Word advanced editing and evidence contracts](officeimo.word-advanced-contracts.md)
