@@ -96,14 +96,14 @@ public static partial class CrystalReportImport {
 
     internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
         bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
-        CancellationToken cancellationToken = default) =>
+        CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
             var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
-                defaultPrintMarginTwips, settings, cancellationToken);
+                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts);
             return (report.Definition, report.SavedData);
         });
 
@@ -120,7 +120,7 @@ public static partial class CrystalReportImport {
 
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts) {
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
         }
@@ -144,9 +144,12 @@ public static partial class CrystalReportImport {
         ReportDefinition definition;
         var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
         try {
-            definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken);
-        } catch (Exception exception) when (exception is NotSupportedException || exception is ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
-            var printDiagnostic = new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
+            definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
+                usePortablePrinterFonts);
+        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
+            or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
+            string code = exception is InvalidDataException ? "CRYSTAL_PRINT_INVALID" : "CRYSTAL_PRINT_UNSUPPORTED";
+            var printDiagnostic = new ReportException(code, "Contents", exception.Message, exception);
             definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
                 CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
         }

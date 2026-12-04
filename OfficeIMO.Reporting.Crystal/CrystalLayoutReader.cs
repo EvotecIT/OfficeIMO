@@ -54,14 +54,19 @@ internal sealed partial class CrystalLayoutReader {
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+        CancellationToken cancellationToken, bool usePortablePrinterFonts = false) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken)
+            .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts);
 
-    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
+    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts) {
         var reader = new CrystalRecordReader(data);
         var margins = Array.Empty<int>();
-        double width = 0;
-        double height = 0;
+        CrystalRecordReader? pageSetup = null;
+        int pageSetupCount = 0;
+        int paperWidth = 0;
+        int paperHeight = 0;
+        bool hasPaperRectangle = false;
+        CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
             var value = reader.ReadRecord(out ushort tag, out ushort? schema);
@@ -70,8 +75,13 @@ internal sealed partial class CrystalLayoutReader {
             }
             switch (tag) {
                 case 0x0005:
-                    throw Unsupported("Device-specific printer layout is outside the supported native report profile.");
+                    Require(printer is null && !hasPaperRectangle, "Printer settings order");
+                    printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString);
+                    Require(!printer.Value.UsesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
+                    break;
                 case 0x0066: // PageSetup
+                    pageSetup = value;
+                    pageSetupCount++;
                     Require(value.ReadNarrow() == 0 && value.ReadNarrow() is 0 or 4 && value.ReadNarrow() == 0,
                         "Special page setup");
                     margins = new int[4];
@@ -82,10 +92,15 @@ internal sealed partial class CrystalLayoutReader {
                     }
                     break;
                 case 0x018e: // PaperRect
-                    width = Points(value.ReadInt32());
-                    height = Points(value.ReadInt32());
+                    Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
+                    paperWidth = value.ReadInt32();
+                    paperHeight = value.ReadInt32();
+                    hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
-                    Require(value.ReadUInt16() == 1 && value.Remaining == 0, "Paper options");
+                    Require(value.ReadUInt16() == 1 && (value.Remaining == 0 ||
+                        (printer is not null && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]))), "Paper options");
+                    Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
+                        "Device-specific printer layout");
                     break;
                 case 0x006c:
                     Require(ReadString(value).Length == 0 && ReadString(value).Length == 0, "Multi-column layout");
@@ -125,6 +140,12 @@ internal sealed partial class CrystalLayoutReader {
             }
         }
 
+        double width = Points(paperWidth);
+        double height = Points(paperHeight);
+        if (printer is not null) {
+            Require(pageSetupCount == 1, "Multiple or missing printer page setups");
+            Require(CrystalPrinterSettings.MatchesPageSetupTail(pageSetup!), "Printer page setup options");
+        }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
         ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]));

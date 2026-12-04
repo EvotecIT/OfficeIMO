@@ -73,7 +73,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x0005:
                     Require(!printerSettings, "Duplicate printer settings");
-                    ReadPrinterSettings(record, records);
+                    CrystalPrinterSettings.Read(record, records, Require, value => ReadString(value));
                     printerSettings = true;
                     break;
                 case 0x00e5:

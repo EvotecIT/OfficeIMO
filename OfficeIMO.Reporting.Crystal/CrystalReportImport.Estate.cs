@@ -6,7 +6,8 @@ public static partial class CrystalReportImport {
     /// <summary>Gets the inert estate inspector for native Crystal report containers and accessible definitions.</summary>
     public static ReportEstateFormat EstateFormat { get; } = CreateEstateFormat(null);
 
-    internal static ReportEstateFormat CreateEstateFormat(byte[]? formatKey, int defaultPrintMarginTwips = 200) {
+    internal static ReportEstateFormat CreateEstateFormat(byte[]? formatKey, int defaultPrintMarginTwips = 200,
+        bool usePortablePrinterFonts = false) {
         byte[]? key = formatKey is null ? null : (byte[])formatKey.Clone();
         return new ReportEstateFormat("Crystal Reports", [".rpt"], (source, token) => {
             long start = source.Position;
@@ -24,7 +25,8 @@ public static partial class CrystalReportImport {
 
             source.Position = start;
             try {
-                var inspected = InspectReport(source, key, defaultPrintMarginTwips, cancellationToken: token);
+                var inspected = InspectReport(source, key, defaultPrintMarginTwips, cancellationToken: token,
+                    usePortablePrinterFonts: usePortablePrinterFonts);
                 var features = inspected.Features.ToDictionary(item => item.Key.ToString(), item => item.Value, StringComparer.Ordinal);
                 // Root Contents alone does not identify prompts, saved data descriptors or separate print resources.
                 return new ReportEstateInspection(profile, Definition: inspected.Definition, Features: features,
