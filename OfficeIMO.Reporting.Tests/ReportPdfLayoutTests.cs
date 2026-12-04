@@ -7,10 +7,11 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportPdfLayoutTests {
     [Theory]
-    [InlineData("jewel green")]
-    [InlineData("deep burgundy")]
-    public void SubstituteFontMetricsPreserveTheTextInAFixedBox(string expected) {
-        var text = new ReportTextItem(new ReportRectangle(0, 0, 66, 11.05),
+    [InlineData("jewel green", 66)]
+    [InlineData("deep burgundy", 66)]
+    [InlineData("Copenhagen Sports and Cycle", 127.7)]
+    public void SubstituteFontMetricsPreserveTheTextInAFixedBox(string expected, double width) {
+        var text = new ReportTextItem(new ReportRectangle(0, 0, width, 11.05),
             new[] { new Literal(expected) }, 10, clipOverflow: true);
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 11.05, new[] { text }, UseStandardFontMetrics: true);
         var report = new ReportDefinition("FixedFontSubstitution", Array.Empty<ReportDataset>(),

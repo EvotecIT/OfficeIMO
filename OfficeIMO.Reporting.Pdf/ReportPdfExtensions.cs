@@ -98,7 +98,7 @@ public static partial class ReportPdfExtensions {
                                         item.FontSize), bounds.Width);
                                 }
                             }
-                            string text = item.ClipOverflow && !useNamedFont
+                            string text = item.ClipOverflow && !useNamedFont && !useSubstituteMetrics
                                 ? FixedFieldText(item.Value, bounds.Width - textLeftInset - .02,
                                     value => PdfWriter.GetStandardTextAdvance(value, FontFace(item), item.FontSize))
                                 : item.Value;
@@ -132,10 +132,14 @@ public static partial class ReportPdfExtensions {
                             if (useNamedFont) run.SetFontFamily(authoredFamily!);
                             if (item.Decoration.Underline) run.SetUnderline();
                             if (useSubstituteMetrics) {
-                                AdjustSubstituteMetrics(item, text, style, run);
+                                if (item.IsFieldHeading || item.ClipOverflow) {
+                                    run = FitComposedTextWidth(item, style, run, options, cancellationToken, out _);
+                                }
+                                AdjustSubstituteMetrics(item, run.Text, style);
                             } else if (useNamedFont && page.UseStandardFontMetrics) {
                                 run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
                             }
+                            if (run.Text.Length == 0) continue;
                             canvas.TextBox(new[] { run },
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
@@ -183,20 +187,8 @@ public static partial class ReportPdfExtensions {
         double inkTop, double inkBottom,
         PdfCreateOptions options, CancellationToken cancellationToken) {
         var bounds = item.Rectangle;
-        // The wrapper measures spaces and words separately. Leave room for rounding after scaling.
-        double width = bounds.Width - style.TextLeftInset - .05;
-        if (item.ClipOverflow) {
-            string fitted = FixedFieldText(run.Text, width, value =>
-                PdfWriter.MeasureUnwrappedCanvasLine(run.WithText(value), style, options, cancellationToken)?.Advance ?? 0D);
-            if (fitted != run.Text) run = run.WithText(fitted);
-        }
-
-        var line = PdfWriter.MeasureUnwrappedCanvasLine(run, style, options, cancellationToken);
-        if (line is null) return run;
-        if (item.IsFieldHeading || item.ClipOverflow) {
-            FitWidth(run, line.Advance, width);
-        }
-        if (line.Height > bounds.Height + .01) {
+        run = FitComposedTextWidth(item, style, run, options, cancellationToken, out var line);
+        if (line is not null && line.Height > bounds.Height + .01) {
             // Tight native boxes can hold the ink even when the font's nominal line box is taller.
             double minBaseline = Math.Max(0D, -inkTop + .02);
             double maxBaseline = bounds.Height - inkBottom - .02;
@@ -209,12 +201,34 @@ public static partial class ReportPdfExtensions {
         return run;
     }
 
-    private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style, PdfTextRun run) {
+    private static PdfTextRun FitComposedTextWidth(PlacedReportText item, PdfCanvasTextBoxStyle style, PdfTextRun run,
+        PdfCreateOptions options, CancellationToken cancellationToken, out PdfWriter.UnwrappedCanvasLine? line) {
+        // The wrapper measures spaces and words separately. Leave room for rounding after scaling.
+        double width = item.Rectangle.Width - style.TextLeftInset - .05;
+        string? measuredText = null;
+        PdfWriter.UnwrappedCanvasLine? measuredLine = null;
+        PdfWriter.UnwrappedCanvasLine? Measure(string value) {
+            if (value != measuredText) {
+                measuredLine = PdfWriter.MeasureUnwrappedCanvasLine(value == run.Text ? run : run.WithText(value), style, options, cancellationToken);
+                measuredText = value;
+            }
+            return measuredLine;
+        }
+        if (item.ClipOverflow) {
+            string fitted = FixedFieldText(run.Text, width, value => Measure(value)?.Advance ?? 0D);
+            if (fitted != run.Text) run = run.WithText(fitted);
+        }
+
+        line = Measure(run.Text);
+        if (line is not null && (item.IsFieldHeading || item.ClipOverflow)) {
+            FitWidth(run, line.Advance, width);
+        }
+        return run;
+    }
+
+    private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style) {
         var bounds = item.Rectangle;
         var face = FontFace(item);
-        if (item.IsFieldHeading || item.ClipOverflow) {
-            FitWidth(run, PdfWriter.GetStandardTextAdvance(text, face, item.FontSize), bounds.Width - style.TextLeftInset - .02);
-        }
         double inset = PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
         if (item.Decoration.Top != ReportLineStyle.None) {
             inset += (int)item.Decoration.Top - .25;
