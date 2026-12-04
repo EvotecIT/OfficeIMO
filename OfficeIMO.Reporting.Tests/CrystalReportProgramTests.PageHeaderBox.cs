@@ -14,7 +14,7 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CrystalRoundedBoxRepeatsInsideThePageHeader(bool extendedFormat) {
-        var (definition, fields) = ReadPageHeaderBox(PageHeaderBox(extendedFormat: extendedFormat));
+        var (definition, fields) = ReadPageHeaderObject(PageHeaderBox(extendedFormat: extendedFormat));
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
@@ -66,25 +66,25 @@ public sealed partial class CrystalReportProgramTests {
     public void CrystalPageHeaderBoxRejectsUnqualifiedSectionAndGeometry(int section, int bottom, int radius, int width, int height,
         bool includeReportHeader, string diagnostic) {
         var failure = Assert.Throws<ReportException>(() =>
-            ReadPageHeaderBox(PageHeaderBox(section, bottom, radius, width, height), includeReportHeader));
+            ReadPageHeaderObject(PageHeaderBox(section, bottom, radius, width, height), includeReportHeader));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
         Assert.Contains(diagnostic, failure.Message);
     }
 
-    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderBox(
-        byte[] box, bool includeReportHeader = true) {
+    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
+        byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null) {
         byte[] formulas = [
             .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Other", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Page", "'Account transaction'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Last label", "'End of this report!'", CrystalSavedFieldType.String, false, false, [])
         ];
-        byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, pageHeaderBackground: box);
+        byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, pageHeaderBackground: item);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
-        return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
+        return (CrystalLayoutReader.Read(layout, fields, program, resources!, 200, limits, default), fields);
     }
 
     private static byte[] PageHeaderBox(int section = 1, int bottom = 280, int radius = 100, int width = 1600, int height = 240,

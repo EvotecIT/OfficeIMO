@@ -171,13 +171,29 @@ internal sealed partial class CrystalLayoutReader {
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0, "Embedded picture conditions");
         var scale = records.ReadRecord(0x0009, Schema);
-        Require(scale.Consume(new byte[8]) && scale.ReadInt32() == 1000 && scale.ReadInt32() == 1000
-            && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        Require(scale.Remaining == 32 && scale.Consume(new byte[8]), "Embedded picture scaling or crop");
+        int scaleX = scale.ReadSignedInt32();
+        int scaleY = scale.ReadSignedInt32();
+        Require(scaleX > 0 && scaleY > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
         var embedding = records.ReadRecord(0x00bd, Schema);
         int ordinal = embedding.ReadInt32();
-        Require(ordinal > 0 && embedding.Matches([0, 0, 0, 0, 0, 1])
+        Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
+        bool classicReference = embedding.Remaining == 0;
+        Require((classicReference || embedding.Matches([0, 0]))
             && records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
-        return new ReportImageItem(new ReportRectangle(left, top, width, height), _resources.ReadPicture(ordinal));
+
+        var (bytes, image) = _resources.ReadPicture(ordinal);
+        if (!classicReference || scaleX != 1000 || scaleY != 1000) {
+            Require(MatchesPictureScale(width, image.Width, image.DpiX, scaleX)
+                && MatchesPictureScale(height, image.Height, image.DpiY, scaleY), "Embedded picture size and scaling");
+        }
+        return new ReportImageItem(new ReportRectangle(left, top, width, height), bytes);
+    }
+
+    // The stored frame already includes scaling. Allow rounding to a twip and a thousandth of the original size.
+    private static bool MatchesPictureScale(double points, int pixels, double dpi, int scale) {
+        double original = pixels * 72d / dpi;
+        return Math.Abs(points - original * scale / 1000) <= 0.025 + original / 2000;
     }
 
     private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool signedHeight = false) {

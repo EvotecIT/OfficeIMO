@@ -11,7 +11,7 @@ internal sealed class CrystalPrintResources {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly int _availableBytes;
-    private readonly Dictionary<int, byte[]> _images = new();
+    private readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> _images = new();
     private int _remainingBytes;
     private string? _title;
 
@@ -36,15 +36,16 @@ internal sealed class CrystalPrintResources {
         return _title = title;
     }
 
-    internal byte[] ReadPicture(int ordinal) {
-        if (_images.TryGetValue(ordinal, out var bytes)) return bytes;
+    internal (byte[] Bytes, OfficeImageInfo Info) ReadPicture(int ordinal) {
+        if (_images.TryGetValue(ordinal, out var image)) return image;
         string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
-        bytes = ReadBytes(path);
+        byte[] bytes = ReadBytes(path);
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info) || info.Format != OfficeImageFormat.Bmp) {
             throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
         }
-        _images.Add(ordinal, bytes);
-        return bytes;
+        image = (bytes, info);
+        _images.Add(ordinal, image);
+        return image;
     }
 
     private byte[] ReadBytes(string path) {
