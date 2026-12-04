@@ -6,7 +6,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Compiles the data-affecting classic report records separately from printed layout.</summary>
-internal sealed class CrystalReportProgram {
+internal sealed partial class CrystalReportProgram {
     private const ushort Schema = 0x0700;
     private static readonly StringComparer GroupComparer =
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
@@ -52,6 +52,7 @@ internal sealed class CrystalReportProgram {
         bool reportOptions = false;
         bool promptOptions = false;
         bool groupName = false;
+        int summaryOrdinal = 0;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
@@ -67,20 +68,19 @@ internal sealed class CrystalReportProgram {
                     ReadFormula(record, _formulaOrdinal++);
                     break;
                 case 0x007f:
-                    ReadSummary(record);
+                    ReadSummary(record, summaryOrdinal++);
                     break;
                 case 0x0080:
                     ReadRunningSum(record);
                     break;
                 case 0x0079:
-                    Require(!groupName, "Multiple group names");
-                    var nameMetadata = record.ReadRecord(0x0071, Schema);
-                    Require(nameMetadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
-                    int groupNameLength = nameMetadata.ReadUInt16();
-                    Require(groupNameLength != 0 && nameMetadata.Consume([0, 0, 0, 1, 0, 0, 0])
-                        && nameMetadata.ReadUInt16() == 2 * groupNameLength && nameMetadata.Remaining == 0
-                        && record.Matches([0, 0, 0, 0, 0, 0, 1, 0]), "Group name metadata");
-                    groupName = true;
+                    ReadGroupName(record, ref groupName);
+                    break;
+                case CrystalCrossTabRecords.OpeningTag:
+                    ReadCrossTabAxes(record, records, token);
+                    break;
+                case 0x00b4:
+                    ReadCrossTabChart(record, records);
                     break;
                 case 0x018b:
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");
@@ -130,7 +130,8 @@ internal sealed class CrystalReportProgram {
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums);
+            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums,
+            BindCrossTabs());
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
@@ -145,6 +146,15 @@ internal sealed class CrystalReportProgram {
         var name = ReadReference(record);
         Require(name == ("Group #1 Name", 4, 0), "Nonstandard group name reference");
         Require(ReadReference(record) == ("@Group #1 Order", 1, 0), "Unqualified group direction reference");
+        ReadGroupOptions(record);
+        // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
+        // Group identity continues to use the original text.
+        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", "")) {
+            IgnoresSortPunctuation = true
+        };
+    }
+
+    private void ReadGroupOptions(CrystalRecordReader record) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
@@ -159,11 +169,6 @@ internal sealed class CrystalReportProgram {
         record.Skip(2); // Reserved producer word.
         Require(record.ReadUInt16() == 0 && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
-        // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
-        // Group identity continues to use the original text.
-        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", "")) {
-            IgnoresSortPunctuation = true
-        };
     }
 
     private void ReadFormula(CrystalRecordReader wrapper, int ordinal) {
@@ -193,8 +198,10 @@ internal sealed class CrystalReportProgram {
             23 => "Saved Data Selection",
             _ => string.Empty
         };
-        Require(expectedName.Length != 0 && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
-            && _formulaSlots.Add(kind), "Formula name or slot");
+        bool crossTabOrder = kind == 5 && name != expectedName && IsCrossTabOrderName(name);
+        Require(crossTabOrder || (expectedName.Length != 0
+            && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
+            && _formulaSlots.Add(kind)), "Formula name or slot");
         Require(kind == 5
             ? metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
             : metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]), "Formula value metadata");
@@ -205,7 +212,7 @@ internal sealed class CrystalReportProgram {
             && formula.Matches([0, 0, 0, 0, 0, 0, 0, 0])
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
-            Require(references == 0, "Empty formula with dependencies");
+            Require(!crossTabOrder && references == 0, "Empty formula with dependencies");
             return;
         }
         if (kind == 1 && references == 2) {
@@ -217,7 +224,12 @@ internal sealed class CrystalReportProgram {
         var field = Resolve(reference);
         if (kind == 5) {
             Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
-            _orderGuards.Add(field.Name);
+            if (crossTabOrder) {
+                Require(!_crossTabOrder.ContainsKey(name), "Duplicate cross-tab order formula");
+                _crossTabOrder.Add(name, (field, ordinal));
+            } else {
+                _orderGuards.Add(field.Name);
+            }
             return;
         }
         Require(kind == 1 && field.Type == CrystalSavedFieldType.String && _include is null, "Selection formula");
@@ -338,7 +350,7 @@ internal sealed class CrystalReportProgram {
         _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 
-    private void ReadSummary(CrystalRecordReader wrapper) {
+    private void ReadSummary(CrystalRecordReader wrapper, int ordinal) {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Non-sum summary");
@@ -349,10 +361,17 @@ internal sealed class CrystalReportProgram {
             "Summary type metadata");
         ReadUnset(summary);
         Require(summary.ReadUInt16() == 0 && summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0
-            && summary.Remaining == 0 && wrapper.ReadUInt16() == 1, "Conditional or percentage summary");
+            && summary.Remaining == 0, "Conditional or percentage summary");
+        int kind = wrapper.ReadUInt16();
         int level = wrapper.ReadUInt16();
-        Require(level is 0 or 1 && wrapper.Remaining == 0, "Unsupported summary scope");
-        _sums.Add(new ReportRecordSum(_sums.Count, field.Name, level != 0));
+        Require(wrapper.Remaining == 0, "Unsupported summary scope");
+        if (kind == 0 && level is > 0 and <= byte.MaxValue) {
+            Require(!_crossTabMeasures.ContainsKey(level), "Multiple summaries in a cross-tab");
+            _crossTabMeasures.Add(level, (field, ordinal));
+        } else {
+            Require(kind == 1 && level is 0 or 1, "Unsupported summary scope");
+            _sums.Add(new ReportRecordSum(ordinal, field.Name, level != 0));
+        }
     }
 
     private void ReadRunningSum(CrystalRecordReader wrapper) {

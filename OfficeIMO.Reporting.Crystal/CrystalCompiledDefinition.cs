@@ -5,4 +5,4 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnlyList<ReportParameter> Parameters,
     IReadOnlyList<CrystalComputedField> ComputedFields, bool RecordSelectionUsesParameters,
     IReadOnlyDictionary<int, CrystalPrintCondition> PrintConditions, IReadOnlyList<ReportRecordSum> Summaries,
-    IReadOnlyList<ReportRunningSum> RunningSums);
+    IReadOnlyList<ReportRunningSum> RunningSums, IReadOnlyList<CrystalCrossTabBinding> CrossTabs);

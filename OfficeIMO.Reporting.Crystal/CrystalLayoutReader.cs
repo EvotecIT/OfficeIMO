@@ -12,7 +12,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyList<CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
-    private readonly IReadOnlyList<ReportRecordSum> _sums;
+    private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
     private readonly IReadOnlyList<ReportRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
@@ -35,7 +35,7 @@ internal sealed partial class CrystalLayoutReader {
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
         _printConditions = compiled.PrintConditions;
-        _sums = compiled.Summaries;
+        _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
         _runningSums = compiled.RunningSums;
         _resources = resources;
         _limits = limits;
@@ -45,8 +45,10 @@ internal sealed partial class CrystalLayoutReader {
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+        CancellationToken cancellationToken) {
+        if (compiled.CrossTabs.Count != 0) throw Unsupported("Cross-tab pagination is outside the supported native report profile.");
+        return new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+    }
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
         var reader = new CrystalRecordReader(data);

@@ -47,23 +47,50 @@ internal class CrystalDatabaseField {
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if (tag != 0x009f) continue;
-            if (schema != 0x0700) throw FieldBindingUnsupported();
-            record.ReadRecord(0x009e, 0x0700);
-            if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field,
-                out int highlightCount) || highlightCount > 2) {
-                throw FieldBindingUnsupported();
+            switch (tag) {
+                case 0x009f:
+                    if (schema != 0x0700) throw FieldBindingUnsupported();
+                    record.ReadRecord(0x009e, 0x0700);
+                    if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field,
+                        out int highlightCount) || highlightCount > 2) {
+                        throw FieldBindingUnsupported();
+                    }
+                    Bind(field.Name, field.Pool, field.Index);
+                    break;
+                case 0x0077 when schema == 0x0700:
+                    var formula = record.ReadRecord(0x0076, 0x0700);
+                    formula.ReadRecord(0x0071, 0x0700);
+                    int count = formula.ReadUInt16();
+                    if (count > 2) throw FieldBindingUnsupported();
+                    for (int i = 0; i < count; i++) ReadBinding(formula);
+                    break;
+                case 0x007f when schema == 0x0700:
+                    var summary = record.ReadRecord(0x007e, 0x0700);
+                    summary.ReadRecord(0x0071, 0x0700);
+                    summary.Skip(4); // Summary operation fields are validated by CrystalReportProgram.
+                    ReadBinding(summary);
+                    break;
+                case CrystalCrossTabRecords.OpeningTag when schema == 0x0700:
+                    CrystalCrossTabRecords.ReadBody(records, token);
+                    break;
             }
-            var (name, pool, index) = field;
-            if (pool != 0) continue;
+        }
+        if (names.Length == 0 || names.Any(name => name is null)
+            || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
+        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type)).ToArray();
+
+        void ReadBinding(CrystalRecordReader record) {
+            string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+            Bind(name, record.ReadNarrow(), record.ReadUInt16());
+        }
+
+        void Bind(string name, int pool, int index) {
+            if (pool != 0) return;
             if ((uint)index >= (uint)declared.Count || declared[index].Name.Length == 0
                 || !name.EndsWith("." + declared[index].Name, StringComparison.Ordinal)
                 || (names[index] is { } known && known != name)) throw FieldBindingUnsupported();
             names[index] = name;
         }
-        if (names.Length == 0 || names.Any(name => name is null)
-            || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
-        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type)).ToArray();
     }
 
     private static ReportException FieldBindingUnsupported() => new("CRYSTAL_DATA_UNSUPPORTED", "Contents",

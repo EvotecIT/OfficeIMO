@@ -265,11 +265,10 @@ internal sealed partial class CrystalLayoutReader {
                     "Unqualified or empty calculated field");
                 return (calculation.Expression!, calculation.Type, null);
             case 2:
-                Require(field.Index < _sums.Count && bandType != 0x0095, "Unresolved summary scope");
-                var sum = _sums[field.Index];
-                var summary = _fields.Single(item => item.Name == sum.Field);
+                Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");
+                var summary = _fields.Single(item => item.Name == sum!.Field);
                 Require(field.Name == "Sum of " + summary.Name, "Conflicting summary field name");
-                if (sum.InGroup) {
+                if (sum!.InGroup) {
                     Require(bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
                     return (new CrystalStaticExpression(field.Name, scope => scope.GroupSummary(field.Index),
                         definition: new ReportExpressionDefinition.Sum(summary.Name, InGroup: true)), summary.Type, null);

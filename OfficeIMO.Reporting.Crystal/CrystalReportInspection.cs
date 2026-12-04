@@ -35,9 +35,10 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
         while (records.Remaining != 0) {
             cancellationToken.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if ((schema, tag) == (0x0700, 0x00b9)) {
-                ReadCrossTabForInventory(record, records, cancellationToken);
-            } else if ((schema, tag) == (0x0700, 0x00ba)) {
+            if ((schema, tag) == (0x0700, CrystalCrossTabRecords.OpeningTag)) {
+                record.ReadRecord(CrystalCrossTabRecords.HeaderTag, 0x0700);
+                CrystalCrossTabRecords.ReadBody(records, cancellationToken);
+            } else if ((schema, tag) == (0x0700, CrystalCrossTabRecords.ClosingTag)) {
                 throw new InvalidDataException("A Crystal cross-tab ends without an opening record.");
             }
 
@@ -55,7 +56,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 (0x0700, 0x00ac) => CrystalReportFeature.BoxObject,
                 (0x0700, 0x00af) => CrystalReportFeature.PictureObject,
                 (0x0700, 0x00a3) => CrystalReportFeature.SubreportObject,
-                (0x0700, 0x00b9) => CrystalReportFeature.CrossTabObject,
+                (0x0700, CrystalCrossTabRecords.OpeningTag) => CrystalReportFeature.CrossTabObject,
                 _ => null
             };
             if (feature is { } kind) {
@@ -65,19 +66,5 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
         }
 
         return new ReadOnlyDictionary<CrystalReportFeature, int>(features);
-    }
-
-    private static void ReadCrossTabForInventory(CrystalRecordReader opening, CrystalRecordReader records,
-        CancellationToken cancellationToken) {
-        opening.ReadRecord(0x00b8, 0x0700);
-        while (records.Remaining != 0) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if (tag == 0x00ba && schema == 0x0700 && record.Remaining == 0) return;
-            // The object's row and column groups share record tags with the report's own groups.
-            if (tag is 0x0001 or 0x0002 or >= 0x0082 and <= 0x009d or 0x00b9 or 0x00ba) break;
-        }
-
-        throw new InvalidDataException("A Crystal cross-tab is missing its end record before the enclosing report boundary.");
     }
 }
