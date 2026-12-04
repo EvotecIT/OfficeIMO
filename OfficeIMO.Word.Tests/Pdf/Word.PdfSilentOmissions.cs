@@ -200,6 +200,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_HiddenRubyRunStaysHidden() {
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Visible </w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:ruby>" +
+            "<w:rubyPr><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+            "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>HIDDENBASE</w:t></w:r></w:rubyBase></w:ruby></w:r></w:p>";
+
+        string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.Contains("Visible", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("HIDDENBASE", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
+    [Fact]
     public void SaveAsPdf_DrawsRubyBaseTextAndReportsTheGuide() {
         string body = "<w:p><w:r><w:t xml:space=\"preserve\">Ruby </w:t></w:r><w:r><w:ruby>" +
             "<w:rubyPr><w:rubyAlign w:val=\"distributeSpace\"/><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +

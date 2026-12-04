@@ -159,6 +159,11 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode run, OfficeXmlNode hyperlink) {
         OfficeXmlNode paragraphNode = paragraph.Node();
         WordParagraph view = paragraph._document.RunView(paragraphNode, run, hyperlink);
+        // A hidden run hides its ruby too; its base runs are not projected as visible text.
+        if (IsNativeHiddenTextRun(view, paragraph)) {
+            runs.Add(view);
+            return;
+        }
         var pending = new List<OfficeXmlNode>();
         foreach (OfficeXmlNode child in run.Elements()) {
             if (child.IsW("rPr")) continue;

@@ -241,4 +241,15 @@ public partial class Word {
         double title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox.Bottom;
         Assert.True(text > title, "The run's text is drawn before its chart in an equation paragraph.");
     }
+
+    [Fact]
+    public void SaveAsPdf_InlineChartWiderThanTheTextColumnIsScaledToFit() {
+        using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 1400);
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var page = pdf.GetPage(1);
+        var title = Assert.Single(page.GetWords(), word => word.Text == "ChartAfterText").BoundingBox;
+        double text = Assert.Single(page.GetWords(), word => word.Text == "TextBeforeChart").BoundingBox.Bottom;
+        Assert.True(title.Bottom < text, "The chart follows its text.");
+        Assert.True(title.Right <= page.Width, "The chart is scaled down to the text column instead of failing the export.");
+    }
 }

@@ -108,7 +108,10 @@ public sealed class PdfInlineImage : PdfInlineElement {
     }
 
     /// <summary>Creates an inline vector drawing, such as a chart or a shape, that flows between text runs like a picture.</summary>
-    /// <remarks>The drawing is copied and scaled to fill the inline frame. It is written as vector content, as an SVG picture is.</remarks>
+    /// <remarks>
+    /// The drawing is copied and scaled to fill the inline frame. It is written as vector content, as an SVG picture is.
+    /// A frame wider than the line it lands on is scaled down proportionally to the line width.
+    /// </remarks>
     public PdfInlineImage(OfficeDrawing drawing, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height,
         string? altText, global::OfficeIMO.OfficeLength baselineOffset)
         : base(width, height, baselineOffset, altText) {
@@ -126,6 +129,22 @@ public sealed class PdfInlineImage : PdfInlineElement {
         Block = new ImageBlock(OfficeDrawingSvgExporter.ToSvgBytes(snapshot), frameWidth, frameHeight, info, style,
             useDataSnapshot: true, svgDrawing: snapshot);
         Fit = style.Fit;
+        _drawing = snapshot;
+    }
+
+    private readonly OfficeDrawing? _drawing;
+
+    /// <summary>
+    /// A drawing frame wider than <paramref name="maxWidth"/>, scaled down proportionally to it; other images, and
+    /// drawings that fit, are returned unchanged.
+    /// </summary>
+    internal PdfInlineImage FitDrawingToWidth(double maxWidth) {
+        double width = Width.ToPoints();
+        if (_drawing == null || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
+        double scale = maxWidth / width;
+        return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth),
+            global::OfficeIMO.OfficeLength.Points(Height.ToPoints() * scale), AltText,
+            global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale));
     }
 }
 
