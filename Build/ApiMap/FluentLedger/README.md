@@ -104,57 +104,35 @@ object gets `X(o => ...)` configured in place, and an `ICollection<T>` gets one-
 the singular. `[Fluent("Name")]` renames a method, `[Child("Name")]` renames a collection's one-item methods and
 `[NoFluent]` leaves a member out; a collision is build error PFF002.
 
-`powerForge` records the outcome per row:
+`[FluentMutator]` on an internal `Set...` method generates the property-named method that calls it, with the same
+parameters and defaults, so a write path without a public setter or with several values becomes `Resolved()` or
+`Zones(left, center, right)`. `[Fluent]` on a struct generates by-value extensions for its mutators that return the same
+handle, and `[Fluent]` on a public nested class gives it its own methods. A getter that builds a new object on every
+read gets no in-place or add-item methods (PFF015).
+
+`powerForge` records the outcome per row for PowerForge.Generators 3.0.198:
 
 | Value | Meaning |
 | --- | --- |
-| `generated` | A property setter, or a `Set...` method whose property has a public setter (the method then retires). |
-| `generated-configure` | `X(o => ...)` on a read-only settings property, including a live wrapper (`getter-view`). |
+| `generated` | A property setter (`bool` and `bool?` get `X(value = true)`), or a `Set...` method with one value of the type of a property with a public setter (the method then retires). |
+| `generated-configure` | `X(o => ...)` on a read-only settings property, including an abstract settings type, which is configured only when set. |
 | `generated-collection` | One-item and range methods on a stored collection. |
-| `[Fluent("Verb")]` | A delegate property: PFF001 until it names a verb. |
-| `[Fluent("Name")]` | The generated name collides (`name-collision`): PFF002 until it is renamed or left out. Also a configured property rename (`property-rename`), whose 4.0 name differs from the one the generator derives. |
+| `configure` | A delegate property: set through the shared `Configure(x => x.Prop = ...)`; `[Fluent("Verb")]` only where a direct verb reads better. |
+| `[FluentMutator]` | A `Set...` method with no public setter behind it, or with several values, or on a value-type handle: mark it and make it internal. |
+| `[FluentMutator("Name")]`, `[Fluent("Name")]` | The generated name collides (`name-collision`): PFF002 until it is renamed or left out. Also a configured property rename (`property-rename`). |
+| `[Fluent]` | A live view over the receiver (`getter-view`) whose getter builds a new wrapper: the generator would leave it out (PFF015). |
 | `[Child("Name")]` | A collection whose one-item or range name is taken (`collection-collision`). |
-| `[NoFluent]` | Must be left out: a getter that copies (`getter-copies`), or a collection that is computed (`getter-computed`) or read-only, where generated methods would edit a throwaway object or throw. |
-| `gap:...` | Something OfficeIMO needs that the generator does not support yet (below). |
-
-### What PowerForge.Generators does not support yet
-
-These are generator changes, made in PSPublishModule as their own release. The summary in
-[`Build/ApiMap/fluent`](../fluent/README.md#powerforgegenerators) counts the rows for each.
-
-- **`gap:mutator`: a canonical write path without a public setter.** The generator only assigns public setters.
-  `WordComment.SetResolved(bool)` writes `Resolved`, whose setter is not public; `WordChart.SetRadialLayout(...)` has
-  no property at all. `[FluentForward]` reaches a static helper with one value, so each would need a handwritten
-  static wrapper. Needed: an attribute on an internal instance method (`[FluentMutator("Resolved")]`) that the
-  generated `Resolved(bool value = true)` calls.
-- **`gap:multi-value`: a configuration call with several values.** `PdfHeaderFooter.SetZones(left, center, right)`,
-  `PowerPointChart.SetAccessibility(alternativeText, dataSummary, includeDataSummary)`. Forwarding takes one value.
-  Needed: the mutator above with its full parameter list and defaults.
-- **`gap:value-handle`: value-type handles.** `ExcelCell` is a struct over the sheet, so `ExcelCell.SetBold(...)` and
-  the other cell setters cannot become `Bold()`: the generator only writes for classes. Needed: by-value
-  extensions on a struct (`this ExcelCell cell`) that call a handle mutator and return the same handle, without
-  allocating a wrapper.
-- **`gap:nullable-bool`: `bool?` properties.** `PdfViewerPreferencesOptions.CenterWindow` and
-  `WordParagraph.AvoidWidowAndOrphanOverride` get `X(bool? value)` with no default, so `X()` does not compile, and
-  `IsX` keeps its prefix. Needed: the `bool` rule (`X(bool? value = true)`, `IsX` to `X`) for `bool?`.
-- **`gap:receiver-shape`: nested option types.** `PowerPointExtractionExtensions.PowerPointExtractOptions`,
-  `TocBlock.Entry` and `ExcelDocument.ExcelTabularRowWriter` are nested, which the generator skips. Either they
-  move to the namespace or the generator learns nested types.
-- **`gap:settings-shape`: abstract settings types.** `PowerPointConnectionShape.StartShape` returns an abstract
-  `PowerPointShape`, which is not configured in place because the generator requires a concrete type. Only two rows;
-  configuring in place does not need to create the object.
-
-Not gaps, but worth folding into the generator: it configures a read-only settings property in place without looking
-at the getter and generates adders for any `ICollection<T>`, so the `[NoFluent]` rows must be marked by hand
-(`WordDocument.Charts` returns a new list on every read, `HtmlRenderRequest.Options` returns a clone).
+| `PFF015` | Left out by the generator: a getter that copies (`getter-copies`), or a collection that is computed (`getter-computed`) or read-only. |
+| `gap:generic-mutator` | A generic or static `Set...` method: `[FluentMutator]` takes only non-generic instance methods. |
+| `gap:receiver-shape` | A static or generic non-sealed type, or one nested in a generic or non-public type. |
 
 ## Migrating callers
 
 The rename runs after the SDK removal, against a regenerated ledger. It is mechanical because every row is keyed
 by `id` and carries its `proposed` call.
 
-1. **Add before removing.** Reference PowerForge.Generators, mark the receivers `[Fluent]`, add the attributes the
-   `powerForge` field names, and close the `gap:` rows in the generator first. The generated `Bold()` coexists with
+1. **Add before removing.** Reference PowerForge.Generators, mark the receivers `[Fluent]` and add the attributes the
+   `powerForge` field names. A `gap:` row is a generator change, made in PSPublishModule. The generated `Bold()` coexists with
    the public `SetBold()` (different names), so every caller still compiles.
 2. **Rewrite C# callers with a Roslyn codemod.** It opens each project with `MSBuildWorkspace` (Microsoft.Build.Locator
    and Microsoft.CodeAnalysis.Workspaces.MSBuild, build-time only), resolves every `rename` and `retire` row from its
