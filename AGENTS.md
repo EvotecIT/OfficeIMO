@@ -7,10 +7,12 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
 
 ## Layout
 
-- `OfficeIMO.<Format>/`: one engine or converter per project (`OfficeIMO.Word`,
-  `OfficeIMO.Word.Pdf`, `OfficeIMO.Reader.*`, ...), with `<Project>.Tests/`,
-  `.Benchmarks/`, `.Verification/` and `.AotSmoke/` siblings. `OfficeIMO/` is the
-  cross-format converter and batch package (tests in `Sources/OfficeIMO.Tests/`).
+- `Sources/`: every project, side by side. `Sources/OfficeIMO.<Format>/` is one
+  engine or converter (`OfficeIMO.Word`, `OfficeIMO.Word.Pdf`, `OfficeIMO.Reader.*`,
+  ...), with `<Project>.Tests/`, `.Benchmarks/`, `.Verification/` and `.AotSmoke/`
+  siblings. `Sources/OfficeIMO/` is the cross-format converter and batch package
+  (tests in `Sources/OfficeIMO.Tests/`); `Sources/TestSupport/` and
+  `Sources/Benchmarks/` hold shared test and benchmark code.
 - `OfficeIMO.slnx` is the full solution; `OfficeIMO.<Area>.slnf` filters scope
   it to one area (Word, Excel, Pdf, Html, Studio, PowerShell, Benchmarks, ...).
 - `PowerShell/PSWriteOffice/`: the module (C# cmdlets in `Sources/`, Pester
