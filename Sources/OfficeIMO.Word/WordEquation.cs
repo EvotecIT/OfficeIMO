@@ -217,7 +217,7 @@ namespace OfficeIMO.Word {
                     .FirstOrDefault(item => item.IsBackingElement(element));
                 if (equation != null) {
                     if (emittedEquations.Add(equation))
-                        segments.Add(WordEquationContentSegment.FromEquation(equation, source));
+                        segments.Add(WordEquationContentSegment.FromEquation(equation, source, element));
                     return;
                 }
                 if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
@@ -412,6 +412,8 @@ namespace OfficeIMO.Word {
         internal OfficeXmlNode SourceElement { get; }
         internal OfficeXmlNode ArtifactElement { get; }
         internal string? ArtifactVisibleText { get; }
+        /// <summary>The element an equation segment was read from, such as its <c>m:oMath</c>, for checks on its ancestors.</summary>
+        internal OfficeXmlNode EquationElement { get; private set; }
         internal bool IsRunArtifact => ArtifactElement.Exists;
         internal string VisibleText => Text ?? (!IsRunArtifact ? string.Empty
             : (ArtifactElement.NamespaceId == W && ArtifactElement.LocalName is "br" or "cr") ? "\n" : ArtifactVisibleText ?? string.Empty);
@@ -437,7 +439,8 @@ namespace OfficeIMO.Word {
 
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         internal static WordEquationContentSegment FromText(string text, OfficeXmlNode source) => new(text, null, source, default);
-        internal static WordEquationContentSegment FromEquation(WordEquation equation, OfficeXmlNode source) => new(null, equation, source, default);
+        internal static WordEquationContentSegment FromEquation(WordEquation equation, OfficeXmlNode source, OfficeXmlNode element) =>
+            new(null, equation, source, default) { EquationElement = element };
         internal static WordEquationContentSegment FromRunArtifact(OfficeXmlNode source, OfficeXmlNode artifact,
             string? visibleText = null) => new(null, null, source, artifact, visibleText);
     }

@@ -209,6 +209,45 @@ public partial class Word {
         Assert.Equal(shown, text.Contains("GoneEquation"));
     }
 
+    // Markup view draws a deleted equation struck through and an inserted one underlined, in the revision colour,
+    // the way it draws revised text.
+    [Theory]
+    [InlineData("del", true)]
+    [InlineData("ins", false)]
+    public void SaveAsPdf_MarkupDrawsRevisedEquationsLikeRevisedText(string revision, bool struck) {
+        string body =
+            "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" +
+            "<w:" + revision + " w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>RevisedEquation</m:t></m:r></m:oMath></w:" + revision + "></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        var page = pdf.GetPage(1);
+        // The two equations sit side by side, so their letters are found in the page text rather than as words.
+        var letters = page.Letters.ToList();
+        string pageText = string.Concat(letters.Select(letter => letter.Value));
+        List<UglyToad.PdfPig.Content.Letter> Letters(string text) {
+            int start = pageText.IndexOf(text, StringComparison.Ordinal);
+            Assert.True(start >= 0, pageText);
+            return letters.Skip(start).Take(text.Length).ToList();
+        }
+        static bool Marked(UglyToad.PdfPig.Content.Letter letter) {
+            var (r, g, b) = letter.Color.ToRGBValues();
+            return r > 0.6 && g < 0.2 && b < 0.2;
+        }
+        Assert.DoesNotContain(Letters("KeptEquation"), Marked);
+        var revisedLetters = Letters("RevisedEquation");
+        Assert.All(revisedLetters, letter => Assert.True(Marked(letter)));
+
+        // Decoration lines under the revised letters: a strike crosses the middle, an underline sits at the baseline.
+        double left = revisedLetters.Min(letter => letter.GlyphRectangle.Left), right = revisedLetters.Max(letter => letter.GlyphRectangle.Right);
+        double bottom = revisedLetters.Min(letter => letter.StartBaseLine.Y), top = revisedLetters.Max(letter => letter.GlyphRectangle.Top);
+        var lines = page.Paths.Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value)
+            .Where(bounds => bounds.Height < 3D && bounds.Width > 10D && bounds.Left < right && bounds.Right > left).ToList();
+        double middle = (bottom + top) / 2D;
+        Assert.Equal(struck, lines.Any(line => Math.Abs(line.Centroid.Y - middle) < (top - bottom) / 4D));
+        Assert.Equal(!struck, lines.Any(line => line.Centroid.Y < bottom + 1D && line.Centroid.Y > bottom - 4D));
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupShowsAParagraphDeletedInsideCustomXml() {
         string body =
