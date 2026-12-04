@@ -1,0 +1,67 @@
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Tokenizes the supported Crystal syntax while keeping comments and field delimiters out of execution.</summary>
+internal sealed class CrystalFormulaTokens(string source, string name) {
+    internal enum TokenKind { End, Word, Integer, Field, String, Symbol }
+    internal readonly record struct Token(TokenKind Kind, string Text, int Offset);
+
+    private const int MaxTokens = 2048;
+    private const int MaxIdentifierCharacters = 254;
+    private const int MaxLiteralCharacters = 65534;
+    private int _position;
+    private int _count;
+
+    internal Token Read() {
+        SkipTrivia();
+        int start = _position;
+        if (start == source.Length) return new Token(TokenKind.End, string.Empty, start);
+        if (++_count > MaxTokens) throw Unsupported(start, "The formula exceeds the token limit.");
+        char ch = source[_position++];
+        if (char.IsLetter(ch) || ch == '_') {
+            while (_position < source.Length && (char.IsLetterOrDigit(source[_position]) || source[_position] == '_')) {
+                _position++;
+            }
+            if (_position - start > MaxIdentifierCharacters) throw Unsupported(start, "The identifier exceeds the Crystal length limit.");
+            return FromSource(TokenKind.Word, start);
+        }
+        if (ch is >= '0' and <= '9') {
+            while (_position < source.Length && source[_position] is >= '0' and <= '9') _position++;
+            return FromSource(TokenKind.Integer, start);
+        }
+        if (ch is '{' or '"') {
+            char end = ch == '{' ? '}' : '"';
+            int finish = source.IndexOf(end, _position);
+            if (finish < 0) throw Unsupported(start, "A field reference or string literal is incomplete.");
+            if (finish - _position > MaxLiteralCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
+            string value = source.Substring(_position, finish - _position);
+            _position = finish + 1;
+            return new Token(ch == '{' ? TokenKind.Field : TokenKind.String, value, start);
+        }
+        if (ch == ':' && _position < source.Length && source[_position] == '=') {
+            _position++;
+            return FromSource(TokenKind.Symbol, start);
+        }
+        if (ch is '(' or ')' or '[' or ']' or ';' or '+' or '-' or '=') {
+            return FromSource(TokenKind.Symbol, start);
+        }
+        throw Unsupported(start, "The formula contains an unsupported token.");
+    }
+
+    internal ReportException Unsupported(int offset, string message) =>
+        new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
+
+    private Token FromSource(TokenKind kind, int start) => new(kind, source.Substring(start, _position - start), start);
+
+    private void SkipTrivia() {
+        while (_position < source.Length) {
+            if (char.IsWhiteSpace(source[_position])) {
+                _position++;
+            } else if (source[_position] == '/' && _position + 1 < source.Length && source[_position + 1] == '/') {
+                _position += 2;
+                while (_position < source.Length && source[_position] is not ('\r' or '\n')) _position++;
+            } else {
+                break;
+            }
+        }
+    }
+}

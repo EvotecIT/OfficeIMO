@@ -15,5 +15,6 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
   </ItemGroup>
 </Project>

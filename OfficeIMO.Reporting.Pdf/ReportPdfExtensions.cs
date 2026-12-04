@@ -7,6 +7,8 @@ namespace OfficeIMO.Reporting.Pdf;
 
 /// <summary>Writes prepared report pages through the OfficeIMO PDF engine.</summary>
 public static class ReportPdfExtensions {
+    private const double MinimumSubstituteWidthRatio = .90;
+
     /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
     public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
@@ -43,7 +45,9 @@ public static class ReportPdfExtensions {
                                 throw new ReportException("REPORT_PDF_LAYOUT", "Textbox", "The horizontal rules exceed the text box height.");
                             }
                             PaintTextBox(canvas, item);
-                            string text = item.ClipOverflow ? FixedFieldText(item) : item.Value;
+                            double textLeftInset = page.UseStandardFontMetrics && item.Alignment == ReportTextAlignment.Left
+                                ? StandardLeftInset(item) : 0D;
+                            string text = item.ClipOverflow ? FixedFieldText(item, textLeftInset) : item.Value;
                             if (text.Length == 0) {
                                 continue;
                             }
@@ -61,6 +65,7 @@ public static class ReportPdfExtensions {
                                 },
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
+                                TextLeftInset = textLeftInset,
                                 LineHeight = page.UseStandardFontMetrics
                                     ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
@@ -96,13 +101,18 @@ public static class ReportPdfExtensions {
             _ => PdfStandardFont.Helvetica
         };
 
-    private static string FixedFieldText(PlacedReportText item) {
+    private static double StandardLeftInset(PlacedReportText item) {
+        double inset = PdfWriter.GetStandardTextLeftInset(item.Value, FontFace(item), item.FontSize);
+        return inset > 0D && inset + .02 < item.Rectangle.Width / 2 ? inset + .02 : 0D;
+    }
+
+    private static string FixedFieldText(PlacedReportText item, double textLeftInset) {
         string text = item.Value;
         var face = FontFace(item);
-        double width = item.Rectangle.Width - .02;
+        double width = item.Rectangle.Width - textLeftInset - .02;
         int newline = text.IndexOfAny(new[] { '\r', '\n' });
         if (newline >= 0) text = text.Substring(0, newline);
-        if (PdfWriter.GetStandardTextAdvance(text, face, item.FontSize) <= width) return text;
+        if (width >= MinimumSubstituteWidthRatio * PdfWriter.GetStandardTextAdvance(text, face, item.FontSize)) return text;
         int[] starts = StringInfo.ParseCombiningCharacters(text);
         int first = 0;
         int last = starts.Length - 1;
@@ -120,11 +130,12 @@ public static class ReportPdfExtensions {
     private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style, PdfTextRun run) {
         var bounds = item.Rectangle;
         var face = FontFace(item);
-        if (item.IsFieldHeading) {
+        if (item.IsFieldHeading || item.ClipOverflow) {
             double advance = PdfWriter.GetStandardTextAdvance(text, face, item.FontSize);
-            if (advance > bounds.Width && bounds.Width >= 0.90 * advance) {
-                // Preserve both the heading and its fixed column while using a substitute face.
-                run.SetHorizontalTextScaling(100 * (bounds.Width - .02) / advance);
+            double availableWidth = bounds.Width - style.TextLeftInset - .02;
+            if (advance > availableWidth && availableWidth >= MinimumSubstituteWidthRatio * advance) {
+                // Preserve the text and its fixed column when the substitute face is slightly wider.
+                run.SetHorizontalTextScaling(100 * availableWidth / advance);
             }
         }
         double inset = PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);

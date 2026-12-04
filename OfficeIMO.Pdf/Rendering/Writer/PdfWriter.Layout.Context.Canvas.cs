@@ -509,11 +509,13 @@ internal static partial class PdfWriter {
             double paddingTop = style.EffectivePaddingTop;
             double paddingBottom = style.EffectivePaddingBottom;
             double textX = item.X + paddingLeft;
+            double lineX = textX + style.TextLeftInset;
             double textHeight = item.Height - paddingTop - paddingBottom;
             double textTopY = topY - paddingTop;
             double textBottomY = bottomY + paddingBottom;
             var prepared = PrepareCanvasTextBoxText(item.Runs, item.Width, style, currentOpts, cancellationToken);
             double textWidth = prepared.TextWidth;
+            double lineWidth = textWidth - style.TextLeftInset;
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
@@ -537,7 +539,7 @@ internal static partial class PdfWriter {
                 }
 
                 ReportRichPaintDiagnostics(PaintDiagnosticCodes.CanvasTextBox, "PdfCanvasTextBox", blockText, prepared.Lines, prepared.LineHeights,
-                    FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset), size, leading, textX, textWidth,
+                    FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset), size, leading, lineX, lineWidth,
                     new TableCellContentFrame(textX, textTopY, textWidth, textHeight), baselineFont: baseFont,
                     localTransform: CreateCanvasRotationTransform(item.X, bottomY, item.Width, item.Height, item.RotationAngle));
                 var annotations = rotated ? new System.Collections.Generic.List<LinkAnnotation>() : currentPage!.Annotations;
@@ -556,8 +558,8 @@ internal static partial class PdfWriter {
                     textBottomY,
                     textWidth,
                     textHeight,
-                    textX,
-                    textWidth,
+                    lineX,
+                    lineWidth,
                     structureType: _suppressCanvasAccessibilityWrappers ? null : "P",
                     markedContentId: markedContentId,
                     structurePage: _suppressCanvasStructureRegistration ? null : currentPage,

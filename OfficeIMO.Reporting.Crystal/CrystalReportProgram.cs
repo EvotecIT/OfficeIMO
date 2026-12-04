@@ -166,7 +166,8 @@ internal sealed class CrystalReportProgram {
         Require(references <= 2, "Formula with multiple dependencies");
         var reference = references != 0 ? ReadReference(formula) : (string.Empty, -1, -1);
         var second = references == 2 ? ReadReference(formula) : (string.Empty, -1, -1);
-        string source = ReadString(formula, allowWhitespace: true);
+        string originalSource = ReadString(formula, allowWhitespace: true);
+        string source = originalSource;
         int kind = formula.ReadNarrow();
         if (kind == 6) {
             ReadPrintCondition(ordinal, name, source, references, metadata, formula, wrapper);
@@ -174,10 +175,7 @@ internal sealed class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
-            Require(references == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
-                && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-                && wrapper.Matches([0, 0, 0, 0]), "Calculated field attributes");
-            ReadCalculatedNumber(name, source, Resolve(reference));
+            ReadCalculatedField(name, originalSource, source, references, reference, metadata, formula, wrapper);
             return;
         }
         string expectedName = kind switch {
@@ -280,9 +278,35 @@ internal sealed class CrystalReportProgram {
     private static bool SelectionMatches(string source, string expression) =>
         Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    private void ReadCalculatedNumber(string name, string source, CrystalDatabaseField field) {
-        Require(name.Length != 0 && _computedNames.Add(name) && field.Type == CrystalSavedFieldType.Number,
+    private void ReadCalculatedField(string name, string originalSource, string source, int references,
+        (string Name, int Pool, int Index) reference, CrystalRecordReader metadata,
+        CrystalRecordReader formula, CrystalRecordReader wrapper) {
+        Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
+        if (references == 0 && originalSource.Length == 0) {
+            Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+                && formula.Matches(new byte[19]), "Empty calculated field attributes");
+            _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            return;
+        }
+
+        Require(references == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             "Calculated number binding");
+        var field = Resolve(reference);
+        if (field.Type == CrystalSavedFieldType.String) {
+            Require(formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+                "Local number formula attributes");
+            var compiled = CrystalLocalNumberFormula.Compile(name, originalSource, field.Name);
+            _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, compiled));
+            return;
+        }
+
+        Require(field.Type == CrystalSavedFieldType.Number
+            && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            "Calculated number formula attributes");
+        ReadCalculatedNumber(name, source, field);
+    }
+
+    private void ReadCalculatedNumber(string name, string source, CrystalDatabaseField field) {
         const string number = @"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)";
         var terms = Regex.Match(source, @"\A" + Regex.Escape("{" + field.Name + "}")
             + $@"\s*\*\s*({number})\s*/\s*({number})\z", RegexOptions.CultureInvariant);

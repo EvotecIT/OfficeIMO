@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
         double width, double height, PdfCanvasTextBoxStyle style, PdfCreateOptions options) {
         double textHeight = height - style.EffectivePaddingTop - style.EffectivePaddingBottom;
         if (!IsFiniteCanvasMeasurement(width) || !IsFiniteCanvasMeasurement(height) ||
-            width <= style.EffectivePaddingLeft + style.EffectivePaddingRight || textHeight <= 0D) return null;
+            width <= style.EffectivePaddingLeft + style.EffectivePaddingRight + style.TextLeftInset || textHeight <= 0D) return null;
         PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
         if (NormalizeFallbackRuns(runs, baseFont, options)
             .Any(run => !CanWriteRunWithSelectedFont(run, baseFont, options))) return null;
@@ -86,7 +86,7 @@ internal static partial class PdfWriter {
         double size = (style.FontSize?.ToPoints()) ?? options.DefaultFontSize.ToPoints();
         double leading = (style.LineHeight?.ToPoints()) ?? size * 1.2D;
         PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
-        var wrap = WrapRichRunsWithSpacing(runs, textWidth, size, baseFont, leading,
+        var wrap = WrapRichRunsWithSpacing(runs, textWidth - style.TextLeftInset, size, baseFont, leading,
             null, DefaultParagraphTabStopWidth, options, style.LineSpacing, cancellationToken: cancellationToken);
         return (size, leading, baseFont, textWidth, wrap.Lines, wrap.LineHeights,
             MeasureRichLinesHeight(wrap.LineHeights, wrap.Lines.Count, leading));

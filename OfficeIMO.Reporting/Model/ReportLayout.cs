@@ -7,7 +7,8 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false);
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
-    IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false);
+    IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
+    bool FooterRequiresPageCount = false);
 
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics);
 

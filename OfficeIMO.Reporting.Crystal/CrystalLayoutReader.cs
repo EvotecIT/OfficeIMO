@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
+    private bool _footerRequiresPageCount;
     private bool _hasGroupBands;
     private ReportPageBreak _betweenGroups;
 
@@ -112,7 +113,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
         var pageHeader = Bands(0x0091);
         var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
-            _requiresPageScope, _requiresPrintDate);
+            _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
+        Require(!_footerRequiresPageCount || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
+            "Page totals with group numbering resets");
         var detail = Bands(0x0095)[0];
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         ReportItem detailBody = _hasGroupBands

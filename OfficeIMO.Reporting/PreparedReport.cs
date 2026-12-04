@@ -45,12 +45,10 @@ public sealed class PreparedReport {
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
-            var pages = new List<ReportPage>();
+            IReadOnlyList<ReportPage> pages = Array.Empty<ReportPage>();
             if ((_outputs & ReportOutputs.Pdf) != 0) {
                 var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters);
-                foreach (var section in _sections) {
-                    ReportPaginator.AddSection(section, scope, pages, _maxPages, cancellationToken);
-                }
+                pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken);
             }
             return new ReportResult(_outputs, pages, tables, evaluated);
         } catch {

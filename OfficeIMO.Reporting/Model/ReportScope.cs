@@ -11,13 +11,14 @@ internal sealed class ReportScope {
     private readonly ReportGroupResult? _recordGroup;
 
     private ReportScope(ExecutionState state, IReadOnlyList<DataRow> rows, string? name, ReportScope? parent,
-        ReportGroupResult? recordGroup = null, int? pageNumber = null) {
+        ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null) {
         _state = state;
         Rows = rows;
         _name = name;
         _parent = parent;
         _recordGroup = recordGroup ?? parent?._recordGroup;
         PageNumber = pageNumber ?? parent?.PageNumber ?? 1;
+        PageCount = pageCount ?? parent?.PageCount;
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
@@ -28,6 +29,7 @@ internal sealed class ReportScope {
     internal CultureInfo Culture => _state.Culture;
     internal DateTime? PrintDate => _state.PrintDate;
     internal int PageNumber { get; }
+    internal int? PageCount { get; }
     internal string? GroupKey => _recordGroup?.Key;
 
     internal IReadOnlyList<DataRow> Rows { get; }
@@ -38,7 +40,7 @@ internal sealed class ReportScope {
 
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
-    internal ReportScope ForPage(int number) => new(_state, Rows, _name, _parent, _recordGroup, number);
+    internal ReportScope ForPage(int number, int? count = null) => new(_state, Rows, _name, _parent, _recordGroup, number, count);
 
     internal T Parameter<T>(string name) {
         if (_state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) && value is T typed) return typed;

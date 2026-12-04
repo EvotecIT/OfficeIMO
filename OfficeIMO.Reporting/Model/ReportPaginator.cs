@@ -1,17 +1,41 @@
 namespace OfficeIMO.Reporting.Model;
 
 internal static class ReportPaginator {
-    internal static void AddSection(ReportSection section, ReportScope scope, List<ReportPage> pages,
-        int maxPages, CancellationToken cancellationToken) {
+    internal static IReadOnlyList<ReportPage> Paginate(IReadOnlyList<ReportSection> sections, ReportScope scope, int maxPages,
+        CancellationToken cancellationToken) {
+        var pages = new List<ReportPage>();
+        var deferredFooters = new List<DeferredFooter>();
+        foreach (var section in sections) {
+            AddSection(section, scope, pages, deferredFooters, maxPages, cancellationToken);
+        }
+
+        foreach (var deferred in deferredFooters) {
+            cancellationToken.ThrowIfCancellationRequested();
+            var footer = MeasurePageBands(deferred.Section.PageBands!.Footer, scope.ForPage(deferred.PageNumber, pages.Count),
+                deferred.AvailableWidth, deferred.AvailableHeight, cancellationToken);
+            var page = pages[deferred.PageIndex];
+            var items = new List<PlacedReportItem>(page.Items);
+            Append(items, footer, deferred.Section, deferred.BodyBottom, scope, repeat: true);
+            pages[deferred.PageIndex] = page with { Items = items.ToArray() };
+        }
+
+        return pages;
+    }
+
+    private static void AddSection(ReportSection section, ReportScope scope, List<ReportPage> pages,
+        List<DeferredFooter> deferredFooters, int maxPages, CancellationToken cancellationToken) {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
+        bool footerNeedsPageCount = section.PageBands?.FooterRequiresPageCount == true;
         int pageNumber = pages.Count + 1;
         var pageScope = pageScopeRequired ? scope.ForPage(pageNumber) : scope;
         var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
         var header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
-        var footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
+        var footer = footerNeedsPageCount
+            ? ReportBand.Space(ReserveFooterHeight(section.PageBands!.Footer))
+            : MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
         double bodyBottom = height - footer.Height;
         double bodyCapacity = bodyBottom - header.Height;
         if (bodyCapacity < 0 || firstHeader.Height > bodyBottom) {
@@ -24,20 +48,13 @@ internal static class ReportPaginator {
             if (pages.Count >= maxPages) {
                 throw new ReportException("REPORT_PAGE_LIMIT", "Page", $"The report exceeds {maxPages} pages.");
             }
-            Append(footer, bodyBottom, repeat: true);
+            if (footerNeedsPageCount) {
+                deferredFooters.Add(new DeferredFooter(section, pages.Count, pageNumber, width, height, bodyBottom));
+            } else {
+                Append(items, footer, section, bodyBottom, scope, repeat: true);
+            }
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics));
             items.Clear();
-        }
-
-        void Append(ReportBand band, double top, bool repeat = false) {
-            foreach (var item in band.Items) {
-                if (repeat) scope.SpendWork(item is PlacedReportText text ? text.Value.Length + 1 : 1);
-                var position = item.Rectangle;
-                items.Add(item with { Rectangle = position with {
-                    Left = section.LeftMargin + position.Left,
-                    Top = section.TopMargin + top + position.Top,
-                } });
-            }
         }
 
         void Place(ReportBand band) {
@@ -48,21 +65,23 @@ internal static class ReportPaginator {
                 if (pageScopeRequired) {
                     pageScope = scope.ForPage(pageNumber);
                     header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
-                    footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
+                    if (!footerNeedsPageCount) {
+                        footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
+                    }
                 }
                 bodyBottom = height - footer.Height;
                 bodyCapacity = bodyBottom - header.Height;
                 if (band.Height > bodyCapacity + 0.001) {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
-                Append(header, 0, repeat: true);
+                Append(items, header, section, 0, scope, repeat: true);
                 used = header.Height;
             }
-            Append(band, used);
+            Append(items, band, section, used, scope);
             used += band.Height;
         }
 
-        Append(firstHeader, 0);
+        Append(items, firstHeader, section, 0, scope);
         foreach (var item in section.Items.OrderBy(item => item.Rectangle.Top)) {
             cancellationToken.ThrowIfCancellationRequested();
             double top = item.Rectangle.Top;
@@ -88,6 +107,32 @@ internal static class ReportPaginator {
 
         EndPage();
     }
+
+    private static double ReserveFooterHeight(IReadOnlyList<ReportItem> items) {
+        double height = 0;
+        foreach (var item in items) {
+            if (item is not ReportPositionedBandItem { HasFixedHeight: true }) {
+                throw new ReportException("REPORT_PAGE_TOTAL_LAYOUT", "Footer", "A footer that uses the final page count must have a fixed height.");
+            }
+            height += item.Rectangle.Height;
+        }
+        return height;
+    }
+
+    private static void Append(List<PlacedReportItem> items, ReportBand band, ReportSection section, double top,
+        ReportScope scope, bool repeat = false) {
+        foreach (var item in band.Items) {
+            if (repeat) scope.SpendWork(item is PlacedReportText text ? text.Value.Length + 1 : 1);
+            var position = item.Rectangle;
+            items.Add(item with { Rectangle = position with {
+                Left = section.LeftMargin + position.Left,
+                Top = section.TopMargin + top + position.Top,
+            } });
+        }
+    }
+
+    private readonly record struct DeferredFooter(ReportSection Section, int PageIndex, int PageNumber,
+        double AvailableWidth, double AvailableHeight, double BodyBottom);
 
     private static ReportBand MeasurePageBands(IReadOnlyList<ReportItem>? items, ReportScope scope, double width,
         double height, CancellationToken cancellationToken) {

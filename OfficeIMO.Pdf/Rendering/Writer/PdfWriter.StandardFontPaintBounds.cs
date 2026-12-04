@@ -9,6 +9,11 @@ internal static partial class PdfWriter {
     internal static double GetStandardTextAdvance(string value, PdfStandardFont font, double size) =>
         EstimateSimpleTextWidth(value, font, size);
 
+    internal static double GetStandardTextLeftInset(string value, PdfStandardFont font, double size) =>
+        value.Length != 0 && PdfStandardFontWidths.TryGetHorizontalBounds1000(font, value[0], out int left, out _)
+            ? Math.Max(0D, -left * size / 1000D)
+            : 0D;
+
     // FontBBox values from Adobe's Core 14 AFMs, in 1/1000 em units:
     // https://download.macromedia.com/pub/developer/opentype/tech-notes/Core14_AFMs.zip
     // Use the painted WinAnsi glyphs rather than the font's largest accent or

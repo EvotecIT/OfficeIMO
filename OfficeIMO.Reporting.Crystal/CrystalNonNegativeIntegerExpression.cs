@@ -1,0 +1,15 @@
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Limits the observed bare integer style to the value range checked against native output.</summary>
+internal sealed class CrystalNonNegativeIntegerExpression(ReportExpression value) : ReportExpression(value.Source) {
+    internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
+        var result = value.Evaluate(scope, cancellationToken);
+        if (result is int number && number < 0) {
+            throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", Source,
+                "The negative integer layout is outside the qualified print profile.");
+        }
+        return result;
+    }
+}

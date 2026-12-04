@@ -33,16 +33,15 @@ internal sealed partial class CrystalLayoutReader {
             int paragraphAlignment = paragraph.ReadNarrow();
             Require(paragraphAlignment is 1 or 2 or 3 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
             int runCount = paragraph.ReadUInt16();
-            Require(runCount is 1 or 2 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
-                && (runCount == 1 || paragraph.Matches([0])), "Styled text paragraph runs");
+            Require(runCount is 1 or 2 or 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
+                && (runCount == 1 || paragraph.Matches([0]))
+                && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
-            var text = records.ReadRecord(0x00c2, Schema);
-            expressions.Add(new CrystalStaticExpression(ReadString(text)));
-            Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
-            font = ReadFont(records);
-            records.ReadRecord(0x00c3, Schema);
+            expressions.Add(ReadLiteralRun(records, out font));
             if (runCount == 2) {
                 expressions.Add(ReadPageNumberRun(records, bandType, font));
+            } else if (runCount == 4) {
+                ReadPageTotalRuns(records, font, expressions);
             } else {
                 Require(!canGrow, "Growing text object");
             }
@@ -59,9 +58,9 @@ internal sealed partial class CrystalLayoutReader {
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
-            expressions.Add(expression);
             font = ReadFont(records);
-            numberFormat = ReadFieldFormats(records, fieldType, explicitFormat);
+            numberFormat = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
+            expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool == 0 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
@@ -87,16 +86,42 @@ internal sealed partial class CrystalLayoutReader {
         _ => ReportTextAlignment.Left
     };
 
-    private CrystalStaticExpression ReadPageNumberRun(CrystalRecordReader records, ushort bandType, PrintFont expectedFont) {
-        var field = records.ReadRecord(0x00c4, Schema);
-        var reference = ReadFieldReference(field);
-        Require(reference == ("Page Number", 3, 17) && bandType == 0x0093
-            && field.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 3]), "Embedded text field metadata");
-        Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
-        var (expression, type, format) = ResolvePrintField(reference, bandType);
-        ReadFieldFormats(records, type, format);
-        Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
+    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, out PrintFont font) {
+        var text = records.ReadRecord(0x00c2, Schema);
+        var expression = new CrystalStaticExpression(ReadString(text));
+        Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
+        font = ReadFont(records);
+        Require(records.ReadRecord(0x00c3, Schema).Remaining == 0, "Literal text boundary");
         return expression;
+    }
+
+    private void ReadEmbeddedRun(CrystalRecordReader records, PrintFont expectedFont, string name, byte fieldIndex,
+        CrystalSavedFieldType type, string? format) {
+        var field = records.ReadRecord(0x00c4, Schema);
+        Require(ReadFieldReference(field) == (name, 3, (int)fieldIndex)
+            && field.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, fieldIndex, 3]), "Embedded text field metadata");
+        Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
+        ReadFieldFormats(records, type, format, out _, embeddedTotalFooter: fieldIndex is 0 or 16);
+        Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
+    }
+
+    private ReportExpression ReadPageNumberRun(CrystalRecordReader records, ushort bandType, PrintFont font) {
+        Require(bandType == 0x0093, "Embedded page number outside the footer");
+        ReadEmbeddedRun(records, font, "Page Number", 17, CrystalSavedFieldType.Int32, "0");
+        return ResolvePrintField(("Page Number", 3, 17), bandType).Item1;
+    }
+
+    private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
+        ReadEmbeddedRun(records, font, "Print Date", 0, CrystalSavedFieldType.DateTime, "d");
+        expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture)));
+        expressions.Add(ReadLiteralRun(records, out var separatorFont));
+        Require(separatorFont == font, "Mixed embedded text styling");
+        ReadEmbeddedRun(records, font, "Page N of M", 16, CrystalSavedFieldType.String, null);
+        expressions.Add(new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
+            "Page {0} of {1}", scope.PageNumber,
+            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Footer", "The page count is not available."))));
+        _requiresPrintDate = true;
+        _footerRequiresPageCount = true;
     }
 
     private ReportImageItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source) {
@@ -167,7 +192,7 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke));
     }
 
-    private (CrystalStaticExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,
+    private (ReportExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,
         ushort bandType) {
         switch (field.Pool) {
             case 0:
@@ -178,8 +203,9 @@ internal sealed partial class CrystalLayoutReader {
             case 1:
                 Require(bandType == 0x0095 && field.Index < _computedFields.Count, "Unresolved calculated field");
                 var calculation = _computedFields[field.Index];
-                Require(field.Name == "@" + calculation.Name, "Conflicting calculated field name");
-                return (calculation.Expression, calculation.Type, null);
+                Require(field.Name == "@" + calculation.Name && calculation.Expression is not null,
+                    "Unqualified or empty calculated field");
+                return (calculation.Expression!, calculation.Type, null);
             case 2:
                 Require(field.Index < _sums.Count && bandType != 0x0095, "Unresolved summary scope");
                 var sum = _sums[field.Index];
@@ -192,8 +218,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, summary.Name, field.Index), summary.Type, null);
             case 3 when field is ("Print Date", 3, 0) && bandType is 0x008d or 0x0091 or 0x0093:
                 _requiresPrintDate = true;
-                return (new CrystalStaticExpression(field.Name, scope => scope.PrintDate
-                    ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", field.Name, "Supply the print date in the report run options.")),
+                return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope)),
                     CrystalSavedFieldType.DateTime, "d");
             case 3 when field is ("Report Title", 3, 6) && bandType == 0x008d:
                 string title = _resources.ReadTitle();
@@ -212,4 +237,8 @@ internal sealed partial class CrystalLayoutReader {
                 throw Unsupported("Unqualified print field or scope");
         }
     }
+
+    private static System.DateTime PrintDate(ReportScope scope) =>
+        scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
+            "Supply the print date in the report run options.");
 }

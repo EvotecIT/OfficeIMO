@@ -25,6 +25,8 @@ public sealed class PdfCanvasTextBoxStyle {
     internal PdfLineSpacing? LineSpacing { get; set; }
     // Reserves space before the first baseline while preserving the original text clip.
     internal double TextTopInset { get; set; }
+    // Reserves space before the text origin while preserving the original text clip.
+    internal double TextLeftInset { get; set; }
 
     /// <summary>Background fill color. Set to null for a transparent text box.</summary>
     public global::OfficeIMO.OfficeColor? Background { get; set; } = global::OfficeIMO.OfficeColor.White;
@@ -205,6 +207,7 @@ public sealed class PdfCanvasTextBoxStyle {
             LineHeight = LineHeight,
             LineSpacing = LineSpacing,
             TextTopInset = TextTopInset,
+            TextLeftInset = TextLeftInset,
             Font = Font
         };
     }
