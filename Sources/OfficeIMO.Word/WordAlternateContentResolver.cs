@@ -31,7 +31,31 @@ internal static class WordAlternateContentResolver {
         SvgNamespaceUri
     };
 
+    // Older OfficeIMO versions wrote headers and footers whose choices require these prefixes without declaring them
+    // where the choice can see them. A prefix bound in scope still resolves to its binding.
+    private static readonly Dictionary<string, string> ConventionalPrefixNamespaces = new(System.StringComparer.Ordinal) {
+        ["wpc"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas",
+        ["wp14"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing",
+        ["wpg"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup",
+        ["wpi"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingInk",
+        ["wps"] = WordprocessingShapeNamespaceUri,
+        ["w14"] = "http://schemas.microsoft.com/office/word/2010/wordml",
+        ["w15"] = "http://schemas.microsoft.com/office/word/2012/wordml",
+        ["w16se"] = "http://schemas.microsoft.com/office/word/2015/wordml/symex",
+        ["w16cid"] = "http://schemas.microsoft.com/office/word/2016/wordml/cid",
+        ["w16"] = "http://schemas.microsoft.com/office/word/2018/wordml",
+        ["w16cex"] = "http://schemas.microsoft.com/office/word/2018/wordml/cex",
+        ["w16sdtdh"] = "http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash",
+        ["c14"] = Chart2010NamespaceUri,
+        ["c15"] = Chart2012NamespaceUri,
+        ["c16"] = Chart2014NamespaceUri,
+        ["asvg"] = SvgNamespaceUri
+    };
+
     private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
+
+    private static string? ConventionalPrefixNamespace(string prefix) =>
+        ConventionalPrefixNamespaces.TryGetValue(prefix, out string? namespaceUri) ? namespaceUri : null;
 
     internal static bool IsSupportedExtensionNamespace(string namespaceUri) => SupportedNamespaces.Contains(namespaceUri);
 
@@ -42,7 +66,7 @@ internal static class WordAlternateContentResolver {
     /// <summary>Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted.</summary>
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) =>
         alternateContent.Tree is { } tree
-            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands))
+            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands, ConventionalPrefixNamespace))
             : default;
 
     /// <summary>
