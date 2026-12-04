@@ -35,7 +35,10 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
             foreach (var header in _headers) {
                 var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
                 if (band.Height == 0) continue;
-                yield return band with { PageBreak = pageBreak, Record = group.Rows.FirstOrDefault() };
+                yield return band with {
+                    PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
+                    Record = group.Rows.FirstOrDefault()
+                };
                 pageBreak = ReportPageBreak.None;
             }
             foreach (var row in group.Rows) {

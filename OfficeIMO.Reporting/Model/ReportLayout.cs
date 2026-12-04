@@ -10,6 +10,8 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
     IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
     internal double? DeclaredBodyWidth { get; init; }
+    internal double RightMarginOverlap { get; init; }
+    internal double MeasurementWidth => Width - LeftMargin - RightMargin + RightMarginOverlap;
     internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
 }
@@ -67,6 +69,7 @@ internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem>
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
+    internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 
     // A logical table row already owns its content through its cells.

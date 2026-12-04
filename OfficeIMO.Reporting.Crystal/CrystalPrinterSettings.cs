@@ -17,11 +17,15 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private const int TrueTypeField = 0x4000;
     private const int CollateField = 0x8000;
     private const int FormNameField = 0x10000;
+    private const int DefaultFormFields = OrientationField | PaperSizeField | SourceField | DuplexField | FormNameField;
+    private const string DefaultFormName = "crPaperSizeDefault";
     private const int SubstituteDeviceFonts = 3;
     private const int ShortFields = 0xff1f;
     private const int Letter = 1;
     private const int A4 = 9;
     private const ushort Schema = 0x0700;
+
+    internal int RightMarginOverlapTwips => FormName == DefaultFormName ? 8 : 0;
 
     internal static CrystalPrinterSettings Read(CrystalRecordReader opening, CrystalRecordReader records,
         Action<bool, string> require, Func<CrystalRecordReader, string> readName) {
@@ -31,6 +35,8 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         require(fields != 0 && (fields & ~(ShortFields | FormNameField)) == 0, "Printer settings fields");
         int orientation = 0;
         int paperSize = 0;
+        int source = 0;
+        bool defaultDuplex = false;
         bool compatible = true;
         bool usesDeviceFonts = false;
         for (int field = 1; field < FormNameField; field <<= 1) {
@@ -41,9 +47,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
                 orientation = value;
             } else if (field == PaperSizeField) {
                 paperSize = value;
+            } else if (field == DuplexField && value == 0) {
+                defaultDuplex = true;
             } else {
                 compatible &= IsCompatibleDeviceOption(field, value);
                 usesDeviceFonts |= field == TrueTypeField && value == SubstituteDeviceFonts;
+                if (field == SourceField) source = value;
             }
         }
 
@@ -53,14 +62,19 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             require(settings.Remaining is >= 5 and <= 36, "Printer form name");
             form = readName(settings);
         }
+        if (defaultDuplex || form == DefaultFormName) {
+            compatible &= defaultDuplex && form == DefaultFormName && fields == DefaultFormFields && source == 15;
+        }
         require(settings.Remaining == 0 && records.ReadRecord(0x0006, Schema).Remaining == 0, "Printer settings boundary");
         return new CrystalPrinterSettings(orientation, paperSize, form, compatible, usesDeviceFonts);
     }
 
-    // The known extended PageSetup payload follows the four margins. Keep other extension profiles
-    // unqualified until their printer-dependent options can be interpreted.
-    internal static bool MatchesPageSetupTail(CrystalRecordReader setup) =>
-        setup.Remaining == 0 || setup.Matches([
+    internal bool MatchesPageSetupTail(CrystalRecordReader setup) => FormName == DefaultFormName
+        ? setup.Matches(DefaultFormPageSetupTail)
+        : setup.Remaining == 0 || setup.Matches(PageSetupTail);
+
+    // The known extended PageSetup payload follows the four margins.
+    private static readonly byte[] PageSetupTail = [
             0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
             0, 1, 0, 1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 1, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0, 1, 0, 1,
@@ -68,14 +82,24 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             0, 0, 0xf9, 0x65, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0,
             1, 0, 1, 0, 0, 0, 0
-        ]);
+        ];
+
+    private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
+
+    private static byte[] CreateDefaultFormPageSetupTail() {
+        var tail = (byte[])PageSetupTail.Clone();
+        tail[13] = 0;
+        tail[19] = 0;
+        tail[23] = 4;
+        return tail;
+    }
 
     /// <summary>Checks that the recorded device selection agrees with the authored paper geometry.</summary>
     internal bool MatchesPaperRectangle(int widthTwips, int heightTwips) {
         if (!HasCompatibleDeviceOptions || Orientation is not (1 or 2)) return false;
         var (shortEdge, longEdge) = PaperSize switch {
             Letter when FormName is "" or "Letter" or "8.5x11'' (Letter)" => (12240, 15840),
-            A4 when FormName is "" or "A4" or "A4 (210x297mm)" => (11906, 16838),
+            A4 when FormName is "" or "A4" or "A4 (210x297mm)" or DefaultFormName => (11906, 16838),
             _ => (0, 0)
         };
         if (shortEdge == 0) return false;

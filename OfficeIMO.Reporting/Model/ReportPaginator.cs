@@ -21,7 +21,7 @@ internal static partial class ReportPaginator {
         List<DeferredPageBands> deferredBands, int logicalPages, int maxPages, CancellationToken cancellationToken,
         List<ReportFlowSection>? flow) {
         RequirePageAvailable();
-        double width = section.Width - section.LeftMargin - section.RightMargin;
+        double width = section.MeasurementWidth;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
         var boxes = section.SpanningBoxes is { Count: > 0 } ? new ReportSpanningBoxPlacement(section, pages.Count) : null;
@@ -35,6 +35,7 @@ internal static partial class ReportPaginator {
         bool pageScopeRequired = pageBands?.RequiresPageScope == true;
         bool footerNeedsPageCount = pageBands?.FooterRequiresPageCount == true;
         int pageNumber = ++logicalPages;
+        bool restartOnNextPage = false;
         int horizontalPage = 1;
         bool firstLogicalPage = true;
         int firstPageIndex = pages.Count;
@@ -100,7 +101,8 @@ internal static partial class ReportPaginator {
             horizontalPage = horizontal;
             if (horizontal == 1) {
                 logicalPages++;
-                pageNumber = restartNumbering ? 1 : pageNumber + 1;
+                pageNumber = restartNumbering || restartOnNextPage ? 1 : pageNumber + 1;
+                restartOnNextPage = false;
                 firstLogicalPage = false;
                 if (headerUsesRecord) headerRecord = record ?? lastRecord ?? headerRecord;
             }
@@ -151,6 +153,7 @@ internal static partial class ReportPaginator {
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
             used += band.Height;
+            restartOnNextPage |= band.RestartPageNumberAfter;
             if ((headerUsesRecord || footerUsesRecord) && band.Record is { } placedRecord) lastRecord = placedRecord;
         }
 

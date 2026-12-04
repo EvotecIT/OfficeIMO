@@ -241,6 +241,11 @@ internal sealed partial class RdlWriter {
     }
 
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
+        if (item is ReportPositionedBandItem pageBand &&
+            (pageBand.PageBreakBefore != ReportPageBreak.None || pageBand.RestartPageNumberAfter)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
+                "A Crystal section-level page break or deferred page number restart has no qualified RDL translation.");
+        }
         if (item is not ReportPositionedBandItem band || band.HasSectionSuppression || band.UsesLastRecord ||
             (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
                 !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&

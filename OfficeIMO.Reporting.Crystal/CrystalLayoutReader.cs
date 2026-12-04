@@ -142,14 +142,16 @@ internal sealed partial class CrystalLayoutReader {
 
         double width = Points(paperWidth);
         double height = Points(paperHeight);
-        if (printer is not null) {
+        if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
-            Require(CrystalPrinterSettings.MatchesPageSetupTail(pageSetup!), "Printer page setup options");
+            Require(recordedPrinter.MatchesPageSetupTail(pageSetup!), "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
-        ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]));
-        if (_crossTabs.Count != 0) return MakeCrossTabLayout(width, height, margins);
+        // The default printer may round the paper rectangle inward from the authored content edge.
+        double rightMarginOverlap = Points(Math.Min(margins[1], printer?.RightMarginOverlapTwips ?? 0));
+        ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]) + rightMarginOverlap);
+        if (_crossTabs.Count != 0) return MakeCrossTabLayout(width, height, margins, rightMarginOverlap);
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
         if (_spanningBoxes.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
@@ -175,7 +177,8 @@ internal sealed partial class CrystalLayoutReader {
             FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null
         };
         Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
-            || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
+            || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&
+                !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
         var detail = Bands(0x0095)[0];
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
@@ -191,7 +194,8 @@ internal sealed partial class CrystalLayoutReader {
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true,
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
-            PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray()
+            PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
+            RightMarginOverlap = rightMarginOverlap
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);

@@ -58,7 +58,7 @@ internal sealed class ReportFlowSection {
     internal static ReportFlowSection Measure(ReportSection section, ReportScope scope, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         const double noPageLimit = double.PositiveInfinity;
-        double width = section.Width - section.LeftMargin - section.RightMargin;
+        double width = section.MeasurementWidth;
         var headerScope = section.PageBands?.HeaderRecordDataset is { } dataset
             ? scope.WithRecord(scope.Dataset(dataset).FirstOrDefault()) : scope;
         var header = ReportPaginator.MeasurePageBands(section.PageBands?.FirstPageHeader, headerScope, width, noPageLimit, token);

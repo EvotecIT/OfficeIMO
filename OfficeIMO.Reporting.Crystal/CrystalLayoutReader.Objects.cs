@@ -230,10 +230,15 @@ internal sealed partial class CrystalLayoutReader {
         ushort bandType) {
         switch (field.Pool) {
             case 0:
-                Require(field.Index < _fields.Count && BindRecordScope(bandType), "Unresolved record field");
+                Require(field.Index < _fields.Count, "Unresolved record field");
                 var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
+                if (bandType is 0x0097 or 0x0099 && detail.Type == CrystalSavedFieldType.String
+                    && _dataset.Execution?.Group?.Field == detail.Name) {
+                    return (GroupKeyExpression(field.Name), detail.Type, null);
+                }
+                Require(BindRecordScope(bandType), "Unresolved record field");
                 return (new CrystalStaticExpression(field.Name, detail.Name), detail.Type, null);
             case 1:
                 if (!_computedFields.TryGetValue(field.Index, out var calculation) || field.Name != "@" + calculation.Name) {
@@ -287,8 +292,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
-                return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
-                    ?? throw Unsupported("Missing group name"), definition: new ReportExpressionDefinition.GroupKey()), CrystalSavedFieldType.String, null);
+                return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
                 Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];
@@ -298,6 +302,10 @@ internal sealed partial class CrystalLayoutReader {
                 throw Unsupported("Unqualified print field or scope");
         }
     }
+
+    private static CrystalStaticExpression GroupKeyExpression(string source) =>
+        new(source, scope => scope.GroupKey ?? throw Unsupported("Missing group name"),
+            definition: new ReportExpressionDefinition.GroupKey());
 
     private static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",

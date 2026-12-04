@@ -177,7 +177,7 @@ internal sealed partial class CrystalLayoutReader {
         return (literal.Source, style, new ReportRectangle(left, top, width, height));
     }
 
-    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins) {
+    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap) {
         var headers = Bands(0x008d);
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count == 1
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands && Bands(0x0095).Count == 0
@@ -191,7 +191,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(matrix.Rectangle.Top + matrix.Rectangle.Height <= bodyHeight + 0.001, "Cross-tab report header height");
         var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
-            Points(margins[3]), bodyHeight, [matrix], pageBands, UseStandardFontMetrics: true);
+            Points(margins[3]), bodyHeight, [matrix], pageBands, UseStandardFontMetrics: true) {
+            RightMarginOverlap = rightMarginOverlap
+        };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],
             CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
     }

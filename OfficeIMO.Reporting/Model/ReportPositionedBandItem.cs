@@ -26,8 +26,12 @@ internal sealed class ReportPositionedBandItem : ReportItem {
 
     internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
         new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId,
-            _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset);
+            _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset) {
+            PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter
+        };
 
+    internal ReportPageBreak PageBreakBefore { get; init; }
+    internal bool RestartPageNumberAfter { get; init; }
     internal bool CanReserveHeight => _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
@@ -74,6 +78,8 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             return ReportBand.Space(0);
         }
         var anchors = AnchorAt(0) is { } anchor ? new[] { anchor } : null;
-        return new ReportBand(Rectangle.Height, items, Anchors: anchors);
+        return new ReportBand(Rectangle.Height, items, PageBreakBefore, anchors) {
+            RestartPageNumberAfter = RestartPageNumberAfter
+        };
     }
 }
