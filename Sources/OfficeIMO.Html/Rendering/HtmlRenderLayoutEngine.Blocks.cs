@@ -63,7 +63,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ReportUnsupportedFloatValues(element, style);
         ReportUnsupportedOverflowValues(element, style);
         ReportUnsupportedMultiColumnValues(element, style);
-        ReportUnrenderedEmbeddedContent(element);
+        ReportUnrenderedEmbeddedContent(element, style);
         RememberColumnSourceStyle(element, style);
         using OrdinaryPageSourceScope pageSourceScope = EnterOrdinaryPageSource(style);
         string tag = element.TagName.ToLowerInvariant();

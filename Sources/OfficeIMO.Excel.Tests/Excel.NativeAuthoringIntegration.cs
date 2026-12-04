@@ -306,6 +306,38 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         }
     }
 
+    [Fact]
+    public void PasswordProtectedWriterStopsAtTheMemoryLimitWhileRowsAreWrittenAndPublishesNothing() {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-EncryptedWriterLimit-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "protected.xlsx");
+            var options = new ExcelWriterOptions {
+                SaveOptions = new ExcelSaveOptions { Password = "synthetic-writer-password", MaxInMemoryPackageBytes = 64 * 1024 }
+            };
+            const int suppliedRows = 50_000;
+            int consumedRows = 0;
+            IEnumerable<string> Rows() {
+                for (int index = 0; index < suppliedRows; index++) {
+                    consumedRows++;
+                    // Random text keeps the compressed package growing with every row.
+                    yield return Guid.NewGuid().ToString("N");
+                }
+            }
+
+            using (var workbook = ExcelDocument.CreateWriter(path, options)) {
+                var error = Assert.Throws<InvalidOperationException>(() =>
+                    workbook.WriteTable("Protected", Rows(), new[] { "Text" }, (writer, value) => writer.Write(value)));
+                Assert.Contains("MaxInMemoryPackageBytes", error.Message);
+            }
+
+            Assert.InRange(consumedRows, 1, suppliedRows - 1);
+            Assert.Empty(Directory.GetFiles(directory));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static bool IsBold(Font font) => font.Bold?.Val?.Value ?? font.Bold != null;
     private static Cell Cell(WorksheetPart part, string reference) => part.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == reference);
     private static CellFormat Format(Stylesheet styles, Cell cell) => styles.CellFormats!.Elements<CellFormat>().ElementAt((int)(cell.StyleIndex?.Value ?? 0U));

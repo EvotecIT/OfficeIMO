@@ -71,6 +71,14 @@ public partial class ExcelDocument {
         return snapshot;
     }
 
+    /// <summary>Stages a password-protected package in memory and fails as soon as it outgrows MaxInMemoryPackageBytes.</summary>
+    private sealed class StreamingPackageBuffer : OfficeBoundedMemoryStream {
+        internal StreamingPackageBuffer(long maximumBytes) : base(Math.Min(maximumBytes, int.MaxValue)) { }
+
+        protected override Exception CreateLimitException(long maximumBytes) =>
+            new InvalidOperationException(StreamingMemoryLimitMessage);
+    }
+
     /// <summary>Owns the existing native row writer's incremental package and deferred workbook metadata.</summary>
     internal sealed class StreamingWorkbook : IDisposable {
         private readonly Stream _output;
@@ -113,7 +121,9 @@ public partial class ExcelDocument {
             _documentProperties = WriteStreamingDocumentProperties(options.DocumentProperties);
             if (format == ExcelFileFormat.Xlsx && options.SaveOptions?.ResolvePassword(null) != null) {
                 _encryptedDestination = output;
-                _output = _plainPackage = new MemoryStream();
+                // Bounding the staging buffer makes an oversized export fail while rows are written, not at finalization.
+                _output = _plainPackage = options.SaveOptions.MaxInMemoryPackageBytes is long memoryLimit
+                    ? new StreamingPackageBuffer(memoryLimit) : new MemoryStream();
             } else if (path == null && options.SaveOptions != null) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");

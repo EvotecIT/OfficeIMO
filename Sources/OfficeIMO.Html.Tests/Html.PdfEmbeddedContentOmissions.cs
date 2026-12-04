@@ -39,6 +39,18 @@ public sealed class HtmlPdfEmbeddedContentOmissionTests {
         Assert.DoesNotContain(result.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped);
     }
 
+    [Theory]
+    [InlineData("<p>Tracked <iframe src=\"https://example.com/pixel\" style=\"visibility:hidden\"></iframe></p>")]
+    [InlineData("<iframe src=\"https://example.com/pixel\" style=\"display:block;visibility:hidden\"></iframe>")]
+    [InlineData("<div style=\"visibility:hidden\"><video src=\"clip.mp4\" width=\"200\" height=\"100\"></video></div>")]
+    [InlineData("<object data=\"report.pdf\" type=\"application/pdf\" style=\"display:block;visibility:collapse\"></object>")]
+    public void Pdf_does_not_report_embedded_content_a_browser_would_not_paint(string body) {
+        PdfCore.PdfDocumentConversionResult result = Convert(body);
+
+        Assert.DoesNotContain(result.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped);
+        Assert.False(result.HasLoss);
+    }
+
     private static PdfCore.PdfDocumentConversionResult Convert(string body) =>
         HtmlConversionDocument.Parse("<!DOCTYPE html><html><body><p>Text</p>" + body + "</body></html>")
             .ConvertToPdfWithEvidence(new HtmlPdfExportOptions());

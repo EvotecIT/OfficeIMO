@@ -448,12 +448,12 @@ public partial class RtfDocumentReadWriteTests {
         RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
         Assert.Equal("Base Inserted Removed", paragraph.ToPlainText());
         Assert.Contains(paragraph.Runs, run =>
-            run.Text.Contains("Inserted", StringComparison.Ordinal) &&
+            run.Text.IndexOf("Inserted", StringComparison.Ordinal) >= 0 &&
             run.RevisionKind == RtfRevisionKind.Inserted &&
             run.RevisionAuthorIndex == 0 &&
             run.RevisionTimestampValue == 123);
         Assert.Contains(paragraph.Runs, run =>
-            run.Text.Contains("Removed", StringComparison.Ordinal) &&
+            run.Text.IndexOf("Removed", StringComparison.Ordinal) >= 0 &&
             run.RevisionKind == RtfRevisionKind.Deleted &&
             run.RevisionAuthorIndex == 1);
     }

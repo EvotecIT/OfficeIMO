@@ -163,6 +163,25 @@ public sealed class ExtractionMappingTests {
     }
 
     [Fact]
+    public void IdentifiedListThatStartsDeeperIsRebasedSoTheNextListNestsBelowIt() {
+        // Bullets at levels 2, 0, 1 receive identities A, A, B from the reader's list sequence.
+        OfficeDocumentBlock Item(string text, int level, string listId) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = "-";
+            block.ListId = listId;
+            return block;
+        }
+
+        ExtractionDocument document = Result(ReaderInputKind.PowerPoint,
+            Item("Deep", 2, "A"), Item("Shallow", 0, "A"), Item("Child", 1, "B")).ToExtractionDocument("doc");
+
+        var list = Assert.IsType<ExtractionDocumentSection>(Assert.Single(Assert.Single(document.Sections).Elements));
+        Assert.Equal(new[] { "- Deep", "- Shallow" }, list.Elements.Take(2).Select(Text).ToArray());
+        var child = Assert.IsType<ExtractionDocumentSection>(Assert.Single(list.Elements.Skip(2)));
+        Assert.Equal("- Child", Text(Assert.Single(child.Elements)));
+    }
+
+    [Fact]
     public void AnItemOpensAtMostOneNestedListBelowThePreviousOne() {
         OfficeDocumentBlock Item(string text, int level) {
             OfficeDocumentBlock block = Block("list-item", text, level);

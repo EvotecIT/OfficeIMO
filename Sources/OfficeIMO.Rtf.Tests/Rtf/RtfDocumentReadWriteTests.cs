@@ -34,7 +34,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Contains("Hello bold italic ż red", paragraph.ToPlainText());
         Assert.Contains(paragraph.Runs, run => run.Text == "bold" && run.Bold);
         Assert.Contains(paragraph.Runs, run => run.Text == "italic" && run.Italic);
-        Assert.Contains(paragraph.Runs, run => run.Text.Contains("red", StringComparison.Ordinal) && run.ForegroundColorIndex == 1);
+        Assert.Contains(paragraph.Runs, run => run.Text.IndexOf("red", StringComparison.Ordinal) >= 0 && run.ForegroundColorIndex == 1);
     }
 
     [Fact]

@@ -93,7 +93,7 @@ public class RtfHtmlIoTests {
     public void Html_To_Rtf_Public_Contract_Rejects_Raw_Input_Overload_Forests() {
         MethodInfo[] methods = typeof(HtmlRtfConverterExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static);
         MethodInfo[] htmlToRtf = methods
-            .Where(method => method.Name.Contains("Rtf", StringComparison.Ordinal) &&
+            .Where(method => method.Name.IndexOf("Rtf", StringComparison.Ordinal) >= 0 &&
                              method.GetParameters().Length > 0 &&
                              method.GetParameters()[0].ParameterType != typeof(RtfDocument))
             .ToArray();
@@ -101,6 +101,6 @@ public class RtfHtmlIoTests {
         Assert.NotEmpty(htmlToRtf);
         Assert.All(htmlToRtf, method =>
             Assert.Equal(typeof(HtmlConversionDocument), method.GetParameters()[0].ParameterType));
-        Assert.DoesNotContain(methods, method => method.Name.Contains("FromHtmlFile", StringComparison.Ordinal));
+        Assert.DoesNotContain(methods, method => method.Name.IndexOf("FromHtmlFile", StringComparison.Ordinal) >= 0);
     }
 }

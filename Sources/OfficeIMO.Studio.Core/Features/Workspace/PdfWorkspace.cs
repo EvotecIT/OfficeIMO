@@ -14,7 +14,7 @@ namespace OfficeIMO.Studio.Features.Workspace;
 /// </summary>
 internal sealed partial class PdfWorkspace : IDisposable {
     private const int MaximumHistoryEntries = 24;
-    private const long MaximumHistoryBytes = 256L * 1024L * 1024L;
+    private const long DefaultMaximumHistoryBytes = 256L * 1024L * 1024L;
     private static readonly SemaphoreSlim ApplicationCpuWorkGate = new(1, 1);
     private readonly SemaphoreSlim _operationGate = new(1, 1);
     private readonly object _cpuWorkSync = new();
@@ -65,6 +65,9 @@ internal sealed partial class PdfWorkspace : IDisposable {
     }
 
     internal event EventHandler? Changed;
+
+    /// <summary>Byte budget for undo and redo snapshots. The newest undo snapshot is kept even when it alone exceeds it.</summary>
+    internal long MaximumHistoryBytes { get; set; } = DefaultMaximumHistoryBytes;
 
     internal string Path { get; private set; }
 
@@ -636,12 +639,20 @@ internal sealed partial class PdfWorkspace : IDisposable {
     }
 
     private void TrimHistory() {
-        while ((_undo.Count + _redo.Count) > MaximumHistoryEntries || _historyBytes > MaximumHistoryBytes) {
-            LinkedList<Snapshot> target = _undo.First is not null ? _undo : _redo;
-            if (target.First is null) break;
-            _historyBytes -= target.First.Value.Bytes.LongLength;
-            target.RemoveFirst();
+        while ((_undo.Count + _redo.Count) > MaximumHistoryEntries)
+            RemoveOldest(_undo.First is not null ? _undo : _redo);
+        // A document larger than the byte budget still keeps one step: the budget never evicts the newest undo
+        // snapshot, or the newest redo snapshot when there is nothing left to undo.
+        while (_historyBytes > MaximumHistoryBytes) {
+            if (_undo.Count > 1) RemoveOldest(_undo);
+            else if (_redo.Count > (_undo.Count == 0 ? 1 : 0)) RemoveOldest(_redo);
+            else break;
         }
+    }
+
+    private void RemoveOldest(LinkedList<Snapshot> history) {
+        _historyBytes -= history.First!.Value.Bytes.LongLength;
+        history.RemoveFirst();
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);

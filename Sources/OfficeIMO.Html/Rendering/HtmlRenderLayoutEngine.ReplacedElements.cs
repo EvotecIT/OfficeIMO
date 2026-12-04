@@ -193,9 +193,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// Reports embedded content a static render cannot show: media playback, plugin and object payloads,
     /// and frames that load an external document. Fallback children of such elements are still laid out.
     /// Canvas is left to its fallback content because only script draws it, and scripts do not run.
+    /// Elements that a browser would not paint (visibility:hidden or collapse) lose nothing and are not reported.
     /// </summary>
-    private void ReportUnrenderedEmbeddedContent(IElement element) {
-        if (element.NamespaceUri != HtmlElement.HtmlNamespace) return;
+    private void ReportUnrenderedEmbeddedContent(IElement element, HtmlRenderBoxStyle style) {
+        if (!style.PaintVisible || element.NamespaceUri != HtmlElement.HtmlNamespace) return;
         string tag = element.LocalName.ToLowerInvariant();
         string? detail = tag switch {
             "video" or "audio" => "Media playback is not part of static output; fallback content is laid out instead.",

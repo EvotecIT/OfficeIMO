@@ -34,6 +34,33 @@ public sealed class PdfDocumentSizeTests {
         } finally { File.Delete(path); }
     }
 
+    // Studio opens PDFs larger than the undo budget, so a single snapshot can exceed it on its own.
+    [Fact]
+    public async Task APdfLargerThanTheUndoBudgetCanStillUndoAndRedoItsLastEdit() {
+        string path = TempPdf();
+        string recovery = Path.Combine(Path.GetTempPath(), $"officeimo-undo-budget-{Guid.NewGuid():N}");
+        try {
+            WritePdf(path, pages: 2, contentBytesPerPage: 2_000);
+            using var workspace = await PdfWorkspace.OpenAsync(path, default, new PdfWorkspaceRecoveryStore(recovery));
+            byte[] original = workspace.CopyBytes();
+            workspace.MaximumHistoryBytes = original.Length / 2;
+
+            await workspace.ApplyWatermarkAsync("draft", default);
+            byte[] edited = workspace.CopyBytes();
+            Assert.True(workspace.CanUndo);
+
+            await workspace.UndoAsync(default);
+            Assert.Equal(original, workspace.CopyBytes());
+            Assert.True(workspace.CanRedo);
+
+            await workspace.RedoAsync(default);
+            Assert.Equal(edited, workspace.CopyBytes());
+        } finally {
+            File.Delete(path);
+            if (Directory.Exists(recovery)) Directory.Delete(recovery, recursive: true);
+        }
+    }
+
     private static string TempPdf() => Path.Combine(Path.GetTempPath(), $"officeimo-long-{Guid.NewGuid():N}.pdf");
 
     // Each page has its own text content stream, so the object count and file size grow with the pages.

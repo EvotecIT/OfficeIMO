@@ -3,12 +3,14 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
+    private const string StreamingMemoryLimitMessage = "The requested native save policy exceeds MaxInMemoryPackageBytes.";
+
     private static void FinalizeStreamingFile(string path, ExcelWriterOptions options) {
         ExcelSaveOptions? save = options.SaveOptions;
         CheckStreamingTemporaryBudget(path, save);
         if (save == null || !RequiresStreamingSavePass(save)) return;
         if (save.MaxInMemoryPackageBytes is long memoryLimit && new FileInfo(path).Length > memoryLimit)
-            throw new InvalidOperationException("The requested native save policy exceeds MaxInMemoryPackageBytes.");
+            throw new InvalidOperationException(StreamingMemoryLimitMessage);
 
         // These explicitly requested policies use the existing save owner, including its validation,
         // formula, encryption and format rules. Default row ingestion never enters this DOM phase.
@@ -30,7 +32,7 @@ public partial class ExcelDocument {
         ExcelSaveOptions save = options.SaveOptions!;
         CheckStreamingTemporaryBudget(plainPackage.Length, save);
         if (save.MaxInMemoryPackageBytes is long memoryLimit && plainPackage.Length > memoryLimit)
-            throw new InvalidOperationException("The requested native save policy exceeds MaxInMemoryPackageBytes.");
+            throw new InvalidOperationException(StreamingMemoryLimitMessage);
 
         using var encrypted = new MemoryStream();
         using (var document = Load(new MemoryStream(plainPackage.GetBuffer(), 0, checked((int)plainPackage.Length), writable: false))) {
