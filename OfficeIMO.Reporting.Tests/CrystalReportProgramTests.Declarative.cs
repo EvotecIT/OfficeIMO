@@ -13,7 +13,7 @@ public sealed partial class CrystalReportProgramTests {
         var compiled = Compile(DeclarativeDefinition(includeDependencies: includeDependencies), promptLength: 16);
         var parameter = Assert.Single(compiled.Parameters);
         Assert.Equal("LanguageCode", parameter.Name);
-        Assert.Equal(new[] { 11d, 9d, 3d }, parameter.Choices.Select(choice => choice.Value));
+        Assert.Equal(new[] { 11d, 9d, 3d }, parameter.Choices.Select(choice => Assert.IsType<double>(choice.Value)));
         Assert.False(parameter.AcceptsValue(5d));
         Assert.True(parameter.AcceptsValue(11d));
 

@@ -142,7 +142,11 @@ internal static partial class ReportLinkedDataExchange {
             ("min", parameter.Minimum is double minimum ? Number(minimum) : JsonData.CreateNull()),
             ("max", parameter.Maximum is double maximum ? Number(maximum) : JsonData.CreateNull()),
             ("maxLength", parameter.MaxLength is int length ? Number(length) : JsonData.CreateNull()),
-            ("choices", Array(parameter.Choices, choice => Object(("value", Number(choice.Value)), ("label", Text(choice.Label))))));
+            ("choices", Array(parameter.Choices, choice => Object(("value", choice.Value switch {
+                double numeric => Number(numeric),
+                string text => Text(text),
+                _ => throw Invalid(parameter.Name, "The parameter choice type is unsupported.")
+            }), ("label", Text(choice.Label))))));
 
     private static ReportLinkedChildDefinition ReadDefinition(JsonData value) {
         string id = String(value, "id");
@@ -176,16 +180,27 @@ internal static partial class ReportLinkedDataExchange {
             double? minimum = OptionalNumber(item, "min");
             double? maximum = OptionalNumber(item, "max");
             int? length = OptionalNumber(item, "maxLength") is double maxLength ? checked((int)maxLength) : null;
-            var choices = Property(item, "choices").Items.Select(choice =>
-                new ReportParameterChoice(CheckedNumber(Property(choice, "value")), String(choice, "label"))).ToArray();
-            if (type == typeof(double) ? length.HasValue || minimum > maximum || choices.Any(c => c.Value < minimum || c.Value > maximum)
-                : minimum.HasValue || maximum.HasValue || choices.Length != 0) {
+            var choices = Property(item, "choices").Items.Select(choice => ReadChoice(name, type, choice)).ToArray();
+            bool numeric = type == typeof(double);
+            if (numeric ? length.HasValue || minimum > maximum : minimum.HasValue || maximum.HasValue) {
                 throw Invalid(name, "The parameter contains incompatible value constraints.");
             }
             if (choices.Select(choice => choice.Value).Distinct().Count() != choices.Length) throw Invalid(name, "A parameter choice is repeated.");
-            parameters.Add(new ReportParameter(name, type, minimum, maximum, length, choices));
+            var parameter = new ReportParameter(name, type, minimum, maximum, length, choices);
+            if (choices.Any(choice => !parameter.AcceptsValue(choice.Value))) throw Invalid(name, "A parameter choice violates its value constraints.");
+            parameters.Add(parameter);
         }
         return parameters.AsReadOnly();
+    }
+
+    private static ReportParameterChoice ReadChoice(string name, Type type, JsonData choice) {
+        var value = Property(choice, "value");
+        object scalar = value.Kind switch {
+            JsonDataKind.Number when type == typeof(double) => CheckedNumber(value),
+            JsonDataKind.String when type == typeof(string) => value.GetString(),
+            _ => throw Invalid(name, "A parameter choice does not match its declared type.")
+        };
+        return new ReportParameterChoice(scalar, String(choice, "label"));
     }
 
     private static string TypeName(Type type) => type == typeof(string) ? "string"

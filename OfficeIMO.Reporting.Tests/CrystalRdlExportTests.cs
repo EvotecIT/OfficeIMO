@@ -109,6 +109,24 @@ public sealed class CrystalRdlExportTests {
         Assert.Equal(literal, choice.Element(Rdl + "Value")!.Value);
     }
 
+    [Fact]
+    public void CrystalTextParameterChoicesRemainLiteralStringsInRdl() {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Value"] = "Source Value" },
+            new Dictionary<string, Type> { ["Value"] = typeof(string) });
+        var detail = Band(new CrystalStaticExpression("Value", "Value"), dataset: dataset.Name);
+        var positioned = Definition(dataset, Band(new CrystalStaticExpression("Title")),
+            Band(new CrystalStaticExpression("Heading")), Band(new CrystalStaticExpression("Footer")), detail);
+        var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
+            parameters: new[] { new ReportParameter("Basis", typeof(string), choices: [new("001", "First"), new("=value", "=Label")]) });
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var parameter = Assert.Single(XDocument.Load(output).Descendants(Rdl + "ReportParameter"));
+        Assert.Equal("String", parameter.Element(Rdl + "DataType")?.Value);
+        Assert.Null(parameter.Element(Rdl + "AllowBlank"));
+        Assert.Equal(new[] { ("001", "First"), ("=\"=value\"", "=\"=Label\"") }, parameter.Descendants(Rdl + "ParameterValue").Select(choice =>
+            (choice.Element(Rdl + "Value")!.Value, choice.Element(Rdl + "Label")!.Value)));
+    }
+
     [Theory]
     [InlineData("x", 120)]
     [InlineData("“", 8220)]

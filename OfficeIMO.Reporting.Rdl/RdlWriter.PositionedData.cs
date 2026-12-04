@@ -73,11 +73,12 @@ internal sealed partial class RdlWriter {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name, "The parameter type has no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
                 new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
-            if (type == "String") item.Add(new XElement(_ns + "AllowBlank", true));
+            if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));
             if (parameter.Choices.Count > 0) {
                 item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>
-                    new XElement(_ns + "ParameterValue", new XElement(_ns + "Value", RdlNumber(choice.Value)),
-                        new XElement(_ns + "Label", choice.Label))))));
+                    new XElement(_ns + "ParameterValue", new XElement(_ns + "Value", choice.Value is double number
+                        ? RdlNumber(number) : ParameterText((string)choice.Value)),
+                        new XElement(_ns + "Label", ParameterText(choice.Label)))))));
             }
             if (parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null) {
                 _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS", OfficeDiagnosticSeverity.Warning,
@@ -100,6 +101,9 @@ internal sealed partial class RdlWriter {
         }
         root.Add(declared);
     }
+
+    private static string ParameterText(string text) =>
+        text.Length == 0 || text.TrimStart().StartsWith("=", StringComparison.Ordinal) ? "=" + VbString(text) : text;
 
     private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
         IReadOnlyList<XElement> children, PositionedBinding binding) {

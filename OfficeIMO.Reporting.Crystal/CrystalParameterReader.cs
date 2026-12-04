@@ -15,7 +15,6 @@ internal static class CrystalParameterReader {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
-        bool isDate = type == (int)CrystalSavedFieldType.Date;
         Require(name.Length != 0 && name[0] != '@', "Non-report parameter");
         Require(type switch {
             6 => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
@@ -25,7 +24,7 @@ internal static class CrystalParameterReader {
         }, "Parameter value type");
 
         int identifier = record.ReadUInt16();
-        record.ReadName(limits.MaxTextCharacters, ref remainingCharacters); // Prompt label.
+        string promptLabel = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         Require(record.ReadUInt16() == 0, "Parameter prompt options");
         string lookup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int lookupPool = record.ReadNarrow();
@@ -34,18 +33,16 @@ internal static class CrystalParameterReader {
             : lookupIndex < fields.Count && lookup == fields[lookupIndex].Name), "Parameter lookup reference");
         Require(record.ReadNarrow() == type, "Parameter kind");
         int choiceCount = record.ReadUInt16();
-        Require(choiceCount == 0 || type == 6, "Parameter choices");
+        Require(choiceCount == 0 || type is 6 or 11, "Parameter choices");
         if (choiceCount > remainingItems) {
             throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
         remainingItems -= choiceCount;
-        var choices = new double[choiceCount];
-        var uniqueChoices = new HashSet<double>();
+        var choices = new object[choiceCount];
+        var uniqueChoices = new HashSet<object>();
         for (int i = 0; i < choices.Length; i++) {
-            Require(record.ReadInt32() == 8, "Numeric parameter choice size");
-            // Like a saved Number column, the static choice payload stores hundredths.
-            double choice = record.ReadNumberInHundredths();
-            Require(choice is >= -float.MaxValue and <= float.MaxValue && uniqueChoices.Add(choice), "Numeric parameter choice");
+            object choice = ReadChoice(record, type, limits.MaxTextCharacters, ref remainingCharacters);
+            Require(uniqueChoices.Add(choice), "Duplicate parameter choice");
             choices[i] = choice;
         }
         Require(record.ReadUInt16() == 0, "Parameter range choice");
@@ -58,7 +55,7 @@ internal static class CrystalParameterReader {
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         for (int i = 0; i < 16; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
         int commandBinding = record.ReadNarrow();
-        bool rootCommand = lookup.Length == 0 && (isDate || (type == 6 && name.EndsWith("@", StringComparison.Ordinal)));
+        bool rootCommand = !allowLinkedProfile && lookup.Length == 0;
         bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal) || (detailChild && type == 6));
         Require((commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
             && record.Consume([0, 0, 0])
@@ -70,9 +67,15 @@ internal static class CrystalParameterReader {
         // The native parameter identifier and canonical name own the data binding.
         bool retainedPromptAlias = detailChild && type == 11 && lookup.Length == 0 && commandBinding == 0
             && storedName.Length != 0 && storedName.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+        bool choicePromptAlias = !allowLinkedProfile && type == 11 && lookup.Length == 0 && commandBinding == 0
+            && choices.Length > 0 && storedName.Length != 0 && storedName == promptLabel;
+        // The text command choice profile can display the descriptions in place of the underlying values.
+        byte[] nameOptions = record.ReadBytes(8);
+        bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0
+            && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
-                || retainedPromptAlias)
-            && record.Consume([0, 0, 0, 0, 0, 0, 0, 0]), "Parameter identity");
+                || retainedPromptAlias || choicePromptAlias)
+            && (displaysDescriptions || nameOptions.All(value => value == 0)), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
             labeledChoices[i] = new ReportParameterChoice(choices[i], record.ReadName(limits.MaxTextCharacters, ref remainingCharacters));
@@ -88,8 +91,24 @@ internal static class CrystalParameterReader {
         return (identifier, type switch {
             6 => new ReportParameter(name, typeof(double), minimum: -float.MaxValue, maximum: float.MaxValue, choices: labeledChoices),
             9 => new ReportParameter(name, typeof(DateTime)),
-            _ => new ReportParameter(name, typeof(string), maxLength: 65534)
+            _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices)
         });
+    }
+
+    private static object ReadChoice(CrystalRecordReader record, int type, int characterLimit, ref int remainingCharacters) {
+        int size = record.ReadInt32();
+        if (type == 11) {
+            Require(size is >= 1 and <= 65535, "Text parameter choice size");
+            string value = record.ReadName(characterLimit, ref remainingCharacters);
+            Require(value.Length + 1 == size, "Text parameter choice length");
+            return value;
+        }
+
+        Require(size == 8, "Numeric parameter choice size");
+        // Like a saved Number column, the static choice payload stores hundredths.
+        double choice = record.ReadNumberInHundredths();
+        Require(choice is >= -float.MaxValue and <= float.MaxValue, "Numeric parameter choice");
+        return choice;
     }
 
     internal static void ReadPromptDirectory(CrystalRecordReader record, long promptStreamLength) {

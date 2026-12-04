@@ -42,7 +42,7 @@ internal static partial class ReportLinkedDataExchange {
                   "choices": {
                     "type": "array", "maxItems": 65535, "items": {
                       "type": "object", "required": ["value", "label"], "additionalProperties": false,
-                      "properties": { "value": { "type": "number" }, "label": { "type": "string", "maxLength": 65534 } }
+                      "properties": { "value": { "type": ["number", "string"], "maxLength": 65534 }, "label": { "type": "string", "maxLength": 65534 } }
                     }
                   }
                 }

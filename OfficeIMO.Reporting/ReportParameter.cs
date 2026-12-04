@@ -2,7 +2,7 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>A parameter declared by a report definition.</summary>
 public sealed class ReportParameter {
-    private readonly HashSet<double>? _choiceValues;
+    private readonly HashSet<object>? _choiceValues;
 
     internal ReportParameter(string name, Type valueType, double? minimum = null, double? maximum = null,
         int? maxLength = null, IEnumerable<ReportParameterChoice>? choices = null) {
@@ -13,7 +13,7 @@ public sealed class ReportParameter {
         MaxLength = maxLength;
         var ordered = choices?.ToArray() ?? Array.Empty<ReportParameterChoice>();
         Choices = Array.AsReadOnly(ordered);
-        if (ordered.Length != 0) _choiceValues = new HashSet<double>(ordered.Select(choice => choice.Value));
+        if (ordered.Length != 0) _choiceValues = new HashSet<object>(ordered.Select(choice => choice.Value));
     }
 
     /// <summary>Gets the name used when binding the parameter.</summary>
@@ -34,8 +34,8 @@ public sealed class ReportParameter {
         if (value is double number && (double.IsNaN(number) || double.IsInfinity(number)
             || number < Minimum || number > Maximum)) return false;
         if (value is string text && text.Length > MaxLength) return false;
-        return _choiceValues is null || (value is double selected && _choiceValues.Contains(selected));
+        return _choiceValues is null || _choiceValues.Contains(value);
     }
 }
 
-internal sealed record ReportParameterChoice(double Value, string Label);
+internal sealed record ReportParameterChoice(object Value, string Label);
