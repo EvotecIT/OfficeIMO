@@ -12,10 +12,15 @@ internal sealed class SourceLocationIndex {
     private readonly Dictionary<string, List<Entry>> _types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> _referenceTypes = new(StringComparer.Ordinal);
 
+    private static bool IsPackageSource(string file, ISet<string> packages) {
+        string[] segments = file.Split('/');
+        return segments.Length > 2 && segments[0] == "Sources" && packages.Contains(segments[1]);
+    }
+
     internal SourceLocationIndex(string root, IEnumerable<string> files, ISet<string> packages) {
         var options = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols:
             ["NET", "NET10_0", "NET10_0_OR_GREATER", "NET8_0_OR_GREATER", "NET6_0_OR_GREATER"]);
-        foreach (string file in files.Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && packages.Contains(file.Split('/')[0]))) {
+        foreach (string file in files.Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && IsPackageSource(file, packages))) {
             string path = Path.Combine(root, file);
             if (!File.Exists(path)) continue;
             var syntax = CSharpSyntaxTree.ParseText(File.ReadAllText(path), options, file).GetRoot();
