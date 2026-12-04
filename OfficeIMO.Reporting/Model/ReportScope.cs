@@ -11,7 +11,7 @@ internal sealed class ReportScope {
     private readonly ReportGroupResult? _recordGroup;
 
     private ReportScope(ExecutionState state, IReadOnlyList<DataRow> rows, string? name, ReportScope? parent,
-        ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null) {
+        ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null) {
         _state = state;
         Rows = rows;
         _name = name;
@@ -19,6 +19,7 @@ internal sealed class ReportScope {
         _recordGroup = recordGroup ?? parent?._recordGroup;
         PageNumber = pageNumber ?? parent?.PageNumber ?? 1;
         PageCount = pageCount ?? parent?.PageCount;
+        HorizontalPageNumber = horizontalPageNumber ?? parent?.HorizontalPageNumber ?? 1;
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
@@ -33,6 +34,7 @@ internal sealed class ReportScope {
     internal DateTime? PrintDate => _state.PrintDate;
     internal int PageNumber { get; }
     internal int? PageCount { get; }
+    internal int HorizontalPageNumber { get; }
     internal string? GroupKey => _recordGroup?.Key;
 
     internal IReadOnlyList<DataRow> Rows { get; }
@@ -43,7 +45,8 @@ internal sealed class ReportScope {
 
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
-    internal ReportScope ForPage(int number, int? count = null) => new(_state, Rows, _name, _parent, _recordGroup, number, count);
+    internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
+        new(_state, Rows, _name, _parent, _recordGroup, number, count, horizontal);
 
     internal T Parameter<T>(string name) {
         if (_state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) && value is T typed) return typed;
@@ -86,6 +89,14 @@ internal sealed class ReportScope {
         }
 
         return rows;
+    }
+
+    internal ReportCrossTabValues CrossTab(ReportCrossTab definition, CancellationToken token) {
+        if (!_state.CrossTabs.TryGetValue(definition, out var result)) {
+            result = definition.Evaluate(this, token);
+            _state.CrossTabs.Add(definition, result);
+        }
+        return result;
     }
 
     internal IReadOnlyList<ReportGroupResult> RecordGroups(string dataset) {
@@ -162,5 +173,6 @@ internal sealed class ReportScope {
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
         internal Dictionary<ReportRunningSum, IReadOnlyDictionary<DataRow, decimal>> RunningSums { get; } = new();
+        internal Dictionary<ReportCrossTab, ReportCrossTabValues> CrossTabs { get; } = new();
     }
 }

@@ -5,7 +5,12 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalLayoutReader {
     private ReportItem? ReadObject(CrystalRecordReader records, ushort bandType) {
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
-        Require(schema == Schema && tag is 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af, "Unsupported band object");
+        Require(schema == Schema && tag is 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or CrystalCrossTabRecords.OpeningTag,
+            "Unsupported band object");
+        if (tag == CrystalCrossTabRecords.OpeningTag) {
+            Require(bandType == 0x008d, "Cross-tab section");
+            return ReadCrossTabItem(records, source);
+        }
         if (tag == 0x00aa) return ReadLine(records, source, bandType);
         if (tag == 0x00ac) {
             ReadSpanningBox(records, source, bandType);

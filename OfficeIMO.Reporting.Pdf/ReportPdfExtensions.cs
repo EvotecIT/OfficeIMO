@@ -75,6 +75,12 @@ public static partial class ReportPdfExtensions {
                                 throw new ReportException("REPORT_PDF_LAYOUT", "Textbox", "The horizontal rules exceed the text box height.");
                             }
                             PaintTextBox(canvas, item);
+                            if (item.ContentPadding > 0) {
+                                double padding = item.ContentPadding;
+                                bounds = new ReportRectangle(bounds.Left + padding, bounds.Top + padding,
+                                    bounds.Width - 2 * padding, bounds.Height - 2 * padding);
+                                item = item with { Rectangle = bounds };
+                            }
                             string? authoredFamily = item.Appearance.FontFamily;
                             bool useNamedFont = options.HasNamedFontFamily(authoredFamily);
                             bool useSubstituteMetrics = page.UseStandardFontMetrics && !useNamedFont;

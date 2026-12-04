@@ -99,6 +99,7 @@ internal sealed class ReportTextItem : ReportItem {
         yield return new ReportBand(Rectangle.Height,
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
+                RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
                 DependsOnPage = _dependsOnPage,
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0

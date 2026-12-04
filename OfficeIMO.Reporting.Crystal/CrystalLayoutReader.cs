@@ -13,6 +13,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyList<CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
+    private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
     private readonly IReadOnlyList<ReportRunningSum> _runningSums;
     private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
@@ -36,6 +37,7 @@ internal sealed partial class CrystalLayoutReader {
         _computedFields = compiled.ComputedFields;
         _printConditions = compiled.PrintConditions;
         _sums = compiled.Summaries.ToDictionary(summary => summary.Index);
+        _crossTabs = compiled.CrossTabs;
         _runningSums = compiled.RunningSums;
         _resources = resources;
         _limits = limits;
@@ -45,10 +47,8 @@ internal sealed partial class CrystalLayoutReader {
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken) {
-        if (compiled.CrossTabs.Count != 0) throw Unsupported("Cross-tab pagination is outside the supported native report profile.");
-        return new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
-    }
+        CancellationToken cancellationToken) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
         var reader = new CrystalRecordReader(data);
@@ -117,6 +117,7 @@ internal sealed partial class CrystalLayoutReader {
 
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
+        if (_crossTabs.Count != 0) return MakeCrossTabLayout(width, height, margins);
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
         if (_spanningBoxes.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)

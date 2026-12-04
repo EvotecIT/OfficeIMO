@@ -103,25 +103,11 @@ internal sealed class ReportRecordExecution {
     }
 
     private static object SumValues(IReadOnlyList<DataRow> rows, string field, bool floating, CancellationToken token) {
-        try {
-            decimal exact = 0;
-            double number = 0;
-            foreach (var row in rows) {
-                token.ThrowIfCancellationRequested();
-                switch (ReportScope.Field(row, field)) {
-                    case int integer: exact += integer; break;
-                    case decimal currency: exact += currency; break;
-                    case double value: number += value; break;
-                    case null: break;
-                    default: throw new ReportException("REPORT_SUM_TYPE", field, "The summary requires a numeric field.");
-                }
-            }
-            if (double.IsInfinity(number) || double.IsNaN(number)) {
-                throw new ReportException("REPORT_SUM_RANGE", field, "The report summary requires a finite total.");
-            }
-            return floating ? (object)number : exact;
-        } catch (OverflowException exception) {
-            throw new ReportException("REPORT_SUM_RANGE", field, "The report summary exceeds the supported decimal range.", exception);
+        var sum = new ReportNumericSum();
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            sum.Add(ReportScope.Field(row, field), field);
         }
+        return sum.Value(floating, field);
     }
 }

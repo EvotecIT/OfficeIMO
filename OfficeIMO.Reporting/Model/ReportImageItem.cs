@@ -13,6 +13,8 @@ internal sealed class ReportImageItem : ReportItem {
         if (Rectangle.Left + Rectangle.Width > availableWidth + .001 || Rectangle.Height > availableBandHeight + .001) {
             throw new ReportException("REPORT_IMAGE_BOUNDS", "Image", "The positioned image exceeds the containing report area.");
         }
-        yield return new ReportBand(Rectangle.Height, new[] { new PlacedReportImage(Rectangle with { Top = 0 }, _image) });
+        yield return new ReportBand(Rectangle.Height, new[] { new PlacedReportImage(Rectangle with { Top = 0 }, _image) {
+            RepeatOnHorizontalPages = RepeatOnHorizontalPages
+        } });
     }
 }

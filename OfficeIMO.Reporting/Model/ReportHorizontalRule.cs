@@ -15,6 +15,8 @@ internal sealed class ReportHorizontalRule : ReportItem {
             Rectangle.Left + Rectangle.Width > availableWidth + .001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Horizontal rule", "The rule exceeds its positioned band.");
         }
-        yield return new ReportBand(0, new[] { new PlacedReportRule(Rectangle with { Top = 0 }, _thickness) });
+        yield return new ReportBand(0, new[] { new PlacedReportRule(Rectangle with { Top = 0 }, _thickness) {
+            RepeatOnHorizontalPages = RepeatOnHorizontalPages
+        } });
     }
 }

@@ -1,0 +1,195 @@
+using System.Globalization;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalLayoutReader {
+    private const int CrossTabCellPaddingTwips = 100;
+
+    private ReportCrossTabItem ReadCrossTabItem(CrystalRecordReader records, CrystalRecordReader source) {
+        var header = source.ReadRecord(CrystalCrossTabRecords.HeaderTag, Schema);
+        var size = ReadObjectSize(header.ReadRecord(0x009e, Schema));
+        Require(header.Remaining == 53 && header.Consume([0, 1, 0, 1, 0, 0, 0, 0, 0, 0]), "Cross-tab dimensions");
+        int headingHeight = header.ReadUInt16();
+        Require(header.ReadUInt16() == 0, "Cross-tab heading spacing");
+        int labelWidth = header.ReadUInt16();
+        Require(headingHeight > 2 * CrossTabCellPaddingTwips && labelWidth > 2 * CrossTabCellPaddingTwips,
+            "Cross-tab label extent");
+        int x = header.ReadUInt16();
+        int y = header.ReadUInt16();
+        int key = header.ReadUInt16() >> 8;
+        // This profile has one axis in each direction and the default total and grid controls.
+        Require(header.Consume([1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 2, 208])
+            && header.ReadInt32() == 0 && header.Remaining == 4, "Cross-tab print controls");
+        var binding = _crossTabs.SingleOrDefault(item => item.ObjectKey == key);
+        if (binding is null) throw Unsupported("The cross-tab's placed object has no compiled bindings.");
+        Require(binding.RowField.Type == CrystalSavedFieldType.String
+            && binding.ColumnField.Type == CrystalSavedFieldType.String
+            && binding.ValueField.Type == CrystalSavedFieldType.Currency, "Cross-tab print field types");
+        var (left, top) = ReadObjectPosition(records);
+        Require(left == Points(x) && top == Points(y), "Cross-tab origin");
+        Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail) == 0 && grows
+            && ReadTextBorder(records) == default, "Cross-tab frame");
+        ReadCrossTabGrid(records);
+
+        ReportCrossTabCellStyle? rowLabel = null, columnLabel = null, value = null, totalLabel = null;
+        ReportRectangle rowLabelBounds = default, columnLabelBounds = default;
+        string? text = null;
+        int cellWidth = 0, cellHeight = 0;
+        var totalBounds = new List<ReportRectangle>();
+        var cellTypes = new HashSet<(int Row, int Column)>();
+        CrystalCrossTabRecords.ReadBody(records, _token, (tag, schema, record) => {
+            Require(schema == Schema, "Cross-tab print record schema");
+            switch (tag) {
+                case 0x00a1:
+                    var (field, style, position) = ReadCrossTabField(records, record, CrystalSavedFieldType.String);
+                    if (field == ("Row #1 Name", 4, 0)) {
+                        Require(rowLabel is null, "Duplicate cross-tab row label");
+                        rowLabelBounds = position;
+                        rowLabel = style;
+                    } else {
+                        Require(columnLabel is null && field == ("Column #1 Name", 4, 1), "Cross-tab column label");
+                        columnLabelBounds = position;
+                        columnLabel = style;
+                    }
+                    break;
+                case 0x00a7:
+                    var (total, labelStyle, totalPosition) = ReadCrossTabTotalLabel(records, record);
+                    Require(text is null || (text == total && labelStyle == totalLabel), "Different cross-tab total labels");
+                    text = total;
+                    totalLabel = labelStyle;
+                    totalBounds.Add(totalPosition);
+                    break;
+                case 0x00d7:
+                    var bounds = record.ReadRecord(0x00d6, Schema);
+                    Require(record.Remaining == 0 && bounds.ReadInt32() == 100 && bounds.ReadInt32() == 100, "Cross-tab summary scale");
+                    int columnX = bounds.ReadUInt16(), rowY = bounds.ReadUInt16();
+                    int width = bounds.ReadUInt16(), height = bounds.ReadUInt16();
+                    int row = bounds.ReadUInt16(), column = bounds.ReadUInt16();
+                    Require(width > 2 * CrossTabCellPaddingTwips && height > 2 * CrossTabCellPaddingTwips
+                        && row is 0 or 1 && column is 0 or 1 && bounds.Remaining == 0
+                        && cellTypes.Add((row, column)), "Cross-tab summary cell geometry");
+                    Require(columnX == x + labelWidth + (column == 0 ? width : 0)
+                        && rowY == y + headingHeight + (row == 0 ? height : 0), "Cross-tab summary cell placement");
+                    Require(records.ReadRecord(0x00db, Schema).Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0]),
+                        "Cross-tab summary cell options");
+                    var (summary, number, fieldPosition) = ReadCrossTabField(records, records.ReadRecord(0x00a1, Schema), binding.ValueField.Type);
+                    Require(summary == ("Sum of " + binding.ValueField.Name, 2, binding.SummaryOrdinal),
+                        "Cross-tab summary cell field");
+                    Require(fieldPosition == CrossTabContent(columnX, rowY, width, height), "Cross-tab summary cell padding");
+                    Require((value is null || (value == number && cellWidth == width && cellHeight == height))
+                        && records.ReadRecord(0x00dc, Schema).Remaining == 0, "Cross-tab summary cell formatting");
+                    value = number;
+                    cellWidth = width;
+                    cellHeight = height;
+                    break;
+                case 0x00ce: case 0x00d2: case 0x00e5:
+                    // The native program has already verified the bound group fields and grouping options.
+                    break;
+                case 0x00cf: case 0x00d3: case 0x00d8: case 0x00df: case 0x00e0: case 0x00e6: case 0x017f:
+                    Require(record.Remaining == 0, "Cross-tab print boundary");
+                    break;
+                case 0x017e:
+                    Require(record.Matches([0, 0, 0, 0]), "Additional cross-tab members");
+                    break;
+                default:
+                    throw Unsupported($"Cross-tab print record {tag:x4} is outside the positioned layout profile.");
+            }
+        });
+        if (rowLabel is null || columnLabel is null || value is null || text is null || cellTypes.Count != 4 || totalBounds.Count != 4) {
+            throw Unsupported("The cross-tab is missing its authored grid styles or totals.");
+        }
+        Require(rowLabel == totalLabel && columnLabel == totalLabel, "Cross-tab total label appearance");
+        Require(rowLabelBounds == CrossTabContent(x, y + headingHeight, labelWidth, cellHeight)
+            && columnLabelBounds == CrossTabContent(x + labelWidth, y, cellWidth, headingHeight)
+            && size == (Points(labelWidth + 2 * cellWidth), Points(headingHeight + 2 * cellHeight)), "Cross-tab label and grid bounds");
+        var intersection = CrossTabContent(x + labelWidth, y + headingHeight, cellWidth, cellHeight);
+        Require(new HashSet<ReportRectangle>(totalBounds).SetEquals([
+            CrossTabContent(x + labelWidth + cellWidth, y, cellWidth, headingHeight),
+            CrossTabContent(x, y + headingHeight + cellHeight, labelWidth, cellHeight),
+            intersection with { Width = 0 }, intersection with { Height = 0 }
+        ]), "Cross-tab total label bounds");
+        var layout = new ReportCrossTabLayout(Points(labelWidth), Points(cellWidth), Points(headingHeight), Points(cellHeight),
+            rowLabel, columnLabel, value, text, RepeatRowLabels: false, AllowHorizontalContinuation: false,
+            CellPadding: Points(CrossTabCellPaddingTwips));
+        return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
+            "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
+            new ReportCrossTab(DatasetName, binding.RowField.Name, binding.ColumnField.Name, binding.ValueField.Name, Floating: false), layout);
+    }
+
+    private static readonly byte[] CrossTabObjectFormatTail =
+        [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+
+    private static ReportRectangle CrossTabContent(int x, int y, int width, int height) =>
+        new(Points(x + CrossTabCellPaddingTwips), Points(y + CrossTabCellPaddingTwips),
+            Points(width - 2 * CrossTabCellPaddingTwips), Points(height - 2 * CrossTabCellPaddingTwips));
+
+    private void ReadCrossTabGrid(CrystalRecordReader records) {
+        Require(records.ReadRecord(0x0143, Schema).Matches([0, 20]), "Cross-tab grid count");
+        for (int i = 0; i < 20; i++) {
+            Require(records.ReadRecord(0x0145, Schema).Matches([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1]),
+                "Cross-tab grid line style");
+        }
+        Require(records.ReadRecord(0x0144, Schema).Remaining == 0, "Cross-tab grid boundary");
+    }
+
+    private ((string Name, int Pool, int Index) Field, ReportCrossTabCellStyle Style, ReportRectangle TextBounds) ReadCrossTabField(
+        CrystalRecordReader records, CrystalRecordReader wrapper, CrystalSavedFieldType type) {
+        var field = wrapper.ReadRecord(0x009f, Schema);
+        var (width, height) = ReadObjectSize(field.ReadRecord(0x009e, Schema));
+        bool matches = field.TryReadFieldObjectReference(_limits.MaxTextCharacters,
+            ref _remainingCharacters, out var reference, out int highlights);
+        Require(matches && wrapper.Remaining == 0 && highlights == 0 && field.Remaining == 0, "Cross-tab cell references");
+        var (left, top) = ReadObjectPosition(records);
+        var alignment = ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail);
+        Require(!grows && alignment == 0 && ReadTextBorder(records) == default, "Cross-tab cell frame");
+        var font = ReadFont(records);
+        Require(!font.Underline, "Cross-tab cell underlining");
+        string? format = ReadFieldFormats(records, type, null, out bool integerGuard);
+        Require(!integerGuard && records.ReadRecord(0x00a2, Schema).Remaining == 0, "Cross-tab cell boundary");
+        return (reference, new ReportCrossTabCellStyle(font.Size, type == CrystalSavedFieldType.String
+            ? ReportTextAlignment.Left : ReportTextAlignment.Right, font.Bold,
+            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name }, format),
+            new ReportRectangle(left, top, width, height));
+    }
+
+    private (string Text, ReportCrossTabCellStyle Style, ReportRectangle TextBounds) ReadCrossTabTotalLabel(
+        CrystalRecordReader records, CrystalRecordReader wrapper) {
+        var label = wrapper.ReadRecord(0x00a5, Schema);
+        var (width, height) = ReadObjectSize(label.ReadRecord(0x009e, Schema));
+        Require(wrapper.Remaining == 0 && label.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
+            "Cross-tab total label options");
+        var (left, top) = ReadObjectPosition(records);
+        Require(ReadObjectFormat(records, out bool grows, expectedTail: CrossTabObjectFormatTail) == 0 && !grows
+            && ReadTextBorder(records) == default, "Cross-tab total label frame");
+        var paragraph = records.ReadRecord(0x00c0, Schema);
+        Require(paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0 && paragraph.ReadInt32() == 0
+            && paragraph.ReadNarrow() == 1 && paragraph.ReadUInt16() == 0 && paragraph.ReadUInt16() == 1
+            && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536 && paragraph.Matches([0]),
+            "Cross-tab total label paragraph");
+        var literal = ReadLiteralRun(records, out var font);
+        Require(!font.Underline && records.ReadRecord(0x00c1, Schema).Remaining == 0
+            && records.ReadRecord(0x00a8, Schema).Remaining == 0, "Cross-tab total label boundary");
+        var style = new ReportCrossTabCellStyle(font.Size, ReportTextAlignment.Left, font.Bold,
+            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name });
+        return (literal.Source, style, new ReportRectangle(left, top, width, height));
+    }
+
+    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins) {
+        var headers = Bands(0x008d);
+        Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count == 1
+            && !headers[0].SuppressesIfBlank && !_hasGroupBands && Bands(0x0095).Count == 0
+            && Bands(0x0091).Count == 0 && Bands(0x008f).Count == 0
+            && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
+        if (headers[0].Items[0] is not ReportCrossTabItem matrix) {
+            throw Unsupported("The authored cross-tab was not placed in the printable report header.");
+        }
+        double bodyHeight = headers[0].Rectangle.Height;
+        Require(matrix.Rectangle.Top + matrix.Rectangle.Height <= bodyHeight + 0.001, "Cross-tab report header height");
+        var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
+        var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
+            Points(margins[3]), bodyHeight, [matrix], pageBands, UseStandardFontMetrics: true);
+        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],
+            CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
+    }
+}

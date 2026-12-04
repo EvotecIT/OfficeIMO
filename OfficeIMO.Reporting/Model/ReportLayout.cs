@@ -25,7 +25,9 @@ internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, 
     internal double ShadowOffset => Shadow ? 2.5 : 0;
 }
 
-internal abstract record PlacedReportItem(ReportRectangle Rectangle);
+internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
+    internal bool RepeatOnHorizontalPages { get; init; }
+}
 
 internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
@@ -39,6 +41,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
     internal object? ScalarValue { get; init; }
     internal string? ScalarFormat { get; init; }
+    internal double ContentPadding { get; init; }
 }
 
 internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes) : PlacedReportItem(Rectangle);
@@ -62,6 +65,7 @@ internal abstract class ReportItem {
     protected ReportItem(ReportRectangle rectangle) => Rectangle = rectangle;
 
     internal ReportRectangle Rectangle { get; }
+    internal bool RepeatOnHorizontalPages { get; init; }
 
     internal abstract IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken);
