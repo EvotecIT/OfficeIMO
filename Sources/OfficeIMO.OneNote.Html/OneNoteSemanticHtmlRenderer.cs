@@ -9,37 +9,52 @@ namespace OfficeIMO.OneNote.Html;
 internal static class OneNoteSemanticHtmlRenderer {
     internal static MarkdownDocument CreateDocument(OneNoteSection section, OneNoteMarkdownExportOptions options) {
         var html = new StringBuilder(4096);
+        OneNoteLinkTargets? links = options.LinkPagesWithinExport ? CreateLinkTargets(new OneNoteLinkTargets(new[] { section })) : null;
         html.Append("<article class=\"officeimo-onenote-semantic\">");
-        AppendHeading(html, options.HeadingLevel, Name(section.Name, "OneNote section"));
-        foreach (OneNotePage page in section.Pages) AppendPageWithRelated(html, page, Math.Min(6, options.HeadingLevel + 1), null, options, 0);
+        AppendHeading(html, options.HeadingLevel, Name(section.Name, "OneNote section"), links?.AnchorFor(section));
+        foreach (OneNotePage page in section.Pages) AppendPageWithRelated(html, page, Math.Min(6, options.HeadingLevel + 1), null, options, 0, links);
         html.Append("</article>");
         var document = MarkdownDocument.Create();
-        document.Add(new GeneratedHtmlBlock(html.ToString()));
+        document.Add(new GeneratedHtmlBlock(RewriteLinks(html, links)));
         return document;
     }
 
     internal static MarkdownDocument CreateDocument(OneNoteNotebook notebook, OneNoteMarkdownExportOptions options) {
         var html = new StringBuilder(4096);
+        OneNoteLinkTargets? links = options.LinkPagesWithinExport
+            ? CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, options.MaxSectionGroupDepth))
+            : null;
         html.Append("<article class=\"officeimo-onenote-semantic\">");
         AppendHeading(html, options.HeadingLevel, Name(notebook.Name, "OneNote notebook"));
-        AppendHierarchy(html, notebook.Sections, notebook.SectionGroups, Math.Min(6, options.HeadingLevel + 1), options, 0);
+        AppendHierarchy(html, notebook.Sections, notebook.SectionGroups, Math.Min(6, options.HeadingLevel + 1), options, 0, links);
         html.Append("</article>");
         var document = MarkdownDocument.Create();
-        document.Add(new GeneratedHtmlBlock(html.ToString()));
+        document.Add(new GeneratedHtmlBlock(RewriteLinks(html, links)));
         return document;
     }
 
+    private static OneNoteLinkTargets CreateLinkTargets(OneNoteLinkTargets targets) => targets.ResolveAll(targets.Hyperlinks().ToList());
+
+    private static string RewriteLinks(StringBuilder html, OneNoteLinkTargets? links) {
+        if (links != null) {
+            foreach (KeyValuePair<string, string> rewrite in links.Rewrites) {
+                html.Replace("href=\"" + Attribute(SafeLink(rewrite.Key)) + "\"", "href=\"" + Attribute(rewrite.Value) + "\"");
+            }
+        }
+        return html.ToString();
+    }
+
     private static void AppendHierarchy(StringBuilder html, IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups,
-        int headingLevel, OneNoteMarkdownExportOptions options, int depth) {
+        int headingLevel, OneNoteMarkdownExportOptions options, int depth, OneNoteLinkTargets? links) {
         foreach (HierarchyItem item in Order(sections, groups)) {
             if (item.Section != null) {
-                AppendHeading(html, headingLevel, Name(item.Section.Name, "OneNote section"));
-                foreach (OneNotePage page in item.Section.Pages) AppendPageWithRelated(html, page, Math.Min(6, headingLevel + 1), null, options, 0);
+                AppendHeading(html, headingLevel, Name(item.Section.Name, "OneNote section"), links?.AnchorFor(item.Section));
+                foreach (OneNotePage page in item.Section.Pages) AppendPageWithRelated(html, page, Math.Min(6, headingLevel + 1), null, options, 0, links);
             } else {
                 if (depth >= options.MaxSectionGroupDepth) continue;
                 OneNoteSectionGroup group = item.Group!;
                 AppendHeading(html, headingLevel, Name(group.Name, "Section group"));
-                AppendHierarchy(html, group.Sections, group.SectionGroups, Math.Min(6, headingLevel + 1), options, depth + 1);
+                AppendHierarchy(html, group.Sections, group.SectionGroups, Math.Min(6, headingLevel + 1), options, depth + 1, links);
             }
         }
     }
@@ -53,9 +68,10 @@ internal static class OneNoteSemanticHtmlRenderer {
     }
 
     private static void AppendPageWithRelated(StringBuilder html, OneNotePage page, int headingLevel, string? prefix,
-        OneNoteMarkdownExportOptions options, int depth) {
+        OneNoteMarkdownExportOptions options, int depth, OneNoteLinkTargets? links = null) {
         if (depth >= options.MaxPageRelationshipDepth) return;
-        AppendHeading(html, headingLevel, string.IsNullOrEmpty(prefix) ? Name(page.Title, "Untitled page") : prefix + ": " + Name(page.Title, "Untitled page"));
+        AppendHeading(html, headingLevel, string.IsNullOrEmpty(prefix) ? Name(page.Title, "Untitled page") : prefix + ": " + Name(page.Title, "Untitled page"),
+            prefix == null ? links?.AnchorFor(page) : null);
         html.Append("<section class=\"officeimo-onenote-page\">");
         AppendElements(html, page.Outlines.Cast<OneNoteElement>().Concat(page.DirectContent), options, 0);
         html.Append("</section>");
@@ -382,9 +398,11 @@ internal static class OneNoteSemanticHtmlRenderer {
         return "p";
     }
 
-    private static void AppendHeading(StringBuilder html, int level, string value) {
+    private static void AppendHeading(StringBuilder html, int level, string value, string? id = null) {
         string tag = "h" + Math.Max(1, Math.Min(6, level)).ToString(CultureInfo.InvariantCulture);
-        html.Append('<').Append(tag).Append('>').Append(Text(value)).Append("</").Append(tag).Append('>');
+        html.Append('<').Append(tag);
+        if (id != null) html.Append(" id=\"").Append(Attribute(id)).Append('"');
+        html.Append('>').Append(Text(value)).Append("</").Append(tag).Append('>');
     }
 
     private static string SafeLink(string? value) => HtmlUrlPolicyEvaluator.ResolveUrl(EncodeUrl(value), null, CreateLinkPolicy());

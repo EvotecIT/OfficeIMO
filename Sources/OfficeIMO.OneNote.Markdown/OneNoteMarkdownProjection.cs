@@ -64,12 +64,14 @@ public static class OneNoteMarkdownProjection {
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section }));
         var builder = new StringBuilder();
+        AppendAnchor(builder, section, operation);
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
         foreach (OneNotePage page in section.Pages) {
             AppendPageWithRelated(builder, page, Math.Min(6, operation.HeadingLevel + 1), operation);
         }
-        return builder.ToString().TrimEnd();
+        return RewriteLinks(builder.ToString().TrimEnd(), operation);
     }
 
     /// <summary>Projects a notebook and its section-group hierarchy.</summary>
@@ -78,10 +80,27 @@ public static class OneNoteMarkdownProjection {
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth));
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
         AppendHierarchy(builder, notebook.Sections, notebook.SectionGroups, Math.Min(6, operation.HeadingLevel + 1), operation);
-        return builder.ToString().TrimEnd();
+        return RewriteLinks(builder.ToString().TrimEnd(), operation);
+    }
+
+    private static OneNoteLinkTargets CreateLinkTargets(OneNoteLinkTargets targets) => targets.ResolveAll(targets.Hyperlinks().ToList());
+
+    private static void AppendAnchor(StringBuilder builder, object target, OneNoteMarkdownExportOptions options) {
+        string? anchor = options.LinkTargets?.AnchorFor(target);
+        if (anchor != null) builder.Append("<a id=\"").Append(anchor).AppendLine("\"></a>").AppendLine();
+    }
+
+    private static string RewriteLinks(string markdown, OneNoteMarkdownExportOptions options) {
+        if (options.LinkTargets == null || options.LinkTargets.Rewrites.Count == 0) return markdown;
+        var builder = new StringBuilder(markdown);
+        foreach (KeyValuePair<string, string> rewrite in options.LinkTargets.Rewrites) {
+            builder.Replace("](" + EscapeDestination(rewrite.Key) + ")", "](" + rewrite.Value + ")");
+        }
+        return builder.ToString();
     }
 
     private static OneNoteMarkdownExportOptions WithEmbedding(OneNoteMarkdownExportOptions operation) {
@@ -111,11 +130,13 @@ public static class OneNoteMarkdownProjection {
     }
 
     private static void AppendSection(StringBuilder builder, OneNoteSection section, int headingLevel, OneNoteMarkdownExportOptions options) {
+        AppendAnchor(builder, section, options);
         AppendHeading(builder, headingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
         foreach (OneNotePage page in section.Pages) AppendPageWithRelated(builder, page, Math.Min(6, headingLevel + 1), options);
     }
 
     private static void AppendPageWithRelated(StringBuilder builder, OneNotePage page, int headingLevel, OneNoteMarkdownExportOptions options) {
+        AppendAnchor(builder, page, options);
         AppendPageWithRelated(builder, page, headingLevel, null, options);
     }
 
