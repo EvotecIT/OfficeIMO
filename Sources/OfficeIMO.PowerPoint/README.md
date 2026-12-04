@@ -78,7 +78,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 ## Learn more
 
 - [OfficeIMO.PowerPoint on officeimo.com](https://officeimo.com/products/powerpoint/) and the [PowerPoint docs](https://officeimo.com/docs/powerpoint/).
-- [PowerPoint guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.powerpoint-guide.md).
+- [PowerPoint guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.powerpoint-guide.md) and [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.powerpoint-support-matrix.md), which lists what can be created, read, edited and preserved for each PPTX capability.
 - [Examples](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Examples/PowerPoint) and the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`New-OfficePowerPoint`, `Export-OfficePowerPoint`). Command line: `officeimo convert deck.pptx deck.pdf` with [OfficeIMO.Tool](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Tool/README.md).
 
