@@ -336,6 +336,7 @@
       "OfficeIMO.Publisher.Tests",
       "OfficeIMO.Reader.DocumentExtraction.Tests",
       "OfficeIMO.Reader.Tests",
+      "OfficeIMO.Reporting.Tests",
       "OfficeIMO.Shared.Tests",
       "OfficeIMO.Tests",
       "OfficeIMO.Toml.Configuration.Tests",
@@ -364,6 +365,10 @@
     {
       "name": "Project",
       "project": "OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"
+    },
+    {
+      "name": "Reporting",
+      "project": "OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"
     },
     {
       "name": "Publisher",

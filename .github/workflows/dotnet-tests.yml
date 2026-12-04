@@ -1363,8 +1363,10 @@ jobs:
             add_project OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
             add_project OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj
             add_project OfficeIMO.ChartForgeX.Markdown.Tests/OfficeIMO.ChartForgeX.Markdown.Tests.csproj
-            # The tool and its tests target .NET 10 only.
-            if [ "${{ matrix.framework }}" = "net10.0" ]; then add_project OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj; fi
+            if [ "${{ matrix.framework }}" = "net10.0" ]; then
+              add_project OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj
+              add_project OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
+            fi
             add_project OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj
           fi
           if [[ "${{ matrix.partition }}" == markdown-* ]]; then
@@ -1651,6 +1653,7 @@ jobs:
               if ci_project_selected "OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"; then dotnet test OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"; then dotnet test OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_drawing_tests
               if ci_project_selected "OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"; then dotnet test OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_googleworkspace_tests
@@ -2079,10 +2082,9 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          # Studio, the AI projects and the CLI tool target net10 only. Preserve
-          # the existing net8 analyzer lane for every compatible solution project.
+          # Keep the net8 analyzer lane for solution projects that support it.
           $projects = dotnet sln OfficeIMO.slnx list | Where-Object {
-            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.(Studio(\.Core|\.Native)?(\.Tests)?|AI(\.IntelligenceX|\.Tests|\.Example)?|Tool(\.Tests)?)[\\/]'
+            $_ -match '\.csproj$' -and $_ -notmatch '(^|[\\/])OfficeIMO\.(Studio(\.Core|\.Native)?(\.Tests)?|AI(\.IntelligenceX|\.Tests|\.Example)?|Tool(\.Tests)?|Reporting(\.[A-Za-z]+)?)[\\/]'
           } | ForEach-Object {
             (Resolve-Path -LiteralPath $_).Path
           }
@@ -2106,6 +2108,8 @@ jobs:
           # The PSWriteOffice module projects target net8.0 (and net472) only.
           dotnet sln $analyzerSolution remove PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj PowerShell/PSWriteOffice/Sources/PSWriteOffice.Tests/PSWriteOffice.Tests.csproj
           dotnet sln $analyzerSolution add OfficeIMO.Studio.Core/OfficeIMO.Studio.Core.csproj OfficeIMO.Studio.Core.Tests/OfficeIMO.Studio.Core.Tests.csproj OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj OfficeIMO.AI/OfficeIMO.AI.csproj OfficeIMO.AI.IntelligenceX/OfficeIMO.AI.IntelligenceX.csproj OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj OfficeIMO.Tool/OfficeIMO.Tool.csproj OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
+          $reportingProjects = @(dotnet sln OfficeIMO.slnx list | Where-Object { $_ -match '^OfficeIMO\.Reporting(\.[A-Za-z]+)?[\\/].+\.csproj$' })
+          dotnet sln $analyzerSolution add @reportingProjects
           $framework = '-p:OfficeIMOBuildTargetFramework=net10.0'
           dotnet build $analyzerSolution --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true
           dotnet build OfficeIMO.Studio/OfficeIMO.Studio.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore $framework -p:EnableTrimAnalyzer=true -p:EnableAotAnalyzer=true

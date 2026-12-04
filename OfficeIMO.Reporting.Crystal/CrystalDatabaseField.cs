@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>A qualified, typed binding from the native field definition.</summary>
@@ -6,6 +8,9 @@ internal class CrystalDatabaseField {
 
     internal string Name { get; }
     internal CrystalSavedFieldType Type { get; }
+#if NET8_0_OR_GREATER
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
+#endif
     internal Type ClrType => Type switch {
         CrystalSavedFieldType.Int32 => typeof(int),
         CrystalSavedFieldType.Number => typeof(double),

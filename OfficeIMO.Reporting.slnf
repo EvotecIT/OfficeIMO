@@ -1,0 +1,16 @@
+{
+  "solution": {
+    "path": "OfficeIMO.slnx",
+    "projects": [
+      "OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "OfficeIMO.Reporting.Crystal\\OfficeIMO.Reporting.Crystal.csproj",
+      "OfficeIMO.Reporting.Excel\\OfficeIMO.Reporting.Excel.csproj",
+      "OfficeIMO.Reporting.Pdf\\OfficeIMO.Reporting.Pdf.csproj",
+      "OfficeIMO.Reporting.Rdl\\OfficeIMO.Reporting.Rdl.csproj",
+      "OfficeIMO.Reporting.Tests\\OfficeIMO.Reporting.Tests.csproj",
+      "OfficeIMO.Reporting\\OfficeIMO.Reporting.csproj"
+    ]
+  }
+}
