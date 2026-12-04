@@ -9,7 +9,7 @@
     <ProjectReference Include="../../Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj" />
-    <ProjectReference Include="../../Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
     <PackageReference Include="HtmlTinkerX" Version="3.0.5" />
     <Compile Include="../../Sources/OfficeIMO.TestAssets/CSV/BrowserCsvVectorContract.cs" Link="Shared/BrowserCsvVectorContract.cs" />

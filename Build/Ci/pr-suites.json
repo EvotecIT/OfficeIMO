@@ -130,7 +130,7 @@
     "invoice-standards": [
       "OfficeIMO.Invoicing.KSeF.Tests",
       "OfficeIMO.Invoicing.Tests",
-      "OfficeIMO.Invoicing.Validation.Tests"
+      "OfficeIMO.Invoicing.Tests"
     ],
     "build-matrix": [
       "OfficeIMO.Entities.Tests",
@@ -200,7 +200,6 @@
       "OfficeIMO.Markdown.Html",
       "OfficeIMO.Markdown.Pdf",
       "OfficeIMO.Notebook",
-      "OfficeIMO.Notebook.Html",
       "OfficeIMO.Notebook.Import",
       "OfficeIMO.Notebook.Markdown",
       "OfficeIMO.Notebook.Pdf",
@@ -310,7 +309,7 @@
       "OfficeIMO.AsciiDoc.Markdown.Tests",
       "OfficeIMO.AsciiDoc.Tests",
       "OfficeIMO.Bibliography.Tests",
-      "OfficeIMO.CSV.Tests",
+      "OfficeIMO.Csv.Tests",
       "OfficeIMO.ChartForgeX.Markdown.Tests",
       "OfficeIMO.ChartForgeX.Tests",
       "OfficeIMO.Confluence.Tests",
@@ -383,7 +382,7 @@
     },
     {
       "name": "CSV",
-      "project": "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
+      "project": "Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj"
     },
     {
       "name": "ChartForgeX",

@@ -1,6 +1,6 @@
-# OfficeIMO.CSV guide
+# OfficeIMO.Csv guide
 
-This guide covers the `OfficeIMO.CSV` API beyond the [package README](../Sources/OfficeIMO.CSV/README.md), which shows installation and a quick start.
+This guide covers the `OfficeIMO.Csv` API beyond the [package README](../Sources/OfficeIMO.Csv/README.md), which shows installation and a quick start.
 
 ## Feature list
 
@@ -24,7 +24,7 @@ This guide covers the `OfficeIMO.CSV` API beyond the [package README](../Sources
 `Create(path)` associates a destination without writing it. `Load(path)` and `LoadAsync(path)` associate the source path, and successful path saves update it. `Save()` and `SaveAsync()` use that associated path. Stream saves keep the caller stream open and do not change the association. `CsvDocument` implements `IDisposable`; streaming enumerations own their individual readers.
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using System.Globalization;
 
 CsvDocument.Create()
@@ -68,7 +68,7 @@ reader avoids buffering the complete file. For decoded text, pass a text reader:
 
 ```csharp
 using System.IO;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using var source = new StringReader("Id,Amount\n1,12.50\n");
 using CsvDataReader reader = CsvDocument.OpenReader(source,
@@ -87,13 +87,13 @@ settings on these paths, not separate document models.
 ## Performance without giving up the document model
 
 
-OfficeIMO.CSV has dedicated field-span, reusable-row, streaming `DbDataReader`,
+OfficeIMO.Csv has dedicated field-span, reusable-row, streaming `DbDataReader`,
 projected-row and preformatted-text fast paths. The same package also keeps the
 features expected from a document and ingestion model: schema inference and
 validation, typed values, transforms, compressed files, malformed-input policy,
 formula-injection protection, progress, cancellation, and diagnostics.
 
-Runtime, CPU, input shape, quoting, encoding, storage, warm-up, and consumer behavior all matter. Use the [benchmark website](https://officeimo.com/benchmarks/) for the current hash-pinned CSV/XLSX/XLSB comparison matrix. Missing operating-system or run-mode evidence remains visible rather than being inferred. The [benchmark harness](../Sources/OfficeIMO.CSV.Benchmarks/README.md) documents the exact commands, semantic output validation, allocation evidence, and publication path.
+Runtime, CPU, input shape, quoting, encoding, storage, warm-up, and consumer behavior all matter. Use the [benchmark website](https://officeimo.com/benchmarks/) for the current hash-pinned CSV/XLSX/XLSB comparison matrix. Missing operating-system or run-mode evidence remains visible rather than being inferred. The [benchmark harness](../Sources/OfficeIMO.Csv.Benchmarks/README.md) documents the exact commands, semantic output validation, allocation evidence, and publication path.
 
 The [opt-in tabular comparison suite](../Sources/Benchmarks/ExcelReaderTyped/README.md)
 also measures borrowed and materialized fields, typed and parallel parsing,
@@ -287,7 +287,7 @@ On .NET 8 and later, use `RowsAsAsync<T>()` when the reader should advance throu
 `DbDataReader.ReadAsync` and observe cancellation between rows:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data;
 
 await using CsvDataReader reader = await CsvDocument.OpenReaderAsync(
@@ -345,7 +345,7 @@ including trimming- and NativeAOT-sensitive applications. This overload still
 requires `T : new()`:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 List<Person> people = CsvDocument.Load("people.csv")
     .RowsAs<Person>(map => map
@@ -386,7 +386,7 @@ For a non-positional record with a public parameterless constructor, an
 assignment can return a new value from each step:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var people = CsvDocument.Load("people.csv")
     .RowsAs<PersonRecord>(map => map
@@ -404,7 +404,7 @@ The mapper overload still requires a public parameterless constructor. For a
 positional record or another constructor-bound model, use the factory overload:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var people = CsvDocument.Load("people.csv")
     .RowsAs(factory: row => new PersonRecord(
@@ -443,7 +443,7 @@ Loaded documents expose the same parallel mapping shapes, with separate
 `parallelOptions`, CSV `options` and cancellation:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data;
 
 CsvDocument document = CsvDocument.Load("people.csv");
@@ -606,10 +606,10 @@ not include source values or custom-converter exception details. The default is
 
 Use `CsvDocument.OpenReader` when the caller only needs a forward-only
 ADO.NET reader. CSV parsing, delimiter handling, schema inference, limits, and
-stream ownership remain in `OfficeIMO.CSV`.
+stream ownership remain in `OfficeIMO.Csv`.
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using var reader = CsvDocument.OpenReader("large.csv");
 while (reader.Read()) {
@@ -639,7 +639,7 @@ text should expose typed columns:
 ```csharp
 using System.Data;
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using CsvDataReader reader = CsvDocument.OpenReader("large.csv", new CsvReaderOptions {
     Culture = CultureInfo.InvariantCulture,
@@ -883,7 +883,7 @@ When the source is already an `IDataReader`, write it directly to a path or
 stream without introducing a second serialization path:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using var reader = command.ExecuteReader();
 CsvDocument.WriteDataReader("summary.csv.gz", reader, new CsvSaveOptions {
@@ -897,7 +897,7 @@ row's current version, but the values are read without the data reader's
 per-value overhead:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using var output = File.Create("orders.csv");
 CsvDocument.WriteDataTable(output, ordersTable);
@@ -965,7 +965,7 @@ options.
 On .NET 8 and later, `WriteUtf8Row` accepts already-formatted UTF-8 fields:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using System.Text;
 
 using var output = new MemoryStream();
@@ -1010,7 +1010,7 @@ string normalized = document.ToString(new CsvSaveOptions {
 ## Current limits and related packages
 
 
-- `OfficeIMO.CSV` provides CSV parsing, writing, transforms, and validation.
+- `OfficeIMO.Csv` provides CSV parsing, writing, transforms, and validation.
 - `DelimiterText` supports explicit multi-character delimiters. Delimiter auto-detection is still character-candidate based.
 - Database bulk copy and provider behavior are available through DbaClientX or the consuming data-access layer rather than this package.
 - Use `OfficeIMO.Reader.Csv` for unified Reader integration.

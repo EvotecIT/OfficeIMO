@@ -83,6 +83,6 @@ foreach (var table in chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<Rea
 ## Dependency footprint
 
 - **External:** None beyond the dependencies of its OfficeIMO format packages.
-- **OfficeIMO:** `OfficeIMO.Reader.Core` and `OfficeIMO.CSV`; parsing stays in the native CSV package.
+- **OfficeIMO:** `OfficeIMO.Reader.Core` and `OfficeIMO.Csv`; parsing stays in the native CSV package.
 
 See the [complete OfficeIMO package map](https://github.com/EvotecIT/OfficeIMO/blob/master/README.md) for related formats and conversion paths.

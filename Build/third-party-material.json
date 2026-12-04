@@ -198,8 +198,8 @@
       "kind": "code",
       "license": "MIT",
       "source": "https://github.com/Schematron/schematron/tree/master/trunk/schematron/code",
-      "project": "OfficeIMO.Invoicing.Validation",
-      "files": ["Sources/OfficeIMO.Invoicing.Validation/Compiler/*.xsl"],
+      "project": "OfficeIMO.Invoicing",
+      "files": ["Sources/OfficeIMO.Invoicing/Standards/Compiler/*.xsl"],
       "licenseFiles": {},
       "noticeInFiles": true
     }
@@ -232,6 +232,6 @@
     "OfficeIMO.Bibliography": {"path": "Sources/OfficeIMO.Bibliography/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
     "OfficeIMO.Notebook.Markdown": {"path": "Sources/OfficeIMO.Notebook.Markdown/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
     "OfficeIMO.Invoicing.KSeF": {"path": "Sources/OfficeIMO.Invoicing.KSeF/ThirdPartyNotices.txt", "packagePath": "ThirdPartyNotices.txt"},
-    "OfficeIMO.Invoicing.Validation": {"path": "Sources/OfficeIMO.Invoicing.Validation/ThirdPartyNotices.txt", "packagePath": "ThirdPartyNotices.txt"}
+    "OfficeIMO.Invoicing": {"path": "Sources/OfficeIMO.Invoicing/ThirdPartyNotices.txt", "packagePath": "ThirdPartyNotices.txt"}
   }
 }

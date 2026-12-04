@@ -385,7 +385,7 @@ public sealed class OfficeOperationCapabilityCatalogTests {
     [InlineData(".xml", "OfficeIMO.Project")]
     [InlineData(".ics", "OfficeIMO.Email")]
     [InlineData(".vcf", "OfficeIMO.Email")]
-    [InlineData(".csv", "OfficeIMO.CSV")]
+    [InlineData(".csv", "OfficeIMO.Csv")]
     [InlineData(".opml", "OfficeIMO.Opml")]
     [InlineData(".mhtml", "OfficeIMO.Mhtml")]
     [InlineData(".adoc", "OfficeIMO.AsciiDoc")]
@@ -486,7 +486,7 @@ public sealed class OfficeOperationCapabilityCatalogTests {
     [InlineData(".zlib")]
     public void CompressedCsvExtensionsPublishTheCsvLifecycle(string extension) {
         OfficeOperationCapability[] rows = OfficeOperationCapabilityCatalog.FindByExtension(extension)
-            .Where(row => row.SourceCatalog == "OfficeIMO.NativeLifecycle" && row.PackageId == "OfficeIMO.CSV")
+            .Where(row => row.SourceCatalog == "OfficeIMO.NativeLifecycle" && row.PackageId == "OfficeIMO.Csv")
             .ToArray();
 
         Assert.Contains(rows, row => row.Operation == OfficeOperationKind.Create && row.State == OfficeOperationSupportState.Supported);

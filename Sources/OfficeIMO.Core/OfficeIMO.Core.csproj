@@ -47,7 +47,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Email.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Html.Rtf" />
-    <InternalsVisibleTo Include="OfficeIMO.CSV" />
+    <InternalsVisibleTo Include="OfficeIMO.Csv" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Arrow" />
     <InternalsVisibleTo Include="OfficeIMO.Excel" />
     <!-- The shared package writer compiles into Core on .NET 8 and later. -->
@@ -92,7 +92,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" />
     <InternalsVisibleTo Include="OfficeIMO.RealWorldCorpus.Tool" />
-    <InternalsVisibleTo Include="OfficeIMO.GoogleWorkspace.Drive" />
+    <InternalsVisibleTo Include="OfficeIMO.GoogleWorkspace" />
     <InternalsVisibleTo Include="OfficeIMO.IWork" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.IWork" />
     <InternalsVisibleTo Include="OfficeIMO.IWork.Tests" />
@@ -142,7 +142,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Notebook" />
-    <InternalsVisibleTo Include="OfficeIMO.Notebook.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Notebook.Import" />
     <InternalsVisibleTo Include="OfficeIMO.Notebook.Markdown" />
   </ItemGroup>

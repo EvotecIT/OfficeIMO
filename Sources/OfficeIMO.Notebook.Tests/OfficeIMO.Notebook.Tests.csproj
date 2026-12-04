@@ -23,8 +23,7 @@
     <ProjectReference Include="..\OfficeIMO.Notebook.PowerShell\OfficeIMO.Notebook.PowerShell.csproj" />
     <ProjectReference Include="..\OfficeIMO.Notebook.Markdown\OfficeIMO.Notebook.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Notebook.Pdf\OfficeIMO.Notebook.Pdf.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Notebook.Html\OfficeIMO.Notebook.Html.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Notebook.Spreadsheet\OfficeIMO.Notebook.Spreadsheet.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Notebook.Excel\OfficeIMO.Notebook.Excel.csproj" />
     <ProjectReference Include="..\OfficeIMO.Notebook.Import\OfficeIMO.Notebook.Import.csproj" />
     <None Include="..\..\Build\PackageSmoke\OfficeIMO.Html\Assets\FixtureMath.ttf" Link="Fixtures\FixtureMath.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Drawing.Tests\TestAssets\OpenSans-Bold.ttf" Link="Fixtures\OpenSans-Bold.ttf" CopyToOutputDirectory="PreserveNewest" />

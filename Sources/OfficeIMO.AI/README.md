@@ -125,7 +125,7 @@ Use one linked cancellation token for read, render/OCR, inference, and artifact 
 
 `OfficeAiArtifacts.SerializeReport(document, result)` writes a versioned JSON report with source evidence, image descriptors, coverage, references, and result status. It omits encoded images and connection credentials. Saving the report may still save private source text; choose the output location accordingly.
 
-For `Parse`, `CreateProposedReadResult` produces Reader's canonical transport model with an explicit AI-proposal warning. The example exports tables through `OfficeIMO.CSV` and `OfficeIMO.Excel`, preserving values as text and using CSV formula-injection protection. It reopens generated Reader JSON and Excel output. No engine operation modifies the source file or applies a proposed edit.
+For `Parse`, `CreateProposedReadResult` produces Reader's canonical transport model with an explicit AI-proposal warning. The example exports tables through `OfficeIMO.Csv` and `OfficeIMO.Excel`, preserving values as text and using CSV formula-injection protection. It reopens generated Reader JSON and Excel output. No engine operation modifies the source file or applies a proposed edit.
 
 ## Executor contract
 

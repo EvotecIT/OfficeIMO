@@ -39,7 +39,6 @@ $packageIds = @(
     'OfficeIMO.Notebook',
     'OfficeIMO.Notebook.Import',
     'OfficeIMO.Notebook.Markdown',
-    'OfficeIMO.Notebook.Html',
     'OfficeIMO.Notebook.Pdf',
     'OfficeIMO.Reader.Notebook',
     'OfficeIMO.Opml',

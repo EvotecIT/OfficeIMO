@@ -18,7 +18,7 @@
 
   <!-- Link unused optional workflows and invoice dependencies out of the browser app. -->
   <ItemGroup>
-    <TrimmableAssembly Include="OfficeIMO.Workflows;OfficeIMO.Invoicing;OfficeIMO.Invoicing.Pdf;OfficeIMO.Invoicing.Validation" />
+    <TrimmableAssembly Include="OfficeIMO.Workflows;OfficeIMO.Invoicing;OfficeIMO.Invoicing.Pdf" />
     <!-- Resource-only: found by name at run time (BrowserFallbackFonts), so nothing references it statically. -->
     <TrimmerRootAssembly Include="OfficeIMO.Web.Fonts.Fallback" />
   </ItemGroup>

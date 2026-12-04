@@ -1,8 +1,8 @@
 {
   "id": "csv",
-  "title": "OfficeIMO.CSV",
-  "nuget": "OfficeIMO.CSV",
-  "install": "dotnet add package OfficeIMO.CSV",
+  "title": "OfficeIMO.Csv",
+  "nuget": "OfficeIMO.Csv",
+  "install": "dotnet add package OfficeIMO.Csv",
   "color": "#0891b2",
   "docsUrl": "/docs/csv/",
   "apiUrl": "/api/csv/",

@@ -1,6 +1,6 @@
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
-using OfficeIMO.Notebook.Spreadsheet;
+using OfficeIMO.Notebook.Excel;
 
 namespace OfficeIMO.Notebook.Tests;
 

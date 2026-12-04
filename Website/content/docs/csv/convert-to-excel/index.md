@@ -4,7 +4,7 @@ description: Import CSV files into Excel worksheets as typed tables and export w
 order: 54
 packages:
   - OfficeIMO.Excel.Csv
-  - OfficeIMO.CSV
+  - OfficeIMO.Csv
 limits: "Conversion reports list omitted headers and schema projection; set `FailOnLoss` in the export options to reject them before writing."
 search_terms:
   - csv to excel
@@ -15,7 +15,7 @@ commands:
 verified: 2026-11-14
 ---
 
-`OfficeIMO.Excel.Csv` connects the CSV and Excel packages. CSV parsing stays in `OfficeIMO.CSV` and workbook writing stays in `OfficeIMO.Excel`, so neither package depends on the other unless you install the adapter.
+`OfficeIMO.Excel.Csv` connects the CSV and Excel packages. CSV parsing stays in `OfficeIMO.Csv` and workbook writing stays in `OfficeIMO.Excel`, so neither package depends on the other unless you install the adapter.
 
 ```powershell
 dotnet add package OfficeIMO.Excel.Csv
@@ -28,7 +28,7 @@ By default the import detects the delimiter, infers column types, and creates a 
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
@@ -60,7 +60,7 @@ officeimo tabular convert sales-pl.csv sales.xlsx --delimiter ';'
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel.Csv;
 
 CsvDocument csv = CsvDocument.Load("sales.csv");

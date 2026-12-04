@@ -1,4 +1,4 @@
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 namespace OfficeIMO.Reader.Csv;
 

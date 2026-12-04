@@ -1,6 +1,6 @@
 using System.Data.Common;
 using System.Management.Automation;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using PSWriteOffice.Services;
 
 namespace PSWriteOffice.Cmdlets.Csv;

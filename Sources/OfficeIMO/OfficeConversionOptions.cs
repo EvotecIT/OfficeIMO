@@ -114,7 +114,7 @@ public sealed partial class OfficeConversionOptions {
     /// <summary>PDF-to-Excel reconstruction settings.</summary>
     public PdfExcelExportOptions? PdfExcel { get; set; }
     /// <summary>CSV formatting for a recognized table. OCR export writes every source row as data; omitted settings escape spreadsheet formulas.</summary>
-    public OfficeIMO.CSV.CsvSaveOptions? CsvSave { get; set; }
+    public OfficeIMO.Csv.CsvSaveOptions? CsvSave { get; set; }
     /// <summary>Structured-data settings for JSON, JSON Lines, YAML, XML, CSV and worksheet data routes, such as Select and RootName.</summary>
     public OfficeIMO.Data.Conversions.DataConversionOptions? Data { get; set; }
     /// <summary>PDF-to-PowerPoint reconstruction settings.</summary>

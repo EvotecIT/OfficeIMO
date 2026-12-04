@@ -200,7 +200,7 @@ try {
     $programSource = @"
 using System.Data.Common;
 using Apache.Arrow;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Data;
 using OfficeIMO.Data.Arrow;
 using OfficeIMO.Excel;
@@ -230,12 +230,12 @@ internal static class Program
             {
                 if (!csvReader.Read() || !string.Equals(csvReader["Value"]?.ToString(), "Alpha", StringComparison.Ordinal))
                 {
-                    throw new InvalidOperationException("Packed OfficeIMO.CSV reader failed its runtime smoke.");
+                    throw new InvalidOperationException("Packed OfficeIMO.Csv reader failed its runtime smoke.");
                 }
             }
             if (!string.Equals(ReadCsvRows(csvPath).Single().Value, "Alpha", StringComparison.Ordinal))
             {
-                throw new InvalidOperationException("Packed OfficeIMO.CSV typed mapping failed its runtime smoke.");
+                throw new InvalidOperationException("Packed OfficeIMO.Csv typed mapping failed its runtime smoke.");
             }
             using (DbDataReader generatedReader = OpenCsv(csvPath))
             {

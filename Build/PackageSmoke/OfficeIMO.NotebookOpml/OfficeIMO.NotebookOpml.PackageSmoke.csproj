@@ -10,7 +10,7 @@
   <ItemGroup Condition="'$(OfficeIMODocumentPackageVersion)' != ''">
     <PackageReference Include="OfficeIMO.Notebook" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Notebook.Import" Version="[$(OfficeIMODocumentPackageVersion)]" />
-    <PackageReference Include="OfficeIMO.Notebook.Html" Version="[$(OfficeIMODocumentPackageVersion)]" />
+    <PackageReference Include="OfficeIMO.Notebook.Markdown" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Notebook.Pdf" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Opml" Version="[$(OfficeIMODocumentPackageVersion)]" />
     <PackageReference Include="OfficeIMO.Reader.Notebook" Version="[$(OfficeIMODocumentPackageVersion)]" />

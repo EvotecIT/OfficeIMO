@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../../Sources/OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj" />
-    <ProjectReference Include="../../../../Sources/OfficeIMO.Notebook.Html/OfficeIMO.Notebook.Html.csproj" />
+    <ProjectReference Include="../../../../Sources/OfficeIMO.Notebook.Markdown/OfficeIMO.Notebook.Markdown.csproj" />
   </ItemGroup>
 </Project>

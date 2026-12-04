@@ -19,8 +19,6 @@ try {
     $projects = @(
         'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
         'Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj',
-        'Sources/OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj',
-        'Sources/OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj',
         'Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj'
     )
     foreach ($project in $projects) {
@@ -28,7 +26,7 @@ try {
     }
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    foreach ($id in @('OfficeIMO.GoogleWorkspace', 'OfficeIMO.GoogleWorkspace.Drive', 'OfficeIMO.GoogleWorkspace.Sync')) {
+    foreach ($id in @('OfficeIMO.GoogleWorkspace')) {
         $package = Get-Item (Join-Path $feed "$id.$Version.nupkg")
         $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
         try {

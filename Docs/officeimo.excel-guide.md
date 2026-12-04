@@ -907,7 +907,7 @@ additional worksheets through `NextResult()`. Select one worksheet with
 the package's existing first-party reader; use `ExcelDocument.Load` when the
 workbook must be inspected, edited, or saved again. CSV provides the same typed
 and ordered-parallel row-mapping contracts through the separate
-`OfficeIMO.CSV` package.
+`OfficeIMO.Csv` package.
 
 For indexed native XLSX reads, `OpenReader` qualifies the complete selected
 worksheet before returning. Its first shared-string cell, when present, causes

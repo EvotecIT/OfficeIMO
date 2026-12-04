@@ -71510,7 +71510,7 @@ Import-OfficeCsv when the source is a file.</maml:para>
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -72594,7 +72594,7 @@ nesting accepted (the engine default is 256).</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
       <command:inputType>
@@ -79587,7 +79587,7 @@ list the regular files explicitly.</maml:para>
       </command:inputType>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
     </command:inputTypes>
@@ -120003,7 +120003,7 @@ whole file into memory default to 256 MiB.</maml:para>
     <command:inputTypes>
       <command:inputType>
         <dev:type>
-          <maml:name>OfficeIMO.CSV.CsvDocument</maml:name>
+          <maml:name>OfficeIMO.Csv.CsvDocument</maml:name>
         </dev:type>
       </command:inputType>
       <command:inputType>

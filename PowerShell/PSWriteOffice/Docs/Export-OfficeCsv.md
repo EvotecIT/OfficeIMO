@@ -456,7 +456,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## INPUTS
 
 - `System.Object`
-- `OfficeIMO.CSV.CsvDocument`
+- `OfficeIMO.Csv.CsvDocument`
 
 ## OUTPUTS
 

@@ -33,7 +33,7 @@ The generated API surface includes the main document packages and their optional
 - `OfficeIMO.Excel`
 - `OfficeIMO.Markdown`
 - `OfficeIMO.PowerPoint`
-- `OfficeIMO.CSV`
+- `OfficeIMO.Csv`
 - `OfficeIMO.Visio`
 - `OfficeIMO.Reader`
 - `OfficeIMO.Ocr`

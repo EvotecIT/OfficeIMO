@@ -55,7 +55,7 @@ public static partial class OfficeWorkflow {
                     ValidateAzw3Artifact(output, options.TargetName!, options.MaximumOutputBytes, token);
                     break;
                 case ".csv": {
-                    using OfficeIMO.CSV.CsvDocument csv = await OfficeIMO.CSV.CsvDocument.LoadAsync(output, null, token).ConfigureAwait(false);
+                    using OfficeIMO.Csv.CsvDocument csv = await OfficeIMO.Csv.CsvDocument.LoadAsync(output, null, token).ConfigureAwait(false);
                     break;
                 }
                 case ".one": {

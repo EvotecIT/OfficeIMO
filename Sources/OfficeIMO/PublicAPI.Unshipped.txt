@@ -9,7 +9,7 @@ OfficeIMO.OfficeConversionOptions.NotebookMarkdown.get -> OfficeIMO.Notebook.Mar
 OfficeIMO.OfficeConversionOptions.NotebookMarkdown.set -> void
 OfficeIMO.OfficeConversionOptions.Theme.get -> OfficeIMO.OfficeTheme?
 OfficeIMO.OfficeConversionOptions.Theme.set -> void
-OfficeIMO.OfficeConversionOptions.CsvSave.get -> OfficeIMO.CSV.CsvSaveOptions?
+OfficeIMO.OfficeConversionOptions.CsvSave.get -> OfficeIMO.Csv.CsvSaveOptions?
 OfficeIMO.OfficeConversionOptions.CsvSave.set -> void
 OfficeIMO.OfficeConversionOptions.PowerPointHtml.get -> OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions?
 OfficeIMO.OfficeConversionOptions.PowerPointHtml.set -> void

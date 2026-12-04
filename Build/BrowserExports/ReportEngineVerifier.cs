@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 
@@ -40,7 +40,7 @@ internal static class ReportEngineVerifier {
             row++;
         }
         Require(row == count, "CSV row count differs.");
-        return new { file = Path.GetFileName(path), rows = row, columns = Headers.Length, bytes = new FileInfo(path).Length, reader = "OfficeIMO.CSV" };
+        return new { file = Path.GetFileName(path), rows = row, columns = Headers.Length, bytes = new FileInfo(path).Length, reader = "OfficeIMO.Csv" };
     }
 
     private static object VerifyXlsx(string path, int count) {

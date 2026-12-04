@@ -66,7 +66,7 @@ remain optional packages; this Reader adapter does not reference either exporter
 
 ```csharp
 using DBAClientX.Dbf;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 using (var rows = DbfDataReader.Open("contacts.dbf"))

@@ -3,8 +3,8 @@
     "path": "../../OfficeIMO.slnx",
     "projects": [
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "Sources\\OfficeIMO.CSV.Tests\\OfficeIMO.CSV.Tests.csproj",
-      "Sources\\OfficeIMO.CSV\\OfficeIMO.CSV.csproj",
+      "Sources\\OfficeIMO.Csv.Tests\\OfficeIMO.Csv.Tests.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
       "Sources\\OfficeIMO.Data.Arrow\\OfficeIMO.Data.Arrow.csproj",
       "Sources\\OfficeIMO.Data.Generators\\OfficeIMO.Data.Generators.csproj",
       "Sources\\OfficeIMO.Excel.Csv\\OfficeIMO.Excel.Csv.csproj",
@@ -15,7 +15,6 @@
       "Sources\\OfficeIMO.Excel.Pdf\\OfficeIMO.Excel.Pdf.csproj",
       "Sources\\OfficeIMO.Excel.Tests\\OfficeIMO.Excel.Tests.csproj",
       "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
-      "Sources\\OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
       "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
       "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
       "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",

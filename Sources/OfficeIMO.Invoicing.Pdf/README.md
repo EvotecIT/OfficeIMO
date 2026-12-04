@@ -180,7 +180,7 @@ MINIMUM, BASIC WL, BASIC, EN 16931 and EXTENDED for the explicit
 `FacturX_1_09_2_Zugferd_2_5_2` release. Every required result must pass, including
 Mustang's PDF and XML section statuses and overall summary.
 
-Use [pinned XML validation](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing.Validation/README.md) and run
+Use [pinned XML validation](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron) and run
 veraPDF plus an invoice validator against the exact generated PDF. Font coverage,
 page layout and external validation remain necessary for the selected content and
 profile. Tests compare the exact embedded XML bytes, parsed semantic values and

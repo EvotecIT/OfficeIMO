@@ -74,7 +74,7 @@ The package README is the primary usage guide for its public API. These reposito
 - [CHM archive API](../Sources/OfficeIMO.Chm/README.md), [support and qualification](../Sources/OfficeIMO.Chm/SUPPORT.md), and [Reader adapter](../Sources/OfficeIMO.Reader.Chm/README.md)
 - [Electronic invoice model and CII/UBL conversion](../Sources/OfficeIMO.Invoicing/README.md)
 - [Typed invoice PDF generation](../Sources/OfficeIMO.Invoicing.Pdf/README.md)
-- [Pinned invoice schema and business-rule validation](../Sources/OfficeIMO.Invoicing.Validation/README.md)
+- [Pinned invoice schema and business-rule validation](../Sources/OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron)
 - [KSeF authentication, encrypted submission and receipt retrieval](../Sources/OfficeIMO.Invoicing.KSeF/README.md)
 - [PDF current state](officeimo.pdf.current-state.md)
 - [PDF conversion support](officeimo.pdf-conversion-support-matrix.md)

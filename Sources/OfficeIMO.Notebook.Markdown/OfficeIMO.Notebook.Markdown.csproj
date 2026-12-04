@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Projects Jupyter notebooks into typed OfficeIMO Markdown documents.</Description>
+    <Description>Projects Jupyter notebooks into typed OfficeIMO Markdown documents and exports them as offline HTML.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
@@ -8,7 +8,7 @@
     <IsPublishable>true</IsPublishable>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>jupyter;ipynb;notebook;markdown;officeimo</PackageTags>
+    <PackageTags>jupyter;ipynb;notebook;markdown;html;officeimo</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
@@ -25,7 +25,6 @@
     <ProjectReference Include="../OfficeIMO.Markdown.Html/OfficeIMO.Markdown.Html.csproj" />
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
     <ProjectReference Include="../OfficeIMO.Html/OfficeIMO.Html.csproj" />
-    <InternalsVisibleTo Include="OfficeIMO.Notebook.Html" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../Assets/OfficeIMO.png" Pack="true" PackagePath="/" />
@@ -33,6 +32,9 @@
     <None Include="MapData/README.md" Pack="true" PackagePath="MapData/README.md" />
     <None Include="MapData/NaturalEarth-LICENSE.txt" Pack="true" PackagePath="MapData/NaturalEarth-LICENSE.txt" />
     <None Include="THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="THIRD-PARTY-NOTICES.md" />
+    <EmbeddedResource Include="Html/NotebookHtmlWidgets.js" LogicalName="OfficeIMO.Notebook.Html.NotebookHtmlWidgets.js" />
+    <EmbeddedResource Include="Html/NotebookHtmlCharts.js" LogicalName="OfficeIMO.Notebook.Html.NotebookHtmlCharts.js" />
+    <EmbeddedResource Include="Html/NotebookHtmlCharts.css" LogicalName="OfficeIMO.Notebook.Html.NotebookHtmlCharts.css" />
     <EmbeddedResource Include="MapData/NaturalEarth110m.json.gz" LogicalName="OfficeIMO.Notebook.Markdown.NaturalEarth110m.json.gz" />
   </ItemGroup>
 </Project>

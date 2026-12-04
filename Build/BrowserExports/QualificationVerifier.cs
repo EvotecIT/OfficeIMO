@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 internal static class QualificationVerifier {
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
@@ -28,7 +28,7 @@ internal static class QualificationVerifier {
                 count++;
             }
             Require(count == spec.Rows, "CSV row count differs.");
-            return new { rows = count, cells = (long)count * spec.Columns, allValues = true, reader = "OfficeIMO.CSV.OpenDataReader" };
+            return new { rows = count, cells = (long)count * spec.Columns, allValues = true, reader = "OfficeIMO.Csv.OpenDataReader" };
         }
         using var archive = ZipFile.OpenRead(path);
         if (spec.Fallback) Require(archive.Entries.All(e => e.Length == e.CompressedLength), "Compression fallback did not store entries.");

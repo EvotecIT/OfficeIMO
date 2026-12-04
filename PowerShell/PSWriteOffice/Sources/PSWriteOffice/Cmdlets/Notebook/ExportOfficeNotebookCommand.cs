@@ -6,7 +6,7 @@ using OfficeIMO.Notebook.Html;
 using OfficeIMO.Notebook.Import;
 using OfficeIMO.Notebook.Markdown;
 using OfficeIMO.Notebook.Pdf;
-using OfficeIMO.Notebook.Spreadsheet;
+using OfficeIMO.Notebook.Excel;
 using OfficeIMO.Notebook.Word;
 using PSWriteOffice.Foundation;
 

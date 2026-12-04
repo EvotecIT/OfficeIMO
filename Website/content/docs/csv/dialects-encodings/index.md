@@ -1,9 +1,9 @@
 ---
 title: CSV Dialects and Encodings
-description: "Read and write semicolon, tab and pipe-delimited CSV, detect delimiters, and choose encodings, cultures and policy profiles with OfficeIMO.CSV."
+description: "Read and write semicolon, tab and pipe-delimited CSV, detect delimiters, and choose encodings, cultures and policy profiles with OfficeIMO.Csv."
 order: 53
 packages:
-  - OfficeIMO.CSV
+  - OfficeIMO.Csv
 cmdlets:
   - Import-OfficeCsv
 limits: "Delimiter detection samples at most 64 Ki characters and 64 records; it falls back to the configured delimiter when the sample is inconclusive."
@@ -17,7 +17,7 @@ commands:
 verified: 2026-11-14
 ---
 
-"CSV" covers many dialects: comma or semicolon delimiters, quoted or unquoted fields, UTF-8 with or without a byte order mark, regional decimal separators. OfficeIMO.CSV reads and writes each of them explicitly, so the file you write back matches what the receiving system expects.
+"CSV" covers many dialects: comma or semicolon delimiters, quoted or unquoted fields, UTF-8 with or without a byte order mark, regional decimal separators. OfficeIMO.Csv reads and writes each of them explicitly, so the file you write back matches what the receiving system expects.
 
 ## Detect or set the delimiter
 
@@ -25,7 +25,7 @@ verified: 2026-11-14
 
 ```csharp
 using System.Text;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 // Detect the delimiter from the first records
 CsvDocument detected = CsvDocument.Load("export.csv", new CsvLoadOptions { DetectDelimiter = true });
@@ -59,7 +59,7 @@ Use the culture that the reader expects for numbers and dates, and the matching 
 
 ```csharp
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var rows = new[] { new { Product = "Widget", Price = 9.99m } };
 
@@ -87,7 +87,7 @@ Profiles set a consistent group of input and output rules in one call:
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 CsvLoadOptions input = CsvProfiles.CreateLoadOptions(CsvProfile.Strict);
 input.Delimiter = ';';
@@ -103,7 +103,7 @@ document.Save("copy.tsv", CsvProfiles.CreateSaveOptions(CsvProfile.Tsv));
 
 ```csharp
 using System.Text;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 CsvDocument.Load("input.csv").Save("output.csv", new CsvSaveOptions {
     Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),

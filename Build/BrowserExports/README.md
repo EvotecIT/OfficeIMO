@@ -95,7 +95,7 @@ npm --prefix OfficeIMO.JavaScript --script-shell pwsh test
 npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:consumer
 dotnet test Sources/OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj -c Release
 # The CSV contract is also part of the ordinary CSV suite.
-dotnet test Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj -c Release --filter FullyQualifiedName~CsvBrowserExportVectorsTests
+dotnet test Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj -c Release --filter FullyQualifiedName~CsvBrowserExportVectorsTests
 npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:browser -- "$evidence/browser"
 ./Build/BrowserExports/Test-NpmConsumer.ps1 -EvidenceDirectory "$evidence/npm"
 dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- --validate-directory "$evidence/npm"
@@ -105,7 +105,7 @@ npm --prefix OfficeIMO.JavaScript --script-shell pwsh run sizes -- "$evidence/si
 
 `npm test` runs the strict compilation, committed-bundle check and Node tests. The separate consumer check imports every public subpath with strict compiler options and positive/negative type contracts. The npm consumer installs the real archive into an isolated application, uses the package's pinned test compiler, executes all subpaths and checks that no runtime dependencies were installed. The NuGet consumer restores the actual asset archive into a task-local package directory and verifies all fourteen byte/hash contracts on .NET 8 and .NET 10.
 
-The shared XLSX manifest is `Sources/OfficeIMO.TestAssets/JavaScript/xlsx-writer.json`; CSV vectors are in `Sources/OfficeIMO.TestAssets/CSV/browser-exports.json`. A C# test invokes the Node fixture producer and validates every generated file using the shared `JavaScriptWorkbookContract`. Both OfficeIMO.Excel and OfficeIMO.Reader.Excel open the workbooks, expected cells/styles/parts are checked, and the Open XML SDK validates each document. The CSV contract compares TypeScript bytes with independently generated OfficeIMO.CSV bytes.
+The shared XLSX manifest is `Sources/OfficeIMO.TestAssets/JavaScript/xlsx-writer.json`; CSV vectors are in `Sources/OfficeIMO.TestAssets/CSV/browser-exports.json`. A C# test invokes the Node fixture producer and validates every generated file using the shared `JavaScriptWorkbookContract`. Both OfficeIMO.Excel and OfficeIMO.Reader.Excel open the workbooks, expected cells/styles/parts are checked, and the Open XML SDK validates each document. The CSV contract compares TypeScript bytes with independently generated OfficeIMO.Csv bytes.
 
 The report PNG fixture comes from the published MIT-licensed ChartForgeX 1.8.2 package: `Chart.Create().WithTitle("Report latency").WithSize(420, 240).WithTheme(ChartTheme.ReportLight()).WithXAxis("Sample").WithYAxis("Milliseconds").AddBar("Latency", new[] { new ChartPoint(1, 12), new ChartPoint(2, 8), new ChartPoint(3, 15) }).ToPng()`. The manifest records its producer and SHA-256. Verification consumes those fixed bytes; it does not install ChartForgeX. The browser report lane places two native report tables, free-form merged regions and the chart worksheet in one workbook, in both Blob and streamed output and both compression modes. Independent ZIP traversal compares the embedded PNG with the producer bytes.
 

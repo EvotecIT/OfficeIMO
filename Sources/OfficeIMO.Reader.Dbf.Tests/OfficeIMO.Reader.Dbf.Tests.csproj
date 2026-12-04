@@ -13,7 +13,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <Using Include="Xunit" />
     <ProjectReference Include="../OfficeIMO.Reader.Dbf/OfficeIMO.Reader.Dbf.csproj" />
-    <ProjectReference Include="../OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
     <ProjectReference Include="../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
     <None Update="Fixtures/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

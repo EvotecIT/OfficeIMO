@@ -3,7 +3,6 @@
     "path": "../../OfficeIMO.slnx",
     "projects": [
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "Sources\\OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
       "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
       "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
       "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",

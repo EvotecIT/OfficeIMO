@@ -16,7 +16,6 @@
   "relatedPackages": [
     { "name": "OfficeIMO.Word.GoogleDocs", "description": "Word and Google Docs translation", "install": "dotnet add package OfficeIMO.Word.GoogleDocs" },
     { "name": "OfficeIMO.Excel.GoogleSheets", "description": "Excel and Google Sheets translation", "install": "dotnet add package OfficeIMO.Excel.GoogleSheets" },
-    { "name": "OfficeIMO.PowerPoint.GoogleSlides", "description": "PowerPoint and Google Slides translation", "install": "dotnet add package OfficeIMO.PowerPoint.GoogleSlides" },
-    { "name": "OfficeIMO.GoogleWorkspace.Sync", "description": "Change tracking and plan/apply workflows", "install": "dotnet add package OfficeIMO.GoogleWorkspace.Sync" }
+    { "name": "OfficeIMO.PowerPoint.GoogleSlides", "description": "PowerPoint and Google Slides translation", "install": "dotnet add package OfficeIMO.PowerPoint.GoogleSlides" }
   ]
 }

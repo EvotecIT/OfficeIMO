@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace OfficeIMO.CSV.Benchmarks;
+namespace OfficeIMO.Csv.Benchmarks;
 
 /// <summary>Generated CSV shapes shared by the opt-in comparison runners.</summary>
 public enum CsvBenchmarkShape

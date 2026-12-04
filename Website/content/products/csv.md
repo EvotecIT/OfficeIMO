@@ -1,23 +1,23 @@
 ---
-title: "OfficeIMO.CSV"
+title: "OfficeIMO.Csv"
 description: "Typed CSV workflows with schema validation, forward-only readers, zero third-party dependencies, and an executed NativeAOT parse scenario."
 layout: product
 product_color: "#0891b2"
-install: "dotnet add package OfficeIMO.CSV"
-nuget: "OfficeIMO.CSV"
+install: "dotnet add package OfficeIMO.Csv"
+nuget: "OfficeIMO.Csv"
 docs_url: "/docs/csv/"
 api_url: "/api/csv/"
-meta.software.name: "OfficeIMO.CSV"
+meta.software.name: "OfficeIMO.Csv"
 meta.software.application_category: "DeveloperApplication"
 meta.software.operating_system: "Windows, Linux, macOS"
-meta.software.download_url: "https://www.nuget.org/packages/OfficeIMO.CSV"
+meta.software.download_url: "https://www.nuget.org/packages/OfficeIMO.Csv"
 meta.software.price: 0
 meta.software.price_currency: "USD"
 ---
 
-## Why OfficeIMO.CSV?
+## Why OfficeIMO.Csv?
 
-OfficeIMO.CSV treats CSV files as first-class documents rather than raw text. Define a schema, map rows to typed objects automatically or with AOT-friendly delegates, validate on read, and stream through files of any size. Its checked-in NativeAOT smoke publishes a real parser, executes it, and verifies the resulting header schema.
+OfficeIMO.Csv treats CSV files as first-class documents rather than raw text. Define a schema, map rows to typed objects automatically or with AOT-friendly delegates, validate on read, and stream through files of any size. Its checked-in NativeAOT smoke publishes a real parser, executes it, and verifies the resulting header schema.
 
 ## Features
 
@@ -32,7 +32,7 @@ OfficeIMO.CSV treats CSV files as first-class documents rather than raw text. De
 ## Quick start
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using System.Globalization;
 
 var document = CsvDocument.Load("employees.csv")
@@ -91,7 +91,7 @@ public sealed record Employee
 | .NET Standard 2.0 | Yes       |
 | .NET Framework 4.7.2 | Yes   |
 
-OfficeIMO.CSV runs on Windows, Linux, and macOS. It handles RFC 4180 compliant files as well as common real-world variations (quoted fields, embedded newlines, BOM markers).
+OfficeIMO.Csv runs on Windows, Linux, and macOS. It handles RFC 4180 compliant files as well as common real-world variations (quoted fields, embedded newlines, BOM markers).
 
 ## Related guides
 

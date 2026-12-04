@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using HtmlTinkerX;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 /// <summary>Real worker protocol qualification through the canonical browser/session owner.</summary>
@@ -41,7 +41,7 @@ internal static class ExecutionInterop {
                     using var reader = CsvDocument.OpenReader(path);
                     WorkbookVerifier.Require(reader.FieldCount == 3 && reader.Read() && reader.GetString(0) == "Łódź" && reader.GetString(1) == "12.5" && reader.GetString(2) == "True", "Worker CSV first row differs.");
                     WorkbookVerifier.Require(reader.Read() && reader.GetString(0) == "second" && reader.GetString(1) == "7" && reader.GetString(2) == "False" && !reader.Read(), "Worker CSV second row differs.");
-                    files.Add(new { file = name, bytes = new FileInfo(path).Length, reader = "OfficeIMO.CSV" });
+                    files.Add(new { file = name, bytes = new FileInfo(path).Length, reader = "OfficeIMO.Csv" });
                 }
                 return true;
             });

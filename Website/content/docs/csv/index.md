@@ -1,11 +1,11 @@
 ---
 title: CSV Documents
-description: "Create, load, validate and save CSV files in .NET with the OfficeIMO.CSV document model, with links to the CSV reading, writing and conversion guides."
+description: "Create, load, validate and save CSV files in .NET with the OfficeIMO.Csv document model, with links to the CSV reading, writing and conversion guides."
 order: 50
 verified: 2026-11-14
 ---
 
-The `OfficeIMO.CSV` package provides a fluent, strongly typed CSV document model for .NET. It supports reading, writing, validation, schema enforcement, streaming, and object mapping with zero external dependencies.
+The `OfficeIMO.Csv` package provides a fluent, strongly typed CSV document model for .NET. It supports reading, writing, validation, schema enforcement, streaming, and object mapping with zero external dependencies.
 
 ## Key Classes
 
@@ -21,7 +21,7 @@ The `OfficeIMO.CSV` package provides a fluent, strongly typed CSV document model
 ## Creating a CSV Document
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .WithDelimiter(',')
@@ -38,7 +38,7 @@ csv.Save("people.csv");
 Generate a CSV document from any collection of objects. Column names are inferred from property names or dictionary keys:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var employees = new[] {
     new { Name = "Alice", Department = "Engineering", Salary = 95000 },
@@ -54,7 +54,7 @@ You can customize the delimiter, culture, and encoding:
 
 ```csharp
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var employees = new[] { new { Name = "Alice", Salary = 95000.50m } };
 var csv = CsvDocument.FromObjects(
@@ -67,7 +67,7 @@ var csv = CsvDocument.FromObjects(
 ## Loading a CSV File
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("data.csv");
 
@@ -80,7 +80,7 @@ foreach (CsvRow row in csv.AsEnumerable()) {
 
 ```csharp
 using System.Text;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("data.csv", new CsvLoadOptions {
     Delimiter = '\t',
@@ -97,7 +97,7 @@ Shared parsing concepts use the same property names and defaults on both types. 
 loading a document:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 using CsvDataReader reader = CsvDocument.OpenReader("large.csv");
 
@@ -112,7 +112,7 @@ Define a schema to enforce column types and constraints:
 
 ```csharp
 using System.Text.RegularExpressions;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("people.csv");
 var validated = csv
@@ -134,7 +134,7 @@ foreach (var error in errors) {
 Map CSV rows to strongly-typed objects:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("people.csv");
 var people = csv.RowsAs<Person>().ToList();
@@ -154,7 +154,7 @@ public class Person {
 
 ```csharp
 using System.Text;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("people.csv");
 csv.Save("output.csv", new CsvSaveOptions {
@@ -167,7 +167,7 @@ csv.Save("output.csv", new CsvSaveOptions {
 ## Writing to a Stream
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Load("people.csv");
 using var stream = new MemoryStream();
@@ -177,7 +177,7 @@ csv.Save(stream);
 ## Custom Delimiters
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 // Tab-separated
 var tsv = CsvDocument.Create().WithDelimiter('\t');
@@ -193,7 +193,7 @@ var psv = CsvDocument.Create().WithDelimiter('|');
 
 ```csharp
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .WithCulture(new CultureInfo("fr-FR"))

@@ -1,9 +1,9 @@
-# OfficeIMO.GoogleWorkspace - shared Google Workspace primitives
+# OfficeIMO.GoogleWorkspace - Google Workspace sessions, Drive and sync
 
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.GoogleWorkspace)](https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.GoogleWorkspace?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.GoogleWorkspace)
 
-`OfficeIMO.GoogleWorkspace` contains the dependency-light credential, session, transport, retry, scope, diagnostics, Drive-location, and translation-report contracts shared by the OfficeIMO Google Docs, Sheets, Slides, Drive, and synchronization packages.
+`OfficeIMO.GoogleWorkspace` contains the dependency-light credential, session, transport, retry, scope, diagnostics, Drive-location, and translation-report contracts shared by the OfficeIMO Google Docs, Sheets, and Slides packages, plus the typed Google Drive client and Drive change tracking with plan/apply synchronization.
 
 ## Explicit mutation policy
 
@@ -104,20 +104,101 @@ the adapter; return that same value so the transport can reject a mismatched pol
 
 This shortcut is sufficient for read-only calls. Add the explicit mutation policy and receipt sink shown above before creating, updating, or deleting cloud resources.
 
+## Google Drive
+
+The `OfficeIMO.GoogleWorkspace.Drive` namespace covers file and folder metadata, shared-drive validation, copy/move/delete, permissions, comments and replies, revisions, change tokens, import/export format discovery, downloads, multipart and resumable uploads, and temporary public-content leases with cleanup reporting. DELETE operations require a policy that explicitly accepts the named data loss; durable downloads verify and truncate only uncheckpointed crash tails, and resumable uploads revalidate their seekable source before reporting success.
+
+Callers provide a `GoogleWorkspaceSession`; applications remain responsible for OAuth consent, credentials, and choosing scopes appropriate to the files they manage.
+Durable transfers are stream/file based. Persist `GoogleDriveResumableUploadCheckpoint.Value` after every callback and protect it like a credential because it contains Google's upload-session URI. Resumable session initiation and chunks produce action receipts with adapter-attested session state; a create receipt is recorded only after Google confirms the completed file. `GoogleDriveDownloadCheckpoint` is non-secret and binds a partial destination to the Drive file version, size, path identity, and committed-content hash. Guarded downloads exclusively create a new regular destination, retain the verified handle during transfer, and reject replaced resume targets. Both resume paths reconcile remote state before continuing and reject changed local or remote inputs.
+
+## Synchronization
+
+The synchronization types (`OfficeIMO.GoogleWorkspace.Sync` namespace) provide the cross-format synchronization mechanics shared by the Google Docs, Sheets, and Slides translators. It consumes Drive change feeds and executes explicit mutation plans; it does not store document content or choose merge policy for an application.
+
+### Track user and shared-drive changes
+
+```csharp
+using OfficeIMO.GoogleWorkspace;
+using OfficeIMO.GoogleWorkspace.Sync;
+
+var session = new GoogleWorkspaceSession(credentialSource);
+using var tracker = new GoogleWorkspaceChangeTracker(session);
+
+GoogleWorkspaceSyncCheckpoint checkpoint = await tracker.InitializeAsync(
+    new[] { "shared-drive-id" });
+
+// Persist checkpoint. On the next run:
+var options = new GoogleWorkspaceChangeReadOptions();
+options.SharedDriveIds.Add("shared-drive-id");
+GoogleWorkspaceChangeReadResult changes = await tracker.ReadAsync(checkpoint, options);
+
+foreach (GoogleWorkspaceTrackedChange item in changes.Changes) {
+    Console.WriteLine($"{item.Source.Key}: {item.Change.FileId}");
+}
+
+// Persist only after processing the returned changes successfully.
+checkpoint = changes.NextCheckpoint;
+```
+
+Each source is paged to completion. Its token advances only when that source succeeds; a failed shared-drive feed keeps its old token while completed sources can advance. A newly added shared drive is initialized at its current cursor and does not invent historical changes.
+
+The checkpoint intentionally contains only the user cursor, per-shared-drive cursors, and optional stable source/file identity plus revision evidence. Applications remain responsible for durable storage, content, schedules, and conflict policy.
+
+### Review, dry-run, and apply
+
+Map a Docs, Sheets, or Slides diff plan into stable shared items, then dry-run it before mutation:
+
+```csharp
+var policy = new GoogleWorkspaceOperationPolicy(
+    account: "automation@example.com",
+    scopes: new[] { GoogleWorkspaceScopeCatalog.DriveFile },
+    target: "drive://sync-root",
+    expectedRevision: "version-42",
+    maxRetryCount: 3,
+    maxRetryElapsedTime: TimeSpan.FromMinutes(2),
+    rateLimitPolicy: GoogleWorkspaceRateLimitPolicy.HonorRetryAfter,
+    dataLossDecision: GoogleWorkspaceDataLossDecision.AcceptSpecifiedLoss,
+    acceptedLoss: "chart-1 may be rasterized");
+
+GoogleWorkspaceSyncPlan plan = GoogleWorkspaceSyncPlan.Create(new[] {
+    new GoogleWorkspaceSyncItem("summary!A1", GoogleWorkspaceSyncItemKind.SourceChange,
+        "sheet/Summary/cell/1:1", "The local value changed.",
+        targetResource: "drive://spreadsheet-id/summary!A1", expectedRevision: "version-42",
+        googleFileId: "spreadsheet-id"),
+    new GoogleWorkspaceSyncItem("chart-1", GoogleWorkspaceSyncItemKind.LossyAction,
+        "sheet/Summary/chart/1", "This chart requires a raster fallback.",
+        targetResource: "drive://spreadsheet-id/chart-1", expectedRevision: "version-42",
+        googleFileId: "spreadsheet-id")
+}, policy);
+
+GoogleWorkspaceSyncApplyResult preview = await GoogleWorkspaceSyncExecutor.ApplyAsync(
+    plan,
+    (item, cancellationToken) => ApplyItemAsync(item, cancellationToken));
+
+var applyOptions = new GoogleWorkspaceSyncApplyOptions { DryRun = false };
+applyOptions.ApprovedLossyItemIds.Add("chart-1");
+GoogleWorkspaceSyncApplyResult applied = await GoogleWorkspaceSyncExecutor.ApplyAsync(
+    plan,
+    (item, cancellationToken) => ApplyItemAsync(item, cancellationToken),
+    applyOptions,
+    cancellationToken);
+```
+
+Conflicts are never sent to the operation. Lossy actions require both an `AcceptSpecifiedLoss` plan policy and approval by stable item ID; either guard can refuse the mutation. Every item returns `Planned`, `Applied`, `Conflict`, `ApprovalRequired`, `Failed`, `Skipped`, or `Canceled` with a `GoogleWorkspaceSyncDecisionReceipt`; actual HTTP mutation receipts remain owned by the configured session receipt sink. Cancellation can return the already-applied partial result.
+
 ## Boundaries
 
 - This package owns shared Google Workspace plumbing.
 - Word/Google Docs translation belongs in `OfficeIMO.Word.GoogleDocs`.
 - Excel/Google Sheets translation belongs in `OfficeIMO.Excel.GoogleSheets`.
 - PowerPoint/Google Slides translation belongs in `OfficeIMO.PowerPoint.GoogleSlides`.
-- Drive resources belong in `OfficeIMO.GoogleWorkspace.Drive`; change-feed consumption and plan/apply belong in `OfficeIMO.GoogleWorkspace.Sync`.
+- Drive resources live in the `OfficeIMO.GoogleWorkspace.Drive` namespace; change-feed consumption and plan/apply live in `OfficeIMO.GoogleWorkspace.Sync`. Docs, Sheets, and Slides diff planners own format-specific comparison and fidelity classification.
+- The application owns checkpoint persistence, selection and approval UI, schedules, and the actual mutation callback.
 - Applications own consent and credential policy. `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` is an optional adapter when an application already uses the Google client SDK.
 
 ## Related packages
 
-- [OfficeIMO.GoogleWorkspace.Drive](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Drive/README.md)
 - [OfficeIMO.GoogleWorkspace.Auth.GoogleApis](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/README.md)
-- [OfficeIMO.GoogleWorkspace.Sync](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.GoogleWorkspace.Sync/README.md)
 - [OfficeIMO.Word.GoogleDocs](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.GoogleDocs/README.md)
 - [OfficeIMO.Excel.GoogleSheets](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.GoogleSheets/README.md)
 - [OfficeIMO.PowerPoint.GoogleSlides](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.GoogleSlides/README.md)

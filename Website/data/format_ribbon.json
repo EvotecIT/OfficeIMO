@@ -3,6 +3,6 @@
   { "format": "XLS · XLSX · XLSB · XLSM", "label": "Excel", "icon": "/images/formats/xlsx.svg", "package": "OfficeIMO.Excel", "url": "/products/excel/", "color": "#059669" },
   { "format": "PPT · PPTX · PPS · POT", "label": "PowerPoint", "icon": "/images/formats/pptx.svg", "package": "OfficeIMO.PowerPoint", "url": "/products/powerpoint/", "color": "#dc2626" },
   { "format": ".md", "label": "Markdown", "icon": "/images/formats/md.svg", "package": "OfficeIMO.Markdown", "url": "/products/markdown/", "color": "#7c3aed" },
-  { "format": ".csv", "label": "CSV", "icon": "/images/formats/csv.svg", "package": "OfficeIMO.CSV", "url": "/products/csv/", "color": "#0891b2" },
+  { "format": ".csv", "label": "CSV", "icon": "/images/formats/csv.svg", "package": "OfficeIMO.Csv", "url": "/products/csv/", "color": "#0891b2" },
   { "format": ".vsdx", "label": "Visio", "icon": "/images/formats/vsdx.svg", "package": "OfficeIMO.Visio", "url": "/products/visio/", "color": "#ea580c" }
 ]

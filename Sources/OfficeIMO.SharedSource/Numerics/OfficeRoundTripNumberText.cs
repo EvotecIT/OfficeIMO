@@ -117,7 +117,7 @@ internal static partial class OfficeRoundTripNumberText {
     /// <summary>
     /// The shortest decimal that parses back to a double, closest to it when several qualify and rounding an exact
     /// half to even, from the Ryu algorithm (Ulf Adams, "Ryū: fast float-to-string conversion", PLDI 2018), which
-    /// finds the digits with 128-bit multiplications by powers of five. OfficeIMO.CSV has the same algorithm on
+    /// finds the digits with 128-bit multiplications by powers of five. OfficeIMO.Csv has the same algorithm on
     /// <c>UInt128</c> for .NET 8; here the 128-bit values are pairs of 64-bit words.
     /// </summary>
     private static class RyuDouble {

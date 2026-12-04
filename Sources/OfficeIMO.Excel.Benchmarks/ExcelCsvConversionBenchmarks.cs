@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel.Csv;
 using MiniExcelApi = MiniExcelLibs.MiniExcel;
 

@@ -4,7 +4,7 @@ using DBAClientX.Dbf;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reader.Dbf.Tests {

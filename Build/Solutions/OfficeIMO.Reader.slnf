@@ -7,7 +7,7 @@
       "Sources\\OfficeIMO.AsciiDoc\\OfficeIMO.AsciiDoc.csproj",
       "Sources\\OfficeIMO.Chm\\OfficeIMO.Chm.csproj",
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "Sources\\OfficeIMO.CSV\\OfficeIMO.CSV.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
       "Sources\\OfficeIMO.Toml\\OfficeIMO.Toml.csproj",
       "Sources\\OfficeIMO.DjVu\\OfficeIMO.DjVu.csproj",
       "Sources\\OfficeIMO.DocBook\\OfficeIMO.DocBook.csproj",

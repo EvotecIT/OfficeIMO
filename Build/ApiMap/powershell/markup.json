@@ -6919,7 +6919,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Reads CSV files or text as objects, hashtables, a DataTable, a data reader or a CsvDocument.",
-      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.CSV.CsvDocument",
+      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9834,7 +9834,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Converts CSV text into objects, hashtables, a DataTable, a data reader or a CsvDocument.",
-      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.CSV.CsvDocument",
+      "outputType": "PSCustomObject, Hashtable, System.Data.DataTable, System.Data.IDataReader, OfficeIMO.Csv.CsvDocument",
       "shouldProcess": false,
       "parameterSets": [
         {

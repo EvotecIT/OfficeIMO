@@ -127,7 +127,7 @@ workbook.Save();
 
 ## CSV interoperability
 
-Install the optional `OfficeIMO.Excel.Csv` adapter when a workflow needs to move data between CSV and Excel. The adapter keeps parsing and writing in `OfficeIMO.CSV`, workbook operations in `OfficeIMO.Excel`, and avoids adding CSV dependencies to Excel-only or Reader workloads.
+Install the optional `OfficeIMO.Excel.Csv` adapter when a workflow needs to move data between CSV and Excel. The adapter keeps parsing and writing in `OfficeIMO.Csv`, workbook operations in `OfficeIMO.Excel`, and avoids adding CSV dependencies to Excel-only or Reader workloads.
 
 ```powershell
 dotnet add package OfficeIMO.Excel.Csv

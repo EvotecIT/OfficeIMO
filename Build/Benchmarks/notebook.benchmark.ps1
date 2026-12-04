@@ -59,7 +59,7 @@ New-BenchmarkSuite "officeimo-notebook-$($family.ToLowerInvariant())" {
     Add-BenchmarkMetadata ValidatorSha256 (Get-FileHash -LiteralPath $verifyScript -Algorithm SHA256).Hash
     if ($availability.OfficeIMO) {
         Add-BenchmarkMetadata WorkloadSha256 (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
-        $assemblies = @('OfficeIMO.Notebook', 'OfficeIMO.Notebook.Html', 'OfficeIMO.Notebook.Markdown', 'OfficeIMO.Notebook.Pdf')
+        $assemblies = @('OfficeIMO.Notebook', 'OfficeIMO.Notebook.Markdown', 'OfficeIMO.Notebook.Pdf')
         if ($family -eq 'Import' -and $hasNotebookImport) { $assemblies += 'OfficeIMO.Notebook.Import', 'OfficeIMO.Yaml' }
         if ($availability.Microsoft) { $assemblies += 'Microsoft.DotNet.Interactive.Documents' }
         if ($availability.Verso) { $assemblies += 'Verso', 'Verso.Abstractions' }

@@ -15,8 +15,8 @@
     "familyCount": 3,
     "formatCount": 28,
     "capabilityCount": 144,
-    "packageCount": 90,
-    "operationCount": 1631
+    "packageCount": 89,
+    "operationCount": 1643
   },
   "fidelityStates": [
     {
@@ -2220,7 +2220,7 @@
       ]
     },
     {
-      "id": "OfficeIMO.CSV",
+      "id": "OfficeIMO.Csv",
       "slug": "csv",
       "capabilityCount": 7,
       "formats": [
@@ -2714,17 +2714,29 @@
     {
       "id": "OfficeIMO.Epub",
       "slug": "epub",
-      "capabilityCount": 21,
+      "capabilityCount": 22,
       "formats": [
         "EPUB",
         "Epub.Native"
       ],
       "sourceCatalogs": [
+        "OfficeConversionCapabilityCatalog",
         "OfficeIMO.NativeLifecycle",
         "OfficeIMO.ProtectedContent",
         "OfficeIMO.Provenance"
       ],
       "operations": [
+        {
+          "id": "Convert",
+          "states": [
+            {
+              "id": "Partial",
+              "label": "Partial",
+              "description": "A bounded subset is implemented with explicit limits.",
+              "count": 1
+            }
+          ]
+        },
         {
           "id": "Create",
           "states": [
@@ -4048,31 +4060,6 @@
       ]
     },
     {
-      "id": "OfficeIMO.Notebook.Html",
-      "slug": "notebook-html",
-      "capabilityCount": 1,
-      "formats": [
-        "HTML",
-        "Jupyter Notebook"
-      ],
-      "sourceCatalogs": [
-        "OfficeConversionCapabilityCatalog"
-      ],
-      "operations": [
-        {
-          "id": "Convert",
-          "states": [
-            {
-              "id": "Partial",
-              "label": "Partial",
-              "description": "A bounded subset is implemented with explicit limits.",
-              "count": 1
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "OfficeIMO.Notebook.Import",
       "slug": "notebook-import",
       "capabilityCount": 3,
@@ -4114,8 +4101,9 @@
     {
       "id": "OfficeIMO.Notebook.Markdown",
       "slug": "notebook-markdown",
-      "capabilityCount": 1,
+      "capabilityCount": 2,
       "formats": [
+        "HTML",
         "Jupyter Notebook",
         "Markdown"
       ],
@@ -4130,7 +4118,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 1
+              "count": 2
             }
           ]
         }
@@ -6263,8 +6251,9 @@
     {
       "id": "OfficeIMO.Workflows",
       "slug": "workflows",
-      "capabilityCount": 43,
+      "capabilityCount": 54,
       "formats": [
+        "AZW3",
         "Book project",
         "Book.Project",
         "Comic book 7z",
@@ -6278,12 +6267,16 @@
         "JPEG",
         "Markdown",
         "Mobipocket and Kindle",
+        "ODT",
         "PDF",
+        "Plain text",
         "PNG",
         "PowerPoint",
         "Project",
+        "RTF",
         "SVG",
         "TIFF",
+        "Web article list",
         "WebP"
       ],
       "sourceCatalogs": [
@@ -6298,7 +6291,7 @@
               "id": "Partial",
               "label": "Partial",
               "description": "A bounded subset is implemented with explicit limits.",
-              "count": 32
+              "count": 43
             }
           ]
         },

@@ -6,9 +6,7 @@ aliases:
   - /docs/google-workspace/migration/
 packages:
   - OfficeIMO.GoogleWorkspace
-  - OfficeIMO.GoogleWorkspace.Drive
   - OfficeIMO.GoogleWorkspace.Auth.GoogleApis
-  - OfficeIMO.GoogleWorkspace.Sync
   - OfficeIMO.Word.GoogleDocs
   - OfficeIMO.Excel.GoogleSheets
   - OfficeIMO.PowerPoint.GoogleSlides
@@ -24,10 +22,8 @@ OfficeIMO separates transport, Drive operations, authentication, synchronization
 
 | Package | Current owner |
 | --- | --- |
-| `OfficeIMO.GoogleWorkspace` | Sessions, scopes, safety-aware HTTP transport, retry/error normalization, diagnostics, fidelity policy, and shared Drive target references |
-| `OfficeIMO.GoogleWorkspace.Drive` | Files, folders, shared drives, metadata, permissions, comments, revisions, change tokens, download/upload, and temporary content leases |
+| `OfficeIMO.GoogleWorkspace` | Sessions, scopes, safety-aware HTTP transport, retry/error normalization, diagnostics, fidelity policy, shared Drive target references, the Drive client (files, folders, shared drives, metadata, permissions, comments, revisions, change tokens, download/upload, temporary content leases), and synchronization (user and shared-drive change feeds, minimal checkpoints, dry-run plans, approvals, apply outcomes) |
 | `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` | Optional Google SDK credential adapters, installed-application PKCE, and the application-owned token-store boundary |
-| `OfficeIMO.GoogleWorkspace.Sync` | User and shared-drive change feeds, minimal checkpoints, dry-run plans, approvals, and apply outcomes |
 | `OfficeIMO.Word.GoogleDocs` | Word/Google Docs planning, import, guarded replacement, comments, fidelity reports, and fallbacks |
 | `OfficeIMO.Excel.GoogleSheets` | Excel/Google Sheets planning, import, version-safe replacement, formula/advanced-object mapping, and fidelity reports |
 | `OfficeIMO.PowerPoint.GoogleSlides` | PowerPoint/Google Slides planning, import, template/guarded replacement, speaker notes, visual fallbacks, and fidelity reports |

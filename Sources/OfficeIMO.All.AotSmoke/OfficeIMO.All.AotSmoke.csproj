@@ -26,7 +26,7 @@
     <ProjectReference Include="..\OfficeIMO.Chm.Markdown\OfficeIMO.Chm.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Chm.Pdf\OfficeIMO.Chm.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Confluence\OfficeIMO.Confluence.csproj" />
-    <ProjectReference Include="..\OfficeIMO.CSV\OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Arrow\OfficeIMO.Data.Arrow.csproj" />
     <ProjectReference Include="..\OfficeIMO.Data.Conversions\OfficeIMO.Data.Conversions.csproj" />
@@ -57,8 +57,6 @@
     <ProjectReference Include="..\OfficeIMO.Excel.Pdf\OfficeIMO.Excel.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.GoogleWorkspace\OfficeIMO.GoogleWorkspace.csproj" />
     <ProjectReference Include="..\OfficeIMO.GoogleWorkspace.Auth.GoogleApis\OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj" />
-    <ProjectReference Include="..\OfficeIMO.GoogleWorkspace.Drive\OfficeIMO.GoogleWorkspace.Drive.csproj" />
-    <ProjectReference Include="..\OfficeIMO.GoogleWorkspace.Sync\OfficeIMO.GoogleWorkspace.Sync.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html\OfficeIMO.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html.AngleSharp\OfficeIMO.Html.AngleSharp.csproj" />
     <ProjectReference Include="..\OfficeIMO.Html.Core\OfficeIMO.Html.Core.csproj" />
@@ -66,7 +64,6 @@
     <ProjectReference Include="..\OfficeIMO.Html.Rtf\OfficeIMO.Html.Rtf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Invoicing\OfficeIMO.Invoicing.csproj" />
     <ProjectReference Include="..\OfficeIMO.Invoicing.Pdf\OfficeIMO.Invoicing.Pdf.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Invoicing.Validation\OfficeIMO.Invoicing.Validation.csproj" />
     <ProjectReference Include="..\OfficeIMO.IWork\OfficeIMO.IWork.csproj" />
     <ProjectReference Include="..\OfficeIMO.Latex\OfficeIMO.Latex.csproj" />
     <ProjectReference Include="..\OfficeIMO.Latex.Markdown\OfficeIMO.Latex.Markdown.csproj" />
@@ -180,7 +177,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.Chm.Markdown" />
     <TrimmerRootAssembly Include="OfficeIMO.Chm.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Confluence" />
-    <TrimmerRootAssembly Include="OfficeIMO.CSV" />
+    <TrimmerRootAssembly Include="OfficeIMO.Csv" />
     <TrimmerRootAssembly Include="OfficeIMO.Core" />
     <TrimmerRootAssembly Include="OfficeIMO.Data.Arrow" />
     <TrimmerRootAssembly Include="OfficeIMO.Data.Conversions" />
@@ -207,8 +204,6 @@
     <TrimmerRootAssembly Include="OfficeIMO.Excel.OpenDocument" />
     <TrimmerRootAssembly Include="OfficeIMO.Excel.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.GoogleWorkspace" />
-    <TrimmerRootAssembly Include="OfficeIMO.GoogleWorkspace.Drive" />
-    <TrimmerRootAssembly Include="OfficeIMO.GoogleWorkspace.Sync" />
     <TrimmerRootAssembly Include="OfficeIMO.Html" />
     <TrimmerRootAssembly Include="OfficeIMO.Html.AngleSharp" />
     <TrimmerRootAssembly Include="OfficeIMO.Html.Core" />
@@ -216,7 +211,6 @@
     <TrimmerRootAssembly Include="OfficeIMO.Html.Rtf" />
     <TrimmerRootAssembly Include="OfficeIMO.Invoicing" />
     <TrimmerRootAssembly Include="OfficeIMO.Invoicing.Pdf" />
-    <TrimmerRootAssembly Include="OfficeIMO.Invoicing.Validation" />
     <TrimmerRootAssembly Include="OfficeIMO.IWork" />
     <TrimmerRootAssembly Include="OfficeIMO.Latex" />
     <TrimmerRootAssembly Include="OfficeIMO.Latex.Markdown" />

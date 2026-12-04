@@ -54,12 +54,12 @@
   <ItemGroup Condition="'$(OfficeIMOBenchmarkCsv)' == 'true'">
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
     <PackageReference Include="Sep" Version="0.17.1" />
-    <ProjectReference Include="../../OfficeIMO.CSV/OfficeIMO.CSV.csproj"
+    <ProjectReference Include="../../OfficeIMO.Csv/OfficeIMO.Csv.csproj"
                       Condition="'$(OfficeIMOBenchmarkPackageVersion)' == '' and '$(OfficeIMOBenchmarkAssemblyDirectory)' == ''" />
-    <PackageReference Include="OfficeIMO.CSV" Version="$(OfficeIMOBenchmarkPackageVersion)"
+    <PackageReference Include="OfficeIMO.Csv" Version="$(OfficeIMOBenchmarkPackageVersion)"
                       Condition="'$(OfficeIMOBenchmarkPackageVersion)' != ''" />
-    <Reference Include="OfficeIMO.CSV" Condition="'$(OfficeIMOBenchmarkAssemblyDirectory)' != ''">
-      <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.CSV.dll</HintPath>
+    <Reference Include="OfficeIMO.Csv" Condition="'$(OfficeIMOBenchmarkAssemblyDirectory)' != ''">
+      <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Csv.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMOBenchmarkArrow)' == 'true'">
@@ -89,8 +89,8 @@
            Text="The saved assembly directory must contain OfficeIMO.Excel.dll." />
     <Error Condition="'$(OfficeIMOBenchmarkAssemblyDirectory)' != '' and !Exists('$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Core.dll')"
            Text="The saved assembly directory must contain its matching OfficeIMO.Core.dll." />
-    <Error Condition="'$(OfficeIMOBenchmarkCsv)' == 'true' and '$(OfficeIMOBenchmarkAssemblyDirectory)' != '' and !Exists('$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.CSV.dll')"
-           Text="The CSV saved assembly lane must contain its matching OfficeIMO.CSV.dll." />
+    <Error Condition="'$(OfficeIMOBenchmarkCsv)' == 'true' and '$(OfficeIMOBenchmarkAssemblyDirectory)' != '' and !Exists('$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Csv.dll')"
+           Text="The CSV saved assembly lane must contain its matching OfficeIMO.Csv.dll." />
     <Error Condition="'$(OfficeIMOBenchmarkArrow)' == 'true' and '$(OfficeIMOBenchmarkAssemblyDirectory)' != '' and !Exists('$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Data.Arrow.dll')"
            Text="The Arrow saved assembly lane must contain its matching OfficeIMO.Data.Arrow.dll." />
   </Target>

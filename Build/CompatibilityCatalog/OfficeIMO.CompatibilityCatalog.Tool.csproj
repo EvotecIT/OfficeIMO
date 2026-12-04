@@ -11,7 +11,7 @@
     <ProjectReference Include="../../Sources/OfficeIMO.OpenDocument.Odg.Pdf/OfficeIMO.OpenDocument.Odg.Pdf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Adf/OfficeIMO.Adf.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.Confluence/OfficeIMO.Confluence.csproj" />
-    <ProjectReference Include="../../Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="../../Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.AsciiDoc.Markdown/OfficeIMO.AsciiDoc.Markdown.csproj" />
     <ProjectReference Include="../../Sources/OfficeIMO.AsciiDoc.Pdf/OfficeIMO.AsciiDoc.Pdf.csproj" />

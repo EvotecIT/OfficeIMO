@@ -35,7 +35,7 @@ OfficeIMO is not one monolithic bundle. The repo includes focused packages such 
 - `OfficeIMO.Word` for DOC, DOCX, DOCM, DOT, templates, review, and conversion.
 - `OfficeIMO.Excel` for XLS, XLSX, XLSB, XLSM, tables, formulas, charts, and conversion.
 - `OfficeIMO.PowerPoint` for PPT, PPTX, PPS, POT, charts, media, preservation, and conversion.
-- `OfficeIMO.Markdown` and `OfficeIMO.CSV` for repository-friendly document and data workflows.
+- `OfficeIMO.Markdown` and `OfficeIMO.Csv` for repository-friendly document and data workflows.
 - `OfficeIMO.Reader` for normalized extraction across multiple document types.
 
 ### Better fit for modern deployment workflows

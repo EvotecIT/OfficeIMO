@@ -1,6 +1,6 @@
 # YAML engine design
 
-`OfficeIMO.Yaml` is OfficeIMO's own YAML engine. It reads, edits, and writes YAML without changing anything the caller didn't change. The package has no runtime dependencies beyond `OfficeIMO.Core`, like `OfficeIMO.CSV`. This document owns the architecture and the qualification contract. The [package README](../Sources/OfficeIMO.Yaml/README.md) owns the supported API, and open work belongs in the [roadmap](ROADMAP.md#yaml-engine).
+`OfficeIMO.Yaml` is OfficeIMO's own YAML engine. It reads, edits, and writes YAML without changing anything the caller didn't change. The package has no runtime dependencies beyond `OfficeIMO.Core`, like `OfficeIMO.Csv`. This document owns the architecture and the qualification contract. The [package README](../Sources/OfficeIMO.Yaml/README.md) owns the supported API, and open work belongs in the [roadmap](ROADMAP.md#yaml-engine).
 
 ## Goals
 
@@ -308,7 +308,7 @@ Exceeding a limit throws `YamlLimitExceededException` with the limit's name and 
 | `OfficeIMO.Reader.Yaml` | `OfficeIMO.Reader.Core`, `OfficeIMO.Yaml` | Chunking and Markdown projection only |
 | `OfficeIMO.Markdown` | `OfficeIMO.Core`, `OfficeIMO.Yaml`, `OfficeIMO.Toml` | YAML front matter parsed and written through `YamlDocument`, TOML front matter through `TomlDocument` |
 
-- Targets: netstandard2.0, net10.0 and net472, matching `OfficeIMO.CSV`. On netstandard2.0/net472 the only polyfill package is `System.Buffers`/`System.Memory`.
+- Targets: netstandard2.0, net10.0 and net472, matching `OfficeIMO.Csv`. On netstandard2.0/net472 the only polyfill package is `System.Buffers`/`System.Memory`.
 - Third-party YAML libraries (YamlDotNet, SharpYaml, others) appear only in `OfficeIMO.Yaml.Tests` and `OfficeIMO.Yaml.Benchmarks`, as oracles and comparison lanes.
 
 ## Performance

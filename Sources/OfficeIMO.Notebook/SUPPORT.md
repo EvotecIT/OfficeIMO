@@ -76,8 +76,8 @@ Use [OfficeIMO.Notebook.Import](../OfficeIMO.Notebook.Import/README.md) for
 script, publishing, and vendor-native notebook inputs.
 
 Examples and target-specific controls live in [PDF](../OfficeIMO.Notebook.Pdf/README.md),
-[HTML](../OfficeIMO.Notebook.Html/README.md), [Markdown](../OfficeIMO.Notebook.Markdown/README.md),
+[HTML](../OfficeIMO.Notebook.Markdown/README.md#html-export), [Markdown](../OfficeIMO.Notebook.Markdown/README.md),
 [Word](../OfficeIMO.Notebook.Word/README.md) and
-[Spreadsheet](../OfficeIMO.Notebook.Spreadsheet/README.md).
+[Excel](../OfficeIMO.Notebook.Excel/README.md).
 Use the [notebook benchmark suite](../OfficeIMO.Notebook.Benchmarks/README.md)
 to rerun the independent fixture checks and matched performance cases.

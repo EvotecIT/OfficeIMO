@@ -570,7 +570,7 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
+    [InlineData("Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj")]
     [InlineData("Sources/OfficeIMO.Email/OfficeIMO.Email.csproj")]
     [InlineData("Sources/OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj")]
     [InlineData("Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj")]
@@ -602,7 +602,7 @@ public sealed class PackageDependencyGuardrailTests {
         string projectPath = GetRepositoryPath("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj");
         string[] references = GetProjectReferences(projectPath);
 
-        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.Csv/OfficeIMO.Csv.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -612,13 +612,13 @@ public sealed class PackageDependencyGuardrailTests {
         string[] adapterReferences = GetProjectReferences(adapterPath);
 
         Assert.Equal(2, adapterReferences.Length);
-        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.Csv/OfficeIMO.Csv.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.Excel/OfficeIMO.Excel.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.Empty(GetPackageReferences(adapterPath));
 
         string readerPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj");
         string[] readerReferences = GetProjectReferences(readerPath);
-        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("OfficeIMO.Csv/OfficeIMO.Csv.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -1020,8 +1020,8 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     [Theory]
-    [InlineData("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
-    [InlineData("Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj")]
+    [InlineData("Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj")]
+    [InlineData("Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj")]
     public void NetFrameworkReferenceAssemblies_AreLimitedToNet472(string relativeProjectPath) {
         var projectPath = GetRepositoryPath(relativeProjectPath);
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);

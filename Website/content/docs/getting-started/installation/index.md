@@ -83,20 +83,20 @@ dotnet add package OfficeIMO.Markdown
 Install-Package OfficeIMO.Markdown
 ```
 
-### OfficeIMO.CSV
+### OfficeIMO.Csv
 
 Strongly-typed CSV document model with validation and streaming.
 
 **.NET CLI**
 
 ```bash
-dotnet add package OfficeIMO.CSV
+dotnet add package OfficeIMO.Csv
 ```
 
 **Package Manager Console**
 
 ```powershell
-Install-Package OfficeIMO.CSV
+Install-Package OfficeIMO.Csv
 ```
 
 ### OfficeIMO.Word.Html
@@ -203,4 +203,4 @@ OfficeIMO.Word.Html uses the first-party OfficeIMO.Html package, which depends o
 
 OfficeIMO.Pdf depends on the first-party OfficeIMO.Core and OfficeIMO.Security packages. OfficeIMO.Security brings **BouncyCastle.Cryptography** (`[2.6.2,3.0.0)`) for cryptographic and signature support.
 
-OfficeIMO.CSV uses **System.Buffers** (`4.5.1`) on `netstandard2.0` and .NET Framework compatibility targets. OfficeIMO.Markdown has no third-party runtime dependency beyond the .NET runtime and first-party OfficeIMO.Core package.
+OfficeIMO.Csv uses **System.Buffers** (`4.5.1`) on `netstandard2.0` and .NET Framework compatibility targets. OfficeIMO.Markdown has no third-party runtime dependency beyond the .NET runtime and first-party OfficeIMO.Core package.

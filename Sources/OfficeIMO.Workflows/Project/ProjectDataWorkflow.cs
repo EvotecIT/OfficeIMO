@@ -1,5 +1,5 @@
 using System.Globalization;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 using OfficeIMO.Project;
 
@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>CSV and Excel transport for explicit Project field maps. Parsing and package handling remain in their owning libraries.</summary>
 public static class ProjectDataWorkflow {
-    /// <summary>Creates a CSV document containing the exact table text. Save/load settings, quoting and delimiter handling belong to OfficeIMO.CSV.</summary>
+    /// <summary>Creates a CSV document containing the exact table text. Save/load settings, quoting and delimiter handling belong to OfficeIMO.Csv.</summary>
     public static CsvDocument CreateCsv(ProjectDataTable table, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(table);
         cancellationToken.ThrowIfCancellationRequested();

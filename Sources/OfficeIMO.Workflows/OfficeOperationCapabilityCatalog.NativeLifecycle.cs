@@ -128,9 +128,9 @@ public static partial class OfficeOperationCapabilityCatalog {
             Array.Empty<OfficeOperationKind>(),
             limitedSupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Preserve, OfficeOperationKind.Inspect, OfficeOperationKind.Validate },
             limitation: "vCard uses the ordered content-line preservation model; validation reports unsupported or malformed properties without erasing vendor data.");
-        AddNativeLifecycle(rows, "csv-native", "OfficeIMO.CSV", "Csv.Native",
+        AddNativeLifecycle(rows, "csv-native", "OfficeIMO.Csv", "Csv.Native",
             "CsvDocument.Parse / Load / Save / Validate",
-            "OfficeIMO.CSV.Tests parsing, schema validation, editing, bounded streaming, and deterministic-write contracts",
+            "OfficeIMO.Csv.Tests parsing, schema validation, editing, bounded streaming, and deterministic-write contracts",
             new[] { ".csv", ".gz", ".gzip", ".deflate", ".br", ".brotli", ".zlib" },
             new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Inspect, OfficeOperationKind.Validate },
             partial: new[] { OfficeOperationKind.Preserve },

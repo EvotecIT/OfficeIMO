@@ -1,7 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Management.Automation;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 namespace PSWriteOffice.Cmdlets.Csv;
 

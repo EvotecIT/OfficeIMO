@@ -190,7 +190,7 @@ Batch publication is per item. Limits default to 256 inputs, 64 MiB of combined
 input and 64 MiB of returned artifacts. `--max-input-bytes` and
 `--max-output-bytes` change those combined budgets; each XML input remains limited
 to 16 MiB. For the pinned authority downloads and runtime requirements, see the
-[standards validator guide](../OfficeIMO.Invoicing.Validation/README.md).
+[standards validator guide](../OfficeIMO.Invoicing/README.md#validate-against-xsd-and-schematron).
 
 ## File batches and printing
 

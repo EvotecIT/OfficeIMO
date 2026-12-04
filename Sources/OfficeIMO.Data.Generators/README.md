@@ -6,7 +6,7 @@
 Add the generator beside the OfficeIMO package that supplies the reader:
 
 ```powershell
-dotnet add package OfficeIMO.CSV
+dotnet add package OfficeIMO.Csv
 dotnet add package OfficeIMO.Data.Generators
 ```
 

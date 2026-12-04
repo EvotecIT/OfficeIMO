@@ -112,7 +112,7 @@ File.WriteAllText("status.md", markdown);
 ## Create a CSV Document (C#)
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var csv = CsvDocument.Create()
     .WithDelimiter(',')
@@ -127,7 +127,7 @@ csv.Save("people.csv");
 Or generate a CSV from objects:
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var people = new[] {
     new { Name = "Alice", Age = 30, City = "New York" },

@@ -7,8 +7,8 @@
     <Reference Include="OfficeIMO.Core">
       <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Core.dll</HintPath>
     </Reference>
-    <Reference Include="OfficeIMO.CSV" Condition="'$(OfficeIMOBenchmarkCsv)' == 'true'">
-      <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.CSV.dll</HintPath>
+    <Reference Include="OfficeIMO.Csv" Condition="'$(OfficeIMOBenchmarkCsv)' == 'true'">
+      <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Csv.dll</HintPath>
     </Reference>
     <Reference Include="OfficeIMO.Data.Arrow" Condition="'$(OfficeIMOBenchmarkArrow)' == 'true'">
       <HintPath>$(OfficeIMOBenchmarkAssemblyDirectory)/OfficeIMO.Data.Arrow.dll</HintPath>

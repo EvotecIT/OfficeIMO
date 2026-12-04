@@ -147,9 +147,9 @@
   <Project Path="Sources/OfficeIMO.Confluence/OfficeIMO.Confluence.csproj" />
   <Project Path="Sources/OfficeIMO.Core/OfficeIMO.Core.csproj" />
   <Project Path="Sources/OfficeIMO.Entities.Tests/OfficeIMO.Entities.Tests.csproj" />
-  <Project Path="Sources/OfficeIMO.CSV.Benchmarks/OfficeIMO.CSV.Benchmarks.csproj" />
-  <Project Path="Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj" />
-  <Project Path="Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj" />
+  <Project Path="Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj" />
+  <Project Path="Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj" />
+  <Project Path="Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Arrow/OfficeIMO.Data.Arrow.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Conversions/OfficeIMO.Data.Conversions.csproj" />
   <Project Path="Sources/OfficeIMO.Data.Conversions.Excel/OfficeIMO.Data.Conversions.Excel.csproj" />
@@ -194,8 +194,6 @@
   <Project Path="Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
   <Project Path="Sources/OfficeIMO.GoogleWorkspace.Auth.GoogleApis/OfficeIMO.GoogleWorkspace.Auth.GoogleApis.csproj" />
-  <Project Path="Sources/OfficeIMO.GoogleWorkspace.Drive/OfficeIMO.GoogleWorkspace.Drive.csproj" />
-  <Project Path="Sources/OfficeIMO.GoogleWorkspace.Sync/OfficeIMO.GoogleWorkspace.Sync.csproj" />
   <Project Path="Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.csproj" />
   <Project Path="Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj" />
@@ -210,8 +208,6 @@
   <Project Path="Sources/OfficeIMO.Invoicing.Pdf.Tests/OfficeIMO.Invoicing.Pdf.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Invoicing.Pdf/OfficeIMO.Invoicing.Pdf.csproj" />
   <Project Path="Sources/OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj" />
-  <Project Path="Sources/OfficeIMO.Invoicing.Validation.Tests/OfficeIMO.Invoicing.Validation.Tests.csproj" />
-  <Project Path="Sources/OfficeIMO.Invoicing.Validation/OfficeIMO.Invoicing.Validation.csproj" />
   <Project Path="Sources/OfficeIMO.Invoicing/OfficeIMO.Invoicing.csproj" />
   <Project Path="Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.IWork/OfficeIMO.IWork.csproj" />
@@ -253,9 +249,8 @@
   <Project Path="Sources/OfficeIMO.Notebook.Import/OfficeIMO.Notebook.Import.csproj" />
   <Project Path="Sources/OfficeIMO.Notebook.Markdown/OfficeIMO.Notebook.Markdown.csproj" />
   <Project Path="Sources/OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj" />
-  <Project Path="Sources/OfficeIMO.Notebook.Html/OfficeIMO.Notebook.Html.csproj" />
   <Project Path="Sources/OfficeIMO.Notebook.Word/OfficeIMO.Notebook.Word.csproj" />
-  <Project Path="Sources/OfficeIMO.Notebook.Spreadsheet/OfficeIMO.Notebook.Spreadsheet.csproj" />
+  <Project Path="Sources/OfficeIMO.Notebook.Excel/OfficeIMO.Notebook.Excel.csproj" />
   <Project Path="Sources/OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.OneNote/OfficeIMO.OneNote.csproj" />

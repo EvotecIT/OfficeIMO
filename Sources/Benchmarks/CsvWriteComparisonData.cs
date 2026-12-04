@@ -1,7 +1,7 @@
 using System.Data;
 using System.Globalization;
 
-namespace OfficeIMO.CSV.Benchmarks;
+namespace OfficeIMO.Csv.Benchmarks;
 
 /// <summary>Value shapes of the CSV write comparison.</summary>
 public enum CsvWriteShape {

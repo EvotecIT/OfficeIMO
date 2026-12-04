@@ -13,10 +13,8 @@ OfficeIMO separates those concerns into focused packages.
 
 ## Choose only the layers the workflow needs
 
-- `OfficeIMO.GoogleWorkspace` owns shared sessions, transport, scopes, diagnostics, and fidelity contracts.
-- `OfficeIMO.GoogleWorkspace.Drive` provides typed Drive files, media, shared drives, collaboration, and change feeds.
+- `OfficeIMO.GoogleWorkspace` owns shared sessions, transport, scopes, diagnostics, and fidelity contracts, typed Drive files, media, shared drives, collaboration and change feeds, and synchronization checkpoints with dry-run, approval, and apply outcomes.
 - `OfficeIMO.GoogleWorkspace.Auth.GoogleApis` adds optional Google client credential and token-store adapters.
-- `OfficeIMO.GoogleWorkspace.Sync` handles checkpoints, dry-run, approval, and apply outcomes.
 - Word, Excel, and PowerPoint adapters translate Docs, Sheets, and Slides content.
 
 ## Make revisions part of the contract

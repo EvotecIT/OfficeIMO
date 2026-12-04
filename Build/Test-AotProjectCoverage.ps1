@@ -125,11 +125,10 @@ $nonNativeValidated = @(
     }
     foreach ($name in @(
         'OfficeIMO.Notebook'
-        'OfficeIMO.Notebook.Html'
         'OfficeIMO.Notebook.Import'
         'OfficeIMO.Notebook.Markdown'
         'OfficeIMO.Notebook.Pdf'
-        'OfficeIMO.Notebook.Spreadsheet'
+        'OfficeIMO.Notebook.Excel'
         'OfficeIMO.Notebook.Word'
     )) {
         [ordered]@{

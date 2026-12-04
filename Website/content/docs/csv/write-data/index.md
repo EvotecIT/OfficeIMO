@@ -1,9 +1,9 @@
 ---
 title: Write CSV from Objects and Data Readers
-description: "Write CSV from objects and IDataReader results, with formula-injection protection and compression, using OfficeIMO.CSV and PSWriteOffice."
+description: "Write CSV from objects and IDataReader results, with formula-injection protection and compression, using OfficeIMO.Csv and PSWriteOffice."
 order: 52
 packages:
-  - OfficeIMO.CSV
+  - OfficeIMO.Csv
 cmdlets:
   - Export-OfficeCsv
 search_terms:
@@ -20,7 +20,7 @@ verified: 2026-11-14
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 var rows = new[] {
     new { Name = "Alpha", Count = 10, Active = true },
@@ -51,7 +51,7 @@ Pass the `IDataReader` from a database command. Rows are written as they are rea
 
 ```csharp
 using System.Data;
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 static void ExportOrders(IDataReader orders) {
     CsvDocument.WriteDataReader("orders.csv", orders, new CsvSaveOptions {
@@ -71,7 +71,7 @@ A CSV value such as `=HYPERLINK(...)` runs as a formula when the file is opened 
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 CsvDocument.Load("comments.csv").Save("comments-safe.csv", new CsvSaveOptions {
     FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
@@ -89,7 +89,7 @@ Import-OfficeCsv -Path .\comments.csv | Export-OfficeCsv -Path .\comments-safe.c
 ### C#
 
 ```csharp
-using OfficeIMO.CSV;
+using OfficeIMO.Csv;
 
 object?[][] projected = {
     new object?[] { "Alpha", 10, true },

@@ -31,10 +31,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'Sources\OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvLargeFirstRowBenchmarks*'
             ComparisonId = 'csv-million-first-row'
-            Suite = 'OfficeIMO.CSV.LargeFirstRow'
+            Suite = 'OfficeIMO.Csv.LargeFirstRow'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -51,10 +51,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'Sources\OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvAsyncReadBenchmarks*'
             ComparisonId = 'csv-async-read'
-            Suite = 'OfficeIMO.CSV.AsyncRead'
+            Suite = 'OfficeIMO.Csv.AsyncRead'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -75,10 +75,10 @@ function Get-LibraryComparisonDefinitions {
             Libraries = @('OfficeIMO')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.'
-            Project = 'Sources\OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvWideAsyncReadBenchmarks*'
             ComparisonId = 'csv-wide-async-read'
-            Suite = 'OfficeIMO.CSV.WideAsyncRead'
+            Suite = 'OfficeIMO.Csv.WideAsyncRead'
             CatalogEligible = $false
             FullRunArguments = @('--warmupCount', '6', '--iterationCount', '12', '--outliers', 'DontRemove')
             ExpectedCases = @(
@@ -117,10 +117,10 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'Sources\OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*MarkPflug65KCsvBenchmarks*'
             ComparisonId = 'markpflug-65k-csv-decoded'
-            Suite = 'OfficeIMO.CSV.MarkPflug65K'
+            Suite = 'OfficeIMO.Csv.MarkPflug65K'
             ExpectedCases = @('OfficeIMO', 'ExcelReaderNet', 'Sep', 'Sylvan', 'CsvHelper', 'DataplatDbatools', 'LumenWorks')
         }
         csvwrite = [pscustomobject]@{
@@ -130,10 +130,10 @@ function Get-LibraryComparisonDefinitions {
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
-            Project = 'Sources\OfficeIMO.CSV.Benchmarks\OfficeIMO.CSV.Benchmarks.csproj'
+            Project = 'Sources\OfficeIMO.Csv.Benchmarks\OfficeIMO.Csv.Benchmarks.csproj'
             Filter = '*CsvDataReaderWriteBenchmarks*(RowCount: 25000,*'
             ComparisonId = 'csv-25k-datareader-write'
-            Suite = 'OfficeIMO.CSV.DataReaderWrite25K'
+            Suite = 'OfficeIMO.Csv.DataReaderWrite25K'
             ExpectedCases = @(
                 foreach ($shape in @('Mixed', 'Quoted', 'Multiline')) {
                     foreach ($scenario in @(

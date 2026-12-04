@@ -4,8 +4,8 @@
     "projects": [
       "Sources\\OfficeIMO.Archives\\OfficeIMO.Archives.csproj",
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
-      "Sources\\OfficeIMO.CSV.Benchmarks\\OfficeIMO.CSV.Benchmarks.csproj",
-      "Sources\\OfficeIMO.CSV\\OfficeIMO.CSV.csproj",
+      "Sources\\OfficeIMO.Csv.Benchmarks\\OfficeIMO.Csv.Benchmarks.csproj",
+      "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
       "Sources\\OfficeIMO.Data.Arrow\\OfficeIMO.Data.Arrow.csproj",
       "Sources\\OfficeIMO.Drawing.Benchmarks\\OfficeIMO.Drawing.Benchmarks.csproj",
       "Sources\\OfficeIMO.Drawing.CodeGlyphX.Benchmarks\\OfficeIMO.Drawing.CodeGlyphX.Benchmarks.csproj",

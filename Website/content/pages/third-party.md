@@ -27,7 +27,7 @@ OfficeIMO packages are published under the [MIT License](https://github.com/Evot
 | `OfficeIMO.Excel.Pdf` | First-party `OfficeIMO.Excel` and `OfficeIMO.Pdf` project references | Excel-to-PDF conversion through the OfficeIMO PDF engine |
 | `OfficeIMO.Visio` | `System.IO.Packaging` `10.0.8`; `Microsoft.Bcl.AsyncInterfaces` `10.0.9` on `net472` | OPC packaging support for `.vsdx` files and legacy async compatibility; colors and image metadata come from first-party `OfficeIMO.Core` and remain in the `OfficeIMO.Drawing` namespace |
 | `OfficeIMO.Markdown` | No third-party runtime package references | Keeps its runtime surface self-contained |
-| `OfficeIMO.CSV` | `System.Buffers` `4.5.1` on legacy targets | Compatibility buffer primitives; shared document and data-mapping contracts come from first-party `OfficeIMO.Core` |
+| `OfficeIMO.Csv` | `System.Buffers` `4.5.1` on legacy targets | Compatibility buffer primitives; shared document and data-mapping contracts come from first-party `OfficeIMO.Core` |
 | `OfficeIMO.Reader.Core`, selective `OfficeIMO.Reader.*` adapters, and `OfficeIMO.Reader.All` | Core uses `System.Text.Json` `[10.0.7, 11.0.0)` only on legacy targets; adapters compose their named first-party format packages | Core stays format-neutral, selective adapters add only their owning engines, and All deliberately composes every local managed adapter |
 | `OfficeIMO.Security` | `BouncyCastle.Cryptography` `[2.6.2, 3.0.0)` | One neutral CMS, S/MIME, RFC 3161, and X.509 engine shared directly by Email and PDF without format-specific cryptography packages |
 
