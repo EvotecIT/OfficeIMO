@@ -114,6 +114,16 @@ public sealed class OneNoteLoadOptions {
     /// </summary>
     public bool PreserveUnknownData { get; set; } = true;
 
+    /// <summary>
+    /// Folder holding attachments that OneNote stored outside the section (<c>{guid}.onebin</c> files).
+    /// When <see langword="null"/>, a section read from a path uses the <c>&lt;name&gt;_onefiles</c> folder beside it,
+    /// and a section read from a stream resolves no external attachments.
+    /// </summary>
+    public string? ExternalFileFolder { get; set; }
+
+    /// <summary>Resolves an external file-data name such as <c>{guid}.onebin</c>; set by package and round-trip readers.</summary>
+    internal Func<string, OneNoteBinaryPayload?>? ExternalFileResolver { get; set; }
+
     internal void Validate() {
         if (MaxInputBytes.HasValue && MaxInputBytes.Value < 1) {
             throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), "MaxInputBytes must be greater than zero when specified.");

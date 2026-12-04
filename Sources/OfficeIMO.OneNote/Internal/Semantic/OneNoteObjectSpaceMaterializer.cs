@@ -9,8 +9,10 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     private readonly Dictionary<string, OneNoteMaterializedObjectSpace> _cache = new Dictionary<string, OneNoteMaterializedObjectSpace>(StringComparer.Ordinal);
     private readonly Dictionary<Guid, OneNoteFileDataStoreObject> _fileData;
     private readonly HashSet<OneNoteExtendedGuid> _mappedObjectIds = new HashSet<OneNoteExtendedGuid>();
+    private readonly Func<string, OneNoteBinaryPayload?>? _externalFiles;
 
-    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store) {
+    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store, Func<string, OneNoteBinaryPayload?>? externalFiles = null) {
+        _externalFiles = externalFiles;
         _revisions = store.Revisions.ToDictionary(revision => revision.Id, revision => revision);
         _spaces = store.Revisions.Where(revision => revision.ObjectSpaceId != null)
             .GroupBy(revision => revision.ObjectSpaceId!)
@@ -33,6 +35,9 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     public OneNoteMaterializedObjectSpace? TryGetCurrentSpace(OneNoteExtendedGuid id) => TryGetSpace(id, null);
 
     internal IReadOnlyCollection<OneNoteExtendedGuid> MappedObjectIds => _mappedObjectIds;
+
+    /// <summary>External file-data references whose <c>.onebin</c> file could not be found or was too large.</summary>
+    internal int UnresolvedExternalFiles { get; private set; }
 
     public OneNoteMaterializedObjectSpace? TryGetSpace(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
         string key = GetSpaceKey(id, contextId);
@@ -98,6 +103,13 @@ internal sealed class OneNoteObjectSpaceMaterializer {
         id = Guid.Empty;
         payload = null;
         string? reference = item.FileDataReference;
+        if (reference != null && reference.StartsWith(OneNoteExternalFiles.ReferencePrefix, StringComparison.OrdinalIgnoreCase)) {
+            string name = reference.Substring(OneNoteExternalFiles.ReferencePrefix.Length).Trim().TrimEnd('\0');
+            if (!OneNoteExternalFiles.TryParseName(name, out id)) return false;
+            payload = _externalFiles?.Invoke(name);
+            UnresolvedExternalFiles += payload == null ? 1 : 0;
+            return payload != null;
+        }
         if (reference == null || !reference.StartsWith("<ifndf>", StringComparison.OrdinalIgnoreCase)) return false;
         string value = reference.Substring(7).Trim().TrimEnd('\0');
         if (!Guid.TryParse(value, out id) || !_fileData.TryGetValue(id, out OneNoteFileDataStoreObject? fileData)) return false;

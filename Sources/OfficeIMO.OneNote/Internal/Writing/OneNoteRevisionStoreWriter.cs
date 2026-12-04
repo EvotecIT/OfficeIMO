@@ -4,9 +4,9 @@ internal static class OneNoteRevisionStoreWriter {
     private const int HeaderLength = OneNoteFormatConstants.RevisionStoreHeaderLength;
     private const uint OneNote2010Build = 0x0FA129B4U;
 
-    internal static byte[] Write(OneNoteWriteGraph graph, long maxOutputBytes = long.MaxValue) {
+    internal static byte[] Write(OneNoteWriteGraph graph, long maxOutputBytes = long.MaxValue, OneNoteExternalFileSink? externalFiles = null) {
         if (maxOutputBytes < 1) throw new ArgumentOutOfRangeException(nameof(maxOutputBytes), "MaxOutputBytes must be greater than zero.");
-        OneNoteDesktopWritePlan plan = OneNoteDesktopWritePlan.Create(graph);
+        OneNoteDesktopWritePlan plan = OneNoteDesktopWritePlan.Create(graph, externalFiles);
         ulong position = HeaderLength;
         foreach (OneNoteDesktopFileNodeList list in plan.Lists) {
             position = Align(position);

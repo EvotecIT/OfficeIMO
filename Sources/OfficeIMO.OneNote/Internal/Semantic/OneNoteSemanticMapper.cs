@@ -87,20 +87,27 @@ internal static partial class OneNoteSemanticMapper {
     private const uint TextExtendedAscii = 0x1C003498;
     private const uint MathFormatting = 0x08003401;
 
-    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options) {
+    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options) =>
+        MapSection(store, options, OneNoteExternalFiles.CreateResolver(options, null));
+
+    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options, Func<string, OneNoteBinaryPayload?>? externalFiles) {
         // Property sets decoded while mapping are dropped after each page, so a large section doesn't keep every
         // decoded value alive while the rest is read. They are decoded again if saving needs them.
         OneNotePropertySetDecodeScope? propertySetScope = store.PropertySetScope;
         propertySetScope?.BeginTracking();
         try {
-            return MapSection(store, options, propertySetScope);
+            return MapSection(store, options, propertySetScope, externalFiles);
         } finally {
             propertySetScope?.EndTracking();
         }
     }
 
-    private static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options, OneNotePropertySetDecodeScope? propertySetScope) {
-        var materializer = new OneNoteObjectSpaceMaterializer(store);
+    private static OneNoteSection MapSection(
+        OneNoteRevisionStore store,
+        OneNoteLoadOptions options,
+        OneNotePropertySetDecodeScope? propertySetScope,
+        Func<string, OneNoteBinaryPayload?>? externalFiles) {
+        var materializer = new OneNoteObjectSpaceMaterializer(store, externalFiles);
         var pageMapping = new PageMappingState(options);
         OneNoteMaterializedObjectSpace sectionSpace = materializer.FindCurrentSpaceByRootJcid(
             JcidSectionNode,
@@ -142,6 +149,15 @@ internal static partial class OneNoteSemanticMapper {
             section.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_SECTION_PAGE_OMITTED",
                 Message = "The section contains page series, current pages, conflicts, or version history that could not be read.",
+                Severity = OneNoteDiagnosticSeverity.Warning,
+                LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+            });
+        }
+        if (materializer.UnresolvedExternalFiles > 0) {
+            section.Diagnostics.Add(new OneNoteDiagnostic {
+                Code = "ONENOTE_EXTERNAL_FILE_UNAVAILABLE",
+                Message = materializer.UnresolvedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " attachment(s) stored in the section's onefiles folder could not be read; set OneNoteLoadOptions.ExternalFileFolder when the folder is elsewhere.",
                 Severity = OneNoteDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });

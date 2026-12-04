@@ -68,4 +68,11 @@ public sealed class OneNoteSaveOptions {
     /// This is enabled by default for sections loaded by OfficeIMO.
     /// </summary>
     public bool PreserveUnknownData { get; set; } = true;
+
+    /// <summary>
+    /// Stores attachments and pictures of at least this many bytes in the section's <c>&lt;name&gt;_onefiles</c> folder,
+    /// as OneNote does for large files, instead of inside the section. Applies only when a desktop section is saved
+    /// to a file path; <see langword="null"/> (the default) keeps every payload inside the section.
+    /// </summary>
+    public long? ExternalFileMinimumBytes { get; set; }
 }

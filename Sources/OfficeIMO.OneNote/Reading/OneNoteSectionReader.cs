@@ -6,15 +6,21 @@ internal static class OneNoteSectionReader {
     public static OneNoteSection Read(string path, OneNoteLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
         OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(path, options);
-        OneNoteSection section = OneNoteSemanticMapper.MapSection(store, options ?? new OneNoteLoadOptions());
-        section.SourcePath = Path.GetFullPath(path);
+        OneNoteLoadOptions effective = options ?? new OneNoteLoadOptions();
+        string fullPath = Path.GetFullPath(path);
+        OneNoteSection section = OneNoteSemanticMapper.MapSection(store, effective, OneNoteExternalFiles.CreateResolver(effective, fullPath));
+        section.SourcePath = fullPath;
         if (string.IsNullOrWhiteSpace(section.Name)) section.Name = Path.GetFileNameWithoutExtension(path);
         return section;
     }
 
     /// <summary>Reads a section from a caller-owned seekable stream.</summary>
-    public static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options = null) {
+    public static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options = null) => Read(stream, options, null);
+
+    /// <summary>Reads a section from a stream, resolving onefiles attachments through <paramref name="externalFiles"/>.</summary>
+    internal static OneNoteSection Read(Stream stream, OneNoteLoadOptions? options, Func<string, OneNoteBinaryPayload?>? externalFiles) {
         OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream, options);
-        return OneNoteSemanticMapper.MapSection(store, options ?? new OneNoteLoadOptions());
+        OneNoteLoadOptions effective = options ?? new OneNoteLoadOptions();
+        return OneNoteSemanticMapper.MapSection(store, effective, externalFiles ?? OneNoteExternalFiles.CreateResolver(effective, null));
     }
 }
