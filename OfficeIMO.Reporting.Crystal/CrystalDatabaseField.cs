@@ -61,7 +61,7 @@ internal class CrystalDatabaseField {
                     var formula = record.ReadRecord(0x0076, 0x0700);
                     formula.ReadRecord(0x0071, 0x0700);
                     int count = formula.ReadUInt16();
-                    if (count > 2) throw FieldBindingUnsupported();
+                    if (count > CrystalReportProgram.MaximumFormulaReferences) throw FieldBindingUnsupported();
                     for (int i = 0; i < count; i++) ReadBinding(formula);
                     break;
                 case 0x007f when schema == 0x0700:

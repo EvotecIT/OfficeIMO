@@ -27,6 +27,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
     internal ReportDefinition? Definition { get; init; }
     internal int? DeclaredSavedRows { get; init; }
     internal bool? RecordSelectionUsesParameters { get; init; }
+    internal bool? CommandUsesParameters { get; init; }
     internal ReportException? DataDiagnostic { get; init; }
     internal ReportException? PrintDiagnostic => Definition?.PrintDiagnostic;
 

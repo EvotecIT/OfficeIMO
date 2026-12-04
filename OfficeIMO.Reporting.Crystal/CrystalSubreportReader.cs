@@ -287,7 +287,7 @@ internal sealed partial class CrystalSubreportReader {
     private (int Identifier, ReportParameter Parameter) ReadBoundParameter(CrystalRecordReader record, bool detailChild = false) {
         ClaimItem();
         return CrystalParameterReader.ReadDeclaration(record, Array.Empty<CrystalDatabaseField>(), _limits,
-            ref _remainingCharacters, ref _remainingItems, allowLinkedProfile: true, detailChild: detailChild);
+            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, detailChild: detailChild);
     }
 
     private static CrystalSavedFieldType NativeType(ReportParameter parameter) =>

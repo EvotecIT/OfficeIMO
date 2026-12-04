@@ -4,6 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads masked fields and nested records within one bounded record payload.</summary>
 internal sealed class CrystalRecordReader {
+    private static readonly UTF8Encoding FormulaEncoding = new(false, true);
     private readonly byte[] _bytes;
     private readonly int _end;
     private readonly byte _mask;
@@ -90,16 +91,33 @@ internal sealed class CrystalRecordReader {
             throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
         }
         remainingCharacters -= count - 1;
+        if (allowFormulaWhitespace) return ReadFormulaText(count - 1);
         var name = new StringBuilder(count - 1);
         for (int i = 1; i < count; i++) {
             int character = _bytes[_position++] ^ _mask;
-            if ((character < 0x20 && !(allowFormulaWhitespace && character is 9 or 10 or 13)) || character > 0x7e) {
+            if (character < 0x20 || character > 0x7e) {
                 throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
             }
             name.Append((char)character);
         }
         if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         return name.ToString();
+    }
+
+    private string ReadFormulaText(int byteCount) {
+        var source = new byte[byteCount];
+        for (int i = 0; i < source.Length; i++) source[i] = (byte)(_bytes[_position++] ^ _mask);
+        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal formula is missing its terminator.");
+        string text;
+        try {
+            text = FormulaEncoding.GetString(source);
+        } catch (DecoderFallbackException exception) {
+            throw new NotSupportedException("The Crystal formula source is outside the qualified UTF-8 profile.", exception);
+        }
+        if (text.Any(character => char.IsControl(character) && character is not ('\t' or '\n' or '\r'))) {
+            throw new NotSupportedException("The Crystal formula contains an unsupported control character.");
+        }
+        return text;
     }
 
     private uint ReadUnsigned(int width) {

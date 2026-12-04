@@ -264,9 +264,14 @@ internal sealed partial class CrystalLayoutReader {
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 return (new CrystalStaticExpression(field.Name, detail.Name), detail.Type, null);
             case 1:
-                if (!_computedFields.TryGetValue(field.Index, out var calculation) ||
-                    field.Name != "@" + calculation.Name || calculation.Expression is not { } expression ||
-                    (bandType != 0x0095 && expression.Definition is not ReportExpressionDefinition.Literal)) {
+                if (!_computedFields.TryGetValue(field.Index, out var calculation) || field.Name != "@" + calculation.Name) {
+                    throw Unsupported("Unqualified calculated field or scope.");
+                }
+                if (calculation.Expression is not { } expression) {
+                    throw Unsupported(calculation.UnavailableReason ?? "Unqualified or empty calculated field.");
+                }
+                if (bandType != 0x0095 && expression.Definition is not ReportExpressionDefinition.Literal &&
+                    expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }) {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
                 return (expression, calculation.Type, null);

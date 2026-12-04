@@ -6,7 +6,7 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
-public sealed class CrystalReportProgramTests {
+public sealed partial class CrystalReportProgramTests {
     private const string GroupField = "Accounts.Region";
 
     [Theory]
@@ -66,10 +66,10 @@ public sealed class CrystalReportProgramTests {
         Assert.Contains("Constant text formula", error.Message);
     }
 
-    private static CrystalCompiledDefinition Compile(byte[] definition, OfficeLegacyImportLimits? limits = null) {
+    private static CrystalCompiledDefinition Compile(byte[] definition, OfficeLegacyImportLimits? limits = null, long promptLength = 0) {
         limits ??= new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
-        return CrystalReportProgram.Read(definition, fields, 0, limits, default);
+        return CrystalReportProgram.Read(definition, fields, promptLength, limits, default);
     }
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'") => [
@@ -110,7 +110,12 @@ public sealed class CrystalReportProgramTests {
         byte[]? dependency = null, byte[]? flags = null) =>
         Record(0x0077, Record(0x0076,
             Record(0x0071, Name(name), type ?? [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
-            Word(dependency is null ? 0 : 1), dependency ?? [], Name(expression), [kind], flags ?? new byte[19]), new byte[4]);
+            Word(dependency is null ? 0 : 1), dependency ?? [], FormulaSource(expression), [kind], flags ?? new byte[19]), new byte[4]);
+
+    private static byte[] FormulaSource(string expression) {
+        byte[] source = Encoding.UTF8.GetBytes(expression);
+        return [.. Dword(source.Length + 1), .. source, 0];
+    }
 
     private static byte[] Record(ushort tag, params byte[][] payload) {
         byte[] content = payload.SelectMany(part => part).ToArray();

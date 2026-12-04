@@ -134,6 +134,10 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
         }
+        if (useSavedData && compiled.CommandUsesParameters) {
+            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Data Command",
+                "Supply fresh application rows when binding a Crystal data command parameter.");
+        }
 
         ReportDefinition definition;
         var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
@@ -148,11 +152,11 @@ public static partial class CrystalReportImport {
         var saved = useSavedData
             ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey!, settings, cancellationToken)
             : null;
-        return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters);
+        return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters);
     }
 
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters);
 
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {

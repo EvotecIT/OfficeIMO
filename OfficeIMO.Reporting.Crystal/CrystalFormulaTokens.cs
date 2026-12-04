@@ -43,6 +43,10 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
+        if (ch == '<' && _position < source.Length && source[_position] == '>') {
+            _position++;
+            return FromSource(TokenKind.Symbol, start);
+        }
         if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '=') {
             return FromSource(TokenKind.Symbol, start);
         }

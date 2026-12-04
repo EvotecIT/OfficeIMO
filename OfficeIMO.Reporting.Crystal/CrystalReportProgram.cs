@@ -8,6 +8,7 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Compiles the data-affecting classic report records separately from printed layout.</summary>
 internal sealed partial class CrystalReportProgram {
     private const ushort Schema = 0x0700;
+    internal const int MaximumFormulaReferences = 64;
     private static readonly StringComparer GroupComparer =
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
@@ -29,13 +30,16 @@ internal sealed partial class CrystalReportProgram {
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
+    private bool _commandUsesParameters;
     private int _remainingCharacters;
+    private int _remainingParameterItems;
 
     private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits) {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
         _limits = limits;
         _remainingCharacters = limits.MaxTextCharacters;
+        _remainingParameterItems = limits.MaxItems;
     }
 
     internal static CrystalCompiledDefinition Read(byte[] definition,
@@ -102,9 +106,14 @@ internal sealed partial class CrystalReportProgram {
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
-                    var parameter = CrystalParameterReader.Read(record, _fields, _limits, ref _remainingCharacters);
+                    var (parameter, commandBinding) = CrystalParameterReader.Read(record, _fields, _limits,
+                        ref _remainingCharacters, ref _remainingParameterItems);
                     Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
                     _parameters.Add(parameter);
+                    _commandUsesParameters |= commandBinding;
+                    break;
+                case 0x0116 when _printCounterVariable is not null:
+                    ReadPrintCounterDeclaration(record, records);
                     break;
                 // Definition framing, inert database descriptors and saved-data and authoring metadata.
                 case 0x0001: case 0x0002: case 0x0043: case 0x0044: case 0x0061: case 0x0062:
@@ -130,14 +139,16 @@ internal sealed partial class CrystalReportProgram {
         Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
             && _formulaSlots.Contains(23), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
+        Require(_printCounterVariable is null || _printCounterDeclared, "Unmatched print-time counter declaration");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
+        BindDeclarativeFormulas(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums,
+            _parameters, _computedFields, _recordSelectionUsesParameters, _commandUsesParameters, _printConditions, _sums, _runningSums,
             BindCrossTabs());
     }
 
@@ -185,9 +196,9 @@ internal sealed partial class CrystalReportProgram {
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
         int references = formula.ReadUInt16();
-        Require(references <= 2, "Formula with multiple dependencies");
-        var reference = references != 0 ? ReadReference(formula) : (string.Empty, -1, -1);
-        var second = references == 2 ? ReadReference(formula) : (string.Empty, -1, -1);
+        Require(references <= MaximumFormulaReferences, "Formula dependency limit");
+        var dependencies = new (string Name, int Pool, int Index)[references];
+        for (int i = 0; i < references; i++) dependencies[i] = ReadReference(formula);
         string originalSource = ReadString(formula, allowWhitespace: true);
         string source = originalSource;
         int kind = formula.ReadNarrow();
@@ -197,7 +208,7 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
-            ReadCalculatedField(ordinal, name, originalSource, source, references, reference, metadata, formula, wrapper);
+            ReadCalculatedField(ordinal, name, originalSource, source, dependencies, metadata, formula, wrapper);
             return;
         }
         string expectedName = kind switch {
@@ -225,12 +236,12 @@ internal sealed partial class CrystalReportProgram {
             return;
         }
         if (kind == 1 && references == 2) {
-            ReadParameterizedSelection(source, reference, second);
+            ReadParameterizedSelection(source, dependencies[0], dependencies[1]);
             return;
         }
 
         Require(references == 1, "Formula dependencies");
-        var field = Resolve(reference);
+        var field = Resolve(dependencies[0]);
         if (kind == 5) {
             Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
             if (crossTabOrder) {
@@ -310,32 +321,22 @@ internal sealed partial class CrystalReportProgram {
     private static bool SelectionMatches(string source, string expression) =>
         Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    private void ReadCalculatedField(int ordinal, string name, string originalSource, string source, int references,
-        (string Name, int Pool, int Index) reference, CrystalRecordReader metadata,
+    private void ReadCalculatedField(int ordinal, string name, string originalSource, string source,
+        (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata,
         CrystalRecordReader formula, CrystalRecordReader wrapper) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
-        if (references == 0 && originalSource.Length == 0) {
+        if (references.Length == 0 && originalSource.Length == 0) {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
                 && formula.Matches(new byte[19]), "Empty calculated field attributes");
             _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null));
             return;
         }
-        if (references == 0) {
-            var tokens = new CrystalFormulaTokens(originalSource, name);
-            var literal = tokens.Read();
-            Require(literal.Kind == CrystalFormulaTokens.TokenKind.String && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End,
-                "Constant text formula");
-            int storedCharacters = literal.Text.Length + 1; // The declared capacity includes the terminator.
-            Require(metadata.ReadNarrow() == 11 && metadata.ReadUInt16() == storedCharacters && metadata.ReadInt32() == 1
-                && metadata.ReadNarrow() == 0 && metadata.ReadInt32() == 2 * storedCharacters && metadata.Remaining == 0
-                && formula.Matches(new byte[19]), "Constant text formula attributes");
-            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(literal.Text)));
-            return;
-        }
+        var tokens = new CrystalFormulaTokens(originalSource, name);
+        var first = tokens.Read();
+        if (ReadDeclarativeFormula(ordinal, name, originalSource, source, references, metadata, formula, tokens, first)) return;
 
-        Require(references == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-            "Calculated number binding");
-        var field = Resolve(reference);
+        Require(references.Length == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "Calculated number binding");
+        var field = Resolve(references[0]);
         if (field.Type == CrystalSavedFieldType.String) {
             Require(formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Local number formula attributes");

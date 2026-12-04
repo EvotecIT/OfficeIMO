@@ -23,7 +23,8 @@ public static partial class CrystalReportImport {
                     defaultPrintMarginTwips, options, cancellationToken);
                 return result with {
                     Definition = report.Definition,
-                    RecordSelectionUsesParameters = report.RecordSelectionUsesParameters
+                    RecordSelectionUsesParameters = report.RecordSelectionUsesParameters,
+                    CommandUsesParameters = report.CommandUsesParameters
                 };
             } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {
                 return result with { DataDiagnostic = exception };

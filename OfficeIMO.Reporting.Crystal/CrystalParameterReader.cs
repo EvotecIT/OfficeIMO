@@ -2,15 +2,16 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads caller-bound scalar report parameters from the recognized native declaration shape.</summary>
 internal static class CrystalParameterReader {
-    internal static ReportParameter Read(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> fields,
-        OfficeLegacyImportLimits limits, ref int remainingCharacters) {
-        int remainingItems = limits.MaxItems;
-        return ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems, allowLinkedProfile: false).Parameter;
+    internal static (ReportParameter Parameter, bool UsesCommandBinding) Read(CrystalRecordReader record,
+        IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems) {
+        var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
+            out bool usesCommandBinding, allowLinkedProfile: false);
+        return (declaration.Parameter, usesCommandBinding);
     }
 
     internal static (int Identifier, ReportParameter Parameter) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
-        ref int remainingItems, bool allowLinkedProfile, bool detailChild = false) {
+        ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, bool detailChild = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
@@ -31,7 +32,7 @@ internal static class CrystalParameterReader {
             : lookupIndex < fields.Count && lookup == fields[lookupIndex].Name), "Parameter lookup reference");
         Require(record.ReadNarrow() == type, "Parameter kind");
         int choiceCount = record.ReadUInt16();
-        Require(choiceCount == 0 || (allowLinkedProfile && type == 6), "Parameter choices");
+        Require(choiceCount == 0 || type == 6, "Parameter choices");
         if (choiceCount > remainingItems) {
             throw new OfficeInspectionResourceLimitException("crystal-report-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
@@ -54,8 +55,9 @@ internal static class CrystalParameterReader {
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         for (int i = 0; i < 16; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
         int commandBinding = record.ReadNarrow();
-        Require((commandBinding == 0 || (allowLinkedProfile && commandBinding == 2 && (name.EndsWith("@", StringComparison.Ordinal)
-                || (detailChild && type == 6))))
+        bool rootCommand = type == 6 && lookup.Length == 0 && name.EndsWith("@", StringComparison.Ordinal);
+        bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal) || (detailChild && type == 6));
+        Require((commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
             && record.Consume([0, 0, 0])
             && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
             && record.Consume([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]), "Parameter scalar settings");
@@ -79,6 +81,7 @@ internal static class CrystalParameterReader {
         Require(promptGroup.StartsWith(prefix, StringComparison.Ordinal)
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
             && record.Matches([0, 0, 0, 0]), "Parameter prompt group or optional behavior");
+        usesCommandBinding = commandBinding == 2;
         return (identifier, type == 6
             ? new ReportParameter(name, typeof(double), minimum: -float.MaxValue, maximum: float.MaxValue, choices: labeledChoices)
             : new ReportParameter(name, typeof(string), maxLength: 65534));
