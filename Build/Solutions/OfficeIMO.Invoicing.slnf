@@ -1,0 +1,18 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Invoicing.KSeF.Tests\\OfficeIMO.Invoicing.KSeF.Tests.csproj",
+      "Sources\\OfficeIMO.Invoicing.KSeF\\OfficeIMO.Invoicing.KSeF.csproj",
+      "Sources\\OfficeIMO.Invoicing.Pdf.Tests\\OfficeIMO.Invoicing.Pdf.Tests.csproj",
+      "Sources\\OfficeIMO.Invoicing.Pdf\\OfficeIMO.Invoicing.Pdf.csproj",
+      "Sources\\OfficeIMO.Invoicing.Tests\\OfficeIMO.Invoicing.Tests.csproj",
+      "Sources\\OfficeIMO.Invoicing.Validation.Tests\\OfficeIMO.Invoicing.Validation.Tests.csproj",
+      "Sources\\OfficeIMO.Invoicing.Validation\\OfficeIMO.Invoicing.Validation.csproj",
+      "Sources\\OfficeIMO.Invoicing\\OfficeIMO.Invoicing.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.Security\\OfficeIMO.Security.csproj"
+    ]
+  }
+}

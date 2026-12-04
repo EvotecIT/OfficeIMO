@@ -2,7 +2,7 @@
 
 `OfficeIMO.AI` provides read-only document questions, explanations, summaries, field extraction, and proposed document structure for .NET 10. It accepts an immutable Reader snapshot and a caller-supplied `IOfficeAiExecutor`. The package depends on `OfficeIMO.Reader.Core`; format readers, rendering, OCR, and model clients are selected by the host.
 
-Use [OfficeIMO.AI.IntelligenceX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.AI.IntelligenceX/README.md) for ChatGPT, native Copilot, or an OpenAI-compatible endpoint. The [headless example](https://github.com/EvotecIT/OfficeIMO/blob/master/Examples/OfficeIMO.AI.Example/README.md) loads PDFs, text, and images and writes JSON, CSV, and Excel review artifacts.
+Use [OfficeIMO.AI.IntelligenceX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.AI.IntelligenceX/README.md) for ChatGPT, native Copilot, or an OpenAI-compatible endpoint. The [headless example](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.AI.Example/README.md) loads PDFs, text, and images and writes JSON, CSV, and Excel review artifacts.
 
 ## Install
 

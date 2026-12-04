@@ -13,7 +13,7 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
   siblings. `Sources/OfficeIMO/` is the cross-format converter and batch package
   (tests in `Sources/OfficeIMO.Tests/`); `Sources/TestSupport/` and
   `Sources/Benchmarks/` hold shared test and benchmark code.
-- `OfficeIMO.slnx` is the full solution; `OfficeIMO.<Area>.slnf` filters scope
+- `OfficeIMO.slnx` is the full solution; `Build/Solutions/OfficeIMO.<Area>.slnf` filters scope
   it to one area (Word, Excel, Pdf, Html, Studio, PowerShell, Benchmarks, ...).
 - `PowerShell/PSWriteOffice/`: the module (C# cmdlets in `Sources/`, Pester
   tests, `Docs/`). It references the engines in this checkout.
@@ -25,7 +25,7 @@ OfficeIMO Studio and the PSWriteOffice PowerShell module.
   with `Website/Apps/` for the browser-local WebAssembly tools.
 - `Build/`: build, release, generators, evidence and verification scripts.
 - `Docs/`: guides, design docs, support matrices and `ROADMAP.md`.
-- `Tools/OfficeIMO.Html.Pdf.Workbench/`: Blazor workbench with its own `AGENTS.md`.
+- `Sources/OfficeIMO.Html.Pdf.Workbench/`: Blazor workbench with its own `AGENTS.md`.
 
 ## Build and test
 
@@ -36,7 +36,7 @@ some also `net472` on Windows. The full solution is very large:
 build and test the area you changed.
 
 ```powershell
-dotnet build OfficeIMO.Word.slnf -c Release
+dotnet build Build/Solutions/OfficeIMO.Word.slnf -c Release
 dotnet test Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj -c Release -f net10.0 --filter "Category!=Performance"
 dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj -c Release -f net10.0
 ./Build/Build-Module.ps1 -IncludePackages:$false                          # unsigned PSWriteOffice build

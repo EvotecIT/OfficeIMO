@@ -183,7 +183,7 @@ If OfficeIMO saves you time, please consider supporting the work through [GitHub
   <a href="https://coderabbit.link/evotecit" title="CodeRabbit"><img src="https://officeimo.com/assets/sponsors/coderabbit-mark.svg" width="48" height="48" alt="CodeRabbit" /></a>
 </p>
 
-[See all sponsors](SPONSORS.md)
+[See all sponsors](Docs/SPONSORS.md)
 <!-- POWERFORGE:sponsors-readme:END -->
 
 ## License

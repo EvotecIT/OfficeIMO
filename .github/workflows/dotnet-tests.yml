@@ -619,7 +619,7 @@ jobs:
         run: ./Build/Test-HtmlPackages.ps1
 
       - name: Test the HTML PDF workbench
-        run: dotnet test Tools/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 -m:2 --logger trx
+        run: dotnet test Sources/OfficeIMO.Html.Pdf.Workbench.Tests/OfficeIMO.Html.Pdf.Workbench.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 -m:2 --logger trx
 
   typography-package-consumers:
     needs: changes

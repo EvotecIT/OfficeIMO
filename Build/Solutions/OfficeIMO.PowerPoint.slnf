@@ -1,0 +1,24 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace.Drive\\OfficeIMO.GoogleWorkspace.Drive.csproj",
+      "Sources\\OfficeIMO.GoogleWorkspace\\OfficeIMO.GoogleWorkspace.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.IWork\\OfficeIMO.IWork.csproj",
+      "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",
+      "Sources\\OfficeIMO.Pdf.PowerPoint\\OfficeIMO.Pdf.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint.GoogleSlides\\OfficeIMO.PowerPoint.GoogleSlides.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Html\\OfficeIMO.PowerPoint.Html.csproj",
+      "Sources\\OfficeIMO.PowerPoint.IWork\\OfficeIMO.PowerPoint.IWork.csproj",
+      "Sources\\OfficeIMO.PowerPoint.OpenDocument\\OfficeIMO.PowerPoint.OpenDocument.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Pdf\\OfficeIMO.PowerPoint.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Tests\\OfficeIMO.PowerPoint.Tests.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj"
+    ]
+  }
+}

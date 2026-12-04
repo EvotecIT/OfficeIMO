@@ -1,6 +1,6 @@
 # Document AI architecture and support
 
-`OfficeIMO.AI` provides read-only questions, explanations, summaries, typed field extraction, and proposed blocks/tables over immutable Reader evidence. `OfficeIMO.AI.IntelligenceX` supplies an optional IntelligenceX Treatment executor. Both target .NET 10. The engine and [headless example](../Examples/OfficeIMO.AI.Example/README.md) run without Studio.
+`OfficeIMO.AI` provides read-only questions, explanations, summaries, typed field extraction, and proposed blocks/tables over immutable Reader evidence. `OfficeIMO.AI.IntelligenceX` supplies an optional IntelligenceX Treatment executor. Both target .NET 10. The engine and [headless example](../Sources/OfficeIMO.AI.Example/README.md) run without Studio.
 
 Public API examples belong in the [engine README](../Sources/OfficeIMO.AI/README.md) and [adapter README](../Sources/OfficeIMO.AI.IntelligenceX/README.md). [ROADMAP.md](ROADMAP.md#document-assistant) owns open work. This page records ownership, supported behavior, and qualification limits.
 
