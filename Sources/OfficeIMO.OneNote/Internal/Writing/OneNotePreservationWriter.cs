@@ -207,6 +207,17 @@ internal static class OneNotePreservationWriter {
     private static bool IsClearedTypedProperty(OneNoteWriteObject generated, uint propertyKey) {
         bool pageMetadata = generated.Jcid == OneNoteSchema.JcidPageMetadata || generated.Jcid == OneNoteSchema.JcidConflictPageMetadata;
         if (pageMetadata && propertyKey == (OneNoteSchema.IsDeletedGraphSpaceContent & 0x03FFFFFFU)) return true;
+        // Properties the model reads and writes in full: leaving one out means the caller cleared it.
+        if (generated.Jcid == OneNoteSchema.JcidTableNode && propertyKey == (OneNoteSchema.TableColumnsLocked & 0x03FFFFFFU)) return true;
+        if ((generated.Jcid == OneNoteSchema.JcidOutlineNode || generated.Jcid == OneNoteSchema.JcidTableCellNode)
+            && propertyKey == (OneNoteSchema.OutlineIndentDistances & 0x03FFFFFFU)) return true;
+        if (propertyKey == (OneNoteSchema.ListSpacingMu & 0x03FFFFFFU)) {
+            if (generated.Jcid == OneNoteSchema.JcidOutlineNode) return true;
+            // An outline element's spacing belongs to its list, so it is cleared only when the element still has one.
+            if (generated.Jcid == OneNoteSchema.JcidOutlineElementNode) {
+                return generated.Properties.Any(property => PropertyKey(property) == (OneNoteSchema.ListNodes & 0x03FFFFFFU));
+            }
+        }
         if (generated.Jcid != OneNoteSchema.JcidInkContainer) return false;
         bool writesInkData = generated.Properties.Any(property => PropertyKey(property) == (OneNoteSchema.InkData & 0x03FFFFFFU));
         bool writesNestedChildren = generated.Properties.Any(property => PropertyKey(property) == (OneNoteSchema.ContentChildNodes & 0x03FFFFFFU));

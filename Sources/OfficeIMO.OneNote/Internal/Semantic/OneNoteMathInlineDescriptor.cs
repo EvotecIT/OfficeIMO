@@ -72,6 +72,7 @@ internal static class OneNoteMathRunPreservation {
         destination.Strikethrough = source.Strikethrough;
         destination.Superscript = source.Superscript;
         destination.Subscript = source.Subscript;
+        destination.Hidden = source.Hidden;
         destination.LanguageId = source.LanguageId;
         destination.IsMath = source.IsMath;
     }
@@ -82,5 +83,5 @@ internal static class OneNoteMathRunPreservation {
         left.HighlightColorArgb == right.HighlightColorArgb && left.Bold == right.Bold &&
         left.Italic == right.Italic && left.Underline == right.Underline &&
         left.Strikethrough == right.Strikethrough && left.Superscript == right.Superscript &&
-        left.Subscript == right.Subscript && left.LanguageId == right.LanguageId && left.IsMath == right.IsMath;
+        left.Subscript == right.Subscript && left.Hidden == right.Hidden && left.LanguageId == right.LanguageId && left.IsMath == right.IsMath;
 }
