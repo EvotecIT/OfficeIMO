@@ -15,6 +15,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly List<ReportRecordSum> _sums = new();
+    private readonly List<(int Ordinal, string Input, int InputOrdinal)> _calculatedSummaries = new();
     private readonly List<RunningSumSource> _runningSumSources = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
     private (string Field, int Ordinal)? _orderGuard;
@@ -365,10 +366,12 @@ internal sealed partial class CrystalReportProgram {
         var summary = wrapper.ReadRecord(0x007e, Schema);
         var metadata = summary.ReadRecord(0x0071, Schema);
         Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Non-sum summary");
-        var field = Resolve(ReadReference(summary));
-        Require(field.Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
+        var reference = ReadReference(summary);
+        var field = reference.Pool == 1 ? null : Resolve(reference);
+        var type = field?.Type ?? CrystalSavedFieldType.Number;
+        Require(type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
             "Non-numeric summary");
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)field.Type, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             "Summary type metadata");
         ReadUnset(summary);
         Require(summary.ReadUInt16() == 0 && summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0
@@ -376,7 +379,10 @@ internal sealed partial class CrystalReportProgram {
         int kind = wrapper.ReadUInt16();
         int level = wrapper.ReadUInt16();
         Require(wrapper.Remaining == 0, "Unsupported summary scope");
-        if (kind == 0 && level is > 0 and <= byte.MaxValue) {
+        if (field is null) {
+            Require(kind == 1 && level == 0, "Calculated summary must apply to the entire report");
+            _calculatedSummaries.Add((ordinal, reference.Name, reference.Index));
+        } else if (kind == 0 && level is > 0 and <= byte.MaxValue) {
             Require(!_crossTabMeasures.ContainsKey(level), "Multiple summaries in a cross-tab");
             _crossTabMeasures.Add(level, (field, ordinal));
         } else {

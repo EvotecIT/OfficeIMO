@@ -108,9 +108,9 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_SCOPE_MISSING", dataset, "The grouped dataset was not evaluated.");
     }
 
-    internal object RecordSummary(string dataset, int index) {
+    internal object? RecordSummary(string dataset, int index) {
         if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)
-            && records.Summaries.TryGetValue(index, out var result)) return result;
+            && records.Summaries.TryGetValue(index, out var result)) return result is DBNull ? null : result;
         throw new ReportException("REPORT_SUMMARY_MISSING", dataset, "The requested dataset summary was not evaluated.");
     }
 

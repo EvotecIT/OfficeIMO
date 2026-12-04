@@ -1,9 +1,32 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Accumulates exact and floating-point report summaries without converting between their numeric profiles.</summary>
 internal struct ReportNumericSum {
     private decimal _exact;
     private double _floating;
+
+    internal static ReportExpression ForDataset(string name, string dataset, ReportExpression input) =>
+        new DatasetSum(name, dataset, input);
+
+    internal static double? CalculatedNumber(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
+        string name, CancellationToken token) {
+        scope.SpendWork(rows.Count + 1L);
+        var sum = new ReportNumericSum();
+        bool hasValue = false;
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            object? value = input.Evaluate(scope.WithRecord(row), token);
+            if (value is null) continue;
+            if (value is not double number) {
+                throw new ReportException("REPORT_SUM_TYPE", name, "The summary formula must return a Number.");
+            }
+            sum.Add(number, name);
+            hasValue = true;
+        }
+        return hasValue ? (double)sum.Value(floating: true, name) : null;
+    }
 
     internal void Add(object? value, string field) {
         try {
@@ -24,5 +47,13 @@ internal struct ReportNumericSum {
             throw new ReportException("REPORT_SUM_RANGE", field, "The report summary requires a finite total.");
         }
         return floating ? (object)_floating : _exact;
+    }
+
+    private sealed class DatasetSum(string name, string dataset, ReportExpression input) : ReportExpression(name) {
+        internal override object? Evaluate(ReportScope scope, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            var rows = scope.Dataset(dataset);
+            return scope.CachedAggregate(this, rows, () => CalculatedNumber(rows, input, scope, Source, token));
+        }
     }
 }

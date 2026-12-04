@@ -40,7 +40,7 @@ public sealed class PreparedReport {
             foreach (var dataset in _datasets) {
                 if (dataset.Execution is null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
-                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork, parameters: _parameters);
+                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork, printDate: _printDate, parameters: _parameters);
                 evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], inputScope, cancellationToken));
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,

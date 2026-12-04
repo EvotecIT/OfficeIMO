@@ -10,7 +10,9 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
 }
-internal sealed record ReportRecordSum(int Index, string Field, bool InGroup);
+internal sealed record ReportRecordSum(int Index, string Field, bool InGroup) {
+    internal ReportExpression? Calculation { get; init; }
+}
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
     IReadOnlyDictionary<int, object> Summaries) {
@@ -81,7 +83,9 @@ internal sealed class ReportRecordExecution {
                     result.ImportRow(row);
                 }
             }
-            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token)) {
+            IReadOnlyList<DataRow>? calculationRows = _group is not null && _reportSums.Any(definition => definition.Calculation is not null)
+                ? groups.SelectMany(group => group.Rows).ToArray() : null;
+            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token, calculationRows)) {
                 GroupField = _group?.Field,
                 SummaryDefinitions = _summaryDefinitions
             };
@@ -92,12 +96,19 @@ internal sealed class ReportRecordExecution {
     }
 
     private static IReadOnlyDictionary<int, object> Sum(IReadOnlyList<ReportRecordSum> definitions, IReadOnlyList<DataRow> rows,
-        DataColumnCollection columns, ReportScope scope, CancellationToken token) {
+        DataColumnCollection columns, ReportScope scope, CancellationToken token, IReadOnlyList<DataRow>? calculationRows = null) {
         var sums = new Dictionary<int, object>();
         foreach (var summary in definitions) {
             token.ThrowIfCancellationRequested();
-            scope.SpendWork(rows.Count + 1);
-            sums.Add(summary.Index, SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token));
+            object value;
+            if (summary.Calculation is { } calculation) {
+                value = (object?)ReportNumericSum.CalculatedNumber(calculationRows ?? rows, calculation, scope, summary.Field, token)
+                    ?? DBNull.Value;
+            } else {
+                scope.SpendWork(rows.Count + 1);
+                value = SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token);
+            }
+            sums.Add(summary.Index, value);
         }
         return sums;
     }
