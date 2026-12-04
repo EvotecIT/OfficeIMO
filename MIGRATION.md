@@ -15,6 +15,7 @@
 - **`ExcelDocument.OpenXmlSdkFallbacks`.** Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load.
 - **Excel package signatures.** Call `ExcelDocument.ValidateSignatures`, `ExcelDocument.SignPackage` and `ExcelDocument.TrySignPackage` instead of `ValidatePackageSignatures`, `SignPackageSignature` and `TrySignPackageSignature`. The arguments and results are unchanged, and the names now match Word, PowerPoint and Visio.
 - **`ExcelDocument.AnalyzeAccessibility()`.** Call `InspectAccessibility(ExcelAccessibilityOptions?)` and read each finding's `Code`, `Severity` and `Location`. `ExcelAccessibilityReport` and `ExcelAccessibilityFinding` are removed with it.
+- **Vertical text direction names.** Use `PowerPointTextDirection.EastAsianVertical` instead of `EastAsianVetical`, and `PowerPointTextDirection.WordArtVerticalRightToLeft` and `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` instead of `WordArtLeftToRight`. The values and the text layout they write are unchanged; `WordArtLeftToRight` always meant vertical WordArt read from right to left.
 
 - **PST writer checkpoints.** If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version.
 
