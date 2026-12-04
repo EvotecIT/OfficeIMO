@@ -51,7 +51,7 @@ looser gross-regression guards; they are not portable throughput claims.
 Capture every page's output fingerprint separately from timing when changing layout allocation:
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Html.Benchmarks -- --layout-fingerprint Purchase2500 > layout-fingerprint.json
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Html.Benchmarks -- --layout-fingerprint Purchase2500 > layout-fingerprint.json
 ```
 
 The report records page dimensions and SVG hashes, the complete text hash, and diagnostics.

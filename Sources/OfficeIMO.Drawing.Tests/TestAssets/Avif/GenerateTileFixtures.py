@@ -34,7 +34,7 @@ def main():
     parser.add_argument('--output',type=pathlib.Path)
     parser.add_argument('--cc',default='clang')
     parser.add_argument('--restoration-output',type=pathlib.Path)
-    args=parser.parse_args();here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2]
+    args=parser.parse_args();here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3]
     work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source=work/'native-aom';build=work/'native-build';patch=here/'TraceTileDecoder.patch'
     if not source.exists():

@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Visio {
     /// </summary>
     internal static class AssetsCatalog {
         internal static void Example_ListAndExtractMasters(string folderPath, bool openVisio) {
-            string assetsFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "VisioTemplates"));
+            string assetsFolder = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "VisioTemplates"));
             string sample = Path.Combine(assetsFolder, "DrawingWithLotsOfShapresAndArrows.vsdx");
             if (!File.Exists(sample)) return; // optional demo
 

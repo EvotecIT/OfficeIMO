@@ -14,7 +14,7 @@ from PIL import Image
 
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+ROOT = HERE.parents[4]
 REFERENCE_URL = (
     "https://raw.githubusercontent.com/mozilla/pdf.js/"
     "d54c193bd4dd6c34759cb88f1a3b78db66f0962c/test/pdfs/vertical.pdf"
@@ -56,7 +56,7 @@ def main(output):
     env = os.environ.copy()
     generated = output / "officeimo-vertical.pdf"
     env["OFFICEIMO_VERTICAL_PDF_EVIDENCE"] = str(generated)
-    run("dotnet", "test", str(ROOT / "OfficeIMO.Drawing.HarfBuzz.Tests" /
+    run("dotnet", "test", str(ROOT / "Sources" / "OfficeIMO.Drawing.HarfBuzz.Tests" /
                             "OfficeIMO.Drawing.HarfBuzz.Tests.csproj"),
         "--framework", "net10.0", "--filter",
         "FullyQualifiedName~JapanesePdfPositionsSubstitutedVerticalGlyphsAtProviderYAdvances",

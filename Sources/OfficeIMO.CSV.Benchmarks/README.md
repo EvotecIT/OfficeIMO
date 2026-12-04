@@ -21,7 +21,7 @@ adds CsvHelper 34.0.0 and FourLambda on the same generated UTF-8 input without
 changing this project's 33.1.0 comparison contract.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*CsvExcelReaderGeneratedBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*CsvExcelReaderGeneratedBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove
 ```
 
 ## Quoted field positions
@@ -35,7 +35,7 @@ character count and an ordered checksum. The shared observation accumulator
 keeps this work consistent with the other CSV comparisons.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*CsvQuotedFieldPositionBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*CsvQuotedFieldPositionBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
 ```
 
 ## PackageAssets shapes
@@ -57,7 +57,7 @@ The CsvHelper 34 versions of these lanes are in the
 [current comparisons](../OfficeIMO.CSV.Benchmarks.Modern/README.md#packageassets-shapes).
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*PackageAssets*" --inProcess --warmupCount 6 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*PackageAssets*" --inProcess --warmupCount 6 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```
 
 ## Typed CSV comparisons
@@ -193,7 +193,7 @@ Unicode, and line endings. The timed operation includes writer and reader
 construction plus the complete export to a `StringWriter`.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*CsvTextWriteBenchmarks*" --priority Normal --invocationCount 32 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*CsvTextWriteBenchmarks*" --priority Normal --invocationCount 32 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
 ```
 
 On Windows, add `--affinityMasks` with masks derived from the current machine's
@@ -234,7 +234,7 @@ disk flush. Managed allocation includes the destination; it does not measure
 retained or peak memory or the latency of a stream that suspends asynchronous writes.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*CsvDocumentSaveBenchmarks*" --priority Normal --invocationCount 4 --unrollFactor 1 --warmupCount 12 --iterationCount 16 --outliers DontRemove --artifacts ./Ignore/Benchmarks/csv-document-save
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*CsvDocumentSaveBenchmarks*" --priority Normal --invocationCount 4 --unrollFactor 1 --warmupCount 12 --iterationCount 16 --outliers DontRemove --artifacts ./Ignore/Benchmarks/csv-document-save
 ```
 
 ## UTF-8 file export
@@ -253,7 +253,7 @@ Each benchmark instance removes its own two output files and temporary folder.
 
 ```powershell
 $env:OFFICEIMO_BENCHMARK_OUTPUT = Join-Path (Get-Location) 'Ignore/Benchmarks/csv-files'
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks -- --filter "*CsvFileWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/csv-file-results
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks -- --filter "*CsvFileWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/csv-file-results
 ```
 
 To run only the larger mixed-field file workload, use

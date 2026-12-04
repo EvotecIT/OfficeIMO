@@ -105,7 +105,7 @@ jobs:
           dotnet publish Build/Verification/HeicSmoke/HeicSmoke.csproj -c Release -f net10.0 -r $rid -p:PublishAot=true -p:TargetFrameworks=net10.0 -o artifacts/heic-native -m:2 -nodeReuse:false -p:UseSharedCompilation=false
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $smoke = Join-Path $PWD 'artifacts/heic-native/HeicSmoke'
-          & $smoke ./OfficeIMO.TestAssets/Images/Heic ./artifacts/heic-native-output
+          & $smoke ./Sources/OfficeIMO.TestAssets/Images/Heic ./artifacts/heic-native-output
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($fixture in @('basic-8bit-srgb', 'orientation-6', 'display-p3-10bit')) {
             & $smoke --compare "artifacts/heic-native-output/$fixture.reference.png" "artifacts/heic-native-output/$fixture.composed.png"
@@ -149,7 +149,7 @@ jobs:
           $null = New-Item -ItemType Directory -Force -Path $feed
           $version = '3.5.1.9999' # Private CI candidate; isolated below and never published.
           foreach ($project in @('OfficeIMO.Core', 'OfficeIMO.Archives', 'OfficeIMO.Reader.Core', 'OfficeIMO.Reader.Archives')) {
-              dotnet pack "$project/$project.csproj" -c Release --artifacts-path "$root/artifacts" --output $feed "-p:Version=$version" -m:1
+              dotnet pack "Sources/$project/$project.csproj" -c Release --artifacts-path "$root/artifacts" --output $feed "-p:Version=$version" -m:1
               if ($LASTEXITCODE -ne 0) { throw "Candidate pack failed: $project" }
           }
           & Build/Archives/Invoke-WindowsQualification.ps1 -OutputPath "$root/qualification" -FeedPath $feed -Version $version
@@ -264,9 +264,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          npm ci --ignore-scripts --no-audit --no-fund --prefix OfficeIMO.JavaScript
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh test
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:consumer
+          npm ci --ignore-scripts --no-audit --no-fund --prefix Sources/OfficeIMO.JavaScript
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh test
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:consumer
           & ./Build/BrowserExports/Test-NpmPackageChanges.ps1 -ScratchRoot $env:RUNNER_TEMP
           & ./Build/BrowserExports/Test-NpmReleaseEligibility.ps1
           dotnet test Sources/OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj -c Release --logger trx
@@ -276,7 +276,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser')
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser')
       - name: Verify isolated npm and NuGet consumers
         shell: pwsh
         run: |
@@ -284,7 +284,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
           ./Build/BrowserExports/Test-NpmConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'npm')
-          npm --prefix OfficeIMO.JavaScript --script-shell pwsh run test:datatables-types -- (Join-Path $evidence 'npm')
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:datatables-types -- (Join-Path $evidence 'npm')
           dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- --validate-directory (Join-Path $evidence 'npm')
           ./Build/BrowserExports/Test-NugetConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'nuget')
       - name: Verify optional DataTables interoperability

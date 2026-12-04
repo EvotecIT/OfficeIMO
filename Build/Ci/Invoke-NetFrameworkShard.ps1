@@ -37,7 +37,7 @@ function Invoke-DotnetStep([string] $Name, [string[]] $Arguments) {
 foreach ($project in $projects) {
     $name = [string]$project.name
     $path = [string]$project.project
-    if ($name -notmatch '^[A-Za-z0-9-]+$' -or $path -notmatch '^OfficeIMO\.[A-Za-z0-9./-]+\.csproj$') {
+    if ($name -notmatch '^[A-Za-z0-9-]+$' -or $path -notmatch '^Sources/OfficeIMO\.[A-Za-z0-9./-]+\.csproj$') {
         throw "Invalid Windows contract: $name / $path"
     }
     $steps = [System.Collections.Generic.List[object]]::new()

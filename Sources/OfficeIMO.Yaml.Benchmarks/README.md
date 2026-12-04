@@ -5,7 +5,7 @@ This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, Ya
 ## Conformance comparison
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --conformance --output yaml-conformance.md
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --conformance --output yaml-conformance.md
 ```
 
 The command runs each library through the harness in `Sources/OfficeIMO.Yaml.Tests/Conformance`, which this project compiles by link, and prints a Markdown report. OfficeIMO.Yaml runs twice: with `Strict`, which the specification's error cases measure, and in its default mode, which also accepts the de-facto indentation listed in the reader conformance tests. Add `--details` to list every failing case and file, and `--timeout <seconds>` to change the per-call limit (default 10).
@@ -30,8 +30,8 @@ Each adapter decodes bytes with YAML byte order mark and null-pattern detection 
 ## Throughput workloads
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --validate-workloads
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --filter "*YamlParseEventsBenchmarks*"
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --validate-workloads
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --filter "*YamlParseEventsBenchmarks*"
 ```
 
 Five benchmark classes cover the document operations, each with YamlDotNet as the baseline:
@@ -65,7 +65,7 @@ Compare rows within one class and workload. Ratios use YamlDotNet as the baselin
 ## Serializer
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --filter "*YamlSerializeBenchmarks*" "*YamlDeserializeBenchmarks*" --job short
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --filter "*YamlSerializeBenchmarks*" "*YamlDeserializeBenchmarks*" --job short
 ```
 
 `YamlSerializeBenchmarks` and `YamlDeserializeBenchmarks` convert objects to and from YAML with each library, with YamlDotNet's reflection serializer as the baseline. OfficeIMO.Yaml runs twice: with its generated context and with reflection metadata. SharpYaml uses its generated context, and VYaml its generated formatters. All lanes share one model set with camelCase keys. VYaml writes and reads UTF-8 bytes, and the other libraries use strings.
@@ -88,7 +88,7 @@ Setup checks every lane before timing:
 On a busy machine, separate BenchmarkDotNet processes see different load. As a cross-check, `--serializer-timings` times every lane in one process:
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --serializer-timings --rounds 15
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --serializer-timings --rounds 15
 ```
 
 - Each lane warms up for a second first, so tiered compilation finishes before timing.
@@ -99,7 +99,7 @@ dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --seri
 ## Merge
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --filter "*YamlMergeBenchmarks*" --job short
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --filter "*YamlMergeBenchmarks*" --job short
 ```
 
 `YamlMergeBenchmarks` merges a staging overlay into an umbrella chart's values file and saves the result. The base nests the committed Bitnami nginx values under eight subchart keys (about 400 KB) and the overlay repeats the committed staging overlay under each. The YamlDotNet baseline loads both files into `YamlStream` trees, merges them by Helm's rules (maps recursively, everything else replaces) and serializes the result; the OfficeIMO.Yaml lane loads both, calls `YamlDocument.Merge` and saves. Setup checks that both outputs load in YamlDotNet to the data an independent Helm-rules merge computes. The OfficeIMO.Yaml output is also a minimal diff of the base, which YamlDotNet's serializer does not attempt.
@@ -109,10 +109,10 @@ dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --filt
 The committed corpus is small enough for every test run. A larger corpus of about 13,000 files from CI systems, Kubernetes and Helm, Compose, OpenAPI, Ansible, CloudFormation and SAM, Home Assistant, documentation front matter and application configuration is pinned in [`sources.json`](../OfficeIMO.TestAssets/Yaml/LargeCorpus/sources.json) and fetched into a local cache:
 
 ```sh
-pwsh ./OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --large-corpus
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --mutations --seed 20261110
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Yaml.Benchmarks -- --merge-corpus
+pwsh ./Sources/OfficeIMO.TestAssets/Yaml/LargeCorpus/Update-YamlLargeCorpus.ps1
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --large-corpus
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --mutations --seed 20261110
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Yaml.Benchmarks -- --merge-corpus
 ```
 
 The fetcher checks out only the selected files of each source at its pinned commit, records each file's size and SHA-256 in `index.json` and records templated files (Helm Go templates, conda Jinja recipes), Markdown without YAML front matter and out-of-bounds files as excluded with a reason. The cache is `OFFICEIMO_YAML_CORPUS_CACHE` or `yaml-corpus` under the temporary folder; `--cache` overrides it for both runs, and nothing from it is committed.

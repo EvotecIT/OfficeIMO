@@ -14,16 +14,16 @@ Every setup performs correctness checks outside measurement. XML writes must rep
 Configure the same pinned authority paths used by `Build/Test-InvoicingStandards.ps1`, build Release, and start with a dry run:
 
 ```powershell
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*" --job Dry --noOverwrite
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*" --job Dry --noOverwrite
 ```
 
 Run one operation at a time for measured evidence:
 
 ```powershell
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceXmlReadBenchmarks*" --noOverwrite
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceXmlWriteBenchmarks*" --noOverwrite
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceRulesValidationBenchmarks*" --noOverwrite
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoicePdfGenerationBenchmarks*" --noOverwrite
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceXmlReadBenchmarks*" --noOverwrite
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceXmlWriteBenchmarks*" --noOverwrite
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoiceRulesValidationBenchmarks*" --noOverwrite
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --filter "*InvoicePdfGenerationBenchmarks*" --noOverwrite
 ```
 
 ## Cross-platform budgets
@@ -31,7 +31,7 @@ dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --f
 `invoice-performance-budgets.json` owns separate Windows, Linux, and macOS elapsed/allocation ceilings. The deterministic verifier measures each operation independently, with one warmup and five measured samples by default:
 
 ```powershell
-dotnet run --project OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --verify-budgets --output artifacts/invoicing-benchmarks/windows.json
+dotnet run --project Sources/OfficeIMO.Invoicing.Benchmarks -c Release -f net10.0 -- --verify-budgets --output artifacts/invoicing-benchmarks/windows.json
 ```
 
 Run the same command on each target OS. Treat the ceilings as regression guards, not universal speed claims: compare complete environment metadata and BenchmarkDotNet distributions before drawing performance conclusions.

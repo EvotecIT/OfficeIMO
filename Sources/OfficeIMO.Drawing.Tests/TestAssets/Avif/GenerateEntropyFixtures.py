@@ -32,7 +32,7 @@ def main():
     parser.add_argument("--cc", default="clang", help="C11 compiler executable")
     args = parser.parse_args()
     here = pathlib.Path(__file__).resolve().parent
-    repo = here.parents[2]
+    repo = here.parents[3]
     manifest = json.loads((here / "entropy-oracle.json").read_text(encoding="utf-8"))
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)

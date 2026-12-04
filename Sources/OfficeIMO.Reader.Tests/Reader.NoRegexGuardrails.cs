@@ -17,7 +17,7 @@ public sealed class ReaderNoRegexGuardrailTests {
     [InlineData("OfficeIMO.Reader.Archives")]
     [InlineData("OfficeIMO.Reader.Epub")]
     public void ModularReaderAdapters_DoNotUseRegexParsing(string projectFolderName) {
-        var projectFolder = Path.Combine(GetRepositoryRoot(), projectFolderName);
+        var projectFolder = Path.Combine(GetRepositoryRoot(), "Sources", projectFolderName);
         Assert.True(Directory.Exists(projectFolder), "Project folder missing: " + projectFolder);
 
         var sourceFiles = Directory

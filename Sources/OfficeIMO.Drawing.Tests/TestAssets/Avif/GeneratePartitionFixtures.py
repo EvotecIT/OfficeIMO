@@ -58,7 +58,7 @@ def main():
     raw = work / "native-partitions.json"
     subprocess.run([str(executable), str(raw)], check=True)
     vectors = json.loads(raw.read_text(encoding="utf-8"))
-    repo = here.parents[2]
+    repo = here.parents[3]
     entropy_manifest = json.loads((here / manifest["entropySourceManifest"]).read_text(encoding="utf-8"))
     prefixes = []
     for fixture in entropy_manifest["framePrefixes"]:

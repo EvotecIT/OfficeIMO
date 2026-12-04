@@ -6,7 +6,7 @@ using Omd = OfficeIMO.Markdown;
 
 namespace OfficeIMO.Tests {
     public partial class Markdown {
-        private static string AssetImagePath => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+        private static string AssetImagePath => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
 
         [Fact]
         public void MarkdownToWord_CodeBlock_EveryLineUsesTheMonospaceFont() {

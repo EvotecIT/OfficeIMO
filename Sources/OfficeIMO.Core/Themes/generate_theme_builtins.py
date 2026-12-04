@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
-source = root.parents[1] / 'Build' / 'Visual' / 'themes.json'
+source = root.parents[2] / 'Build' / 'Visual' / 'themes.json'
 themes = json.loads(source.read_text(encoding='utf-8'))['themes']
 ROLES = {'Accent1', 'Accent2', 'Accent3', 'Accent4', 'Accent5', 'Accent6', 'Text', 'TextMuted', 'Background',
          'Success', 'Warning', 'Danger'}

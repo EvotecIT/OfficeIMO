@@ -58,7 +58,7 @@ foreach ($code in $languages) {
 # helper that adds a prefix, such as T("Saved", "...") for "Book.Saved". A missing key shows English in every language
 # without failing the checks above, so each key written in the code must be in the English resources. Keys built from
 # values are checked by the desktop tests.
-$sourceRoot = Join-Path $PSScriptRoot '..' '..' 'OfficeIMO.Studio'
+$sourceRoot = Join-Path $PSScriptRoot '..' '..' 'Sources' 'OfficeIMO.Studio'
 $sources = Get-ChildItem -Path $sourceRoot -Recurse -Filter '*.cs' | Where-Object FullName -notmatch '[\\/](bin|obj)[\\/]'
 $typePattern = [regex] '\b(?:class|struct|interface|record(?:\s+(?:class|struct))?)\s+(\w+)\s*(?=[<:{(\r\n]|where\b)'
 $helperPattern = [regex] '(?s)string\s+(\w+)\(\s*string\s+(\w+)\s*,\s*string\s+\w+\s*\)\s*(?:=>|\{[^}]*?return)\s*[\w.?]*(?:GetOrDefault|FormatOrDefault)\(\s*"([^"]*)"\s*\+\s*\2\b'

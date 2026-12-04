@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Visio {
 
             // Learn supported master names from sample VSDX files; generated output still comes from OfficeIMO code.
             try {
-                string baseDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "VisioTemplates"));
+                string baseDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "VisioTemplates"));
                 string[] candidates = {
                     Path.Combine(baseDir, "DrawingWithShapes.vsdx"),
                     Path.Combine(baseDir, "DrawingWithLotsOfShapresAndArrows.vsdx")

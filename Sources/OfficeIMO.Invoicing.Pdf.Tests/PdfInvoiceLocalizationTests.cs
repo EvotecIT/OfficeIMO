@@ -127,7 +127,7 @@ public class PdfInvoiceLocalizationTests {
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
                 new PdfEmbeddedFontFallbackCandidate("Noto Sans Japanese", File.ReadAllBytes(Asset("Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "NotoSansJP-OfficeIMO-Common.ttf"))),
                 new PdfEmbeddedFontFallbackCandidate("Noto Sans Arabic", File.ReadAllBytes(Asset("Website", "Apps", "OfficeIMO.Web.Converter", "Assets", "Fonts", "NotoSansArabic-Regular.ttf"))),
-                new PdfEmbeddedFontFallbackCandidate("Noto Sans Devanagari", File.ReadAllBytes(Asset("OfficeIMO.Drawing.Tests", "TestAssets", "NotoSansDevanagari-Regular.ttf")))
+                new PdfEmbeddedFontFallbackCandidate("Noto Sans Devanagari", File.ReadAllBytes(Asset("Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "NotoSansDevanagari-Regular.ttf")))
             }));
     }
 

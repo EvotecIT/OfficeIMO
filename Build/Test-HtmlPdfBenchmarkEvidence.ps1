@@ -100,18 +100,18 @@ if ($LASTEXITCODE -ne 0) {
 $measuredCommitIsAncestor = $LASTEXITCODE -eq 0
 
 $measuredPaths = @(
-    'OfficeIMO.Core',
-    'OfficeIMO.Html',
-    'OfficeIMO.Html.Core',
-    'OfficeIMO.Html.AngleSharp',
-    'OfficeIMO.Html.Pdf',
+    'Sources/OfficeIMO.Core',
+    'Sources/OfficeIMO.Html',
+    'Sources/OfficeIMO.Html.Core',
+    'Sources/OfficeIMO.Html.AngleSharp',
+    'Sources/OfficeIMO.Html.Pdf',
     # The public HtmlTinkerX package pin is proven by Test-HtmlPdfBrowserPackages.ps1.
     # Benchmarks use the exact HtmlTinkerX source checkout, so a pin-only project-file
     # change must not invalidate otherwise identical measured runtime code.
-    ':(glob)OfficeIMO.Html.Pdf.Browser/**/*.cs',
-    'OfficeIMO.Pdf',
-    'OfficeIMO.Pdf.Benchmarks',
-    'OfficeIMO.Pdf.Benchmarks.Comparisons',
+    ':(glob)Sources/OfficeIMO.Html.Pdf.Browser/**/*.cs',
+    'Sources/OfficeIMO.Pdf',
+    'Sources/OfficeIMO.Pdf.Benchmarks',
+    'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons',
     'Build/LibraryComparisonRunner',
     'Build/Run-LibraryComparisonBenchmarks.ps1',
     'Build/benchmark-declarations.json',

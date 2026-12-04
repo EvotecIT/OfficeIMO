@@ -67,13 +67,13 @@ First run the OfficeIMO baseline from the repository root to create the shared
 input corpus and measure OfficeIMO against those exact files:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks -c Release -- --scale Normal --corpus-dir artifacts/powerpoint-shared-corpus --json artifacts/officeimo-normal.json
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks -c Release -- --scale Normal --corpus-dir artifacts/powerpoint-shared-corpus --json artifacts/officeimo-normal.json
 ```
 
 Then run ShapeCrawler against the same corpus directory:
 
 ```powershell
-dotnet run --project OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler -c Release -- --scale Normal --corpus-dir artifacts/powerpoint-shared-corpus --json artifacts/shapecrawler-normal.json
+dotnet run --project Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler -c Release -- --scale Normal --corpus-dir artifacts/powerpoint-shared-corpus --json artifacts/shapecrawler-normal.json
 ```
 
 Use `--operation CreateSave|OpenEditSave` to isolate one contract and

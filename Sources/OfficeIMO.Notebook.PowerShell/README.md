@@ -26,7 +26,7 @@ Add a reference from your application to the PowerShell execution project in
 your OfficeIMO checkout.
 
 ```sh
-dotnet add ./MyApp/MyApp.csproj reference ./OfficeIMO/OfficeIMO.Notebook.PowerShell/OfficeIMO.Notebook.PowerShell.csproj
+dotnet add ./MyApp/MyApp.csproj reference ./OfficeIMO/Sources/OfficeIMO.Notebook.PowerShell/OfficeIMO.Notebook.PowerShell.csproj
 ```
 
 ```csharp

@@ -73,7 +73,7 @@ entrypoint, using separate output directories for each baseline and candidate:
 
 ```powershell
 $env:DOTNET_PROCESSOR_COUNT = '3'
-dotnet build ./OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 --artifacts-path <task-build> -m:3 -nodeReuse:false
+dotnet build ./Sources/OfficeIMO.Html.Benchmarks/OfficeIMO.Html.Benchmarks.csproj -c Release -f net10.0 --artifacts-path <task-build> -m:3 -nodeReuse:false
 dotnet <task-build>/bin/OfficeIMO.Html.Benchmarks/release_net10.0/OfficeIMO.Html.Benchmarks.dll --filter '*HtmlPagedPurchaseTableBenchmarks*' --inProcess --warmupCount 6 --iterationCount 12 --outliers DontRemove --exporters json --artifacts <task-output>/purchase
 ```
 

@@ -39,7 +39,7 @@ def main():
     ap.add_argument('--native-build',type=pathlib.Path)
     args=ap.parse_args()
     if bool(args.native_source)!=bool(args.native_build):ap.error('Native source and build must be supplied together')
-    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
+    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source,build,executable=prepare_decoder(here,work,args.bit_depth,args.native_source,args.native_build,
         'TraceReconstruction.patch','read-reconstructed-frame')
     compiler=shutil.which('clang')

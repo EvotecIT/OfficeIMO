@@ -5,15 +5,15 @@ This project is an executable public API consumer and an opt-in Windows producer
 ```powershell
 $scratchRoot = $env:EVOTEC_SCRATCH_ROOT
 if (-not $scratchRoot) { throw 'Configure and verify a development scratch volume first.' }
-./OfficeIMO.Access.Verification/New-AccessCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-table-corpus')
-./OfficeIMO.Access.Verification/New-AccessApplicationCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-application-corpus')
-./OfficeIMO.Access.Verification/New-AccessProfileCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-profile-corpus')
-./OfficeIMO.Access.Verification/New-AccessReaderCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-reader-corpus')
-./OfficeIMO.Access.Verification/New-AccessGenerationCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-generation-corpus')
-./OfficeIMO.Access.Verification/New-AccessDesignerCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-designer-corpus') -IncludeDataMacro -IncludeEmbeddedMacro
-./OfficeIMO.Access.Verification/Test-NativeBootstrap.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-bootstrap-control')
-./OfficeIMO.Access.Verification/Test-NativeCreation.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-creation') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
-./OfficeIMO.Access.Verification/Test-NativeRowEdits.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-row-edits') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
+./Sources/OfficeIMO.Access.Verification/New-AccessCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-table-corpus')
+./Sources/OfficeIMO.Access.Verification/New-AccessApplicationCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-application-corpus')
+./Sources/OfficeIMO.Access.Verification/New-AccessProfileCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-profile-corpus')
+./Sources/OfficeIMO.Access.Verification/New-AccessReaderCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-reader-corpus')
+./Sources/OfficeIMO.Access.Verification/New-AccessGenerationCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-generation-corpus')
+./Sources/OfficeIMO.Access.Verification/New-AccessDesignerCorpus.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-designer-corpus') -IncludeDataMacro -IncludeEmbeddedMacro
+./Sources/OfficeIMO.Access.Verification/Test-NativeBootstrap.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-bootstrap-control')
+./Sources/OfficeIMO.Access.Verification/Test-NativeCreation.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-creation') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
+./Sources/OfficeIMO.Access.Verification/Test-NativeRowEdits.ps1 -OutputDirectory (Join-Path $scratchRoot 'access-native-row-edits') -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
 ```
 
 `Test-NativeBootstrap` is a failed-creation negative control; its rejection is not writer qualification. `Test-NativeCreation` runs the production `Create`/`Save` API without seeds, then independently checks MDB/ACCDB tables, scalar/long values, AutoNumber seeds, primary/text/composite index seeks and relationships through DAO. Boundary cases include 255 ordinary and long-value columns and allocation beyond 512 pages. Separate owned Access instances disable macros, reopen copies, reject constraint violations, update/append/delete rows and save. OfficeIMO independently reads those saved changes. Compact JSON observations record the files and hashes. The portable generation route is `--create <fresh-directory>`; independent Access consumption requires Windows.
@@ -26,8 +26,8 @@ Run the CLI checks over those same files. Set `$toolAssembly` to the built `Offi
 
 ```powershell
 $indexedOutput = Join-Path $scratchRoot 'access-native-indexed-row-edits'
-./OfficeIMO.Access.Verification/Test-NativeIndexedRowEdits.ps1 -OutputDirectory $indexedOutput -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
-./OfficeIMO.Access.Verification/Test-AccessAuditWorkflow.ps1 -NativeOutputDirectory $indexedOutput -OfficeToolAssembly $toolAssembly -OutputDirectory (Join-Path $scratchRoot 'access-cli-workflow')
+./Sources/OfficeIMO.Access.Verification/Test-NativeIndexedRowEdits.ps1 -OutputDirectory $indexedOutput -ArtifactsDirectory (Join-Path $scratchRoot 'access-verification-build')
+./Sources/OfficeIMO.Access.Verification/Test-AccessAuditWorkflow.ps1 -NativeOutputDirectory $indexedOutput -OfficeToolAssembly $toolAssembly -OutputDirectory (Join-Path $scratchRoot 'access-cli-workflow')
 ```
 
 The CLI check compares the database hashes and row changes with the native observations. It verifies repeatable inventories, CSV and XLSX contents, and an attachment export against the original attachment bytes.

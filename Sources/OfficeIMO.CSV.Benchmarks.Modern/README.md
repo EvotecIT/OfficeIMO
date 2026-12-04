@@ -20,7 +20,7 @@ None of these lanes measures borrowed spans. File data is warmed by setup, so th
 and complete typed writes once, without collecting timings.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks.Modern -- --filter "*MarkPflug65KModernCsvBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks.Modern -- --filter "*MarkPflug65KModernCsvBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```
 
 
@@ -43,7 +43,7 @@ The shared OfficeIMO and Sep participants help compare the separate cohorts;
 I keep their results separate rather than combining timings from different runs.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks.Modern -- --filter "*CsvGeneratedModernReadBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks.Modern -- --filter "*CsvGeneratedModernReadBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```
 
 ## Typed reads and complete writes
@@ -65,7 +65,7 @@ comparison. Date/time validation compares ticks. This catalog qualifies the JIT
 object-mapping path, which carries the library's trimming annotation.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks.Modern -- --filter "*CsvGeneratedModernTypedBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks.Modern -- --filter "*CsvGeneratedModernTypedBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```
 
 I retain the complete BenchmarkDotNet JSON, environment, package and source
@@ -93,5 +93,5 @@ three readers. Setup and every timed call check the counts, decoded characters
 and ordered checksum against values computed from the source rows.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.CSV.Benchmarks.Modern -- --filter "*PackageAssetsModernCsvBenchmarks*" --inProcess --warmupCount 6 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.CSV.Benchmarks.Modern -- --filter "*PackageAssetsModernCsvBenchmarks*" --inProcess --warmupCount 6 --iterationCount 12 --invocationCount 8 --unrollFactor 1 --outliers DontRemove
 ```

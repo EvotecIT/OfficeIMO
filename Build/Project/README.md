@@ -11,7 +11,7 @@ dotnet build OfficeIMO.Project.Verification -c Release
 # Windows PowerShell 5.1 and an installed, licensed Microsoft Project are required.
 powershell.exe -NoProfile -File Build/Project/New-ProjectFixtures.ps1 -OutputPath ./artifacts/project/fixtures
 
-dotnet run --project OfficeIMO.Project.Verification -c Release -- `
+dotnet run --project Sources/OfficeIMO.Project.Verification -c Release -- `
     Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.xml ./artifacts/project/xml-proof
 
 powershell.exe -NoProfile -File Build/Project/Test-ProjectInteroperability.ps1 `
@@ -97,7 +97,7 @@ To regenerate the synthetic producer MPPs, use `powershell.exe -NoProfile -Sta -
 ## Report verification
 
 ```powershell
-dotnet run --project OfficeIMO.Project.ReportVerification -c Release -- `
+dotnet run --project Sources/OfficeIMO.Project.ReportVerification -c Release -- `
     ./artifacts/project/reports ./fonts/Arial.ttf
 pwsh -NoProfile -Sta -File Build/Project/Test-ProjectReportInteroperability.ps1 `
     -InputDirectory ./artifacts/project/reports -OutputDirectory ./artifacts/project/report-readback

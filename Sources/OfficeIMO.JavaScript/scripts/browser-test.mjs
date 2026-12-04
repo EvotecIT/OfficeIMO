@@ -5,7 +5,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { browserAssetPathIsContained } from "./browser-asset-path.mjs";
-const root = fileURLToPath(new URL("../", import.meta.url)), repository = resolve(root, "..");
+const root = fileURLToPath(new URL("../", import.meta.url)), repository = resolve(root, "..", "..");
 if (!process.argv[2]) throw new Error("Pass a task-owned evidence directory to npm run test:browser -- <directory>.");
 const output = resolve(process.argv[2]); await mkdir(output, { recursive: true });
 const configuredDll = process.argv.slice(3).find(argument => argument.startsWith("--interop-dll="));

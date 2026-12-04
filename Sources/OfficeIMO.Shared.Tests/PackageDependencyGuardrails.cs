@@ -319,7 +319,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void Examples_UseOnlyPublicLibraryApis() {
-        string examplesRoot = GetRepositoryPath("OfficeIMO.Examples");
+        string examplesRoot = GetSourcePath("OfficeIMO.Examples");
         string[] internalNamespaceReferences = Directory
             .EnumerateFiles(examplesRoot, "*.cs", SearchOption.AllDirectories)
             .Where(static path => !ContainsBuildOutput(path))
@@ -328,7 +328,7 @@ public sealed class PackageDependencyGuardrailTests {
             .ToArray();
         Assert.Empty(internalNamespaceReferences);
 
-        string coreRoot = GetRepositoryPath("OfficeIMO.Core");
+        string coreRoot = GetSourcePath("OfficeIMO.Core");
         string[] friendGrantFiles = Directory
             .EnumerateFiles(coreRoot, "*.cs", SearchOption.AllDirectories)
             .Where(static path => !ContainsBuildOutput(path))
@@ -342,7 +342,7 @@ public sealed class PackageDependencyGuardrailTests {
     public void RtfHtmlBridge_IsOwnedByDedicatedPackage() {
         var projectPath = GetRepositoryPath("Sources/OfficeIMO.Html.Rtf/OfficeIMO.Html.Rtf.csproj");
         Assert.True(File.Exists(projectPath), "Project file is missing: " + projectPath);
-        Assert.False(Directory.Exists(GetRepositoryPath("OfficeIMO.Rtf.Html")), "Retired RTF HTML project folder should not be restored.");
+        Assert.False(Directory.Exists(GetSourcePath("OfficeIMO.Rtf.Html")), "Retired RTF HTML project folder should not be restored.");
 
         var document = XDocument.Load(projectPath);
         var ns = document.Root?.Name.Namespace ?? XNamespace.None;
@@ -365,8 +365,8 @@ public sealed class PackageDependencyGuardrailTests {
             .Select(static e => NormalizeProjectPath((string?)e.Attribute("Include")))
             .ToArray();
 
-        Assert.Contains(projectReferences, static include => include.EndsWith("Sources/OfficeIMO.Html/OfficeIMO.Html.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(projectReferences, static include => include.EndsWith("Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(projectReferences, static include => include.EndsWith("OfficeIMO.Html/OfficeIMO.Html.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(projectReferences, static include => include.EndsWith("OfficeIMO.Rtf/OfficeIMO.Rtf.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(projectReferences, static include => include.Contains("OfficeIMO.Rtf.Html", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -445,7 +445,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void CoreOwnedFoundationKernels_RemainInCore() {
-        Assert.False(Directory.Exists(GetRepositoryPath("OfficeIMO.Shared")));
+        Assert.False(Directory.Exists(GetSourcePath("OfficeIMO.Shared")));
 
         string[] expectedDrawingOwnedFiles = [
             "ObjectDataHelpers.cs",
@@ -468,7 +468,7 @@ public sealed class PackageDependencyGuardrailTests {
                     Project = GetRepositoryRelativePath(projectPath),
                     Include = NormalizeProjectPath((string?)element.Attribute("Include"))
                 }))
-            .Where(static item => item.Include.Contains("Sources/OfficeIMO.Core/Internal", StringComparison.OrdinalIgnoreCase)
+            .Where(static item => item.Include.Contains("OfficeIMO.Core/Internal", StringComparison.OrdinalIgnoreCase)
                 || item.Include.Contains("OfficeIMO.Shared/", StringComparison.OrdinalIgnoreCase))
             .Select(static item => item.Project + " -> " + item.Include)
             .ToArray();
@@ -478,7 +478,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void SharedSource_IsLimitedToApprovedInternalInfrastructure() {
-        string sharedSourceRoot = GetRepositoryPath("OfficeIMO.SharedSource");
+        string sharedSourceRoot = GetSourcePath("OfficeIMO.SharedSource");
         string[] files = Directory.EnumerateFiles(sharedSourceRoot, "*.cs", SearchOption.AllDirectories)
             .Select(GetRepositoryRelativePath)
             .OrderBy(static path => path, StringComparer.OrdinalIgnoreCase)
@@ -591,7 +591,7 @@ public sealed class PackageDependencyGuardrailTests {
         var references = document
             .Descendants(ns + "ProjectReference")
             .Select(static e => NormalizeProjectPath((string?)e.Attribute("Include")))
-            .Where(static include => include.EndsWith("Sources/OfficeIMO.Core/OfficeIMO.Core.csproj", StringComparison.OrdinalIgnoreCase))
+            .Where(static include => include.EndsWith("OfficeIMO.Core/OfficeIMO.Core.csproj", StringComparison.OrdinalIgnoreCase))
             .ToArray();
 
         Assert.Single(references);
@@ -602,8 +602,8 @@ public sealed class PackageDependencyGuardrailTests {
         string projectPath = GetRepositoryPath("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj");
         string[] references = GetProjectReferences(projectPath);
 
-        Assert.DoesNotContain(references, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(references, reference => reference.EndsWith("Sources/OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, reference => reference.EndsWith("OfficeIMO.Reader.Csv/OfficeIMO.Reader.Csv.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -612,13 +612,13 @@ public sealed class PackageDependencyGuardrailTests {
         string[] adapterReferences = GetProjectReferences(adapterPath);
 
         Assert.Equal(2, adapterReferences.Length);
-        Assert.Contains(adapterReferences, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(adapterReferences, reference => reference.EndsWith("Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(adapterReferences, reference => reference.EndsWith("OfficeIMO.Excel/OfficeIMO.Excel.csproj", StringComparison.OrdinalIgnoreCase));
         Assert.Empty(GetPackageReferences(adapterPath));
 
         string readerPath = GetRepositoryPath("Sources/OfficeIMO.Reader.Excel/OfficeIMO.Reader.Excel.csproj");
         string[] readerReferences = GetProjectReferences(readerPath);
-        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("Sources/OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(readerReferences, reference => reference.EndsWith("OfficeIMO.CSV/OfficeIMO.CSV.csproj", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -687,23 +687,23 @@ public sealed class PackageDependencyGuardrailTests {
         yield return new object[] {
             "Sources/OfficeIMO.Excel.Pdf/OfficeIMO.Excel.Pdf.csproj",
             new[] {
-                "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
+                "OfficeIMO.Excel/OfficeIMO.Excel.csproj",
+                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
             }
         };
         yield return new object[] {
             "Sources/OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj",
             new[] {
-                "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
-                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
+                "OfficeIMO.Word/OfficeIMO.Word.csproj",
+                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj"
             }
         };
         yield return new object[] {
             "Sources/OfficeIMO.PowerPoint.Pdf/OfficeIMO.PowerPoint.Pdf.csproj",
             new[] {
-                "Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
-                "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-                "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj"
+                "OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
+                "OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
+                "OfficeIMO.Core/OfficeIMO.Core.csproj"
             }
         };
     }
@@ -801,7 +801,7 @@ public sealed class PackageDependencyGuardrailTests {
 
         var offenders = new List<string>();
         foreach (string root in renderingAdapterRoots) {
-            string rootPath = GetRepositoryPath(root);
+            string rootPath = GetSourcePath(root);
             if (!Directory.Exists(rootPath)) {
                 continue;
             }
@@ -880,8 +880,8 @@ public sealed class PackageDependencyGuardrailTests {
                 "../OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj"
             ],
             references);
-        Assert.False(File.Exists(GetRepositoryPath("OfficeIMO.Reader.EmailStore/OfficeIMO.Reader.EmailStore.csproj")));
-        Assert.False(File.Exists(GetRepositoryPath("OfficeIMO.Reader.EmailAddressBook/OfficeIMO.Reader.EmailAddressBook.csproj")));
+        Assert.False(File.Exists(GetSourcePath("OfficeIMO.Reader.EmailStore/OfficeIMO.Reader.EmailStore.csproj")));
+        Assert.False(File.Exists(GetSourcePath("OfficeIMO.Reader.EmailAddressBook/OfficeIMO.Reader.EmailAddressBook.csproj")));
     }
 
     [Fact]
@@ -917,7 +917,7 @@ public sealed class PackageDependencyGuardrailTests {
         ];
 
         foreach (string projectName in projectNames) {
-            string projectPath = GetRepositoryPath($"{projectName}/{projectName}.csproj");
+            string projectPath = GetSourcePath($"{projectName}/{projectName}.csproj");
             XDocument document = XDocument.Load(projectPath);
             XNamespace ns = document.Root?.Name.Namespace ?? XNamespace.None;
             XElement drawingReference = Assert.Single(
@@ -975,14 +975,14 @@ public sealed class PackageDependencyGuardrailTests {
         Assert.Equal(
             ["BouncyCastle.Cryptography", "System.Security.Cryptography.Xml", "System.Security.Cryptography.Pkcs"],
             GetPackageReferences(projectPath));
-        Assert.False(File.Exists(GetRepositoryPath(
+        Assert.False(File.Exists(GetSourcePath(
             "OfficeIMO.Pdf.Cryptography.Pkcs/OfficeIMO.Pdf.Cryptography.Pkcs.csproj")));
     }
 
     [Fact]
     public void DocumentPackages_ExposeSecurityOnlyThroughExplicitProviderOptIn() {
         foreach (string project in new[] { "OfficeIMO.Word", "OfficeIMO.Pdf", "OfficeIMO.Email" }) {
-            string projectPath = GetRepositoryPath($"{project}/{project}.csproj");
+            string projectPath = GetSourcePath($"{project}/{project}.csproj");
             Assert.DoesNotContain(
                 "../OfficeIMO.Security/OfficeIMO.Security.csproj",
                 GetProjectReferences(projectPath),
@@ -1051,6 +1051,8 @@ public sealed class PackageDependencyGuardrailTests {
     private static string GetRepositoryRoot([System.Runtime.CompilerServices.CallerFilePath] string sourcePath = "") =>
         OfficeIMO.Tests.RepositoryTestPaths.Find(sourcePath);
 
+    private static string GetSourcePath(string projectRelativePath) => GetRepositoryPath("Sources/" + projectRelativePath);
+
     private static string GetRepositoryPath(string relativePath) {
         Assert.False(Path.IsPathRooted(relativePath), "Repository-relative path must not be rooted: " + relativePath);
 
@@ -1085,7 +1087,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     private static IEnumerable<string> EnumerateDocumentImageRenderingSourceFiles() {
         foreach (string relativeRoot in DocumentImageRenderingRoots) {
-            string root = GetRepositoryPath(relativeRoot);
+            string root = GetSourcePath(relativeRoot);
             if (!Directory.Exists(root)) {
                 continue;
             }
@@ -1115,7 +1117,7 @@ public sealed class PackageDependencyGuardrailTests {
 
     private static IEnumerable<string> EnumerateDocumentImageRenderingProjectFiles() {
         foreach (string relativeRoot in DocumentImageRenderingRoots) {
-            string projectPath = GetRepositoryPath(relativeRoot + "/" + relativeRoot + ".csproj");
+            string projectPath = GetSourcePath(relativeRoot + "/" + relativeRoot + ".csproj");
             if (File.Exists(projectPath)) {
                 yield return projectPath;
             }

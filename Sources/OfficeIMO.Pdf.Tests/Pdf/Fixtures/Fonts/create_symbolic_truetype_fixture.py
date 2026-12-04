@@ -16,7 +16,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "Sources" / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
 OUTPUT = Path(__file__).resolve().parent / "symbolic-truetype-cmap.pdf"
 CLUSTER_OUTPUT = Path(__file__).resolve().parent / "symbolic-truetype-cluster-only.pdf"

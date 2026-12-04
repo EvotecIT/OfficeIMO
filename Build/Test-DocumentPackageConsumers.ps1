@@ -51,7 +51,7 @@ try {
     $solution = Join-Path $runPath 'DocumentPackages.slnx'
     $projects = $packageIds + @('OfficeIMO.Toml.SourceGeneration', 'OfficeIMO.Yaml.SourceGeneration')
     $solutionProjects = foreach ($id in $projects) {
-        $project = (Join-Path $repo "$id/$id.csproj").Replace('\', '/')
+        $project = (Join-Path $repo "Sources/$id/$id.csproj").Replace('\', '/')
         '  <Project Path="' + [Security.SecurityElement]::Escape($project) + '" />'
     }
     @('<Solution>') + $solutionProjects + '</Solution>' | Set-Content -LiteralPath $solution -Encoding utf8

@@ -80,8 +80,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $sourceProject = './OfficeIMO.Drawing.Benchmarks'
-          $referenceProject = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks'
+          $sourceProject = './Sources/OfficeIMO.Drawing.Benchmarks'
+          # Reference commits from before the Sources move keep the project at the repository root.
+          $referenceProject = './artifacts/reference-source/Sources/OfficeIMO.Drawing.Benchmarks'
+          if (-not (Test-Path -LiteralPath $referenceProject)) { $referenceProject = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks' }
           foreach ($name in @('ImageProcessMemorySampler.cs', 'ImageReleaseQualityWorkload.cs', 'ImageCancellationEvidence.cs')) {
             Copy-Item -LiteralPath (Join-Path $sourceProject $name) -Destination (Join-Path $referenceProject $name) -Force
           }
@@ -94,8 +96,10 @@ jobs:
         id: reference
         shell: pwsh
         run: |
+          $referenceBinaryRoot = './artifacts/reference-source/Sources/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0'
+          if (-not (Test-Path -LiteralPath $referenceBinaryRoot)) { $referenceBinaryRoot = './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0' }
           ./Build/Benchmarks/Run-ReleaseQualityImageEvidence.ps1 `
-              -BinaryRoot './artifacts/reference-source/OfficeIMO.Drawing.Benchmarks/bin/Release/net10.0' `
+              -BinaryRoot $referenceBinaryRoot `
               -OutputRoot './artifacts/reference-evidence'
           $summary = Get-ChildItem ./artifacts/reference-evidence -Filter summary.json -Recurse | Select-Object -First 1
           if (-not $summary) { throw 'The matching reference measurement did not produce summary.json.' }

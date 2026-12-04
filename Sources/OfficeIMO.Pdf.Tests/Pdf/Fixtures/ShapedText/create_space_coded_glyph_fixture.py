@@ -17,7 +17,7 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "Sources" / "OfficeIMO.TestAssets" / "Fonts" / "OfficeIMOBaselineSans-Regular.ttf"
 OUTPUT = Path(__file__).resolve().parent / "space-coded-glyph.pdf"
 

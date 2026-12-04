@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             table.Rows[1].Cells[0].Paragraphs[0].Text = "C1";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "C2";
 
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             doc.AddParagraph().AddImage(imagePath);
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown()));
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ExportsImagesToFiles() {
             using var doc = WordDocument.Create();
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             doc.AddParagraph().AddImage(imagePath);
 
             string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
@@ -586,7 +586,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_PreservesPictureControlSharingContainerWithEquation() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using var source = WordDocument.Create();
             WordParagraph paragraph = source.AddParagraph("Picture: ");
             paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
@@ -1051,7 +1051,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_Exports_Extensionless_ImageNames_With_Detected_Extension() {
             using var doc = WordDocument.Create();
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using (var stream = File.OpenRead(imagePath)) {
                 doc.AddParagraph().AddImage(stream, "Picture 1", width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
             }

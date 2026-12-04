@@ -198,7 +198,7 @@ Independent readback checks every source cell, finite formula/cache ranges, vali
 `Run-TableEngineComparison.ps1` measures a common flat CSV/XLSX/PDF contract through supported public APIs. It uses an explicit private dependency directory outside the checkout, with exact installed versions, a lockfile and a reviewed test-only license receipt. It never installs packages or adds dependencies to the product. The receipt contains `testOnly: true`, `reviewed: true`, and a `packages` array of exact `name`/`version` pairs; retain the inspected license files and artifact hashes with it.
 
 ```powershell
-./Build/BrowserExports/Run-TableEngineComparison.ps1 -OfficeImoModule ./OfficeIMO.JavaScript/bundles/officeimo.mjs -Dependencies /path/to/private/dependencies -LicenseReceipt /path/to/license-review.json -Binary /path/to/OfficeIMO.Browser.Interop.dll -OutputRoot "$evidence/table-plan" -Engine officeimo,papaparse,exceljs,exceljs-stream,pdfkit,pdfmake,jspdf -Mode fresh -Plan
+./Build/BrowserExports/Run-TableEngineComparison.ps1 -OfficeImoModule ./Sources/OfficeIMO.JavaScript/bundles/officeimo.mjs -Dependencies /path/to/private/dependencies -LicenseReceipt /path/to/license-review.json -Binary /path/to/OfficeIMO.Browser.Interop.dll -OutputRoot "$evidence/table-plan" -Engine officeimo,papaparse,exceljs,exceljs-stream,pdfkit,pdfmake,jspdf -Mode fresh -Plan
 # Use a fresh output root, omit -Plan, and start with the three bootstrap cases for a smoke run.
 ```
 

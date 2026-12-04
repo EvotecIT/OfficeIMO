@@ -173,7 +173,7 @@ public sealed class PowerPointPackageValidationTests {
     [Fact]
     public void ValidateDocumentFindsDefectsWhereverTheSchemaValidatorDoes() {
         string root = RepositoryTestPaths.Find();
-        var files = new[] { "Assets", "OfficeIMO.TestAssets", Path.Combine("OfficeIMO.PowerPoint", "Resources") }
+        var files = new[] { "Assets", Path.Combine("Sources", "OfficeIMO.TestAssets"), Path.Combine("Sources", "OfficeIMO.PowerPoint", "Resources") }
             .Select(folder => Path.Combine(root, folder))
             .Where(Directory.Exists)
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.pptx", SearchOption.AllDirectories))

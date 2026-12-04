@@ -64,7 +64,7 @@ public sealed class ReaderDocumentReaderTests {
 
     [Fact]
     public void DocumentReader_CanReadLegacyDocThroughWordEngine() {
-        string path = GetRepositoryPath("OfficeIMO.TestAssets", "Documents", "LegacyDocCorpus", "ComSimpleParagraphs.doc");
+        string path = GetRepositoryPath("Sources", "OfficeIMO.TestAssets", "Documents", "LegacyDocCorpus", "ComSimpleParagraphs.doc");
 
         var chunks = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(path).ToList();
         var result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(path);
@@ -82,7 +82,7 @@ public sealed class ReaderDocumentReaderTests {
 
     [Fact]
     public void DocumentReader_CanReadLegacyXlsThroughExcelEngine() {
-        string path = GetRepositoryPath("OfficeIMO.TestAssets", "Documents", "LegacyXlsCorpus", "openpreserve-format-corpus", "valid.xls");
+        string path = GetRepositoryPath("Sources", "OfficeIMO.TestAssets", "Documents", "LegacyXlsCorpus", "openpreserve-format-corpus", "valid.xls");
 
         var chunks = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(path).ToList();
         var result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(path);
@@ -133,7 +133,7 @@ public sealed class ReaderDocumentReaderTests {
 
     [Fact]
     public void DocumentReader_CanReadEncryptedLegacyXlsWithOpenPassword() {
-        string path = GetRepositoryPath("OfficeIMO.TestAssets", "Documents", "LegacyXlsDiagnosticCorpus", "excel-com-generated", "encrypted-password.xls");
+        string path = GetRepositoryPath("Sources", "OfficeIMO.TestAssets", "Documents", "LegacyXlsDiagnosticCorpus", "excel-com-generated", "encrypted-password.xls");
         var options = new ReaderOptions {
             OpenPassword = "openpass"
         };
@@ -212,7 +212,7 @@ public sealed class ReaderDocumentReaderTests {
     [InlineData("pps")]
     public void DocumentReader_CanReadLegacyPowerPointVariants(
         string extension) {
-        string source = GetRepositoryPath("OfficeIMO.TestAssets",
+        string source = GetRepositoryPath("Sources", "OfficeIMO.TestAssets",
             "Documents", "LegacyPptCorpus", "BasicPowerPoint.ppt");
         string path = Path.Combine(Path.GetTempPath(),
             Guid.NewGuid().ToString("N") + "." + extension);
@@ -484,7 +484,7 @@ public sealed class ReaderDocumentReaderTests {
 
     [Fact]
     public void DocumentReader_LegacyPowerPointWarningsExposeImportDiagnostics() {
-        string path = GetRepositoryPath("OfficeIMO.TestAssets", "Documents",
+        string path = GetRepositoryPath("Sources", "OfficeIMO.TestAssets", "Documents",
             "LegacyPptCorpus", "AccessibilityPowerPoint.ppt");
 
         IReadOnlyList<ReaderChunk> chunks =
@@ -500,7 +500,7 @@ public sealed class ReaderDocumentReaderTests {
 
     [Fact]
     public void DocumentReader_LegacyPowerPointProjectsImageAssets() {
-        string path = GetRepositoryPath("OfficeIMO.TestAssets", "Documents",
+        string path = GetRepositoryPath("Sources", "OfficeIMO.TestAssets", "Documents",
             "LegacyPptCorpus", "PicturePowerPoint.ppt");
 
         OfficeDocumentReadResult pathResult =

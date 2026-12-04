@@ -4,7 +4,7 @@ from fontTools import subset
 from fontTools.ttLib import TTFont
 
 output = Path(__file__).resolve().parent
-source = output.parents[1] / "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts"
+source = output.parents[2] / "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts"
 characters = set(range(32, 384)) | {0x2022, 0x2026, 0x20AC, 0x2713, 0x2714, 0x2717}
 for style in ("Regular", "Bold", "Italic", "BoldItalic"):
     font = TTFont(source / f"Carlito-{style}.ttf", recalcTimestamp=False)

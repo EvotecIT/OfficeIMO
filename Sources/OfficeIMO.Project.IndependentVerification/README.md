@@ -10,13 +10,13 @@ Run from the repository root and choose new output paths:
 dotnet build OfficeIMO.Project.Verification -c Release
 dotnet build OfficeIMO.Project.IndependentVerification -c Release
 
-dotnet run --project OfficeIMO.Project.Verification -c Release --no-build -- `
+dotnet run --project Sources/OfficeIMO.Project.Verification -c Release --no-build -- `
     conversion-matrix ./artifacts/project/conversions
 
-dotnet run --project OfficeIMO.Project.IndependentVerification -c Release --no-build -- `
+dotnet run --project Sources/OfficeIMO.Project.IndependentVerification -c Release --no-build -- `
     batch-mspdi ./artifacts/project/conversions '*-to-*'
 
-dotnet run --project OfficeIMO.Project.Verification -c Release --no-build -- `
+dotnet run --project Sources/OfficeIMO.Project.Verification -c Release --no-build -- `
     native-corpus ./artifacts/project/conversions ./artifacts/project/comparison '*-to-*'
 ```
 
@@ -25,7 +25,7 @@ dotnet run --project OfficeIMO.Project.Verification -c Release --no-build -- `
 For one file, use `<input> <new-output> <MSPDI|MPX|JSON>`. For example:
 
 ```powershell
-dotnet run --project OfficeIMO.Project.IndependentVerification -c Release --no-build -- `
+dotnet run --project Sources/OfficeIMO.Project.IndependentVerification -c Release --no-build -- `
     ./artifacts/project/authored.mpp ./artifacts/project/authored.xml MSPDI
 ```
 

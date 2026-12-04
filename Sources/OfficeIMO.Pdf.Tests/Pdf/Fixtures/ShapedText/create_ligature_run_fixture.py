@@ -17,7 +17,7 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "Website" / "Apps" / "OfficeIMO.Web.Converter" / "Assets" / "Fonts" / "Carlito-Regular.ttf"
 OUTPUT = Path(__file__).resolve().parent / "ligature-run.pdf"
 LIGATURE_ONLY_OUTPUT = Path(__file__).resolve().parent / "ligature-only.pdf"

@@ -26,7 +26,7 @@ def main():
         raise RuntimeError("The declared AOM encoder is unavailable")
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    root = Path(__file__).resolve().parents[3]
+    root = Path(__file__).resolve().parents[4]
     assets = root / "Sources/OfficeIMO.TestAssets/Documents/Html/Qualification/AvifMonochrome"
     assets.mkdir(parents=True, exist_ok=True)
     width, height = 49, 33

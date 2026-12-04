@@ -11,7 +11,7 @@ The resampling evidence uses exact pixel-area integration as the antialiasing re
 Write the same validated outputs for human visual inspection with an explicit artifact directory:
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --resampling-previews Ignore/ImageResamplingPreviews
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --resampling-previews Ignore/ImageResamplingPreviews
 ```
 
 The repository's `snail.bmp` has four trailing bytes beyond its declared BMP file size, so it remains a metadata fixture; decode measurements use a generated canonical 24-bit BMP instead of weakening the decoder's strict container contract.
@@ -19,13 +19,13 @@ The repository's `snail.bmp` has four trailing bytes beyond its declared BMP fil
 Every timed workload is validated in global setup. Run the complete validation pass before collecting measurements:
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --validate
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --validate
 ```
 
 Collect isolated managed-allocation, peak working-set, and peak private-byte deltas for representative materialized-versus-streamed encodes with:
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --memory-evidence
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --memory-evidence
 ```
 
 Pass one or more scenario names such as `Screenshot`, `HighEntropy`, or `VeryLarge` to narrow that run. Each row starts after the decoded/generated source image is resident. `Peak private` is a process-level managed-plus-native boundary, not a claim that the runtime can attribute every byte to a specific native codec.
@@ -80,7 +80,7 @@ Interpret correctness and cancellation as gates. Compare encoded size, elapsed t
 Start benchmark work with a short diagnostic run:
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --job Dry --filter '*ImageEncodeBenchmarks*'
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --job Dry --filter '*ImageEncodeBenchmarks*'
 ```
 
 Use `*ImageStreamingEncodeBenchmarks*` to compare the existing materialized `byte[]` contract with a caller-owned non-buffering stream across the representative timed corpus. The stream lane validates the same encoded format, dimensions, and decoded pixels in setup; it intentionally measures output ownership without allocating another full result array. It uses baseline JPEG settings so progressive and optimized-Huffman work does not obscure that comparison; those JPEG modes remain covered by the encoding size/fidelity validator.
@@ -92,7 +92,7 @@ Use a normal BenchmarkDotNet job only after the workload, output dimensions, for
 For the 9950X3D2 benchmark host, pin the run to the reviewed `0xFFFF` processor region (decimal `65535`, logical processors 0-15):
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --job Short --filter '*ImageEncodeBenchmarks*' --affinity 65535
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks -c Release -f net10.0 -- --job Short --filter '*ImageEncodeBenchmarks*' --affinity 65535
 ```
 
 Interpret the columns as separate tradeoffs:

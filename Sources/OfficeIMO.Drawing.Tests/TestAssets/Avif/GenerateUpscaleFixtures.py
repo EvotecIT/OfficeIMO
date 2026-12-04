@@ -11,7 +11,7 @@ def main():
     ap.add_argument('--native-source',type=pathlib.Path);ap.add_argument('--native-build',type=pathlib.Path)
     args=ap.parse_args()
     if bool(args.native_source)!=bool(args.native_build):ap.error('Native source/build must be supplied together')
-    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
+    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source,build,driver=prepare_decoder(here,work,10,args.native_source,args.native_build,'TraceUpscale.patch','read-upscaled-frame')
     sources={'av1/common/resize.c':'86432c307a87b05ce213fd72bdfa7343e1b28af6360650e4c1585fb8b18639b9',
         'av1/common/convolve.c':'979df52cfcbe8046d9057aecc350b62128f8801c01a810e16988ca0e31e511dd'}

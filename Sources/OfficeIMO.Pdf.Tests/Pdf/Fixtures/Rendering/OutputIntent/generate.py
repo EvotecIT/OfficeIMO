@@ -22,7 +22,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 
 ROOT = Path(__file__).resolve().parent
-REPO = ROOT.parents[4]
+REPO = ROOT.parents[5]
 
 
 class XyY(C.Structure):

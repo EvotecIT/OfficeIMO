@@ -1549,7 +1549,7 @@ removed. I retain repeatable smaller gains alongside the 20% research target.
 The opt-in comparison is reproducible with the existing runner.
 
 ```sh
-dotnet run --project OfficeIMO.CSV.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
+dotnet run --project Sources/OfficeIMO.CSV.Benchmarks.Modern -c Release -f net10.0 -- --filter '*CsvGeneratedModernTypedBenchmarks*' --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
 ```
 
 The library compiles for all four targets. The final .NET 10 suites pass 8,120

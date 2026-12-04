@@ -20,7 +20,7 @@ options, with ZIP checksum verification enabled. Setup checks every field and
 header before timing; each scan still verifies the complete row count and checksum.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelReaderGeneratedZipPrefetchBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelReaderGeneratedZipPrefetchBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
 ```
 
 I use `ExcelOrderedParallelComparisonBenchmarks` for complete, ordered typed
@@ -32,7 +32,7 @@ field and source order, and each measured read checks the complete row count
 and checksum. ZIP checksum validation keeps its default setting.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelOrderedParallelComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelOrderedParallelComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
 ```
 
 `ExcelReaderGeneratedXlsxWriteBenchmarks` compares complete in-memory XLSX
@@ -56,7 +56,7 @@ its bytes; setup validates every output through the same independent reader.
 Generation and the final byte-array copy are included in each measurement.
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelWriterOptionsComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelWriterOptionsComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
 ```
 
 For CPU sampling I use `--profile-native-generated-write xlsb 600` (or `xls`).
@@ -69,7 +69,7 @@ comparisons retain their last compatible pin and are a separate version cohort.
 These generated lanes run on .NET 10:
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelReaderGenerated*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelReaderGenerated*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove
 ```
 
 For before/after reader comparisons I set `OFFICEIMO_EXCEL_GENERATED_INPUT` to a
@@ -145,7 +145,7 @@ setting. Each operation batches 32 readers; the delivery method prepares them
 outside timing and checks the ordinary row checksum while consuming them:
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelRawReadStageBenchmarks*" --inProcess --warmupCount 8 --iterationCount 32 --invocationCount 1 --unrollFactor 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelRawReadStageBenchmarks*" --inProcess --warmupCount 8 --iterationCount 32 --invocationCount 1 --unrollFactor 1 --outliers DontRemove
 ```
 
 This diagnostic keeps 32 prepared readers alive at once. Its phases do not add
@@ -166,8 +166,8 @@ the bounded writer with inline text and explicit cell references.
 Keep those profiles separate when comparing results.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelTextWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter "*ExcelDefaultTextWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelTextWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelDefaultTextWriteBenchmarks*" --priority Normal --invocationCount 16 --unrollFactor 1 --warmupCount 8 --iterationCount 16 --launchCount 1 --outliers DontRemove
 ```
 
 Use topology-derived `--affinityMasks` on Windows to compare cache domains
@@ -191,9 +191,9 @@ The same validated scan runs through BenchmarkDotNet as `ExcelLoadedValueReadBen
 `calc` has no SDK column because the SDK has no calculation engine; its saved workbook is checked against every order's net and category and the grand total computed in C#.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --compare-xlbench-shapes 9 2
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --compare-xlbench-shapes 15 3 report,edit
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --profile-xlbench-shape report 10
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --compare-xlbench-shapes 9 2
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --compare-xlbench-shapes 15 3 report,edit
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --profile-xlbench-shape report 10
 ```
 
 The arguments are measured iterations, warmup iterations and an optional scenario list. Times and
@@ -230,7 +230,7 @@ generation and full preflight validation are outside the timed operation.
 
 ```powershell
 $env:OFFICEIMO_BENCHMARK_DATA = './Ignore/Benchmarks/large-typed-read-fixtures'
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelLargeTypedReadBenchmarks*' '*ExcelLargeTypedFirstRowBenchmarks*' --priority Normal --warmupCount 8 --iterationCount 8 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/large-typed-read
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelLargeTypedReadBenchmarks*' '*ExcelLargeTypedFirstRowBenchmarks*' --priority Normal --warmupCount 8 --iterationCount 8 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/large-typed-read
 ```
 
 The fixtures use `ExcelDocument.CreateWriter(...).WriteTable` with explicit cell references and
@@ -252,7 +252,7 @@ OfficeIMO's native writer. Every timed load checks the cell count and a numeric
 checksum. Compare the `Allocated` column across changes to these readers.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelNativeBinaryModelReadBenchmarks*' --artifacts ./Ignore/Benchmarks/native-binary-model-read
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelNativeBinaryModelReadBenchmarks*' --artifacts ./Ignore/Benchmarks/native-binary-model-read
 ```
 
 ## Worksheet preparation
@@ -289,7 +289,7 @@ For the four correct-dimension fallback cases with prefetch disabled, filter wit
 
 ```powershell
 $env:OFFICEIMO_TYPED_BENCHMARK_ROWS = '25000'
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelWorksheetPreparationBenchmarks*' --priority Normal --warmupCount 8 --iterationCount 8 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/worksheet-preparation
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelWorksheetPreparationBenchmarks*' --priority Normal --warmupCount 8 --iterationCount 8 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/worksheet-preparation
 ```
 
 ## Formatted report layout
@@ -304,7 +304,7 @@ at the same `RowCount`; time that grows faster than the row count points at a
 layout setter that rewrites the worksheet or stylesheet on every call.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelFormattedReportBenchmarks*' --priority Normal --warmupCount 2 --iterationCount 6 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/formatted-report
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelFormattedReportBenchmarks*' --priority Normal --warmupCount 2 --iterationCount 6 --invocationCount 1 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/formatted-report
 ```
 ## Formula recalculation
 
@@ -321,7 +321,7 @@ values computed from the input rows. EPPlus runs only when it is enabled, as
 described under [Library comparison](#library-comparison).
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelFormulaRecalculationBenchmarks*' --priority Normal --warmupCount 3 --iterationCount 10 --artifacts ./Ignore/Benchmarks/formula-recalculation
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelFormulaRecalculationBenchmarks*' --priority Normal --warmupCount 3 --iterationCount 10 --artifacts ./Ignore/Benchmarks/formula-recalculation
 ```
 
 ## Numeric XML result shapes
@@ -367,7 +367,7 @@ every operation validates the exact discovered bounds. This lane exposes
 allocation costs that a subsequent full read can otherwise hide.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelNumericXmlReadBenchmarks*' --priority Normal --warmupCount 24 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/numeric-xml-read
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelNumericXmlReadBenchmarks*' --priority Normal --warmupCount 24 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/numeric-xml-read
 ```
 
 This OfficeIMO-only lane supports before/after comparisons within each API and
@@ -393,7 +393,7 @@ same LF-normalized strings, so LF is the control for line-ending normalization.
 each row's index from its first cell. Setup checks every string and index.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Excel.Benchmarks -- --filter '*ExcelLegacyXlsStringReadBenchmarks*' '*ExcelUtf8InlineTextReadBenchmarks*' --inProcess --warmupCount 3 --iterationCount 10 --outliers DontRemove --artifacts ./Ignore/Benchmarks/string-decoding
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter '*ExcelLegacyXlsStringReadBenchmarks*' '*ExcelUtf8InlineTextReadBenchmarks*' --inProcess --warmupCount 3 --iterationCount 10 --outliers DontRemove --artifacts ./Ignore/Benchmarks/string-decoding
 ```
 
 These are OfficeIMO-only before/after lanes; compare builds within one parameter
@@ -651,8 +651,8 @@ column in the fitting lanes, a chart part in the chart lane, a pivot cache in th
 and the four rules and the validation in the report lane.
 
 ```powershell
-dotnet run -c Release -f net10.0 --project OfficeIMO.Excel.Benchmarks -- --compare-engine-lanes --rows 5000,10000,25000
-dotnet run -c Release -f net472 --project OfficeIMO.Excel.Benchmarks -- --compare-engine-lanes --rows 5000,10000,25000
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Excel.Benchmarks -- --compare-engine-lanes --rows 5000,10000,25000
+dotnet run -c Release -f net472 --project Sources/OfficeIMO.Excel.Benchmarks -- --compare-engine-lanes --rows 5000,10000,25000
 ```
 
 `--lane` selects lanes by name, and `--iterations` and `--warmups` set the median sample.

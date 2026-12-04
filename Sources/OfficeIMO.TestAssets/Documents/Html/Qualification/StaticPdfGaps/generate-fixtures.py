@@ -8,10 +8,10 @@ import base64, hashlib, json
 from PIL import Image, features
 import PIL
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[6]
 OUT = Path(__file__).resolve().parent
-FONT = ROOT / 'OfficeIMO.TestAssets/Fonts/OfficeIMOBaselineSans-Regular.ttf'
-ALPHA = ROOT / 'OfficeIMO.Drawing.Tests/TestAssets/WebpAlpha'
+FONT = ROOT / 'Sources/OfficeIMO.TestAssets/Fonts/OfficeIMOBaselineSans-Regular.ttf'
+ALPHA = ROOT / 'Sources/OfficeIMO.Drawing.Tests/TestAssets/WebpAlpha'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

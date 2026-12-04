@@ -150,7 +150,7 @@ jobs:
 
       - name: Audit extension dependencies
         if: ${{ inputs.release_tag == '' }}
-        working-directory: OfficeIMO.Markup.VSCode
+        working-directory: Sources/OfficeIMO.Markup.VSCode
         run: |
           npm ci
           npm audit --omit=dev --audit-level ${{ env.NPM_AUDIT_LEVEL }}
@@ -212,7 +212,7 @@ jobs:
             $params.PreRelease = $true
           }
 
-          ./OfficeIMO.Markup.VSCode/scripts/package-vsix.ps1 @params
+          ./Sources/OfficeIMO.Markup.VSCode/scripts/package-vsix.ps1 @params
 
       # Only the release and Marketplace jobs read the VSIX. It's about 450 MB, so pushes and pull requests build and
       # check it without storing a copy.
@@ -273,7 +273,7 @@ jobs:
           cache-dependency-path: Sources/OfficeIMO.Markup.VSCode/package-lock.json
 
       - name: Install publisher dependencies
-        working-directory: OfficeIMO.Markup.VSCode
+        working-directory: Sources/OfficeIMO.Markup.VSCode
         run: npm ci --ignore-scripts
 
       - name: Download VSIX

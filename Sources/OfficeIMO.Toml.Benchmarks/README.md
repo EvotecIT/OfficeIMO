@@ -5,8 +5,8 @@ This opt-in project measures OfficeIMO.Toml against the reference .NET TOML libr
 ## Running
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --validate-workloads
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --filter "*TomlParseBenchmarks*"
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -- --validate-workloads
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -- --filter "*TomlParseBenchmarks*"
 ```
 
 `--validate-workloads` checks, for every workload, that all libraries see the same number of values when parsing and loading, that OfficeIMO and Tomlyn's syntax tree reproduce each input exactly when saved, and that the serializer lanes read and write the same models. Every benchmark class runs the same check in its setup, so no lane can win by reading less.
@@ -32,9 +32,9 @@ dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --filt
 About 5,400 real-world files (crates.io and workspace manifests, `Cargo.lock`, `pyproject.toml`, `uv.lock`, `poetry.lock`, editor configuration and Hugo sites) are pinned by source URL and SHA-256 in [`sources.json`](../OfficeIMO.TestAssets/Toml/LargeCorpus/sources.json) and fetched into a local cache that is never committed:
 
 ```sh
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --fetch-corpus
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --large-corpus
-dotnet run -c Release -f net10.0 --project ./OfficeIMO.Toml.Benchmarks -- --mutations --seed 20261113
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -- --fetch-corpus
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -- --large-corpus
+dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Toml.Benchmarks -- --mutations --seed 20261113
 ```
 
 `--fetch-corpus` downloads every pinned file from `raw.githubusercontent.com` at its pinned commit and checks its SHA-256; `--refresh-corpus` re-lists the sources' trees and re-pins them (set `GITHUB_TOKEN` to raise the API rate limit). The cache is `--cache`, else `OFFICEIMO_TOML_CORPUS_CACHE`, else `toml-corpus` under the temporary folder.

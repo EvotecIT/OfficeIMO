@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+ROOT = HERE.parents[4]
 NOTO_ARABIC = ROOT / "Website" / "Apps" / "OfficeIMO.Web.Converter" / "Assets" / "Fonts" / "NotoSansArabic-Regular.ttf"
 CHROME_FIXTURES = ("chrome-arabic", "chrome-arabic-extended", "chrome-devanagari")
 CASES = {

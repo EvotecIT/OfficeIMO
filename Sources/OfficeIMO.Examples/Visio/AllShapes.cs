@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Visio {
             doc.UseMastersByDefault = true;
             doc.WriteMasterDeltasOnly = false;
             try {
-                string baseDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "VisioTemplates"));
+                string baseDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "VisioTemplates"));
                 string[] candidates = {
                     Path.Combine(baseDir, "DrawingWithShapes.vsdx"),
                     Path.Combine(baseDir, "DrawingWithLotsOfShapresAndArrows.vsdx")

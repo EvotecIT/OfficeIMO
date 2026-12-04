@@ -34,13 +34,13 @@ $projectName, $officeImoCase, $restrictedCase, $restrictedId = if ($Framework -e
     'OfficeIMO.Excel.Benchmarks', 'OfficeIMO.Excel.Benchmarks.MarkPflug65KXlsxBenchmarks.OfficeIMO',
     'OfficeIMO.Excel.Benchmarks.MarkPflug65KXlsxBenchmarks.EPPlus', 'epplus'
 }
-$project = Join-Path $repositoryRoot "$projectName/$projectName.csproj"
+$project = Join-Path $repositoryRoot "Sources/$projectName/$projectName.csproj"
 if (-not $NoBuild) {
     & dotnet build $project -c Release -f $Framework -nologo -v quiet
     if ($LASTEXITCODE -ne 0) { throw "Building $project failed." }
 }
 $extension = if ($Framework -eq 'net472') { 'exe' } else { 'dll' }
-$assembly = Join-Path $repositoryRoot "$projectName/bin/Release/$Framework/$projectName.$extension"
+$assembly = Join-Path $repositoryRoot "Sources/$projectName/bin/Release/$Framework/$projectName.$extension"
 if (-not (Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "No Release build at $assembly; run without -NoBuild." }
 
 function Get-ListedCases {

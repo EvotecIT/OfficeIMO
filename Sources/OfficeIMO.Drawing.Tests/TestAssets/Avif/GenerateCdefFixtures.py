@@ -11,7 +11,7 @@ def main():
     ap.add_argument('--bit-depth',type=int,choices=(8,10),default=8)
     ap.add_argument('--native-source',type=pathlib.Path);ap.add_argument('--native-build',type=pathlib.Path);args=ap.parse_args()
     if bool(args.native_source)!=bool(args.native_build):ap.error('Native source and build must be supplied together')
-    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
+    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source,build,driver=prepare_decoder(here,work,args.bit_depth,args.native_source,args.native_build,'TraceCdef.patch','read-cdef-frame')
     sources={'av1/common/cdef.c':'a2832163c6041efb3085b8322b55b3d531a69a4641db14bdb4a6e01189c2fb3f',
         'av1/common/cdef_block.c':'1a332f8523bb1daf8a21c6b67aaa9d53db760a18cf1fed8260c92cee017168ac',

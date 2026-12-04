@@ -40,9 +40,9 @@ internal sealed class DocumentationIndex {
         if (file.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))
             return file.StartsWith("PowerShell/PSWriteOffice/Examples/", StringComparison.Ordinal);
         if (!file.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) return false;
-        if (file.StartsWith("OfficeIMO", StringComparison.Ordinal) && file.EndsWith("/README.md", StringComparison.Ordinal)) return true;
-        if (file.Equals("README.md", StringComparison.Ordinal) || file.Equals($"{package}/README.md", StringComparison.Ordinal)) return true;
-        if (file.StartsWith($"OfficeIMO.{format}.", StringComparison.Ordinal) && file.EndsWith("/README.md", StringComparison.Ordinal)) return true;
+        if (file.StartsWith("Sources/OfficeIMO", StringComparison.Ordinal) && file.EndsWith("/README.md", StringComparison.Ordinal)) return true;
+        if (file.Equals("README.md", StringComparison.Ordinal) || file.Equals($"Sources/{package}/README.md", StringComparison.Ordinal)) return true;
+        if (file.StartsWith($"Sources/OfficeIMO.{format}.", StringComparison.Ordinal) && file.EndsWith("/README.md", StringComparison.Ordinal)) return true;
         if (!file.StartsWith("Docs/", StringComparison.Ordinal) && !file.StartsWith("Website/content/docs/", StringComparison.Ordinal)) return false;
         if (file.Contains("/generated/", StringComparison.OrdinalIgnoreCase) || file.Contains("/api/", StringComparison.OrdinalIgnoreCase) || file.Contains("/reference/", StringComparison.OrdinalIgnoreCase)) return false;
         string name = Path.GetFileName(file);

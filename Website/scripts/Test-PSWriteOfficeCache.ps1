@@ -8,7 +8,7 @@ try {
     $module = Join-Path $temporary 'PowerShell/PSWriteOffice'
     $site = Join-Path $temporary 'Website'
     $api = Join-Path $site 'data/apidocs/powershell'
-    $null = New-Item -ItemType Directory -Force -Path $module, $api, (Join-Path $temporary 'OfficeIMO.Word')
+    $null = New-Item -ItemType Directory -Force -Path $module, $api, (Join-Path $temporary 'Sources/OfficeIMO.Word')
     $null = New-Item -ItemType Directory -Path (Join-Path $site 'scripts')
     Set-Content -LiteralPath (Join-Path $site 'scripts/PSWriteOfficeApiDocs.Catalog.ps1') -Value '# catalog generator'
     $manifest = "@{ ModuleVersion = '1.0.0'; CmdletsToExport = @('Get-OfficeDemo'); FunctionsToExport = @() }"

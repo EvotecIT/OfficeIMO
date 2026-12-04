@@ -129,7 +129,7 @@ def main():
     for frame in entropy['framePrefixes']:
         g=geometry[frame['name']];b=next(v for v in preludes if v['name']==frame['name']);output=work/(frame['name']+'-coefficients.json')
         mode=2 if frame['name']=='multitile' else 1
-        subprocess.run([str(executable),str(here.parents[2]/frame['path']),str(frame['offset']),str(frame['length']),str(g['miRows']),str(g['miCols']),str(b['baseQ']),str(int(b['cdef'])),str(int(b['deltaQ'])),str(output),str(int(frame['alpha'])),str(int(frame['name']=='avif-opaque')),str(mode)],check=True)
+        subprocess.run([str(executable),str(here.parents[3]/frame['path']),str(frame['offset']),str(frame['length']),str(g['miRows']),str(g['miCols']),str(b['baseQ']),str(int(b['cdef'])),str(int(b['deltaQ'])),str(output),str(int(frame['alpha'])),str(int(frame['name']=='avif-opaque')),str(mode)],check=True)
         p={key:frame[key] for key in ('name','alpha','offset','length')};p.update(json.loads(output.read_text()));prefixes.append(p)
     vectors['framePrefixes']=prefixes
     output=args.output.resolve() if args.output else work/'coefficient-reference.json.gz'

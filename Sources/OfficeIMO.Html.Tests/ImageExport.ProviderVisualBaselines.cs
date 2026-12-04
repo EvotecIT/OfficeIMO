@@ -253,10 +253,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
         Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Html.Tests");
 
     private static byte[] LoadPortableFont(string fileName) {
-        DirectoryInfo repositoryRoot = Directory.GetParent(GetProjectRoot())
-            ?? throw new DirectoryNotFoundException("Could not locate the OfficeIMO repository root.");
         string fontPath = Path.Combine(
-            repositoryRoot.FullName,
+            RepositoryTestPaths.Find(),
             "Website",
             "Apps",
             "OfficeIMO.Web.Converter",

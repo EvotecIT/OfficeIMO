@@ -3,7 +3,7 @@
 This opt-in runner compares every page against an explicitly supplied DjVuLibre `ddjvu` executable. It is outside the normal solution, is not packable, and is not a product dependency or automatic download route.
 
 ```sh
-dotnet run -c Release --project OfficeIMO.DjVu.Verification -- \
+dotnet run -c Release --project Sources/OfficeIMO.DjVu.Verification -- \
   /path/to/book.djvu /path/to/ddjvu /path/to/report.json
 ```
 

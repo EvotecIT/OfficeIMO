@@ -96,7 +96,7 @@ def command_corpus(args):
         provenance[page.stem] = "authored"
     (out / "report-30p.html").write_text(report_html(), encoding="utf-8")
     provenance["report-30p"] = "authored"
-    repo = LANE.parent
+    repo = LANE.parent.parent
     for name, relative in REPO_FIXTURES.items():
         shutil.copy(repo / relative, out / (name + ".html"))
         provenance[name] = "repository"
@@ -118,7 +118,7 @@ def command_corpus(args):
 
 
 DEPLOY = {
-    "OfficeIMO": ('<ProjectReference Include="{repo}/OfficeIMO.Html/OfficeIMO.Html.csproj" />',
+    "OfficeIMO": ('<ProjectReference Include="{repo}/Sources/OfficeIMO.Html/OfficeIMO.Html.csproj" />',
                   'using OfficeIMO.Html;using OfficeIMO.Html.Pdf;'
                   'using var d=HtmlConversionDocument.Parse("<p>x</p>").ToPdf();Console.WriteLine(d.ToBytes().Length);'),
     "PeachPDF": ('<PackageReference Include="PeachPDF" Version="{peach}" />',
@@ -144,7 +144,7 @@ def command_deploy(args):
         directory = root / engine
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True)
-        reference = reference.format(repo=LANE.parent, peach=peach, pecker=pecker)
+        reference = reference.format(repo=LANE.parent.parent, peach=peach, pecker=pecker)
         (directory / "Probe.csproj").write_text(
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>'
             '<ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><SatelliteResourceLanguages>en</SatelliteResourceLanguages>'

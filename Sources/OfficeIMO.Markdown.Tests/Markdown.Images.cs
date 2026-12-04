@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_ParsesImageHints() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             const string remoteUrl = "https://images.example.test/logo.png";
             string md = $"![Local]({imagePath}){{width=40 height=30}}\n" +
                         $"![Remote]({remoteUrl}){{width=50 height=20}}";
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_UsesNaturalSizeWhenNoHints() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath})";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_RestoresDataUriImagesExportedByWordToMarkdown() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using var source = WordDocument.Create();
             source.AddParagraph("Before ");
             source.AddParagraph().AddImage(imagePath,options:new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_RendersInlineLocalImagesInsideParagraphs() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"Before ![Logo]({imagePath}) after";
 
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_FitsImageToPageContentWidthWhenEnabled() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true,
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_FitsInlineListImagesToIndentedContextWidth() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"- ![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true,
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_AppliesConfiguredImageMaxWidth() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true,
@@ -246,7 +246,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_AppliesConfiguredImageMaxWidthPercentOfContent() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true,
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_AppliesConfiguredImageMaxHeight() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions {
                 AllowLocalImages = true,
@@ -278,7 +278,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void MarkdownToWord_EmitsImageLayoutDiagnosticsWhenScaled() {
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string md = $"![Local]({imagePath}){{width=1200 height=300}}";
             var diagnostics = new List<WordMarkdownImageLayoutDiagnostic>();
 
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_WritesImageDescription() {
             using var doc = WordDocument.Create();
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             doc.AddParagraph().AddImage(imagePath);
             doc.Images[0].AltText = "Sample";
 

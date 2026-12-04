@@ -74,10 +74,10 @@ These typed methods do not compare UTF-8 spans with materialized strings.
 Run validation before measurements, from the repository root:
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-bdn
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/typed-reader-dry --noOverwrite
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --warmupCount 8 --iterationCount 10 --launchCount 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/typed-reader --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-bdn
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/typed-reader-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --warmupCount 8 --iterationCount 10 --launchCount 1 --outliers DontRemove --artifacts ./Ignore/Benchmarks/typed-reader --noOverwrite
 ```
 
 `--validate-bdn` invokes the pinned harness's compilation validator for every
@@ -92,7 +92,7 @@ Source is the default OfficeIMO input. For a published-package comparison,
 pass an explicit version when building or running the project:
 
 ```powershell
-dotnet run -c Release -p:OfficeIMOBenchmarkPackageVersion=3.4.4 --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/typed-reader-package-dry --noOverwrite
+dotnet run -c Release -p:OfficeIMOBenchmarkPackageVersion=3.4.4 --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/typed-reader-package-dry --noOverwrite
 ```
 
 For a before/after comparison using saved builds, pass
@@ -108,7 +108,7 @@ Additional sizes and coordinate variants are explicit choices:
 ```powershell
 $env:OFFICEIMO_TYPED_BENCHMARK_ROWS = '1000,50000,250000'
 $env:OFFICEIMO_TYPED_BENCHMARK_SHAPES = 'Original,SharedStrings,RowReferences,Dimension'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate
 ```
 
 `RowReferences` adds sequential row indices. `Dimension` adds `A1:D{rows + 1}`.
@@ -176,8 +176,8 @@ Setup prints the default-header diagnostic separately. Typed scans have a real
 header and use explicit date getters, so these corrections apply only to raw reads.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-raw
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*RawReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/raw-reader-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-raw
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*RawReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/raw-reader-dry --noOverwrite
 ```
 
 The three format values add nine cases per class. The existing
@@ -221,8 +221,8 @@ relationship targets. Both outputs are then read completely by ExcelReader and
 Sylvan, checking every value and row order. Output validation is outside timings.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*WriterBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/writer-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*WriterBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/writer-dry --noOverwrite
 ```
 
 The row-count setting and source, saved-build, and package switches apply to
@@ -261,8 +261,8 @@ asynchronous disk/network I/O behavior or scalability under blocked I/O.
 
 ```powershell
 $env:OFFICEIMO_TYPED_BENCHMARK_SHAPES = 'Original,SharedStrings'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-async
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedAsyncReadBenchmarks*' '*RawAsyncReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/async-reader-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-async
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*TypedAsyncReadBenchmarks*' '*RawAsyncReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/async-reader-dry --noOverwrite
 ```
 
 ## Real-data and string-heavy inputs
@@ -306,9 +306,9 @@ length distinction.
 
 ```powershell
 $env:OFFICEIMO_BENCHMARK_DATA = './Ignore/Benchmarks/fixtures/65k'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-real
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-strings
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*RealDataReadBenchmarks*' '*StringHeavyReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/large-input-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-real
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-strings
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*RealDataReadBenchmarks*' '*StringHeavyReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/large-input-dry --noOverwrite
 ```
 
 ## Public borrowed UTF-8 scans
@@ -343,7 +343,7 @@ use `OFFICEIMO_TYPED_BENCHMARK_ROWS`; shared-string sizes use the separate
 `OFFICEIMO_BENCHMARK_DATA` as described above to reuse hash-verified local fixtures.
 
 ```powershell
-$project = './Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj'
+$project = './Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj'
 $env:OFFICEIMO_TYPED_BENCHMARK_ROWS = '50000'
 $env:OFFICEIMO_SHARED_UTF8_BENCHMARK_ROWS = '65536'
 dotnet run -c Release --project $project -p:OfficeIMOBenchmarkNewApis=true -- --validate-public-utf8
@@ -412,10 +412,10 @@ valid-output speed ranking. This is separate from their successful sequential
 cell-value checks through ExcelReader and Sylvan.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write-options
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*CompactWriterBenchmarks*' '*NativeWriterBenchmarks*' '*ConfiguredXlsbWriterBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/writer-options-dry --noOverwrite
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-native-xlsb-controls
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*NativeXlsbWarmSaveControlBenchmarks*' '*NativeXlsbFirstSaveControlBenchmarks*' --artifacts ./Ignore/Benchmarks/native-save-controls --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write-options
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*CompactWriterBenchmarks*' '*NativeWriterBenchmarks*' '*ConfiguredXlsbWriterBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/writer-options-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-native-xlsb-controls
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*NativeXlsbWarmSaveControlBenchmarks*' '*NativeXlsbFirstSaveControlBenchmarks*' --artifacts ./Ignore/Benchmarks/native-save-controls --noOverwrite
 ```
 
 Set `-p:OfficeIMOBenchmarkNewApis=true` when compiling optional cases that call
@@ -456,9 +456,9 @@ package checks and both independent readers. The file must preserve the typed
 fixture's `Name`, `Id`, `Date`, `Value` headers, values, order and native types.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write-records
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-write-utf8
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-native-written ./native-output.xlsb 50000
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-write-records
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-write-utf8
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-native-written ./native-output.xlsb 50000
 ```
 
 ## Optional CSV and Arrow builds
@@ -535,7 +535,7 @@ size. The older `CsvParallelAggregateBenchmarks` caller loop over mapped results
 is a separate `CsvCallerReductionDiagnostic` category without paired ratios.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-direct-aggregate
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-direct-aggregate
 ```
 
 The explicit `--validate-csv-direct-aggregate-scale` command uses the measured
@@ -545,7 +545,7 @@ original 4.3M, 8M, and 3M inputs. For a bounded choice of degrees:
 
 ```powershell
 $env:OFFICEIMO_CSV_PARALLEL_BENCHMARK_DOP = '1,4'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-direct-aggregate-scale
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-direct-aggregate-scale
 ```
 
 `CsvRealDataReadBenchmarks` preserves the stream and direct-memory reads of the
@@ -568,8 +568,8 @@ finalization. Setup checks every header, field and row order with OfficeIMO and
 Sylvan. The existing explicit row-writing comparison remains separate.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-real-csv
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -- --validate-csv-record-write
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-real-csv
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -- --validate-csv-record-write
 ```
 
 `OfficeIMOBenchmarkArrow=true` includes the optional Arrow owner and
@@ -593,11 +593,11 @@ its Apache.Arrow.Scalars dependency use Apache-2.0. These dependencies remain in
 this opt-in comparison project.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -- --validate-csv-struct
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-borrowed-async
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-parallel
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -p:OfficeIMOBenchmarkArrow=true -- --validate-arrow
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -- --validate-csv-struct
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-borrowed-async
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-parallel
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -p:OfficeIMOBenchmarkArrow=true -- --validate-arrow
 ```
 
 ## ADO access and first use
@@ -626,9 +626,9 @@ measure cold initialization allocation. Keep these timing and allocation scopes
 distinct when publishing results.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-ado
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-cold
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*ColdStartReadBenchmarks*' '*ColdStartWriteBenchmarks*' --artifacts ./Ignore/Benchmarks/first-use --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-ado
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-cold
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*ColdStartReadBenchmarks*' '*ColdStartWriteBenchmarks*' --artifacts ./Ignore/Benchmarks/first-use --noOverwrite
 ```
 
 ## Ordinary mapping strategies
@@ -648,8 +648,8 @@ mapping configuration/binding. No generator assembly becomes a runtime dependenc
 Keep these ordinary-model strategies separate from borrowed ref-struct mapping.
 
 ```powershell
-dotnet run -c Release -p:OfficeIMOBenchmarkGeneratedMapping=true --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-generated
-dotnet run -c Release -p:OfficeIMOBenchmarkGeneratedMapping=true --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*GeneratedModelReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/generated-model-dry --noOverwrite
+dotnet run -c Release -p:OfficeIMOBenchmarkGeneratedMapping=true --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-generated
+dotnet run -c Release -p:OfficeIMOBenchmarkGeneratedMapping=true --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --filter '*GeneratedModelReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/generated-model-dry --noOverwrite
 ```
 
 The row-count selector and saved-assembly or package selectors apply to this lane.
@@ -719,11 +719,11 @@ defaults to 65,536 data rows; `OFFICEIMO_STRING_BENCHMARK_ROWS` accepts exactly 
 count for this command. Run each storage/text policy in a fresh process:
 
 ```powershell
-dotnet build -c Release -p:OfficeIMOBenchmarkNewApis=true ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj
-dotnet ./Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Stored Materialized
-dotnet ./Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Stored Utf8
-dotnet ./Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Deflated Materialized
-dotnet ./Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Deflated Utf8
+dotnet build -c Release -p:OfficeIMOBenchmarkNewApis=true ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj
+dotnet ./Sources/Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Stored Materialized
+dotnet ./Sources/Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Stored Utf8
+dotnet ./Sources/Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Deflated Materialized
+dotnet ./Sources/Benchmarks/ExcelReaderTyped/bin/Release/net10.0/ExcelReaderTyped.Benchmarks.dll --measure-shared-memory Deflated Utf8
 ```
 
 The saved-assembly and package selectors also apply. The command generates and
@@ -782,10 +782,10 @@ existing absolute directory to preserve the two qualified workbooks for native
 Excel inspection; normal BDN setup keeps outputs in memory.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-models
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-real-typed
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-shared-stages
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-shared-utf8
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-models
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-real-typed
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -- --validate-shared-stages
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-shared-utf8
 ```
 
 The shared UTF-8 qualification command defaults to the complete 100,000 data
@@ -794,7 +794,7 @@ that BenchmarkDotNet can build and execute all twelve generated workload cases:
 
 ```powershell
 $env:OFFICEIMO_SHARED_UTF8_BENCHMARK_ROWS = '100'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*SharedStringUtf8ReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/shared-utf8-dry --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*SharedStringUtf8ReadBenchmarks*' --job Dry --artifacts ./Ignore/Benchmarks/shared-utf8-dry --noOverwrite
 Remove-Item Env:\OFFICEIMO_SHARED_UTF8_BENCHMARK_ROWS
 ```
 
@@ -812,7 +812,7 @@ checks all headers and 400,000 values, types, order/count, ZIP CRCs, and
 relationships. The ordinary OfficeIMO coordinate defaults remain enabled.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -p:OfficeIMOBenchmarkArrow=true -- --validate-write-arrow-strings
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -p:OfficeIMOBenchmarkArrow=true -- --validate-write-arrow-strings
 ```
 
 ## Authenticated encrypted workbooks
@@ -865,11 +865,11 @@ Set existing absolute corpus and task-cache directories, then prepare once and
 qualify before measuring. Use the same cached files for before/after runs:
 
 ```powershell
-$env:OFFICEIMO_ENCRYPTED_BENCHMARK_CORPUS = (Resolve-Path ./OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus).Path
+$env:OFFICEIMO_ENCRYPTED_BENCHMARK_CORPUS = (Resolve-Path ./Sources/OfficeIMO.TestAssets/Documents/ExcelEncryptionCorpus).Path
 $env:OFFICEIMO_ENCRYPTED_BENCHMARK_CACHE = '<existing-absolute-task-cache-directory>'
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --prepare-encrypted
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-encrypted
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*EncryptedVerifiedReadBenchmarks*' --artifacts ./Ignore/Benchmarks/encrypted-verified --noOverwrite
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --prepare-encrypted
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-encrypted
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --filter '*EncryptedVerifiedReadBenchmarks*' --artifacts ./Ignore/Benchmarks/encrypted-verified --noOverwrite
 ```
 
 `TypedStreamAsyncReadBenchmarks` adds public asynchronous stream opening to the
@@ -888,7 +888,7 @@ separate source diagnostic. Qualification checks byte-identical output and every
 field with independent readers, plus escaping, null/empty, and Unicode cases.
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-utf8-writer
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkCsv=true -p:OfficeIMOBenchmarkNewApis=true -- --validate-csv-utf8-writer
 ```
 
 `ConfiguredXlsbWriterBenchmarks` retains the normal OfficeIMO model/save operation
@@ -911,5 +911,5 @@ must reference the deduplicated table for every text cell. An unused empty table
 does not invalidate otherwise inline output. The short qualification command is:
 
 ```powershell
-dotnet run -c Release --project ./Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-write-xlsb-options
+dotnet run -c Release --project ./Sources/Benchmarks/ExcelReaderTyped/ExcelReaderTyped.Benchmarks.csproj -p:OfficeIMOBenchmarkNewApis=true -- --validate-write-xlsb-options
 ```

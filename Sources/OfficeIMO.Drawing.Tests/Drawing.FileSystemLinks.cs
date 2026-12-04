@@ -63,7 +63,7 @@ public sealed class OfficeFileSystemLinksTests {
     [InlineData("OfficeIMO.Core", "OfficeCloudFontFiles.Catalog.cs")]
     [InlineData("OfficeIMO.Pdf", "Model", "PdfFontInput.cs")]
     public void SystemFontDiscoveryDoesNotReadEntryAttributes(params string[] relativePath) {
-        string source = File.ReadAllText(Path.Combine(new[] { RepositoryTestPaths.Find() }.Concat(relativePath).ToArray()));
+        string source = File.ReadAllText(Path.Combine(new[] { RepositoryTestPaths.Find(), "Sources" }.Concat(relativePath).ToArray()));
 
         Assert.DoesNotMatch(new Regex(@"\.Attributes\b(?!\s*\()"), source);
         Assert.DoesNotContain("GetAttributes(", source);

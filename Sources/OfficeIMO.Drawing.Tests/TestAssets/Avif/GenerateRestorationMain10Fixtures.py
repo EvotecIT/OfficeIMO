@@ -10,7 +10,7 @@ def main():
     ap.add_argument('--output',type=pathlib.Path);ap.add_argument('--native-source',type=pathlib.Path);ap.add_argument('--native-build',type=pathlib.Path)
     args=ap.parse_args()
     if bool(args.native_source)!=bool(args.native_build):ap.error('Native source/build must be supplied together')
-    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
+    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source,build,driver=prepare_decoder(here,work,10,args.native_source,args.native_build,'TraceSuperres.patch','read-restored-main10-frame')
     sources={'av1/common/restoration.c':'5a547e46f94b52e8117cc9e9f47e60c9677e6ea3e82f3f1a49047fd57611c92d',
         'av1/common/convolve.c':'979df52cfcbe8046d9057aecc350b62128f8801c01a810e16988ca0e31e511dd'}

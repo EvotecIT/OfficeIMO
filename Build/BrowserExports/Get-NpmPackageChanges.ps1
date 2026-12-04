@@ -94,7 +94,7 @@ $exactPaths = @(
     'Build/BrowserExports/Get-NpmReleaseEligibility.ps1'
 )
 $paths = @($diff.Output.Split([char]0) | Where-Object {
-    $_ -cmatch '^OfficeIMO\.JavaScript/(src|bundles|scripts)/' -or $exactPaths -ccontains $_
+    $_ -cmatch '^Sources/OfficeIMO\.JavaScript/(src|bundles|scripts)/' -or $exactPaths -ccontains $_
 })
 [pscustomobject]@{
     Changed = $paths.Count -gt 0

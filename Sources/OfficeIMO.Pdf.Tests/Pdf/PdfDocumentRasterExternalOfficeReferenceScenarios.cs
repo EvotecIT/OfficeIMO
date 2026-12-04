@@ -355,6 +355,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         string fontDirectory = Path.GetFullPath(Path.Combine(
             GetPdfTestsProjectRoot(),
             "..",
+            "..",
             "Website",
             "Apps",
             "OfficeIMO.Web.Converter",

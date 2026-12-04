@@ -55,7 +55,7 @@ retains the complete decoded member array. This is an allocation and elapsed-tim
 tradeoff, not a peak-RSS bound or a throughput guarantee.
 
 ```sh
-dotnet run -c Release -f net10.0 --project OfficeIMO.Archives.Benchmarks -- --filter '*VerifiedZipCopy*' --artifacts "$scratch/verified-copy"
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- --filter '*VerifiedZipCopy*' --artifacts "$scratch/verified-copy"
 ```
 
 Use a task-owned scratch directory for output and `TMPDIR`/`TEMP` for spool files.

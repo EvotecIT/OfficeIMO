@@ -36,7 +36,7 @@ Inside PowerShell, `-Workload csv,xlsx` selects both in one run.
 `OfficeIMO.Reader.Benchmarks` measures format detection, extraction, chunking, and transport across a mixed document corpus. The committed baseline records 25 cases across 14 formats with the runtime and machine context retained.
 
 ```shell
-dotnet run -c Release --project OfficeIMO.Reader.Benchmarks -- evidence --help
+dotnet run -c Release --project Sources/OfficeIMO.Reader.Benchmarks -- evidence --help
 ```
 
 ## Performance guardrails
@@ -44,8 +44,8 @@ dotnet run -c Release --project OfficeIMO.Reader.Benchmarks -- evidence --help
 PDF and RTF expose explicit budget-verification modes:
 
 ```shell
-dotnet run -c Release --project OfficeIMO.Pdf.Benchmarks -- --verify-budgets
-dotnet run -c Release --project OfficeIMO.Rtf.Benchmarks -- --verify-budgets
+dotnet run -c Release --project Sources/OfficeIMO.Pdf.Benchmarks -- --verify-budgets
+dotnet run -c Release --project Sources/OfficeIMO.Rtf.Benchmarks -- --verify-budgets
 ```
 
 The opt-in PDF Performance Evidence workflow checks allocation, retained memory,

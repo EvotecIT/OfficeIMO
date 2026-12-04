@@ -170,7 +170,7 @@ public class DrawingArchitectureTests {
     }
 
     private static XDocument LoadProject(string folder, string fileName) =>
-        XDocument.Load(Path.Combine(RepositoryRoot, folder, fileName));
+        XDocument.Load(Path.Combine(RepositoryRoot, "Sources", folder, fileName));
 
     private static IReadOnlyList<string> GetReferencedItems(XDocument project, string elementName) =>
         project
@@ -184,7 +184,7 @@ public class DrawingArchitectureTests {
     private static string ReadProjectSource(string projectFolder) =>
         string.Join(
             Environment.NewLine,
-            Directory.GetFiles(Path.Combine(RepositoryRoot, projectFolder), "*.cs", SearchOption.AllDirectories)
+            Directory.GetFiles(Path.Combine(RepositoryRoot, "Sources", projectFolder), "*.cs", SearchOption.AllDirectories)
                 .Select(File.ReadAllText));
 
     private static IEnumerable<string> EnumerateImageRenderingOwnerSource() {
@@ -200,7 +200,7 @@ public class DrawingArchitectureTests {
         };
 
         foreach (string projectFolder in projectFolders) {
-            foreach (string filePath in Directory.GetFiles(Path.Combine(RepositoryRoot, projectFolder), "*.cs", SearchOption.AllDirectories)) {
+            foreach (string filePath in Directory.GetFiles(Path.Combine(RepositoryRoot, "Sources", projectFolder), "*.cs", SearchOption.AllDirectories)) {
                 string normalized = filePath.Replace('\\', '/');
                 if (!normalized.Contains("/obj/", StringComparison.OrdinalIgnoreCase) &&
                     !normalized.EndsWith("/Properties/AssemblyInfo.cs", StringComparison.OrdinalIgnoreCase)) {

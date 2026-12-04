@@ -38,7 +38,7 @@ class SelectionTests(unittest.TestCase):
         self.stage()
 
     def project(self, name, dependency=None):
-        path = self.root / name / (Path(name).name + ".csproj")
+        path = self.root / "Sources" / name / (Path(name).name + ".csproj")
         path.parent.mkdir(parents=True, exist_ok=True)
         reference = f'<ItemGroup><ProjectReference Include="../{dependency}/{dependency}.csproj" /></ItemGroup>' if dependency else ""
         path.write_text(f'<Project Sdk="Microsoft.NET.Sdk">{reference}</Project>')
@@ -83,7 +83,7 @@ class SelectionTests(unittest.TestCase):
                 self.assertFalse(result["full"])
 
     def test_deleted_or_new_unmapped_project_fails_open(self):
-        result = self.choose("OfficeIMO.Unknown/OfficeIMO.Unknown.csproj")
+        result = self.choose("Sources/OfficeIMO.Unknown/OfficeIMO.Unknown.csproj")
         self.assertTrue(result["suites"]["word"])
         self.assertTrue(result["suites"]["csv"])
 
@@ -91,14 +91,14 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.New.Tests")
         self.stage()
         with self.assertRaisesRegex(ValueError, "OfficeIMO.New.Tests"):
-            self.choose("OfficeIMO.New.Tests/OfficeIMO.New.Tests.csproj")
+            self.choose("Sources/OfficeIMO.New.Tests/OfficeIMO.New.Tests.csproj")
 
     def test_library_without_a_named_suite_selects_the_build_lane(self):
         self.project("OfficeIMO.New")
         self.stage()
-        result = self.choose("OfficeIMO.New/OfficeIMO.New.csproj")
+        result = self.choose("Sources/OfficeIMO.New/OfficeIMO.New.csproj")
         self.assertTrue(result["suites"]["build-matrix"])
-        self.assertIn("OfficeIMO.New/OfficeIMO.New.csproj", result["projects"])
+        self.assertIn("Sources/OfficeIMO.New/OfficeIMO.New.csproj", result["projects"])
 
     def test_executable_markdown_fixtures_select_contracts(self):
         for path in ["Sources/OfficeIMO.TestAssets/Documents/MarkdownVisuals/chart-summary.md",
@@ -186,7 +186,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_linked_powershell_asset_still_selects_its_managed_consumer(self):
         path = self.root / "Sources/OfficeIMO.CSV.Tests/OfficeIMO.CSV.Tests.csproj"
-        path.write_text('<Project><ItemGroup><Content Include="../PowerShell/PSWriteOffice/*.ps1" /></ItemGroup></Project>')
+        path.write_text('<Project><ItemGroup><Content Include="../../PowerShell/PSWriteOffice/*.ps1" /></ItemGroup></Project>')
         result = self.choose("PowerShell/PSWriteOffice/PSWriteOffice.Tests.ps1")
         self.assertTrue(result["suites"]["powershell"])
         self.assertTrue(result["suites"]["csv"])
@@ -234,7 +234,7 @@ class SelectionTests(unittest.TestCase):
     def test_powershell_root_property_keeps_library_consumers(self):
         path = self.root / "PowerShell/PSWriteOffice/Sources/PSWriteOffice/PSWriteOffice.csproj"
         path.parent.mkdir(parents=True)
-        path.write_text('<Project><ItemGroup><ProjectReference Include="$(OfficeIMORoot)\\OfficeIMO.Word\\OfficeIMO.Word.csproj" /></ItemGroup></Project>')
+        path.write_text('<Project><ItemGroup><ProjectReference Include="$(OfficeIMORoot)\\Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj" /></ItemGroup></Project>')
         self.stage()
         result = self.choose("Sources/OfficeIMO.Word/Save.cs")
         self.assertIn(path.relative_to(self.root).as_posix(), result["projects"])

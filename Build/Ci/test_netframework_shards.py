@@ -17,7 +17,7 @@ spec.loader.exec_module(selection)
 
 
 def contract(name):
-    return {"name": name, "project": f"OfficeIMO.{name}.Tests/OfficeIMO.{name}.Tests.csproj"}
+    return {"name": name, "project": f"Sources/OfficeIMO.{name}.Tests/OfficeIMO.{name}.Tests.csproj"}
 
 
 class ShardTests(unittest.TestCase):

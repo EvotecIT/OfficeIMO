@@ -75,7 +75,7 @@ def main():
         # Independent FFmpeg header traces: filter-intra=1 on all items; screen-content only on the color item.
         screen = frame['name'] == 'avif-opaque'
         output = work / (frame['name'] + '-palettes.json')
-        subprocess.run([str(executable), str(here.parents[2] / frame['path']), str(frame['offset']), str(frame['length']),
+        subprocess.run([str(executable), str(here.parents[3] / frame['path']), str(frame['offset']), str(frame['length']),
                         str(g['miRows']), str(g['miCols']), str(b['baseQ']), str(int(b['cdef'])), str(int(b['deltaQ'])),
                         str(output), str(int(frame['alpha'])), str(int(screen))], check=True)
         prefix = {key: frame[key] for key in ('name', 'alpha', 'offset', 'length')}

@@ -7,7 +7,7 @@ from GenerateReconstructionFixtures import SOURCE
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--work-dir',required=True,type=pathlib.Path);ap.add_argument('--output',type=pathlib.Path);args=ap.parse_args()
-    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[2];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
+    here=pathlib.Path(__file__).resolve().parent;repo=here.parents[3];work=args.work_dir.resolve();work.mkdir(parents=True,exist_ok=True)
     source=work/'native-aom';build=work/'native-build';patch=here/'TraceSuperres.patch';producer_patch=here/'ForceRestorationUnits.patch'
     if not source.exists():run(['git','clone','--depth','1','--branch','v3.13.1','https://aomedia.googlesource.com/aom',source])
     assert subprocess.check_output(['git','-C',source,'rev-parse','HEAD'],text=True).strip()==COMMIT

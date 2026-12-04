@@ -19,9 +19,9 @@ if ($OriginalFrameworkSelection) {
 }
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-# Production projects live at the repository root. Exclude qualification
+# Production projects live under Sources. Exclude qualification
 # hosts; the portable source generator is built separately.
-$projects = Get-ChildItem -Directory -Filter 'OfficeIMO.*' | Where-Object {
+$projects = Get-ChildItem -LiteralPath Sources -Directory -Filter 'OfficeIMO.*' | Where-Object {
   $_.Name -notmatch '\.(Tests|VerifyTests|Benchmarks|Examples|AotSmoke|[^.]*Verification)(\.|$)' -and
   $_.Name -ne 'OfficeIMO.Data.Generators'
 } | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter *.csproj } | Sort-Object FullName

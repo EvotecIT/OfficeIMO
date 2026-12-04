@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(VisualMarkdownFixtures))]
         public void MarkdownToWord_VisualFixtures_AvoidEscapeArtifacts_AndFitImages(string fixtureName) {
             string fixturePath = Path.Combine(AppContext.BaseDirectory, "Documents", "MarkdownVisuals", fixtureName);
-            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             string markdown = File.ReadAllText(fixturePath).Replace("{{LOCAL_IMAGE}}", imagePath);
 
             var options = new MarkdownWordExportOptions {

@@ -15,7 +15,7 @@ from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook, new_outp
 
 
 SAMPLE = (
-    Path(__file__).resolve().parents[3]
+    Path(__file__).resolve().parents[4]
     / "Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/notebook-report.ipynb"
 )
 

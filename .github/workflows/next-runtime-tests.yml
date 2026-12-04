@@ -46,14 +46,14 @@ jobs:
           curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
           bash "$RUNNER_TEMP/dotnet-install.sh" --runtime dotnet --channel "$CHANNEL" --install-dir "$RUNNER_TEMP/dotnet-next" --no-path
       - name: Build ${{ matrix.project }} for net10.0
-        run: dotnet build "$PROJECT/$PROJECT.csproj" --configuration Release --framework net10.0 -m:1
+        run: dotnet build "Sources/$PROJECT/$PROJECT.csproj" --configuration Release --framework net10.0 -m:1
       - name: Test ${{ matrix.project }} on .NET ${{ inputs.channel }}
         run: |
           # The separate runtime directory holds only the newer runtime, so Major roll-forward
           # cannot fall back to net10.0; vstest launches the test host with the same host.
           vstest="$DOTNET_ROOT/sdk/$(dotnet --version)/vstest.console.dll"
           DOTNET_ROOT="$RUNNER_TEMP/dotnet-next" DOTNET_ROLL_FORWARD=Major \
-            "$RUNNER_TEMP/dotnet-next/dotnet" "$vstest" "$PROJECT/bin/Release/net10.0/$PROJECT.dll" \
+            "$RUNNER_TEMP/dotnet-next/dotnet" "$vstest" "Sources/$PROJECT/bin/Release/net10.0/$PROJECT.dll" \
             --TestCaseFilter:"Category!=Performance" --logger:"trx;LogFileName=$PROJECT.trx" --ResultsDirectory:TestResults
       - uses: actions/upload-artifact@v7
         if: always()

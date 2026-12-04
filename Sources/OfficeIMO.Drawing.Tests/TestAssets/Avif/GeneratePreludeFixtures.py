@@ -53,7 +53,7 @@ def main():
         g = geometry[f['name']]
         q, cdef, delta = settings[f['name']]
         result = work / (f['name'] + '-prelude.json')
-        subprocess.run([str(executable), str(here.parents[2] / f['path']), str(f['offset']), str(f['length']),
+        subprocess.run([str(executable), str(here.parents[3] / f['path']), str(f['offset']), str(f['length']),
                         str(g['miRows']), str(g['miCols']), str(q), str(cdef), str(delta), str(result)], check=True)
         prefix = {key: f[key] for key in ('name', 'alpha', 'offset', 'length')}
         prefix.update({'baseQ': q, 'cdef': bool(cdef), 'deltaQ': bool(delta)})

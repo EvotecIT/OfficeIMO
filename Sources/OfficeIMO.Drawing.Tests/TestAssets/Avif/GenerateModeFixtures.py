@@ -57,7 +57,7 @@ def main():
         b = next(v for v in preludes if v['name'] == f['name'])
         # allow_intrabc is zero in all three independently traced frame headers.
         result = work / (f['name'] + '-modes.json')
-        subprocess.run([str(executable), str(here.parents[2] / f['path']), str(f['offset']), str(f['length']),
+        subprocess.run([str(executable), str(here.parents[3] / f['path']), str(f['offset']), str(f['length']),
                         str(g['miRows']), str(g['miCols']), str(b['baseQ']), str(int(b['cdef'])), str(int(b['deltaQ'])),
                         str(result), str(int(f['alpha']))], check=True)
         prefix = {key: f[key] for key in ('name', 'alpha', 'offset', 'length')}

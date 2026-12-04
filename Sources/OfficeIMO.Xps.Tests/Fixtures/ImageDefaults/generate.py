@@ -28,7 +28,7 @@ for mode, image in (('rgb', rgb), ('rgba', rgba), ('gray', gray)):
     record(mode+'-calibrated.tif', image, tiffinfo=calibration, compression='raw')
 orientation = TiffImagePlugin.ImageFileDirectory_v2(); orientation[274] = 6
 record('rgb-oriented.tif', rgb, tiffinfo=orientation, compression='raw')
-repo = next(p for p in root.parents if (p / 'OfficeIMO.Core').is_dir())
+repo = next(p for p in root.parents if (p / 'Sources' / 'OfficeIMO.Core').is_dir())
 profile = repo / 'Sources/OfficeIMO.Drawing.Tests/TestAssets/IccColorCorpus/littlecms-rgb-matrix.icc'
 record('rgb-oriented-profile.tif', rgb, tiffinfo=orientation, compression='raw', icc_profile=profile.read_bytes())
 record('rgba-unspecified.tif', rgba, compression='raw')

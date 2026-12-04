@@ -11,8 +11,8 @@ OneImage (pure managed) runs in every lane on `net10.0` only, because the packag
 Correctness comes before timing. PNG, TIFF LZW, and lossless WebP require exact full-buffer RGBA equality. The JPEG lane requires complete decode, equal dimensions, and a full-buffer mean absolute channel error no greater than 1.5 against every independent decoder so normal color-conversion and rounding differences remain distinguishable from material output defects.
 
 ```powershell
-dotnet run --project OfficeIMO.Drawing.Benchmarks.Comparisons -c Release -f net10.0 -- --validate
-dotnet run --project OfficeIMO.Drawing.Benchmarks.Comparisons -c Release -f net10.0 -- --job Dry --filter '*ImagePng*Benchmarks*'
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks.Comparisons -c Release -f net10.0 -- --validate
+dotnet run --project Sources/OfficeIMO.Drawing.Benchmarks.Comparisons -c Release -f net10.0 -- --job Dry --filter '*ImagePng*Benchmarks*'
 ```
 
 On heterogeneous or multi-CCD processors, collect comparative evidence through the repository runner with a reviewed affinity mask that keeps the benchmark on one representative processor region. For example, this host exposes one CCD as logical processors 0-15:

@@ -59,7 +59,7 @@ def main():
         mode = 2 if frame['name'] == 'multitile' else 1
         screen = frame['name'] == 'avif-opaque'
         output = work / (frame['name'] + '-transforms.json')
-        subprocess.run([str(executable), str(here.parents[2] / frame['path']), str(frame['offset']), str(frame['length']),
+        subprocess.run([str(executable), str(here.parents[3] / frame['path']), str(frame['offset']), str(frame['length']),
                         str(g['miRows']), str(g['miCols']), str(b['baseQ']), str(int(b['cdef'])), str(int(b['deltaQ'])),
                         str(output), str(int(frame['alpha'])), str(int(screen)), str(mode)], check=True)
         prefix = {key: frame[key] for key in ('name', 'alpha', 'offset', 'length')}

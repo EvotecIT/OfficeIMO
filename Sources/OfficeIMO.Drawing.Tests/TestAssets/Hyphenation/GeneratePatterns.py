@@ -3,7 +3,7 @@ Usage: python GeneratePatterns.py <source-directory>
 """
 from pathlib import Path
 import hashlib, json, re, sys
-root = Path(__file__).resolve().parents[3]
+root = Path(__file__).resolve().parents[4]
 source = Path(sys.argv[1])
 output = root / 'Sources/OfficeIMO.Core/Typography/Hyphenation'
 output.mkdir(parents=True, exist_ok=True)

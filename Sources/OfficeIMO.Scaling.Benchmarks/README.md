@@ -11,11 +11,11 @@ lane can't get faster by doing less work.
 
 ```powershell
 # Quick stopwatch sweep: per-unit time and allocation, and the growth between the last two sizes
-dotnet run -c Release -f net10.0 --project OfficeIMO.Scaling.Benchmarks -- --scan
-dotnet run -c Release -f net10.0 --project OfficeIMO.Scaling.Benchmarks -- --scan --filter Word. --sizes 100,1000,5000
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Scaling.Benchmarks -- --scan
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Scaling.Benchmarks -- --scan --filter Word. --sizes 100,1000,5000
 
 # BenchmarkDotNet run with µs/unit and B/unit columns
-dotnet run -c Release -f net10.0 --project OfficeIMO.Scaling.Benchmarks -- --filter "*FormatScaling*"
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Scaling.Benchmarks -- --filter "*FormatScaling*"
 # Only some lanes
 $env:OFFICEIMO_SCALING_LANES = "Word.AddComment,Excel.AddSheet"
 ```

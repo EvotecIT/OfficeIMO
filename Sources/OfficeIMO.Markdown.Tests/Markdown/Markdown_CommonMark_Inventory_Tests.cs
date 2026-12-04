@@ -30,7 +30,7 @@ public sealed class Markdown_CommonMark_Inventory_Tests {
     }
 
     private static string GetRepositoryPath(params string[] segments) {
-        string path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..");
+        string path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..");
         foreach (string segment in segments) {
             path = Path.Combine(path, segment);
         }

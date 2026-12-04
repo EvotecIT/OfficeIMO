@@ -10,7 +10,7 @@ Run from the repository root with the adapter's ChartForgeX source-project confi
 $outputRoot = if ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [System.IO.Path]::GetTempPath() }
 if (-not (Test-Path -LiteralPath $outputRoot -PathType Container)) { throw 'The configured output volume is not available.' }
 $outputDirectory = Join-Path $outputRoot 'officeimo-chartforgex-delivery'
-dotnet run --project ./OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj -c Release -f net10.0 -- $outputDirectory
+dotnet run --project ./Sources/OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj -c Release -f net10.0 -- $outputDirectory
 ```
 
 The output directory contains the source SVG/PNG images, a seven-page DOCX/PDF, a seven-sheet XLSX, a seven-slide PPTX, and a four-page editable VSDX with the light and dark topology and flow diagrams. The JSON reports describe placement conversion and native Visio fidelity. Managed PNG previews reopen the saved files and render their document layouts; SVG previews expose the saved editable Visio geometry.
@@ -20,7 +20,7 @@ Managed Word previews use OfficeIMO's estimated pagination. Managed Excel and Po
 On Windows with PowerPoint Desktop installed, reuse that output directory and explicitly request the development reference-render lane:
 
 ```powershell
-dotnet run --project ./OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj -c Release -f net10.0 -- $outputDirectory --native-powerpoint
+dotnet run --project ./Sources/OfficeIMO.ChartForgeX.Examples/OfficeIMO.ChartForgeX.Examples.csproj -c Release -f net10.0 -- $outputDirectory --native-powerpoint
 ```
 
 The non-packable example links the shared development verifier from `Build/Verification/PowerPoint`; no COM renderer is included in the shipped OfficeIMO assemblies. That opt-in produces `powerpoint-desktop/` and a separate result report. Unavailable or failed native rendering returns a nonzero exit code; it does not fall back to managed images and claim native proof. Ordinary generation and managed rendering do not launch Office applications.

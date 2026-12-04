@@ -12,8 +12,8 @@ Build the packages listed in `fluent-ledger.json` for every framework it names, 
 
 ```sh
 for p in $(python3 -c "import json;print(' '.join(json.load(open('Build/ApiMap/FluentLedger/fluent-ledger.json'))['packages']))"); do
-  dotnet build $p/$p.csproj -c Release -f net10.0
-  dotnet build $p/$p.csproj -c Release -f netstandard2.0
+  dotnet build Sources/$p/$p.csproj -c Release -f net10.0
+  dotnet build Sources/$p/$p.csproj -c Release -f netstandard2.0
 done
 dotnet run --project Build/ApiMap/FluentLedger -c Release -- .
 ```
