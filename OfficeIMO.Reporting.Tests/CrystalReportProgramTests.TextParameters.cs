@@ -1,7 +1,9 @@
 using System.Data;
 using System.Globalization;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -48,6 +50,66 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Equal("REPORT_PARAMETER_RANGE", failure.Code);
             Assert.Equal("Posting basis", failure.Location);
         }
+    }
+
+    [Fact]
+    public void CrystalWildcardSelectionExportsItsBlankFallbackAndLiteralPatternCharacters() {
+        const string parameter = "Search text";
+        const string field = "Items.Label";
+        byte[] source = Record(0x0077, Record(0x0076,
+            Record(0x0071, Name("Record Selection"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(2), Reference(field, 0, 1), Reference("?" + parameter, 5, 1),
+            FormulaSource("if {?Search text} = \"\" then true else {Items.Label} like \"*\" + {?Search text} + \"*\""),
+            [1], [0, 0, 1, .. new byte[16]]), new byte[4]);
+        var program = Compile(DeclarativeDefinition(additionalParameter: TextParameter(parameter, 4, command: false, choices: []),
+            recordSelection: source), promptLength: 16);
+        var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [
+            new ReportTextItem(new ReportRectangle(0, 0, 180, 15), [new CrystalStaticExpression("Description", field)], 10)
+        ], detailDataset: program.Dataset.Name);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [
+            new ReportSection(220, 320, 12, 12, 12, 12, 20, [detail], new ReportPageBands([], [], []))
+        ], CultureInfo.GetCultureInfo("en-US"), parameters: program.Parameters);
+
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)1, "ab");
+        rows.Rows.Add((short)2, "AB");
+        rows.Rows.Add((short)3, "a#b");
+        rows.Rows.Add((short)4, "a4b");
+        rows.Rows.Add((short)5, DBNull.Value);
+        rows.Rows.Add((short)6, "a💡b");
+        rows.Rows.Add((short)7, "a[b");
+        rows.Rows.Add((short)8, "a]b");
+        rows.Rows.Add((short)9, "a\uFF0Ab");
+        rows.Rows.Add((short)10, "a\uFF1Fb");
+        rows.Rows.Add((short)11, "a\uFF03b");
+        rows.Rows.Add((short)12, "a\uFF3Bb");
+        var options = new ReportRunOptions { Data = { [program.Dataset.Name] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var plan = definition.Compile(ReportOutputs.DataJson);
+        foreach (var (pattern, expected) in new (string Pattern, short[] Rows)[] {
+            ("", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), ("ab", [1]),
+            ("a?b", [3, 4, 7, 8, 9, 10, 11, 12]), ("a??b", [6]), ("#", [3]), ("[", [7]),
+            ("a\uFF0Ab", [9]), ("a\uFF1Fb", [10]), ("\uFF03", [11]), ("\uFF3B", [12])
+        }) {
+            options.Parameters.Set(parameter, pattern);
+            Assert.Equal(expected, Assert.Single(plan.Prepare(options).Run().Tables).Rows.Cast<DataRow>()
+                .Select(row => (short)row["Items.Code"]));
+        }
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item =>
+            item.Code == "RDL_EXPORT_CRYSTAL_WILDCARD_LIMITS" && item.LossKind == OfficeConversionLossKind.Omission);
+        XNamespace ns = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+        var xml = XDocument.Load(rdl);
+        var prompt = Assert.Single(xml.Descendants(ns + "ReportParameter"), item => item.Element(ns + "Prompt")?.Value == parameter);
+        Assert.Equal("true", prompt.Element(ns + "AllowBlank")?.Value);
+        Assert.Equal("=If(CStr(Parameters!Search_text.Value).Length = 0, True, If(IsNothing(Fields!Items_Label.Value), False, CStr(Fields!Items_Label.Value) Like (\"*\" & CStr(Parameters!Search_text.Value)" +
+            ".Replace(\"[\", \"[[]\").Replace(\"#\", \"[#]\").Replace(\"\uFF0A\", \"[\uFF0A]\").Replace(\"\uFF1F\", \"[\uFF1F]\")" +
+            ".Replace(\"\uFF03\", \"[\uFF03]\").Replace(\"\uFF3B\", \"[\uFF3B]\") & \"*\")))",
+            Assert.Single(xml.Descendants(ns + "FilterExpression")).Value);
     }
 
     [Fact]

@@ -8,6 +8,7 @@ internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, 
 internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextEquals(string Name, string Value) : ReportRecordSelection(Name);
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+    internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
 }
 internal sealed record ReportRecordSum(int Index, string Field, bool InGroup) {

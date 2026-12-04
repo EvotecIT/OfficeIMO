@@ -318,6 +318,7 @@ internal sealed partial class CrystalReportProgram {
                 string pattern = scope.Parameter<string>(parameter.Name);
                 return pattern.Length == 0 || (row[field.Name] is string text && CrystalLike.ContainsMatch(text, pattern, scope, token));
             };
+            _selection = new ReportRecordSelection.TextContainsPatternParameter(field.Name, parameter.Name);
         } else {
             throw Unsupported("Parameterized selection formula");
         }

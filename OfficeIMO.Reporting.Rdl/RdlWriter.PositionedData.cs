@@ -50,18 +50,35 @@ internal sealed partial class RdlWriter {
                 "The Crystal record selection has no qualified RDL translation.");
         }
         string field = FieldValue(binding, selection.Field);
-        string condition = selection switch {
-            ReportRecordSelection.TextEquals text => $"System.String.CompareOrdinal(CStr({field}), {VbString(text.Value)}) = 0",
+        string filter = selection switch {
+            ReportRecordSelection.TextEquals text => MatchNonNull($"System.String.CompareOrdinal(CStr({field}), {VbString(text.Value)}) = 0"),
             ReportRecordSelection.TextEqualsParameter text =>
-                $"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0",
+                MatchNonNull($"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0"),
             ReportRecordSelection.NumberAtLeastParameter numeric =>
-                $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)})",
+                MatchNonNull($"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)})"),
+            ReportRecordSelection.TextContainsPatternParameter wildcard => WritePositionedPatternFilter(binding, field, wildcard.Parameter),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", selection.Field, "The Crystal filter operation has no RDL translation.")
         };
         return new XElement(_ns + "Filters", new XElement(_ns + "Filter",
-            new XElement(_ns + "FilterExpression", $"=If(IsNothing({field}), False, {condition})"),
+            new XElement(_ns + "FilterExpression", "=" + filter),
             new XElement(_ns + "Operator", "Equal"),
             new XElement(_ns + "FilterValues", new XElement(_ns + "FilterValue", new XAttribute("DataType", "Boolean"), "true"))));
+
+        string MatchNonNull(string condition) => $"If(IsNothing({field}), False, {condition})";
+    }
+
+    private string WritePositionedPatternFilter(PositionedBinding binding, string field, string parameter) {
+        string pattern = $"CStr({ParameterValue(binding, parameter)})";
+        // Crystal recognizes only ASCII * and ?. Escape the opening bracket before inserting character lists.
+        string escaped = pattern;
+        foreach (char literal in "[#\uFF0A\uFF1F\uFF03\uFF3B") {
+            escaped += $".Replace(\"{literal}\", \"[{literal}]\")";
+        }
+        string source = $"(\"*\" & {escaped} & \"*\")";
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_WILDCARD_LIMITS", OfficeDiagnosticSeverity.Information,
+            "The RDL renderer applies its own execution limits to wildcard selection in place of the Crystal report work limit.",
+            binding.Dataset.Name, lossKind: OfficeConversionLossKind.Omission));
+        return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, CStr({field}) Like {source}))";
     }
 
     private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding) {
