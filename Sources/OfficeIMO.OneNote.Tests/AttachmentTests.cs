@@ -1,3 +1,7 @@
+using System.Security.Cryptography;
+using OfficeIMO.OneNote.Html;
+using OfficeIMO.OneNote.Markdown;
+
 namespace OfficeIMO.OneNote.Tests;
 
 public sealed class AttachmentTests {
@@ -47,6 +51,32 @@ public sealed class AttachmentTests {
             Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles"), "*.onebin"));
             OneNoteNotebook reread = OneNoteNotebookReader.Read(Path.Combine(folder, "Open Notebook.onetoc2"));
             Assert.Equal(large, Attachments(Assert.Single(reread.Sections))[0].Payload!.ToArray(long.MaxValue));
+        } finally {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public void ExtractorWritesAttachmentsByHashAndConvertersLinkToThem() {
+        OneNoteSection section = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "testOneNoteEmbeddedWordDoc.one"));
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
+        try {
+            OneNoteExtractedFile file = Assert.Single(OneNoteFileExtractor.Extract(section, folder));
+            byte[] written = File.ReadAllBytes(Path.Combine(folder, file.OutputName!));
+
+            Assert.Equal("attachment", file.Kind);
+            Assert.Null(file.SkipReason);
+            Assert.Equal(file.Element.Payload!.ToArray(long.MaxValue), written);
+            using (SHA256 sha = SHA256.Create()) Assert.Equal(file.Sha256, BitConverter.ToString(sha.ComputeHash(written)).Replace("-", "").ToLowerInvariant());
+            Assert.Equal(file.Sha256 + Path.GetExtension(file.FileName)!.ToLowerInvariant(), file.OutputName);
+            Assert.Single(OneNoteFileExtractor.Extract(section, folder));
+            Assert.Single(Directory.GetFiles(folder));
+
+            Func<OneNoteBinaryElement, string?> resolver = OneNoteFileExtractor.CreateAssetResolver(folder, "files/");
+            string html = section.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, ProjectionOptions = new OneNoteMarkdownExportOptions { AssetUriResolver = resolver } });
+            string markdown = section.ToMarkdown(new OneNoteMarkdownExportOptions { AssetUriResolver = resolver }).ToMarkdown();
+            Assert.Contains("<a class=\"officeimo-onenote-attachment\" href=\"files/" + file.OutputName + "\" download=\"" + file.FileName + "\">", html);
+            Assert.Contains("](files/" + file.OutputName + ")", markdown);
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }

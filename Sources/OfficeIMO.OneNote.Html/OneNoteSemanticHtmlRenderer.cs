@@ -354,7 +354,11 @@ internal static class OneNoteSemanticHtmlRenderer {
     private static void AppendBinary(StringBuilder html, OneNoteBinaryElement element, string label, Func<OneNoteBinaryElement, string?>? resolver) {
         string target = element.Payload == null ? string.Empty : ResolveResourceUri(resolver?.Invoke(element));
         if (target.Length == 0) html.Append("<span class=\"officeimo-onenote-attachment\">[").Append(Text(label)).Append("]</span>");
-        else html.Append("<a class=\"officeimo-onenote-attachment\" href=\"").Append(Attribute(target)).Append("\">[").Append(Text(label)).Append("]</a>");
+        else {
+            html.Append("<a class=\"officeimo-onenote-attachment\" href=\"").Append(Attribute(target)).Append('"');
+            if (!string.IsNullOrWhiteSpace(element.FileName)) html.Append(" download=\"").Append(Attribute(Name(element.FileName, label))).Append('"');
+            html.Append(">[").Append(Text(label)).Append("]</a>");
+        }
     }
 
     private static string RunStyle(OneNoteTextStyle style) {
