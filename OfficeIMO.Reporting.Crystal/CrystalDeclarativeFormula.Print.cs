@@ -25,7 +25,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand ReadSuppression() {
             var test = ReadCondition(0);
             return new Operand(CrystalSavedFieldType.Boolean, test.RequiresDetailRows,
-                (scope, token) => test.Evaluate(scope, token), test.Depth, test.PageUsage);
+                (scope, token) => test.Evaluate(scope, token), test.Depth, test.PageUsage, Definition: test.Definition);
         }
 
         private Operand ReadTextColor() {
@@ -35,7 +35,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             int positive = ReadColor();
             Expect(TokenKind.Word, "Else");
             int negative = ReadColor();
-            return new Operand(CrystalSavedFieldType.Number, test.RequiresDetailRows, Evaluate, 1 + test.Depth, test.PageUsage);
+            return new Operand(CrystalSavedFieldType.Number, test.RequiresDetailRows, Evaluate, 1 + test.Depth, test.PageUsage,
+                Definition: test.Definition is { } comparison
+                    ? new ReportExpressionDefinition.ConditionalColor(comparison, positive, negative) : null);
 
             object? Evaluate(ReportScope scope, CancellationToken token) => test.Evaluate(scope, token) switch {
                 true => positive,

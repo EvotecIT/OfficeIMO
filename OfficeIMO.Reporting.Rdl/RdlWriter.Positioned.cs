@@ -71,6 +71,11 @@ internal sealed partial class RdlWriter {
                 "Page headers and footers take field values from the first or last detail record on each page produced by the RDL renderer. Changes in pagination or sort order can select different records. Renderers such as Excel may omit these values or show them only once.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }
+        if (_positionedComparesText) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TEXT_LENGTH", OfficeDiagnosticSeverity.Warning,
+                "Supply text within the original Crystal formula length limit. RDL conditional formatting does not enforce that limit.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,
             "The RDL renderer uses its own text metrics and pagination. Text in fixed or overlapping boxes may wrap, clip, or collide differently.",
             location, lossKind: OfficeConversionLossKind.Approximation));
@@ -238,7 +243,7 @@ internal sealed partial class RdlWriter {
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
         if (item is not ReportPositionedBandItem band || band.HasSectionSuppression || band.UsesLastRecord ||
             (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
-                text.Runs.All(run => !run.DependsOnPage) &&
+                !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||
             (scope != PositionedScope.Detail && band.DetailDataset is not null)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",

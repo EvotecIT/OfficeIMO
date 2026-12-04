@@ -43,9 +43,7 @@ internal sealed partial class RdlWriter {
         if (text.HasOpaqueConditionalAppearance) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", name, "The Crystal conditional text appearance has no qualified RDL translation.");
         }
-        if (text.HasTextConditions) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS", name, "The Crystal text property conditions have no qualified RDL translation.");
-        }
+        var visibility = PositionedTextVisibility(text, binding, scope, name);
         if (text.Appearance.Shadow) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
@@ -53,12 +51,20 @@ internal sealed partial class RdlWriter {
         _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
         var (foreground, background) = PositionedColors(text, values, binding, scope, name);
+        foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
         var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
             text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground, text.NumberCulture)));
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
-        return new XElement(_ns + "Textbox", new XAttribute("Name", name),
+        var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", false),
-            WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background), WriteRectangle(rectangle, name));
+            visibility, WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background),
+            WriteRectangle(visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 }, name));
+        if (visibility is null) return textbox;
+
+        string slot = AnonymousName("Rectangle");
+        // A visible container preserves the textbox's layout space when its contents are suppressed.
+        return new XElement(_ns + "Rectangle", new XAttribute("Name", slot), new XElement(_ns + "ReportItems", textbox),
+            WriteRectangle(rectangle, slot));
     }
 
     private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment) =>
@@ -192,7 +198,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.Field field when scope == PositionedScope.Detail => FieldValue(binding, field.Name),
             ReportExpressionDefinition.Field field when scope is PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord =>
                 PositionedPageField(binding, field.Name, scope),
-            ReportExpressionDefinition.DateParameter date => $"CDate({ParameterValue(binding, date.Name)}).Date",
+            ReportExpressionDefinition.DateParameter date => PositionedDateParameter(binding, date.Name),
+            ReportExpressionDefinition.CalendarDate date => PositionedCalendarDate(date.Value),
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),

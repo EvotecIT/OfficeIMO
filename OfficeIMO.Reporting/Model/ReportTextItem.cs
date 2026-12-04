@@ -56,6 +56,7 @@ internal sealed class ReportTextItem : ReportItem {
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
+    internal ReportTextConditions? TextConditions => _conditions;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions

@@ -4,7 +4,12 @@ namespace OfficeIMO.Reporting.Model;
 internal abstract record ReportExpressionDefinition {
     internal sealed record Literal(string Text) : ReportExpressionDefinition;
     internal sealed record Field(string Name) : ReportExpressionDefinition;
+    internal sealed record FormulaField(string Name) : ReportExpressionDefinition;
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
+    internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
+    internal sealed record Comparison(ReportExpressionDefinition Left, ReportExpressionDefinition Right,
+        ReportComparisonOperator Operator, bool IsOrdinalText) : ReportExpressionDefinition;
+    internal sealed record ConditionalColor(Comparison Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
@@ -13,3 +18,5 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
     internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
 }
+
+internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }

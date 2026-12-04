@@ -274,9 +274,23 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(left.Type == right.Type || (_allowDateTimeBeforeDate && operation == "<" &&
                 left.Type == CrystalSavedFieldType.DateTime && right.Type == CrystalSavedFieldType.Date),
                 "The comparison operands have different types.");
+            var comparison = operation switch {
+                "=" => ReportComparisonOperator.Equal,
+                "<>" => ReportComparisonOperator.NotEqual,
+                "<" => ReportComparisonOperator.LessThan,
+                "<=" => ReportComparisonOperator.LessThanOrEqual,
+                ">" => ReportComparisonOperator.GreaterThan,
+                ">=" => ReportComparisonOperator.GreaterThanOrEqual,
+                _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
+            };
+            var definition = left.Definition is { } leftValue && right.Definition is { } rightValue &&
+                (left.Type == CrystalSavedFieldType.String || IsDateType(left.Type))
+                ? new ReportExpressionDefinition.Comparison(leftValue, rightValue, comparison,
+                    IsOrdinalText: left.Type == CrystalSavedFieldType.String)
+                : null;
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows,
-                (scope, token) => EvaluateComparison(left, right, operation, scope, token), Math.Max(left.Depth, right.Depth),
-                left.PageUsage | right.PageUsage);
+                (scope, token) => EvaluateComparison(left, right, comparison, scope, token), Math.Max(left.Depth, right.Depth),
+                left.PageUsage | right.PageUsage, definition);
         }
 
         private bool StartsGroupedOperand() {
@@ -316,7 +330,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             return number;
         }
 
-        private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value);
+        private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value,
+            Definition: value switch {
+                string text => new ReportExpressionDefinition.Literal(text),
+                DateTime date when type == CrystalSavedFieldType.Date => new ReportExpressionDefinition.CalendarDate(date),
+                _ => null
+            });
 
         private static Operand IntegerConstant(int value) => new(CrystalSavedFieldType.Number, false, (_, _) => (double)value,
             IsInteger: true);
@@ -369,9 +388,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     }
 
     private sealed record Condition(bool RequiresDetailRows, Func<ReportScope, CancellationToken, bool?> Evaluate,
-        int Depth, PageFields PageUsage);
+        int Depth, PageFields PageUsage, ReportExpressionDefinition.Comparison? Definition = null);
 
-    private static bool? EvaluateComparison(Operand leftOperand, Operand rightOperand, string operation, ReportScope scope, CancellationToken token) {
+    private static bool? EvaluateComparison(Operand leftOperand, Operand rightOperand, ReportComparisonOperator operation,
+        ReportScope scope, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         object? left = leftOperand.Value(scope, token);
         if (left is null) return null;
@@ -379,12 +399,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         scope.SpendWork(left is string text ? Math.Min(text.Length, (right as string)?.Length ?? 0) + 1L : 1);
         if (right is null) return null;
         return operation switch {
-            "=" => Equals(left, right),
-            "<>" => !Equals(left, right),
-            "<" => ((IComparable)left).CompareTo(right) < 0,
-            "<=" => ((IComparable)left).CompareTo(right) <= 0,
-            ">" => ((IComparable)left).CompareTo(right) > 0,
-            ">=" => ((IComparable)left).CompareTo(right) >= 0,
+            ReportComparisonOperator.Equal => Equals(left, right),
+            ReportComparisonOperator.NotEqual => !Equals(left, right),
+            ReportComparisonOperator.LessThan => ((IComparable)left).CompareTo(right) < 0,
+            ReportComparisonOperator.LessThanOrEqual => ((IComparable)left).CompareTo(right) <= 0,
+            ReportComparisonOperator.GreaterThan => ((IComparable)left).CompareTo(right) > 0,
+            ReportComparisonOperator.GreaterThanOrEqual => ((IComparable)left).CompareTo(right) >= 0,
             _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
         };
     }

@@ -153,16 +153,15 @@ internal sealed partial class RdlWriter {
         : throw new ReportException("RDL_EXPORT_EXPRESSION", "Number", "An RDL numeric literal must be finite.");
 
     private static string VbString(string text) {
-        if (text.IndexOfAny(['\r', '\n', '\u0085', '\u2028', '\u2029']) >= 0) {
-            throw new ReportException("RDL_EXPORT_EXPRESSION", "String", "A multiline expression operand has no qualified RDL translation.");
-        }
         var terms = new List<string>();
         int start = 0;
-        // Visual Basic parses these characters as string delimiters as well as the ASCII quote.
         for (int index = 0; index < text.Length; index++) {
-            if (text[index] is not ('\u201C' or '\u201D' or '\uFF02')) continue;
+            char character = text[index];
+            // Keep XML-invalid units and Visual Basic line breaks and alternate quote delimiters out of the expression source.
+            if (!char.IsControl(character) && !char.IsSurrogate(character) &&
+                character is not ('\u201C' or '\u201D' or '\u2028' or '\u2029' or '\uFF02' or '\uFFFE' or '\uFFFF')) continue;
             if (index > start) terms.Add(Quoted(text.Substring(start, index - start)));
-            terms.Add(VbCharacter(text[index]));
+            terms.Add(VbCharacter(character));
             start = index + 1;
         }
         if (terms.Count == 0) return Quoted(text);

@@ -1,25 +1,34 @@
 using System.Data;
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void AttachedCrystalConditionsOverrideVisibilityAndColorInFixedAndFlowOutput() {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void AttachedCrystalConditionsPreserveVisibilityAndColorInRenderingAndRdl(int characterCode) {
+        string code = characterCode.ToString(CultureInfo.InvariantCulture);
+        string condition = characterCode == 0 ? "'hide'" : $"Chr({code})";
+        string hiddenLabel = characterCode == 0 ? "hide" : ((char)characterCode).ToString();
+        string exportedOperand = characterCode == 0 ? "\"hide\"" : $"ChrW({code})";
         byte[] fields = [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)];
         byte[] color = PrintCondition("Font_Color", 1, "If {Items.DueDate} < {?Cutoff} Then crRed Else crGreen",
             [Reference("Items.DueDate", 0, 2), Reference("?Cutoff", 5, 1)], 1);
         byte[] formulas = [
-            .. PrintCondition("Object_Visibility", 22, "{Items.Label} = 'hide'", [Reference("Items.Label", 0, 1)], 1, 9),
+            .. PrintCondition("Object_Visibility", 22, "{Items.Label} = " + condition, [Reference("Items.Label", 0, 1)], 1, 9),
             .. color
         ];
         var limits = new OfficeLegacyImportLimits();
         byte[] layout = ConditionalDetailLayout(7, 8);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("Cutoff", 1),
-            extraFields: fields), .. layout];
+            codeType: CrystalSavedFieldType.Number, extraFields: fields), .. layout];
         var nativeFields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, nativeFields, 16, limits, default);
         var definition = CrystalLayoutReader.Read(layout, nativeFields, compiled, null!, 360, limits, default);
@@ -27,13 +36,14 @@ public sealed partial class CrystalReportProgramTests {
         foreach (var field in compiled.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
         var cutoff = new DateTime(2026, 12, 4);
         rows.Rows.Add(1, "late", cutoff.AddDays(-1).AddHours(23), cutoff.AddDays(1));
-        rows.Rows.Add(2, "hide", cutoff.AddDays(-1), cutoff.AddDays(2));
-        rows.Rows.Add(3, "on cutoff", cutoff, cutoff.AddDays(3));
+        rows.Rows.Add(2, hiddenLabel, cutoff.AddDays(-1), cutoff.AddDays(2));
+        rows.Rows.Add(3, "Hide", cutoff, cutoff.AddDays(3));
         rows.Rows.Add(4, "no due date", DBNull.Value, cutoff.AddDays(4));
+        rows.Rows.Add(5, DBNull.Value, cutoff, cutoff.AddDays(5));
         var options = new ReportRunOptions();
         options.Data.Add("Records", rows);
         options.Parameters.Set("LanguageCode", 11d);
-        options.Parameters.Set("Cutoff", cutoff);
+        options.Parameters.Set("Cutoff", cutoff.AddHours(17));
 
         var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
         var texts = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().ToArray();
@@ -49,6 +59,22 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Contains(body.Descendants(), element => !element.HasElements && element.Value == text
                 && ((string?)element.Attribute("style"))?.IndexOf("color:" + rgb, StringComparison.Ordinal) >= 0);
         }
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_TEXT_LENGTH" &&
+            diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        XNamespace rdlNs = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+        var generated = XDocument.Load(rdl);
+        var box = Assert.Single(generated.Descendants(rdlNs + "Textbox"));
+        Assert.Equal($"=If(IsNothing(Fields!Items_Label.Value), True, If(System.String.CompareOrdinal(CStr(Fields!Items_Label.Value), CStr({exportedOperand})) = 0, True, False))",
+            box.Element(rdlNs + "Visibility")?.Element(rdlNs + "Hidden")?.Value);
+        Assert.Equal("=If(IsNothing(Fields!Items_DueDate.Value), \"#0000FF\", If(CDate(Fields!Items_DueDate.Value) < CDate(CDate(Parameters!Cutoff.Value).Date), \"#FF0000\", \"#008000\"))",
+            Assert.Single(box.Descendants(rdlNs + "Color")).Value);
+        var fixedSlot = box.Parent!.Parent!;
+        Assert.Equal(rdlNs + "Rectangle", fixedSlot.Name);
+        Assert.Equal("20pt", fixedSlot.Element(rdlNs + "Height")?.Value);
+        Assert.Null(fixedSlot.Element(rdlNs + "Visibility"));
 
         var invalid = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(ConditionalDetailLayout(8, 7),
             nativeFields, compiled, null!, 360, limits, default));
