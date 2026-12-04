@@ -717,7 +717,9 @@ namespace OfficeIMO.Excel {
                     Changed = false;
                     return;
                 }
-                part = package.AddPartNamed(null, "/docProps/core.xml", ExcelPackagePartTypes.Get(ExcelPartKind.CoreProperties).ContentType!,
+                // A part the package relationships do not point to can already hold the usual name; leave it as it is.
+                string partName = package.Opc.FreePartName("/docProps/core", ".xml", firstNumber: 1);
+                part = package.AddPartNamed(null, partName, ExcelPackagePartTypes.Get(ExcelPartKind.CoreProperties).ContentType!,
                     ExcelPackagePartTypes.CorePropertiesRelationshipType, null, ExcelPartKind.CoreProperties);
             }
             package.SetBytes(part, xml);
