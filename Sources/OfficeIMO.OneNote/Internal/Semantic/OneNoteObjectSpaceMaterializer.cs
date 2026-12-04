@@ -39,6 +39,9 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     /// <summary>External file-data references whose <c>.onebin</c> file could not be found or was too large.</summary>
     internal int UnresolvedExternalFiles { get; private set; }
 
+    /// <summary>Attachment files left unread because they resolve outside the onefiles folder or the path filter refused them.</summary>
+    internal int RefusedExternalFiles { get; private set; }
+
     public OneNoteMaterializedObjectSpace? TryGetSpace(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
         string key = GetSpaceKey(id, contextId);
         if (_cache.TryGetValue(key, out OneNoteMaterializedObjectSpace? cached)) return cached;
@@ -119,6 +122,11 @@ internal sealed class OneNoteObjectSpaceMaterializer {
             string name = reference.Substring(OneNoteExternalFiles.ReferencePrefix.Length).Trim().TrimEnd('\0');
             if (!OneNoteExternalFiles.TryParseName(name, out id)) return false;
             payload = _externalFiles?.Invoke(name);
+            if (ReferenceEquals(payload, OneNoteExternalFiles.Refused)) {
+                payload = null;
+                RefusedExternalFiles++;
+                return false;
+            }
             UnresolvedExternalFiles += payload == null ? 1 : 0;
             return payload != null;
         }

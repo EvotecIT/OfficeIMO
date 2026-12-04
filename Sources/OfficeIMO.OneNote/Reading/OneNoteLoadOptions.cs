@@ -123,9 +123,9 @@ public sealed class OneNoteLoadOptions {
 
     /// <summary>
     /// Called with the full path of each external attachment file before it is opened. Return <see langword="false"/>
-    /// to refuse the file: the attachment keeps its metadata, and reading its payload fails with
-    /// <see cref="UnauthorizedAccessException"/>. Use it to keep reads inside allowed folders when the onefiles folder
-    /// can contain links.
+    /// to refuse the file: the attachment keeps its metadata, has no payload, and the section reports
+    /// <c>ONENOTE_EXTERNAL_FILE_REFUSED</c>. Files whose final target, links included, is outside the onefiles folder
+    /// are always refused; use this to apply further limits, such as allowed folders.
     /// </summary>
     public Func<string, bool>? ExternalFilePathFilter { get; set; }
 

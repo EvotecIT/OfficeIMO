@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.OneNote;
 
 /// <summary>
@@ -20,27 +22,72 @@ internal static class OneNoteExternalFiles {
             && Guid.TryParseExact(name.Substring(0, name.Length - Extension.Length), "D", out id);
     }
 
+    /// <summary>Returned for a refused file; the materializer leaves the attachment without a payload and reports it.</summary>
+    internal static readonly OneNoteBinaryPayload Refused = OneNoteBinaryPayload.FromBytes(Array.Empty<byte>());
+
+    /// <summary>
+    /// Resolves attachment files from the onefiles folder. A file whose final target, links included, is outside that
+    /// folder is refused, as is a file <see cref="OneNoteLoadOptions.ExternalFilePathFilter"/> refuses.
+    /// </summary>
     internal static Func<string, OneNoteBinaryPayload?>? CreateResolver(OneNoteLoadOptions options, string? sectionPath) {
         if (options.ExternalFileResolver != null) return options.ExternalFileResolver;
         string? folder = options.ExternalFileFolder ?? (sectionPath == null ? null : FolderFor(sectionPath));
         if (folder == null) return null;
+        folder = Path.GetFullPath(folder);
         long maxBytes = options.MaxAssetBytes;
         Func<string, bool>? filter = options.ExternalFilePathFilter;
+        string? physicalFolder = null;
         return name => {
-            string path = Path.GetFullPath(Path.Combine(folder, name));
-            if (filter != null && !filter(path)) {
-                return OneNoteBinaryPayload.FromStreamFactory(
-                    () => throw new UnauthorizedAccessException("The attachment file " + name + " is outside the folders this reader may open."),
-                    null);
+            string path = Path.Combine(folder, name);
+            if (filter != null && !filter(path)) return Refused;
+            if (!File.Exists(path)) return null;
+            long length;
+            try {
+                physicalFolder ??= PhysicalFolder(folder, options.ExternalFileFolder == null);
+                using (FileStream stream = Open(path, physicalFolder)) length = stream.Length;
+            } catch (InvalidDataException) {
+                return Refused;
+            } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
+                return null;
             }
-            var file = new FileInfo(path);
-            if (!file.Exists || file.Length > maxBytes) return null;
-            long length = file.Length;
-            return OneNoteBinaryPayload.FromStreamFactory(
-                () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete),
-                length);
+            if (length > maxBytes) return null;
+            string root = physicalFolder;
+            return OneNoteBinaryPayload.FromStreamFactory(() => {
+                try {
+                    return Open(path, root);
+                } catch (InvalidDataException exception) {
+                    // The file was replaced by a link after the section was read.
+                    throw new UnauthorizedAccessException("The attachment file " + name + " now resolves outside the onefiles folder.", exception);
+                }
+            }, length);
         };
     }
+
+    /// <summary>
+    /// The folder a file must resolve into. The default onefiles folder is taken beside the section's physical
+    /// directory, so a onefiles folder that is itself a link to somewhere else is refused too.
+    /// </summary>
+    private static string PhysicalFolder(string folder, bool besideSection) {
+        if (!OfficePathIdentity.SupportsPhysicalIdentity) return folder;
+        if (!besideSection) return OfficePathIdentity.ResolvePhysicalPath(folder);
+        string parent = Path.GetDirectoryName(folder) ?? folder;
+        return Path.Combine(OfficePathIdentity.ResolvePhysicalPath(parent), Path.GetFileName(folder));
+    }
+
+    /// <summary>Opens the file's final target, and only when it is inside <paramref name="physicalFolder"/>.</summary>
+    /// <exception cref="InvalidDataException">The final target is outside the folder.</exception>
+    private static FileStream Open(string path, string physicalFolder) {
+        if (!OfficePathIdentity.SupportsPhysicalIdentity) {
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        }
+        string target = OfficePathIdentity.ResolvePhysicalPath(path);
+        if (!OfficePathIdentity.IsSameOrDescendant(target, physicalFolder)) {
+            throw new InvalidDataException("The attachment file resolves outside the onefiles folder.");
+        }
+        // The open refuses a link swapped in after the check and verifies the opened file is still inside the folder.
+        return OfficePathIdentity.OpenRegularFileForRead(target, physicalFolder, 81920, FileShare.Read | FileShare.Delete);
+    }
+
 }
 
 /// <summary>Collects attachments a desktop write stores in the onefiles folder instead of inside the section.</summary>

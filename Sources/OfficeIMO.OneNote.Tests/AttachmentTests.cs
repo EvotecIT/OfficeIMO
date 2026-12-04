@@ -35,6 +35,38 @@ public sealed class AttachmentTests {
         }
     }
 
+#if NET // .NET Framework has no API to create symbolic links.
+    [Fact]
+    public void AnAttachmentFileLinkedOutsideTheOnefilesFolderIsRefused() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
+        string folder = Directory.CreateDirectory(Path.Combine(root, "notes")).FullName;
+        try {
+            byte[] large = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
+            string path = Path.Combine(folder, "Files.one");
+            Section(large, new byte[] { 1 }).Save(path, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+            string external = Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles")));
+            string outside = Path.Combine(root, "outside.bin");
+            File.WriteAllBytes(outside, new byte[] { 9, 9, 9 });
+            File.Delete(external);
+            try {
+                File.CreateSymbolicLink(external, outside);
+            } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException || exception is PlatformNotSupportedException) {
+                return; // Creating symbolic links needs a privilege this machine does not grant.
+            }
+
+            OneNoteSection loaded = OneNoteSection.Load(path);
+
+            OneNoteEmbeddedFile attachment = Attachments(loaded)[0];
+            Assert.Equal("large.bin", attachment.FileName);
+            Assert.Null(attachment.Payload);
+            Assert.Contains(loaded.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_REFUSED");
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+
+#endif
+
     [Fact]
     public void NotebookFoldersAndPackagesCarryTheOnefilesFolder() {
         byte[] large = Enumerable.Range(0, 4096).Select(index => (byte)(index * 7)).ToArray();

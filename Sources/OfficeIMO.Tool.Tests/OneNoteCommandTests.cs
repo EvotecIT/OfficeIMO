@@ -93,12 +93,51 @@ public sealed class OneNoteCommandTests {
 
             OneNoteExtractedFileDto file = Assert.Single(result.Files);
             Assert.Null(file.OutputName);
-            Assert.Contains("outside the folders", file.SkipReason, StringComparison.Ordinal);
+            Assert.NotNull(file.SkipReason);
             Assert.False(Directory.Exists(output) && Directory.EnumerateFiles(output).Any());
         } finally {
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task McpInspectionDoesNotReadAnAttachmentFileLinkedOutsideTheAllowedRoots() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-tool-onenote-inspect-" + Guid.NewGuid().ToString("N"));
+        string allowed = Path.Combine(root, "allowed");
+        Directory.CreateDirectory(allowed);
+        try {
+            byte[] inside = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
+            byte[] secret = Encoding.ASCII.GetBytes("outside the allowed root");
+            var section = new OneNoteSection { Name = "Files" };
+            var page = new OneNotePage { Title = "Attachments" };
+            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Payload = OneNoteBinaryPayload.FromBytes(inside) });
+            section.Pages.Add(page);
+            string input = Path.Combine(allowed, "Files.one");
+            section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+            string attachment = Assert.Single(Directory.GetFiles(Path.Combine(allowed, "Files_onefiles"), "*.onebin"));
+            const string linkedAsset = "[large.bin](onenote-page-0001-asset-0001)";
+            Assert.Contains(linkedAsset, (await InspectAsync(input, allowed)).Preview ?? string.Empty, StringComparison.Ordinal);
+
+            string outside = Path.Combine(root, "secret.bin");
+            File.WriteAllBytes(outside, secret);
+            File.Delete(attachment);
+            try {
+                File.CreateSymbolicLink(attachment, outside);
+            } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or PlatformNotSupportedException) {
+                return; // Creating symbolic links needs a privilege this machine does not grant.
+            }
+
+            AgentInspectResult inspected = await InspectAsync(input, allowed);
+
+            Assert.DoesNotContain(linkedAsset, inspected.Preview ?? string.Empty, StringComparison.Ordinal);
+            Assert.Contains(inspected.Diagnostics, diagnostic => diagnostic.Message.Contains("ONENOTE_EXTERNAL_FILE_REFUSED", StringComparison.Ordinal));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static Task<AgentInspectResult> InspectAsync(string input, string allowed) =>
+        new OfficeImoAgentService(new AgentPathPolicy([allowed])).InspectAsync(input);
 
     private static void AssertContentAddressed(string path, JsonElement file) {
         byte[] bytes = File.ReadAllBytes(path);

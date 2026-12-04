@@ -120,7 +120,7 @@ public static class OneNoteFileExtractor {
                     Element = binary
                 };
                 if (binary.Payload == null) {
-                    result.SkipReason = "The payload is not stored in the section or could not be resolved.";
+                    result.SkipReason = "The payload is not stored in the section, or its onefiles file is missing, unreadable or refused; the section diagnostics say which.";
                 } else {
                     result.OutputName = TryWrite(binary, fullFolder, effective.MaxFileBytes, out long? length, out string? hash, out string? reason);
                     result.Length = length;

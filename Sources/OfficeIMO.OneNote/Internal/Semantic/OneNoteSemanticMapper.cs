@@ -162,6 +162,16 @@ internal static partial class OneNoteSemanticMapper {
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
         }
+        if (materializer.RefusedExternalFiles > 0) {
+            section.Diagnostics.Add(new OneNoteDiagnostic {
+                Code = "ONENOTE_EXTERNAL_FILE_REFUSED",
+                Message = materializer.RefusedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " attachment file(s) in the section's onefiles folder were not read because they resolve outside that folder"
+                    + " or OneNoteLoadOptions.ExternalFilePathFilter refused them.",
+                Severity = OneNoteDiagnosticSeverity.Warning,
+                LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+            });
+        }
         PreserveUnknownObjects(section.UnknownObjects, sectionSpace);
         section.History = new OneNoteSectionHistory(materializer, options);
         if (options.PreserveUnknownData) {
