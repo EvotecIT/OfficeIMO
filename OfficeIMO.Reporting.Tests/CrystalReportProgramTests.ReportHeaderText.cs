@@ -152,11 +152,11 @@ public sealed partial class CrystalReportProgramTests {
         Record(0x009e, Dword(width), Dword(height), new byte[8], Name(string.Empty), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty));
 
-    private static byte[] NativeTextProperties(bool visible, byte[] condition, int left, int top) => [
+    private static byte[] NativeTextProperties(bool visible, byte[] condition, int left, int top, bool frame = false) => [
         .. Record(0x00be, Word(left), Word(top)),
         .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [0, 6], Word(1), new byte[4], Name(string.Empty),
             Name(string.Empty), Word(0), Name(string.Empty)), condition, UnsetTextReferences(13)),
-        .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
+        .. Record(0x00ed, Record(0x00ec, frame ? [1, 1, 1, 1, .. new byte[10]] : new byte[14], Dword(-1),
             [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11))
     ];
 

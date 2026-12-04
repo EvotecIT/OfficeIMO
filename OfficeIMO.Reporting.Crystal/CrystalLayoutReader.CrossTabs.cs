@@ -145,12 +145,13 @@ internal sealed partial class CrystalLayoutReader {
         Require(!grows && alignment == 0 && ReadTextBorder(records) == default, "Cross-tab cell frame");
         var font = ReadFont(records);
         Require(!font.Underline, "Cross-tab cell underlining");
-        var (format, numberCulture, _) = ReadFieldFormats(records, type, null, out bool integerGuard);
-        Require(!integerGuard && records.ReadRecord(0x00a2, Schema).Remaining == 0, "Cross-tab cell boundary");
+        var format = ReadFieldFormats(records, type, null);
+        Require(!format.RequiresNonNegativeInteger && !format.SuppressZero && records.ReadRecord(0x00a2, Schema).Remaining == 0,
+            "Cross-tab cell boundary or numeric formatting");
         return (reference, new ReportCrossTabCellStyle(font.Size, type == CrystalSavedFieldType.String
             ? ReportTextAlignment.Left : ReportTextAlignment.Right, font.Bold,
-            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name }, format) {
-                NumberCulture = numberCulture
+            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name }, format.Pattern) {
+                NumberCulture = format.Culture
             },
             new ReportRectangle(left, top, width, height));
     }

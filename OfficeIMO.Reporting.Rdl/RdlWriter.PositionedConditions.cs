@@ -24,7 +24,13 @@ internal sealed partial class RdlWriter {
 
     private static string PositionedZeroVisibility(ReportTextItem text, XElement[] values, ReportTextConditions conditions,
         PositionedBinding binding, string location) {
-        if (conditions.Suppress is not null || text.Runs.Count != 1 || text.Runs[0].DependsOnPage ||
+        if (conditions.Suppress is not null) throw UnsupportedTextCondition(location);
+        return "=" + PositionedIsZero(text, values, binding, location, conditions.SuppressedByDefault);
+    }
+
+    private static string PositionedIsZero(ReportTextItem text, XElement[] values, PositionedBinding binding, string location,
+        bool treatNullAsZero = false) {
+        if (text.Runs.Count != 1 || text.Runs[0].DependsOnPage ||
             !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
             throw UnsupportedTextCondition(location);
         }
@@ -47,8 +53,8 @@ internal sealed partial class RdlWriter {
         string value = $"CObj({values[0].Value.Substring(1)})";
         string boxedZero = $"CObj({zero})";
         // Boxed equality preserves the numeric type. The two-argument If handles Nothing without re-evaluating the field.
-        if (conditions.SuppressedByDefault) value = $"If({value}, {boxedZero})";
-        return $"=System.Object.Equals({value}, {boxedZero})";
+        if (treatNullAsZero) value = $"If({value}, {boxedZero})";
+        return $"System.Object.Equals({value}, {boxedZero})";
     }
 
     private string? PositionedConditionalColor(ReportTextItem text, string? foreground, PositionedBinding binding,

@@ -53,13 +53,14 @@ internal sealed class ReportTextItem : ReportItem {
     internal string? NumberFormat => _numberFormat;
     internal CultureInfo? NumberCulture { get; init; }
     internal bool GregorianDate { get; init; }
+    internal bool SuppressZeroDisplay { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow;
 
@@ -85,6 +86,7 @@ internal sealed class ReportTextItem : ReportItem {
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
         var appearance = _appearance;
         object? scalarValue = null;
+        bool scalarDisplaySuppressed = false;
         for (int i = 0; i < runCount; i++) {
             object? item = i == 0 && checksZero ? firstValue : _runs[i].Evaluate(scope, cancellationToken);
             if (_runs.Count == 1) scalarValue = item;
@@ -93,9 +95,11 @@ internal sealed class ReportTextItem : ReportItem {
                 if (CurrencyHighlights is not null) appearance = CurrencyHighlights.Apply(item, appearance);
                 if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
             }
-            string piece = item is IFormattable formatted && _numberFormat is not null
-                ? formatted.ToString(_numberFormat, GregorianDate ? scope.GregorianCulture : NumberCulture ?? scope.Culture)
-                : Convert.ToString(item, scope.Culture) ?? string.Empty;
+            scalarDisplaySuppressed = _runs.Count == 1 && SuppressZeroDisplay && IsZero(item) == true;
+            string piece = scalarDisplaySuppressed ? string.Empty
+                : item is IFormattable formatted && _numberFormat is not null
+                    ? formatted.ToString(_numberFormat, GregorianDate ? scope.GregorianCulture : NumberCulture ?? scope.Culture)
+                    : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
             if (_alignment == ReportTextAlignment.NumericRight && _runs.Count == 1) {
@@ -126,6 +130,7 @@ internal sealed class ReportTextItem : ReportItem {
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
                 FlowLabel = scope.CaptureFlow ? _flowLabel : null,
                 ScalarValue = scalarValue,
+                ScalarDisplaySuppressed = scalarDisplaySuppressed,
                 ScalarFormat = _runs.Count == 1 ? _numberFormat : null,
                 NumberCulture = _runs.Count == 1 ? NumberCulture : null
             } });

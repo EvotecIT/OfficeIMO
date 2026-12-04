@@ -1,7 +1,9 @@
 using System.Data;
 using System.Globalization;
+using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Excel;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
 
@@ -59,12 +61,60 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("12.5pt", reservation.Element(ns + "Height")?.Value);
     }
 
-    private static ReportDefinition ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault) {
+    [Fact]
+    public void NativeNumericFormatBlanksOnlyExactZeroAndKeepsTheTypedCellAndFrame() {
+        var definition = ReadNativeZeroSuppression(CrystalSavedFieldType.Number, false, formatZero: true);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Amount", typeof(double));
+        rows.Rows.Add(0d);
+        rows.Rows.Add(0.001d);
+        rows.Rows.Add(-12.5d);
+        rows.Rows.Add(DBNull.Value);
+        var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx).Prepare(options).Run();
+        var texts = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { "", "0.00", "-12.50", "" }, texts.Select(text => text.Value));
+        Assert.Equal(new object?[] { 0d, 0.001d, -12.5d, null }, texts.Select(text => text.ScalarValue));
+        Assert.Equal(new[] { 18d, 43d, 68d, 93d }, texts.Select(text => text.Rectangle.Top));
+        Assert.All(texts, text => Assert.True(text.Appearance.Frame));
+
+        using var xlsx = new MemoryStream();
+        result.SaveAsLayoutXlsx(xlsx);
+        xlsx.Position = 0;
+        using var workbook = new ZipArchive(xlsx, ZipArchiveMode.Read);
+        using var sheet = workbook.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        using var styles = workbook.GetEntry("xl/styles.xml")!.Open();
+        XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        var sheetXml = XDocument.Load(sheet);
+        var stylesXml = XDocument.Load(styles);
+        var zero = Assert.Single(sheetXml.Descendants(spreadsheet + "c"),
+            cell => cell.Element(spreadsheet + "v")?.Value == "0" && (string?)cell.Attribute("t") != "s");
+        int styleIndex = (int)zero.Attribute("s")!;
+        var cellStyle = stylesXml.Root!.Element(spreadsheet + "cellXfs")!.Elements(spreadsheet + "xf").ElementAt(styleIndex);
+        int formatId = (int)cellStyle.Attribute("numFmtId")!;
+        var format = Assert.Single(stylesXml.Descendants(spreadsheet + "numFmt"),
+            element => (int?)element.Attribute("numFmtId") == formatId);
+        Assert.Equal("0.00;-0.00;", (string?)format.Attribute("formatCode"));
+        Assert.NotEqual(0, (int)cellStyle.Attribute("borderId")!);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var report = XDocument.Load(rdl);
+        var ns = report.Root!.Name.Namespace;
+        var textbox = Assert.Single(report.Descendants(ns + "Textbox"));
+        Assert.Null(textbox.Element(ns + "Visibility"));
+        string alias = (string)Assert.Single(report.Descendants(ns + "Field")).Attribute("Name")!;
+        Assert.Equal($"=Fields!{alias}.Value", Assert.Single(textbox.Descendants(ns + "Value")).Value);
+        Assert.Equal($"=If(System.Object.Equals(CObj(Fields!{alias}.Value), CObj(0R)), \"0;0;''\", \"F2\")",
+            Assert.Single(textbox.Descendants(ns + "Format")).Value);
+    }
+
+    private static ReportDefinition ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), UnsetTextReferences(14));
-        byte[] NumberFormat(bool currency) => Record(0x00f9, Record(0x00f8, Word(0),
+        byte[] NumberFormat(bool currency) => Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
             [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
             Word(0), [0], Name(","), Name("."), Name(currency ? "$" : string.Empty), new byte[6], Name("<Default Format>")),
             UnsetTextReferences(14));
@@ -75,7 +125,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
             .. Record(0x009f, NativeTextGeometry(2200, 250), Reference("Items.Amount", 0, 0), new byte[6], Word(0), [0]),
-            .. NativeTextProperties(!hiddenByDefault, Reference("@Object_Visibility", 1, 0), left: 80, top: 0), .. NativeTextFont(),
+            .. NativeTextProperties(!hiddenByDefault, formatZero ? unset : Reference("@Object_Visibility", 1, 0),
+                left: 80, top: 0, frame: formatZero), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. (type == CrystalSavedFieldType.Currency ? NumberFormat(true) : Record(0x00f9)),
             .. (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32 ? NumberFormat(false) : Record(0x00f9)),

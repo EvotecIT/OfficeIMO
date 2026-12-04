@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -24,9 +23,7 @@ internal sealed partial class CrystalLayoutReader {
         var border = ReadTextBorder(records);
 
         var expressions = new List<ReportExpression>();
-        string? numberFormat = null;
-        CultureInfo? numberCulture = null;
-        bool gregorianDate = false;
+        FieldPrintFormat formatting = default;
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
@@ -59,7 +56,7 @@ internal sealed partial class CrystalLayoutReader {
                 var (expression, fieldType, format) = ResolvePrintField(reference, bandType);
                 Require(pageNumber || fieldType is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime,
                     "Embedded database field type");
-                (numberFormat, numberCulture, gregorianDate) = ReadEmbeddedFieldFormat(records, font, fieldType, format,
+                formatting = ReadEmbeddedFieldFormat(records, font, fieldType, format,
                     isPageNumber: pageNumber, embeddedDatabase: !pageNumber);
                 clipOverflow = fieldType == CrystalSavedFieldType.String && height < 2 * font.Size;
                 expressions.Add(expression);
@@ -90,9 +87,9 @@ internal sealed partial class CrystalLayoutReader {
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            (numberFormat, numberCulture, gregorianDate) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger,
-                isPageNumber: field is ("Page Number", 3, 17));
-            expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
+            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17));
+            Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
+            expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
@@ -108,11 +105,15 @@ internal sealed partial class CrystalLayoutReader {
         }
 
         return new ReportTextItem(new ReportRectangle(left, top, width, height), expressions, font.Size,
-            alignment, font.Bold, numberFormat, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
+            alignment, font.Bold, formatting.Pattern, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
-            conditions: conditions) { NumberCulture = numberCulture, GregorianDate = gregorianDate };
+            conditions: conditions) {
+                NumberCulture = formatting.Culture,
+                GregorianDate = formatting.GregorianDate,
+                SuppressZeroDisplay = formatting.SuppressZero
+            };
     }
 
     private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
@@ -149,10 +150,10 @@ internal sealed partial class CrystalLayoutReader {
         return reference;
     }
 
-    private (string? Format, CultureInfo? NumberCulture, bool GregorianDate) ReadEmbeddedFieldFormat(CrystalRecordReader records, PrintFont expectedFont,
+    private FieldPrintFormat ReadEmbeddedFieldFormat(CrystalRecordReader records, PrintFont expectedFont,
         CrystalSavedFieldType type, string? format, bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
         Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
-        var formatting = ReadFieldFormats(records, type, format, out _, embeddedTotalFooter, isPageNumber, embeddedDatabase);
+        var formatting = ReadFieldFormats(records, type, format, embeddedTotalFooter, isPageNumber, embeddedDatabase);
         Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
         return formatting;
     }

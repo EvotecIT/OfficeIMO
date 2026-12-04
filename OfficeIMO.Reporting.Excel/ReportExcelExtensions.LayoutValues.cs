@@ -15,7 +15,11 @@ public static partial class ReportExcelExtensions {
             case byte or sbyte or short or ushort or int or uint or long or ulong or float or double or decimal:
                 if (!CanWriteExcelNumber(text.ScalarValue)) throw UnrepresentableExcelNumber(location);
                 string? numberFormat = GetNumberFormat(text.ScalarValue, text.ScalarFormat, culture, location);
-                if (text.NumberCulture is { } authored && numberFormat is not null) {
+                if (text.ScalarDisplaySuppressed) {
+                    // This cell is zero. Keep its scalar and use an empty display section for zero.
+                    string positive = numberFormat ?? "0";
+                    numberFormat = positive + ";-" + positive + ";";
+                } else if (text.NumberCulture is { } authored && numberFormat is not null) {
                     var target = culture.NumberFormat;
                     var source = authored.NumberFormat;
                     if ((numberFormat.IndexOf(',') >= 0 && target.NumberGroupSeparator != source.NumberGroupSeparator)

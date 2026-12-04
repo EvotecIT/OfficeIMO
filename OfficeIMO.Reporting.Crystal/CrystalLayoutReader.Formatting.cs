@@ -124,9 +124,13 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportCurrencyHighlights(highlights);
     }
 
-    private (string? Format, CultureInfo? NumberCulture, bool GregorianDate) ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
-        requiresNonNegativeInteger = false;
+    private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
+        bool RequiresNonNegativeInteger, bool SuppressZero);
+
+    private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
+        bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
+        bool requiresNonNegativeInteger = false;
+        bool suppressZero = false;
         var start = records.ReadRecord(0x00ea, Schema);
         var common = records.ReadRecord(0x00f1, Schema);
         var defaultFormat = common.ReadRecord(0x00f0, Schema);
@@ -155,7 +159,7 @@ internal sealed partial class CrystalLayoutReader {
             ReadUnsetReferences(currency, 14);
             numberFormat = "$#,##0.00;($#,##0.00)";
         } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
-            (numberFormat, numberCulture) =
+            (numberFormat, numberCulture, suppressZero) =
                 ReadNumberFormat(numeric, type, isPageNumber, out requiresNonNegativeInteger);
         }
         records.ReadRecord(0x00ef, Schema);
@@ -191,7 +195,7 @@ internal sealed partial class CrystalLayoutReader {
         }
         var end = records.ReadRecord(0x00eb, Schema);
         Require(!strictEmbedded || end.Remaining == 0, "Embedded field format boundary");
-        return (explicitFormat ?? numberFormat, numberCulture, gregorianDate);
+        return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger, suppressZero);
     }
 
     private (string Format, bool ShortStyle, bool GregorianDate) ReadDateFieldFormat(CrystalRecordReader date,
@@ -224,10 +228,12 @@ internal sealed partial class CrystalLayoutReader {
         return (shortStyle ? "d" : "MM'/'dd'/'yyyy", shortStyle, false);
     }
 
-    private (string Format, CultureInfo? NumberCulture) ReadNumberFormat(CrystalRecordReader wrapper, CrystalSavedFieldType type, bool isPageNumber,
+    private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper, CrystalSavedFieldType type, bool isPageNumber,
         out bool requiresNonNegativeInteger) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
-        Require(format.ReadUInt16() == 0, "Numeric zero layout");
+        int zeroStyle = format.ReadUInt16();
+        bool suppressZero = zeroStyle == 1 && type == CrystalSavedFieldType.Number && !isPageNumber;
+        Require(zeroStyle == 0 || suppressZero, "Numeric zero layout");
         int negativeStyle = format.ReadNarrow();
         requiresNonNegativeInteger = negativeStyle == 3 && !isPageNumber && type == CrystalSavedFieldType.Int32;
         Require(negativeStyle == 1 || requiresNonNegativeInteger, "Numeric negative-value layout");
@@ -259,6 +265,6 @@ internal sealed partial class CrystalLayoutReader {
             if (decimalComma) numberCulture = CultureInfo.GetCultureInfo("de-DE");
             else if (isPageNumber) numberCulture = CultureInfo.GetCultureInfo("en-US");
         }
-        return (pattern, numberCulture);
+        return (pattern, numberCulture, suppressZero);
     }
 }
