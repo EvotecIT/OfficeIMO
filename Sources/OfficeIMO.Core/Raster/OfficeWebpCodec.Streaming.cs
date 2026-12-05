@@ -4,7 +4,7 @@ using System.Buffers;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private const int LiteralStreamBufferSize = 16 * 1024;
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
     /// <remarks>The destination remains open. Uses bounded VP8L compression, with literal fallback when its pixel or memory ceiling is exceeded.</remarks>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const long MaximumTransformedTextIntermediatePixels = 64_000_000L;
     private OfficeRasterTransformedTextBudget _transformedTextBudget = new OfficeRasterTransformedTextBudget();
 

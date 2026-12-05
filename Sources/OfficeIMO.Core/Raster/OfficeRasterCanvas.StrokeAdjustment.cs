@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const double AxisAlignmentTolerance = 1e-6D;
 
     /// <summary>

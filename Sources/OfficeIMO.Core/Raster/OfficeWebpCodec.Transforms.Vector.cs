@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint SelectVp8lNeighborVector(uint left, uint top, uint topLeft) {
         Vector128<byte> corner = Vector128.CreateScalar(topLeft).AsByte();

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     // A pointwise destination transform needs only the visible source texels. Retain the
     // original grid and a bilinear halo so nested page tiles do not allocate a whole page.
     private static bool TryBoundPostCompositionLayer(OfficeRasterCanvas canvas, OfficeDrawingEffectGroup effect,

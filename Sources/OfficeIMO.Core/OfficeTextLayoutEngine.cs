@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Shared dependency-free text layout helpers for OfficeIMO renderers.
 /// </summary>
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     private const int DefaultTabSize = 4;
     internal const int MaximumLayoutTextCharacters = 100_000;
     internal const int MaximumLayoutLines = 4_096;

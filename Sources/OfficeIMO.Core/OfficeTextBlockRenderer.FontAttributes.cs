@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextBlockRenderer {
+internal static partial class OfficeTextBlockRenderer {
     private static void AppendSvgFontFaceAttributes(StringBuilder builder, OfficeFontFaceDescriptor? face, bool bold, bool italic) {
         if (face.HasValue) {
             builder.Append(" font-weight=\"").Append(face.Value.Weight.ToString(CultureInfo.InvariantCulture)).Append('"');

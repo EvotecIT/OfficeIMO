@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     private static void StrokeTransformedPathContours(OfficeRasterCanvas canvas, OfficeDrawingShape drawing,
         IReadOnlyList<OfficeFlattenedPathContour> contours, double scale, OfficeColor? color,
         OfficeLinearGradient? linear, OfficeRadialGradient? radial) {

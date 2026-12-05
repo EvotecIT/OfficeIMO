@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     /// <summary>
     /// Paints a transform-only uniform enlargement directly on the destination grid.
     /// Source-over at full group opacity needs no isolated bitmap when no descendant

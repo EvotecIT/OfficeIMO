@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// Renders rectangular border boxes through the shared raster and SVG primitives.
 /// </summary>
 /// <remarks>Finite negative origins are supported for geometry clipped by the target canvas or SVG viewport.</remarks>
-public static class OfficeBorderBoxRenderer {
+internal static class OfficeBorderBoxRenderer {
     /// <summary>
     /// Draws a border box onto a raster canvas using line-on-bounds geometry.
     /// </summary>

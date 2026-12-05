@@ -12,15 +12,15 @@ internal static class MarkerImageContract {
         HtmlRenderImage[] markers = Visuals(rendered.Pages[0].Scene).OfType<HtmlRenderImage>()
             .Where(image => image.Bytes.SequenceEqual(markerPng)).ToArray();
         if (markers.Length != 2 || markers.Any(image => image.Width != 5D || image.Height != 5D)
-            || !OfficePngReader.TryDecode(markerPng, out OfficeRasterImage? source)
+            || !OfficeRasterImageDecoder.TryDecode(markerPng, out OfficeRasterImage? source)
             || source!.GetPixel(2, 2) != MarkerColor) {
             throw new InvalidOperationException("The NativeAOT list and footnote markers lost their generated PNG sources.");
         }
         if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out _)
-            || CountMarkerIslands(OfficeDrawingRasterRenderer.Render(drawing!, 2D, OfficeColor.White), allowWhiteCompositedPaint: true) != 2) {
+            || CountMarkerIslands(drawing!.ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 2D, Background = OfficeColor.White }), allowWhiteCompositedPaint: true) != 2) {
             throw new InvalidOperationException("The NativeAOT SVG lost visible list or footnote image-marker paint.");
         }
-        if (!OfficePngReader.TryDecode(png, out OfficeRasterImage? raster) || CountMarkerIslands(raster!) != 2) {
+        if (!OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? raster) || CountMarkerIslands(raster!) != 2) {
             throw new InvalidOperationException("The NativeAOT PNG lost visible list or footnote image-marker paint.");
         }
     }

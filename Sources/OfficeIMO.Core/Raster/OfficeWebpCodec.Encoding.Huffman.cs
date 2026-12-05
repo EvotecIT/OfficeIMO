@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     /// <summary>Writes a statistical, run-length-coded VP8L code-length alphabet.</summary>
     private static void WriteVp8lHuffmanTree(ILsbBitWriter writer, byte[] lengths) {
         int symbols = 0, first = -1, second = -1;

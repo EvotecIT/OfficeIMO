@@ -147,5 +147,13 @@
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Markdown" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.IWork" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.CodeGlyphX.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Html.Benchmarks" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Benchmarks" />
+    <InternalsVisibleTo Include="OfficeIMO.Drawing.Benchmarks.Comparisons" />
+    <InternalsVisibleTo Include="OfficeIMO.Xps.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.ChartForgeX.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Tests" />
   </ItemGroup>
 </Project>

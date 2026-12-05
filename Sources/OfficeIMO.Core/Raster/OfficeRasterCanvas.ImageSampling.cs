@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // PDF rasterizers stop filtering uninterpolated upscales at 400%, where pixel replication is intended.
     private const double UninterpolatedUpscaleLimit = 4D;
 

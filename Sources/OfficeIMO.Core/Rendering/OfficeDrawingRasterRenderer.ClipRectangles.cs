@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     private static IDisposable PushSingleContourClip(
         OfficeRasterCanvas canvas, OfficeClipPathKind kind, IReadOnlyList<OfficePoint> contour) {
         if (kind == OfficeClipPathKind.Rectangle && contour.Count == 4) {

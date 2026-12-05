@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Dependency-free raster renderer for <see cref="OfficeDrawing"/> scenes.
 /// </summary>
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     /// <summary>
     /// Renders a drawing to an RGBA raster image.
     /// </summary>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     internal const int MaximumCachedColorGlyphImages = 128;
     internal const long MaximumCachedColorGlyphPixelBytes = 16L * 1024 * 1024;
 

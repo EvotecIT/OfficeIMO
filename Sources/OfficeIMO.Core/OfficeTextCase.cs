@@ -32,7 +32,7 @@ public enum OfficeTextCase {
 /// <summary>
 /// Applies reusable, culture-aware text casing without depending on a document format.
 /// </summary>
-public static class OfficeTextCaseTransformer {
+internal static class OfficeTextCaseTransformer {
     private static readonly CultureInfo UnicodeTitlecaseFallbackCulture = CultureInfo.GetCultureInfo("en-US");
     // Unicode 17.0 PropList.txt Sentence_Terminal ranges. Keep this table independent of the
     // target runtime so net472 and net10.0 apply the same sentence boundaries.

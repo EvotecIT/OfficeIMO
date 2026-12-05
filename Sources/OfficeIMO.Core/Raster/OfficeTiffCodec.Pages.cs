@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     internal static bool TryInspectPages(
         byte[] encodedBytes,
         OfficeRasterDecodeOptions options,

@@ -1,6 +1,11 @@
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeDrawing {
+    /// <summary>Renders the drawing to RGBA pixels, one pixel per drawing unit at the default scale of 1.</summary>
+    /// <remarks>Use <see cref="ToImage(OfficeImageExportFormat, OfficeImageExportOptions?, CancellationToken)"/> for encoded PNG, JPEG, TIFF, WebP or SVG output.</remarks>
+    public OfficeRasterImage ToRasterImage(OfficeDrawingRasterRenderOptions? options = null) =>
+        OfficeDrawingRasterRenderer.Render(this, options ?? new OfficeDrawingRasterRenderOptions());
+
     /// <summary>Exports a detached drawing through the shared density, encoding, font, diagnostic and safety contracts. Options define the drawing's logical units per inch.</summary>
     public OfficeImageExportResult ToImage(OfficeImageExportFormat format, OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();

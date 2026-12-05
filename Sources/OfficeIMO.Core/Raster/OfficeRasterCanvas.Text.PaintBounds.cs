@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private Dictionary<TextMeasurementKey, OfficeTextPaintBounds>? _textPaintBoundsCache;
 
     // Reuse the renderer's bounded, shaped outlines and fallback selection. Width alone

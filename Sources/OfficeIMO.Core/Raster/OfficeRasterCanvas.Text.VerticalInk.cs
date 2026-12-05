@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private void InspectVerticalTextInk(OfficeDrawingText text, OfficeTransform placement,
         IReadOnlyList<OfficeTextInkClip> outerClips, Action charge,
         Action<(double Left, double Top, double Right, double Bottom, bool HasInk, bool IsMeasured, bool IsClipped), string?> report) {

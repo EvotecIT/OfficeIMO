@@ -6,7 +6,7 @@ using Vp8lPixels = uint[];
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private static readonly sbyte[] Vp8lDistanceMap = {
          0,1,  1,0,  1,1, -1,1,  0,2,  2,0,  1,2, -1,2,  2,1, -2,1,
          2,2, -2,2,  0,3,  3,0,  1,3, -1,3,  3,1, -3,1,  2,3, -2,3,

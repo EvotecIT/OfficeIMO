@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // A retained child drawing can override text shaping without changing the
     // parent or its siblings. Keep the same target, font scope, clip and diagnostics.
     internal OfficeRasterCanvas WithDrawingTextProfile(OfficeDrawing drawing) =>

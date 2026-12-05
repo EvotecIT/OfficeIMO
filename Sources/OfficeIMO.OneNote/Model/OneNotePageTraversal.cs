@@ -25,7 +25,7 @@ public sealed class OneNotePageReference {
 }
 
 /// <summary>Provides the canonical ordered traversal of current OneNote pages.</summary>
-public static class OneNotePageTraversal {
+internal static class OneNotePageTraversal {
     /// <summary>Enumerates a section's current pages in section order.</summary>
     public static IReadOnlyList<OneNotePageReference> Flatten(OneNoteSection section) {
         ArgumentNullException.ThrowIfNull(section);

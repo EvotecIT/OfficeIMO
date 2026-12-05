@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Dependency-free PNG decoder for supported PNG images.
 /// </summary>
-public static partial class OfficePngReader {
+internal static partial class OfficePngReader {
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
     /// <summary>

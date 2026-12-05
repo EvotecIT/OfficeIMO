@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private static OfficePoint GlyphPoint(double x, double y, double cell, int col, int row) {
         return new OfficePoint(x + ((col + 0.5D) * cell), y + ((row + 0.5D) * cell));
     }

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private static bool TryGetAlphaSample(byte[] bytes, IReadOnlyDictionary<int, TiffEntry> entries,
         bool littleEndian, int samples, int baseSamples, out int alphaIndex, out int alphaKind) {
         alphaIndex = -1; alphaKind = 0;

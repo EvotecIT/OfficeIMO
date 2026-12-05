@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeBidiTextResolver {
+internal static partial class OfficeBidiTextResolver {
     /// <summary>
     /// Restores flat directional fragment order from left-to-right positions. Fragment text is
     /// already logical and remains unchanged; explicit bidi controls and embedding provenance

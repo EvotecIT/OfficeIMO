@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextBlockRenderer {
+internal static partial class OfficeTextBlockRenderer {
     private static StringBuilder AppendSvgJustifiedRichTextLine(
         this StringBuilder builder,
         OfficeRichTextLine line,

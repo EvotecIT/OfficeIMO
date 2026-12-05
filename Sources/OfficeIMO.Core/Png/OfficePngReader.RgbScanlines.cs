@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngReader {
+internal static partial class OfficePngReader {
     // The three channels depend on the previous pixel independently. Reads and
     // writes touch exactly three bytes, including the last pixel of a row.
     private static void UnfilterRgbAverage(Span<byte> current, ReadOnlySpan<byte> previous,

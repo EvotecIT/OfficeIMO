@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>
     /// Draws a single anchored text line with optional bold, italic, alignment, and rotation.
     /// </summary>

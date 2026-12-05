@@ -53,7 +53,7 @@ public sealed class OfficeXmpInspection {
 }
 
 /// <summary>Reads Dublin Core and other XMP namespaces using the canonical secure XML loader.</summary>
-public static class OfficeXmpInspector {
+internal static class OfficeXmpInspector {
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
     /// <summary>Inspects a standalone XMP packet without resolving external XML or RDF resources.</summary>
     public static OfficeXmpInspection Inspect(byte[] packet, OfficeImageMetadataInspectionOptions? options = null, CancellationToken cancellationToken = default) {

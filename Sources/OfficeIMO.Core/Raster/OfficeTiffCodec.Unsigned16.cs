@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private static void ConvertUnsigned16Pixel(
         byte[] source, int offset, bool littleEndian, int photometric, int maximum,
         int alphaIndex, int alphaKind, double[]? colorComponents,

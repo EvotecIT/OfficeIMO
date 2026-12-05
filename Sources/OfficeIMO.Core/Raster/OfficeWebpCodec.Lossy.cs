@@ -4,7 +4,7 @@ using System.Buffers;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     /// <summary>Encodes an image with an explicit lossless or lossy WebP compression mode.</summary>
     /// <remarks>Lossy mode preserves alpha exactly and supports dimensions from 1 through 16,383 pixels.</remarks>
     public static byte[] Encode(OfficeRasterImage image, OfficeWebpEncodeOptions options) {

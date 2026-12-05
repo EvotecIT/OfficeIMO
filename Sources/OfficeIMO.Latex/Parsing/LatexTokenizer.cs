@@ -1,7 +1,7 @@
 namespace OfficeIMO.Latex;
 
 /// <summary>Dependency-free TeX-aware tokenizer that never expands commands.</summary>
-public static class LatexTokenizer {
+internal static class LatexTokenizer {
     /// <summary>Tokenizes every input character exactly once.</summary>
     public static IReadOnlyList<LatexToken> Tokenize(
         string source,

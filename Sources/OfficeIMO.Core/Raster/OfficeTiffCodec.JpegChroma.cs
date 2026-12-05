@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // Separate JPEG components have reduced SOF dimensions and 1x1 JPEG sampling.
     // TIFF places chroma at group centers (1) or at the first luma sample (2).
     private static void CopyTiffJpegChroma(byte[] decoded, byte[] source, int plane, int width,

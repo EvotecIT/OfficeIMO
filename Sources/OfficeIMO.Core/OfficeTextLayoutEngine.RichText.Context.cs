@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     // Paint/style boundaries do not turn part of a native word into a legal wrap point.
     private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, CancellationToken token) {
         var word = new List<RichTextToken>();

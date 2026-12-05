@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private static void FillVp8lSourcePixels(byte[] rgba, uint[] pixels, CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
         for (int index = 0; index < pixels.Length; index++) {

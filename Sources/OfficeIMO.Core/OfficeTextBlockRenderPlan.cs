@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Shared placement plan for renderers that draw a measured text block inside a center-based rectangle.
 /// </summary>
-public sealed class OfficeTextBlockRenderPlan {
+internal sealed class OfficeTextBlockRenderPlan {
     private OfficeTextBlockRenderPlan(
         OfficeTextBlockLayout layout,
         double left,
@@ -285,7 +285,7 @@ public sealed class OfficeTextBlockRenderPlan {
 /// <summary>
 /// Rectangle around a measured text block, usually used for text background rendering.
 /// </summary>
-public readonly struct OfficeTextBlockBackgroundBounds {
+internal readonly struct OfficeTextBlockBackgroundBounds {
     /// <summary>Creates text background bounds.</summary>
     public OfficeTextBlockBackgroundBounds(double left, double top, double width, double height) {
         Left = left;

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     private static void RenderLineMarkers(OfficeRasterCanvas canvas, OfficeShape shape, OfficePoint start, OfficePoint end,
         OfficeColor fallback, OfficeLinearGradient? linear, OfficeRadialGradient? radial, OfficeTransform localToRaster) {
         if (shape.StrokeStartMarker == null && shape.StrokeEndMarker == null) return;

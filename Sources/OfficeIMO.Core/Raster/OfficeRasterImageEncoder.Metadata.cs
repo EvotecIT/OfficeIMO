@@ -53,6 +53,26 @@ namespace OfficeIMO.Drawing {
             return snapshot.ApplyForEncoding(bytes, appliedOptions, maximumEncodedBytes, cancellationToken, retained);
         }
 
+        /// <summary>Encodes several images as the pages of one TIFF file or the entries of one icon.</summary>
+        /// <remarks>A single image is encoded as a normal still image in any raster format. Existing frame-count, pixel and encoded-byte limits apply.</remarks>
+        public static byte[] EncodeFrames(IReadOnlyList<OfficeRasterImage> images, OfficeImageExportFormat format,
+            OfficeRasterEncodingOptions? options = null, long maximumEncodedBytes = 134217728L, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(images);
+            if (images.Count == 0) throw new ArgumentException("At least one image is required.", nameof(images));
+            for (int index = 0; index < images.Count; index++) {
+                if (images[index] is null) throw new ArgumentException("Images cannot contain null entries.", nameof(images));
+            }
+            OfficeImageMetadata.ValidateEncodingCeiling(maximumEncodedBytes);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (images.Count == 1) return Encode(images[0], format, options, maximumEncodedBytes, cancellationToken);
+            OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Resolve(format);
+            return format switch {
+                OfficeImageExportFormat.Tiff => OfficeTiffCodec.EncodePages(images, effective.Tiff, cancellationToken, maximumEncodedBytes, 0L),
+                OfficeImageExportFormat.Icon => OfficeIconEncoder.Encode(images, effective, cancellationToken, maximumEncodedBytes, 0L),
+                _ => throw new NotSupportedException("Multiple images require TIFF pages or icon entries.")
+            };
+        }
+
         private static OfficeRasterEncodingOptions MetadataEncodingOptions(OfficeImageExportFormat format, OfficeImageMetadata snapshot, OfficeRasterEncodingOptions? options) {
             OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Clone();
             if (!format.IsRaster()) throw new ArgumentException("Metadata-aware encoding requires a managed raster output format.", nameof(format));

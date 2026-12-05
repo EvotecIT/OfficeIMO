@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private const double TextRotationEpsilon = 0.000001D;
     private const double ItalicShear = 0.22D;
     private const int MaxTextMeasurementCacheEntries = 4096;

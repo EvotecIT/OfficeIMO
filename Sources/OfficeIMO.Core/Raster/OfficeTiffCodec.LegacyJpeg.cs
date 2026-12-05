@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // At most four component-specific 8-bit quantization and Huffman table pairs,
     // plus frame/scan/restart headers. Reserved before any reconstructed allocation.
     private const int LegacyJpegHeaderLimit = 4096;

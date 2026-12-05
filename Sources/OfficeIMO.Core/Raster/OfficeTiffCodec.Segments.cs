@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private static bool TryDecodePixelSegments(
         byte[] encodedBytes,
         IReadOnlyDictionary<int, TiffEntry> entries,

@@ -15,7 +15,7 @@ namespace OfficeIMO.Markdown;
 /// Use these helpers when the host explicitly wants the IntelligenceX transcript contract.
 /// Generic markdown ingestion should stay on <see cref="MarkdownReader"/> profiles and document transforms instead.
 /// </example>
-public static class MarkdownTranscriptPreparation {
+internal static class MarkdownTranscriptPreparation {
     /// <summary>
     /// Applies the explicit IX transcript reader contract to an existing reader configuration in place.
     /// This preserves the caller's security/profile toggles while layering in transcript normalization

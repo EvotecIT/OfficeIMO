@@ -3,7 +3,7 @@ using System.Text;
 namespace OfficeIMO.Drawing;
 
 /// <summary>One logical text run with an explicit resolved paint direction.</summary>
-public sealed class OfficeBidiTextRun {
+internal sealed class OfficeBidiTextRun {
     internal OfficeBidiTextRun(string text, OfficeTextDirection direction, int embeddingLevel, int logicalOrder) {
         Text = text;
         Direction = direction;
@@ -26,7 +26,7 @@ public sealed class OfficeBidiTextRun {
 /// <summary>
 /// Resolves bounded directional runs, including Unicode embeddings, overrides, and isolates, without external shaping dependencies.
 /// </summary>
-public static partial class OfficeBidiTextResolver {
+internal static partial class OfficeBidiTextResolver {
     private const int MaximumEmbeddingDepth = 125;
 
     /// <summary>Resolves logical directional runs and removes non-painting bidi controls.</summary>

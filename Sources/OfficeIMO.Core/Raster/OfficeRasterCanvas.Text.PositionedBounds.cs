@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // Bounds are in canvas coordinates and include shaped outlines, fallback faces,
     // horizontal advance scaling and synthetic styles used by DrawPositionedText.
     internal (double Left, double Top, double Right, double Bottom, bool HasInk, bool IsMeasured, bool IsClipped) MeasurePositionedTextBounds(

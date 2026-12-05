@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // Embedded drawings paint into their own raster viewport before HTML places
     // them. Keep font/profile changes and group transforms in the Drawing owner.
     internal void InspectDrawingTextInk(OfficeDrawing drawing, OfficeTransform transform,

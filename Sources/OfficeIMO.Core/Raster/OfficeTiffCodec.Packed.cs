@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // Expand packed gray samples to device bytes, but retain palette indices.
     // Each stored row starts on a byte boundary, including partial edge tiles.
     private static bool TryDecodePackedSegments(byte[] bytes, IReadOnlyDictionary<int, TiffEntry> entries,

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     // Floating TIFF samples are normalized device components, not an implicit scRGB
     // declaration. Preserve their precision for unassociation and explicit ICC conversion.
     private static void ConvertFloatingPixel(byte[] source, int offset, int sampleBytes, bool littleEndian,

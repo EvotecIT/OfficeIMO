@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>Retains one actual horizontal font result for coordinated rich-text measurement and paint.</summary>
     internal OfficePreparedTextShaping? PrepareRichText(string text, double size, string family,
         OfficeFontStyle style, OfficeTextFeatureSettings? features) {

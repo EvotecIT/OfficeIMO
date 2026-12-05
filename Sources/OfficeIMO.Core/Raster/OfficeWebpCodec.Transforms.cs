@@ -6,7 +6,7 @@ using Vp8lPixels = uint[];
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     private static bool TryReadVp8lTransforms(
         LsbBitReader reader,
         int width,

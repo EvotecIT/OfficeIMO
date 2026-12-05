@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Renders measured text blocks through the shared dependency-free Drawing primitives.
 /// </summary>
-public static partial class OfficeTextBlockRenderer {
+internal static partial class OfficeTextBlockRenderer {
     /// <summary>
     /// Draws a measured text block on a raster canvas.
     /// </summary>

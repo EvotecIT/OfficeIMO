@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeWebpCodec {
+internal static partial class OfficeWebpCodec {
     /// <summary>
     /// Restores the separate VP8 alpha plane in place, including raw/lossless storage and all four filters.
     /// Compressed alpha uses the lossless stream's green channel with implicit canvas dimensions.

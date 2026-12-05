@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public sealed partial class OfficeRasterCanvas {
+    internal sealed partial class OfficeRasterCanvas {
         private bool IntersectsVisibleImageBounds((double Left, double Top, double Right, double Bottom) bounds, bool antialiasBoundary) {
             if (!antialiasBoundary) return IntersectsVisibleBounds(bounds);
             if (double.IsNaN(bounds.Left) || double.IsNaN(bounds.Top) ||

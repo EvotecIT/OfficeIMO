@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private readonly struct TextMeasurementKey : IEquatable<TextMeasurementKey> {
         internal TextMeasurementKey(string text, double fontSize, string? fontFamily, OfficeFontStyle style,
             bool paintedGlyphOrder = false, OfficeFontFaceDescriptor? face = null, OfficeTextFeatureSettings? features = null) {

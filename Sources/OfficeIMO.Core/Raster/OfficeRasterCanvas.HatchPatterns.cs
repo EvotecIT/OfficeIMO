@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>
     /// Draws a shared hatch pattern over the supplied rectangle.
     /// </summary>

@@ -22,6 +22,10 @@ public sealed class OneNoteNotebook {
     /// <summary>Notebook identity when available. Serialization assigns and retains an identity for a new notebook.</summary>
     public Guid? Id { get; set; }
 
+    /// <summary>Lists the notebook's current pages in native table-of-contents order, with each page's section and display path.</summary>
+    public IReadOnlyList<OneNotePageReference> GetPageReferences(int maxSectionGroupDepth = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth) =>
+        OneNotePageTraversal.Flatten(this, maxSectionGroupDepth);
+
     /// <summary>Notebook display name.</summary>
     public string Name { get; set; } = string.Empty;
 
@@ -105,6 +109,9 @@ public sealed partial class OneNoteSection : IDisposable {
 
     /// <summary>Section identity when available. Serialization assigns and retains an identity for a new section.</summary>
     public Guid? Id { get; set; }
+
+    /// <summary>Lists the section's current pages in section order.</summary>
+    public IReadOnlyList<OneNotePageReference> GetPageReferences() => OneNotePageTraversal.Flatten(this);
 
     /// <summary>Section display name.</summary>
     public string Name { get; set; } = string.Empty;

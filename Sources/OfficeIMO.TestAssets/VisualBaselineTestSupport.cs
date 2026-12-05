@@ -41,9 +41,8 @@ namespace OfficeIMO.Tests {
 
             if (expected.Width != actual.Width || expected.Height != actual.Height) {
                 OfficeRasterImage sizeDiff = new OfficeRasterImage(Math.Max(expected.Width, actual.Width), Math.Max(expected.Height, actual.Height), OfficeColor.White);
-                OfficeRasterCanvas canvas = new OfficeRasterCanvas(sizeDiff);
-                canvas.FillRectangle(0, 0, expected.Width, expected.Height, OfficeColor.FromRgba(37, 99, 235, 180));
-                canvas.FillRectangle(0, 0, actual.Width, actual.Height, OfficeColor.FromRgba(220, 38, 38, 180));
+                BlendRectangle(sizeDiff, expected.Width, expected.Height, OfficeColor.FromRgba(37, 99, 235, 180));
+                BlendRectangle(sizeDiff, actual.Width, actual.Height, OfficeColor.FromRgba(220, 38, 38, 180));
                 return new VisualRasterComparison(
                     false,
                     0,
@@ -144,9 +143,23 @@ namespace OfficeIMO.Tests {
             return 255D - (255D - maximumChannel) * pixel.A / 255D < 96D;
         }
 
+        private static void BlendRectangle(OfficeRasterImage image, int width, int height, OfficeColor color) {
+            double alpha = color.A / 255D;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    OfficeColor under = image.GetPixel(x, y);
+                    image.SetPixel(x, y, OfficeColor.FromRgba(
+                        (byte)Math.Round(color.R * alpha + under.R * (1D - alpha)),
+                        (byte)Math.Round(color.G * alpha + under.G * (1D - alpha)),
+                        (byte)Math.Round(color.B * alpha + under.B * (1D - alpha)),
+                        255));
+                }
+            }
+        }
+
         internal static OfficeRasterImage DecodePng(byte[] bytes, string failureMessage) {
             ValidatePngContainerIndependently(bytes, failureMessage);
-            if (!OfficePngReader.TryDecode(bytes, out OfficeRasterImage? image) || image == null) {
+            if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image) || image == null) {
                 throw new InvalidOperationException(failureMessage);
             }
 

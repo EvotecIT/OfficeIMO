@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     private static IReadOnlyList<OfficeRichTextRun> NormalizeRichTextRuns(
         IReadOnlyList<OfficeRichTextRun> runs,
         out bool truncated,

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Encodes multi-resolution Windows icons using independently compressed PNG entries.</summary>
-public static class OfficeIconEncoder {
+internal static class OfficeIconEncoder {
     /// <summary>Creates an ICO container from one to 256 images, each between one and 256 pixels on each axis.</summary>
     public static byte[] Encode(IReadOnlyList<OfficeRasterImage> images, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) => Encode(images, options, cancellationToken, OfficeRasterGuards.MaximumEncodedBytes, 0L);
 

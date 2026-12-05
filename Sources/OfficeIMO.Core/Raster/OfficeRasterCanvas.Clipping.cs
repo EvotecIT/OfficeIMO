@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private OfficeRasterClipRegion? _clipRegion;
     private ClipWorkBudget _clipWorkBudget = new ClipWorkBudget();
 

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     private static bool IsTiffFaxCompression(int compression) => compression >= 2 && compression <= 4;
 
     private static bool TryGetTiffFaxSettings(byte[] bytes, IReadOnlyDictionary<int, TiffEntry> entries,

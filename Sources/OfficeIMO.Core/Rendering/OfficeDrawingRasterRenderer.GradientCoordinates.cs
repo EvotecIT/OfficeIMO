@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingRasterRenderer {
+internal static partial class OfficeDrawingRasterRenderer {
     // Paint belongs to the shape canvas, including any padding. Pull pixel samples
     // back through the shape transform instead of refitting paint to a contour box.
     private static void FillShapeGradientContours(OfficeRasterCanvas canvas, OfficeShape shape,

@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public sealed partial class OfficeRasterCanvas {
+    internal sealed partial class OfficeRasterCanvas {
         // A mutable canvas can also be supplied as its own source. Sampling must see
         // the pixels from before drawing, including for overlapping placements.
         private OfficeRasterImage PrepareImageSource(OfficeRasterImage image) {

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html.Css;
 
 /// <summary>Tokenizes CSS without a parser provider, resource loading or property validation.</summary>
-public static class HtmlCssTokenizer {
+internal static class HtmlCssTokenizer {
     /// <summary>
     /// Returns immutable tokens, preserving comments, declaration order and original source spans.
     /// Escapes, nulls, unpaired surrogates and newlines are normalized in decoded values only.

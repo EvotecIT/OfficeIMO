@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // Installed only on the inspection canvas. Null contours mean the painter
     // fell back to stroke text without a measurable font outline.
     private Action<IReadOnlyList<List<OfficePoint>>?>? _textInkObserver;

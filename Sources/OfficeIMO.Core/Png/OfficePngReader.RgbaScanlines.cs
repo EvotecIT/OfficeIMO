@@ -6,7 +6,7 @@ using System.Runtime.Intrinsics.X86;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngReader {
+internal static partial class OfficePngReader {
     // RGBA8 rows can be reconstructed in the final owned buffer. Earlier rows
     // supply the immutable above pixels, avoiding row copies and clearing.
     private static void DecodeRgbaScanlines(PngPayload payload, OfficeRasterImage result,

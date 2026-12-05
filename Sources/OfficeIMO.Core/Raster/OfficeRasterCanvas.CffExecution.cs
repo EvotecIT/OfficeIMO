@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     // A retained run needs its own execution state, while contour measurement and
     // painting remain charged to the document's cumulative operation allowance.
     internal void ShareCffOperationBudget(OfficeCffOperationBudget budget) =>

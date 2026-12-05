@@ -200,7 +200,7 @@ or matching. `OfficeIMO.Html.Core` does not apply the cascade, resolve computed 
 resources, or claim rendering support, so consumers can retain and inspect newer CSS while
 the full `OfficeIMO.Html` package continues to use its qualified style and rendering pipeline.
 
-`HtmlCssTokenizer.Tokenize` remains available for lexical tooling. It preserves comments
+`HtmlCssStyleSheet.Tokens` and `HtmlCssStyleBlock.Tokens` give lexical tooling the token stream. It preserves comments
 and exact UTF-16 source spans, including original line endings. `Value` contains decoded
 identifiers, strings, URLs and dimension units; numeric spelling is available through
 `GetText`. A zero-length `EndOfFile` token terminates the result. Comments are source

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextLayoutEngine {
+internal static partial class OfficeTextLayoutEngine {
     private static bool TryAddHyphenatedRichTextToken(List<OfficeRichTextLine> lines, RichTextLineBuilder builder,
         RichTextToken token, double width, OfficeTextParagraphIndent indent, OfficeRichTextHyphenation hyphenation,
         double scale, CancellationToken cancellationToken, out bool completed) {

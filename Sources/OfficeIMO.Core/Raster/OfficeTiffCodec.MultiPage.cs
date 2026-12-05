@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTiffCodec {
+internal static partial class OfficeTiffCodec {
     /// <summary>Encodes one or more RGBA pages as a bounded classic TIFF IFD chain.</summary>
     public static byte[] EncodePages(
         IReadOnlyList<OfficeRasterImage> pages,

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     /// <summary>
     /// Fills the shape as separate groups of contours that share no device pixel, such as the glyphs of a
     /// text run. Every pixel still receives the coverage of all contours that touch it, so winding is

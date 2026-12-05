@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public sealed partial class OfficeRasterCanvas {
+internal sealed partial class OfficeRasterCanvas {
     private OfficeTransform? _positionedGlyphTransform;
 
     // Unlike a drawing/image transform, this changes glyph geometry before the

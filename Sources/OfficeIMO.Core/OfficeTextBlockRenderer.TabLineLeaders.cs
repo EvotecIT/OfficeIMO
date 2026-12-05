@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeTextBlockRenderer {
+internal static partial class OfficeTextBlockRenderer {
     private static void DrawRasterTabLineLeader(OfficeRasterCanvas canvas, OfficeTextTabLineLeaderPaint paint,
         double x, double baseline, double rotationDegrees, double centerX, double centerY, bool flipHorizontal, bool flipVertical) {
         var contours = new List<IReadOnlyList<OfficePoint>>(paint.Contours.Count);
