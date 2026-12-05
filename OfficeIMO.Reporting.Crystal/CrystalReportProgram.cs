@@ -46,8 +46,10 @@ internal sealed partial class CrystalReportProgram {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
         _limits = limits;
-        _parameterLinks = invocation?.Links.ToDictionary(link => link.ParameterIdentifier);
-        _childBand = invocation?.Site.Band;
+        if (invocation is { Links.Count: > 0 }) {
+            _parameterLinks = invocation.Links.ToDictionary(link => link.ParameterIdentifier);
+            _childBand = invocation.Site.Band;
+        }
         _remainingCharacters = limits.MaxTextCharacters;
         _remainingParameterItems = limits.MaxItems;
     }
