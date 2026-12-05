@@ -83,7 +83,9 @@ public sealed partial class PdfReadPage {
         // does not model (IsDefault alone does not exclude it); the lattice still reads borders there. Pages the
         // strict profile has already declined are judged from their graphics-state resources, without another
         // pass over the content.
-        if (strict) {
+        // Every effect on the timeline starts from the default and changes only through these resources, so when
+        // none of them can set a soft mask, a blend mode or unsupported state the timeline cannot decline the page.
+        if (strict && AnyGraphicsStateDeclinesStrictRulings(GetGraphicsStateResources(resources, pageContentBudget))) {
             foreach (PdfPageDrawingEffectTransition transition in GetGraphicsEffectTransitions(content, transform, height, pageContentBudget)) {
                 context.ConsumeWork();
                 PdfPageDrawingEffect effect = transition.Effect;
@@ -253,6 +255,14 @@ public sealed partial class PdfReadPage {
     /// <summary>Whether any graphics state the page declares sets a soft mask or a blend mode other than normal.</summary>
     // Masking state anywhere a border can come from: the page's own resources and, when its form objects reach
     // the lattice, theirs (a form's soft mask hides its strokes as surely as the page's does).
+    private static bool AnyGraphicsStateDeclinesStrictRulings(Dictionary<string, PdfPageGraphicsStateResource> graphicsStates) {
+        foreach (PdfPageGraphicsStateResource state in graphicsStates.Values) {
+            if (state.SoftMaskEnabled == true || state.BlendMode is { } blend && blend != OfficeBlendMode.Normal ||
+                state.HasUnsupportedEntries || state.HasUnsupportedBlendMode || state.HasUnsupportedSoftMask) return true;
+        }
+        return false;
+    }
+
     private bool HasMaskingGraphicsState(PdfDictionary? resources, HashSet<PdfStream>? forms, int depth, PdfUnderstandingPageContext context) {
         if (resources is null) return false;
         if (resources.Items.TryGetValue("ExtGState", out PdfObject? value) && ResolveDictionary(value) is PdfDictionary states) {
