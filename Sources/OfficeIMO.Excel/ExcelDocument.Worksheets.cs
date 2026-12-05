@@ -11,6 +11,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="worksheetName">Worksheet name.</param>
         /// <returns>Created <see cref="ExcelSheet"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public ExcelSheet AddSheet(string worksheetName = "") {
             return AddSheet(worksheetName, ExcelSheetNameValidationMode.Sanitize);
         }
@@ -21,6 +22,7 @@ namespace OfficeIMO.Excel {
         /// <param name="worksheetName">Requested worksheet name.</param>
         /// <param name="validationMode">How to validate the sheet name: None (no checks), Sanitize (coerce), or Strict (throw on invalid).</param>
         /// <returns>Created <see cref="ExcelSheet"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public ExcelSheet AddSheet(string worksheetName, ExcelSheetNameValidationMode validationMode) =>
             AddSheet(worksheetName, validationMode, CancellationToken.None);
 

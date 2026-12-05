@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed partial class ExcelImage {
         /// <summary>
         /// Gets or sets the picture's external hyperlink target. Null removes the click link.

@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
     /// <summary>Adds an editable native chart with per-series chart kinds, axes, styles and optional explicit X values.</summary>
+    [PowerForge.Fluent.FluentScope]
     public ExcelChart AddChart(OfficeChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
         var native = options as ExcelChartOptions;
         return AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
@@ -10,6 +11,7 @@ public partial class ExcelSheet {
 
     /// <summary>Adds an editable chart linked to a worksheet range, including horizontal ranges and ranges on other sheets.</summary>
     /// <remarks>The descriptor defines headers and orientation. ExcelChartOptions.CachedData supplies an optional explicit cache.</remarks>
+    [PowerForge.Fluent.FluentScope]
     public ExcelChart AddChart(OfficeChartType type, ExcelChartDataRange data, OfficeChartOptions? options = null) {
         var native = options as ExcelChartOptions;
         return AddChart(data, native?.Row ?? 1, native?.Column ?? 1,
@@ -18,6 +20,7 @@ public partial class ExcelSheet {
 
     /// <summary>Adds an editable chart linked to an A1 range or a native table on this worksheet.</summary>
     /// <remarks>A1 references are parsed first; other strings resolve native table names. Table totals are excluded and native hidden headers are respected.</remarks>
+    [PowerForge.Fluent.FluentScope]
     public ExcelChart AddChart(OfficeChartType type, string rangeOrTable, OfficeChartOptions? options = null) {
         if (string.IsNullOrWhiteSpace(rangeOrTable)) throw new ArgumentNullException(nameof(rangeOrTable));
         var native = options as ExcelChartOptions;

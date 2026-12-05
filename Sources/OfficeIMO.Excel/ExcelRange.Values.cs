@@ -18,6 +18,7 @@ public sealed partial class ExcelRange {
     }
 
     /// <summary>Gets an editable cell using one-based offsets from this range's top-left cell.</summary>
+    [PowerForge.Fluent.FluentScope]
     public ExcelCell Cell(int rowOffset, int columnOffset) {
         SingleArea(nameof(Cell));
         ArgumentOutOfRangeException.ThrowIfLessThan(rowOffset, 1);
