@@ -41,6 +41,8 @@ public sealed partial class PdfReadPage {
     private static bool CanRecoverStrictRulings(PdfPageInvokedResourceNames invoked) =>
         invoked.HasVectorPaint && !invoked.HasObjectPaint;
 
+    [ThreadStatic] private static List<PdfTableRuling>? t_collectedRulings;
+
     private IReadOnlyList<PdfTableRuling> CollectTableRulings(PdfUnderstandingPageContext context, bool collectLattice,
         out bool canRefineExistingGeometry, out IReadOnlyList<PdfTableRuling> latticeRulings) {
         canRefineExistingGeometry = false;
@@ -99,7 +101,9 @@ public sealed partial class PdfReadPage {
         }
         if (!strict && HasMaskingGraphicsState(resources, forms ? new HashSet<PdfStream>() : null, 0, context)) return Array.Empty<PdfTableRuling>();
         LatticeRulingCollector? lattice = collectLattice ? new LatticeRulingCollector(width, height, ToReadingPoint) : null;
-        var rulings = new List<PdfTableRuling>();
+        // Collected in a per-thread list and copied out once, so only the kept rulings are allocated.
+        List<PdfTableRuling> rulings = t_collectedRulings ??= new List<PdfTableRuling>();
+        rulings.Clear();
         bool uncertain = !strict;
         bool firstPaint = true;
         bool unsupportedTextPaint = !strict;
@@ -121,7 +125,9 @@ public sealed partial class PdfReadPage {
         if (lattice is not null) latticeRulings = lattice.Build(context);
         if (uncertain) return paintedRows?.Build(context, ToReadingPoint) ?? Array.Empty<PdfTableRuling>();
         canRefineExistingGeometry = true;
-        return rulings;
+        PdfTableRuling[] collected = rulings.Count == 0 ? Array.Empty<PdfTableRuling>() : rulings.ToArray();
+        rulings.Clear();
+        return collected;
 
         void RejectType3Paint() {
             uncertain = unsupportedTextPaint = true;

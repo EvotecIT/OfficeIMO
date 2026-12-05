@@ -319,20 +319,22 @@ internal static partial class TextLayoutEngine {
 
     private static void AddBuiltLines(List<TextLine> lines, List<PdfTextSpan> spans, Options options,
         IReadOnlyList<PdfTextSpan>? baselineSpans = null) {
+        // The span lists here are built for these lines alone, so each line keeps its list.
         if (!options.SplitWideSameBaselineRuns || spans.Count <= 1) {
-            lines.Add(BuildLine(spans, options, baselineSpans));
+            lines.Add(BuildLineCore(spans, options, baselineSpans, adoptSpans: true));
             return;
         }
 
         var original = baselineSpans is null ? null : new HashSet<PdfTextSpan>(baselineSpans);
         foreach (var run in SplitWideSameBaselineRuns(spans, options)) {
-            lines.Add(BuildLine(run, options, original is null ? null : run.Where(original.Contains).ToList()));
+            lines.Add(BuildLineCore(run, options, original is null ? null : run.Where(original.Contains).ToList(), adoptSpans: true));
         }
     }
 
     private static List<List<PdfTextSpan>> SplitWideSameBaselineRuns(List<PdfTextSpan> spans, Options options) {
         var coordinates = new PdfTextBaselineCoordinates(spans[0].RotationDegrees, useLogicalLayoutBaseline: true);
-        var ordered = spans.OrderBy(coordinates.Along).ToList();
+        // Stable along the baseline, as OrderBy would order them.
+        List<PdfTextSpan> ordered = OrderAlongBaseline(spans, coordinates);
         var runs = new List<List<PdfTextSpan>>();
         var current = new List<PdfTextSpan> { ordered[0] };
         double minimumRunGap = Math.Max(12, options.MinGutterWidth);
@@ -363,7 +365,12 @@ internal static partial class TextLayoutEngine {
     }
 
     internal static TextLine BuildLine(List<PdfTextSpan> spans, Options? options,
-        IReadOnlyList<PdfTextSpan>? baselineSpans = null) {
+        IReadOnlyList<PdfTextSpan>? baselineSpans = null) =>
+        BuildLineCore(spans, options, baselineSpans, adoptSpans: false);
+
+    // With adoptSpans the line keeps the list rather than a copy; the caller no longer uses it.
+    private static TextLine BuildLineCore(List<PdfTextSpan> spans, Options? options,
+        IReadOnlyList<PdfTextSpan>? baselineSpans, bool adoptSpans) {
         PdfReadingDirection direction = PdfTextDirectionAnalysis.ResolveInSourceOrder(
             options?.ReadingDirection ?? PdfReadingDirection.Auto, spans);
         // Keep stored geometry left-to-right for table/cell detection while emitting line text
@@ -380,7 +387,7 @@ internal static partial class TextLayoutEngine {
             xs = MinimumKeepingNaN(xs, start);
             xe = MaximumSkippingNaN(xe, start + Math.Max(0D, spans[index].LogicalLayoutAdvance));
         }
-        return new TextLine(baseY ?? spans[0].LogicalLayoutY, xs, xe, outText, new List<PdfTextSpan>(spans),
+        return new TextLine(baseY ?? spans[0].LogicalLayoutY, xs, xe, outText, adoptSpans ? spans : new List<PdfTextSpan>(spans),
             options?.ReadingDirection ?? PdfReadingDirection.Auto, baseNormal);
     }
 

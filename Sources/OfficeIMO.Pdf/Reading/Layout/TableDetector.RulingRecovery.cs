@@ -6,12 +6,11 @@ internal static partial class TableDetector {
     /// text alignment found no table. The existing collector owns visibility and
     /// paint admission; merged, competing or incompletely bounded cells decline.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverClosedRulingTables(
-        IReadOnlyList<TextLayoutEngine.TextLine> lines, IReadOnlyList<PdfTableRuling> rulings,
-        PdfUnderstandingPageContext context) {
+    internal static List<PdfStructuredTable> RecoverClosedRulingTables(PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
+        IReadOnlyList<PdfTableRuling> rulings = candidates.Rulings;
         var result = new List<PdfStructuredTable>();
-        List<PdfTableRuling> horizontal = MergeRulingSegments(rulings, true, context);
-        List<PdfTableRuling> vertical = MergeRulingSegments(rulings, false, context);
+        (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetMergedRulings();
         var groups = new List<List<PdfTableRuling>>();
         foreach (PdfTableRuling line in horizontal) {
             context.ConsumeWork();
@@ -59,7 +58,7 @@ internal static partial class TableDetector {
                     (long)(x.Length - 1) * (y.Length - 1) > MaximumPositionedRecoveryCells ||
                     !Near(y[0], edge.Top) || !Near(y[y.Length - 1], edge.Bottom) ||
                     !HasOnlyGridRulings(rulings, x, y, context)) continue;
-                PdfStructuredTable? table = BuildClosedRulingTable(lines, x, y, context);
+                PdfStructuredTable? table = BuildClosedRulingTable(candidates, x, y);
                 if (table != null) result.Add(table);
             }
         }
@@ -69,51 +68,66 @@ internal static partial class TableDetector {
         }).ToList();
     }
 
-    private static List<PdfTableRuling> MergeRulingSegments(IReadOnlyList<PdfTableRuling> rulings,
+    internal static List<PdfTableRuling> MergeRulingSegments(IReadOnlyList<PdfTableRuling> rulings,
         bool horizontal, PdfUnderstandingPageContext context) {
-        var input = new List<PdfTableRuling>();
-        foreach (PdfTableRuling line in rulings) {
-            context.ConsumeWork();
-            if (line.Horizontal == horizontal) input.Add(line);
-        }
-        PdfTableRuling[] sorted = PdfAdvancedUnderstandingStages.CopyAndSort(context, input, (a, b) => {
-            int axis = (horizontal ? a.Top : a.Left).CompareTo(horizontal ? b.Top : b.Left);
-            return axis != 0 ? axis : (horizontal ? a.Left : a.Bottom).CompareTo(horizontal ? b.Left : b.Bottom);
-        });
-        var result = new List<PdfTableRuling>();
-        if (sorted.Length == 0) return result;
-        for (int groupStart = 0; groupStart < sorted.Length;) {
-            double coordinate = horizontal ? sorted[groupStart].Top : sorted[groupStart].Left;
-            int groupEnd = groupStart + 1;
-            while (groupEnd < sorted.Length && Near(horizontal ? sorted[groupEnd].Top : sorted[groupEnd].Left, coordinate)) {
+        PdfTableRuling[] sorted = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
+        try {
+            int count = 0;
+            foreach (PdfTableRuling line in rulings) {
                 context.ConsumeWork();
-                groupEnd++;
+                if (line.Horizontal == horizontal) sorted[count++] = line;
             }
-            // Nearby axes can arrive in the opposite interval order. Sort within
-            // one axis group before joining; never bridge a disconnected interval.
-            PdfTableRuling[] intervals = PdfAdvancedUnderstandingStages.CopyAndSort(context,
-                sorted.Skip(groupStart).Take(groupEnd - groupStart).ToArray(),
-                (a, b) => (horizontal ? a.Left : a.Bottom).CompareTo(horizontal ? b.Left : b.Bottom));
-            double start = horizontal ? intervals[0].Left : intervals[0].Bottom;
-            double end = horizontal ? intervals[0].Right : intervals[0].Top;
-            for (int index = 1; index < intervals.Length; index++) {
-                context.ConsumeWork();
-                PdfTableRuling line = intervals[index];
-                double from = horizontal ? line.Left : line.Bottom, to = horizontal ? line.Right : line.Top;
-                if (from <= end + RulingTolerance) end = Math.Max(end, to);
-                else {
-                    Add();
-                    start = from; end = to;
+            // Charges the copy a separate sorted array would make.
+            if (count > 0) context.ConsumeWork(count);
+            PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, 0, count,
+                horizontal ? s_horizontalSegmentOrder : s_verticalSegmentOrder);
+            var result = new PdfTableRulingBuffer(count);
+            for (int groupStart = 0; groupStart < count;) {
+                double coordinate = horizontal ? sorted[groupStart].Top : sorted[groupStart].Left;
+                int groupEnd = groupStart + 1;
+                while (groupEnd < count && Near(horizontal ? sorted[groupEnd].Top : sorted[groupEnd].Left, coordinate)) {
+                    context.ConsumeWork();
+                    groupEnd++;
                 }
+                // Nearby axes can arrive in the opposite interval order. Sort within
+                // one axis group before joining; never bridge a disconnected interval.
+                context.ConsumeWork(groupEnd - groupStart);
+                PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, groupStart, groupEnd - groupStart,
+                    horizontal ? s_horizontalIntervalOrder : s_verticalIntervalOrder);
+                double start = horizontal ? sorted[groupStart].Left : sorted[groupStart].Bottom;
+                double end = horizontal ? sorted[groupStart].Right : sorted[groupStart].Top;
+                for (int index = groupStart + 1; index < groupEnd; index++) {
+                    context.ConsumeWork();
+                    PdfTableRuling line = sorted[index];
+                    double from = horizontal ? line.Left : line.Bottom, to = horizontal ? line.Right : line.Top;
+                    if (from <= end + RulingTolerance) end = Math.Max(end, to);
+                    else {
+                        result.Add(CreateSegment(horizontal, coordinate, start, end));
+                        start = from; end = to;
+                    }
+                }
+                result.Add(CreateSegment(horizontal, coordinate, start, end));
+                groupStart = groupEnd;
             }
-            Add();
-            groupStart = groupEnd;
-
-            void Add() => result.Add(horizontal ? new PdfTableRuling(start, coordinate, end, coordinate)
-                : new PdfTableRuling(coordinate, start, coordinate, end));
+            return result.ToList();
+        } finally {
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(sorted);
         }
-        return result;
     }
+
+    private static PdfTableRuling CreateSegment(bool horizontal, double coordinate, double start, double end) =>
+        horizontal ? new PdfTableRuling(start, coordinate, end, coordinate) : new PdfTableRuling(coordinate, start, coordinate, end);
+
+    private static readonly Comparison<PdfTableRuling> s_horizontalSegmentOrder = static (a, b) => {
+        int axis = a.Top.CompareTo(b.Top);
+        return axis != 0 ? axis : a.Left.CompareTo(b.Left);
+    };
+    private static readonly Comparison<PdfTableRuling> s_verticalSegmentOrder = static (a, b) => {
+        int axis = a.Left.CompareTo(b.Left);
+        return axis != 0 ? axis : a.Bottom.CompareTo(b.Bottom);
+    };
+    private static readonly Comparison<PdfTableRuling> s_horizontalIntervalOrder = static (a, b) => a.Left.CompareTo(b.Left);
+    private static readonly Comparison<PdfTableRuling> s_verticalIntervalOrder = static (a, b) => a.Bottom.CompareTo(b.Bottom);
 
     // string.Join(" ", lines.Select(line => line.Text)) without the iterator.
     private static string JoinLineText(List<TextLayoutEngine.TextLine> lines) {
@@ -123,32 +137,27 @@ internal static partial class TableDetector {
         return string.Join(" ", texts);
     }
 
-    private static PdfStructuredTable? BuildClosedRulingTable(IReadOnlyList<TextLayoutEngine.TextLine> lines,
-        double[] x, double[] y, PdfUnderstandingPageContext context) {
+    private static PdfStructuredTable? BuildClosedRulingTable(PdfPageTableCandidates candidates, double[] x, double[] y) {
+        PdfUnderstandingPageContext context = candidates.Context;
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         var cells = new List<PdfTextSpan>?[rowCount * columnCount];
-        var seen = new HashSet<PdfTextSpan>();
-        foreach (TextLayoutEngine.TextLine line in lines) {
-            foreach (PdfTextSpan span in line.Spans) {
+        foreach (PdfTextSpan span in candidates.GetGridSpans()) {
+            double end = span.X + Math.Max(0D, span.Advance);
+            if (end < x[0] || span.X > x[x.Length - 1] || span.Y > y[0] || span.Y < y[y.Length - 1]) continue;
+            if (!span.CanProjectCompleteText(context.Height)) return null;
+            int row = -1, column = -1;
+            for (int index = 0; index < rowCount; index++) {
                 context.ConsumeWork();
-                if (!seen.Add(span) || span.IsArtifactContent || string.IsNullOrWhiteSpace(span.Text)) continue;
-                double end = span.X + Math.Max(0D, span.Advance);
-                if (end < x[0] || span.X > x[x.Length - 1] || span.Y > y[0] || span.Y < y[y.Length - 1]) continue;
-                if (!span.CanProjectCompleteText(context.Height)) return null;
-                int row = -1, column = -1;
-                for (int index = 0; index < rowCount; index++) {
-                    context.ConsumeWork();
-                    if (span.Y < y[index] - RulingTolerance && span.Y > y[index + 1] + RulingTolerance) { row = index; break; }
-                }
-                for (int index = 0; index < columnCount; index++) {
-                    context.ConsumeWork();
-                    if (span.X >= x[index] - RulingTolerance && end <= x[index + 1] + RulingTolerance) { column = index; break; }
-                }
-                // Crossing a ruling is ambiguous; do not manufacture text slices.
-                if (row < 0 || column < 0) return null;
-                int cell = row * columnCount + column;
-                (cells[cell] ??= new List<PdfTextSpan>()).Add(span);
+                if (span.Y < y[index] - RulingTolerance && span.Y > y[index + 1] + RulingTolerance) { row = index; break; }
             }
+            for (int index = 0; index < columnCount; index++) {
+                context.ConsumeWork();
+                if (span.X >= x[index] - RulingTolerance && end <= x[index + 1] + RulingTolerance) { column = index; break; }
+            }
+            // Crossing a ruling is ambiguous; do not manufacture text slices.
+            if (row < 0 || column < 0) return null;
+            int cell = row * columnCount + column;
+            (cells[cell] ??= new List<PdfTextSpan>()).Add(span);
         }
         var table = new PdfStructuredTable { Kind = "closed-ruling-cells", YTop = y[0], YBottom = y[y.Length - 1] };
         for (int column = 0; column < columnCount; column++) table.Columns.Add(new PdfStructuredTableColumn { From = x[column], To = x[column + 1] });
@@ -167,8 +176,17 @@ internal static partial class TableDetector {
                 context.ConsumeWork();
                 List<PdfTextSpan>? runs = cells[row * columnCount + column];
                 if (runs == null) { values[column] = string.Empty; continue; }
+                if (runs.Count == 1) {
+                    // A one-run cell is one line of that run, at its layout baseline; line layout charges the run.
+                    context.ConsumeWork();
+                    values[column] = TextLayoutEngine.BuildSingleSpanLineText(runs[0]);
+                    baselines.Add((runs[0].LogicalLayoutY, column));
+                    rowRuns.AddRange(runs);
+                    filled++;
+                    continue;
+                }
                 List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, cellOptions ??= context.LayoutOptions.ToEngineOptions(),
-                    context.ConsumeWork, context.ThrowIfCancellationRequested);
+                    context.ConsumeWorkCallback, context.CancellationCheck);
                 values[column] = JoinLineText(cellLines);
                 foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                 if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;

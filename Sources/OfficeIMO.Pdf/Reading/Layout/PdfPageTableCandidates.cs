@@ -1,0 +1,128 @@
+namespace OfficeIMO.Pdf;
+
+/// <summary>
+/// One page's table evidence, read by every table heuristic on the page: the native text lines, the painted
+/// rulings, and the views of them that grid recovery derives (merged and joined rulings, their row groups, and
+/// the distinct runs grids assign to cells). Each view is built on first use and kept for the page's detection.
+/// A heuristic that reads a kept view charges the work its construction charged, so the page budget is spent as
+/// if every heuristic had built the view itself.
+/// </summary>
+internal sealed class PdfPageTableCandidates {
+    private List<PdfTableRuling>? _mergedHorizontal;
+    private List<PdfTableRuling>? _mergedVertical;
+    private long _mergedWork;
+    private List<PdfTableRuling>? _joined;
+    private List<List<PdfTableRuling>>? _joinedRows;
+    private long _joinedWork;
+    private PdfTextSpan[]? _gridSpans;
+    private long _gridSpanWork;
+    private List<PdfTextSpan>? _latticeSpans;
+    private long _latticeSpanWork;
+    private List<PdfTableRuling>? _latticeHorizontal;
+    private List<PdfTableRuling>? _latticeVertical;
+    private long _latticeRuleWork;
+
+    internal PdfPageTableCandidates(PdfUnderstandingPageContext context, List<TextLayoutEngine.TextLine> lines,
+        IReadOnlyList<PdfTableRuling> rulings, IReadOnlyList<PdfTableRuling> latticeRulings, bool canRefineExistingGeometry) {
+        Context = context;
+        Lines = lines;
+        Rulings = rulings;
+        LatticeRulings = latticeRulings;
+        CanRefineExistingGeometry = canRefineExistingGeometry;
+    }
+
+    internal PdfUnderstandingPageContext Context { get; }
+
+    /// <summary>The page's native text lines, in reading order.</summary>
+    internal List<TextLayoutEngine.TextLine> Lines { get; }
+
+    /// <summary>Fully visible straight strokes of the strict ruling profile.</summary>
+    internal IReadOnlyList<PdfTableRuling> Rulings { get; }
+
+    /// <summary>Painted borders the lattice recovery reads.</summary>
+    internal IReadOnlyList<PdfTableRuling> LatticeRulings { get; }
+
+    /// <summary>True when the strict rulings may refine the geometry of a table found in the text.</summary>
+    internal bool CanRefineExistingGeometry { get; }
+
+    /// <summary>The strict rulings of each orientation with the segments of each straight rule merged.</summary>
+    internal (List<PdfTableRuling> Horizontal, List<PdfTableRuling> Vertical) GetMergedRulings() {
+        if (_mergedHorizontal is null) {
+            long before = Context.WorkUnitsConsumed;
+            _mergedHorizontal = TableDetector.MergeRulingSegments(Rulings, true, Context);
+            _mergedVertical = TableDetector.MergeRulingSegments(Rulings, false, Context);
+            _mergedWork = Context.WorkUnitsConsumed - before;
+        } else {
+            ChargeAgain(_mergedWork);
+        }
+        return (_mergedHorizontal, _mergedVertical!);
+    }
+
+    /// <summary>
+    /// The strict rulings with collinear segments joined, and the joined horizontal rules grouped by equal extent,
+    /// in the order closed-grid refinement reads them.
+    /// </summary>
+    internal (List<PdfTableRuling> Joined, List<List<PdfTableRuling>> HorizontalGroups) GetJoinedRulings() {
+        if (_joined is null) {
+            long before = Context.WorkUnitsConsumed;
+            _joined = TableDetector.JoinCollinearRulings(Rulings, Context);
+            _joinedRows = TableDetector.GroupRulingsByExtent(_joined, Context);
+            _joinedWork = Context.WorkUnitsConsumed - before;
+        } else {
+            ChargeAgain(_joinedWork);
+        }
+        return (_joined, _joinedRows!);
+    }
+
+    /// <summary>
+    /// The distinct runs with visible text and no artifact marking, in line order, that closed grids assign to
+    /// their cells. Reading them charges one unit per run of every line.
+    /// </summary>
+    internal PdfTextSpan[] GetGridSpans() {
+        if (_gridSpans is null) {
+            var seen = new HashSet<PdfTextSpan>();
+            var spans = new List<PdfTextSpan>();
+            long count = 0;
+            foreach (TextLayoutEngine.TextLine line in Lines) {
+                count += line.Spans.Count;
+                foreach (PdfTextSpan span in line.Spans) {
+                    if (!seen.Add(span) || span.IsArtifactContent || string.IsNullOrWhiteSpace(span.Text)) continue;
+                    spans.Add(span);
+                }
+            }
+            _gridSpans = spans.ToArray();
+            _gridSpanWork = count;
+        }
+        ChargeAgain(_gridSpanWork);
+        return _gridSpans;
+    }
+
+    /// <summary>The distinct visible runs lattice recovery assigns to cells.</summary>
+    internal List<PdfTextSpan> GetLatticeSpans() {
+        if (_latticeSpans is null) {
+            long before = Context.WorkUnitsConsumed;
+            _latticeSpans = TableDetector.CollectLatticeSpans(Lines, Context);
+            _latticeSpanWork = Context.WorkUnitsConsumed - before;
+        } else {
+            ChargeAgain(_latticeSpanWork);
+        }
+        return _latticeSpans;
+    }
+
+    /// <summary>The lattice borders of each orientation with the pieces of each rule joined.</summary>
+    internal (List<PdfTableRuling> Horizontal, List<PdfTableRuling> Vertical) GetLatticeRules() {
+        if (_latticeHorizontal is null) {
+            long before = Context.WorkUnitsConsumed;
+            _latticeHorizontal = TableDetector.MergeLatticeRules(LatticeRulings, true, Context);
+            _latticeVertical = TableDetector.MergeLatticeRules(LatticeRulings, false, Context);
+            _latticeRuleWork = Context.WorkUnitsConsumed - before;
+        } else {
+            ChargeAgain(_latticeRuleWork);
+        }
+        return (_latticeHorizontal, _latticeVertical!);
+    }
+
+    private void ChargeAgain(long work) {
+        if (work > 0) Context.ConsumeWork(work);
+    }
+}

@@ -13,6 +13,37 @@ internal readonly struct PdfTableRuling {
     internal bool Horizontal => Top - Bottom <= TableDetector.RulingTolerance;
 }
 
+/// <summary>Rulings gathered in a pooled array and copied once into an exactly sized list.</summary>
+internal struct PdfTableRulingBuffer {
+    private PdfTableRuling[] _items;
+    private int _count;
+
+    internal PdfTableRulingBuffer(int capacity) {
+        _items = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, capacity));
+        _count = 0;
+    }
+
+    internal void Add(PdfTableRuling ruling) {
+        if (_count == _items.Length) {
+            PdfTableRuling[] larger = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(_items.Length * 2);
+            Array.Copy(_items, larger, _count);
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(_items);
+            _items = larger;
+        }
+        _items[_count++] = ruling;
+    }
+
+    /// <summary>The gathered rulings; the buffer returns its array and is empty afterwards.</summary>
+    internal List<PdfTableRuling> ToList() {
+        var list = new List<PdfTableRuling>(_count);
+        for (int index = 0; index < _count; index++) list.Add(_items[index]);
+        System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(_items);
+        _items = Array.Empty<PdfTableRuling>();
+        _count = 0;
+        return list;
+    }
+}
+
 internal static partial class TableDetector {
     // Stroke centres, rather than painted outer edges, define the cell intervals.
     // This small tolerance accommodates numeric serialization without bridging gaps.
@@ -23,7 +54,7 @@ internal static partial class TableDetector {
     /// Joins segments that continue one straight line, as a writer that strokes each cell's edges paints a rule one
     /// cell at a time. A gap or an offset keeps segments apart, so a merged cell still interrupts its grid.
     /// </summary>
-    private static List<PdfTableRuling> JoinCollinearRulings(IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+    internal static List<PdfTableRuling> JoinCollinearRulings(IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
         var joined = new List<PdfTableRuling>(rulings.Count);
         PdfTableRuling[] buffer = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
         try {
@@ -76,32 +107,14 @@ internal static partial class TableDetector {
     /// one closed grid of full-span straight rulings. Fragmented and merged grids retain
     /// text inference. No text, source ownership, row count or column count is changed.
     /// </summary>
-    internal static bool TryRefineClosedRulingGrid(PdfStructuredTable table,
-        IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+    internal static bool TryRefineClosedRulingGrid(PdfStructuredTable table, PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
         if (table.Columns.Count < 2 || table.Columns.Count > MaximumPositionedRecoveryColumns ||
             table.Rows.Count < 2 || table.Rows.Count >= MaximumRulingSegments ||
             table.SourceLines.Count != table.Rows.Count || table.SourceRuns.Count == 0 ||
             string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) return false;
 
-        rulings = JoinCollinearRulings(rulings, context);
-        var horizontalGroups = new List<List<PdfTableRuling>>();
-        foreach (PdfTableRuling ruling in rulings) {
-            context.ConsumeWork();
-            if (!ruling.Horizontal) continue;
-            List<PdfTableRuling>? group = null;
-            foreach (List<PdfTableRuling> existing in horizontalGroups) {
-                context.ConsumeWork();
-                if (Near(ruling.Left, existing[0].Left) && Near(ruling.Right, existing[0].Right)) {
-                    group = existing;
-                    break;
-                }
-            }
-            if (group is null) {
-                group = new List<PdfTableRuling>();
-                horizontalGroups.Add(group);
-            }
-            group.Add(ruling);
-        }
+        (List<PdfTableRuling> rulings, List<List<PdfTableRuling>> horizontalGroups) = candidates.GetJoinedRulings();
 
         double[]? acceptedX = null, acceptedY = null;
         foreach (List<PdfTableRuling> group in horizontalGroups) {
@@ -145,16 +158,52 @@ internal static partial class TableDetector {
         return true;
     }
 
-    private static double[] DistinctRulingCoordinates(List<double> coordinates, PdfUnderstandingPageContext context) {
-        double[] ordered = PdfAdvancedUnderstandingStages.CopyAndSort(context, coordinates,
-            static (first, second) => first.CompareTo(second));
-        var distinct = new List<double>();
-        foreach (double coordinate in ordered) {
+    /// <summary>The horizontal rulings grouped by equal left and right ends, in first-seen order.</summary>
+    internal static List<List<PdfTableRuling>> GroupRulingsByExtent(List<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+        var horizontalGroups = new List<List<PdfTableRuling>>();
+        foreach (PdfTableRuling ruling in rulings) {
             context.ConsumeWork();
-            if (distinct.Count == 0 || !Near(coordinate, distinct[distinct.Count - 1])) distinct.Add(coordinate);
+            if (!ruling.Horizontal) continue;
+            List<PdfTableRuling>? group = null;
+            foreach (List<PdfTableRuling> existing in horizontalGroups) {
+                context.ConsumeWork();
+                if (Near(ruling.Left, existing[0].Left) && Near(ruling.Right, existing[0].Right)) {
+                    group = existing;
+                    break;
+                }
+            }
+            if (group is null) {
+                group = new List<PdfTableRuling>();
+                horizontalGroups.Add(group);
+            }
+            group.Add(ruling);
         }
-        return distinct.ToArray();
+        return horizontalGroups;
     }
+
+    private static double[] DistinctRulingCoordinates(List<double> coordinates, PdfUnderstandingPageContext context) {
+        int count = coordinates.Count;
+        if (count == 0) return Array.Empty<double>();
+        double[] ordered = System.Buffers.ArrayPool<double>.Shared.Rent(count);
+        try {
+            coordinates.CopyTo(ordered);
+            // Charges the copy a separate sorted array would make.
+            context.ConsumeWork(count);
+            PdfAdvancedUnderstandingStages.SortInPlace(context, ordered, 0, count, s_coordinateOrder);
+            int distinct = 0;
+            for (int index = 0; index < count; index++) {
+                context.ConsumeWork();
+                if (distinct == 0 || !Near(ordered[index], ordered[distinct - 1])) ordered[distinct++] = ordered[index];
+            }
+            var result = new double[distinct];
+            Array.Copy(ordered, result, distinct);
+            return result;
+        } finally {
+            System.Buffers.ArrayPool<double>.Shared.Return(ordered);
+        }
+    }
+
+    private static readonly Comparison<double> s_coordinateOrder = static (first, second) => first.CompareTo(second);
 
     private static bool HasOnlyGridRulings(IReadOnlyList<PdfTableRuling> rulings,
         double[] x, double[] y, PdfUnderstandingPageContext context) {

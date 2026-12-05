@@ -935,9 +935,32 @@ public sealed partial class PdfReadPage {
         Action<OfficeDrawing, OfficeTransform, double, PdfContentOrderKey?, PdfPageDrawingEffect>? type3GroupVisitor = null,
         bool scaleStrokeWidthWithTransform = false,
         CancellationToken cancellationToken = default) {
+        var primitives = new PdfChunkedList<PdfPageVisualPrimitive>();
+        VisitVisualPrimitives(primitives.Add, pageWidth, pageHeight, pageTransform, textOutputBudget, pageContentBudget,
+            renderedType3PaintOrders, type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget,
+            type3ImageVisitor, type3PrimitiveVisitor, type3GroupVisitor, scaleStrokeWidthWithTransform, cancellationToken);
+        return primitives.Count == 0 ? Array.Empty<PdfPageVisualPrimitive>() : primitives;
+    }
+
+    /// <summary>Visits, in paint order, the primitives <see cref="GetVisualPrimitives"/> would return, without keeping them.</summary>
+    private void VisitVisualPrimitives(
+        Action<PdfPageVisualPrimitive> visitor,
+        double pageWidth,
+        double pageHeight,
+        Matrix2D pageTransform,
+        TextContentParser.TextOutputBudget? textOutputBudget,
+        PageContentBudget? pageContentBudget,
+        RenderedType3TextTracker? renderedType3PaintOrders,
+        Type3GlyphBudget? type3GlyphBudget,
+        PdfTextClippingBudget? invocationTextClippingBudget,
+        PdfTextClippingBudget? patternTextClippingBudget,
+        Action<PdfImagePlacement, PdfExtractedImage, PdfPageDrawingEffect>? type3ImageVisitor,
+        Action<PdfPageVisualPrimitive, PdfPageDrawingEffect>? type3PrimitiveVisitor,
+        Action<OfficeDrawing, OfficeTransform, double, PdfContentOrderKey?, PdfPageDrawingEffect>? type3GroupVisitor,
+        bool scaleStrokeWidthWithTransform,
+        CancellationToken cancellationToken) {
         textOutputBudget ??= CreateTextOutputBudget();
         pageContentBudget ??= new PageContentBudget(this, cancellationToken);
-        var primitives = new PdfChunkedList<PdfPageVisualPrimitive>();
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         var activeForms = new HashSet<PdfStream>();
         var activeType3Glyphs = new HashSet<PdfStream>();
@@ -952,7 +975,7 @@ public sealed partial class PdfReadPage {
                 pageTransform,
                 pageWidth,
                 pageHeight,
-                primitives.Add,
+                visitor,
                 activeForms,
                 activeType3Glyphs: activeType3Glyphs,
                 renderedType3PaintOrders: renderedType3PaintOrders,
@@ -971,47 +994,18 @@ public sealed partial class PdfReadPage {
                     pageContentBudget.CancellationToken.ThrowIfCancellationRequested),
                 scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform);
         }
-
-        return primitives.Count == 0 ? Array.Empty<PdfPageVisualPrimitive>() : primitives;
     }
 
-    /// <summary>Reads identity-transform primitives at most once for the consumers of one logical page projection.</summary>
-    internal sealed class IdentityVisualPrimitiveMemo {
-        private readonly PdfReadPage _page;
-        private readonly CancellationToken _cancellationToken;
-        private IReadOnlyList<PdfPageVisualPrimitive>? _primitives;
-        private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _failure;
-        private Type3GlyphBudget? _type3GlyphBudget;
-
-        internal IdentityVisualPrimitiveMemo(PdfReadPage page, CancellationToken cancellationToken) {
-            _page = page;
-            _cancellationToken = cancellationToken;
-        }
-
-        /// <summary>True once the primitives were parsed, or their parse failed.</summary>
-        internal bool HasResult => _primitives is not null || _failure is not null;
-
-        internal IReadOnlyList<PdfPageVisualPrimitive> Get() {
-            if (_primitives is not null) return _primitives;
-            _failure?.Throw();
-            try {
-                _type3GlyphBudget = new Type3GlyphBudget(_page._limits.MaxType3GlyphInvocationsPerPage);
-                (double width, double height) = _page.GetVisualPageSize();
-                return _primitives = _page.GetVisualPrimitives(width, height, _page.GetVisualPageTransform(),
-                    type3GlyphBudget: _type3GlyphBudget, cancellationToken: _cancellationToken);
-            } catch (Exception exception) when (exception is not OperationCanceledException && exception is not PdfReadLimitException) {
-                _failure = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// The parsed primitives when the visible-primitive counts can read them instead of parsing again. The counts
-        /// pass also paints Type 3 glyphs that draw images, which this parse declines, so only pages whose parse
-        /// invoked no Type 3 glyph qualify.
-        /// </summary>
-        internal IReadOnlyList<PdfPageVisualPrimitive>? PrimitivesForVisibleCounts =>
-            _primitives is not null && _type3GlyphBudget?.IsUntouched == true ? _primitives : null;
+    /// <summary>
+    /// Visits the identity-transform primitives an <see cref="GetIdentityVisualPrimitives(CancellationToken)"/> would return, under the
+    /// same limits, without keeping them: for readers that need a few properties of some primitives.
+    /// </summary>
+    internal void VisitIdentityVisualPrimitives(Action<PdfPageVisualPrimitive> visitor, CancellationToken cancellationToken) {
+        (double width, double height) = GetVisualPageSize();
+        VisitVisualPrimitives(visitor, width, height, GetVisualPageTransform(), textOutputBudget: null, pageContentBudget: null,
+            renderedType3PaintOrders: null, new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage),
+            invocationTextClippingBudget: null, patternTextClippingBudget: null, type3ImageVisitor: null,
+            type3PrimitiveVisitor: null, type3GroupVisitor: null, scaleStrokeWidthWithTransform: false, cancellationToken);
     }
 
     internal IReadOnlyList<PdfPageVisualPrimitive> GetIdentityVisualPrimitives(CancellationToken cancellationToken = default) =>

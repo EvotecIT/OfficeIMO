@@ -17,12 +17,10 @@ internal static partial class TableDetector {
     /// columns by alignment alone and draw their dividers in the header. Each text run belongs to the cell
     /// its start falls in, so a run that overflows an undivided neighbour stays with its own column.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverRulingLatticeTables(
-        IReadOnlyList<TextLayoutEngine.TextLine> lines, IReadOnlyList<PdfTableRuling> rulings,
-        PdfUnderstandingPageContext context) {
+    internal static List<PdfStructuredTable> RecoverRulingLatticeTables(PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
         var result = new List<PdfStructuredTable>();
-        List<PdfTableRuling> horizontal = MergeLatticeRules(rulings, true, context);
-        List<PdfTableRuling> vertical = MergeLatticeRules(rulings, false, context);
+        (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetLatticeRules();
         if (horizontal.Count < 2 || vertical.Count < 2 ||
             (long)horizontal.Count * vertical.Count > MaximumLatticeIntersectionChecks) return result;
 
@@ -87,7 +85,7 @@ internal static partial class TableDetector {
             Array.Reverse(y);
             if (x.Length < 3 || y.Length < 3 || x.Length > MaximumPositionedRecoveryColumns + 1 ||
                 (long)(x.Length - 1) * (y.Length - 1) > MaximumPositionedRecoveryCells) continue;
-            spans ??= CollectLatticeSpans(lines, context);
+            spans ??= candidates.GetLatticeSpans();
             PdfStructuredTable? table = BuildLatticeTable(spans, x, y, component.Vertical, component.Horizontal, context);
             if (table is not null) result.Add(table);
         }
@@ -105,7 +103,7 @@ internal static partial class TableDetector {
         }
     }
 
-    private static List<PdfTextSpan> CollectLatticeSpans(IReadOnlyList<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
+    internal static List<PdfTextSpan> CollectLatticeSpans(IReadOnlyList<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
         var spans = new List<PdfTextSpan>();
         var seen = new HashSet<PdfTextSpan>();
         foreach (TextLayoutEngine.TextLine line in lines) {
@@ -122,51 +120,56 @@ internal static partial class TableDetector {
     }
 
     /// <summary>Joins the pieces of each straight rule, bridging the small gaps producers leave at joints.</summary>
-    private static List<PdfTableRuling> MergeLatticeRules(IReadOnlyList<PdfTableRuling> rulings, bool horizontal,
+    internal static List<PdfTableRuling> MergeLatticeRules(IReadOnlyList<PdfTableRuling> rulings, bool horizontal,
         PdfUnderstandingPageContext context) {
-        var input = new List<PdfTableRuling>();
+        PdfTableRuling[] sorted = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
+        int count = 0;
         foreach (PdfTableRuling line in rulings) {
             context.ConsumeWork();
-            if (line.Horizontal == horizontal) input.Add(line);
+            if (line.Horizontal == horizontal) sorted[count++] = line;
         }
-        PdfTableRuling[] sorted = PdfAdvancedUnderstandingStages.CopyAndSort(context, input, (a, b) =>
-            (horizontal ? a.Top : a.Left).CompareTo(horizontal ? b.Top : b.Left));
-        var result = new List<PdfTableRuling>();
+        // Charges the copy a separate sorted array would make.
+        if (count > 0) context.ConsumeWork(count);
+        PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, 0, count, horizontal ? s_rulingTopOrder : s_rulingLeftOrder);
+        var result = new PdfTableRulingBuffer(count);
         var group = new List<(double From, double To)>();
-        for (int start = 0; start < sorted.Length;) {
-            double first = horizontal ? sorted[start].Top : sorted[start].Left;
-            double sum = 0D;
-            int end = start;
-            group.Clear();
-            while (end < sorted.Length && (horizontal ? sorted[end].Top : sorted[end].Left) - first <= LatticeAxisTolerance) {
-                context.ConsumeWork();
-                PdfTableRuling line = sorted[end];
-                sum += horizontal ? line.Top : line.Left;
-                group.Add(horizontal ? (line.Left, line.Right) : (line.Bottom, line.Top));
-                end++;
-            }
-            double coordinate = sum / (end - start);
-            group.Sort(static (a, b) => a.From.CompareTo(b.From));
-            double from = group[0].From, to = group[0].To;
-            for (int index = 1; index < group.Count; index++) {
-                context.ConsumeWork();
-                if (group[index].From <= to + LatticeJoinGap) {
-                    to = Math.Max(to, group[index].To);
-                    continue;
+        try {
+            for (int start = 0; start < count;) {
+                double first = horizontal ? sorted[start].Top : sorted[start].Left;
+                double sum = 0D;
+                int end = start;
+                group.Clear();
+                while (end < count && (horizontal ? sorted[end].Top : sorted[end].Left) - first <= LatticeAxisTolerance) {
+                    context.ConsumeWork();
+                    PdfTableRuling line = sorted[end];
+                    sum += horizontal ? line.Top : line.Left;
+                    group.Add(horizontal ? (line.Left, line.Right) : (line.Bottom, line.Top));
+                    end++;
                 }
-                Add(from, to);
-                from = group[index].From;
-                to = group[index].To;
+                double coordinate = sum / (end - start);
+                group.Sort(static (a, b) => a.From.CompareTo(b.From));
+                double from = group[0].From, to = group[0].To;
+                for (int index = 1; index < group.Count; index++) {
+                    context.ConsumeWork();
+                    if (group[index].From <= to + LatticeJoinGap) {
+                        to = Math.Max(to, group[index].To);
+                        continue;
+                    }
+                    result.Add(CreateSegment(horizontal, coordinate, from, to));
+                    from = group[index].From;
+                    to = group[index].To;
+                }
+                result.Add(CreateSegment(horizontal, coordinate, from, to));
+                start = end;
             }
-            Add(from, to);
-            start = end;
-
-            void Add(double lo, double hi) => result.Add(horizontal
-                ? new PdfTableRuling(lo, coordinate, hi, coordinate)
-                : new PdfTableRuling(coordinate, lo, coordinate, hi));
+        } finally {
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(sorted);
         }
-        return result;
+        return result.ToList();
     }
+
+    private static readonly Comparison<PdfTableRuling> s_rulingTopOrder = static (a, b) => a.Top.CompareTo(b.Top);
+    private static readonly Comparison<PdfTableRuling> s_rulingLeftOrder = static (a, b) => a.Left.CompareTo(b.Left);
 
     /// <summary>
     /// Keeps the outer boundaries and every inner one some rule of that orientation draws across a whole cell
@@ -473,7 +476,7 @@ internal static partial class TableDetector {
                     baselines.Add((runs[0].Y, column));
                 } else {
                     List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, context.LayoutOptions.ToEngineOptions(),
-                        context.ConsumeWork, context.ThrowIfCancellationRequested);
+                        context.ConsumeWorkCallback, context.CancellationCheck);
                     values[row][column] = string.Join(" ", cellLines.Select(static line => line.Text.Trim()).Where(static text => text.Length > 0));
                     foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                     if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;

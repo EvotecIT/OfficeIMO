@@ -4,13 +4,8 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
     /// <param name="detectedTables">Tables whose borders account for stroked primitives.</param>
-    /// <param name="parsedPrimitives">
-    /// Identity-transform primitives this read already parsed, from <see cref="IdentityVisualPrimitiveMemo.PrimitivesForVisibleCounts"/>;
-    /// they are counted in place of parsing the page content again.
-    /// </param>
     internal (int TotalCount, int UnrepresentedCount) GetVisibleVisualPrimitiveCounts(
-        IReadOnlyList<PdfStructuredTable> detectedTables,
-        IReadOnlyList<PdfPageVisualPrimitive>? parsedPrimitives = null) {
+        IReadOnlyList<PdfStructuredTable> detectedTables) {
         (double Width, double Height) size = GetVisualPageSize();
         int totalCount = 0;
         int unrepresentedCount = 0;
@@ -36,9 +31,7 @@ public sealed partial class PdfReadPage {
             PdfPageInvokedResourceNames invokedResources = GetRootInvokedResourceNames(content, pageResources);
             if (!invokedResources.HasVectorPaint && !invokedResources.HasObjectPaint &&
                 !HasIndirectPaintResources(pageResources)) return (0, 0);
-            if (parsedPrimitives is not null) {
-                for (int index = 0; index < parsedPrimitives.Count; index++) Visit(parsedPrimitives[index]);
-            } else CollectVisualPrimitivesAndForms(
+            CollectVisualPrimitivesAndForms(
                 content,
                 pageResources,
                 GetVisualPageTransform(),

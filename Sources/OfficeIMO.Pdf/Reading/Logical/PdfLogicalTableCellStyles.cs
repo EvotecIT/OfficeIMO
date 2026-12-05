@@ -131,12 +131,11 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         }
     }
 
-    internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables,
-        PdfReadPage.IdentityVisualPrimitiveMemo primitives, CancellationToken cancellationToken) {
+    internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables, CancellationToken cancellationToken) {
         if (tables.Count == 0 || !tables.Any(static table => table.SourceLines.Count > 0 && table.Columns.Count > 0 && table.Rows.Count > 0)) return;
         List<FillRectangle> fills;
         try {
-            fills = CollectFills(page, primitives);
+            fills = CollectFills(page, cancellationToken);
         } catch (Exception exception) when (exception is not OperationCanceledException && exception is not PdfReadLimitException) {
             // Styling is best effort; the table content itself is already reconstructed.
             fills = new List<FillRectangle>();
@@ -149,22 +148,23 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         }
     }
 
-    private static List<FillRectangle> CollectFills(PdfReadPage page, PdfReadPage.IdentityVisualPrimitiveMemo primitives) {
+    // Only filled rectangles and paths matter here, so the page's primitives are visited rather than kept.
+    private static List<FillRectangle> CollectFills(PdfReadPage page, CancellationToken cancellationToken) {
         (double width, double height) = page.GetVisualPageSize();
         double pageArea = Math.Max(1D, width * height);
         var result = new List<FillRectangle>();
-        foreach (PdfPageVisualPrimitive primitive in primitives.Get()) {
-            if (primitive.Kind is not (PdfPageVisualPrimitiveKind.Rectangle or PdfPageVisualPrimitiveKind.Path)) continue;
-            if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null) continue;
-            if (primitive.FillOpacity is double opacity && opacity < 0.5D) continue;
+        page.VisitIdentityVisualPrimitives(primitive => {
+            if (primitive.Kind is not (PdfPageVisualPrimitiveKind.Rectangle or PdfPageVisualPrimitiveKind.Path)) return;
+            if (!primitive.FillColor.HasValue || primitive.FillGradient != null || primitive.FillRadialGradient != null) return;
+            if (primitive.FillOpacity is double opacity && opacity < 0.5D) return;
             OfficeColor color = primitive.FillColor.Value;
-            if (color.A < 128) continue;
+            if (color.A < 128) return;
             double w = Math.Abs(primitive.Width), h = Math.Abs(primitive.Height);
-            if (w < 1D || h < 1D || w * h >= pageArea * 0.8D) continue;
+            if (w < 1D || h < 1D || w * h >= pageArea * 0.8D) return;
             double left = Math.Min(primitive.X, primitive.X + primitive.Width);
             double top = Math.Min(primitive.Y, primitive.Y + primitive.Height);
             result.Add(new FillRectangle(left, top, left + w, top + h, color, primitive.PaintOrder));
-        }
+        }, cancellationToken);
         return result;
     }
 
