@@ -1,15 +1,18 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAdvancedUnderstandingStages {
     private sealed partial class AdvancedLineGroupingStage : IPdfLineGroupingStage {
         public IReadOnlyList<PdfUnderstandingLine> GroupLines(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingWord> words) {
-            var angledWords = new (double Angle, PdfUnderstandingWord Word)[words.Count];
-            for (int index = 0; index < angledWords.Length; index++) angledWords[index] = (NormalizeAngle(words[index].RotationDegrees), words[index]);
-            (double Angle, PdfUnderstandingWord Word)[] sortedWords = CopyAndSort(
+            var sortedWords = new (double Angle, PdfUnderstandingWord Word)[words.Count];
+            for (int index = 0; index < sortedWords.Length; index++) sortedWords[index] = (NormalizeAngle(words[index].RotationDegrees), words[index]);
+            SortOwnedRange(
                 context,
-                angledWords,
+                sortedWords,
+                0,
+                sortedWords.Length,
                 static (left, right) => {
                     int angle = left.Angle.CompareTo(right.Angle);
                     if (angle != 0) return angle;
@@ -25,13 +28,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double radians = group.Angle * Math.PI / 180D;
                 double normalX = -Math.Sin(radians);
                 double normalY = Math.Cos(radians);
-                PdfUnderstandingWord[] sourceOrdered = CopyAndSort(
-                    context,
-                    group.Words,
-                    static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
-                PdfReadingDirection direction = PdfTextDirectionAnalysis.Resolve(
-                    context.LayoutOptions.ReadingDirection,
-                    sourceOrdered.Select(static word => word.Text));
+                PdfReadingDirection direction = ResolveGroupDirection(context, group.Words);
                 PdfUnderstandingWord[] ordered = GetAlongOrdered(context, group);
                 var runs = new List<List<PdfUnderstandingWord>> { new List<PdfUnderstandingWord>() };
                 double previousAlongEnd = double.NegativeInfinity;
@@ -73,10 +70,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                             runWords.Max(static word => word.VisualBounds!.Bottom)) : null));
                 }
             }
-            PdfReadingDirection pageDirection = PdfTextDirectionAnalysis.Resolve(
-                context.LayoutOptions.ReadingDirection,
-                words.OrderBy(static word => word.SourceSequence)
-                    .Select(static word => word.Text));
+            PdfReadingDirection pageDirection = ResolveInSourceSequenceOrder(context.LayoutOptions.ReadingDirection, words);
             PdfUnderstandingLine[] sortedLines = CopyAndSort(
                 context,
                 lines,
@@ -131,14 +125,59 @@ internal static partial class PdfAdvancedUnderstandingStages {
             for (int start = 0; start < ordered.Length;) {
                 int end = start + 1;
                 while (end < ordered.Length && SharesSourceRun(ordered[start].SourceRuns, ordered[end].SourceRuns)) end++;
-                if (end - start > 1 && ordered.Skip(start).Take(end - start).All(static word => word.SourceSequence.HasValue)) {
-                    PdfUnderstandingWord[] sourceOrdered = CopyAndSort(context, ordered.Skip(start).Take(end - start).ToArray(),
+                if (end - start > 1 && AllHaveSourceSequence(ordered, start, end)) {
+                    SortOwnedRange(context, ordered, start, end - start,
                         static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
-                    sourceOrdered.CopyTo(ordered, start);
                 }
                 start = end;
             }
             return ordered;
+        }
+
+        private static bool AllHaveSourceSequence(PdfUnderstandingWord[] words, int start, int end) {
+            for (int index = start; index < end; index++) {
+                if (!words[index].SourceSequence.HasValue) return false;
+            }
+            return true;
+        }
+
+        // The direction of a group's first strongly directional word in source order. The words are sorted in a
+        // pooled copy, charged as the sorted copy this replaces, so the page budget sees the same work.
+        private static PdfReadingDirection ResolveGroupDirection(PdfUnderstandingPageContext context, List<PdfUnderstandingWord> words) {
+            int count = words.Count;
+            PdfUnderstandingWord[] sorted = System.Buffers.ArrayPool<PdfUnderstandingWord>.Shared.Rent(Math.Max(1, count));
+            try {
+                words.CopyTo(sorted, 0);
+                SortOwnedRange(context, sorted, 0, count,
+                    static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
+                PdfReadingDirection requested = context.LayoutOptions.ReadingDirection;
+                if (requested != PdfReadingDirection.Auto) return requested;
+                for (int index = 0; index < count; index++) {
+                    OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(sorted[index].Text);
+                    if (direction == OfficeTextDirection.RightToLeft) return PdfReadingDirection.RightToLeft;
+                    if (direction == OfficeTextDirection.LeftToRight) return PdfReadingDirection.LeftToRight;
+                }
+                return PdfReadingDirection.LeftToRight;
+            } finally {
+                System.Buffers.ArrayPool<PdfUnderstandingWord>.Shared.Return(sorted, clearArray: true);
+            }
+        }
+
+        // Same result as resolving over the words stably ordered by source sequence (missing sequences first):
+        // the first strongly directional word under that order decides.
+        private static PdfReadingDirection ResolveInSourceSequenceOrder(PdfReadingDirection requested, IReadOnlyList<PdfUnderstandingWord> words) {
+            if (requested != PdfReadingDirection.Auto) return requested;
+            PdfUnderstandingWord? first = null;
+            OfficeTextDirection firstDirection = OfficeTextDirection.Auto;
+            for (int index = 0; index < words.Count; index++) {
+                PdfUnderstandingWord word = words[index];
+                if (first is not null && Nullable.Compare(word.SourceSequence, first.SourceSequence) >= 0) continue;
+                OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(word.Text);
+                if (direction is not (OfficeTextDirection.RightToLeft or OfficeTextDirection.LeftToRight)) continue;
+                first = word;
+                firstDirection = direction;
+            }
+            return firstDirection == OfficeTextDirection.RightToLeft ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
         }
 
         private static double GetGroupingNormal(PdfUnderstandingWord word, double radians, bool selectionAnchor) {
@@ -276,9 +315,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 along[index] = ProjectAlong(words[index], radians);
                 positions[index] = index;
             }
-            int[] sorted = CopyAndSort(context, positions, (left, right) => along[left].CompareTo(along[right]), out long work);
-            var ordered = new PdfUnderstandingWord[sorted.Length];
-            for (int index = 0; index < sorted.Length; index++) ordered[index] = words[sorted[index]];
+            long work = SortOwnedRange(context, positions, 0, positions.Length, (left, right) => along[left].CompareTo(along[right]));
+            var ordered = new PdfUnderstandingWord[positions.Length];
+            for (int index = 0; index < positions.Length; index++) ordered[index] = words[positions[index]];
             group.AlongOrdered = ordered;
             group.AlongOrderWork = work;
             return ordered;
