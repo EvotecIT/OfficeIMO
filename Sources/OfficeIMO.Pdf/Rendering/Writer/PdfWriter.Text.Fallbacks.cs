@@ -173,7 +173,8 @@ internal static partial class PdfWriter {
             }
             return expanded;
         }
-        if (options != null) {
+        // Only a run carrying a planned fallback can resolve to other runs.
+        if (options != null && run.PlannedFontFallback != null) {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> resolved = options.ResolvePlannedNamedFallbackRuns(run);
             if (resolved.Count != 1 || !ReferenceEquals(resolved[0], run)) return resolved;
         }

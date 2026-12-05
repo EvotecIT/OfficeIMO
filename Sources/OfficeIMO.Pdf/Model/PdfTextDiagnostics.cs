@@ -233,15 +233,26 @@ internal static partial class PdfTextDiagnostics {
                 continue;
             }
 
-            foreach (PdfTextRun part in PdfMathAlphanumericFallback.TrySplit(sourceRun, options, font) ?? new[] { sourceRun }) {
-                foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(part)) {
-                    AnalyzeRun(run);
-                }
+            if (PdfMathAlphanumericFallback.TrySplit(sourceRun, options, font) is { } parts) {
+                foreach (PdfTextRun part in parts) AnalyzeResolvedRuns(part);
+            } else {
+                AnalyzeResolvedRuns(sourceRun);
             }
             runIndex++;
         }
 
         return diagnostics;
+
+        void AnalyzeResolvedRuns(PdfTextRun part) {
+            // Only a run carrying a planned fallback can resolve to other runs.
+            if (part.PlannedFontFallback == null) {
+                AnalyzeRun(part);
+                return;
+            }
+            foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(part)) {
+                AnalyzeRun(run);
+            }
+        }
 
         void AnalyzeRun(PdfTextRun run) {
                 string runLocation = AppendRunLocation(location, runIndex);
