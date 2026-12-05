@@ -1,9 +1,10 @@
 # OfficeIMO.Invoicing.KSeF
 
 KSeF v2 token authentication, encrypted online FA(3) submission, asynchronous
-status and UPO retrieval for .NET 8 and .NET 10. The package depends on
-`OfficeIMO.Invoicing` (including its FA(3) schema validation), with no additional
-runtime packages. Native FA(3) authoring belongs to
+status and UPO retrieval for .NET Standard 2.0, .NET 10 and .NET Framework 4.7.2.
+The package depends on `OfficeIMO.Invoicing` (including its FA(3) schema
+validation). On .NET Standard 2.0 and .NET Framework it also uses
+`System.Text.Json`, which .NET 10 includes. Native FA(3) authoring belongs to
 [OfficeIMO.Invoicing](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Invoicing/README.md#create-polish-fa3).
 
 ## Install
@@ -22,7 +23,7 @@ For a repository consumer, reference the project:
 
 The library uses an explicit official environment. `KsefEnvironment.Test` is the
 default; `Demo` and `Production` require an explicit selection. An optional
-`HttpMessageHandler` and `TimeProvider` support host configuration and offline
+`HttpMessageHandler` and `utcNow` clock delegate support host configuration and offline
 integration tests. The client owns and disposes its transport. An injected
 handler is trusted: it must honor cancellation and must not redirect requests or
 record authentication headers and bodies.

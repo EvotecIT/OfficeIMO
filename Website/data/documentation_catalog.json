@@ -9,7 +9,7 @@
     "validationProjectCount": 102,
     "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 124243
+    "conceptualWordCount": 124240
   },
   "categories": [
     {
@@ -611,7 +611,7 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1522,
+      "sourceFileCount": 1524,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -628,7 +628,7 @@
       "category": "Formats and interoperability",
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
-      "projectPath": "Sources/OfficeIMO.CSV/OfficeIMO.Csv.csproj",
+      "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
       "sourceFileCount": 148,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/csv/",
@@ -821,7 +821,7 @@
       "description": "Managed email and Outlook data engine for EML, MSG/OFT, TNEF, ICS, vCard, Mbox, PST/OST, OLM, EMLX, Maildir, and Offline Address Book artifacts.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
-      "sourceFileCount": 509,
+      "sourceFileCount": 515,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/email/",
       "apiUrl": "/api/email/",
@@ -911,7 +911,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1601,
+      "sourceFileCount": 1607,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
@@ -1256,7 +1256,9 @@
       "apiUrl": "/api/invoicing-ksef/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing.KSeF",
       "targetFrameworks": [
-        "net10.0"
+        "netstandard2.0",
+        "net10.0",
+        "net472"
       ]
     },
     {
@@ -1266,7 +1268,7 @@
       "description": "Optional PDF presentation and hybrid CII invoice generation for OfficeIMO.Invoicing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Invoicing.Pdf/OfficeIMO.Invoicing.Pdf.csproj",
-      "sourceFileCount": 18,
+      "sourceFileCount": 19,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/invoicing/",
       "apiUrl": "/api/invoicing-pdf/",
@@ -2002,7 +2004,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1838,
+      "sourceFileCount": 1844,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
@@ -2128,7 +2130,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft PowerPoint PPT, PPTX, PPTM, POT, PPS, and related presentations without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.PowerPoint/OfficeIMO.PowerPoint.csproj",
-      "sourceFileCount": 671,
+      "sourceFileCount": 672,
       "referencingTestProjectCount": 9,
       "docsUrl": "/docs/powerpoint/",
       "apiUrl": "/api/powerpoint/",
@@ -3196,7 +3198,7 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
-      "sourceFileCount": 791,
+      "sourceFileCount": 794,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",

@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Invoicing.KSeF;
@@ -21,11 +22,11 @@ public sealed class KsefOnlineSession : IDisposable {
     internal byte[] Encrypt(byte[] input) {
         lock (_cryptoGate) {
             using Aes aes = Aes.Create(); aes.Key = _key ?? throw new ObjectDisposedException(nameof(KsefOnlineSession));
-            return aes.EncryptCbc(input, _iv ?? throw new ObjectDisposedException(nameof(KsefOnlineSession)), PaddingMode.PKCS7);
+            return OfficeRuntimeCompatibility.EncryptAesCbc(aes, input, _iv ?? throw new ObjectDisposedException(nameof(KsefOnlineSession)));
         }
     }
     /// <summary>Clears owned key material. An already dispatched operation may still complete; this does not close the remote session.</summary>
     public void Dispose() {
-        lock (_cryptoGate) { if (_key != null) CryptographicOperations.ZeroMemory(_key); if (_iv != null) CryptographicOperations.ZeroMemory(_iv); _key = null; _iv = null; }
+        lock (_cryptoGate) { if (_key != null) OfficeRuntimeCompatibility.ZeroMemory(_key); if (_iv != null) OfficeRuntimeCompatibility.ZeroMemory(_iv); _key = null; _iv = null; }
     }
 }

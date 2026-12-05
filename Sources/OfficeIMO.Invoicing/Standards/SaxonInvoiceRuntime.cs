@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 namespace OfficeIMO.Invoicing.Validation;
 
 /// <summary>Captures the complete pinned JAR class path before any rule subprocess starts.</summary>
@@ -28,7 +29,7 @@ internal sealed class SaxonInvoiceRuntime {
         string root = Path.Combine(workingDirectory, "runtime");
         Directory.CreateDirectory(Path.Combine(root, "lib"));
         for (int index = 0; index < Files.Length; index++)
-            await File.WriteAllBytesAsync(Path.Combine(root, Files[index].Path), _snapshots[index], cancellationToken).ConfigureAwait(false);
+            await OfficeRuntimeCompatibility.WriteAllBytesAsync(Path.Combine(root, Files[index].Path), _snapshots[index], cancellationToken).ConfigureAwait(false);
         // Only verified canonical files are copied. Manifest aliases and loose classes from
         // the configured installation cannot join the subprocess class path.
         return Path.Combine(root, Files[0].Path);

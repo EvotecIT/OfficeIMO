@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -22,11 +23,11 @@ public sealed class KsefSecret : IDisposable {
             byte[] suffix = Encoding.ASCII.GetBytes("|" + timestamp.ToString(System.Globalization.CultureInfo.InvariantCulture));
             byte[] input = new byte[bytes.Length + suffix.Length];
             try { bytes.CopyTo(input, 0); suffix.CopyTo(input, bytes.Length); return key.Encrypt(input, RSAEncryptionPadding.OaepSHA256); }
-            finally { CryptographicOperations.ZeroMemory(input); CryptographicOperations.ZeroMemory(suffix); }
+            finally { OfficeRuntimeCompatibility.ZeroMemory(input); OfficeRuntimeCompatibility.ZeroMemory(suffix); }
         }
     }
     /// <summary>Never formats the secret.</summary>
     public override string ToString() => "[redacted]";
     /// <summary>Clears the owned buffer. Already dispatched HTTP requests are unaffected.</summary>
-    public void Dispose() { lock (_gate) { if (_bytes != null) CryptographicOperations.ZeroMemory(_bytes); _bytes = null; } }
+    public void Dispose() { lock (_gate) { if (_bytes != null) OfficeRuntimeCompatibility.ZeroMemory(_bytes); _bytes = null; } }
 }

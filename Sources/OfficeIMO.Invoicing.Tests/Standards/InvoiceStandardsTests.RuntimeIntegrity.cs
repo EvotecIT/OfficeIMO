@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Text;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
@@ -43,7 +44,7 @@ public partial class InvoiceStandardsTests {
     }
 
     private sealed class RuntimeCopy : IDisposable {
-        internal string Directory { get; } = System.IO.Directory.CreateTempSubdirectory("OfficeIMO.InvoiceRuntimeTest-").FullName;
+        internal string Directory { get; } = OfficeTemporaryDirectory.Create("OfficeIMO.InvoiceRuntimeTest-");
         internal string Jar => Path.Combine(Directory, "saxon-he-12.10.jar");
         internal RuntimeCopy() {
             try {

@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
@@ -18,7 +19,7 @@ internal sealed class KsefEncryptionCertificate : IDisposable {
             if (now < from || now >= until) continue;
             string encoded = KsefProtocol.Text(entry, "certificate", 43_692);
             byte[] bytes = Convert.FromBase64String(encoded);
-            if (bytes.Length == 0 || bytes.Length > 32_768 || Convert.ToBase64String(SHA256.HashData(bytes)) != KsefProtocol.Hash(KsefProtocol.Text(entry, "certificateId", 44))) throw new InvalidDataException("KSeF certificate digest mismatch.");
+            if (bytes.Length == 0 || bytes.Length > 32_768 || Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(bytes)) != KsefProtocol.Hash(KsefProtocol.Text(entry, "certificateId", 44))) throw new InvalidDataException("KSeF certificate digest mismatch.");
 #if NET9_0_OR_GREATER
             using X509Certificate2 certificate = X509CertificateLoader.LoadCertificate(bytes);
 #else
@@ -28,7 +29,7 @@ internal sealed class KsefEncryptionCertificate : IDisposable {
             RSA? rsa = certificate.GetRSAPublicKey();
             if (rsa == null) continue;
             string id = KsefProtocol.Hash(KsefProtocol.Text(entry, "publicKeyId", 44));
-            if (rsa.KeySize < 2048 || Convert.ToBase64String(SHA256.HashData(rsa.ExportSubjectPublicKeyInfo())) != id) { rsa.Dispose(); throw new InvalidDataException("KSeF RSA key or SPKI digest is invalid."); }
+            if (rsa.KeySize < 2048 || Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(OfficeRuntimeCompatibility.ExportRsaSubjectPublicKeyInfo(rsa))) != id) { rsa.Dispose(); throw new InvalidDataException("KSeF RSA key or SPKI digest is invalid."); }
             return new KsefEncryptionCertificate(rsa, id);
         }
         throw new InvalidDataException("No active RSA certificate supports the required KSeF encryption usage.");

@@ -19,8 +19,9 @@ internal static class KsefProtocol {
     }
     internal static string Hash(string value) {
         if (value == null || value.Length != 44) throw new InvalidDataException("Expected a Base64 SHA-256 digest.");
-        Span<byte> bytes = stackalloc byte[32];
-        if (!Convert.TryFromBase64String(value, bytes, out int count) || count != 32 || Convert.ToBase64String(bytes) != value) throw new InvalidDataException("Expected a canonical Base64 SHA-256 digest.");
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(value); } catch (FormatException) { throw new InvalidDataException("Expected a canonical Base64 SHA-256 digest."); }
+        if (bytes.Length != 32 || Convert.ToBase64String(bytes) != value) throw new InvalidDataException("Expected a canonical Base64 SHA-256 digest.");
         return value;
     }
     internal static string Text(JsonElement parent, string name, int maximum = 256) {
@@ -31,7 +32,7 @@ internal static class KsefProtocol {
     }
     internal static DateTimeOffset Instant(JsonElement parent, string name) {
         string value = Text(parent, name, 64);
-        if (!(value.EndsWith('Z') || Regex.IsMatch(value, @"[+-][0-9]{2}:[0-9]{2}\z")) || !DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset result)) throw new InvalidDataException("KSeF response timestamp must include a timezone.");
+        if (!(value.EndsWith("Z", StringComparison.Ordinal) || Regex.IsMatch(value, @"[+-][0-9]{2}:[0-9]{2}\z")) || !DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset result)) throw new InvalidDataException("KSeF response timestamp must include a timezone.");
         return result;
     }
     internal static KsefStatus Status(JsonElement parent) {

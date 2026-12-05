@@ -1,9 +1,9 @@
 # OfficeIMO.Invoicing
 
 Create, read, edit and convert electronic invoices with one typed .NET model.
-The core has no external runtime dependencies and supports .NET Standard 2.0,
-.NET 10 and .NET Framework 4.7.2. Schema and business-rule validation of exact
-invoice bytes is available on .NET 10.
+The package has no external runtime dependencies and supports .NET Standard 2.0,
+.NET 10 and .NET Framework 4.7.2, including schema and business-rule validation
+of exact invoice bytes.
 
 ## Install
 
@@ -394,7 +394,7 @@ For visible hybrid PDFs, add the optional [OfficeIMO.Invoicing.Pdf adapter](http
 ## Validate against XSD and Schematron
 
 Validate exact CII or UBL invoice bytes against an explicit schema and business-rule
-release. Validation runs on .NET 10 and makes no network requests.
+release. Validation makes no network requests.
 
 ### Validate Polish FA(3)
 
@@ -528,6 +528,8 @@ With Java and the .NET 10 SDK available, run:
 ```powershell
 ./Build/Test-InvoicingStandards.ps1
 ```
+
+On Windows, add `-Framework net472` to run the same checks on .NET Framework.
 
 The command downloads hash-pinned authority artifacts, the independent producer
 corpus and Saxon into

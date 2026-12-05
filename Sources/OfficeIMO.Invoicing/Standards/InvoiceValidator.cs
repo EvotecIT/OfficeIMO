@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using System.Xml;
 
@@ -13,10 +14,10 @@ public sealed class InvoiceValidator {
     public async Task<InvoiceValidationReport> ValidateAsync(byte[] xml, InvoiceSpecificationRelease release, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(xml);
         if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaximumXmlBytes) throw new InvalidDataException("Invoice XML must contain between 1 byte and 16 MiB.");
-        if (!Enum.IsDefined(release)) throw new ArgumentOutOfRangeException(nameof(release));
+        if (!OfficeRuntimeCompatibility.IsDefined(release)) throw new ArgumentOutOfRangeException(nameof(release));
         cancellationToken.ThrowIfCancellationRequested();
         byte[] snapshot = (byte[])xml.Clone();
-        string hash = Convert.ToHexString(SHA256.HashData(snapshot));
+        string hash = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(snapshot));
         var diagnostics = new InvoiceDiagnosticBuffer();
         InvoiceValidationStatus schema = InvoiceValidationStatus.NotRun, rules = InvoiceValidationStatus.NotRun;
         string? runnerIdentity = null;

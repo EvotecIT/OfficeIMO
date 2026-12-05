@@ -440,6 +440,14 @@
       "project": "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"
     },
     {
+      "name": "Invoicing",
+      "project": "Sources/OfficeIMO.Invoicing.Tests/OfficeIMO.Invoicing.Tests.csproj"
+    },
+    {
+      "name": "Invoicing-KSeF",
+      "project": "Sources/OfficeIMO.Invoicing.KSeF.Tests/OfficeIMO.Invoicing.KSeF.Tests.csproj"
+    },
+    {
       "name": "Latex",
       "project": "Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj"
     },

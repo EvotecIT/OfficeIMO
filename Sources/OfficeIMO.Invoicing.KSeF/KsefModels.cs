@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Net;
 
 namespace OfficeIMO.Invoicing.KSeF;
@@ -26,7 +27,7 @@ public enum KsefContextKind {
 public sealed class KsefContext {
     /// <summary>Creates a context without verifying its registration or permissions.</summary>
     public KsefContext(KsefContextKind kind, string value) {
-        if (!Enum.IsDefined(kind) || string.IsNullOrEmpty(value) || value.Length > 64) throw new ArgumentException("Supply a supported context kind and bounded identifier.");
+        if (!OfficeRuntimeCompatibility.IsDefined(kind) || string.IsNullOrEmpty(value) || value.Length > 64) throw new ArgumentException("Supply a supported context kind and bounded identifier.");
         Kind = kind; Value = value; KsefProtocolSchemas.CheckContext(this);
     }
     /// <summary>Official identifier kind.</summary>

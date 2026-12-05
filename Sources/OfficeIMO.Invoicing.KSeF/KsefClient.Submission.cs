@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Security.Cryptography;
 using OfficeIMO.Invoicing.Validation;
 
@@ -8,7 +9,7 @@ public sealed partial class KsefClient {
     public async Task<KsefOnlineSession> OpenOnlineSessionAsync(KsefCredentials credentials, CancellationToken cancellationToken = default) {
         string token = Authorization(credentials); cancellationToken.ThrowIfCancellationRequested();
         using KsefEncryptionCertificate certificate = await CertificateAsync("SymmetricKeyEncryption", cancellationToken).ConfigureAwait(false);
-        byte[] key = RandomNumberGenerator.GetBytes(32), iv = RandomNumberGenerator.GetBytes(16); bool transferred = false;
+        byte[] key = OfficeRuntimeCompatibility.RandomBytes(32), iv = OfficeRuntimeCompatibility.RandomBytes(16); bool transferred = false;
         try {
             byte[] encryptedKey = certificate.Key.Encrypt(key, RSAEncryptionPadding.OaepSHA256);
             byte[] payload = KsefProtocol.Json(writer => {
@@ -17,11 +18,11 @@ public sealed partial class KsefClient {
             });
             KsefOnlineSession session = await JsonAsync(HttpMethod.Post, "sessions/online", payload, token, root => {
                 string reference = KsefProtocol.Reference(KsefProtocol.Text(root, "referenceNumber", 36)); DateTimeOffset until = KsefProtocol.Instant(root, "validUntil");
-                if (until <= _clock.GetUtcNow()) throw new InvalidDataException("Returned online session has expired.");
+                if (until <= _utcNow()) throw new InvalidDataException("Returned online session has expired.");
                 return new KsefOnlineSession(_owner, credentials.Context, reference, until, key, iv);
             }, cancellationToken, true).ConfigureAwait(false);
             transferred = true; return session;
-        } finally { if (!transferred) { CryptographicOperations.ZeroMemory(key); CryptographicOperations.ZeroMemory(iv); } }
+        } finally { if (!transferred) { OfficeRuntimeCompatibility.ZeroMemory(key); OfficeRuntimeCompatibility.ZeroMemory(iv); } }
     }
     /// <summary>Validates a bounded defensive FA(3) snapshot before network mutation, then submits its exact encrypted bytes and digests. A returned reference is not acceptance.</summary>
     public async Task<KsefSubmission> SubmitAsync(KsefCredentials credentials, KsefOnlineSession session, byte[] fa3Xml, Fa3SchemaValidator validator, CancellationToken cancellationToken = default) {
@@ -32,15 +33,15 @@ public sealed partial class KsefClient {
         try {
             Fa3SchemaValidationResult validation = validator.Validate(snapshot, cancellationToken);
             if (!validation.IsValid) throw new InvalidDataException("Invoice does not pass the pinned FA(3) XSD; no submission occurred.");
-            string hash = Convert.ToBase64String(SHA256.HashData(snapshot));
+            string hash = Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(snapshot));
             await session.MutationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try {
-                if (session.MutationStopped || _clock.GetUtcNow() >= session.ValidUntil) throw new InvalidOperationException("Session is closed, expired or has an ambiguous mutation; only reconciliation is permitted.");
+                if (session.MutationStopped || _utcNow() >= session.ValidUntil) throw new InvalidOperationException("Session is closed, expired or has an ambiguous mutation; only reconciliation is permitted.");
                 token = Authorization(credentials);
                 byte[] encrypted = session.Encrypt(snapshot);
                 byte[] payload = KsefProtocol.Json(writer => {
                     writer.WriteString("invoiceHash", hash); writer.WriteNumber("invoiceSize", snapshot.Length);
-                    writer.WriteBase64String("encryptedInvoiceHash", SHA256.HashData(encrypted)); writer.WriteNumber("encryptedInvoiceSize", encrypted.Length);
+                    writer.WriteBase64String("encryptedInvoiceHash", OfficeRuntimeCompatibility.HashSha256(encrypted)); writer.WriteNumber("encryptedInvoiceSize", encrypted.Length);
                     writer.WriteBase64String("encryptedInvoiceContent", encrypted); writer.WriteBoolean("offlineMode", false);
                 });
                 try {
@@ -49,7 +50,7 @@ public sealed partial class KsefClient {
                         cancellationToken, true, session.ReferenceNumber, hash).ConfigureAwait(false);
                 } catch (KsefMutationAmbiguousException) { session.MutationStopped = true; throw; }
             } finally { session.MutationGate.Release(); }
-        } finally { CryptographicOperations.ZeroMemory(snapshot); }
+        } finally { OfficeRuntimeCompatibility.ZeroMemory(snapshot); }
     }
     /// <summary>Closes a session once. An ambiguous close stops further mutation; status remains readable by reference.</summary>
     public async Task CloseOnlineSessionAsync(KsefCredentials credentials, KsefOnlineSession session, CancellationToken cancellationToken = default) {

@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Xml;
@@ -109,7 +110,7 @@ public sealed class InvoiceRuleBundle {
             output.Write(buffer, 0, count);
         }
         byte[] bytes = output.ToArray();
-        if (!string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), hash, StringComparison.Ordinal)) throw new InvalidDataException("Pinned artifact SHA-256 does not match: " + path);
+        if (!string.Equals(OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)), hash, StringComparison.Ordinal)) throw new InvalidDataException("Pinned artifact SHA-256 does not match: " + path);
         return bytes;
     }
 
@@ -119,11 +120,11 @@ public sealed class InvoiceRuleBundle {
         using var zip = new ZipArchive(input, ZipArchiveMode.Read);
         long total = 0;
         foreach (ZipArchiveEntry entry in zip.Entries) {
-            if (entry.FullName.EndsWith('/')) continue;
+            if (entry.FullName.EndsWith("/", StringComparison.Ordinal)) continue;
             total += entry.Length;
             if (entry.Length > 8 * 1024 * 1024 || total > maximumTotal) throw new InvalidDataException("Rule bundle exceeds its uncompressed size limit.");
             string? path = normalize(entry.FullName);
-            if (string.IsNullOrEmpty(path)) continue;
+            if (path is null || path.Length == 0) continue;
             using Stream stream = entry.Open();
             using var output = new MemoryStream();
             stream.CopyTo(output);
