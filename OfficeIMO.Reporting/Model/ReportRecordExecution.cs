@@ -19,6 +19,7 @@ internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<Rep
     IReadOnlyDictionary<int, object> Summaries) {
     internal string? GroupField { get; init; }
     internal IReadOnlyList<ReportRecordSum> SummaryDefinitions { get; init; } = Array.Empty<ReportRecordSum>();
+    internal ReportReadPassValues? ReadPassValues { get; init; }
 }
 
 /// <summary>Evaluates selection, stable group ordering and sums over one prepared typed dataset.</summary>
@@ -28,16 +29,18 @@ internal sealed class ReportRecordExecution {
     private readonly ReportRecordSum[] _groupSums;
     private readonly ReportRecordSum[] _reportSums;
     private readonly ReportRecordSum[] _summaryDefinitions;
+    private readonly ReportReadPassNumber[] _readPassNumbers;
 
     internal bool HasGroups => _group is not null;
     internal ReportRecordGroup? Group => _group;
     internal bool HasSelection => _include is not null;
+    internal int ReadPassNumberCount => _readPassNumbers.Length;
     internal ReportRecordSelection? Selection { get; }
     internal IReadOnlyList<ReportRecordSort> Sorts { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
         ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums, ReportRecordSelection? selection = null,
-        IReadOnlyList<ReportRecordSort>? sorts = null) {
+        IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassNumber>? readPassNumbers = null) {
         _include = include;
         _group = group;
         _summaryDefinitions = sums.ToArray();
@@ -45,11 +48,22 @@ internal sealed class ReportRecordExecution {
         _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
         Selection = selection;
         Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
+        _readPassNumbers = readPassNumbers?.ToArray() ?? Array.Empty<ReportReadPassNumber>();
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {
         var result = input.Clone();
         try {
+            List<int>? sourcePositions = null;
+            ReportReadPassValues? readPassValues = null;
+            if (ReadPassNumberCount != 0) {
+                var sourceValues = new ReportReadPassValues(_readPassNumbers.ToDictionary(number => number,
+                    number => number.EvaluateSourceRows(input, scope, token)));
+                sourcePositions = new List<int>();
+                readPassValues = sourceValues.InDisplayOrder(sourcePositions);
+                scope.RegisterReadPassValues(input, sourceValues);
+                scope.RegisterReadPassValues(result, readPassValues);
+            }
             var selected = new List<DataRow>();
             foreach (DataRow row in input.Rows) {
                 token.ThrowIfCancellationRequested();
@@ -77,15 +91,14 @@ internal sealed class ReportRecordExecution {
                     var rows = new List<DataRow>();
                     foreach (var row in grouping) {
                         token.ThrowIfCancellationRequested();
-                        result.ImportRow(row);
-                        rows.Add(result.Rows[result.Rows.Count - 1]);
+                        rows.Add(ImportSelected(row));
                     }
                     groups.Add(new ReportGroupResult(grouping.Key, rows, Sum(_groupSums, rows, input.Columns, scope, token)));
                 }
             } else {
                 foreach (var row in ordered) {
                     token.ThrowIfCancellationRequested();
-                    result.ImportRow(row);
+                    ImportSelected(row);
                 }
             }
             IReadOnlyList<DataRow>? calculationRows = _group is not null && _reportSums.Length != 0
@@ -94,8 +107,15 @@ internal sealed class ReportRecordExecution {
             var summaryRows = Sorts.Count != 0 && calculationRows is not null ? calculationRows : ordered;
             return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, summaryRows, input.Columns, scope, token, calculationRows)) {
                 GroupField = _group?.Field,
-                SummaryDefinitions = _summaryDefinitions
+                SummaryDefinitions = _summaryDefinitions,
+                ReadPassValues = readPassValues
             };
+
+            DataRow ImportSelected(DataRow row) {
+                result.ImportRow(row);
+                sourcePositions?.Add(input.Rows.IndexOf(row));
+                return result.Rows[result.Rows.Count - 1];
+            }
         } catch {
             result.Dispose();
             throw;

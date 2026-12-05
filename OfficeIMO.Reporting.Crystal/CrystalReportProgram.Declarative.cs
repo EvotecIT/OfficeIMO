@@ -7,11 +7,14 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
-        string? ReportSumInput = null);
+        string? ReportSumInput = null, bool AccumulatesReadPassNumber = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
+    private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<ReportReadPassNumber> _readPassNumbers = new();
     private string? _printCounterVariable;
-    private bool _printCounterDeclared;
+    private bool _variableDirectoryRead;
+    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
@@ -73,9 +76,15 @@ internal sealed partial class CrystalReportProgram {
             return true;
         }
 
+        if (IsWord(first, "Global")) {
+            ReadRecurringNumber(ordinal, name, originalSource, references, metadata, formula, tokens);
+            return true;
+        }
+
         if (IsWord(first, "WhilePrintingRecords")) {
             // This known stateful formula belongs to the print pass. The data program never evaluates it.
-            Require(_printCounterVariable is null && references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
+            Require(!_variableDirectoryRead && _printCounterVariable is null &&
+                references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && formula.Matches([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
                 "Print-time counter attributes");
             Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } &&
@@ -116,12 +125,39 @@ internal sealed partial class CrystalReportProgram {
             && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
     }
 
-    private void ReadPrintCounterDeclaration(CrystalRecordReader opening, CrystalRecordReader records) {
-        Require(!_printCounterDeclared && opening.ReadUInt16() == 1 && opening.Remaining == 0, "Print-time variable directory");
-        var variable = records.ReadRecord(0x0118, Schema);
-        Require(string.Equals(ReadString(variable), _printCounterVariable, StringComparison.OrdinalIgnoreCase) &&
-            variable.Matches([1, 1]) && records.ReadRecord(0x0117, Schema).Remaining == 0, "Print-time counter binding");
-        _printCounterDeclared = true;
+    private void ReadRecurringNumber(int ordinal, string name, string source,
+        (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
+        CrystalFormulaTokens tokens) {
+        Require(!_variableDirectoryRead && references.Length == 1 && references[0].Pool is 0 or 1 &&
+            ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number &&
+            formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0]),
+            "Read-pass accumulator attributes");
+        Require(IsWord(tokens.Read(), "NumberVar"), "Read-pass accumulator variable type");
+        var variable = tokens.Read();
+        Require(variable.Kind == TokenKind.Word &&
+            tokens.Read() is { Kind: TokenKind.Symbol, Text: ":=" } &&
+            IsWord(tokens.Read(), variable.Text) &&
+            tokens.Read() is { Kind: TokenKind.Symbol, Text: "+" } &&
+            tokens.Read() is { Kind: TokenKind.Field } field && string.Equals(field.Text, references[0].Name, StringComparison.OrdinalIgnoreCase) &&
+            tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } && tokens.Read().Kind == TokenKind.End &&
+            _readPassVariables.Add(variable.Text), "Read-pass accumulator assignment");
+        _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
+            null, false, false, AccumulatesReadPassNumber: true));
+    }
+
+    private void ReadVariableDirectory(CrystalRecordReader opening, CrystalRecordReader records) {
+        var expected = new HashSet<string>(_readPassVariables, StringComparer.OrdinalIgnoreCase);
+        string binding = expected.Count == 0 ? "Print-time counter binding" : "Report variable binding";
+        Require(_printCounterVariable is null || expected.Add(_printCounterVariable), binding);
+        Require(!_variableDirectoryRead && opening.ReadUInt16() == expected.Count && opening.Remaining == 0,
+            "Report variable directory");
+        int count = expected.Count;
+        for (int i = 0; i < count; i++) {
+            var variable = records.ReadRecord(0x0118, Schema);
+            Require(expected.Remove(ReadString(variable)) && variable.Matches([1, 1]), binding);
+        }
+        Require(records.ReadRecord(0x0117, Schema).Remaining == 0, binding);
+        _variableDirectoryRead = true;
     }
 
     private static CrystalSavedFieldType ReadDeclarativeType(CrystalRecordReader metadata, int? stringLength = null) {
@@ -163,6 +199,7 @@ internal sealed partial class CrystalReportProgram {
             .ToDictionary(item => item.Name, item => item.Ordinal, StringComparer.OrdinalIgnoreCase);
         var active = new HashSet<int>();
         var summaryDependencies = new HashSet<int>();
+        var readPassDependencies = new HashSet<int>();
         var runningSums = new Dictionary<int, CrystalRunningSum>();
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
         foreach (var (ordinal, input, inputOrdinal) in _calculatedSummaries) {
@@ -222,6 +259,18 @@ internal sealed partial class CrystalReportProgram {
         }
 
         CrystalComputedField BindFormula(int ordinal, DeclarativeSource pending) {
+            if (pending.AccumulatesReadPassNumber) {
+                var reference = pending.References[0];
+                var operand = DeclarativeOperand(reference, Bind);
+                Require(operand.Type == CrystalSavedFieldType.Number && operand.RequiresDetailRows &&
+                    operand.PrintUsage == CrystalDeclarativeFormula.PrintFields.None &&
+                    (reference.Pool == 0 || (!summaryDependencies.Contains(reference.Index) && !readPassDependencies.Contains(reference.Index))),
+                    "Read-pass accumulator operand or evaluation order");
+                var number = new ReportReadPassNumber(pending.Name, operand.Value);
+                _readPassNumbers.Add(number);
+                readPassDependencies.Add(ordinal);
+                return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, number));
+            }
             if (pending.ReportSumInput is { } source) {
                 Require(formulas.TryGetValue(source.Substring(1), out int inputOrdinal), "Unresolved report sum formula name");
                 // This profile omits the reference directory, so the authored formula name is the identity.
@@ -274,6 +323,7 @@ internal sealed partial class CrystalReportProgram {
                 } else {
                     operand = DeclarativeOperand(reference, Bind, missing => missingField ??= missing);
                     if (reference.Pool == 1 && summaryDependencies.Contains(reference.Index)) summaryDependencies.Add(ordinal);
+                    if (reference.Pool == 1 && readPassDependencies.Contains(reference.Index)) readPassDependencies.Add(ordinal);
                 }
                 operands.Add(symbol, operand);
                 return operand;

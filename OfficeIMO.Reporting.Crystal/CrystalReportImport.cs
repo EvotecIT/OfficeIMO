@@ -140,6 +140,10 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
         }
+        if (useSavedData && compiled.Dataset.Execution?.ReadPassNumberCount > 0) {
+            throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
+                "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
+        }
         if (useSavedData && compiled.CommandUsesParameters) {
             var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
                 catalog!.StreamId, inspectedRecords, decodedBytes, cancellationToken, rootInvocations);

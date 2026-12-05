@@ -98,6 +98,18 @@ internal sealed class ReportScope {
         return (uint)adjacent < (uint)records.Count ? records[adjacent] : null;
     }
 
+    internal void RegisterReadPassValues(DataTable table, ReportReadPassValues values) =>
+        (_state.ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(table, values);
+
+    internal double? ReadPassValue(ReportReadPassNumber expression) {
+        if (Rows.Count == 0) return null;
+        if (Rows.Count == 1 && _state.ReadPassValues?.TryGetValue(Rows[0].Table, out var values) == true &&
+            CurrentRecordNumber() is int row && values.TryGetValue(expression, row - 1, out var value)) {
+            return value;
+        }
+        throw new ReportException("REPORT_READ_PASS_SCOPE", expression.Source, "The detail record has no prepared value for the read-pass accumulator.");
+    }
+
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>
@@ -213,6 +225,12 @@ internal sealed class ReportScope {
             Culture = culture;
             RemainingWork = maximumWork;
             Evaluated = evaluated;
+            if (evaluated is not null) {
+                foreach (var records in evaluated.Values) {
+                    if (records.ReadPassValues is not { } values) continue;
+                    (ReadPassValues ??= new Dictionary<DataTable, ReportReadPassValues>()).Add(records.Table, values);
+                }
+            }
             PrintDate = printDate;
             DataRefreshedAt = dataRefreshedAt;
             Parameters = parameters;
@@ -232,6 +250,7 @@ internal sealed class ReportScope {
         internal ReportPreparedSubreports? ChildBands { get; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
+        internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
         internal Dictionary<ReportExpression, object> RunningSums { get; } = new();
         internal Dictionary<ReportCrossTab, ReportCrossTabValues> CrossTabs { get; } = new();

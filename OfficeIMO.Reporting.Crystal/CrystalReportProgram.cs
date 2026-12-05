@@ -126,8 +126,8 @@ internal sealed partial class CrystalReportProgram {
                     _parameters.Add(parameter);
                     _parameterBindings.Add(binding);
                     break;
-                case 0x0116 when _printCounterVariable is not null:
-                    ReadPrintCounterDeclaration(record, records);
+                case 0x0116 when HasReportVariables:
+                    ReadVariableDirectory(record, records);
                     break;
                 case 0x00a3 when loadRootInvocations is not null:
                     rootInvocations ??= loadRootInvocations().ToDictionary(item => item.RecordSpan.Offset);
@@ -162,7 +162,7 @@ internal sealed partial class CrystalReportProgram {
             && _formulaSlots.Contains(23), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
-        Require(_printCounterVariable is null || _printCounterDeclared, "Unmatched print-time counter declaration");
+        Require(!HasReportVariables || _variableDirectoryRead, "Unmatched report variable directory");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
@@ -170,7 +170,7 @@ internal sealed partial class CrystalReportProgram {
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
-        var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts);
+        var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             BindCrossTabs());

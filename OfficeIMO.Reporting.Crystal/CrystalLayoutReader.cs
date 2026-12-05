@@ -71,6 +71,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts) {
         var reader = new CrystalRecordReader(data);
+        int variableCount = (_dataset.Execution?.ReadPassNumberCount ?? 0) + (_printCounterOrdinal.HasValue ? 1 : 0);
         var margins = Array.Empty<int>();
         CrystalRecordReader? pageSetup = null;
         int pageSetupCount = 0;
@@ -133,9 +134,13 @@ internal sealed partial class CrystalLayoutReader {
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
                     _hasGroupBands = true;
                     break;
-                case 0x0116 when _printCounterOrdinal.HasValue:
-                    // The data compiler already validated the print counter's variable directory.
-                    reader.ReadRecord(0x0118, Schema);
+                case 0x0116 when variableCount > 0:
+                    // The data compiler already validated the variable declarations.
+                    Require(value.ReadUInt16() == variableCount && value.Remaining == 0, "Report variable directory");
+                    for (int i = 0; i < variableCount; i++) {
+                        _token.ThrowIfCancellationRequested();
+                        reader.ReadRecord(0x0118, Schema);
+                    }
                     reader.ReadRecord(0x0117, Schema);
                     break;
                 // Data rules already validated by CrystalReportProgram.
