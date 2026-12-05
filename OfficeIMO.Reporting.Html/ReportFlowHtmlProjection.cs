@@ -67,6 +67,7 @@ internal sealed class ReportFlowHtmlProjection {
                     changes.PageFields |= text.DependsOnPage;
                     changes.MaskedText |= text.ReadingTextIsMasked && text.Value.Length != 0;
                     ValidateText(text.ReadingValue, location);
+                    if (text.IsFlowVisible && text.ToolTip is { } toolTip) ValidateText(toolTip, location);
                     if (text.IsFlowVisible && text.FlowLabel is { } label) ValidateText(label, location);
                     changes.FixedText |= text.HasFixedTextOverflow && text.ReadingValue.Length != 0;
                     changes.DecorativeGeometry |= text.Appearance is { Frame: true } or { Shadow: true }

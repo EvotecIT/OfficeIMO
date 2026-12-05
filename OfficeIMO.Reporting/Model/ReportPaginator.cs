@@ -436,7 +436,7 @@ internal static partial class ReportPaginator {
     private static void Append(List<PlacedReportItem> items, ReportBand band, ReportSection section, double top,
         ReportScope scope, bool repeat = false) {
         foreach (var item in band.Items) {
-            if (repeat) scope.SpendWork(item is PlacedReportText text ? text.Value.Length + 1 : 1);
+            if (repeat) scope.SpendWork(item is PlacedReportText text ? text.PlacementWork : 1);
             var position = item.Rectangle;
             items.Add(item with { Rectangle = position with {
                 Left = section.LeftMargin + position.Left,

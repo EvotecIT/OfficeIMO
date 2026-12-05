@@ -25,7 +25,8 @@ internal sealed partial class CrystalLayoutReader {
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
-            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095, allowLegacyProperties: true);
+            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095, allowLegacyProperties: true,
+            supportsToolTip: tag == 0x009f);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -162,6 +163,7 @@ internal sealed partial class CrystalLayoutReader {
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
+                ToolTip = visibility.ToolTip,
                 UsesInlineTabs = usesInlineTabs,
                 UsesSingleLineRichLayout = reportDates && canGrow,
                 Grows = (tag == 0x009f || reportDates) && canGrow,

@@ -61,6 +61,8 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
+    internal string? ToolTip { get; init; }
+    internal long PlacementWork => 1L + Value.Length + (ToolTip?.Length ?? 0);
     internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
         ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
         : IsMasked(Appearance.TextRgb);

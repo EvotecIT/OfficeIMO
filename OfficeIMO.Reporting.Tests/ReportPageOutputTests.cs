@@ -52,6 +52,27 @@ public sealed class ReportPageOutputTests {
     }
 
     [Fact]
+    public void ReplayedPageHeaderTooltipsCountTowardsTheReportWorkLimit() {
+        const int expectedPages = 6;
+        var control = PrepareWithHeaderToolTip(null);
+        Assert.Equal(expectedPages, control.Run().PageCount);
+
+        var repeat = PrepareWithHeaderToolTip(new string('t', 1_000));
+        Assert.Equal("REPORT_WORK_LIMIT", Assert.Throws<ReportException>(() => repeat.Run()).Code);
+
+        static PreparedReport PrepareWithHeaderToolTip(string? toolTip) {
+            var header = new ReportTextItem(new ReportRectangle(0, 0, 90, 12), [new Literal("Header")], 9) { ToolTip = toolTip };
+            var body = Enumerable.Range(0, expectedPages).Select(index => new ReportPositionedBandItem(
+                new ReportRectangle(0, index * 30, 90, 30),
+                [new ReportTextItem(new ReportRectangle(0, 0, 90, 12), [new Literal("Body")], 9)])).ToArray();
+            var section = new ReportSection(120, 72, 6, 6, 6, 6, expectedPages * 30, body,
+                new ReportPageBands([header], [header], []));
+            return new ReportDefinition("PageOutputs", [], [section], CultureInfo.InvariantCulture)
+                .Compile(ReportOutputs.FixedHtml).Prepare(new ReportRunOptions { MaxWork = 3_500 });
+        }
+    }
+
+    [Fact]
     public void FailureOnTheSecondPagePreservesTheExistingHtml() {
         ReportSection first = Section(120, 72, new Literal("Existing report"), 24);
         var second = new ReportSection(120, 72, 6, 6, 6, 6, 1, new[] {

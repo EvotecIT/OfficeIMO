@@ -1,3 +1,4 @@
+using System.Xml;
 using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
@@ -15,6 +16,7 @@ internal sealed partial class CrystalReportProgram {
             (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
             (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
             (23, "Display_String") => CrystalPrintProperty.DisplayString,
+            (23, "Tool_Tip_Text") => CrystalPrintProperty.ToolTip,
             _ => throw Unsupported($"Print condition '{name}'")
         };
         Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
@@ -61,8 +63,29 @@ internal sealed partial class CrystalReportProgram {
                     DisplayFieldType = stringField ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number
                 };
                 break;
+            case CrystalPrintProperty.ToolTip:
+                Require(references.Length == 0 && IsAttributes(), "Static field tooltip attributes");
+                condition = ReadStaticToolTip(condition, metadata);
+                break;
         }
         _printConditions.Add(ordinal, condition);
+    }
+
+    private static CrystalPrintCondition ReadStaticToolTip(CrystalPrintCondition condition, CrystalRecordReader metadata) {
+        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
+        var text = tokens.Read();
+        Require(text.Kind == TokenKind.String && tokens.Read().Kind == TokenKind.End, "Static field tooltip formula");
+        bool empty = text.Text.Length == 0;
+        // The producer can retain deferred String storage for a cleared tooltip.
+        bool deferred = empty && metadata.Remaining == 12 && metadata.PeekByte(2) == 255;
+        Require(deferred ? metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
+            : ReadDeclarativeType(metadata, text.Text.Length + 1) == CrystalSavedFieldType.String, "Static field tooltip value metadata");
+        try {
+            XmlConvert.VerifyXmlChars(text.Text);
+        } catch (XmlException ex) {
+            throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", condition.Name, "The tooltip contains invalid text characters.", ex);
+        }
+        return condition with { ToolTip = empty ? null : text.Text, IsEmpty = empty };
     }
 
     private void BindPrintConditions(CancellationToken token) {

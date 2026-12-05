@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
+using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
 
 namespace OfficeIMO.Reporting.Html;
@@ -20,6 +22,7 @@ public static partial class ReportHtmlExtensions {
         writer.Write("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Report</title><style>");
         writer.Write("body{margin:0;background:#eee}.report-page{position:relative;margin:1rem auto;background:white}"
             + ".report-page img{display:block;width:100%;height:100%}"
+            + ".report-tooltip{position:absolute}"
             + "@media print{body{background:white}.report-page{margin:0;break-after:page}.report-page:last-child{break-after:auto}}");
 
         var pageSizes = new Dictionary<(double Width, double Height), int>();
@@ -45,7 +48,17 @@ public static partial class ReportHtmlExtensions {
             writer.Write(pageNumber);
             writer.Write("\" src=\"data:image/png;base64,");
             writer.Write(Convert.ToBase64String(images[i].Bytes));
-            writer.Write("\"></section>");
+            writer.Write("\">");
+            foreach (var item in page.Items) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (item is not PlacedReportText { ToolTip: { } toolTip } text) continue;
+                var box = text.Rectangle;
+                writer.Write("<span class=\"report-tooltip\" title=\"");
+                writer.Write(WebUtility.HtmlEncode(toolTip));
+                writer.Write(FormattableString.Invariant(
+                    $"\" style=\"left:{box.Left:R}pt;top:{box.Top:R}pt;width:{box.Width:R}pt;height:{box.Height:R}pt\"></span>"));
+            }
+            writer.Write("</section>");
         }
         writer.Write("</main></body></html>");
     }

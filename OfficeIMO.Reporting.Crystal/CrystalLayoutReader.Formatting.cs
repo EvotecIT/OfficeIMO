@@ -5,7 +5,8 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
     private const string GroupPercentageFormat = @"#,##0.00\%";
-    private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString);
+    private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString,
+        string? ToolTip);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
         int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false) =>
@@ -14,7 +15,8 @@ internal sealed partial class CrystalLayoutReader {
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
-        bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false) {
+        bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
+        bool supportsToolTip = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
@@ -40,15 +42,24 @@ internal sealed partial class CrystalLayoutReader {
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
         var condition = supportsVisibility ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
+        int nextProperty = supportsVisibility ? 1 : 0;
+        string? toolTip = null;
+        if (supportsToolTip) {
+            const int toolTipSlot = 6;
+            ReadUnsetReferences(wrapper, toolTipSlot - nextProperty);
+            toolTip = ReadPrintProperty(wrapper, CrystalPrintProperty.ToolTip)?.ToolTip;
+            Require(toolTip is null || (visible == 1 && condition is null), "Tooltip on a suppressed or conditional object");
+            nextProperty = toolTipSlot + 1;
+        }
         CrystalPrintCondition? displayString = null;
         if (supportsDisplayString) {
-            ReadUnsetReferences(wrapper, 9);
+            const int displayStringSlot = 10;
+            ReadUnsetReferences(wrapper, displayStringSlot - nextProperty);
             displayString = ReadPrintProperty(wrapper, CrystalPrintProperty.DisplayString);
-            ReadUnsetReferences(wrapper, 3);
-        } else {
-            ReadUnsetReferences(wrapper, supportsVisibility ? conditionCount - 1 : conditionCount);
+            nextProperty = displayStringSlot + 1;
         }
-        visibility = new ObjectVisibility(visible == 0, condition, displayString);
+        ReadUnsetReferences(wrapper, conditionCount - nextProperty);
+        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }
@@ -120,7 +131,7 @@ internal sealed partial class CrystalLayoutReader {
             throw Unsupported("Unqualified conditional print property attachment.");
         }
         if (condition.IsEmpty) return null;
-        if (condition.Formula is null && !condition.SuppressesZero) {
+        if (condition.Formula is null && !condition.SuppressesZero && condition.ToolTip is null) {
             throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
         }
         return condition;

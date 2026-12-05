@@ -72,6 +72,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool UsesInlineTabs { get; init; }
     internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
+    internal string? ToolTip { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
@@ -84,7 +85,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
-        || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null;
+        || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
         _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate, AppendTwelveHourClock);
@@ -92,7 +93,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        scope.SpendWork(1);
+        scope.SpendWork(1 + (ToolTip?.Length ?? 0));
         if (_conditions is { SuppressionUsesCurrentField: false } && IsSuppressed(scope, cancellationToken)) yield break;
         int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
         bool readsCurrentField = runCount > 0 && _conditions?.SuppressionUsesCurrentField == true;
@@ -172,6 +173,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
                 FlowLabel = scope.CaptureFlow ? _flowLabel : null,
+                ToolTip = ToolTip,
                 ScalarValue = scalarValue,
                 HasDisplayOverride = DisplayText is not null,
                 WrappedText = wrappedText,

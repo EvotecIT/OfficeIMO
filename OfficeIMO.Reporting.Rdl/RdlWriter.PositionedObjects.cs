@@ -148,6 +148,7 @@ internal sealed partial class RdlWriter {
         var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", grows),
+            WritePositionedToolTip(text.ToolTip, name),
             visibility, WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background),
             WriteRectangle(localBounds, name));
         if (visibility is null) return textbox;
@@ -161,6 +162,15 @@ internal sealed partial class RdlWriter {
         textbox.Add(new XElement(_ns + "ZIndex", 1));
         return new XElement(_ns + "Rectangle", new XAttribute("Name", slot), new XElement(_ns + "ReportItems", spacer, textbox),
             WriteRectangle(rectangle, slot));
+    }
+
+    private XElement? WritePositionedToolTip(string? toolTip, string location) {
+        if (toolTip is null) return null;
+        string value = "=" + VbString(toolTip);
+        if (value.Length > MaxPositionedExpressionLength) {
+            throw new ReportException("RDL_EXPORT_LIMIT", location, "The tooltip exceeds the RDL expression limit.");
+        }
+        return new XElement(_ns + "ToolTip", value);
     }
 
     private XElement WriteDisplayValue(ReportExpression display, XElement[] rawValues, PositionedBinding binding,

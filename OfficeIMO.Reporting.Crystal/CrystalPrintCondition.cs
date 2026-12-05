@@ -7,7 +7,8 @@ internal enum CrystalPrintProperty {
     ObjectVisibility,
     SectionVisibility,
     SectionBackgroundColor,
-    DisplayString
+    DisplayString,
+    ToolTip
 }
 
 /// <summary>Source text and wire identity for a formula attached to a print property.</summary>
@@ -19,5 +20,6 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal bool AllowsPageNumber { get; init; }
     internal bool UsesGroupSummary { get; init; }
     internal CrystalSavedFieldType? DisplayFieldType { get; init; }
+    internal string? ToolTip { get; init; }
     internal string? BindingError { get; init; }
 }
