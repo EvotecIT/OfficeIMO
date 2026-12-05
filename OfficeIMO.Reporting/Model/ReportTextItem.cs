@@ -4,7 +4,8 @@ namespace OfficeIMO.Reporting.Model;
 
 internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
 
-internal readonly record struct ReportTextRunFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate = false);
+internal readonly record struct ReportTextRunFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate = false,
+    bool AppendTwelveHourClock = false);
 
 internal sealed partial class ReportTextItem : ReportItem {
     private readonly IReadOnlyList<ReportExpression> _runs;
@@ -60,6 +61,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal string? NumberFormat => _numberFormat;
     internal CultureInfo? NumberCulture { get; init; }
     internal bool GregorianDate { get; init; }
+    internal bool AppendTwelveHourClock { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
     internal ReportExpression? DisplayText { get; init; }
@@ -76,7 +78,7 @@ internal sealed partial class ReportTextItem : ReportItem {
         || CurrencyHighlights is not null || _clipOverflow || DisplayText is not null;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
-        _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate);
+        _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate, AppendTwelveHourClock);
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
@@ -117,7 +119,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                 ? (string?)display.Evaluate(scope.WithCurrentFieldValue(item), cancellationToken) ?? string.Empty
                 : scalarDisplaySuppressed ? string.Empty
                 : item is IFormattable formatted && runFormat.Pattern is not null
-                    ? formatted.ToString(runFormat.Pattern, runFormat.GregorianDate ? scope.GregorianCulture : runFormat.Culture ?? scope.Culture)
+                    ? FormatValue(formatted, runFormat, scope)
                     : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
@@ -158,8 +160,18 @@ internal sealed partial class ReportTextItem : ReportItem {
                 WrappedText = wrappedText,
                 ScalarDisplaySuppressed = scalarDisplaySuppressed,
                 ScalarFormat = scalarFormat.Pattern,
+                AppendTwelveHourClock = scalarFormat.AppendTwelveHourClock,
                 NumberCulture = scalarFormat.Culture
             } });
+    }
+
+    private static string FormatValue(IFormattable value, ReportTextRunFormat format, ReportScope scope) {
+        var culture = format.GregorianDate ? scope.GregorianCulture : format.Culture ?? scope.Culture;
+        string text = value.ToString(format.Pattern, culture);
+        if (format.AppendTwelveHourClock && value is DateTime date) {
+            text += date.ToString("'  'h':'mm':'ss tt", CultureInfo.InvariantCulture);
+        }
+        return text;
     }
 
     private bool IsSuppressed(ReportScope scope, CancellationToken token) =>

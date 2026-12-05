@@ -35,7 +35,9 @@ public static partial class ReportExcelExtensions {
                 if (date.Year < 1900 || date.Ticks % TimeSpan.TicksPerMillisecond != 0) {
                     throw LayoutError(location, "The date is outside Excel's display range or has sub-millisecond precision.");
                 }
-                cell.SetValue(date).SetNumberFormat(GetDateFormat(text.ScalarFormat, culture, location));
+                string dateFormat = GetDateFormat(text.ScalarFormat, culture, location);
+                if (text.AppendTwelveHourClock) dateFormat += "  h:mm:ss AM/PM";
+                cell.SetValue(date).SetNumberFormat(dateFormat);
                 VerifyScalarDisplay(cell, text, culture, location);
                 break;
             case TimeSpan time when text.ScalarFormat is @"h\:mm" or @"hh\:mm":

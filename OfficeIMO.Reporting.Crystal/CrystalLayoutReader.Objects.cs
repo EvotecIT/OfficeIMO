@@ -130,6 +130,7 @@ internal sealed partial class CrystalLayoutReader {
             conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,
                 GregorianDate = formatting.GregorianDate,
+                AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
                 Grows = tag == 0x009f && canGrow
@@ -197,7 +198,8 @@ internal sealed partial class CrystalLayoutReader {
             var formatting = ReadEmbeddedFieldFormat(records, font, type, format, EmbeddedFieldKind.Calculated);
             Require(!formatting.SuppressZero, "Embedded calculated number zero layout");
             expressions.Add(expression);
-            formats[i] = new ReportTextRunFormat(formatting.Pattern, formatting.Culture, formatting.GregorianDate);
+            formats[i] = new ReportTextRunFormat(formatting.Pattern, formatting.Culture, formatting.GregorianDate,
+                formatting.AppendTwelveHourClock);
         }
         return formats;
     }

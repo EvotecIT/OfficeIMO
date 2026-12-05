@@ -14,11 +14,13 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData("en-US", "3/6/2026", "m\"/\"d\"/\"yyyy")]
-    [InlineData("de-DE", "06.03.2026", "dd\".\"mm\".\"yyyy")]
+    [InlineData("en-US", "3/6/2026", "m\"/\"d\"/\"yyyy", false)]
+    [InlineData("de-DE", "06.03.2026", "dd\".\"mm\".\"yyyy", false)]
+    [InlineData("en-US", "3/6/2026  5:18:19 PM", "m\"/\"d\"/\"yyyy  h:mm:ss AM/PM", true)]
+    [InlineData("de-DE", "06.03.2026  5:18:19 PM", "dd\".\"mm\".\"yyyy  h:mm:ss AM/PM", true)]
     public void NativeDateTimeSystemShortDateUsesRunCultureWithoutChangingTheScalar(
-        string cultureName, string renderedDate, string excelFormat) {
-        using var source = DateTimeShortStyleReport();
+        string cultureName, string renderedDate, string excelFormat, bool includeClock) {
+        using var source = DateTimeShortStyleReport(dateTimeOrder: includeClock ? (byte)0 : (byte)2, storeClockOptions: true);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(short));
@@ -48,7 +50,7 @@ public sealed partial class CrystalReportProgramTests {
         pdf.Position = 0;
         using var rendered = PdfDocument.Load(pdf);
         string pdfText = rendered.ExtractText();
-        Assert.Contains(renderedDate, pdfText);
+        Assert.Contains(renderedDate.Replace("  ", " "), pdfText);
         Assert.DoesNotContain("17:18", pdfText);
 
         using var xlsx = new MemoryStream();
@@ -73,6 +75,13 @@ public sealed partial class CrystalReportProgramTests {
             (string?)item.Attribute("formatCode") == excelFormat);
 
         using var rdl = new MemoryStream();
+        if (includeClock) {
+            rdl.WriteByte(42);
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DATE_TIME");
+            Assert.Equal(new byte[] { 42 }, rdl.ToArray());
+            return;
+        }
         RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
         var report = XDocument.Load(rdl);
         XNamespace ns = report.Root!.Name.Namespace;
@@ -82,7 +91,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
-    public void NativeDateTimeSystemShortDateDoesNotAdmitTimeDisplay() {
+    public void NativeDateTimeSystemShortDateRequiresAQualifiedClockForCombinedDisplay() {
         using var source = DateTimeShortStyleReport(dateTimeOrder: 0);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
@@ -91,13 +100,15 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
     }
 
-    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder = 2) {
+    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder, bool storeClockOptions = false) {
         byte[] style = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0, 0, 0, 0, 2, 47, 0,
             0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
         byte[] date = Calculated("ActualDate", "{Items.RecordDate}", CrystalSavedFieldType.DateTime, hasFormula: false, hasField: true,
             [Reference("Items.RecordDate", 0, 2)]);
+        byte[]? clock = storeClockOptions ? [0, 1, 1, 0, 0, .. Name("AM"), .. Name("PM"), .. Name(":"), .. Name(":")] : null;
         byte[] content = [.. DeclarativeDefinition(extraFormulas: date, extraFields: Field("RecordDate", CrystalSavedFieldType.DateTime)),
-            .. ConditionalDetailLayout(-1, -1, colorRef: 0, displayedField: ("@ActualDate", 1, 7), dateStyle: style, dateTimeOrder: dateTimeOrder)];
+            .. ConditionalDetailLayout(-1, -1, colorRef: 0, displayedField: ("@ActualDate", 1, 7), dateStyle: style, dateTimeOrder: dateTimeOrder,
+                timeStyle: clock)];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));

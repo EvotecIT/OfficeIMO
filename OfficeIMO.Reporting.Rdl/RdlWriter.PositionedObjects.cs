@@ -67,6 +67,10 @@ internal sealed partial class RdlWriter {
         var runs = values.Select((value, index) => {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
             var runFormat = isLiteralRun ? default : text.FormatForRun(index);
+            if (runFormat.AppendTwelveHourClock) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_DATE_TIME", name,
+                    "The Crystal date and authored clock format has no qualified RDL translation.");
+            }
             _positionedFormatsNumbers |= runFormat.Pattern is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
             string? pattern = runFormat.Pattern;
             if (text.Runs[index].Definition is ReportExpressionDefinition.DataRefresh { AsTime: true }) {

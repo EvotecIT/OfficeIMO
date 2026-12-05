@@ -57,6 +57,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal string? WrappedText { get; init; }
     internal bool ScalarDisplaySuppressed { get; init; }
     internal string? ScalarFormat { get; init; }
+    internal bool AppendTwelveHourClock { get; init; }
     internal CultureInfo? NumberCulture { get; init; }
     internal double ContentPadding { get; init; }
 }

@@ -139,7 +139,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false);
 
     private enum EmbeddedFieldKind { None, TotalFooter, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
@@ -187,11 +187,13 @@ internal sealed partial class CrystalLayoutReader {
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
         bool shortPrintDate = false;
+        bool systemShortDate = false;
         bool gregorianDate = false;
         if (dataRefresh != DataRefreshField.Time && type is (CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)) {
             var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embedded == EmbeddedFieldKind.Database);
             gregorianDate = authoredCalendar;
             shortPrintDate = shortStyle && explicitFormat == "d";
+            systemShortDate = shortStyle && type == CrystalSavedFieldType.DateTime && explicitFormat is null;
             ReadUnsetReferences(date, 15);
             Require(!(strictEmbedded || shortStyle) || date.Remaining == 0, "Additional date options");
             if (explicitFormat is null) numberFormat = dateFormat;
@@ -199,10 +201,17 @@ internal sealed partial class CrystalLayoutReader {
         var time = records.ReadRecord(0x00f7, Schema);
         if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time);
         var dateTime = records.ReadRecord(0x00f5, Schema);
+        bool appendTwelveHourClock = false;
         if (dataRefresh == DataRefreshField.Time || type == CrystalSavedFieldType.Date || shortPrintDate ||
             (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
             byte order = dataRefresh == DataRefreshField.Time ? (byte)3 : type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
-            Require(dateTime.ReadRecord(0x00f4, Schema).Matches([order, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
+            var combined = dateTime.ReadRecord(0x00f4, Schema);
+            Require(combined.Remaining == 8, "Combined date and time");
+            int storedOrder = combined.ReadNarrow();
+            appendTwelveHourClock = systemShortDate && dataRefresh == DataRefreshField.None && time.Remaining > 0 && storedOrder == 0;
+            Require((appendTwelveHourClock || storedOrder == order) && combined.Matches([0, 0, 0, 3, 32, 32, 0]),
+                "Combined date and time");
+            if (appendTwelveHourClock) ReadTwelveHourClock(time);
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");
         }
@@ -218,7 +227,17 @@ internal sealed partial class CrystalLayoutReader {
         }
         var end = records.ReadRecord(0x00eb, Schema);
         Require(!(strictEmbedded || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
-        return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger, suppressZero);
+        return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
+            suppressZero, appendTwelveHourClock);
+    }
+
+    private void ReadTwelveHourClock(CrystalRecordReader wrapper) {
+        var format = wrapper.ReadRecord(0x00f6, Schema);
+        Require(format.Consume([0, 1, 1, 0, 0]) && ReadString(format) == "AM" && ReadString(format) == "PM"
+            && ReadString(format) == ":" && ReadString(format) == ":" && format.Remaining == 0,
+            "Combined date and time clock style");
+        ReadUnsetReferences(wrapper, 9);
+        Require(wrapper.Remaining == 0, "Additional combined clock options");
     }
 
     private string ReadDataTimeFormat(CrystalRecordReader wrapper) {
