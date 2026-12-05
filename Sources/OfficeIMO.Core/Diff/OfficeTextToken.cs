@@ -54,7 +54,7 @@ public readonly struct OfficeTextToken : IEquatable<OfficeTextToken> {
 
 /// <summary>Splits text into lines, words or user-perceived characters for diffing.</summary>
 /// <remarks>Tokens cover the source text exactly: concatenating their <see cref="OfficeTextToken.Text"/> values gives the input back.</remarks>
-public static class OfficeTextTokenizer {
+internal static class OfficeTextTokenizer {
     /// <summary>Splits text into lines. Each token keeps its line terminator (<c>\r\n</c>, <c>\n</c> or <c>\r</c>).</summary>
     public static IReadOnlyList<OfficeTextToken> Lines(string? text) {
         var tokens = new List<OfficeTextToken>();

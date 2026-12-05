@@ -9,7 +9,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Filters shared HTML adapter input to the active CSS media context.
 /// </summary>
-public static class HtmlActiveMediaFilter {
+internal static class HtmlActiveMediaFilter {
     private const string FragmentRootElementName = "officeimo-fragment-root";
 
     /// <summary>

@@ -76,3 +76,10 @@ OfficeIMO.Markdown.MarkdownLoadOptions.GitHubHtmlTagFilter.set -> void
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.GitHubTableAlignmentHtml.get -> bool
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.GitHubTableAlignmentHtml.set -> void
 OfficeIMO.Markdown.MarkdownImageRenderingMode.HtmlWhenSized = 3 -> OfficeIMO.Markdown.MarkdownImageRenderingMode
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXCachedToolEvidenceMarkerTransform
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXCachedToolEvidenceMarkerTransform.MarkdownIntelligenceXCachedToolEvidenceMarkerTransform() -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXCachedToolEvidenceMarkerTransform.Transform(OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Markdown.MarkdownDocumentTransformContext! context) -> OfficeIMO.Markdown.MarkdownDocument!
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform.MarkdownIntelligenceXLegacyToolHeadingTransform() -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownIntelligenceXLegacyToolHeadingTransform.Transform(OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Markdown.MarkdownDocumentTransformContext! context) -> OfficeIMO.Markdown.MarkdownDocument!
+

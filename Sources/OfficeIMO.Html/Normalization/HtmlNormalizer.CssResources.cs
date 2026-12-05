@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlNormalizer {
+internal static partial class HtmlNormalizer {
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.
 #if NET7_0_OR_GREATER

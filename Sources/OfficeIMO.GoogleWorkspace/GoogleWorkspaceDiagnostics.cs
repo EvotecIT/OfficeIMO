@@ -109,7 +109,7 @@ namespace OfficeIMO.GoogleWorkspace {
     }
 
     /// <summary>Records translation notices and forwards matching structured entries to a session sink.</summary>
-    public static class GoogleWorkspaceDiagnosticsDispatcher {
+    internal static class GoogleWorkspaceDiagnosticsDispatcher {
         /// <summary>Sends one entry to the configured diagnostic sink, when present.</summary>
         /// <param name="sessionOptions">Session containing the optional sink.</param>
         /// <param name="entry">Entry to emit.</param>

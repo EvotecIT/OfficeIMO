@@ -1,7 +1,7 @@
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Bounded PDF automation outcome. Contains artifact metadata and diagnostic codes, never extracted or recognized text.</summary>
-public sealed class AgentPdfWorkflowResult {
+internal sealed class AgentPdfWorkflowResult {
     public string Operation { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string FailureKind { get; set; } = string.Empty;
@@ -20,7 +20,7 @@ public sealed class AgentPdfWorkflowResult {
 }
 
 /// <summary>Every change PDF/A conversion made, or every reason it refused the source. Counts are exact; samples may be trimmed.</summary>
-public sealed class AgentPdfAReport {
+internal sealed class AgentPdfAReport {
     public string Profile { get; set; } = string.Empty;
     public int ChangeCount { get; set; }
     public int ViolationCount { get; set; }
@@ -29,7 +29,7 @@ public sealed class AgentPdfAReport {
 }
 
 /// <summary>One PDF/A change kind or refusal reason, with where it applies in the PDF structure.</summary>
-public sealed class AgentPdfAEntry {
+internal sealed class AgentPdfAEntry {
     public string Code { get; set; } = string.Empty;
     public string? Location { get; set; }
     public int? ObjectNumber { get; set; }
@@ -37,7 +37,7 @@ public sealed class AgentPdfAEntry {
 }
 
 /// <summary>One generated artifact; a bounded response may omit additional artifacts from the same output folder.</summary>
-public sealed class AgentPdfArtifact {
+internal sealed class AgentPdfArtifact {
     public string Path { get; set; } = string.Empty;
     public long SizeBytes { get; set; }
     public int? FirstSourcePage { get; set; }
@@ -45,13 +45,13 @@ public sealed class AgentPdfArtifact {
 }
 
 /// <summary>Diagnostic identity and severity without provider messages or document content.</summary>
-public sealed class AgentPdfDiagnostic {
+internal sealed class AgentPdfDiagnostic {
     public string Code { get; set; } = string.Empty;
     public string Severity { get; set; } = string.Empty;
 }
 
 /// <summary>Bounded discovery of OCR providers trusted by this server process.</summary>
-public sealed class AgentPdfOcrProvidersResult {
+internal sealed class AgentPdfOcrProvidersResult {
     public int ProviderCount { get; set; }
     public IReadOnlyList<string> ProviderIds { get; set; } = Array.Empty<string>();
     public bool Truncated { get; set; }

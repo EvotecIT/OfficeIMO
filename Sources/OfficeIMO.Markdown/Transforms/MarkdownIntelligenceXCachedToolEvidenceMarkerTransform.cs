@@ -9,7 +9,7 @@ namespace OfficeIMO.Markdown;
 /// This intentionally runs as a document transform because the marker is already parseable markdown and
 /// should be removed structurally rather than through pre-parse text surgery.
 /// </remarks>
-public sealed class MarkdownIntelligenceXCachedToolEvidenceMarkerTransform : IMarkdownDocumentTransform {
+internal sealed class MarkdownIntelligenceXCachedToolEvidenceMarkerTransform : IMarkdownDocumentTransform {
     private static readonly Regex CachedToolEvidenceMarkerParagraphRegex = new(
         @"^ix\s*:\s*cached-tool-evidence\s*:\s*v1$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);

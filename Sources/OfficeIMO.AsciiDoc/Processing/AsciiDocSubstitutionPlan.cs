@@ -34,7 +34,7 @@ public sealed class AsciiDocSubstitutionPlan {
 }
 
 /// <summary>Resolves block defaults and explicit <c>subs</c> overrides.</summary>
-public static class AsciiDocSubstitutionResolver {
+internal static class AsciiDocSubstitutionResolver {
     private static readonly AsciiDocSubstitutionType[] Normal = {
         AsciiDocSubstitutionType.SpecialCharacters,
         AsciiDocSubstitutionType.Quotes,

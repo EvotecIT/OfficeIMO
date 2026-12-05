@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Bounded repeating image pattern retained as one backend-neutral paint operation.
 /// </summary>
-public sealed class HtmlRenderImagePattern : HtmlRenderVisual {
+internal sealed class HtmlRenderImagePattern : HtmlRenderVisual {
     private readonly HtmlRenderImageData _data;
 
     internal HtmlRenderImagePattern(

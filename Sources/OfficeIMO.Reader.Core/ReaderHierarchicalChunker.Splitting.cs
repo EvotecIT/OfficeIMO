@@ -4,7 +4,7 @@ using System.Text;
 
 namespace OfficeIMO.Reader;
 
-public static partial class ReaderHierarchicalChunker {
+internal static partial class ReaderHierarchicalChunker {
     private static void SplitSourceChunk(ReaderChunk source, int inputIndex, ChunkingState state) {
         ReaderHierarchicalChunkingOptions options = state.Options;
         IReaderTokenCounter counter = options.TokenCounter;

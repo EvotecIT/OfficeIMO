@@ -5,7 +5,7 @@ namespace OfficeIMO.Spreadsheet;
 /// are recognized only outside quoted worksheet names, so punctuation inside names is
 /// never treated as structure.
 /// </summary>
-public sealed class SpreadsheetReferenceSequence {
+internal sealed class SpreadsheetReferenceSequence {
     private SpreadsheetReferenceSequence(IReadOnlyList<SpreadsheetRangeReference> references) {
         References = references;
     }

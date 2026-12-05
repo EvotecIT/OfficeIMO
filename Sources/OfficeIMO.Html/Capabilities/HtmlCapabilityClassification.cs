@@ -179,7 +179,7 @@ public static class HtmlCapabilityProviderIds {
 }
 
 /// <summary>Stable identifiers for specifications pinned by HTML capability manifests.</summary>
-public static class HtmlCapabilitySpecificationIds {
+internal static class HtmlCapabilitySpecificationIds {
     /// <summary>WHATWG HTML.</summary>
     public const string Html = "whatwg-html";
     /// <summary>WHATWG DOM.</summary>
@@ -241,7 +241,7 @@ public static class HtmlCapabilitySpecificationIds {
 }
 
 /// <summary>Stable identifiers for evidence pinned by HTML capability manifests.</summary>
-public static class HtmlCapabilityEvidenceIds {
+internal static class HtmlCapabilityEvidenceIds {
     /// <summary>The executable OfficeIMO HTML contract and regression suite from the package source revision.</summary>
     public const string OfficeIMOHtmlTests = "officeimo-html-tests";
     /// <summary>The selected H1-H2 owned web-document foundation qualification cases.</summary>

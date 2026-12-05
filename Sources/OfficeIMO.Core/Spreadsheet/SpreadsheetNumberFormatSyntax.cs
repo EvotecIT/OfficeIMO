@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Spreadsheet;
 
 /// <summary>Lexical role of one losslessly parsed spreadsheet number-format token.</summary>
-public enum SpreadsheetNumberFormatTokenKind {
+internal enum SpreadsheetNumberFormatTokenKind {
     /// <summary>A digit placeholder such as <c>0</c>, <c>#</c>, or <c>?</c>.</summary>
     Placeholder,
     /// <summary>A decimal point.</summary>
@@ -31,7 +31,7 @@ public enum SpreadsheetNumberFormatTokenKind {
 }
 
 /// <summary>One lossless token in a spreadsheet number format.</summary>
-public sealed class SpreadsheetNumberFormatToken {
+internal sealed class SpreadsheetNumberFormatToken {
     internal SpreadsheetNumberFormatToken(
         SpreadsheetNumberFormatTokenKind kind,
         string text,
@@ -61,7 +61,7 @@ public sealed class SpreadsheetNumberFormatToken {
 /// Lossless, non-regex syntax model for Excel-style number formats. It distinguishes display literals
 /// from scaling operators and exposes the conservative common subset used by format adapters.
 /// </summary>
-public sealed class SpreadsheetNumberFormatSyntax {
+internal sealed class SpreadsheetNumberFormatSyntax {
     private static readonly char[] CurrencyCharacters = { '$', '€', '£', '¥', '₹', '₽', '₩', '₺' };
 
     private SpreadsheetNumberFormatSyntax(string text, IReadOnlyList<SpreadsheetNumberFormatToken> tokens, bool isValid) {

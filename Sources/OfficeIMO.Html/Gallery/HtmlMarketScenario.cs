@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Market-facing HTML scenario used to grow examples, galleries, and regression evidence.
 /// </summary>
-public sealed class HtmlMarketScenario {
+internal sealed class HtmlMarketScenario {
     internal HtmlMarketScenario(string id, string title, HtmlConversionProfile profile, IEnumerable<string> capabilities, string customerValue) {
         Id = id ?? throw new ArgumentNullException(nameof(id));
         Title = title ?? throw new ArgumentNullException(nameof(title));

@@ -11,6 +11,13 @@
   - `OfficeIMO.Drawing.CodeGlyphX` → `OfficeIMO.CodeGlyphX`, with `using OfficeIMO.CodeGlyphX;` instead of `using OfficeIMO.Drawing.CodeGlyphX;`. The `OfficeIMO.Word.CodeGlyphX`, `OfficeIMO.Excel.CodeGlyphX`, `OfficeIMO.PowerPoint.CodeGlyphX` and `OfficeIMO.Pdf.CodeGlyphX` packages keep their names.
   - `OfficeIMO.Reader.Notebook` → `OfficeIMO.Reader.Jupyter`, with `using OfficeIMO.Reader.Jupyter;`. Call `AddJupyterHandler` instead of `AddNotebookHandler`, and use `ReaderJupyterOptions` instead of `ReaderNotebookOptions`. In `ReaderAllOptions`, set `Jupyter` instead of `Notebook`. The Jupyter document model it reads is now `OfficeIMO.Jupyter.JupyterDocument`.
 - **`OfficeIMO.Csv`.** Change `using OfficeIMO.CSV;` to `using OfficeIMO.Csv;`. The package ID is now spelled `OfficeIMO.Csv`; NuGet IDs are case-insensitive, so existing references keep restoring.
+- **Engine helpers are internal.** These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.
+  - `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types) and `OfficeTextTokenizer`.
+  - `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, render anchors, destinations, drawings, shapes and image patterns, and the capability gallery, market-scenario and support-matrix writers.
+  - `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.
+  - Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher` and the Docs, Sheets and Slides diff planners.
+  - `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.
+  - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
 
 - **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
 

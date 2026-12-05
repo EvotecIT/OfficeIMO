@@ -13,7 +13,7 @@ public interface IReaderTokenCounter {
 }
 
 /// <summary>Dependency-free token estimate using approximately four characters per token.</summary>
-public sealed class ReaderHeuristicTokenCounter : IReaderTokenCounter {
+internal sealed class ReaderHeuristicTokenCounter : IReaderTokenCounter {
     private ReaderHeuristicTokenCounter() {
     }
 

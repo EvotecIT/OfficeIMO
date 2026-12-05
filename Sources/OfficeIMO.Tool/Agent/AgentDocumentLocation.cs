@@ -3,7 +3,7 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Adapter-provided coordinates for a block, chunk, or diagnostic in the registered source.</summary>
-public sealed class AgentDocumentLocation {
+internal sealed class AgentDocumentLocation {
     /// <summary>Virtual or nested source path when it differs from the outer document path.</summary>
     public string? Path { get; init; }
     public string? HeadingPath { get; init; }

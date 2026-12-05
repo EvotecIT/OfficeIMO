@@ -1,6 +1,6 @@
 namespace OfficeIMO.Reader;
 
-public static partial class ReaderHierarchicalChunker {
+internal static partial class ReaderHierarchicalChunker {
     // Change the splitting policy only when the structured rows can be mapped to exact Markdown spans.
     private static bool TrySplitTableRows(
         ReaderChunk source, int inputIndex, string content, string prefix, string? context, ChunkingState state) {

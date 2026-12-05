@@ -17,7 +17,7 @@ public enum OutlookEntryIdKind {
 }
 
 /// <summary>Bounded codec for the One-Off and wrapped EntryIDs used by Outlook distribution lists.</summary>
-public static class OutlookEntryIdCodec {
+internal static class OutlookEntryIdCodec {
     private const int MaximumEntryIdBytes = 65_536;
     private static readonly byte[] OneOffProviderUid = {
         0x81, 0x2B, 0x1F, 0xA4, 0xBE, 0xA3, 0x10, 0x19,

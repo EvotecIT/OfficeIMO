@@ -6,7 +6,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Produces stable, policy-aware normalized HTML for OfficeIMO conversion workflows.
 /// </summary>
-public static partial class HtmlNormalizer {
+internal static partial class HtmlNormalizer {
     private static readonly HashSet<string> BooleanAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "allowfullscreen", "async", "autofocus", "autoplay", "checked", "controls", "default", "defer", "disabled",
         "formnovalidate", "hidden", "loop", "multiple", "muted", "nomodule", "novalidate", "open", "readonly",

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Reader;
 
-public static partial class ReaderHierarchicalChunker {
+internal static partial class ReaderHierarchicalChunker {
     private static IReadOnlyList<ReaderChunkHierarchyNode> BuildHierarchy(
         ChunkingState state,
         OfficeDocumentSource source) {

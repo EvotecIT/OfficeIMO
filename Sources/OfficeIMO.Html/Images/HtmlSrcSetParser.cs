@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Parses HTML <c>srcset</c> attributes into URL and descriptor candidates.
 /// </summary>
-public static class HtmlSrcSetParser {
+internal static class HtmlSrcSetParser {
     /// <summary>
     /// Parses a <c>srcset</c> value while preserving candidate descriptors.
     /// </summary>

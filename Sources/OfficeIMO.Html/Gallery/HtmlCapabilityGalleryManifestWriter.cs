@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Writes stable markdown manifests for OfficeIMO HTML capability gallery runs.
 /// </summary>
-public static class HtmlCapabilityGalleryManifestWriter {
+internal static class HtmlCapabilityGalleryManifestWriter {
     /// <summary>
     /// Converts a gallery manifest to markdown.
     /// </summary>

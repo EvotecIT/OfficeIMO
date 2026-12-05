@@ -3,7 +3,7 @@ using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlNormalizer {
+internal static partial class HtmlNormalizer {
     // Correlation belongs outside HTML: only actual source/normalized markup
     // consumes its character boundary, and authored attributes remain untouched.
     internal static IHtmlDocument NormalizeToDocument(IHtmlDocument source, HtmlNormalizationOptions options, CancellationToken cancellationToken = default,

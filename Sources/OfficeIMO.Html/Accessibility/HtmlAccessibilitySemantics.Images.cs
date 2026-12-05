@@ -2,7 +2,7 @@ using AngleSharp.Dom;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlAccessibilitySemantics {
+internal static partial class HtmlAccessibilitySemantics {
     /// <summary>Determines whether image paint is explicitly excluded from accessible content.</summary>
     internal static bool IsDecorativeImage(IElement element) {
         // An image input is an action and still requires an accessible name.

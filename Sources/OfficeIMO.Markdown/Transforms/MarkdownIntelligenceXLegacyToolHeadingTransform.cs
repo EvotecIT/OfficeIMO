@@ -9,7 +9,7 @@ namespace OfficeIMO.Markdown;
 /// This transform intentionally targets only cases where the markdown already parsed into a recoverable AST,
 /// so transcript compatibility can move away from text rewriting and toward structural upgrades.
 /// </remarks>
-public sealed class MarkdownIntelligenceXLegacyToolHeadingTransform : IMarkdownDocumentTransform {
+internal sealed class MarkdownIntelligenceXLegacyToolHeadingTransform : IMarkdownDocumentTransform {
     private static readonly Regex LegacyToolHeadingBulletRegex = new(
         @"^(?<tool>[a-z0-9_.-]+):\s*(?<heading>#{2,6}\s+[^\r\n]+)\s*$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);

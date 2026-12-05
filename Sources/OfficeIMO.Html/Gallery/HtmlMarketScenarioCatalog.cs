@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Curated scenario catalog for market-facing OfficeIMO HTML examples.
 /// </summary>
-public static class HtmlMarketScenarioCatalog {
+internal static class HtmlMarketScenarioCatalog {
     private static readonly IReadOnlyList<HtmlMarketScenario> Scenarios = new List<HtmlMarketScenario> {
         new HtmlMarketScenario("invoice", "Invoice", HtmlConversionProfile.Document, new[] { "tables", "currency", "branding", "round-trip" }, "Convert billing HTML into editable DOCX and PDF-ready output."),
         new HtmlMarketScenario("account-statement", "Account Statement", HtmlConversionProfile.HighFidelityPrint, new[] { "paged-media", "tables", "running-content", "extraction" }, "Render transaction statements with stable page and text evidence."),
