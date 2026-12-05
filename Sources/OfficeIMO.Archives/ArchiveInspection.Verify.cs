@@ -14,9 +14,9 @@ namespace OfficeIMO.Archives {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
                 int count = ordinals?.Count ?? Entries.Count;
                 if (count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
-                var selected = new ArchiveInspectionEntry[count];
+                var selected = new ArchiveEntry[count];
                 var seen = new HashSet<int>();
-                var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveInspectionEntry>>();
+                var groups = new Dictionary<(string? Cabinet, int Folder), List<ArchiveEntry>>();
                 var outcomes = new Dictionary<int, ArchiveMemberVerification>();
                 for (int index = 0; index < count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -37,9 +37,9 @@ namespace OfficeIMO.Archives {
                     }
                     if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
                     int groupOrdinal = _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal)
-                        ?? (Format == ArchiveFormat.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
+                        ?? (Kind == ArchiveFormatKind.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                     var key = (entry.CabinetName, groupOrdinal);
-                    if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveInspectionEntry>());
+                    if (!groups.TryGetValue(key, out var group)) groups.Add(key, group = new List<ArchiveEntry>());
                     group.Add(entry);
                 }
                 foreach (var group in groups.Values) {
@@ -78,13 +78,13 @@ namespace OfficeIMO.Archives {
                                 outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));
                         }
                     } catch (ArchivePasswordException error) {
-                        bool sevenZip = Format == ArchiveFormat.SevenZip;
+                        bool sevenZip = Kind == ArchiveFormatKind.SevenZip;
                         var status = sevenZip
                             ? (error.PasswordSupplied ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Unsupported)
                             : (error.PasswordSupplied ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
-                        string code = Format switch {
-                            ArchiveFormat.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
-                            ArchiveFormat.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
+                        string code = Kind switch {
+                            ArchiveFormatKind.SevenZip => error.PasswordSupplied ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                            ArchiveFormatKind.Rar5 => error.PasswordSupplied ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
                             _ => error.PasswordSupplied ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
                         };
                         foreach (var entry in group) {
@@ -99,14 +99,14 @@ namespace OfficeIMO.Archives {
                 cancellationToken.ThrowIfCancellationRequested();
                 return new ArchiveVerificationResult(Array.AsReadOnly(result), ResourceUsage);
 
-                void MarkVerified(ArchiveInspectionEntry entry) =>
+                void MarkVerified(ArchiveEntry entry) =>
                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Verified, null, null, VerifiedChecks(entry)));
             }
         }
-        private ArchiveIntegrityChecks VerifiedChecks(ArchiveInspectionEntry entry) {
+        private ArchiveIntegrityChecks VerifiedChecks(ArchiveEntry entry) {
             const ArchiveIntegrityChecks structure = ArchiveIntegrityChecks.Structure;
             const ArchiveIntegrityChecks checksum = ArchiveIntegrityChecks.Checksum;
-            if (Format == ArchiveFormat.Zip) {
+            if (Kind == ArchiveFormatKind.Zip) {
                 ZipMemberScheme scheme = ZipEncryption.Describe(_zipRecords![entry.Ordinal], allowReadOnlyMethods: true);
                 return structure | (scheme.ChecksCrc ? checksum : ArchiveIntegrityChecks.None)
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);

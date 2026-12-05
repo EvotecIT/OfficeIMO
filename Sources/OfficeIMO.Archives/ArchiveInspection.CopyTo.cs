@@ -32,7 +32,7 @@ namespace OfficeIMO.Archives {
                     nameof(ArchiveInspectionOptions.MaxTemporaryBytes));
                 using var spool = ArchiveTemporaryFile.Create();
                 CopyMemberToPrivateSink(entry, entry.Length, spool, cancellationToken);
-                if (spool.Length != entry.Length) throw new InvalidDataException("Member length differs from its declared complete size.");
+                if (spool.Length != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
                 spool.Position = 0;
                 Copy(spool, destination, cancellationToken);
             }
@@ -40,8 +40,8 @@ namespace OfficeIMO.Archives {
 
         // A grouped format verifies the full containing block through a single representative member.
         // selectedBytes counts all members requested from that block; only the representative's bytes reach the sink.
-        private void CopyMemberToPrivateSink(ArchiveInspectionEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
-            if (Format == ArchiveFormat.Zip) VerifyZipMember(entry.Ordinal, sink, token);
+        private void CopyMemberToPrivateSink(ArchiveEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
+            if (Kind == ArchiveFormatKind.Zip) VerifyZipMember(entry.Ordinal, sink, token);
             else if (_tar != null) CopyTarMember(entry.Ordinal, sink, token);
             else if (_package != null) CopyPackageMember(entry.Ordinal, sink, token);
             else if (_rar5 != null) CopyRar5Member(entry, sink, token);

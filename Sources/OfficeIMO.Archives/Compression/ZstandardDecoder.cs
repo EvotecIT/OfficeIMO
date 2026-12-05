@@ -676,7 +676,7 @@ internal sealed class ZstandardDictionaryData {
             Buffer.BlockCopy(bytes, position, content, 0, contentLength);
             return new ZstandardDictionaryData(id, content, repeats, huffman, literalLengths, offsets, matchLengths);
         } catch (ArchiveCorruptionException error) when (error.Format != FormatName) {
-            throw new ArchiveCorruptionException(FormatName, error.Offset, error.Expected, error);
+            throw new ArchiveCorruptionException(FormatName, error.Offset ?? 0, error.Expected ?? error.Message, error);
         }
     }
 

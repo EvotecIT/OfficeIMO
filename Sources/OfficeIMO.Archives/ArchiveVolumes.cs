@@ -1,0 +1,84 @@
+using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.SevenZip;
+
+namespace OfficeIMO.Archives;
+
+/// <summary>Identifies the container of an ordered volume set from its first volume's leading bytes.</summary>
+internal static class ArchiveVolumes {
+    internal static ArchiveFormatKind Detect(string firstVolumePath, CancellationToken token) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(firstVolumePath);
+        using var source = new FileStream(firstVolumePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Detect(source, token);
+    }
+
+    /// <summary>Reads the first volume's signature from its beginning when seekable, restoring its position.
+    /// A nonseekable first volume is wrapped so the peeked bytes are read again by the format reader.</summary>
+    internal static ArchiveFormatKind Detect(ref Stream firstVolume, CancellationToken token) {
+        if (firstVolume.CanSeek) return Detect(firstVolume, token);
+        var header = new byte[8];
+        int length = Fill(firstVolume, header, token);
+        firstVolume = new PrefixedReadStream(header, length, firstVolume);
+        return Classify(header, length);
+    }
+
+    private static ArchiveFormatKind Detect(Stream source, CancellationToken token) {
+        long position = source.Position;
+        try {
+            source.Position = 0;
+            var header = new byte[8];
+            return Classify(header, Fill(source, header, token));
+        } finally { source.Position = position; }
+    }
+
+    private static int Fill(Stream source, byte[] buffer, CancellationToken token) {
+        int length = 0;
+        while (length < buffer.Length) {
+            token.ThrowIfCancellationRequested();
+            int read = source.Read(buffer, length, buffer.Length - length);
+            if (read == 0) break;
+            length += read;
+        }
+        return length;
+    }
+
+    private static ArchiveFormatKind Classify(byte[] bytes, int length) {
+        if (SevenZipArchive.HasSignature(bytes, length)) return ArchiveFormatKind.SevenZip;
+        if (Rar5Signature.IsRar5(bytes, length)) return ArchiveFormatKind.Rar5;
+        if (Rar5Signature.IsRar4(bytes, length)) return ArchiveFormatKind.RarLegacy;
+        if (length >= 4 && bytes[0] == 'M' && bytes[1] == 'S' && bytes[2] == 'C' && bytes[3] == 'F') return ArchiveFormatKind.Cab;
+        // A local file header, the split-archive marker or the single-segment "PK00" marker.
+        if (length >= 4 && bytes[0] == 'P' && bytes[1] == 'K'
+            && (bytes[2] == 3 && bytes[3] == 4 || bytes[2] == 7 && bytes[3] == 8 || bytes[2] == '0' && bytes[3] == '0'))
+            return ArchiveFormatKind.Zip;
+        throw new NotSupportedException("The first volume is not a ZIP, 7z, CAB, legacy RAR or RAR5 volume.");
+    }
+
+    /// <summary>Returns peeked bytes before the rest of a nonseekable stream. The inner stream is left open.</summary>
+    private sealed class PrefixedReadStream : Stream {
+        private readonly byte[] _prefix;
+        private readonly int _prefixLength;
+        private readonly Stream _inner;
+        private int _offset;
+        internal PrefixedReadStream(byte[] prefix, int prefixLength, Stream inner) {
+            _prefix = prefix; _prefixLength = prefixLength; _inner = inner;
+        }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (_offset < _prefixLength) {
+                int copied = Math.Min(count, _prefixLength - _offset);
+                Buffer.BlockCopy(_prefix, _offset, buffer, offset, copied);
+                _offset += copied;
+                return copied;
+            }
+            return _inner.Read(buffer, offset, count);
+        }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+}

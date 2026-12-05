@@ -23,7 +23,7 @@ namespace OfficeIMO.Archives {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
                 ArgumentNullException.ThrowIfNull(ordinals);
                 if (ordinals.Count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
-                var entries = new ArchiveInspectionEntry[ordinals.Count];
+                var entries = new ArchiveEntry[ordinals.Count];
                 var seen = new HashSet<int>();
                 var folders = new HashSet<(string Cabinet, int Folder)>();
                 HashSet<(int Power, string Salt)>? plannedSevenZipKeys = null;
@@ -44,7 +44,7 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
-                    if (Format == ArchiveFormat.Zip) {
+                    if (Kind == ArchiveFormatKind.Zip) {
                         _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);

@@ -11,21 +11,21 @@ public sealed partial class ArchiveInspection {
         lock (_gate) {
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
-            if (Format == ArchiveFormat.Msi) throw new NotSupportedException("MSI target aliases require MSI-specific extraction.");
+            if (Kind == ArchiveFormatKind.Msi) throw new NotSupportedException("MSI target aliases require MSI-specific extraction.");
             var paths = new ArchivePaths(_limits, _limits.Metadata);
             var results = new string?[Entries.Count];
-            foreach (ArchiveInspectionEntry entry in Entries) {
+            foreach (ArchiveEntry entry in Entries) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string? name = entry.AuthoredPath ?? entry.RawName;
                 if (_tar?.IsTar == true) name = TarArchiveContent.RelativeName(name);
-                else if (Format == ArchiveFormat.Cpio) name = CpioArchiveDirectory.RelativeName(entry.RawName);
-                else if (Format == ArchiveFormat.Zip) {
+                else if (Kind == ArchiveFormatKind.Cpio) name = CpioArchiveDirectory.RelativeName(entry.RawName);
+                else if (Kind == ArchiveFormatKind.Zip) {
                     if (entry.IsDirectory) name = name.Substring(0, name.Length - 1);
                     if (normalizeContainedZipPaths) name = NormalizeContainedZipPath(name);
                 }
                 if (name == null && entry.IsDirectory) continue;
-                if (name == null) throw new InvalidDataException("A regular archive member is missing its relative path.");
-                if (Format == ArchiveFormat.Cpio && entry.IsDirectory) name = name.TrimEnd('/', '\\');
+                if (name == null) throw new ArchiveCorruptionException("A regular archive member is missing its relative path.");
+                if (Kind == ArchiveFormatKind.Cpio && entry.IsDirectory) name = name.TrimEnd('/', '\\');
                 results[entry.Ordinal] = entry.IsDirectory ? paths.AddDirectory(name) : paths.Add(name);
             }
             return Array.AsReadOnly(results);
@@ -35,12 +35,12 @@ public sealed partial class ArchiveInspection {
     private static string? NormalizeContainedZipPath(string name) {
         string normalized = name.Replace('\\', '/');
         if (normalized.StartsWith("/", StringComparison.Ordinal))
-            throw new InvalidDataException("A ZIP member uses an absolute path: " + name);
+            throw new ArchiveCorruptionException("A ZIP member uses an absolute path: " + name);
         var segments = new List<string>();
         foreach (string segment in normalized.Split('/')) {
             if (segment == "." || segment.Length == 0) continue;
             if (segment == "..") {
-                if (segments.Count == 0) throw new InvalidDataException("A ZIP member path resolves outside the archive root: " + name);
+                if (segments.Count == 0) throw new ArchiveCorruptionException("A ZIP member path resolves outside the archive root: " + name);
                 segments.RemoveAt(segments.Count - 1);
             } else {
                 ArchivePaths.ValidateSegment(segment);

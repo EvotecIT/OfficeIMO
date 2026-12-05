@@ -49,7 +49,7 @@ internal sealed partial class RarLegacyArchive {
             member.Version29Decoder = Rar29Decoder.ReadPrefix(prefix, token);
         } catch (Rar29Decoder.UnsupportedProfileException) {
             // The generic compressed-member diagnostic remains available to passive inventory.
-        } catch (InvalidDataException error) {
+        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
             member.StructuralIssue = error.Message;
         }
     }

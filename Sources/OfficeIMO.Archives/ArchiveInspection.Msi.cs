@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal.Cabinet;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
-    private IReadOnlyList<ArchiveInspectionEntry> ReadMsiInventory(byte[] input, OfficeCabinetDirectoryBudget budget,
+    private IReadOnlyList<ArchiveEntry> ReadMsiInventory(byte[] input, OfficeCabinetDirectoryBudget budget,
         int directoryRecords, CancellationToken token) {
         _databaseSource = new MemoryStream(input, writable: false);
         _database = new MsiPackageReader(_databaseSource, _limits, token, Math.Min(65536, directoryRecords));
@@ -50,17 +50,17 @@ public sealed partial class ArchiveInspection {
             foreach (OfficeCabinetMemberInfo member in cabinet.Members) {
                 token.ThrowIfCancellationRequested();
                 if (!expected.TryGetValue(member.Name, out MsiPayloadFile? file))
-                    throw new InvalidDataException("MSI cabinet contains a member absent from its File/Media mapping.");
-                if (!found.Add(member.Name)) throw new InvalidDataException("MSI cabinet repeats a File identifier.");
-                if (member.Length != file.Length) throw new InvalidDataException("MSI cabinet member length differs from FileSize.");
-                if (file.Sequence <= previousSequence) throw new InvalidDataException("MSI cabinet member order differs from File sequence order.");
+                    throw new ArchiveCorruptionException("MSI cabinet contains a member absent from its File/Media mapping.");
+                if (!found.Add(member.Name)) throw new ArchiveCorruptionException("MSI cabinet repeats a File identifier.");
+                if (member.Length != file.Length) throw new ArchiveCorruptionException("MSI cabinet member length differs from FileSize.");
+                if (file.Sequence <= previousSequence) throw new ArchiveCorruptionException("MSI cabinet member order differs from File sequence order.");
                 previousSequence = file.Sequence;
                 if (!file.LooseSource) mappings.Add(file.Id, member);
             }
             if (expected.Values.Any(file => !file.LooseSource && !found.Contains(file.Id)))
-                throw new InvalidDataException("MSI cabinet is missing a declared File member.");
+                throw new ArchiveCorruptionException("MSI cabinet is missing a declared File member.");
         }
-        var result = new List<ArchiveInspectionEntry>(files.Count);
+        var result = new List<ArchiveEntry>(files.Count);
         for (int index = 0; index < files.Count; index++) {
             token.ThrowIfCancellationRequested();
             MsiPayloadFile file = files[index];
@@ -70,8 +70,8 @@ public sealed partial class ArchiveInspection {
                 var diagnostic = new ArchiveInspectionDiagnostic(file.LooseSource ? "MSI_LOOSE_SOURCE" : "MSI_EXTERNAL_CABINET",
                     file.LooseSource ? "Loose MSI source files are inventoried without accessing their source paths."
                         : "External MSI cabinets are inventoried without accessing their paths or URLs.");
-                result.Add(new ArchiveInspectionEntry(index, file.Id, file.RawFileName, file.Path, file.Length,
-                    file.RawCabinet, null, file.Sequence, ArchiveCompression.None, null, null, null, null, null, null, diagnostic));
+                result.Add(new ArchiveEntry(index, file.Id, file.RawFileName, file.Path, file.Length,
+                    file.RawCabinet, null, file.Sequence, ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic));
             }
         }
         return result.AsReadOnly();

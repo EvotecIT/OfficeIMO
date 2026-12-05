@@ -224,7 +224,7 @@ internal sealed class XzDecoder {
             : new OfficeIMO.Core.Internal.SeekableReadWindowStream(_source, _source.Position, declaredCompressed, cancellationToken: _settings.CancellationToken);
         try {
             decoder.DecodeLzma2Streaming(bounded ?? _source, _settings.Budget, _settings.CancellationToken);
-        } catch (InvalidDataException error) when (!sink.DestinationFailed) {
+        } catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && !sink.DestinationFailed) {
             // Compressed data that ends early because cancellation arrived is cancellation, not corruption.
             _settings.CancellationToken.ThrowIfCancellationRequested();
             throw new ArchiveCorruptionException(FormatName, dataOffset, "valid LZMA2 data in the block: " + error.Message, error);

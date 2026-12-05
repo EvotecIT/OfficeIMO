@@ -8,7 +8,7 @@ internal sealed partial class MsiPackageReader {
         OfficeOlePropertySection? summary = ReadSummary();
         if (summary == null || !summary.Properties.TryGetValue(15, out OfficeOlePropertyValue? value)) return false;
         if (value.Type != 3 || value.Value is not int flags)
-            throw new InvalidDataException("MSI PID_WORDCOUNT requires a 32-bit integer.");
+            throw new ArchiveCorruptionException("MSI PID_WORDCOUNT requires a 32-bit integer.");
         return (flags & 2) != 0;
     }
 
@@ -21,7 +21,7 @@ internal sealed partial class MsiPackageReader {
         byte[] bytes = OfficeArchiveSafety.ReadEntryBytes(source, source.Length, _limits.Metadata, _token);
         OfficeOlePropertySection[] summaries = OfficeOlePropertySetReader.ReadSections(bytes, _token)
             .Where(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId).ToArray();
-        if (summaries.Length != 1) throw new InvalidDataException("MSI SummaryInformation requires one summary property section.");
+        if (summaries.Length != 1) throw new ArchiveCorruptionException("MSI SummaryInformation requires one summary property section.");
         return summaries[0];
     }
 }

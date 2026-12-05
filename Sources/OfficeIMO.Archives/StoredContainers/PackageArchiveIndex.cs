@@ -7,30 +7,30 @@ internal sealed class PackageArchiveIndex {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly Stream _source;
     private readonly ArchiveLimits _limits;
-    private readonly ArchiveFormat _format;
-    private readonly List<ArchiveInspectionEntry> _entries = new();
+    private readonly ArchiveFormatKind _format;
+    private readonly List<ArchiveEntry> _entries = new();
     private readonly List<(long Offset, uint? Checksum)> _payloads = new();
     private long _metadataBytes;
     private long _declaredBytes;
 
-    private PackageArchiveIndex(Stream source, ArchiveLimits limits, ArchiveFormat format) {
+    private PackageArchiveIndex(Stream source, ArchiveLimits limits, ArchiveFormatKind format) {
         _source = source;
         _limits = limits;
         _format = format;
         Entries = _entries.AsReadOnly();
     }
 
-    internal IReadOnlyList<ArchiveInspectionEntry> Entries { get; }
+    internal IReadOnlyList<ArchiveEntry> Entries { get; }
     internal long Work { get; private set; }
 
-    internal static PackageArchiveIndex Open(Stream source, ArchiveLimits limits, ArchiveFormat format,
+    internal static PackageArchiveIndex Open(Stream source, ArchiveLimits limits, ArchiveFormatKind format,
         bool boundDeclaredMembers, CancellationToken token) {
         var index = new PackageArchiveIndex(source, limits, format);
         source.Position = 0;
-        if (format == ArchiveFormat.Ar) ArArchiveDirectory.Read(index, token);
+        if (format == ArchiveFormatKind.Ar) ArArchiveDirectory.Read(index, token);
         else CpioArchiveDirectory.Read(index, token);
         if (boundDeclaredMembers) {
-            foreach (ArchiveInspectionEntry entry in index.Entries) {
+            foreach (ArchiveEntry entry in index.Entries) {
                 token.ThrowIfCancellationRequested();
                 limits.CheckEntry(entry.Length);
                 ArchiveLimits.Add(ref index._declaredBytes, entry.Length, limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
@@ -65,17 +65,17 @@ internal sealed class PackageArchiveIndex {
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
 
     internal void MarkHardLink(int ordinal, string linkTarget) {
-        ArchiveInspectionEntry entry = _entries[ordinal];
+        ArchiveEntry entry = _entries[ordinal];
         _entries[ordinal] = CreateEntry(ordinal, entry.RawName, entry.Length, ArchiveEntryKind.HardLink, entry.LastWriteTime,
             entry.UnixMode!.Value, linkTarget);
     }
 
-    private static ArchiveInspectionEntry CreateEntry(int ordinal, string name, long length, ArchiveEntryKind kind,
+    private static ArchiveEntry CreateEntry(int ordinal, string name, long length, ArchiveEntryKind kind,
         DateTimeOffset? time, int mode, string? linkTarget) {
         ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
             : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
-        return new ArchiveInspectionEntry(ordinal, name, null, name, length, null, null, null,
-            ArchiveCompression.Store, null, null, null, null, null, null, diagnostic, compressedLength: length, lastWriteTime: time,
+        return new ArchiveEntry(ordinal, name, null, name, length, null, null, null,
+            ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic, compressedLength: length, lastWriteTime: time,
             kind: kind, linkTarget: linkTarget, unixMode: mode);
     }
 
@@ -159,5 +159,5 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal ArchiveCorruptionException Corrupt(long offset, string expected) => new(FormatName, offset, expected);
-    private string FormatName => _format == ArchiveFormat.Ar ? "ar" : "cpio";
+    private string FormatName => _format == ArchiveFormatKind.Ar ? "ar" : "cpio";
 }

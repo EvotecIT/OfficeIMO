@@ -15,9 +15,9 @@ internal static class LzmaMemberDecoder {
         ReadHeader(source, prefix, token);
         int size = ArchiveLittleEndian.Read16(prefix, 2);
         if (size > source.Length - source.Position)
-            throw new InvalidDataException("The ZIP LZMA properties exceed the compressed member extent.");
+            throw new ArchiveCorruptionException("The ZIP LZMA properties exceed the compressed member extent.");
         // The SDK version bytes describe the producer. This reader admits the five-byte property layout.
-        if (size != PropertySize) throw new InvalidDataException("A ZIP LZMA member requires five property bytes.");
+        if (size != PropertySize) throw new ArchiveCorruptionException("A ZIP LZMA member requires five property bytes.");
         var properties = new byte[PropertySize];
         ReadHeader(source, properties, token);
         var end = (flags & ZipEndMarker) != 0 ? LzmaEndMode.RequireMarker : LzmaEndMode.NoMarker;
@@ -48,7 +48,7 @@ internal static class LzmaMemberDecoder {
     private static long Decode(Stream source, Stream destination, byte[] properties, long? knownSize, long maximumOutput,
         string lengthLimitName, LzmaEndMode endMode, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (properties[0] > 224) throw new InvalidDataException("The LZMA model property is outside the defined range.");
+        if (properties[0] > 224) throw new ArchiveCorruptionException("The LZMA model property is outside the defined range.");
         uint dictionary = Math.Max(4096u, ArchiveLittleEndian.Read32(properties, 1));
         ArchiveLimits.Check(dictionary, Math.Min(limits.Window, MaximumWindow), nameof(ArchiveReadOptions.MaxWindowBytes));
         var sink = new MemberSink(destination, maximumOutput, lengthLimitName, token);
@@ -56,7 +56,7 @@ internal static class LzmaMemberDecoder {
         try {
             decoder.DecodeLzmaMember(source, properties[0], knownSize, endMode, budget, token);
             return sink.Written;
-        } catch (InvalidDataException) when (!sink.DestinationFailed) {
+        } catch (Exception corruption) when ((corruption is InvalidDataException or ArchiveCorruptionException) && !sink.DestinationFailed) {
             token.ThrowIfCancellationRequested();
             throw;
         }
@@ -68,7 +68,7 @@ internal static class LzmaMemberDecoder {
             token.ThrowIfCancellationRequested();
             int count = source.Read(header, offset, header.Length - offset);
             token.ThrowIfCancellationRequested();
-            if (count == 0) throw new InvalidDataException("The LZMA member header is truncated.");
+            if (count == 0) throw new ArchiveCorruptionException("The LZMA member header is truncated.");
             offset += count;
         }
     }

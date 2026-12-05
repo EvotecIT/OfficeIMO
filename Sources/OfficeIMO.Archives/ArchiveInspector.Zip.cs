@@ -3,7 +3,7 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveInspector {
     /// <summary>Inventories explicitly ordered ZIP parts. Seekable inputs are read from their beginning
     /// and their original positions are restored. Nonseekable inputs are consumed to EOF. All remain open.</summary>
-    public static ArchiveInspection OpenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         options ??= new ArchiveInspectionOptions();
         ArchiveLimits limits = CreateLimits(options);
@@ -12,7 +12,7 @@ public static partial class ArchiveInspector {
     }
 
     /// <summary>Inventories ZIP volumes from the given paths in order. All source handles close before the session is returned.</summary>
-    public static ArchiveInspection OpenZipVolumes(IReadOnlyList<string> orderedPaths, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenZipVolumes(IReadOnlyList<string> orderedPaths, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         options ??= new ArchiveInspectionOptions();
         ArchiveLimits limits = CreateLimits(options);

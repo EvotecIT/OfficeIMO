@@ -73,18 +73,18 @@ internal sealed partial class Rar5Archive {
                 }
                 if (!mainSeen) {
                     if (volume != 0 && _headerEncryption != null && headerKeys == null)
-                        throw new InvalidDataException("The encrypted RAR5 header record is missing from this volume.");
-                    if (block.Type != 1) throw new InvalidDataException("The RAR5 archive is missing its main header.");
+                        throw new ArchiveCorruptionException("The encrypted RAR5 header record is missing from this volume.");
+                    if (block.Type != 1) throw new ArchiveCorruptionException("The RAR5 archive is missing its main header.");
                 }
                 if ((block.Flags & 24) != 0 && (!isVolume || block.Type != 2))
-                    throw new InvalidDataException("The RAR5 split flags are unexpected on this header.");
+                    throw new ArchiveCorruptionException("The RAR5 split flags are unexpected on this header.");
                 if (encryptedServices?.QuickOpenSeen == true && block.Type != 5)
                     throw UnsupportedEnvelope(volume, headerOffset, "The encrypted RAR5 Quick Open record must immediately precede the end header.");
                 if ((isSolid || suppliedSet) && block.Type is not (1 or 2 or 5) && (block.Type != 3 || encryptedServices == null))
                     RejectOrRecordEnvelope(volume, headerOffset, "Services and other non-file records are outside this encrypted RAR5 profile.");
                 switch (block.Type) {
                     case 1:
-                        if (mainSeen) throw new InvalidDataException("The RAR5 volume has more than one main header.");
+                        if (mainSeen) throw new ArchiveCorruptionException("The RAR5 volume has more than one main header.");
                         Rar5HeaderReader? mainExtras = headerKeys != null && suppliedSet ? block.Extras.Copy() : null;
                         ulong mainFlags = ValidateMain(block, volume, suppliedSet, token);
                         isVolume = (mainFlags & 1) != 0;
@@ -98,7 +98,7 @@ internal sealed partial class Rar5Archive {
                         break;
                     case 2:
                         if ((block.Flags & 8) != 0 && !firstFile)
-                            throw new InvalidDataException("A continued RAR5 member must be the first file of its volume.");
+                            throw new ArchiveCorruptionException("A continued RAR5 member must be the first file of its volume.");
                         bool encrypted = ReadFile(source, block, volume, headerOffset, dataOffset, token,
                             allowEncryption: startsAtSignature && (!isVolume || suppliedSet), encryptedHeaders: headerKeys != null, isSolid, isVolume);
                         if (isSolid || suppliedSet) TrackFileEncryption(encrypted, volume, headerOffset);
@@ -117,9 +117,9 @@ internal sealed partial class Rar5Archive {
                         ulong endFlags = block.Fields.Number();
                         bool more = (endFlags & 1) != 0;
                         if (firstFile && _split is { Fields.Method: not 0 })
-                            throw new InvalidDataException("The next volume is missing its compressed RAR5 continuation.");
+                            throw new ArchiveCorruptionException("The next volume is missing its compressed RAR5 continuation.");
                         if ((!isVolume && more) || (!more && _split != null))
-                            throw new InvalidDataException("The RAR5 end header has inconsistent volume flags.");
+                            throw new ArchiveCorruptionException("The RAR5 end header has inconsistent volume flags.");
                         ValidateControlBlock(block, token);
                         if (suppliedSet && (firstFile || endFlags > 1))
                             RejectOrRecordEnvelope(volume, headerOffset, "An encrypted RAR5 volume requires regular files and the supported end flags.");
@@ -135,7 +135,7 @@ internal sealed partial class Rar5Archive {
                         break;
                 }
                 source.Position = dataOffset + block.PackedLength;
-            } catch (InvalidDataException error) {
+            } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                 throw Location(volume, headerOffset, error.Message, error);
             } catch (OfficeInspectionResourceLimitException error) {
                 throw new OfficeInspectionResourceLimitException("archives", error.LimitName, error.Maximum,
@@ -151,13 +151,13 @@ internal sealed partial class Rar5Archive {
         bool hasIndex = (flags & 2) != 0;
         ulong storedIndex = hasIndex ? block.Fields.Number() : 0;
         if ((isVolume && storedIndex != (ulong)volume) || (!isVolume && (suppliedSet || hasIndex)))
-            throw new InvalidDataException("The RAR5 volume number does not match the supplied order.");
+            throw new ArchiveCorruptionException("The RAR5 volume number does not match the supplied order.");
         ValidateControlBlock(block, token);
         return flags;
     }
 
     private static void ValidateControlBlock(Rar5Block block, CancellationToken token) {
-        if (block.PackedLength != 0) throw new InvalidDataException("A RAR5 control header declares unexpected file data.");
+        if (block.PackedLength != 0) throw new ArchiveCorruptionException("A RAR5 control header declares unexpected file data.");
         block.Fields.Finish();
         while (block.Extras.Remaining != 0) {
             token.ThrowIfCancellationRequested();
@@ -177,14 +177,14 @@ internal sealed partial class Rar5Archive {
         if (encryptedHeaders && isSolid && isVolume && fields.Crc.HasValue)
             TrackEncryptedCrcFile(volume, headerOffset);
         if ((fields.Flags & 8) != 0) throw new NotSupportedException("RAR5 members with unknown unpacked sizes are unsupported.");
-        if (fromPrevious != (_split != null)) throw new InvalidDataException("The RAR5 split member has no matching continuation.");
+        if (fromPrevious != (_split != null)) throw new ArchiveCorruptionException("The RAR5 split member has no matching continuation.");
 
         Member member;
         if (_split is { } prior) {
             if (prior.Fields.Name != fields.Name || prior.Fields.Size != fields.Size || prior.Fields.Coder != fields.Coder ||
                 prior.Fields.Host != fields.Host || extras.Redirection != null ||
                 GetKind(fields.Host, fields.Attributes, (fields.Flags & 1) != 0) != ArchiveEntryKind.File)
-                throw new InvalidDataException("The RAR5 split member headers disagree.");
+                throw new ArchiveCorruptionException("The RAR5 split member headers disagree.");
             ValidateRepeatedFileEncryption(prior, fields, extras);
             member = prior;
         } else {
@@ -195,7 +195,7 @@ internal sealed partial class Rar5Archive {
         }
 
         if ((fromPrevious || toNext) && (member.Kind != ArchiveEntryKind.File || member.Extras.Redirection != null || block.PackedLength == 0))
-            throw new InvalidDataException("The RAR5 split member must be a file with data.");
+            throw new ArchiveCorruptionException("The RAR5 split member must be a file with data.");
         long packed = member.PackedLength;
         ArchiveLimits.Add(ref packed, block.PackedLength, _limits.Input, nameof(ArchiveExtractionOptions.MaxInputBytes));
         member.PackedLength = packed;
@@ -216,7 +216,7 @@ internal sealed partial class Rar5Archive {
         }
         if (volume != 0 || _commentCompression.HasValue || _members.Count != 0 || fields.Size > MaxCommentBytes ||
             (fields.Method == 0 && fields.Size != block.PackedLength))
-            throw new InvalidDataException("The RAR5 archive comment has invalid placement or size.");
+            throw new ArchiveCorruptionException("The RAR5 archive comment has invalid placement or size.");
         _commentCompression = (fields.Method, fields.Dictionary);
         if (fields.Method != 0) return;
         _budget.Charge(0, Math.Max(64, fields.Size) * 2);
@@ -225,7 +225,7 @@ internal sealed partial class Rar5Archive {
         var check = new Integrity(fields.Crc, extras.Hash, extras.UnknownHash);
         if (check.UnknownHash) throw new NotSupportedException("The RAR5 comment declares an unsupported hash.");
         if (bytes.Length != 0 && !check.IsVerifiable)
-            throw new InvalidDataException("The RAR5 comment has no data checksum.");
+            throw new ArchiveCorruptionException("The RAR5 comment has no data checksum.");
         Verify(bytes, 0, bytes.Length, check, "archive comment", headerOffset, token);
         _comment = Rar5HeaderReader.DecodeText(bytes);
     }
@@ -239,6 +239,6 @@ internal sealed partial class Rar5Archive {
         return _limits.Rar5Password == null && member.Extras.Encryption != null && member.UnsupportedReason == null;
     }
 
-    private static InvalidDataException Location(int volume, long offset, string message, Exception? error = null) =>
+    private static ArchiveCorruptionException Location(int volume, long offset, string message, Exception? error = null) =>
         new(FormattableString.Invariant($"RAR 5 volume {volume + 1}, byte offset {offset}: {message}"), error);
 }

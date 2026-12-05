@@ -22,7 +22,7 @@ public sealed partial class ArchiveInspection {
         lock (_gate) {
             ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(ordinals);
-            if (Format == ArchiveFormat.Zip) return ReadZipMembers(ordinals, maxSelectedBytes, cancellationToken);
+            if (Kind == ArchiveFormatKind.Zip) return ReadZipMembers(ordinals, maxSelectedBytes, cancellationToken);
             if (_rar5 != null) return ReadRar5Batch(ordinals, maxSelectedBytes, cancellationToken);
             if (_rarLegacy?.HasSolidGroups == true) return ReadRarLegacySolidBatch(ordinals, maxSelectedBytes, cancellationToken);
             if (HasIndependentMembers) return ReadIndependentBatch(ordinals, maxSelectedBytes, cancellationToken);
@@ -30,7 +30,7 @@ public sealed partial class ArchiveInspection {
             ArgumentOutOfRangeException.ThrowIfNegative(maxSelectedBytes);
             int count = ordinals.Count;
             if (count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
-            var entries = new ArchiveInspectionEntry[count];
+            var entries = new ArchiveEntry[count];
             var seen = new HashSet<int>();
             var groups = new Dictionary<(string Cabinet, int Folder), SelectedFolder>();
             var orderedGroups = new List<SelectedFolder>();
@@ -41,7 +41,7 @@ public sealed partial class ArchiveInspection {
                 int ordinal = ordinals[index];
                 if (ordinal < 0 || ordinal >= Entries.Count) throw new ArgumentOutOfRangeException(nameof(ordinals));
                 if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
-                ArchiveInspectionEntry entry = Entries[ordinal];
+                ArchiveEntry entry = Entries[ordinal];
                 if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 ArchiveLimits.Add(ref selectedBytes, entry.Length, maxSelectedBytes, "maxSelectedBytes");
                 entries[index] = entry;
@@ -69,7 +69,7 @@ public sealed partial class ArchiveInspection {
                         cancellationToken.ThrowIfCancellationRequested();
                         int resultIndex = group.ResultIndexes[index];
                         if (bytes[index].LongLength != entries[resultIndex].Length)
-                            throw new InvalidDataException("Member length differs from its declared complete size.");
+                            throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
                         payloads[resultIndex] = bytes[index];
                     }
                 }

@@ -26,25 +26,25 @@ internal sealed partial class MsiPackageReader : IDisposable {
         _streams = new Dictionary<string, string>(StringComparer.Ordinal);
         try {
             if (!_compound.HasCanonicalRootDirectory || _compound.HasInvalidDirectoryTree)
-                throw new InvalidDataException("MSI compound directory has an invalid root, tree links or unreachable active entries.");
+                throw new ArchiveCorruptionException("MSI compound directory has an invalid root, tree links or unreachable active entries.");
             if (_compound.RootEntry.ClassId != InstallerClass) throw new NotSupportedException("The compound container is not an ordinary Windows Installer database. Patches and transforms are unsupported.");
             foreach (OfficeCompoundFileEntry entry in _compound.Entries) {
                 token.ThrowIfCancellationRequested();
                 if (entry.Name.IndexOfAny(InvalidCompoundNameCharacters) >= 0)
-                    throw new InvalidDataException("MSI compound entry has an invalid raw directory name.");
+                    throw new ArchiveCorruptionException("MSI compound entry has an invalid raw directory name.");
             }
             // Inspect storages before stream aliases: the compound reader may also
             // expose unqualified fallback aliases for streams inside a valid storage.
             foreach (OfficeCompoundFileEntry entry in _compound.Entries.Where(entry => entry.ObjectType == 1)) {
                 token.ThrowIfCancellationRequested();
                 if (entry.IsFallback)
-                    throw new InvalidDataException("MSI contains unreachable compound entries.");
+                    throw new ArchiveCorruptionException("MSI contains unreachable compound entries.");
                 throw new NotSupportedException("MSI embedded substorage, including customization transforms, is unsupported.");
             }
             foreach (OfficeCompoundFileEntry entry in _compound.Entries.Where(entry => entry.IsStream)) {
                 token.ThrowIfCancellationRequested();
                 if (entry.IsFallback || _streams.ContainsKey(entry.Path))
-                    throw new InvalidDataException("MSI contains unreachable or ambiguous stream names.");
+                    throw new ArchiveCorruptionException("MSI contains unreachable or ambiguous stream names.");
                 _streams.Add(entry.Path, entry.Path);
             }
             _compound.ValidateAllocation();
@@ -60,7 +60,7 @@ internal sealed partial class MsiPackageReader : IDisposable {
     private string StoredName(string name, bool table) {
         _token.ThrowIfCancellationRequested();
         string encoded = EncodeStreamName(name, table);
-        if (!_streams.TryGetValue(encoded, out string? stored)) throw new InvalidDataException("Required MSI stream is missing: " + name);
+        if (!_streams.TryGetValue(encoded, out string? stored)) throw new ArchiveCorruptionException("Required MSI stream is missing: " + name);
         return stored;
     }
     public void Dispose() => _compound.Dispose();
@@ -81,11 +81,11 @@ internal sealed partial class MsiPackageReader : IDisposable {
             else if (next < 0) result.Append((char)(0x4800 + first));
             else { result.Append((char)(0x3800 + first + (next << 6))); index++; }
         }
-        if (result.Length > 31) throw new InvalidDataException("MSI encoded stream name exceeds compound-storage bounds.");
+        if (result.Length > 31) throw new ArchiveCorruptionException("MSI encoded stream name exceeds compound-storage bounds.");
         return result.ToString();
     }
     private static ushort UInt16(byte[] bytes, int offset) {
-        if (offset < 0 || offset > bytes.Length - 2) throw new InvalidDataException("MSI metadata is truncated.");
+        if (offset < 0 || offset > bytes.Length - 2) throw new ArchiveCorruptionException("MSI metadata is truncated.");
         return (ushort)(bytes[offset] | bytes[offset + 1] << 8);
     }
     private static uint UInt32(byte[] bytes, int offset) => (uint)(UInt16(bytes, offset) | UInt16(bytes, offset + 2) << 16);

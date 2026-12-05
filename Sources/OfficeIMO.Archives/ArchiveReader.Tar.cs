@@ -3,20 +3,20 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-public static partial class ArchiveReader {
+internal static partial class ArchiveReader {
     /// <summary>Reads the selected regular files of a TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4 or bzip2, from bytes, with the same path
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
-    /// <see cref="ListTar(Stream, ArchiveReadOptions?, CancellationToken)"/> for their metadata.</summary>
+    /// <see cref="ListTar(Stream, ArchiveMemberReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
-    public static IReadOnlyList<ArchiveEntryData> ReadTar(byte[] bytes, ArchiveReadOptions? options = null,
+    public static IReadOnlyList<ArchiveMemberData> ReadTar(byte[] bytes, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
-        var limits = (options ?? new ArchiveReadOptions()).Limits();
+        var limits = (options ?? new ArchiveMemberReadOptions()).Limits();
         cancellationToken.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(bytes.LongLength, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
+        ArchiveLimits.Check(bytes.LongLength, limits.Input, nameof(ArchiveMemberReadOptions.MaxInputBytes));
         limits.Operation.AdmitInput(bytes.LongLength);
         using var source = new MemoryStream(bytes, writable: false);
         return ReadTar(source, limits, cancellationToken);
@@ -28,13 +28,13 @@ public static partial class ArchiveReader {
     /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
-    public static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options = null,
+    public static IReadOnlyList<ArchiveMemberData> ReadTar(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) => ReadTar(source, options, rejectLinks: false, cancellationToken);
 
-    internal static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveReadOptions? options,
+    internal static IReadOnlyList<ArchiveMemberData> ReadTar(Stream source, ArchiveMemberReadOptions? options,
         bool rejectLinks, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
-        var limits = (options ?? new ArchiveReadOptions()).Limits();
+        var limits = (options ?? new ArchiveMemberReadOptions()).Limits();
         using Stream snapshot = Snapshot(source, limits, cancellationToken);
         return ReadTar(snapshot, limits, cancellationToken, rejectLinks);
     }
@@ -46,24 +46,24 @@ public static partial class ArchiveReader {
     /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
-    public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveReadOptions? options = null,
+    public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveMemberReadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        var limits = (options ?? new ArchiveReadOptions()).Limits();
+        var limits = (options ?? new ArchiveMemberReadOptions()).Limits();
         using Stream snapshot = Snapshot(source, limits, cancellationToken);
         using TarSource tar = TarSource.Open(snapshot, limits, cancellationToken);
         return Array.AsReadOnly(TarArchiveContent.ReadDirectory(tar.Stream, limits, cancellationToken).ToArray());
     }
 
-    private static IReadOnlyList<ArchiveEntryData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token, bool rejectLinks = false) {
+    private static IReadOnlyList<ArchiveMemberData> ReadTar(Stream source, ArchiveLimits limits, CancellationToken token, bool rejectLinks = false) {
         using TarSource tar = TarSource.Open(source, limits, token);
-        var files = new List<ArchiveEntryData>();
+        var files = new List<ArchiveMemberData>();
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks).OrderBy(item => item.Path, StringComparer.Ordinal)) {
-            ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReadOptions.MaxEntryBytes));
+            ArchiveLimits.Check(entry.Length, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveMemberReadOptions.MaxEntryBytes));
             var data = new byte[entry.Length];
             using var payload = entry.OpenPayload(tar.Stream, token);
             TarArchiveContent.ReadExactly(payload, data, token);
-            files.Add(new ArchiveEntryData(path, data));
+            files.Add(new ArchiveMemberData(path, data));
         }
         token.ThrowIfCancellationRequested();
         return files.AsReadOnly();
@@ -94,7 +94,7 @@ public static partial class ArchiveReader {
             // A read can request cancellation as it returns; nothing it delivered is charged or limited after that.
             token.ThrowIfCancellationRequested();
             if (read == 0) break;
-            if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveReadOptions.MaxInputBytes), limits.Input);
+            if (read > remaining) throw ArchiveLimits.Exceeded(nameof(ArchiveMemberReadOptions.MaxInputBytes), limits.Input);
             limits.Operation.AdmitInput(read);
             snapshot.Write(buffer, 0, read);
         }
@@ -196,7 +196,7 @@ internal sealed class TarSource : IDisposable {
             _token = token;
             bool entryLimit = limits.Entry <= limits.Expanded;
             _limit = entryLimit ? limits.Entry : limits.Expanded;
-            _limitName = entryLimit ? nameof(ArchiveReadOptions.MaxEntryBytes) : nameof(ArchiveReadOptions.MaxExpandedBytes);
+            _limitName = entryLimit ? nameof(ArchiveMemberReadOptions.MaxEntryBytes) : nameof(ArchiveMemberReadOptions.MaxExpandedBytes);
         }
 
         public override void Write(byte[] buffer, int offset, int count) {
@@ -296,7 +296,7 @@ internal sealed class TarSource : IDisposable {
             string? name = TarArchiveContent.RelativeName(entry.Name);
             if (name == null) {
                 if (entry.Kind == ArchiveEntryKind.Directory) continue;
-                throw new InvalidDataException("A TAR member has an empty name.");
+                throw new ArchiveCorruptionException("A TAR member has an empty name.");
             }
             if (entry.Kind == ArchiveEntryKind.Directory) {
                 string directoryPath = paths.AddDirectory(name);
@@ -306,7 +306,7 @@ internal sealed class TarSource : IDisposable {
             string path = paths.Add(name);
             if (!limits.Select(path)) continue;
             if (entry.Kind != ArchiveEntryKind.File) {
-                if (rejectLinks) throw new InvalidDataException("TAR member '" + path + "' is a " + Describe(entry.Kind)
+                if (rejectLinks) throw new ArchiveCorruptionException("TAR member '" + path + "' is a " + Describe(entry.Kind)
                     + "; selected members must be regular files. Exclude it with IncludeFile.");
                 continue;
             }

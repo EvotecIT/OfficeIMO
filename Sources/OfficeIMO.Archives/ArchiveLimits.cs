@@ -5,17 +5,16 @@ namespace OfficeIMO.Archives;
 internal sealed partial class ArchiveLimits {
     internal ArchiveLimits(ArchiveExtractionOptions options) {
         if (options.AllowedFormats != null) {
-            AllowedFormats = new HashSet<ArchiveFormat>(options.AllowedFormats);
-            foreach (ArchiveFormat format in AllowedFormats)
-                if (!Enum.IsDefined(typeof(ArchiveFormat), format))
-                    throw new ArgumentOutOfRangeException(nameof(options.AllowedFormats));
+            AllowedFormats = new HashSet<ArchiveFormatKind>();
+            foreach (ArchiveFormat format in options.AllowedFormats) {
+                if (!format.TryGetKind(out ArchiveFormatKind kind)) throw new ArgumentOutOfRangeException(nameof(options.AllowedFormats));
+                AllowedFormats.Add(kind);
+            }
         }
         if (options.ZipLegacyCodePage <= 0) throw new ArgumentOutOfRangeException(nameof(options.ZipLegacyCodePage));
         ZipLegacyCodePage = options.ZipLegacyCodePage;
         Window = Positive(options.MaxWindowBytes, nameof(options.MaxWindowBytes));
-        ZipPassword = options.ZipPassword;
-        SevenZipPassword = options.SevenZipPassword;
-        Rar5Password = options.Rar5Password;
+        ZipPassword = SevenZipPassword = Rar5Password = options.Password;
         if (options.MaxSevenZipPrefixBytes < 0 || options.MaxSevenZipPrefixBytes > SevenZip.SevenZipEnvelope.MaximumPrefix)
             throw new ArgumentOutOfRangeException(nameof(options.MaxSevenZipPrefixBytes));
         SevenZipPrefix = options.MaxSevenZipPrefixBytes;
@@ -25,6 +24,7 @@ internal sealed partial class ArchiveLimits {
             MaxInputBytes = long.MaxValue, MaxEntryCount = long.MaxValue, MaxExpandedBytes = long.MaxValue,
             MaxSelectedBytes = long.MaxValue, MaxDecompressionWorkBytes = long.MaxValue, MaxDepth = int.MaxValue
         });
+        Operation.LimitCompressionRatio(options.MaxCompressionRatio);
         Input = Positive(options.MaxInputBytes, nameof(options.MaxInputBytes));
         Entries = checked((int)Positive(options.MaxEntryCount, nameof(options.MaxEntryCount)));
         Cabinets = checked((int)Positive(options.MaxCabinetCount, nameof(options.MaxCabinetCount)));
@@ -55,7 +55,7 @@ internal sealed partial class ArchiveLimits {
     internal int SevenZipPrefix { get; }
     internal int ZipPrefix { get; }
     internal long Input { get; }
-    internal HashSet<ArchiveFormat>? AllowedFormats { get; }
+    internal HashSet<ArchiveFormatKind>? AllowedFormats { get; }
     internal int Entries { get; }
     internal int Cabinets { get; }
     internal long Entry { get; }
@@ -78,15 +78,24 @@ internal sealed partial class ArchiveLimits {
         Check(bytes, Entry, nameof(ArchiveExtractionOptions.MaxEntryBytes));
     }
     internal static void Check(long value, long maximum, string limitName) {
-        if (value < 0 || maximum < 0) throw new InvalidDataException("Archive sizes or counts cannot be negative.");
+        if (value < 0 || maximum < 0) throw new ArchiveCorruptionException("Archive sizes or counts cannot be negative.");
         if (value > maximum) throw Exceeded(limitName, maximum);
     }
     internal static OfficeInspectionResourceLimitException Exceeded(string limitName, long maximum, Exception? inner = null) =>
         new("archives", limitName, maximum, inner);
     internal static void Add(ref long total, long bytes, long maximum, string limitName) {
-        if (bytes < 0 || total < 0 || maximum < 0) throw new InvalidDataException("Archive aggregate sizes cannot be negative.");
+        if (bytes < 0 || total < 0 || maximum < 0) throw new ArchiveCorruptionException("Archive aggregate sizes cannot be negative.");
         if (total > maximum || bytes > maximum - total) throw Exceeded(limitName, maximum);
         total += bytes;
+    }
+    /// <summary>Whether a member's declared size exceeds the ratio to its own compressed size, or to its containing
+    /// folder's compressed size when members share a folder. Members without a known compressed size pass.</summary>
+    internal static bool ExceedsCompressionRatio(ArchiveEntry entry, double ratio) {
+        if (entry.CompressedLength is { } compressed && compressed > 0)
+            return entry.Length > 0 && (double)entry.Length / compressed > ratio;
+        if (entry.FolderCompressedBytes is { } folderCompressed && folderCompressed > 0 && entry.FolderExpandedBytes is { } folderExpanded)
+            return (double)folderExpanded / folderCompressed > ratio;
+        return false;
     }
     private static long Positive(long value, string name) => value > 0 ? value : throw new ArgumentOutOfRangeException(name);
 }
