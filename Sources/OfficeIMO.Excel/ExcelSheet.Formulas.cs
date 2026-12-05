@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -117,6 +118,7 @@ namespace OfficeIMO.Excel {
                     };
                     if (_excelDocument.HasCellMetadataPart) PlanDynamicArrayOwners();
                     context.ReserveFormulaCells(Name, formulaCells.Count);
+                    ReserveFormulaResultMarkup(formulaCells);
                     recalculatedCells.Capacity = formulaCells.Count;
                     foreach (var cell in formulaCells) {
                         _formulaEvaluationGuardState.DependencyGuardBlocked = false;
@@ -178,6 +180,22 @@ namespace OfficeIMO.Excel {
             });
 
             return count;
+        }
+
+        /// <summary>
+        /// Grows the grid's markup storage once for the cached results the pass is about to write into formula cells that
+        /// have none, instead of doubling it as the values arrive.
+        /// </summary>
+        private void ReserveFormulaResultMarkup(List<ExcelFormulaCell> formulaCells) {
+            int nodes = 0, attributes = 0;
+            OfficeXmlTree? tree = null;
+            foreach (ExcelFormulaCell cell in formulaCells) {
+                if (cell.Record is not GridFormulaCellRecord grid) continue;
+                tree ??= GetOrCreateSheetData().Root.Tree;
+                if (tree == null) return;
+                grid.CountCachedResultMarkup(tree, ref nodes, ref attributes);
+            }
+            if (nodes > 0 || attributes > 0) tree!.EnsureCapacity(nodes, attributes);
         }
 
         private bool TryEvaluateFormulaCell(ExcelFormulaCell cell, out double result) {

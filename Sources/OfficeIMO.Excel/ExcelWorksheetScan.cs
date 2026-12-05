@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -71,7 +72,12 @@ namespace OfficeIMO.Excel {
         }
 
         internal static IEnumerable<ExcelGridCell> FormulaCells(ExcelWorksheetGrid grid) {
-            foreach (ExcelGridFormula formula in ScanCellFormulas(grid)) yield return formula.Cell!;
+            // A cell is a formula cell when it has an f element; no formula wrapper is needed to say so.
+            foreach (ExcelGridRow row in grid.Rows) {
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (cell.Markup.Child(OfficeXmlNamespaces.SpreadsheetML, "f").Exists) yield return cell;
+                }
+            }
         }
 
         internal static List<ExcelGridCell> DomCells(ExcelGridRow row) => row.MarkupCells.ToList();

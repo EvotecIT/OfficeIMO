@@ -15,9 +15,16 @@ namespace OfficeIMO.Excel {
         private static readonly string[] FormulaTypes = { "normal", "array", "shared", "dataTable" };
         private static readonly string?[] SmallNumbers = new string?[10000];
 
+        /// <param name="stream">The worksheet part.</param>
+        /// <param name="maximumCharacters">The part's character limit, or 0 for none.</param>
+        /// <param name="compatibilityTarget">The Office version whose markup-compatibility branches apply.</param>
+        /// <param name="rowCellSlack">
+        /// Free stored-cell slots each read row keeps, for a caller that is about to write that many cells into every row
+        /// (the cells of inserted columns), so those writes do not regrow the rows.
+        /// </param>
         internal static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) Load(
-            Stream stream, long maximumCharacters = 0, OfficeOpenXmlFileFormatVersion? compatibilityTarget = null) {
-            if (maximumCharacters > 0) return LoadWithCharacterLimit(stream, maximumCharacters, compatibilityTarget);
+            Stream stream, long maximumCharacters = 0, OfficeOpenXmlFileFormatVersion? compatibilityTarget = null, int rowCellSlack = 0) {
+            if (maximumCharacters > 0) return LoadWithCharacterLimit(stream, maximumCharacters, compatibilityTarget, rowCellSlack);
             var buffer = new ExcelPartBuffer();
             try {
                 buffer.ReadFrom(stream);
@@ -31,7 +38,7 @@ namespace OfficeIMO.Excel {
                     var grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table());
                     // An empty grid, as a new worksheet has, is already the shell's own.
                     if (gridIsEmpty) return (grid, xml.Slice(rootStart).ToArray(), 0, null);
-                    var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared);
+                    var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared, rowCellSlack);
                     if (reader.TryReadRows(grid)) {
                         byte[] emptyGrid = Encoding.ASCII.GetBytes(tags.EmptyGrid);
                         byte[] shell = new byte[gridStart - rootStart + emptyGrid.Length + buffer.ContentLength - reader.Position];
@@ -50,7 +57,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) LoadWithCharacterLimit(
-            Stream source, long maximumCharacters, OfficeOpenXmlFileFormatVersion? compatibilityTarget) {
+            Stream source, long maximumCharacters, OfficeOpenXmlFileFormatVersion? compatibilityTarget, int rowCellSlack) {
             long maximumBytes = maximumCharacters > (long.MaxValue - 4) / 4 ? long.MaxValue : maximumCharacters * 4 + 4;
             byte[] bytes = OfficeStreamReader.ReadAllBytes(source, maximumBytes);
             using var data = new MemoryStream(bytes, writable: false);
@@ -62,7 +69,7 @@ namespace OfficeIMO.Excel {
                 while (reader.Read()) { }
             }
             data.Position = 0;
-            return Load(data, compatibilityTarget: compatibilityTarget);
+            return Load(data, compatibilityTarget: compatibilityTarget, rowCellSlack: rowCellSlack);
         }
 
         private static bool IsFirstDirectGrid(byte[] xml, int start, int tagLength) {
@@ -254,6 +261,7 @@ namespace OfficeIMO.Excel {
             private readonly ReadOnlySpan<byte> _xml;
             private readonly Tags _tags;
             private readonly bool _dyDescentDeclared;
+            private readonly int _rowCellSlack;
             private int _position;
             private string? _spans;
             private ExcelStoredCell[]? _rowCells;
@@ -263,8 +271,9 @@ namespace OfficeIMO.Excel {
             internal int EmptyStyleCells;
             internal string? FirstEmptyStyleCell;
 
-            internal GridReader(ReadOnlySpan<byte> xml, int position, Tags tags, bool dyDescentDeclared) {
+            internal GridReader(ReadOnlySpan<byte> xml, int position, Tags tags, bool dyDescentDeclared, int rowCellSlack) {
                 _xml = xml;
+                _rowCellSlack = rowCellSlack;
                 _position = position;
                 _tags = tags;
                 _dyDescentDeclared = dyDescentDeclared;
@@ -293,7 +302,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     if (_rowCellCount > 0) {
-                        var cells = new ExcelStoredCell[_rowCellCount];
+                        var cells = new ExcelStoredCell[_rowCellCount + _rowCellSlack];
                         Array.Copy(_rowCells!, cells, _rowCellCount);
                         row.TakeCompactCells(cells, _rowCellCount);
                     }

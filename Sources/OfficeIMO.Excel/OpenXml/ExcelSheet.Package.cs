@@ -46,6 +46,9 @@ namespace OfficeIMO.Excel {
             _sheetDataCache = GridAttachment.Grid = grid;
         }
 
+        // Free stored-cell slots a grid read keeps in each row while a column insertion loads it; see ExcelWorksheetGridReader.Load.
+        private int _gridLoadRowCellSlack;
+
         private void LoadWorksheetRoot() {
             ExcelPartRef part = _worksheetPart;
             lock (part.Identity!) {
@@ -59,7 +62,7 @@ namespace OfficeIMO.Excel {
 
                 (ExcelWorksheetGrid Grid, byte[] WorksheetShell, int EmptyCellStyles, string? FirstEmptyCellStyle) result;
                 using (Stream source = part.OpenRead()) {
-                    result = ExcelWorksheetGridReader.Load(source, part.MaxCharactersInPart, part.CompatibilityTarget);
+                    result = ExcelWorksheetGridReader.Load(source, part.MaxCharactersInPart, part.CompatibilityTarget, _gridLoadRowCellSlack);
                 }
                 ExcelPackage package = part.Package!;
                 OfficeXmlNode shell;

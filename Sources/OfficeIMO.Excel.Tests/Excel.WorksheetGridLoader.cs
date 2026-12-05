@@ -105,6 +105,40 @@ public sealed class ExcelWorksheetGridLoaderTests {
     }
 
     [Fact]
+    public void Column_insert_as_first_edit_shifts_cells_and_takes_values_written_into_the_new_columns() {
+        string grid = "<sheetData>"
+            + "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>2</v></c><c r=\"C1\"><f>SUM(A1:B1)</f></c></row>"
+            + "<row r=\"2\"><c r=\"A2\"><v>5</v></c></row>"
+            + "<row r=\"3\"><c r=\"A3\"><v>1</v></c><c r=\"B3\"><v>2</v></c><c r=\"C3\"><f>SUM(A3:B3)</f></c></row>"
+            + "</sheetData>";
+        byte[] package = CreatePackage(Worksheet(string.Empty, "xmlns=\"" + MainNamespace + "\"", grid));
+
+        using var output = new MemoryStream();
+        using (var document = ExcelDocument.Load(new MemoryStream(package))) {
+            ExcelSheet sheet = document.Sheets[0];
+            sheet.InsertColumns(2, 2);
+            Assert.Equal(2d, sheet.Cell(1, 4).GetValue<double>());
+            sheet.Cell(1, 3).Value(30d);
+            sheet.Cell(1, 2).Value(20d);
+            sheet.Cell(2, 2).Value(6d);
+            sheet.Cell(2, 3).Value(7d);
+            sheet.Cell(2, 4).Value(8d);
+            sheet.Cell(3, 2).Value(10d);
+            document.Calculate();
+            document.Save(output);
+        }
+
+        output.Position = 0;
+        using var saved = SpreadsheetDocument.Open(output, false);
+        Row[] rows = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Row>().ToArray();
+        string Cells(Row row) => string.Join(" ", row.Elements<Cell>().Select(cell =>
+            cell.CellReference!.Value + "=" + (cell.CellFormula is { } formula ? formula.Text + "->" : string.Empty) + cell.CellValue?.Text));
+        Assert.Equal("A1=1 B1=20 C1=30 D1=2 E1=SUM(A1:D1)->53", Cells(rows[0]));
+        Assert.Equal("A2=5 B2=6 C2=7 D2=8", Cells(rows[1]));
+        Assert.Equal("A3=1 B3=10 D3=2 E3=SUM(A3:D3)->13", Cells(rows[2]));
+    }
+
+    [Fact]
     public void Worksheet_extensions_do_not_supply_cells_to_the_live_grid() {
         const string extension = "<extLst><ext uri=\"urn:officeimo:worksheet-marker\"><marker xmlns=\"urn:officeimo:worksheet-marker\">"
             + "<row xmlns=\"" + MainNamespace + "\" r=\"1\"><c r=\"A1\"><v>999</v></c></row></marker></ext></extLst>";
