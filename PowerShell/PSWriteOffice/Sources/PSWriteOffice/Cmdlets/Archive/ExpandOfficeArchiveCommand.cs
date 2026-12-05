@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>Extract two named ZIP members to a new folder.</summary>
 /// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
 /// <example><summary>Extract a member from an ordered split ZIP.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Destination ./unpacked -Entry 'report.pdf'</code></example>
+/// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Destination ./unpacked -Entry 'report.pdf'</code></example>
 [Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true)]
 [OutputType(typeof(ArchiveExtractionResult))]
 public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
@@ -22,15 +22,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.</summary>
+    /// <summary>Additional volume paths in archive order. The format is detected from the first volume.</summary>
     [Parameter]
     public string[] AdditionalVolume { get; set; } = Array.Empty<string>();
-
-    /// <summary>Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.</summary>
-    [Parameter]
-    [ValidateSet(nameof(ArchiveFormat.Zip), nameof(ArchiveFormat.SevenZip), nameof(ArchiveFormat.Cab),
-        nameof(ArchiveFormat.RarLegacy), nameof(ArchiveFormat.Rar5))]
-    public ArchiveFormat? VolumeFormat { get; set; }
 
     /// <summary>Path to a directory that does not exist or is empty. Extraction rejects a nonempty directory.</summary>
     [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
@@ -44,7 +38,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     [Parameter, ValidateNotNullOrEmpty]
     public string[] Entry { get; set; } = Array.Empty<string>();
 
-    /// <summary>Finite extraction limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.</summary>
+    /// <summary>Finite extraction limits, an optional password, and opt-in passive prefix limits.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
     public ArchiveExtractionOptions? Options { get; set; }
 
@@ -60,9 +54,9 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
                 Func<string, bool>? includeFile = options.IncludeFile;
                 options = options.WithFileSelection(path => names.Contains(path) && (includeFile == null || includeFile(path)));
             }
-            WriteObject(paths.Length == 1 && VolumeFormat == null
+            WriteObject(paths.Length == 1
                 ? ArchiveExtractor.Extract(paths[0], destination, options, _stop.Token)
-                : ArchiveExtractor.ExtractVolumes(VolumeFormat ?? ArchiveFormat.Rar5, paths, destination, options, _stop.Token));
+                : ArchiveExtractor.ExtractVolumes(paths, destination, options, _stop.Token));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
             ItemError(error, "archive-extraction-failed", LiteralPath);

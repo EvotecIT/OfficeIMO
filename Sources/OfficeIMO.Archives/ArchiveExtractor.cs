@@ -15,18 +15,20 @@ public static partial class ArchiveExtractor {
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
     /// The destination must be absent or empty. A completed staging directory is published by a same-volume move.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The input is corrupt, unsafe or conflicting.</exception>
+    /// <exception cref="ArchiveCorruptionException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
     public static ArchiveExtractionResult Extract(string packagePath, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
-        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        cancellationToken.ThrowIfCancellationRequested();
-        var output = ResolveDestination(destinationDirectory);
-        using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Extract(source, output, limits, Path.GetFileName(packagePath), cancellationToken);
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory);
+            using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return Extract(source, output, limits, Path.GetFileName(packagePath), cancellationToken);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Extracts a bounded snapshot from the stream's current position through EOF, leaving it open.
@@ -34,13 +36,15 @@ public static partial class ArchiveExtractor {
     /// standalone compressed file that carries no member name. A .lzma source name explicitly selects LZMA-alone.</summary>
     public static ArchiveExtractionResult Extract(Stream source, string destinationDirectory,
         ArchiveExtractionOptions? options = null, string? sourceName = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
-        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        cancellationToken.ThrowIfCancellationRequested();
-        var output = ResolveDestination(destinationDirectory);
-        using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
-        return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
+        try {
+            ArgumentNullException.ThrowIfNull(source);
+            ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
+            var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
+            cancellationToken.ThrowIfCancellationRequested();
+            var output = ResolveDestination(destinationDirectory);
+            using Stream snapshot = ArchiveReader.Snapshot(source, limits, cancellationToken);
+            return Extract(snapshot, output, limits, sourceName == null ? null : Path.GetFileName(sourceName), cancellationToken, inputAdmitted: true);
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     private static ArchiveExtractionResult Extract(Stream source, (string Destination, string Parent) output,

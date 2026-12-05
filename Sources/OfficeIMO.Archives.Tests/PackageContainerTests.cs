@@ -140,7 +140,7 @@ public sealed class PackageContainerTests {
         int offset = MarkerOffset(bytes, "other-name.txt");
         Encoding.ASCII.GetBytes("../").CopyTo(bytes, offset);
         using var output = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination, new() {
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination, new() {
             IncludeFile = _ => false
         }));
         Assert.False(Directory.Exists(output.Destination));

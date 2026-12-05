@@ -8,7 +8,7 @@ internal sealed class Rar5EncryptionRecord {
     internal const int MaximumExponent = 16;
     internal const string PasswordRequired = "RAR5_PASSWORD_REQUIRED";
     internal const string PasswordRejected = "RAR5_PASSWORD_REJECTED";
-    internal const string CredentialMessage = "The RAR5 member is encrypted. Supply Rar5Password to read it.";
+    internal const string CredentialMessage = "The RAR5 member is encrypted. Supply Password to read it.";
     private static readonly UTF8Encoding PasswordEncoding = new(false, true);
 
     private readonly byte[] _salt;
@@ -96,7 +96,7 @@ internal sealed class Rar5EncryptionRecord {
             for (int i = 0; i < combined.Length; i++) check[i & 7] ^= combined[i];
             if (!Matches(_verifier, 0, check, check.Length))
                 throw new ArchivePasswordException(member ?? string.Empty, true,
-                    FormattableString.Invariant($"The supplied Rar5Password does not open the RAR5 record at byte offset {offset}."));
+                    FormattableString.Invariant($"The supplied Password does not open the RAR5 record at byte offset {offset}."));
             verified = true;
             return new Keys(key, checksumKey);
         } finally {
@@ -114,7 +114,7 @@ internal sealed class Rar5EncryptionRecord {
 
     internal static ArchivePasswordException MissingPassword(string? member, long? offset = null) =>
         new(member ?? string.Empty, false, member == null
-            ? FormattableString.Invariant($"The RAR5 headers at byte offset {offset} are encrypted. Supply Rar5Password to open the archive.")
+            ? FormattableString.Invariant($"The RAR5 headers at byte offset {offset} are encrypted. Supply Password to open the archive.")
             : CredentialMessage);
 
     private static void Compute(HMACSHA256 hmac, byte[] input, byte[] output) {

@@ -32,8 +32,8 @@ public sealed partial class Rar5ArchiveTests {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits {
             MaxInputBytes = totalInput, MaxEntryCount = 1, MaxExpandedBytes = CompressedSplitSize, MaxSelectedBytes = CompressedSplitSize
         });
-        var options = new ArchiveReadOptions { OperationBudget = budget, MaxEntryBytes = CompressedSplitSize };
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes, options));
+        var options = new ArchiveMemberReadOptions { OperationBudget = budget, MaxEntryBytes = CompressedSplitSize };
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes, options));
         Assert.Equal(entry.RelativePath, member.RelativePath);
         Assert.Equal(CompressedSplitSize, member.Length);
         using var content = new MemoryStream(member.Data, writable: false);
@@ -72,7 +72,7 @@ public sealed partial class Rar5ArchiveTests {
         using var files = new ArchiveFixtures();
         paths[partNumber - 1] = files.Package(modified);
 
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, files.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.ExtractRar5Volumes(paths, files.Destination));
         Assert.Contains(algorithm, error.Message, StringComparison.Ordinal);
         Assert.Contains($"volume {partNumber}, byte offset {headerEnd}", error.Message, StringComparison.Ordinal);
         if (partNumber == 4) {
@@ -142,7 +142,7 @@ public sealed partial class Rar5ArchiveTests {
             ArchiveInspector.OpenRar5Volumes(paths, new ArchiveInspectionOptions { MaxInputBytes = size - 1 }));
 
         (paths[1], paths[2]) = (paths[2], paths[1]);
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenRar5Volumes(paths));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenRar5Volumes(paths));
         Assert.Contains("volume number", error.Message, StringComparison.Ordinal);
     }
 
@@ -157,8 +157,8 @@ public sealed partial class Rar5ArchiveTests {
             Assert.All(info.Entries, entry => Assert.True(entry.CanRead));
             foreach (Stream volume in volumes) volume.Position = 0;
             var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 16000, MaxSelectedBytes = 10000 });
-            var options = new ArchiveReadOptions { IncludeFile = path => path == "b.bin", OperationBudget = budget };
-            ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes, options));
+            var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "b.bin", OperationBudget = budget };
+            ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5Volumes(volumes, options));
             Assert.Equal("b.bin", member.RelativePath);
             Assert.Equal(10000, member.Length);
             using var content = new MemoryStream(member.Data, writable: false);
@@ -177,7 +177,7 @@ public sealed partial class Rar5ArchiveTests {
     public void KeepsCodecFramingWhenAPhysicalPartEndsMidField(string fixture) {
         using var first = new MemoryStream(Fixture(fixture + ".part1.rar"), writable: false);
         using var second = new MemoryStream(Fixture(fixture + ".part2.rar"), writable: false);
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5Volumes(new Stream[] { first, second }));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5Volumes(new Stream[] { first, second }));
         Assert.Equal(193, member.Length);
         using var content = new MemoryStream(member.Data, writable: false);
         Assert.Equal("84c167a6a5a30d845e4ab0720c6745ee941f8211e64e204b2912ad3ed4769c91", Sha256(content));

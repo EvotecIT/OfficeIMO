@@ -13,8 +13,9 @@ public sealed partial class ArchiveInspection {
     /// <param name="maxSelectedBytes">Maximum aggregate selected output. The inspection's MaxTemporaryBytes also applies.</param>
     /// <param name="cancellationToken">Cancellation for planning, decoding and verification.</param>
     public ArchiveReadBatch ReadMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,
-        CancellationToken cancellationToken = default) =>
-        ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false);
+        CancellationToken cancellationToken = default) {
+        try { return ReadMembersToTemporaryStorage(ordinals, maxSelectedBytes, cancellationToken, skipUnsupportedLegacyProfiles: false); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
 
     /// <summary>Stages discovered legacy RAR members once, omitting only deferred unsupported codec profiles.</summary>
     internal ArchiveReadBatch ReadDiscoveredLegacyRarMembersToTemporaryStorage(IReadOnlyList<int> ordinals, long maxSelectedBytes,

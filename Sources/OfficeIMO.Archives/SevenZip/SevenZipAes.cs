@@ -76,7 +76,7 @@ internal sealed class SevenZipAes {
     }
 
     internal static ArchivePasswordException MissingPassword(string subject) =>
-        new(subject, false, "The 7z member or encoded header is encrypted. Supply SevenZipPassword to read it.");
+        new(subject, false, "The 7z member or encoded header is encrypted. Supply Password to read it.");
 
     internal static ArchivePasswordException Unverified(string subject) =>
         new(subject, true, "The encrypted 7z member or encoded header could not be decoded or verified.");

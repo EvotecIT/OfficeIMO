@@ -34,24 +34,27 @@ public static partial class ArchiveInspector {
     /// <summary>Snapshots one package and indexes its authored members. A .lzma package path selects a single LZMA-alone
     /// member, decoded before its size is reported. ZIP input above 64 MiB uses private temporary storage.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
+    /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveInspection Open(string packagePath, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-        using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Open(source, options, cancellationToken, Path.GetFileName(packagePath));
+        try {
+            ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
+            using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return Open(source, options, cancellationToken, Path.GetFileName(packagePath));
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Snapshots a readable seekable stream from its beginning, restores its original position on success or failure,
     /// and leaves it open. Nonseekable streams are consumed from their current position through EOF under the input limit.
     /// Later reads use the immutable snapshot and their own cancellation tokens.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The input is malformed or inconsistent.</exception>
+    /// <exception cref="ArchiveCorruptionException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
     public static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        Open(source, options, cancellationToken, null);
+        CancellationToken cancellationToken = default) {
+        try { return Open(source, options, cancellationToken, null); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+    }
 
     /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
     /// before returning. The resulting session owns its snapshots and supports planning and verified reads.</summary>

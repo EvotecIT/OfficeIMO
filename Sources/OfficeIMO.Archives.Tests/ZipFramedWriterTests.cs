@@ -2,13 +2,13 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class ZipFramedWriterTests {
     [Theory]
-    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_104L, false)]
-    [InlineData(ZipCompressionMethod.BZip2, 3_040_809_105L, true)]
-    [InlineData(ZipCompressionMethod.BZip2, 4_278_160_000L, true)]
-    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_079L, false)]
-    [InlineData(ZipCompressionMethod.Zstandard, 4_278_190_080L, true)]
+    [InlineData(ArchiveCompression.BZip2, 3_040_809_104L, false)]
+    [InlineData(ArchiveCompression.BZip2, 3_040_809_105L, true)]
+    [InlineData(ArchiveCompression.BZip2, 4_278_160_000L, true)]
+    [InlineData(ArchiveCompression.Zstandard, 4_278_190_079L, false)]
+    [InlineData(ArchiveCompression.Zstandard, 4_278_190_080L, true)]
     public void DirectMemberDeclaresZip64BeforeReadingWhenPackedSizeMayReachZip32Limit(
-        ZipCompressionMethod method, long sourceBytes, bool zip64) {
+        ArchiveCompression method, long sourceBytes, bool zip64) {
         const string name = "large.bin";
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var source = new HeaderProbeSource(sourceBytes);
@@ -20,11 +20,11 @@ public sealed class ZipFramedWriterTests {
         byte[] zip = output.ToArray();
         uint size = zip64 ? uint.MaxValue : 0u;
         int extraLength = zip64 ? 20 : 0;
-        int frameHeader = method == ZipCompressionMethod.BZip2 ? 4 : 6;
+        int frameHeader = method == ArchiveCompression.BZip2 ? 4 : 6;
         Assert.Equal(30 + name.Length + extraLength + frameHeader, zip.Length);
         Assert.Equal(0x04034b50u, BitConverter.ToUInt32(zip, 0));
         Assert.Equal(8, BitConverter.ToUInt16(zip, 6));
-        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, 8));
+        Assert.Equal(ZipCode(method), BitConverter.ToUInt16(zip, 8));
         Assert.Equal(0u, BitConverter.ToUInt32(zip, 14));
         Assert.Equal(size, BitConverter.ToUInt32(zip, 18));
         Assert.Equal(size, BitConverter.ToUInt32(zip, 22));
@@ -39,12 +39,12 @@ public sealed class ZipFramedWriterTests {
     }
 
     [Theory]
-    [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, false)]
-    [InlineData(ZipCompressionMethod.Zstandard, 63, 0xfd2fb528u, true)]
-    [InlineData(ZipCompressionMethod.BZip2, 46, 0x31685a42u, false)]
-    [InlineData(ZipCompressionMethod.BZip2, 46, 0x31685a42u, true)]
+    [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, false)]
+    [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, true)]
+    [InlineData(ArchiveCompression.BZip2, 46, 0x31685a42u, false)]
+    [InlineData(ArchiveCompression.BZip2, 46, 0x31685a42u, true)]
     public void WritesFramedMemberHeadersAndExactExtentWithOptionalSignedDescriptor(
-        ZipCompressionMethod method, int version, uint magic, bool descriptors) {
+        ArchiveCompression method, int version, uint magic, bool descriptors) {
         const string name = "zażółć.txt";
         const uint crc = 0xa20af531;
         byte[] source = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Zstandard ZIP sample.\n", 5000)));
@@ -64,8 +64,8 @@ public sealed class ZipFramedWriterTests {
         int flags = descriptors ? 0x0808 : 0x0800;
         Assert.Equal(flags, BitConverter.ToUInt16(zip, 6));
         Assert.Equal(flags, BitConverter.ToUInt16(zip, central + 8));
-        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, 8));
-        Assert.Equal((ushort)method, BitConverter.ToUInt16(zip, central + 10));
+        Assert.Equal(ZipCode(method), BitConverter.ToUInt16(zip, 8));
+        Assert.Equal(ZipCode(method), BitConverter.ToUInt16(zip, central + 10));
         Assert.Equal(crc, BitConverter.ToUInt32(zip, central + 16));
         int packed = (int)BitConverter.ToUInt32(zip, central + 20);
         Assert.InRange(packed, 13, source.Length - 1);
@@ -95,12 +95,12 @@ public sealed class ZipFramedWriterTests {
     }
 
     [Theory]
-    [InlineData(ZipCompressionMethod.Zstandard, 13, false)]
-    [InlineData(ZipCompressionMethod.Zstandard, 13, true)]
-    [InlineData(ZipCompressionMethod.BZip2, 14, false)]
-    [InlineData(ZipCompressionMethod.BZip2, 14, true)]
+    [InlineData(ArchiveCompression.Zstandard, 13, false)]
+    [InlineData(ArchiveCompression.Zstandard, 13, true)]
+    [InlineData(ArchiveCompression.BZip2, 14, false)]
+    [InlineData(ArchiveCompression.BZip2, 14, true)]
     public void WritesKnownEmptyMembersAsStoreAndUnknownEmptyMembersAsACompleteStream(
-        ZipCompressionMethod method, int emptyStreamBytes, bool descriptors) {
+        ArchiveCompression method, int emptyStreamBytes, bool descriptors) {
         using var output = new MemoryStream();
         using (var writer = new ZipArchiveWriter(output, new() {
             Compression = method, UseDataDescriptors = descriptors
@@ -110,15 +110,15 @@ public sealed class ZipFramedWriterTests {
             using var unknown = new ZipArchiveWriterTests.NonSeekableStream(Array.Empty<byte>());
             writer.AddFile("unknown.bin", unknown);
             writer.AddFile("tree/framed.bin", new byte[] { 1, 2, 3 });
-            writer.AddFile("deflate.bin", new byte[] { 4, 5, 6 }, compression: ZipCompressionMethod.Deflate);
-            writer.AddFile("store.bin", new byte[] { 7, 8, 9 }, compression: ZipCompressionMethod.Stored);
+            writer.AddFile("deflate.bin", new byte[] { 4, 5, 6 }, compression: ArchiveCompression.Deflate);
+            writer.AddFile("store.bin", new byte[] { 7, 8, 9 }, compression: ArchiveCompression.Stored);
         }
         output.Position = 0;
         using var inspection = ArchiveInspector.Open(output);
         Assert.Equal(new[] { "tree/", "known.bin", "unknown.bin", "tree/framed.bin", "deflate.bin", "store.bin" },
             inspection.Entries.Select(member => member.RawName));
         Assert.Equal(ArchiveEntryKind.Directory, inspection.Entries[0].Kind);
-        Assert.Equal(new ushort?[] { 0, 0, (ushort)method, (ushort)method, 8, 0 }, inspection.Entries.Select(member => member.RawCompression));
+        Assert.Equal(new ushort?[] { 0, 0, ZipCode(method), ZipCode(method), 8, 0 }, inspection.Entries.Select(member => member.RawCompression));
         Assert.Equal(0, inspection.Entries[1].CompressedLength);
         Assert.Equal(emptyStreamBytes, inspection.Entries[2].CompressedLength);
         using Stream empty = inspection.OpenRead(2);
@@ -126,30 +126,30 @@ public sealed class ZipFramedWriterTests {
     }
 
     [Theory]
-    [InlineData(ZipCompressionMethod.Zstandard)]
-    [InlineData(ZipCompressionMethod.BZip2)]
-    public void RejectsDefaultAndPerEntryAesFramedCompressionBeforeWriting(ZipCompressionMethod method) {
+    [InlineData(ArchiveCompression.Zstandard)]
+    [InlineData(ArchiveCompression.BZip2)]
+    public void RejectsDefaultAndPerEntryAesFramedCompressionBeforeWriting(ArchiveCompression method) {
         using var output = new MemoryStream();
         var options = new ZipArchiveWriterOptions {
-            Compression = method, WinZipAesPassword = "zip-test", UseDataDescriptors = true
+            Compression = method, Password = "zip-test", UseDataDescriptors = true
         };
         var failure = Assert.Throws<NotSupportedException>(() => new ZipArchiveWriter(output, options, leaveOpen: true));
         Assert.Contains("AES", failure.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
-        options.Compression = ZipCompressionMethod.Deflate;
+        options.Compression = ArchiveCompression.Deflate;
         using (var writer = new ZipArchiveWriter(output, options, leaveOpen: true)) {
             Assert.Throws<NotSupportedException>(() => writer.CreateEntry("member.bin", compression: method));
             Assert.Equal(0, output.Length);
             writer.AddFile("member.bin", new byte[] { 1, 2, 3 });
         }
-        using var inspection = ArchiveInspector.Open(output, new() { ZipPassword = "zip-test" });
+        using var inspection = ArchiveInspector.Open(output, new() { Password = "zip-test" });
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
     }
 
     [Theory]
-    [InlineData(ZipCompressionMethod.Zstandard, 6, 0xfd2fb528u)]
-    [InlineData(ZipCompressionMethod.BZip2, 4, 0x31685a42u)]
-    public void FailedDirectFramedSourceLeavesOnlyTheUnfinishedMemberPrefix(ZipCompressionMethod method, int headerBytes, uint magic) {
+    [InlineData(ArchiveCompression.Zstandard, 6, 0xfd2fb528u)]
+    [InlineData(ArchiveCompression.BZip2, 4, 0x31685a42u)]
+    public void FailedDirectFramedSourceLeavesOnlyTheUnfinishedMemberPrefix(ArchiveCompression method, int headerBytes, uint magic) {
         const string name = "bad.bin";
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var source = new ZipArchiveWriterTests.FailingStream();
@@ -161,7 +161,7 @@ public sealed class ZipFramedWriterTests {
         byte[] zip = output.ToArray();
         Assert.Equal(30 + name.Length + headerBytes, zip.Length);
         Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(zip));
     }
 
     private sealed class HeaderProbeSource(long length) : MemoryStream {
@@ -170,4 +170,7 @@ public sealed class ZipFramedWriterTests {
         public override long Length => length;
         public override int Read(byte[] buffer, int offset, int count) => throw new IOException(ReadFailure);
     }
+
+    private static ushort ZipCode(ArchiveCompression compression) => (ushort)ZipArchiveWriter.Method(compression, nameof(compression));
 }
+

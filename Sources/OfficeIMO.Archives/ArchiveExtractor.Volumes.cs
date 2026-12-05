@@ -10,18 +10,20 @@ public static partial class ArchiveExtractor {
     /// <exception cref="NotSupportedException">The first volume is not a supported multi-volume container.</exception>
     public static ArchiveExtractionResult ExtractVolumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumePaths);
-        if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
-        return ArchiveVolumes.Detect(volumePaths[0], cancellationToken) switch {
-            ArchiveFormatKind.Zip => ExtractZipVolumes(volumePaths, destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.SevenZip when ArchiveInspector.IsNumberedSevenZipStart(volumePaths) =>
-                ExtractSevenZipVolumes(volumePaths[0], destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.SevenZip => ExtractSevenZipVolumePaths(volumePaths, destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.Cab => ExtractCabinetVolumes(destinationDirectory, options, cancellationToken,
-                limits => CabinetVolumeSources.Snapshot(volumePaths, limits, cancellationToken, out _)),
-            ArchiveFormatKind.RarLegacy => ExtractRarLegacyVolumes(volumePaths, destinationDirectory, options, cancellationToken),
-            _ => ExtractRar5Volumes(volumePaths, destinationDirectory, options, cancellationToken)
-        };
+        try {
+            ArgumentNullException.ThrowIfNull(volumePaths);
+            if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
+            return ArchiveVolumes.Detect(volumePaths, cancellationToken) switch {
+                ArchiveFormatKind.Zip => ExtractZipVolumes(volumePaths, destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.SevenZip when ArchiveInspector.IsNumberedSevenZipStart(volumePaths) =>
+                    ExtractSevenZipVolumes(volumePaths[0], destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.SevenZip => ExtractSevenZipVolumePaths(volumePaths, destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.Cab => ExtractCabinetVolumes(destinationDirectory, options, cancellationToken,
+                    limits => CabinetVolumeSources.Snapshot(volumePaths, limits, cancellationToken, out _)),
+                ArchiveFormatKind.RarLegacy => ExtractRarLegacyVolumes(volumePaths, destinationDirectory, options, cancellationToken),
+                _ => ExtractRar5Volumes(volumePaths, destinationDirectory, options, cancellationToken)
+            };
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Verifies and extracts one ordered ZIP, 7z, CAB, legacy RAR or RAR5 volume set from caller-owned streams.
@@ -29,19 +31,19 @@ public static partial class ArchiveExtractor {
     /// <exception cref="NotSupportedException">The first volume is not a supported multi-volume container.</exception>
     public static ArchiveExtractionResult ExtractVolumes(IReadOnlyList<Stream> volumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumes);
-        if (volumes.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumes));
-        if (volumes[0] == null || !volumes[0].CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
-        Stream first = volumes[0];
-        ArchiveFormatKind format = ArchiveVolumes.Detect(ref first, cancellationToken);
-        IReadOnlyList<Stream> ordered = ReferenceEquals(first, volumes[0]) ? volumes : new[] { first }.Concat(volumes.Skip(1)).ToArray();
-        return format switch {
-            ArchiveFormatKind.Zip => ExtractZipVolumes(ordered, destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.SevenZip => ExtractSevenZipVolumes(ordered, destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.Cab => ExtractCabinetVolumes(ordered, destinationDirectory, options, cancellationToken),
-            ArchiveFormatKind.RarLegacy => ExtractRarLegacyVolumes(ordered, destinationDirectory, options, cancellationToken),
-            _ => ExtractRar5Volumes(ordered, destinationDirectory, options, cancellationToken)
-        };
+        try {
+            ArgumentNullException.ThrowIfNull(volumes);
+            if (volumes.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumes));
+            IReadOnlyList<Stream> ordered = volumes;
+            ArchiveFormatKind format = ArchiveVolumes.Detect(ref ordered, cancellationToken);
+            return format switch {
+                ArchiveFormatKind.Zip => ExtractZipVolumes(ordered, destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.SevenZip => ExtractSevenZipVolumes(ordered, destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.Cab => ExtractCabinetVolumes(ordered, destinationDirectory, options, cancellationToken),
+                ArchiveFormatKind.RarLegacy => ExtractRarLegacyVolumes(ordered, destinationDirectory, options, cancellationToken),
+                _ => ExtractRar5Volumes(ordered, destinationDirectory, options, cancellationToken)
+            };
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Verifies and extracts a RAR5 set from caller-owned streams, read from their beginning when seekable.</summary>

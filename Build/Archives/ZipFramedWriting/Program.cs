@@ -10,7 +10,7 @@ if (args.Length == 0 || args.Skip(1).Any(argument => argument is not ("--zip64" 
 
 string root = Path.GetFullPath(args[0]);
 Directory.CreateDirectory(root);
-ZipCompressionMethod method = args.Contains("--bzip2") ? ZipCompressionMethod.BZip2 : ZipCompressionMethod.Zstandard;
+ArchiveCompression method = args.Contains("--bzip2") ? ArchiveCompression.BZip2 : ArchiveCompression.Zstandard;
 bool zip64 = args.Contains("--zip64");
 byte[] content = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Zstandard ZIP sample.\n", 5000)));
 File.WriteAllBytes(Path.Combine(root, "expected.bin"), content);
@@ -24,8 +24,8 @@ foreach (bool descriptors in new[] { false, true }) {
     }, leaveOpen: true)) {
         zip.AddDirectory("docs");
         zip.AddFile("docs/café.txt", content);
-        zip.AddFile("deflate.bin", content, compression: ZipCompressionMethod.Deflate);
-        zip.AddFile("store.bin", new byte[] { 1, 2, 3 }, compression: ZipCompressionMethod.Stored);
+        zip.AddFile("deflate.bin", content, compression: ArchiveCompression.Deflate);
+        zip.AddFile("store.bin", new byte[] { 1, 2, 3 }, compression: ArchiveCompression.Stored);
         zip.AddFile("known-empty.bin", Array.Empty<byte>());
         using (zip.CreateEntry("unknown-empty.bin")) { }
         using Stream entry = zip.CreateEntry("streamed.bin");

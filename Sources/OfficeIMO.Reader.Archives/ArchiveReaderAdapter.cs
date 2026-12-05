@@ -35,15 +35,16 @@ internal static partial class ArchiveReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
+        ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         ReaderInputLimits.EnforceFileSize(zipPath, effectiveReaderOptions.MaxInputBytes);
         using var fs = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        Stream archiveStream = ReaderInputLimits.EnsureSeekableReadStream(fs, InputLimit(effectiveReaderOptions, effectiveZipOptions),
+        Stream archiveStream = ReaderInputLimits.EnsureSeekableReadStream(fs, InputLimit(effectiveReaderOptions, archiveOptions),
             cancellationToken, out bool ownsArchiveStream);
         try {
             var source = BuildArchiveSourceMetadataFromPath(zipPath, archiveStream, effectiveReaderOptions.ComputeHashes);
-            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, Normalize(readerArchiveOptions), cancellationToken);
+            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
             foreach (var chunk in ReadContainer(archiveStream, source.Path, nestedDepth: 0,
-                         effectiveZipOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+                         archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
                 yield return chunk;
             }
             context.PublishSkippedMembers();
@@ -75,14 +76,15 @@ internal static partial class ArchiveReaderAdapter {
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
+        ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "archive.zip" : sourceName!.Trim();
-        var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, effectiveZipOptions),
+        var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, archiveOptions),
             cancellationToken, out var ownsArchiveStream);
         try {
             var source = BuildArchiveSourceMetadataFromStream(archiveStream, logicalSourceName, effectiveReaderOptions.ComputeHashes);
-            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, Normalize(readerArchiveOptions), cancellationToken);
+            var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);
             foreach (var chunk in ReadContainer(archiveStream, logicalSourceName, nestedDepth: 0,
-                         effectiveZipOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
+                         archiveOptions.OperationBudget ?? new ArchiveOperationBudget(), context)) {
                 yield return chunk;
             }
             context.PublishSkippedMembers();
@@ -91,8 +93,8 @@ internal static partial class ArchiveReaderAdapter {
         }
     }
 
-    private static long InputLimit(ReaderOptions readerOptions, ArchiveTraversalOptions zipOptions) {
-        long maximumArchiveBytes = Math.Max(1, zipOptions.MaxArchiveBytes);
+    private static long InputLimit(ReaderOptions readerOptions, ReaderArchiveOptions archiveOptions) {
+        long maximumArchiveBytes = Math.Max(1, archiveOptions.MaxInputBytes);
         return readerOptions.MaxInputBytes.HasValue ? Math.Min(readerOptions.MaxInputBytes.Value, maximumArchiveBytes) : maximumArchiveBytes;
     }
 
@@ -100,33 +102,33 @@ internal static partial class ArchiveReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadContainer(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         context.Token.ThrowIfCancellationRequested();
-        ArchiveFormat? format = DetectFormat(source, context.Token);
+        ArchiveFormatKind? format = DetectFormat(source, context.Token);
         switch (format) {
-            case ArchiveFormat.Tar:
-            case ArchiveFormat.TarGZip:
-            case ArchiveFormat.TarZstandard:
-            case ArchiveFormat.TarXz:
-            case ArchiveFormat.TarLzip:
-            case ArchiveFormat.TarLz4:
-            case ArchiveFormat.TarBZip2:
-            case ArchiveFormat.TarUnixCompress:
-            case ArchiveFormat.GZip:
-            case ArchiveFormat.Zstandard:
-            case ArchiveFormat.Xz:
-            case ArchiveFormat.Lzip:
-            case ArchiveFormat.Lz4:
-            case ArchiveFormat.BZip2:
-            case ArchiveFormat.UnixCompress:
-            case ArchiveFormat.SevenZip:
-            case ArchiveFormat.Rar5:
-            case ArchiveFormat.RarLegacy:
-            case ArchiveFormat.Cab:
-            case ArchiveFormat.Ar:
-            case ArchiveFormat.Cpio:
+            case ArchiveFormatKind.Tar:
+            case ArchiveFormatKind.TarGZip:
+            case ArchiveFormatKind.TarZstandard:
+            case ArchiveFormatKind.TarXz:
+            case ArchiveFormatKind.TarLzip:
+            case ArchiveFormatKind.TarLz4:
+            case ArchiveFormatKind.TarBZip2:
+            case ArchiveFormatKind.TarUnixCompress:
+            case ArchiveFormatKind.GZip:
+            case ArchiveFormatKind.Zstandard:
+            case ArchiveFormatKind.Xz:
+            case ArchiveFormatKind.Lzip:
+            case ArchiveFormatKind.Lz4:
+            case ArchiveFormatKind.BZip2:
+            case ArchiveFormatKind.UnixCompress:
+            case ArchiveFormatKind.SevenZip:
+            case ArchiveFormatKind.Rar5:
+            case ArchiveFormatKind.RarLegacy:
+            case ArchiveFormatKind.Cab:
+            case ArchiveFormatKind.Ar:
+            case ArchiveFormatKind.Cpio:
                 return ReadInspected(source, format.Value, archivePath, nestedDepth, budget, context);
-            case ArchiveFormat.Msi:
+            case ArchiveFormatKind.Msi:
                 return context.Archive.ReadInstallerPackages
-                    ? ReadInspected(source, ArchiveFormat.Msi, archivePath, nestedDepth, budget, context)
+                    ? ReadInspected(source, ArchiveFormatKind.Msi, archivePath, nestedDepth, budget, context)
                     : new[] {
                         BuildWarningChunk(context.Source, archivePath, string.Empty, context.Warnings.Next(),
                             "Skipped Windows Installer package because ReadInstallerPackages is disabled.", context.ReaderOptions.ComputeHashes,
@@ -138,7 +140,7 @@ internal static partial class ArchiveReaderAdapter {
         }
     }
 
-    private static ArchiveFormat? DetectFormat(Stream source, CancellationToken token) {
+    private static ArchiveFormatKind? DetectFormat(Stream source, CancellationToken token) {
         try {
             return ArchiveExtractor.Detect(source, token);
         } catch (NotSupportedException) {
@@ -148,27 +150,31 @@ internal static partial class ArchiveReaderAdapter {
 
     private static IEnumerable<ReaderChunk> ReadZip(Stream source, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
-        ArchiveReader.ValidateZipSource(source, context.Traversal, context.Token);
-        using var archive = OpenInspection(source, InspectionOptions(context.Traversal, budget), context.Token);
-        var traversal = ArchiveReader.TraverseZip(archive, context.Traversal, context.Token,
-            name => !name.EndsWith("/", StringComparison.Ordinal) && SelectMember(archivePath, name, context));
+        using var archive = OpenInspection(source, InspectionOptions(context.Archive, budget), nestedDepth, context.Token);
+        ArchiveTraversalOptions policy = context.Traversal;
+        var traversal = archive.Traverse(new ArchiveTraversalOptions {
+            MaxSelectedEntryCount = policy.MaxSelectedEntryCount, MaxWarnings = policy.MaxWarnings, MaxPathDepth = policy.MaxPathDepth,
+            MaxExpandedBytes = policy.MaxExpandedBytes, MaxEntryBytes = policy.MaxEntryBytes, MaxCompressionRatio = policy.MaxCompressionRatio,
+            DeterministicOrder = policy.DeterministicOrder,
+            IncludeFile = name => (policy.IncludeFile?.Invoke(name) ?? true) && SelectMember(archivePath, name, context)
+        }, context.Token);
         foreach (var traversalWarning in traversal.Warnings) {
             context.Token.ThrowIfCancellationRequested();
             yield return BuildWarningChunk(context.Source, archivePath, traversalWarning.EntryPath, context.Warnings.Next(),
-                traversalWarning.Warning, context.ReaderOptions.ComputeHashes);
+                traversalWarning.Message, context.ReaderOptions.ComputeHashes);
         }
 
-        var duplicatePathSet = new HashSet<string>(traversal.Entries.GroupBy(item => item.FullName, StringComparer.Ordinal)
+        var duplicatePathSet = new HashSet<string>(traversal.Entries.GroupBy(item => item.Path, StringComparer.Ordinal)
             .Where(group => group.Count() > 1).Select(group => group.Key), StringComparer.Ordinal);
-        foreach (var descriptor in traversal.Entries) {
+        foreach (var entry in traversal.Entries) {
             context.Token.ThrowIfCancellationRequested();
-            if (descriptor.IsDirectory) continue;
-            var entry = archive.Entries[descriptor.EntryIndex];
-            // Traversal already applies ZipArchive's local-zone interpretation of DOS wall time.
-            var lastWriteTime = new DateTimeOffset(descriptor.LastWriteUtc, TimeSpan.Zero);
-            string entryArchivePath = duplicatePathSet.Contains(descriptor.FullName)
-                ? DuplicatePath(archivePath, descriptor.EntryIndex) : archivePath;
-            foreach (var chunk in EmitMember(descriptor.FullName, entryArchivePath, descriptor.UncompressedLength, lastWriteTime,
+            if (entry.IsDirectory) continue;
+            // ZIP stores DOS wall time without a zone. Interpret it in the local zone, as ZipArchive does.
+            var lastWriteTime = new DateTimeOffset(entry.LastWriteTime.HasValue
+                ? new DateTimeOffset(entry.LastWriteTime.Value.DateTime).UtcDateTime : DateTime.MinValue, TimeSpan.Zero);
+            string entryArchivePath = duplicatePathSet.Contains(entry.Path)
+                ? DuplicatePath(archivePath, entry.Ordinal) : archivePath;
+            foreach (var chunk in EmitMember(entry.Path, entryArchivePath, entry.Length, lastWriteTime,
                          () => ReadAllBytes(archive, entry, context.Token), nestedDepth, archive.OperationBudget, context)) {
                 yield return chunk;
             }
@@ -305,7 +311,12 @@ internal static partial class ArchiveReaderAdapter {
             ReadNestedArchives = source.ReadNestedArchives,
             MaxNestedDepth = Math.Max(0, source.MaxNestedDepth),
             MaxNestedArchiveBytes = source.MaxNestedArchiveBytes.HasValue ? Math.Max(1, source.MaxNestedArchiveBytes.Value) : null,
-            ReadInstallerPackages = source.ReadInstallerPackages
+            ReadInstallerPackages = source.ReadInstallerPackages,
+            OperationBudget = source.OperationBudget,
+            Password = source.Password,
+            ZipLegacyCodePage = source.ZipLegacyCodePage,
+            MaxInputBytes = Math.Max(1, source.MaxInputBytes),
+            MaxEntryCount = Math.Max(1, source.MaxEntryCount)
         };
     }
 
@@ -327,7 +338,7 @@ internal static partial class ArchiveReaderAdapter {
                 || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveInspectionEntry entry, CancellationToken cancellationToken,
+    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveEntry entry, CancellationToken cancellationToken,
         int nestedDepth = 0) {
         ReaderNestedContent.ReserveDecodedInput(entry.Length);
         try {
@@ -342,18 +353,18 @@ internal static partial class ArchiveReaderAdapter {
         }
     }
 
-    private static ArchiveInspection OpenInspection(Stream source, ArchiveInspectionOptions options, CancellationToken token) {
+    private static ArchiveInspection OpenInspection(Stream source, ArchiveInspectionOptions options, int nestedDepth, CancellationToken token) {
         // Every caller holds either Reader's private snapshot or a verified nested member's immutable
         // bytes until inspection is disposed. Borrow that source instead of making a second snapshot.
         try { return ArchiveInspector.OpenZipSnapshot(source, options, token, leaveOpen: true); }
         catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
-            throw new ReaderResourceLimitException(error.LimitName, error.Maximum, error);
+            throw LimitExceeded(error, nestedDepth);
         }
     }
 
-    private static ArchiveInspectionOptions InspectionOptions(ArchiveTraversalOptions options, ArchiveOperationBudget budget) => new() {
-        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, ZipPassword = options.ZipPassword,
-        MaxInputBytes = Math.Max(1, options.MaxArchiveBytes), MaxEntryCount = Math.Max(1, options.MaxPhysicalEntries),
+    private static ArchiveInspectionOptions InspectionOptions(ReaderArchiveOptions options, ArchiveOperationBudget budget) => new() {
+        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, Password = options.Password,
+        MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
         MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
     };

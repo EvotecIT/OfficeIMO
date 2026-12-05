@@ -29,7 +29,7 @@ public sealed class MsiSourceValidationTests {
     [Fact]
     public void ContradictoryCompressionOverridesAreInvalid() {
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false, 2,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(ArchiveFixtures.MsiAliasFiles(false, 2,
             new MsiFixtureFile("Template.adml", attributes: 0x6000))), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -37,7 +37,7 @@ public sealed class MsiSourceValidationTests {
     [Fact]
     public void FilteredSingletonCabinetLengthMustMatchFileSize() {
         using var fixture = new ArchiveFixtures();
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(ArchiveFixtures.Msi(wrongSize: true)), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
         Assert.Contains("FileSize", error.Message);

@@ -85,7 +85,6 @@ public sealed class ArchivePasswordCommandTests : IDisposable {
     }
 
     private static string[] Rar5Volumes() => [
-        "--volume-format", "rar5",
         "--volume", Fixture("headers-crc-split.part2.rar"),
         "--volume", Fixture("headers-crc-split.part3.rar"),
         "--volume", Fixture("headers-crc-split.part4.rar")

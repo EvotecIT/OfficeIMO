@@ -7,15 +7,14 @@ namespace OfficeIMO.Tool.Commands.Archive;
 
 internal static class ArchiveCommand {
     internal const string Usage = """
-          officeimo archive list <path> [--volume <path>]... [--volume-format <format>]
+          officeimo archive list <path> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>]
-          officeimo archive verify <path> [--volume <path>]... [--volume-format <format>]
+          officeimo archive verify <path> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--ordinal <number>]...
-          officeimo archive extract <path> --output <directory> [--volume <path>]... [--volume-format <format>]
+          officeimo archive extract <path> --output <directory> [--volume <path>]...
             [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]...
 
-          --volume <path>                 Add a later volume in archive order. Multi-path input defaults to RAR5.
-          --volume-format <format>        Select zip, 7z, cab, rar-legacy or rar5 for the supplied paths.
+          --volume <path>                 Add a later volume in archive order. The format is detected from the first volume.
           --max-zip-prefix-bytes <bytes>  Allow up to this many prepended bytes on a supported single-disk ZIP. Default is zero.
           --password-env <name>          Read the password for ZIP, 7z or RAR5 from a named environment variable.
         """;
@@ -52,12 +51,10 @@ internal static class ArchiveCommand {
     private static int Inspect(Request request, string? password, Stream output, CancellationToken token) {
         var options = new ArchiveInspectionOptions {
             MaxZipPrefixBytes = request.MaxZipPrefixBytes,
-            ZipPassword = password,
-            SevenZipPassword = password,
-            Rar5Password = password
+            Password = password
         };
-        using ArchiveInspection inspection = request.VolumeFormat is { } format
-            ? ArchiveInspector.OpenVolumes(format, request.Paths, options, token)
+        using ArchiveInspection inspection = request.Paths.Count > 1
+            ? ArchiveInspector.OpenVolumes(request.Paths, options, token)
             : ArchiveInspector.Open(request.Paths[0], options, token);
         ArchiveVerificationResult? verification = request.Action == "verify"
             ? inspection.Verify(request.Ordinals.Count == 0
@@ -71,7 +68,7 @@ internal static class ArchiveCommand {
         json.WriteNumber("volumeCount", inspection.VolumeCount);
         json.WriteStartArray("members");
         if (verification == null) {
-            foreach (ArchiveInspectionEntry entry in inspection.Entries) {
+            foreach (ArchiveEntry entry in inspection.Entries) {
                 token.ThrowIfCancellationRequested();
                 WriteMember(json, entry);
                 json.WriteEndObject();
@@ -95,7 +92,7 @@ internal static class ArchiveCommand {
             ? (int)OfficeImoToolExitCode.ValidationFailed : (int)OfficeImoToolExitCode.Success;
     }
 
-    private static void WriteMember(Utf8JsonWriter json, ArchiveInspectionEntry entry) {
+    private static void WriteMember(Utf8JsonWriter json, ArchiveEntry entry) {
         json.WriteStartObject();
         json.WriteNumber("ordinal", entry.Ordinal);
         json.WriteString("name", entry.RawName);
@@ -111,12 +108,10 @@ internal static class ArchiveCommand {
         var options = new ArchiveExtractionOptions {
             IncludeFile = request.Entries.Count == 0 ? null : request.Entries.Contains,
             MaxZipPrefixBytes = request.MaxZipPrefixBytes,
-            ZipPassword = password,
-            SevenZipPassword = password,
-            Rar5Password = password
+            Password = password
         };
-        ArchiveExtractionResult result = request.VolumeFormat is { } format
-            ? ArchiveExtractor.ExtractVolumes(format, request.Paths, request.Destination!, options, token)
+        ArchiveExtractionResult result = request.Paths.Count > 1
+            ? ArchiveExtractor.ExtractVolumes(request.Paths, request.Destination!, options, token)
             : ArchiveExtractor.Extract(request.Paths[0], request.Destination!, options, token);
         using var json = new Utf8JsonWriter(output);
         json.WriteStartObject();
@@ -139,7 +134,6 @@ internal static class ArchiveCommand {
         var entries = new HashSet<string>(StringComparer.Ordinal);
         string? destination = null;
         string? passwordEnvironmentVariable = null;
-        ArchiveFormat? volumeFormat = null;
         int? maxZipPrefixBytes = null;
         for (int index = 2; index < args.Length; index++) {
             string key = args[index];
@@ -149,7 +143,6 @@ internal static class ArchiveCommand {
             switch (key) {
                 case "--volume": paths.Add(value); break;
                 case "--password-env" when passwordEnvironmentVariable == null: passwordEnvironmentVariable = value; break;
-                case "--volume-format" when volumeFormat == null: volumeFormat = ParseVolumeFormat(value); break;
                 case "--max-zip-prefix-bytes" when maxZipPrefixBytes == null &&
                     int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int limit):
                     maxZipPrefixBytes = limit;
@@ -163,19 +156,9 @@ internal static class ArchiveCommand {
         }
         if (action == "extract" && string.IsNullOrWhiteSpace(destination))
             throw new ArgumentException("Archive extraction requires --output.");
-        if (volumeFormat == null && paths.Count > 1) volumeFormat = ArchiveFormat.Rar5;
-        return new Request(action, paths, ordinals, entries, destination, volumeFormat, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable);
+        return new Request(action, paths, ordinals, entries, destination, maxZipPrefixBytes ?? 0, passwordEnvironmentVariable);
     }
 
-    private static ArchiveFormat ParseVolumeFormat(string value) => value.ToLowerInvariant() switch {
-        "zip" => ArchiveFormat.Zip,
-        "7z" => ArchiveFormat.SevenZip,
-        "cab" => ArchiveFormat.Cab,
-        "rar-legacy" => ArchiveFormat.RarLegacy,
-        "rar5" => ArchiveFormat.Rar5,
-        _ => throw new ArgumentException("Choose zip, 7z, cab, rar-legacy or rar5 for --volume-format.")
-    };
-
     private sealed record Request(string Action, List<string> Paths, List<int> Ordinals, HashSet<string> Entries,
-        string? Destination, ArchiveFormat? VolumeFormat, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable);
+        string? Destination, int MaxZipPrefixBytes, string? PasswordEnvironmentVariable);
 }

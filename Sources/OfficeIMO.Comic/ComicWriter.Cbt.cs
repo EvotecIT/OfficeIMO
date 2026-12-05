@@ -25,7 +25,7 @@ public static partial class ComicWriter {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumInputBytes, 1);
         var omitted = new List<string>();
-        var limits = new ArchiveReadOptions {
+        var limits = new ArchiveMemberReadOptions {
             MaxInputBytes = maximumInputBytes, MaxExpandedBytes = Math.Max(StandardComicExpandedBytes, Math.Max(maximumInputBytes, maximumOutputBytes)),
             MaxEntryCount = ComicEntryCount, MaxPathDepth = ComicPathDepth,
             IncludeFile = path => ComicReader.SelectArchiveMember(path, omitted, reportHiddenMembers: true)
@@ -35,7 +35,7 @@ public static partial class ComicWriter {
         token.ThrowIfCancellationRequested();
         using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, limits, token);
         if (snapshot == null) {
-            ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
+            ArchiveLimits.Check(source.Length, limits.Input, nameof(ArchiveMemberReadOptions.MaxInputBytes));
             limits.Operation.AdmitInput(source.Length);
         }
         using TarSource tar = TarSource.Open(snapshot ?? source, limits, token);
@@ -53,7 +53,7 @@ public static partial class ComicWriter {
             }));
         }
         foreach (var (entry, path) in selected.Where(item => ComicReader.IsComicInfo(item.Path))) {
-            var metadata = new ArchiveEntryData(path, ReadCbtMember(tar, entry, token));
+            var metadata = new ArchiveMemberData(path, ReadCbtMember(tar, entry, token));
             if (ComicReader.ReadMetadata(metadata, CbtFormat, diagnostics, token) != null)
                 entries.Add(ArchiveWriteEntry.File("ComicInfo.xml", metadata.Data));
         }
@@ -62,7 +62,7 @@ public static partial class ComicWriter {
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
         ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ZipCompressionMethod.Stored, MaxPathDepth = ComicPathDepth
+            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicPathDepth
         }, token);
         return report;
     }

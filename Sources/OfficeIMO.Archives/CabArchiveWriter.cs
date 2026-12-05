@@ -137,7 +137,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         folder.Finish();
         uint folderOffset = (uint)(FileTableOffset + fileTable.Length);
         long cabinetSize = folderOffset + folder.EncodedBytes;
-        if (cabinetSize > int.MaxValue) throw new ArchiveCorruptionException("The encoded cabinet exceeds the CAB size limit.");
+        if (cabinetSize > int.MaxValue) throw new InvalidDataException("The encoded cabinet exceeds the CAB size limit.");
 
         token.ThrowIfCancellationRequested();
         WriteHeader(destination, (uint)cabinetSize, (ushort)members.Count, folderOffset, (ushort)folder.FrameCount);
@@ -153,7 +153,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(entry);
-            if (members.Count == ushort.MaxValue) throw new ArchiveCorruptionException("A cabinet supports up to 65,535 files.");
+            if (members.Count == ushort.MaxValue) throw new InvalidDataException("A cabinet supports up to 65,535 files.");
             if (entry.IsDirectory)
                 throw new NotSupportedException("CAB stores files. Use relative member paths to represent directories.");
             if (entry.UnixExecuteBits != 0)
@@ -161,12 +161,12 @@ public sealed class CabArchiveWriter : ArchiveWriter {
             string path = paths.Add(entry.Path).Replace('/', '\\');
             byte[] name = NameEncoding.GetBytes(path);
             if (name.Length > MaximumNameBytes)
-                throw new ArchiveCorruptionException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
+                throw new InvalidDataException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
             ushort attributes = name.Any(value => value > 0x7F) ? (ushort)0x00A0 : (ushort)0x0020;
             (ushort time, ushort date) = ArchiveTimestamp.WriteDos(options.Resolve(entry.LastWriteTime));
             members.Add(new Member(entry, name, date, time, attributes));
             knownBytes += entry.KnownLength ?? 0;
-            if (knownBytes > MaximumFolderBytes) throw new ArchiveCorruptionException("The files exceed the CAB folder size limit.");
+            if (knownBytes > MaximumFolderBytes) throw new InvalidDataException("The files exceed the CAB folder size limit.");
         }
         if (members.Count == 0) throw new ArgumentException("A cabinet must contain at least one file.", nameof(entries));
         return members;
@@ -215,7 +215,7 @@ public sealed class CabArchiveWriter : ArchiveWriter {
                 int read = source.Read(_plain, _pending, FrameSize - _pending);
                 if (read == 0) return;
                 if (read > MaximumFolderBytes - ExpandedBytes)
-                    throw new ArchiveCorruptionException("The files exceed the CAB folder size limit.");
+                    throw new InvalidDataException("The files exceed the CAB folder size limit.");
                 ExpandedBytes += read;
                 _pending += read;
                 if (_pending == FrameSize) WriteFrame();

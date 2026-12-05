@@ -23,27 +23,28 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "deep/a/b/c/d.txt", "deep");
             }
 
-            var result = ArchiveReader.TraverseZip(zipPath, new ArchiveTraversalOptions {
-                MaxEntries = 2,
-                MaxDepth = 3,
-                MaxTotalUncompressedBytes = 128,
-                MaxEntryUncompressedBytes = 32,
+            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions {
+                MaxSelectedEntryCount = 2,
+                MaxPathDepth = 3,
+                MaxExpandedBytes = 128,
+                MaxEntryBytes = 32,
                 DeterministicOrder = true
             });
 
-            Assert.NotNull(result);
             Assert.True(result.Entries.Count <= 2);
-            Assert.All(result.Entries, e => Assert.True(e.Depth <= 3));
-            Assert.All(result.Entries, e => Assert.DoesNotContain("..", e.FullName, StringComparison.Ordinal));
-            Assert.Contains(result.Warnings, w => w.Warning.Contains("path traversal", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(result.Warnings, w => w.Warning.Contains("MaxDepth", StringComparison.OrdinalIgnoreCase) || w.Warning.Contains("MaxEntries", StringComparison.OrdinalIgnoreCase));
+            Assert.All(result.Entries, e => Assert.True(e.Path.Split('/').Length <= 3));
+            Assert.All(result.Entries, e => Assert.DoesNotContain("..", e.Path, StringComparison.Ordinal));
+            Assert.Contains(result.Warnings, w => w.Message.Contains("path traversal", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(result.Warnings, w => w.Message.Contains("MaxPathDepth", StringComparison.Ordinal)
+                || w.Message.Contains("MaxSelectedEntryCount", StringComparison.Ordinal));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }
     }
 
     [Fact]
-    public void ZipTraversalRejectsPhysicalEntriesBeforeOpeningAndKeepsAcceptedEntryBudgetSeparate() {
+    public void ZipInventoryLimitIsSeparateFromTheAcceptedEntryCount() {
         string zipPath = Path.Combine(Path.GetTempPath(), "officeimo-zip-physical-" + Guid.NewGuid().ToString("N") + ".zip");
         try {
             using (var file = new FileStream(zipPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
@@ -53,41 +54,38 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "safe.md", "# Accepted");
             }
 
-            var options = new ArchiveTraversalOptions {
-                MaxEntries = 1, MaxPhysicalEntries = 3, DeterministicOrder = false
-            };
-            ArchiveTraversalResult accepted = ArchiveReader.TraverseZip(zipPath, options);
-            Assert.Equal("safe.md", Assert.Single(accepted.Entries).FullName);
-            Assert.Equal(3, accepted.EntriesVisited);
+            using (ArchiveInspection inspection = ArchiveInspector.Open(zipPath, new ArchiveInspectionOptions { MaxEntryCount = 3 })) {
+                ArchiveTraversalResult accepted = inspection.Traverse(new ArchiveTraversalOptions {
+                    MaxSelectedEntryCount = 1, DeterministicOrder = false
+                });
+                Assert.Equal("safe.md", Assert.Single(accepted.Entries).Path);
+                Assert.Equal(3, accepted.VisitedEntryCount);
+            }
 
-            options.MaxPhysicalEntries = 2;
-            Assert.Contains("MaxPhysicalEntries", Assert.Throws<InvalidDataException>(
-                () => ArchiveReader.TraverseZip(zipPath, options)).Message, StringComparison.Ordinal);
-            using var source = File.OpenRead(zipPath);
-            Assert.Throws<InvalidDataException>(() => ArchiveReader.ValidateZipSource(source, options));
-            Assert.Equal(0, source.Position);
-            Assert.Throws<InvalidDataException>(() => ArchiveReader.TraverseZip(source, options));
-            using var opened = new ZipArchive(source, ZipArchiveMode.Read, leaveOpen: true);
-            Assert.Throws<InvalidDataException>(() => ArchiveReader.TraverseZip(opened, options));
+            var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(
+                () => ArchiveInspector.Open(zipPath, new ArchiveInspectionOptions { MaxEntryCount = 2 }));
+            Assert.Contains("MaxEntryCount", limit.LimitName, StringComparison.Ordinal);
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }
     }
 
     [Fact]
-    public void ZipTraversalBoundsNonSeekableSourceBeforeMetadataMaterialization() {
+    public void ZipInspectionBoundsNonSeekableSourceBeforeMetadataMaterialization() {
         byte[] source = BuildSimpleZipBytes();
-        using var accepted = new NonSeekableReadStream(source);
-        Assert.Single(ArchiveReader.TraverseZip(accepted).Entries);
+        using (var accepted = new NonSeekableReadStream(source))
+        using (ArchiveInspection inspection = ArchiveInspector.Open(accepted)) {
+            Assert.Single(inspection.Traverse().Entries);
+        }
 
         using var oversized = new NonSeekableReadStream(source);
-        Assert.Contains("MaxArchiveBytes", Assert.Throws<InvalidDataException>(() =>
-            ArchiveReader.TraverseZip(oversized, new ArchiveTraversalOptions { MaxArchiveBytes = source.Length - 1 })).Message,
-            StringComparison.Ordinal);
+        var limit = Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() =>
+            ArchiveInspector.Open(oversized, new ArchiveInspectionOptions { MaxInputBytes = source.Length - 1 }));
+        Assert.Contains("MaxInputBytes", limit.LimitName, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ZipTraversalParsesTheBoundedSnapshotWhenSeekableSourceChanges() {
+    public void ZipInspectionParsesTheBoundedSnapshotWhenSeekableSourceChanges() {
         byte[] small = BuildSimpleZipBytes();
         byte[] replacement;
         using (var buffer = new MemoryStream()) {
@@ -100,12 +98,11 @@ public sealed class ReaderArchivesModularTests {
         }
 
         using var source = new SwitchAfterFullReadStream(small, replacement);
-        ArchiveTraversalResult result = ArchiveReader.TraverseZip(source,
-            new ArchiveTraversalOptions { MaxPhysicalEntries = 1 });
+        using ArchiveInspection inspection = ArchiveInspector.Open(source, new ArchiveInspectionOptions { MaxEntryCount = 1 });
+        ArchiveTraversalResult result = inspection.Traverse();
 
         Assert.True(source.Switched);
-        Assert.Equal("docs/readme.md", Assert.Single(result.Entries).FullName);
-        Assert.Equal(0, source.Position);
+        Assert.Equal("docs/readme.md", Assert.Single(result.Entries).Path);
     }
 
     [Fact]
@@ -119,13 +116,14 @@ public sealed class ReaderArchivesModularTests {
         }
         source.Position = 0;
 
-        ArchiveTraversalResult result = ArchiveReader.TraverseZip(source, new ArchiveTraversalOptions {
-            MaxPhysicalEntries = 5, MaxWarnings = 2, DeterministicOrder = false
+        using ArchiveInspection inspection = ArchiveInspector.Open(source);
+        ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions {
+            MaxWarnings = 2, DeterministicOrder = false
         });
 
-        Assert.Equal("safe.md", Assert.Single(result.Entries).FullName);
+        Assert.Equal("safe.md", Assert.Single(result.Entries).Path);
         Assert.Equal(2, result.Warnings.Count);
-        Assert.Contains("MaxWarnings", result.Warnings[1].Warning, StringComparison.Ordinal);
+        Assert.Contains("MaxWarnings", result.Warnings[1].Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,17 +147,18 @@ public sealed class ReaderArchivesModularTests {
             outer = outerStream.ToArray();
         }
 
-        var options = new ArchiveTraversalOptions { MaxPhysicalEntries = 2 };
+        var options = new ReaderArchiveOptions { MaxEntryCount = 2 };
         using (var source = new MemoryStream(outer, writable: false)) {
-            ReaderChunk[] chunks = CreateMarkdownZipReader(options).Enumerate(source, "outer.zip").ToArray();
+            ReaderChunk[] chunks = CreateMarkdownZipReader(readerArchiveOptions: options).Enumerate(source, "outer.zip").ToArray();
             Assert.Contains(chunks, chunk => chunk.Kind == ReaderInputKind.Zip &&
                 (chunk.Warnings?.Any(warning => warning.Contains("archive parse error", StringComparison.Ordinal)) ?? false));
             Assert.Contains(chunks, chunk => chunk.Kind == ReaderInputKind.Markdown && chunk.Text?.Contains("Safe", StringComparison.Ordinal) == true);
         }
 
-        options.MaxPhysicalEntries = 1;
+        options.MaxEntryCount = 1;
         using var rejected = new MemoryStream(outer, writable: false);
-        Assert.Throws<InvalidDataException>(() => ArchiveReaderAdapter.Read(rejected, "outer.zip", zipOptions: options).ToArray());
+        Assert.Throws<ReaderResourceLimitException>(() =>
+            ArchiveReaderAdapter.Read(rejected, "outer.zip", readerOptions: null, zipOptions: null, readerArchiveOptions: options).ToArray());
     }
 
     [Fact]
@@ -171,12 +170,11 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "bomb.txt", new string('A', 25_000));
             }
 
-            var result = ArchiveReader.TraverseZip(zipPath, new ArchiveTraversalOptions {
-                MaxCompressionRatio = 2
-            });
+            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            ArchiveTraversalResult result = inspection.Traverse(new ArchiveTraversalOptions { MaxCompressionRatio = 2 });
 
             Assert.Empty(result.Entries);
-            Assert.Contains(result.Warnings, w => w.Warning.Contains("MaxCompressionRatio", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(result.Warnings, w => w.Message.Contains("MaxCompressionRatio", StringComparison.Ordinal));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }
@@ -195,14 +193,15 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "safe/../parent.txt", "bad");
             }
 
-            ArchiveTraversalResult result = ArchiveReader.TraverseZip(zipPath);
+            using ArchiveInspection inspection = ArchiveInspector.Open(zipPath);
+            ArchiveTraversalResult result = inspection.Traverse();
 
             Assert.Equal(
                 new[] { "safe.txt", "safe/.../literal.txt", "safe//double.txt" },
-                result.Entries.Select(entry => entry.FullName));
+                result.Entries.Select(entry => entry.Path));
             Assert.Equal(2, result.Warnings.Count);
             Assert.All(result.Warnings, warning =>
-                Assert.Contains("path traversal", warning.Warning, StringComparison.OrdinalIgnoreCase));
+                Assert.Contains("path traversal", warning.Message, StringComparison.OrdinalIgnoreCase));
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }
@@ -372,15 +371,15 @@ public sealed class ReaderArchivesModularTests {
 
         ReaderChunk[] locked = ArchiveReaderAdapter.Read(new MemoryStream(zipBytes, writable: false), "locked.zip").ToArray();
         ReaderChunk[] opened = ArchiveReaderAdapter.Read(new MemoryStream(zipBytes, writable: false), "opened.zip",
-            zipOptions: new ArchiveTraversalOptions { ZipPassword = "correct horse" }).ToArray();
+            readerOptions: null, zipOptions: null, readerArchiveOptions: new ReaderArchiveOptions { Password = "correct horse" }).ToArray();
 
         static bool Warns(ReaderChunk chunk, string text) => chunk.Warnings?.Any(warning => warning.Contains(text, StringComparison.Ordinal)) == true;
         ReaderChunk lockedText = Assert.Single(locked, chunk => chunk.Location.Path == "locked.zip::text.txt");
-        Assert.True(Warns(lockedText, "supply ZipPassword"));
+        Assert.True(Warns(lockedText, "supply Password"));
         // With the password the member decrypts and reaches the content readers; plain text has no reader here, so it
         // is skipped as unparsed rather than as unreadable.
         ReaderChunk openedText = Assert.Single(opened, chunk => chunk.Location.Path == "opened.zip::text.txt");
-        Assert.False(Warns(openedText, "supply ZipPassword"));
+        Assert.False(Warns(openedText, "supply Password"));
         Assert.False(Warns(openedText, "read error"));
     }
 
@@ -391,9 +390,8 @@ public sealed class ReaderArchivesModularTests {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = decodedBytes });
         var reader = CreateMarkdownZipReader(new ArchiveTraversalOptions {
             DeterministicOrder = true,
-            MaxTotalUncompressedBytes = decodedBytes,
-            OperationBudget = budget
-        });
+            MaxExpandedBytes = decodedBytes
+        }, new ReaderArchiveOptions { OperationBudget = budget });
         using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyRarSolid", archiveName));
 
         ReaderChunk[] chunks = reader.Enumerate(source, archiveName, new ReaderOptions {

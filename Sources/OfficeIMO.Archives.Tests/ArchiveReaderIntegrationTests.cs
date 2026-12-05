@@ -56,7 +56,7 @@ namespace OfficeIMO.Archives.Tests {
         public void NestedArchiveBudgetExhaustionIsTerminalInsteadOfARecoverableWarning() {
             var budget = new ArchiveOperationBudget(new() { MaxEntryCount = 1 });
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
-                .AddArchiveHandler(new() { OperationBudget = budget }).Build();
+                .AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
             using var input = new MemoryStream(Nest(ArchiveZipInspectionTests.Zip(("test.txt", "hello"))));
             var error = Assert.Throws<ReaderResourceLimitException>(() => reader.Enumerate(input, "input.zip").ToArray());
             Assert.IsType<OfficeInspectionResourceLimitException>(error.InnerException);
@@ -71,7 +71,7 @@ namespace OfficeIMO.Archives.Tests {
             TarArchiveWriter.Create(archive, new[] {
                 ArchiveWriteEntry.File("docs/readme.txt", Encoding.UTF8.GetBytes("hello from tar")),
                 ArchiveWriteEntry.File("docs/skip.bin", new byte[] { 1, 2, 3 })
-            }, new TarArchiveWriterOptions { GZip = gzip });
+            }, new TarArchiveWriterOptions { Compression = gzip ? ArchiveCompression.GZip : ArchiveCompression.Stored });
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
             archive.Position = 0;
             var chunks = reader.Enumerate(archive, name, new() { ComputeHashes = false }).ToArray();
@@ -121,11 +121,11 @@ namespace OfficeIMO.Archives.Tests {
         public void SingleFileGZipHonoursTheTotalExpansionLimitAndTheSharedSelectionBudget() {
             using var archive = new MemoryStream();
             GZipArchive.Compress(new MemoryStream(Encoding.UTF8.GetBytes(new string('a', 4096))), archive);
-            var limited = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { MaxTotalUncompressedBytes = 1024 }).Build();
+            var limited = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { MaxExpandedBytes = 1024 }).Build();
             archive.Position = 0;
             Assert.Throws<ReaderResourceLimitException>(() => limited.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 4 });
-            var budgeted = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { OperationBudget = budget }).Build();
+            var budgeted = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(readerArchiveOptions: new() { OperationBudget = budget }).Build();
             archive.Position = 0;
             Assert.Throws<ReaderResourceLimitException>(() => budgeted.Enumerate(archive, "notes.txt.gz", new() { ComputeHashes = false }).ToArray());
         }

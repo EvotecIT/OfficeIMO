@@ -111,7 +111,7 @@ public sealed class ArchiveInspectionLimitsTests {
             else bytes[48] = 2; // A file offset beyond the declared one-byte folder.
         }
         using var source = new MemoryStream(bytes); source.Position = 2;
-        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source)); Assert.Equal(2, source.Position);
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source)); Assert.Equal(2, source.Position);
     }
 
     [Fact]

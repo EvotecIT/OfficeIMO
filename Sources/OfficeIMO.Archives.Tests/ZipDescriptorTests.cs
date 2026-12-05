@@ -23,7 +23,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = PatchHeaders(StoredMemberZip(), uncompressedDelta: 1);
         using var fixture = new ArchiveFixtures();
         int selectionCalls = 0;
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => { selectionCalls++; return include; } }));
         Assert.Equal(0, selectionCalls);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -52,7 +52,7 @@ public sealed partial class ZipExtractionTests {
         Assert.False(OfficeArchiveSafety.ScanZipCentralDirectory(stream, zip.Length, 10).IsValid);
         Assert.Equal(5, stream.Position);
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -87,7 +87,7 @@ public sealed partial class ZipExtractionTests {
         if (kind == 4) compressed = Array.Empty<byte>();
         using var fixture = new ArchiveFixtures();
         byte[] zip = DirectoryZip(compressed, method, kind >= 3 ? 1U : 0U);
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
         Assert.False(Directory.Exists(fixture.Destination));
         Assert.Empty(Directory.GetDirectories(fixture.Root, ".officeimo-archive-*"));
@@ -186,7 +186,7 @@ public sealed partial class ZipExtractionTests {
         byte[] zip = original.Concat(comment).ToArray();
         Assert.False(OfficeArchiveSafety.ScanZipCentralDirectory(zip, 10).IsValid);
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
     }
 
     private sealed class LargeCommentDirectoryStream : Stream {
@@ -243,7 +243,7 @@ public sealed partial class ZipExtractionTests {
         // Its first 12 bytes resemble a valid classic descriptor, but its ZIP64 expanded size contradicts the directory.
         byte[] invalid = EmptyDescriptorZip(signature, local64, central64, 1);
         using (var fixture = new ArchiveFixtures()) {
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(invalid), fixture.Destination,
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(invalid), fixture.Destination,
                 new ArchiveExtractionOptions { IncludeFile = _ => false }));
             Assert.False(Directory.Exists(fixture.Destination));
         }

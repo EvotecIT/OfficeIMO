@@ -79,7 +79,7 @@ public sealed class ZipXzTests {
         using var inspection = ArchiveInspector.Open(source);
         using var destination = new MemoryStream();
         destination.WriteByte(0x5b);
-        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         Assert.Equal(new byte[] { 0x5b }, destination.ToArray());
     }
 
@@ -96,7 +96,7 @@ public sealed class ZipXzTests {
 
         using var source = new MemoryStream(archive, writable: false);
         using var inspection = ArchiveInspector.Open(source);
-        Assert.Equal(new[] { ArchiveCompression.Xz, ArchiveCompression.Store, ArchiveCompression.Store },
+        Assert.Equal(new[] { ArchiveCompression.Xz, ArchiveCompression.Stored, ArchiveCompression.Stored },
             inspection.Entries.Select(entry => entry.Compression));
         Assert.Equal(new[] { (long)plain.Length, 0, 0 }, inspection.Entries.Select(entry => entry.Length));
         var entries = ArchiveReader.ReadZip(archive);
@@ -135,14 +135,14 @@ public sealed class ZipXzTests {
     public void NativeEmptyZipMemberUsesStore() {
         using var source = new MemoryStream(Fixture("native-empty-store.zip"), writable: false);
         using var inspection = ArchiveInspector.Open(source);
-        Assert.Equal(ArchiveCompression.Store, Assert.Single(inspection.Entries).Compression);
+        Assert.Equal(ArchiveCompression.Stored, Assert.Single(inspection.Entries).Compression);
         Assert.Equal(Fixture("empty.bin"), Assert.Single(ArchiveReader.ReadZip(Fixture("native-empty-store.zip"))).Data);
     }
 
     private static byte[] Write(bool descriptors, byte[] plain, int chunkSize) {
         using var output = new ZipArchiveWriterTests.NonSeekableWriteStream();
         using var writer = new ZipArchiveWriter(output,
-            new ZipArchiveWriterOptions { Compression = ZipCompressionMethod.Xz, UseDataDescriptors = descriptors }, leaveOpen: true);
+            new ZipArchiveWriterOptions { Compression = ArchiveCompression.Xz, UseDataDescriptors = descriptors }, leaveOpen: true);
         using (Stream entry = writer.CreateEntry("żółć.txt")) {
             for (int position = 0; position < plain.Length; position += chunkSize)
                 entry.Write(plain, position, Math.Min(chunkSize, plain.Length - position));

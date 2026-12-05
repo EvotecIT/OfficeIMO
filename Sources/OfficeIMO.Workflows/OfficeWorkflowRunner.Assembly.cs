@@ -413,9 +413,12 @@ public sealed partial class OfficeWorkflowRunner {
             int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
             using ArchiveInspection archive = OpenBundle();
-            bool compressedTar = archive.Format is ArchiveFormat.TarGZip or ArchiveFormat.TarZstandard or ArchiveFormat.TarXz
-                or ArchiveFormat.TarLzip or ArchiveFormat.TarLz4 or ArchiveFormat.TarBZip2;
-            if (!compressedTar && archive.Format is not (ArchiveFormat.Zip or ArchiveFormat.Rar5 or ArchiveFormat.RarLegacy or ArchiveFormat.SevenZip or ArchiveFormat.Tar))
+            ArchiveFormat format = archive.Format;
+            bool compressedTar = format.Container == ArchiveContainer.Tar && format.Compression is ArchiveCompression.GZip
+                or ArchiveCompression.Zstandard or ArchiveCompression.Xz or ArchiveCompression.Lzip or ArchiveCompression.Lz4
+                or ArchiveCompression.BZip2;
+            if (!compressedTar && format != ArchiveFormat.Tar && format.Container is not (ArchiveContainer.Zip or ArchiveContainer.Rar5
+                    or ArchiveContainer.RarLegacy or ArchiveContainer.SevenZip))
                 throw new NotSupportedException("The selected document bundle format is not supported.");
             if (archive.Entries.Count > remainingDiscoveryCapacity) throw DiscoveryLimit();
             discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
@@ -435,7 +438,7 @@ public sealed partial class OfficeWorkflowRunner {
             bool groupedRar = archive.HasRarGroupedReads;
             bool ignoreUnsupportedLegacy = archive.Format == ArchiveFormat.RarLegacy && discovered && request.Options.IgnoreDiscoveredUnsupportedFiles;
             long archiveBytesBeforeSelection = archiveBytes;
-            foreach (ArchiveInspectionEntry entry in archive.Entries
+            foreach (ArchiveEntry entry in archive.Entries
                          .OrderBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.OrdinalIgnoreCase)
                          .ThenBy(item => zip ? item.RawName : portablePaths[item.Ordinal], StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();

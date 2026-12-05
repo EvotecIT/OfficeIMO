@@ -46,4 +46,9 @@ public sealed class ArchiveCorruptionException : IOException {
 
     /// <summary>What the decoder expected at <see cref="Offset"/>, when the decoder reports it.</summary>
     public string? Expected { get; }
+
+    /// <summary>Reports malformed data found by shared parsing code, which uses <see cref="InvalidDataException"/>, as
+    /// this package's corruption exception.</summary>
+    internal static ArchiveCorruptionException From(InvalidDataException error) => new(error.Message, error);
 }
+

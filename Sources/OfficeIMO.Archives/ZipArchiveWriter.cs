@@ -352,7 +352,7 @@ public sealed partial class ZipArchiveWriter : ArchiveWriter {
     private static ZipCompressionMethod? Method(ArchiveCompression? compression, string argument) =>
         compression == null ? null : Method(compression.Value, argument);
 
-    private static ZipCompressionMethod Method(ArchiveCompression compression, string argument) => compression switch {
+    internal static ZipCompressionMethod Method(ArchiveCompression compression, string argument) => compression switch {
         ArchiveCompression.Stored => ZipCompressionMethod.Stored,
         ArchiveCompression.Deflate => ZipCompressionMethod.Deflate,
         ArchiveCompression.BZip2 => ZipCompressionMethod.BZip2,

@@ -84,26 +84,28 @@ public sealed partial class ArchiveInspection {
     /// <param name="cancellationToken">Cancellation for decoding and copying.</param>
     public IReadOnlyList<ArchiveEntryData> ReadFiles(Func<ArchiveEntry, bool>? include = null,
         CancellationToken cancellationToken = default) {
-        ThrowIfDisposed();
-        var ordinals = new List<int>();
-        foreach (ArchiveEntry entry in Entries) {
-            if (entry.Kind == ArchiveEntryKind.File && (include == null || include(entry))) ordinals.Add(entry.Ordinal);
-        }
-        if (ordinals.Count == 0) return Array.Empty<ArchiveEntryData>();
-        using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken);
-        var files = new ArchiveEntryData[batch.Members.Count];
-        for (int index = 0; index < files.Length; index++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            ArchiveReadMember member = batch.Members[index];
-            var bytes = new byte[checked((int)member.Entry.Length)];
-            int offset = 0;
-            while (offset < bytes.Length) {
-                int read = member.Content.Read(bytes, offset, bytes.Length - offset);
-                if (read <= 0) throw new ArchiveCorruptionException(Format.ToString(), offset, "the member's declared length");
-                offset += read;
+        try {
+            ThrowIfDisposed();
+            var ordinals = new List<int>();
+            foreach (ArchiveEntry entry in Entries) {
+                if (entry.Kind == ArchiveEntryKind.File && (include == null || include(entry))) ordinals.Add(entry.Ordinal);
             }
-            files[index] = new ArchiveEntryData(member.Entry, bytes);
-        }
-        return files;
+            if (ordinals.Count == 0) return Array.Empty<ArchiveEntryData>();
+            using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken);
+            var files = new ArchiveEntryData[batch.Members.Count];
+            for (int index = 0; index < files.Length; index++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                ArchiveReadMember member = batch.Members[index];
+                var bytes = new byte[checked((int)member.Entry.Length)];
+                int offset = 0;
+                while (offset < bytes.Length) {
+                    int read = member.Content.Read(bytes, offset, bytes.Length - offset);
+                    if (read <= 0) throw new ArchiveCorruptionException(Format.ToString(), offset, "the member's declared length");
+                    offset += read;
+                }
+                files[index] = new ArchiveEntryData(member.Entry, bytes);
+            }
+            return files;
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 }
