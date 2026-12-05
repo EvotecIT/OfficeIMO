@@ -1059,7 +1059,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordBibliographySourceType value) => GetToken(value, WordBibliographySourceTypeTokens);
+    internal static string ToOpenXmlToken(this WordBibliographySourceType value) =>
+        (uint)(int)value < (uint)WordBibliographySourceTypeTokens.Length ? WordBibliographySourceTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordImageBlackWhiteModeTokens = {
         "clr",
@@ -1081,7 +1082,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordImageBlackWhiteMode value) => GetToken(value, WordImageBlackWhiteModeTokens);
+    internal static string ToOpenXmlToken(this WordImageBlackWhiteMode value) =>
+        (uint)(int)value < (uint)WordImageBlackWhiteModeTokens.Length ? WordImageBlackWhiteModeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordImageCompressionQualityTokens = {
         "email",
@@ -1097,7 +1099,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordImageCompressionQuality value) => GetToken(value, WordImageCompressionQualityTokens);
+    internal static string ToOpenXmlToken(this WordImageCompressionQuality value) =>
+        (uint)(int)value < (uint)WordImageCompressionQualityTokens.Length ? WordImageCompressionQualityTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordChartBarDirectionTokens = {
         "bar",
@@ -1110,7 +1113,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordChartBarDirection value) => GetToken(value, WordChartBarDirectionTokens);
+    internal static string ToOpenXmlToken(this WordChartBarDirection value) =>
+        (uint)(int)value < (uint)WordChartBarDirectionTokens.Length ? WordChartBarDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordChartBarGroupingTokens = {
         "percentStacked",
@@ -1125,7 +1129,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordChartBarGrouping value) => GetToken(value, WordChartBarGroupingTokens);
+    internal static string ToOpenXmlToken(this WordChartBarGrouping value) =>
+        (uint)(int)value < (uint)WordChartBarGroupingTokens.Length ? WordChartBarGroupingTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTextBoxHorizontalSizeReferenceTokens = {
         "margin",
@@ -1142,7 +1147,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTextBoxHorizontalSizeReference value) => GetToken(value, WordTextBoxHorizontalSizeReferenceTokens);
+    internal static string ToOpenXmlToken(this WordTextBoxHorizontalSizeReference value) =>
+        (uint)(int)value < (uint)WordTextBoxHorizontalSizeReferenceTokens.Length ? WordTextBoxHorizontalSizeReferenceTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordBorderStyleTokens = {
         "nil",
@@ -1350,7 +1356,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordBorderStyle value) => GetToken(value, WordBorderStyleTokens);
+    internal static string ToOpenXmlToken(this WordBorderStyle value) =>
+        (uint)(int)value < (uint)WordBorderStyleTokens.Length ? WordBorderStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordCharacterSpacingTokens = {
         "doNotCompress",
@@ -1364,7 +1371,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordCharacterSpacing value) => GetToken(value, WordCharacterSpacingTokens);
+    internal static string ToOpenXmlToken(this WordCharacterSpacing value) =>
+        (uint)(int)value < (uint)WordCharacterSpacingTokens.Length ? WordCharacterSpacingTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordEndnotePositionTokens = {
         "sectEnd",
@@ -1377,7 +1385,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordEndnotePosition value) => GetToken(value, WordEndnotePositionTokens);
+    internal static string ToOpenXmlToken(this WordEndnotePosition value) =>
+        (uint)(int)value < (uint)WordEndnotePositionTokens.Length ? WordEndnotePositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordFootnotePositionTokens = {
         "pageBottom",
@@ -1391,7 +1400,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordFootnotePosition value) => GetToken(value, WordFootnotePositionTokens);
+    internal static string ToOpenXmlToken(this WordFootnotePosition value) =>
+        (uint)(int)value < (uint)WordFootnotePositionTokens.Length ? WordFootnotePositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordHighlightColorTokens = {
         "black",
@@ -1419,7 +1429,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordHighlightColor value) => GetToken(value, WordHighlightColorTokens);
+    internal static string ToOpenXmlToken(this WordHighlightColor value) =>
+        (uint)(int)value < (uint)WordHighlightColorTokens.Length ? WordHighlightColorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableHorizontalAlignmentTokens = {
         "left",
@@ -1435,7 +1446,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableHorizontalAlignment value) => GetToken(value, WordTableHorizontalAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordTableHorizontalAlignment value) =>
+        (uint)(int)value < (uint)WordTableHorizontalAlignmentTokens.Length ? WordTableHorizontalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableHorizontalAnchorTokens = {
         "text",
@@ -1449,7 +1461,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableHorizontalAnchor value) => GetToken(value, WordTableHorizontalAnchorTokens);
+    internal static string ToOpenXmlToken(this WordTableHorizontalAnchor value) =>
+        (uint)(int)value < (uint)WordTableHorizontalAnchorTokens.Length ? WordTableHorizontalAnchorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordListLevelAlignmentTokens = {
         "left",
@@ -1463,7 +1476,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordListLevelAlignment value) => GetToken(value, WordListLevelAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordListLevelAlignment value) =>
+        (uint)(int)value < (uint)WordListLevelAlignmentTokens.Length ? WordListLevelAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordListLevelSuffixTokens = {
         "tab",
@@ -1477,7 +1491,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordListLevelSuffix value) => GetToken(value, WordListLevelSuffixTokens);
+    internal static string ToOpenXmlToken(this WordListLevelSuffix value) =>
+        (uint)(int)value < (uint)WordListLevelSuffixTokens.Length ? WordListLevelSuffixTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordLineSpacingRuleTokens = {
         "auto",
@@ -1491,7 +1506,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordLineSpacingRule value) => GetToken(value, WordLineSpacingRuleTokens);
+    internal static string ToOpenXmlToken(this WordLineSpacingRule value) =>
+        (uint)(int)value < (uint)WordLineSpacingRuleTokens.Length ? WordLineSpacingRuleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordCellMergeTokens = {
         "continue",
@@ -1504,7 +1520,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordCellMerge value) => GetToken(value, WordCellMergeTokens);
+    internal static string ToOpenXmlToken(this WordCellMerge value) =>
+        (uint)(int)value < (uint)WordCellMergeTokens.Length ? WordCellMergeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordNumberFormatTokens = {
         "decimal",
@@ -1578,7 +1595,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordNumberFormat value) => GetToken(value, WordNumberFormatTokens);
+    internal static string ToOpenXmlToken(this WordNumberFormat value) =>
+        (uint)(int)value < (uint)WordNumberFormatTokens.Length ? WordNumberFormatTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordZoomPresetTokens = {
         "none",
@@ -1593,7 +1611,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordZoomPreset value) => GetToken(value, WordZoomPresetTokens);
+    internal static string ToOpenXmlToken(this WordZoomPreset value) =>
+        (uint)(int)value < (uint)WordZoomPresetTokens.Length ? WordZoomPresetTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordNoteNumberRestartTokens = {
         "continuous",
@@ -1607,7 +1626,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordNoteNumberRestart value) => GetToken(value, WordNoteNumberRestartTokens);
+    internal static string ToOpenXmlToken(this WordNoteNumberRestart value) =>
+        (uint)(int)value < (uint)WordNoteNumberRestartTokens.Length ? WordNoteNumberRestartTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordShadingPatternTokens = {
         "nil",
@@ -1656,7 +1676,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordShadingPattern value) => GetToken(value, WordShadingPatternTokens);
+    internal static string ToOpenXmlToken(this WordShadingPattern value) =>
+        (uint)(int)value < (uint)WordShadingPatternTokens.Length ? WordShadingPatternTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTabLeaderTokens = {
         "none",
@@ -1673,7 +1694,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTabLeader value) => GetToken(value, WordTabLeaderTokens);
+    internal static string ToOpenXmlToken(this WordTabLeader value) =>
+        (uint)(int)value < (uint)WordTabLeaderTokens.Length ? WordTabLeaderTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTabAlignmentTokens = {
         "clear",
@@ -1693,7 +1715,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTabAlignment value) => GetToken(value, WordTabAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordTabAlignment value) =>
+        (uint)(int)value < (uint)WordTabAlignmentTokens.Length ? WordTabAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableOverlapTokens = {
         "never",
@@ -1706,7 +1729,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableOverlap value) => GetToken(value, WordTableOverlapTokens);
+    internal static string ToOpenXmlToken(this WordTableOverlap value) =>
+        (uint)(int)value < (uint)WordTableOverlapTokens.Length ? WordTableOverlapTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableAlignmentTokens = {
         "left",
@@ -1720,7 +1744,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableAlignment value) => GetToken(value, WordTableAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordTableAlignment value) =>
+        (uint)(int)value < (uint)WordTableAlignmentTokens.Length ? WordTableAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableWidthUnitTokens = {
         "nil",
@@ -1735,7 +1760,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableWidthUnit value) => GetToken(value, WordTableWidthUnitTokens);
+    internal static string ToOpenXmlToken(this WordTableWidthUnit value) =>
+        (uint)(int)value < (uint)WordTableWidthUnitTokens.Length ? WordTableWidthUnitTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordThemeColorTokens = {
         "dark1",
@@ -1763,7 +1789,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordThemeColor value) => GetToken(value, WordThemeColorTokens);
+    internal static string ToOpenXmlToken(this WordThemeColor value) =>
+        (uint)(int)value < (uint)WordThemeColorTokens.Length ? WordThemeColorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableVerticalPositionAlignmentTokens = {
         "inline",
@@ -1780,7 +1807,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableVerticalPositionAlignment value) => GetToken(value, WordTableVerticalPositionAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordTableVerticalPositionAlignment value) =>
+        (uint)(int)value < (uint)WordTableVerticalPositionAlignmentTokens.Length ? WordTableVerticalPositionAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTableVerticalAnchorTokens = {
         "text",
@@ -1794,7 +1822,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordTableVerticalAnchor value) => GetToken(value, WordTableVerticalAnchorTokens);
+    internal static string ToOpenXmlToken(this WordTableVerticalAnchor value) =>
+        (uint)(int)value < (uint)WordTableVerticalAnchorTokens.Length ? WordTableVerticalAnchorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordVerticalTextPositionTokens = {
         "baseline",
@@ -1808,7 +1837,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordVerticalTextPosition value) => GetToken(value, WordVerticalTextPositionTokens);
+    internal static string ToOpenXmlToken(this WordVerticalTextPosition value) =>
+        (uint)(int)value < (uint)WordVerticalTextPositionTokens.Length ? WordVerticalTextPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordVerticalCharacterAlignmentTokens = {
         "top",
@@ -1824,7 +1854,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this WordVerticalCharacterAlignment value) => GetToken(value, WordVerticalCharacterAlignmentTokens);
+    internal static string ToOpenXmlToken(this WordVerticalCharacterAlignment value) =>
+        (uint)(int)value < (uint)WordVerticalCharacterAlignmentTokens.Length ? WordVerticalCharacterAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartLegendPositionTokens = {
         "b",
@@ -1840,7 +1871,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) => GetToken(value, OfficeChartLegendPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) =>
+        (uint)(int)value < (uint)OfficeChartLegendPositionTokens.Length ? OfficeChartLegendPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficePresetShapeTypeTokens = {
         "line",
@@ -2038,7 +2070,8 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficePresetShapeType value) => GetToken(value, OfficePresetShapeTypeTokens);
+    internal static string ToOpenXmlToken(this OfficePresetShapeType value) =>
+        (uint)(int)value < (uint)OfficePresetShapeTypeTokens.Length ? OfficePresetShapeTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficePageOrientationTokens = {
         "portrait",
@@ -2051,12 +2084,10 @@ internal static class WordOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficePageOrientation value) => GetToken(value, OfficePageOrientationTokens);
+    internal static string ToOpenXmlToken(this OfficePageOrientation value) =>
+        (uint)(int)value < (uint)OfficePageOrientationTokens.Length ? OfficePageOrientationTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static string GetToken<TEnum>(TEnum value, string[] tokens) where TEnum : struct, Enum {
-        int index = Convert.ToInt32(value, CultureInfo.InvariantCulture);
-        if ((uint)index >= (uint)tokens.Length) throw new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
-        return tokens[index];
-    }
+    private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
+        new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
 
 }

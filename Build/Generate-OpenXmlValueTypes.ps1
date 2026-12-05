@@ -85,16 +85,15 @@ if (-not $SkipMappings) {
         [void] $builder.AppendLine('        return index >= 0;')
         [void] $builder.AppendLine('    }')
         [void] $builder.AppendLine()
-        [void] $builder.AppendLine("    internal static string ToOpenXmlToken(this $($model.OfficeType) value) => GetToken(value, $tokenField);")
+        [void] $builder.AppendLine("    internal static string ToOpenXmlToken(this $($model.OfficeType) value) =>")
+        [void] $builder.AppendLine("        (uint)(int)value < (uint)$tokenField.Length ? $tokenField[(int)value] : throw UnsupportedValue(value);")
         [void] $builder.AppendLine()
     }
     }
 
-    [void] $builder.AppendLine('    private static string GetToken<TEnum>(TEnum value, string[] tokens) where TEnum : struct, Enum {')
-    [void] $builder.AppendLine('        int index = Convert.ToInt32(value, CultureInfo.InvariantCulture);')
-    [void] $builder.AppendLine('        if ((uint)index >= (uint)tokens.Length) throw new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");')
-    [void] $builder.AppendLine('        return tokens[index];')
-    [void] $builder.AppendLine('    }')
+    # The token lookup casts the value rather than converting it, so writing a token allocates nothing.
+    [void] $builder.AppendLine('    private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>')
+    [void] $builder.AppendLine('        new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");')
     [void] $builder.AppendLine()
     [void] $builder.AppendLine('}')
 }

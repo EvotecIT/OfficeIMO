@@ -232,6 +232,30 @@ namespace OfficeIMO.Tests {
             Assert.Contains(reopened.Sheets[0].EnumerateCells(), cell => cell.Row == 160 && Equals(cell.Value, "overwritten"));
         }
 
+        // An imported row format reaches the cells written into that row later, as it does on the worksheet.
+        [Fact]
+        public void CellValueBuffer_CellsInAFormattedRowTakeTheRowFormat() {
+            using MemoryStream output = SaveWorkbook(document => {
+                ExcelSheet sheet = document.AddSheet("Data");
+                ExcelSheet other = document.AddSheet("Other");
+                other.Cell(1, 1).Value("Header");
+                other.Cell(1, 1).Bold();
+                uint bold = ExcelWorksheetScan.Cells(other.GetOrCreateSheetData()).Single().StyleIndex!.Value;
+                sheet.SetRowStyleIndex(300, bold, save: false);
+                WriteBufferedRows(sheet, firstRow: 1, rows: 100);
+                sheet.Cell(300, 1).Value("plain");
+                sheet.Cell(300, 2).Value("styled");
+                sheet.Cell(300, 2).Italic();
+            }, options: null);
+
+            using ExcelDocument reopened = ExcelDocument.Load(output);
+            var fonts = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<Font>().ToList();
+            Assert.NotNull(fonts[(int)FormatOf(reopened, "A300").FontId!.Value].Bold);
+            Font styled = fonts[(int)FormatOf(reopened, "B300").FontId!.Value];
+            Assert.NotNull(styled.Bold);
+            Assert.NotNull(styled.Italic);
+        }
+
         [Fact]
         public void CellValueBuffer_LargeSheetKeepsAFormatOnItsLastCells() {
             const int rows = 15000;

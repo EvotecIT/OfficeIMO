@@ -545,7 +545,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelSparklineType value) => GetToken(value, ExcelSparklineTypeTokens);
+    internal static string ToOpenXmlToken(this ExcelSparklineType value) =>
+        (uint)(int)value < (uint)ExcelSparklineTypeTokens.Length ? ExcelSparklineTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelBorderStyleTokens = {
         "none",
@@ -570,7 +571,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelBorderStyle value) => GetToken(value, ExcelBorderStyleTokens);
+    internal static string ToOpenXmlToken(this ExcelBorderStyle value) =>
+        (uint)(int)value < (uint)ExcelBorderStyleTokens.Length ? ExcelBorderStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelCellValueTypeTokens = {
         "b",
@@ -588,7 +590,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelCellValueType value) => GetToken(value, ExcelCellValueTypeTokens);
+    internal static string ToOpenXmlToken(this ExcelCellValueType value) =>
+        (uint)(int)value < (uint)ExcelCellValueTypeTokens.Length ? ExcelCellValueTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelConditionalFormatTypeTokens = {
         "expression",
@@ -617,7 +620,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelConditionalFormatType value) => GetToken(value, ExcelConditionalFormatTypeTokens);
+    internal static string ToOpenXmlToken(this ExcelConditionalFormatType value) =>
+        (uint)(int)value < (uint)ExcelConditionalFormatTypeTokens.Length ? ExcelConditionalFormatTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelConditionalFormattingOperatorTokens = {
         "lessThan",
@@ -640,7 +644,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelConditionalFormattingOperator value) => GetToken(value, ExcelConditionalFormattingOperatorTokens);
+    internal static string ToOpenXmlToken(this ExcelConditionalFormattingOperator value) =>
+        (uint)(int)value < (uint)ExcelConditionalFormattingOperatorTokens.Length ? ExcelConditionalFormattingOperatorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotDataFunctionTokens = {
         "average",
@@ -662,7 +667,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotDataFunction value) => GetToken(value, ExcelPivotDataFunctionTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotDataFunction value) =>
+        (uint)(int)value < (uint)ExcelPivotDataFunctionTokens.Length ? ExcelPivotDataFunctionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelDataValidationErrorStyleTokens = {
         "stop",
@@ -676,7 +682,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelDataValidationErrorStyle value) => GetToken(value, ExcelDataValidationErrorStyleTokens);
+    internal static string ToOpenXmlToken(this ExcelDataValidationErrorStyle value) =>
+        (uint)(int)value < (uint)ExcelDataValidationErrorStyleTokens.Length ? ExcelDataValidationErrorStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelDataValidationOperatorTokens = {
         "between",
@@ -695,7 +702,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelDataValidationOperator value) => GetToken(value, ExcelDataValidationOperatorTokens);
+    internal static string ToOpenXmlToken(this ExcelDataValidationOperator value) =>
+        (uint)(int)value < (uint)ExcelDataValidationOperatorTokens.Length ? ExcelDataValidationOperatorTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotFieldSortTokens = {
         "manual",
@@ -709,7 +717,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotFieldSort value) => GetToken(value, ExcelPivotFieldSortTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotFieldSort value) =>
+        (uint)(int)value < (uint)ExcelPivotFieldSortTokens.Length ? ExcelPivotFieldSortTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotGroupByTokens = {
         "range",
@@ -728,7 +737,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotGroupBy value) => GetToken(value, ExcelPivotGroupByTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotGroupBy value) =>
+        (uint)(int)value < (uint)ExcelPivotGroupByTokens.Length ? ExcelPivotGroupByTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelHorizontalAlignmentTokens = {
         "general",
@@ -747,7 +757,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelHorizontalAlignment value) => GetToken(value, ExcelHorizontalAlignmentTokens);
+    internal static string ToOpenXmlToken(this ExcelHorizontalAlignment value) =>
+        (uint)(int)value < (uint)ExcelHorizontalAlignmentTokens.Length ? ExcelHorizontalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelIconSetTokens = {
         "3Arrows",
@@ -775,7 +786,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelIconSet value) => GetToken(value, ExcelIconSetTokens);
+    internal static string ToOpenXmlToken(this ExcelIconSet value) =>
+        (uint)(int)value < (uint)ExcelIconSetTokens.Length ? ExcelIconSetTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotFilterTypeTokens = {
         "unknown",
@@ -852,7 +864,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotFilterType value) => GetToken(value, ExcelPivotFilterTypeTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotFilterType value) =>
+        (uint)(int)value < (uint)ExcelPivotFilterTypeTokens.Length ? ExcelPivotFilterTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotTableAxisTokens = {
         "axisRow",
@@ -867,7 +880,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotTableAxis value) => GetToken(value, ExcelPivotTableAxisTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotTableAxis value) =>
+        (uint)(int)value < (uint)ExcelPivotTableAxisTokens.Length ? ExcelPivotTableAxisTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelPivotShowDataAsTokens = {
         "normal",
@@ -887,7 +901,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelPivotShowDataAs value) => GetToken(value, ExcelPivotShowDataAsTokens);
+    internal static string ToOpenXmlToken(this ExcelPivotShowDataAs value) =>
+        (uint)(int)value < (uint)ExcelPivotShowDataAsTokens.Length ? ExcelPivotShowDataAsTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelConditionalTimePeriodTokens = {
         "today",
@@ -908,7 +923,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelConditionalTimePeriod value) => GetToken(value, ExcelConditionalTimePeriodTokens);
+    internal static string ToOpenXmlToken(this ExcelConditionalTimePeriod value) =>
+        (uint)(int)value < (uint)ExcelConditionalTimePeriodTokens.Length ? ExcelConditionalTimePeriodTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelTableTotalsFunctionTokens = {
         "none",
@@ -929,7 +945,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelTableTotalsFunction value) => GetToken(value, ExcelTableTotalsFunctionTokens);
+    internal static string ToOpenXmlToken(this ExcelTableTotalsFunction value) =>
+        (uint)(int)value < (uint)ExcelTableTotalsFunctionTokens.Length ? ExcelTableTotalsFunctionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelUnderlineStyleTokens = {
         "single",
@@ -945,7 +962,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelUnderlineStyle value) => GetToken(value, ExcelUnderlineStyleTokens);
+    internal static string ToOpenXmlToken(this ExcelUnderlineStyle value) =>
+        (uint)(int)value < (uint)ExcelUnderlineStyleTokens.Length ? ExcelUnderlineStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelVerticalTextAlignmentTokens = {
         "baseline",
@@ -959,7 +977,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelVerticalTextAlignment value) => GetToken(value, ExcelVerticalTextAlignmentTokens);
+    internal static string ToOpenXmlToken(this ExcelVerticalTextAlignment value) =>
+        (uint)(int)value < (uint)ExcelVerticalTextAlignmentTokens.Length ? ExcelVerticalTextAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelVerticalAlignmentTokens = {
         "top",
@@ -975,7 +994,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this ExcelVerticalAlignment value) => GetToken(value, ExcelVerticalAlignmentTokens);
+    internal static string ToOpenXmlToken(this ExcelVerticalAlignment value) =>
+        (uint)(int)value < (uint)ExcelVerticalAlignmentTokens.Length ? ExcelVerticalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartDisplayUnitTokens = {
         "hundreds",
@@ -995,7 +1015,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartDisplayUnit value) => GetToken(value, OfficeChartDisplayUnitTokens);
+    internal static string ToOpenXmlToken(this OfficeChartDisplayUnit value) =>
+        (uint)(int)value < (uint)OfficeChartDisplayUnitTokens.Length ? OfficeChartDisplayUnitTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisCrossBetweenTokens = {
         "between",
@@ -1008,7 +1029,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisCrossBetween value) => GetToken(value, OfficeChartAxisCrossBetweenTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisCrossBetween value) =>
+        (uint)(int)value < (uint)OfficeChartAxisCrossBetweenTokens.Length ? OfficeChartAxisCrossBetweenTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisCrossingPositionTokens = {
         "autoZero",
@@ -1022,7 +1044,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisCrossingPosition value) => GetToken(value, OfficeChartAxisCrossingPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisCrossingPosition value) =>
+        (uint)(int)value < (uint)OfficeChartAxisCrossingPositionTokens.Length ? OfficeChartAxisCrossingPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartDataLabelPositionTokens = {
         "bestFit",
@@ -1042,7 +1065,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartDataLabelPosition value) => GetToken(value, OfficeChartDataLabelPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartDataLabelPosition value) =>
+        (uint)(int)value < (uint)OfficeChartDataLabelPositionTokens.Length ? OfficeChartDataLabelPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartLegendPositionTokens = {
         "b",
@@ -1058,7 +1082,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) => GetToken(value, OfficeChartLegendPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) =>
+        (uint)(int)value < (uint)OfficeChartLegendPositionTokens.Length ? OfficeChartLegendPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartMarkerShapeTokens = {
         "auto",
@@ -1081,7 +1106,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartMarkerShape value) => GetToken(value, OfficeChartMarkerShapeTokens);
+    internal static string ToOpenXmlToken(this OfficeChartMarkerShape value) =>
+        (uint)(int)value < (uint)OfficeChartMarkerShapeTokens.Length ? OfficeChartMarkerShapeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisTickLabelPositionTokens = {
         "high",
@@ -1096,7 +1122,8 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisTickLabelPosition value) => GetToken(value, OfficeChartAxisTickLabelPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisTickLabelPosition value) =>
+        (uint)(int)value < (uint)OfficeChartAxisTickLabelPositionTokens.Length ? OfficeChartAxisTickLabelPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartTrendlineTypeTokens = {
         "exp",
@@ -1113,12 +1140,10 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartTrendlineType value) => GetToken(value, OfficeChartTrendlineTypeTokens);
+    internal static string ToOpenXmlToken(this OfficeChartTrendlineType value) =>
+        (uint)(int)value < (uint)OfficeChartTrendlineTypeTokens.Length ? OfficeChartTrendlineTypeTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static string GetToken<TEnum>(TEnum value, string[] tokens) where TEnum : struct, Enum {
-        int index = Convert.ToInt32(value, CultureInfo.InvariantCulture);
-        if ((uint)index >= (uint)tokens.Length) throw new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
-        return tokens[index];
-    }
+    private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
+        new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
 
 }

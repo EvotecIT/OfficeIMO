@@ -89,6 +89,7 @@ namespace OfficeIMO.Excel {
 
             _excelDocument.MaterializeDeferredDataSetImport();
             WriteLock(() => {
+                MaterializePendingDirectCellValues();
                 ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
                 ExcelGridRow row = GetOrCreateRowElement(sheetData, rowIndex);
                 row.StyleIndex = styleIndex;

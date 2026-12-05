@@ -377,7 +377,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointChartGrouping value) => GetToken(value, PowerPointChartGroupingTokens);
+    internal static string ToOpenXmlToken(this PowerPointChartGrouping value) =>
+        (uint)(int)value < (uint)PowerPointChartGroupingTokens.Length ? PowerPointChartGroupingTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointLineEndLengthTokens = {
         "sm",
@@ -391,7 +392,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointLineEndLength value) => GetToken(value, PowerPointLineEndLengthTokens);
+    internal static string ToOpenXmlToken(this PowerPointLineEndLength value) =>
+        (uint)(int)value < (uint)PowerPointLineEndLengthTokens.Length ? PowerPointLineEndLengthTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointLineEndWidthTokens = {
         "sm",
@@ -405,7 +407,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointLineEndWidth value) => GetToken(value, PowerPointLineEndWidthTokens);
+    internal static string ToOpenXmlToken(this PowerPointLineEndWidth value) =>
+        (uint)(int)value < (uint)PowerPointLineEndWidthTokens.Length ? PowerPointLineEndWidthTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointLineDashStyleTokens = {
         "solid",
@@ -427,7 +430,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointLineDashStyle value) => GetToken(value, PowerPointLineDashStyleTokens);
+    internal static string ToOpenXmlToken(this PowerPointLineDashStyle value) =>
+        (uint)(int)value < (uint)PowerPointLineDashStyleTokens.Length ? PowerPointLineDashStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointRectangleAlignmentTokens = {
         "tl",
@@ -447,7 +451,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointRectangleAlignment value) => GetToken(value, PowerPointRectangleAlignmentTokens);
+    internal static string ToOpenXmlToken(this PowerPointRectangleAlignment value) =>
+        (uint)(int)value < (uint)PowerPointRectangleAlignmentTokens.Length ? PowerPointRectangleAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointTextAlignmentTokens = {
         "l",
@@ -465,7 +470,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointTextAlignment value) => GetToken(value, PowerPointTextAlignmentTokens);
+    internal static string ToOpenXmlToken(this PowerPointTextAlignment value) =>
+        (uint)(int)value < (uint)PowerPointTextAlignmentTokens.Length ? PowerPointTextAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointTextVerticalAlignmentTokens = {
         "t",
@@ -479,7 +485,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointTextVerticalAlignment value) => GetToken(value, PowerPointTextVerticalAlignmentTokens);
+    internal static string ToOpenXmlToken(this PowerPointTextVerticalAlignment value) =>
+        (uint)(int)value < (uint)PowerPointTextVerticalAlignmentTokens.Length ? PowerPointTextVerticalAlignmentTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointNumberingSchemeTokens = {
         "alphaLcParenBoth",
@@ -531,7 +538,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointNumberingScheme value) => GetToken(value, PowerPointNumberingSchemeTokens);
+    internal static string ToOpenXmlToken(this PowerPointNumberingScheme value) =>
+        (uint)(int)value < (uint)PowerPointNumberingSchemeTokens.Length ? PowerPointNumberingSchemeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointUnderlineStyleTokens = {
         "none",
@@ -560,7 +568,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointUnderlineStyle value) => GetToken(value, PowerPointUnderlineStyleTokens);
+    internal static string ToOpenXmlToken(this PowerPointUnderlineStyle value) =>
+        (uint)(int)value < (uint)PowerPointUnderlineStyleTokens.Length ? PowerPointUnderlineStyleTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointTextDirectionTokens = {
         "horz",
@@ -578,7 +587,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointTextDirection value) => GetToken(value, PowerPointTextDirectionTokens);
+    internal static string ToOpenXmlToken(this PowerPointTextDirection value) =>
+        (uint)(int)value < (uint)PowerPointTextDirectionTokens.Length ? PowerPointTextDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointAnimationCommandTokens = {
         "evt",
@@ -592,7 +602,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointAnimationCommand value) => GetToken(value, PowerPointAnimationCommandTokens);
+    internal static string ToOpenXmlToken(this PowerPointAnimationCommand value) =>
+        (uint)(int)value < (uint)PowerPointAnimationCommandTokens.Length ? PowerPointAnimationCommandTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointPlaceholderDirectionTokens = {
         "horz",
@@ -605,7 +616,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointPlaceholderDirection value) => GetToken(value, PowerPointPlaceholderDirectionTokens);
+    internal static string ToOpenXmlToken(this PowerPointPlaceholderDirection value) =>
+        (uint)(int)value < (uint)PowerPointPlaceholderDirectionTokens.Length ? PowerPointPlaceholderDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointOleFollowColorSchemeTokens = {
         "none",
@@ -619,7 +631,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointOleFollowColorScheme value) => GetToken(value, PowerPointOleFollowColorSchemeTokens);
+    internal static string ToOpenXmlToken(this PowerPointOleFollowColorScheme value) =>
+        (uint)(int)value < (uint)PowerPointOleFollowColorSchemeTokens.Length ? PowerPointOleFollowColorSchemeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointPlaceholderSizeTokens = {
         "full",
@@ -633,7 +646,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointPlaceholderSize value) => GetToken(value, PowerPointPlaceholderSizeTokens);
+    internal static string ToOpenXmlToken(this PowerPointPlaceholderSize value) =>
+        (uint)(int)value < (uint)PowerPointPlaceholderSizeTokens.Length ? PowerPointPlaceholderSizeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointPlaceholderTypeTokens = {
         "title",
@@ -660,7 +674,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointPlaceholderType value) => GetToken(value, PowerPointPlaceholderTypeTokens);
+    internal static string ToOpenXmlToken(this PowerPointPlaceholderType value) =>
+        (uint)(int)value < (uint)PowerPointPlaceholderTypeTokens.Length ? PowerPointPlaceholderTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointSlideSizeTypeTokens = {
         "screen4x3",
@@ -687,7 +702,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this PowerPointSlideSizeType value) => GetToken(value, PowerPointSlideSizeTypeTokens);
+    internal static string ToOpenXmlToken(this PowerPointSlideSizeType value) =>
+        (uint)(int)value < (uint)PowerPointSlideSizeTypeTokens.Length ? PowerPointSlideSizeTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartDisplayUnitTokens = {
         "hundreds",
@@ -707,7 +723,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartDisplayUnit value) => GetToken(value, OfficeChartDisplayUnitTokens);
+    internal static string ToOpenXmlToken(this OfficeChartDisplayUnit value) =>
+        (uint)(int)value < (uint)OfficeChartDisplayUnitTokens.Length ? OfficeChartDisplayUnitTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisCrossBetweenTokens = {
         "between",
@@ -720,7 +737,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisCrossBetween value) => GetToken(value, OfficeChartAxisCrossBetweenTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisCrossBetween value) =>
+        (uint)(int)value < (uint)OfficeChartAxisCrossBetweenTokens.Length ? OfficeChartAxisCrossBetweenTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisCrossingPositionTokens = {
         "autoZero",
@@ -734,7 +752,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisCrossingPosition value) => GetToken(value, OfficeChartAxisCrossingPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisCrossingPosition value) =>
+        (uint)(int)value < (uint)OfficeChartAxisCrossingPositionTokens.Length ? OfficeChartAxisCrossingPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartDataLabelPositionTokens = {
         "bestFit",
@@ -754,7 +773,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartDataLabelPosition value) => GetToken(value, OfficeChartDataLabelPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartDataLabelPosition value) =>
+        (uint)(int)value < (uint)OfficeChartDataLabelPositionTokens.Length ? OfficeChartDataLabelPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartLegendPositionTokens = {
         "b",
@@ -770,7 +790,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) => GetToken(value, OfficeChartLegendPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartLegendPosition value) =>
+        (uint)(int)value < (uint)OfficeChartLegendPositionTokens.Length ? OfficeChartLegendPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartMarkerShapeTokens = {
         "auto",
@@ -793,7 +814,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartMarkerShape value) => GetToken(value, OfficeChartMarkerShapeTokens);
+    internal static string ToOpenXmlToken(this OfficeChartMarkerShape value) =>
+        (uint)(int)value < (uint)OfficeChartMarkerShapeTokens.Length ? OfficeChartMarkerShapeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartAxisTickLabelPositionTokens = {
         "high",
@@ -808,7 +830,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartAxisTickLabelPosition value) => GetToken(value, OfficeChartAxisTickLabelPositionTokens);
+    internal static string ToOpenXmlToken(this OfficeChartAxisTickLabelPosition value) =>
+        (uint)(int)value < (uint)OfficeChartAxisTickLabelPositionTokens.Length ? OfficeChartAxisTickLabelPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeChartTrendlineTypeTokens = {
         "exp",
@@ -825,7 +848,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeChartTrendlineType value) => GetToken(value, OfficeChartTrendlineTypeTokens);
+    internal static string ToOpenXmlToken(this OfficeChartTrendlineType value) =>
+        (uint)(int)value < (uint)OfficeChartTrendlineTypeTokens.Length ? OfficeChartTrendlineTypeTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficeLineMarkerKindTokens = {
         "none",
@@ -842,7 +866,8 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficeLineMarkerKind value) => GetToken(value, OfficeLineMarkerKindTokens);
+    internal static string ToOpenXmlToken(this OfficeLineMarkerKind value) =>
+        (uint)(int)value < (uint)OfficeLineMarkerKindTokens.Length ? OfficeLineMarkerKindTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] OfficePresetShapeTypeTokens = {
         "line",
@@ -1040,12 +1065,10 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
         return index >= 0;
     }
 
-    internal static string ToOpenXmlToken(this OfficePresetShapeType value) => GetToken(value, OfficePresetShapeTypeTokens);
+    internal static string ToOpenXmlToken(this OfficePresetShapeType value) =>
+        (uint)(int)value < (uint)OfficePresetShapeTypeTokens.Length ? OfficePresetShapeTypeTokens[(int)value] : throw UnsupportedValue(value);
 
-    private static string GetToken<TEnum>(TEnum value, string[] tokens) where TEnum : struct, Enum {
-        int index = Convert.ToInt32(value, CultureInfo.InvariantCulture);
-        if ((uint)index >= (uint)tokens.Length) throw new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
-        return tokens[index];
-    }
+    private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
+        new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");
 
 }

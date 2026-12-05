@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
 
         internal int CompactCount { get; private set; }
 
-        internal IReadOnlyList<ExcelGridCell> MarkupCells => _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
+        internal ExcelGridCellList MarkupCells => new ExcelGridCellList(_markupCells);
 
         internal bool HasOrderedCells { get; set; } = true;
 
@@ -232,10 +232,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Returns editable handles, promoting compact values when a caller needs the full cell.</summary>
         internal IReadOnlyList<ExcelGridCell> Cells() {
-            if (CompactCount == 0) return MarkupCells;
+            if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
 
             int rowIndex = RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
-            IReadOnlyList<ExcelGridCell> markupCells = MarkupCells;
+            ExcelGridCellList markupCells = MarkupCells;
             var cells = new List<ExcelGridCell>(CompactCount + markupCells.Count);
             int index = 0;
             foreach (ExcelGridCell cell in markupCells) {
@@ -332,5 +332,29 @@ namespace OfficeIMO.Excel {
 
         private bool? ReadBoolean(string name) =>
             Markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToBoolean(value) : null;
+    }
+
+    /// <summary>
+    /// A row's markup cells. Enumerating it uses the list's own enumerator, so walking every row of a large grid
+    /// allocates nothing.
+    /// </summary>
+    internal readonly struct ExcelGridCellList : IReadOnlyList<ExcelGridCell> {
+        private static readonly List<ExcelGridCell> None = new List<ExcelGridCell>(0);
+        private readonly List<ExcelGridCell>? _cells;
+
+        internal ExcelGridCellList(List<ExcelGridCell>? cells) => _cells = cells;
+
+        public int Count => _cells?.Count ?? 0;
+
+        public ExcelGridCell this[int index] => (_cells ?? None)[index];
+
+        public List<ExcelGridCell>.Enumerator GetEnumerator() => (_cells ?? None).GetEnumerator();
+
+        /// <summary>Copies the cells into a list the caller may change while it walks them.</summary>
+        internal List<ExcelGridCell> ToList() => _cells == null ? new List<ExcelGridCell>(0) : new List<ExcelGridCell>(_cells);
+
+        IEnumerator<ExcelGridCell> IEnumerable<ExcelGridCell>.GetEnumerator() => GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }
