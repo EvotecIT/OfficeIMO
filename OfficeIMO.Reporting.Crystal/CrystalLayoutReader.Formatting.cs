@@ -60,7 +60,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(border.ReadUInt16() == 0 && border.ReadUInt16() == 0, "Compacted border");
         int shadow = border.ReadUInt16();
         Require(shadow == 0 || (frame && shadow == 1), "Object shadow");
-        Require(border.ReadInt32() == 0, "Unqualified border color");
+        int color = border.ReadInt32();
+        bool hasVisibleBorder = frame || top != 0 || bottom != 0;
+        Require(color == 0 || (!hasVisibleBorder && color is > 0 and <= 0xffffff), "Unqualified border color");
         int background = border.ReadSignedInt32();
         Require(background == -1 || background is >= 0 and <= 0xffffff, "Object background color");
         Require(border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Unqualified border properties");
