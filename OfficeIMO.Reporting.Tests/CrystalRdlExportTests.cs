@@ -316,8 +316,9 @@ public sealed class CrystalRdlExportTests {
             ["Sales.Region"] = typeof(string), ["Sales.Channel"] = typeof(int), ["Sales.Amount"] = typeof(decimal)
         }, new ReportRecordExecution((_, _, _) => throw new InvalidOperationException("Authoring must be inert."),
             group: null, Array.Empty<ReportRecordSum>(), new ReportRecordSelection.NumberAtLeastParameter("Sales.Channel", "Minimum")));
-        var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, default);
-        var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, default, "N2");
+        var grid = new ReportTextAppearance(false, null, null, Frame: true, Shadow: false) { HairlineFrame = true };
+        var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, grid);
+        var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, grid, "N2");
         var matrix = new ReportCrossTabItem(new ReportRectangle(4, 6, 112, 48), "Summary",
             new ReportCrossTab(dataset.Name, "Sales.Region", "Sales.Channel", "Sales.Amount", Floating: false),
             new ReportCrossTabLayout(32, 40, 16, 16, label, label, amount, "All", RepeatRowLabels: true,
@@ -342,6 +343,14 @@ public sealed class CrystalRdlExportTests {
         var fields = xml.Descendants(Rdl + "Field").ToDictionary(field => field.Element(Rdl + "DataField")!.Value,
             field => (string)field.Attribute("Name")!);
         var tablix = Assert.Single(xml.Descendants(Rdl + "Tablix"));
+        var cells = tablix.Descendants(Rdl + "CellContents").ToArray();
+        var corner = Assert.Single(tablix.Element(Rdl + "TablixCorner")!.Descendants(Rdl + "CellContents"));
+        Assert.Empty(corner.Descendants(Rdl + "Border"));
+        Assert.All(cells.Where(cell => cell != corner), cell => {
+            var border = Assert.Single(cell.Descendants(Rdl + "Border"));
+            Assert.Equal("0.25pt", border.Element(Rdl + "Width")!.Value);
+            Assert.Equal("Solid", border.Element(Rdl + "Style")!.Value);
+        });
         var rowGroup = Assert.Single(tablix.Element(Rdl + "TablixRowHierarchy")!.Descendants(Rdl + "GroupExpression"));
         Assert.Contains($"(New System.Text.UnicodeEncoding(True, False, True)).GetBytes(CStr(Fields!{fields["Source Region"]}.Value))",
             rowGroup.Value);

@@ -116,6 +116,8 @@ The paginator places sections and items after measuring text with Core's font ow
 
 Page-count-dependent content uses bounded reflow. The first pass records dependencies on final page count. Later placement iterations recompute measured bounds as necessary and commit print-phase effects once in the qualified order. A layout that doesn't converge within the limit is a diagnostic. Fonts are a run input; a missing font uses an explicit substitution table, every substitution is listed in the result, and comparison runs require the same fonts on both sides.
 
+The qualified Crystal cross-tab grid uses centered hairline rules in PDF. Layout XLSX uses worksheet hair borders, and RDL uses quarter-point borders. The blank intersection of the row and column headings has no frame of its own.
+
 ## Outputs
 
 | Output | Source layer | Contract |

@@ -268,11 +268,12 @@ public static partial class ReportPdfExtensions {
                 OfficeLength.Points(bounds.Top + appearance.ShadowOffset));
         }
         if (appearance.BackgroundRgb.HasValue || appearance.Frame) {
-            double inset = appearance.Frame ? .5 : 0;
+            // A cross-tab grid puts adjacent cell borders on the same line.
+            double inset = appearance.Frame && !appearance.HairlineFrame ? .5 : 0;
             var box = OfficeShape.Rectangle(bounds.Width - 2 * inset, bounds.Height - 2 * inset);
             box.FillColor = Color(appearance.BackgroundRgb ?? (appearance.Shadow ? 0xffffff : null));
             box.StrokeColor = appearance.Frame ? OfficeColor.FromRgb(0, 0, 0) : null;
-            box.StrokeWidth = 1;
+            box.StrokeWidth = appearance.FrameWidth;
             canvas.Shape(box, OfficeLength.Points(bounds.Left + inset), OfficeLength.Points(bounds.Top + inset));
         }
         DrawRule(canvas, bounds, bounds.Top, item.Decoration.Top, 1);

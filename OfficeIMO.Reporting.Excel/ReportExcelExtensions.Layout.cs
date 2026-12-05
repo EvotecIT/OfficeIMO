@@ -169,12 +169,14 @@ public static partial class ReportExcelExtensions {
         if (fit.Family is { } family) cell.SetFontFamily(family);
         if (text.Appearance.TextRgb is int color) cell.SetColor(Rgb(color));
         if (text.Appearance.BackgroundRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
+        ExcelBorderStyle? frame = null;
         if (text.Appearance.Frame) {
-            sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
-            sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Thin);
+            frame = text.Appearance.HairlineFrame ? ExcelBorderStyle.Hair : ExcelBorderStyle.Thin;
+            sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, frame.Value);
+            sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, frame.Value);
         }
-        WriteHorizontalBorder(sheet, cells.Top, cells, ExcelCellBorders.Top, text.Decoration.Top, text.Appearance.Frame);
-        WriteHorizontalBorder(sheet, cells.Bottom, cells, ExcelCellBorders.Bottom, text.Decoration.Bottom, text.Appearance.Frame);
+        WriteHorizontalBorder(sheet, cells.Top, cells, ExcelCellBorders.Top, text.Decoration.Top, frame);
+        WriteHorizontalBorder(sheet, cells.Bottom, cells, ExcelCellBorders.Bottom, text.Decoration.Bottom, frame);
     }
 
     private static void WriteFill(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, int fill, string location,
@@ -185,10 +187,13 @@ public static partial class ReportExcelExtensions {
     }
 
     private static void WriteHorizontalBorder(ExcelSheet sheet, int row, ReportExcelPageGrid.CellRectangle cells,
-        ExcelCellBorders edge, ReportLineStyle style, bool frame) {
-        if (style == ReportLineStyle.None && !frame) return;
-        sheet.Range(row, cells.Left, row, cells.Right).SetBorder(edge,
-            style == ReportLineStyle.Double ? ExcelBorderStyle.Double : ExcelBorderStyle.Thin);
+        ExcelCellBorders edge, ReportLineStyle style, ExcelBorderStyle? frame) {
+        ExcelBorderStyle? border = style switch {
+            ReportLineStyle.None => frame,
+            ReportLineStyle.Double => ExcelBorderStyle.Double,
+            _ => ExcelBorderStyle.Thin
+        };
+        if (border is { } present) sheet.Range(row, cells.Left, row, cells.Right).SetBorder(edge, present);
     }
 
     private static void WriteImage(ExcelSheet sheet, PlacedReportImage image, string location,

@@ -210,7 +210,7 @@ internal sealed partial class RdlWriter {
     private XElement? WritePositionedTextBoxStyle(ReportTextAppearance appearance, ReportTextDecoration decoration, string? background) {
         var style = new XElement(_ns + "Style");
         if (background is not null) style.Add(new XElement(_ns + "BackgroundColor", background));
-        if (appearance.Frame) style.Add(Border("Border", ReportLineStyle.Single, 1));
+        if (appearance.Frame) style.Add(Border("Border", ReportLineStyle.Single, appearance.FrameWidth));
         else {
             if (decoration.Top != ReportLineStyle.None) style.Add(Border("TopBorder", decoration.Top, 1));
             if (decoration.Bottom != ReportLineStyle.None) style.Add(Border("BottomBorder", decoration.Bottom, 1));

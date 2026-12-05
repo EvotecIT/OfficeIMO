@@ -150,7 +150,9 @@ internal sealed partial class CrystalLayoutReader {
             "Cross-tab cell boundary or numeric formatting");
         return (reference, new ReportCrossTabCellStyle(font.Size, type == CrystalSavedFieldType.String
             ? ReportTextAlignment.Left : ReportTextAlignment.Right, font.Bold,
-            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name }, format.Pattern) {
+            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) {
+                FontFamily = font.Name, HairlineFrame = true
+            }, format.Pattern) {
                 NumberCulture = format.Culture
             },
             new ReportRectangle(left, top, width, height));
@@ -174,7 +176,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(!font.Underline && records.ReadRecord(0x00c1, Schema).Remaining == 0
             && records.ReadRecord(0x00a8, Schema).Remaining == 0, "Cross-tab total label boundary");
         var style = new ReportCrossTabCellStyle(font.Size, ReportTextAlignment.Left, font.Bold,
-            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) { FontFamily = font.Name });
+            new ReportTextAppearance(font.Italic, font.Color, null, Frame: true, Shadow: false) {
+                FontFamily = font.Name, HairlineFrame = true
+            });
         return (literal.Source, style, new ReportRectangle(left, top, width, height));
     }
 
