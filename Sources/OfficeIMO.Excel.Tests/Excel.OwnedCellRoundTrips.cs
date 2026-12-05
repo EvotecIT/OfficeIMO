@@ -450,7 +450,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
     [Fact]
     public void ReadsBesideOneWriterKeepEveryWrittenValueAndFormula() {
         const int rows = 200;
-        for (int attempt = 0; attempt < 20; attempt++) {
+        for (int attempt = 0; attempt < 50; attempt++) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= rows; row++) {
@@ -467,9 +467,17 @@ public sealed class ExcelOwnedCellRoundTripTests {
                         sheet.Cell(row, 1).Value("text " + row);
                         sheet.Cell(row, 4).Formula("B" + row + "+1");
                         sheet.Cell(row, 3).Value(row + 0.5);
+                        sheet.SetColumnWidth(6 + row % 4, ExcelColumnWidth.Characters(10 + row));
                     }
                 } finally {
                     done.Cancel();
+                }
+            });
+            Task autoFit = Task.Run(() => {
+                bool sequential = true;
+                while (!done.IsCancellationRequested) {
+                    sheet.AutoFitColumnsFor(AutoFitted, sequential ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Parallel);
+                    sequential = !sequential;
                 }
             });
             Task[] readers = Enumerable.Range(0, 4).Select(reader => Task.Run(() => {
@@ -477,15 +485,17 @@ public sealed class ExcelOwnedCellRoundTripTests {
                 while (!done.IsCancellationRequested) {
                     int row = Volatile.Read(ref current);
                     int column = index % 4 + 1;
-                    switch (index++ % 6) {
+                    switch (index++ % 7) {
                         case 0: case 1: _ = sheet.Cell(row, column).GetValue(); break;
                         case 2: case 3: _ = sheet.Cell(row, column).GetValue<string>(); break;
                         case 4: Assert.Null(sheet.FindFirst("absent")); break;
+                        case 5: _ = sheet.GetColumnDefinitions(); break;
                         default: foreach (ExcelCellValueInfo _ in sheet.EnumerateCells()) { } break;
                     }
                 }
             })).ToArray();
-            Task.WaitAll(readers.Append(writer).ToArray());
+            Task.WaitAll(readers.Append(writer).Append(autoFit).ToArray());
+            Dictionary<int, double?> widths = ColumnWidths(sheet);
 
             using var stream = new MemoryStream();
             document.Save(stream);
@@ -498,7 +508,23 @@ public sealed class ExcelOwnedCellRoundTripTests {
                 Assert.Equal(row + 0.5, saved.Cell(row, 3).GetValue<double>());
                 Assert.Equal("B" + row + "+1", saved.Cell(row, 4).GetValue().Formula);
             }
+            for (int column = 6; column <= 9; column++) {
+                int lastRow = rows - (rows - (column - 6)) % 4;
+                Assert.Equal(10D + lastRow, widths[column]);
+            }
+            foreach (int column in AutoFitted) Assert.True(widths[column] > 0, "Column " + column + " lost its auto-fit width.");
+            Assert.Equal(widths, ColumnWidths(saved));
         }
+    }
+
+    private static readonly int[] AutoFitted = [1, 2, 3, 4];
+
+    private static Dictionary<int, double?> ColumnWidths(ExcelSheet sheet) {
+        var widths = new Dictionary<int, double?>();
+        foreach (ExcelColumnInfo column in sheet.GetColumnDefinitions()) {
+            for (int index = column.StartIndex; index <= column.EndIndex; index++) widths[index] = column.Width?.ToCharacters(sheet);
+        }
+        return widths;
     }
 
     private static XElement ReadFirstWorksheet(Stream stream) {

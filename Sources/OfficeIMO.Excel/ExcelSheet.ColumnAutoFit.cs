@@ -141,62 +141,34 @@ namespace OfficeIMO.Excel {
             ct.ThrowIfCancellationRequested();
             var columnsList = measurementPlan.Columns;
             if (columnsList.Count == 0) return;
-            double[] computed = new double[columnsList.Count];
             int workload = Math.Max(columnsList.Count, measurementPlan.Measurements.Count);
+            var policy = EffectiveExecution;
+            ExcelExecutionMode resolved = mode ?? policy.Mode;
+            if (resolved == ExcelExecutionMode.Automatic) resolved = policy.Decide("AutoFitColumns", workload);
 
-            ExecuteWithPolicy(
-                opName: "AutoFitColumns",
-                itemCount: workload,
-                overrideMode: mode,
-                sequentialCore: () => {
-                    var sheetData = GetOrCreateSheetData();
-                    if (sheetData == null) return;
+            // Calculated outside the execution helper, whose sequential path turns locking off: the calculation reads
+            // header cells under the read lock, and the widths are written once below under the write lock.
+            var calculateWatch = policy.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
+            double[] computed = CalculateColumnWidths(measurementPlan, ct, parallel: resolved == ExcelExecutionMode.Parallel);
+            if (calculateWatch != null) {
+                calculateWatch.Stop();
+                policy.ReportTiming("AutoFitColumns.CalculateWidths", calculateWatch.Elapsed);
+            }
 
-                    var calculateWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
-                    computed = CalculateColumnWidths(measurementPlan, ct, parallel: false);
-                    if (calculateWatch != null) {
-                        calculateWatch.Stop();
-                        EffectiveExecution.ReportTiming("AutoFitColumns.CalculateWidths", calculateWatch.Elapsed);
-                    }
-
-                    ct.ThrowIfCancellationRequested();
-                    var applyWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
-                    SetColumnWidthsCore(columnsList, computed);
-
-                    if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                        SaveWorksheetMetadata();
-                    }
-                    MarkRequiresSavePreparation();
-                    _hasWorksheetMutations = false;
-                    if (applyWatch != null) {
-                        applyWatch.Stop();
-                        EffectiveExecution.ReportTiming("AutoFitColumns.ApplyWidths", applyWatch.Elapsed);
-                    }
-                },
-                computeParallel: () => {
-                    var calculateWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
-                    computed = CalculateColumnWidths(measurementPlan, ct, parallel: true);
-                    if (calculateWatch != null) {
-                        calculateWatch.Stop();
-                        EffectiveExecution.ReportTiming("AutoFitColumns.CalculateWidths", calculateWatch.Elapsed);
-                    }
-                },
-                applySequential: () => {
-                    ct.ThrowIfCancellationRequested();
-                    var applyWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
-                    SetColumnWidthsCore(columnsList, computed);
-                    if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                        SaveWorksheetMetadata();
-                    }
-                    MarkRequiresSavePreparation();
-                    _hasWorksheetMutations = false;
-                    if (applyWatch != null) {
-                        applyWatch.Stop();
-                        EffectiveExecution.ReportTiming("AutoFitColumns.ApplyWidths", applyWatch.Elapsed);
-                    }
-                },
-                ct: ct
-            );
+            ct.ThrowIfCancellationRequested();
+            Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
+                var applyWatch = EffectiveExecution.OnTiming == null ? null : System.Diagnostics.Stopwatch.StartNew();
+                SetColumnWidthsCore(columnsList, computed);
+                if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
+                    SaveWorksheetMetadata();
+                }
+                MarkRequiresSavePreparation();
+                _hasWorksheetMutations = false;
+                if (applyWatch != null) {
+                    applyWatch.Stop();
+                    EffectiveExecution.ReportTiming("AutoFitColumns.ApplyWidths", applyWatch.Elapsed);
+                }
+            });
         }
 
         private HashSet<int> GetAllColumnIndices() {
