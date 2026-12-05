@@ -43,8 +43,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record SelectMatch(ReportExpressionDefinition Value, ReportComparisonOperator Operator,
         ReportExpressionDefinition? UpperBound);
     internal sealed record ConditionalColor(ReportExpressionDefinition Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
-    internal sealed record ColorLiteral(int Rgb) : ReportExpressionDefinition;
-    internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int TrueRgb, int FalseRgb)
+    internal sealed record ColorLiteral(int? Rgb) : ReportExpressionDefinition;
+    internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int? TrueRgb, int? FalseRgb)
         : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;

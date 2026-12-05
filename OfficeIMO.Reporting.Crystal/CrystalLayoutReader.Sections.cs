@@ -269,7 +269,13 @@ internal sealed partial class CrystalLayoutReader {
             _betweenGroups = reset == 1 ? ReportPageBreak.BeforeBandAndRestartNumbering : ReportPageBreak.BeforeBand;
             ReadUnsetReferences(wrapper, legacyFormat ? 9 : 11);
         } else if (legacyFormat) {
-            ReadUnsetReferences(wrapper, 12);
+            if (_isVersionEleven && !areaLevel && band == 0x0095) {
+                ReadUnsetReferences(wrapper, 9);
+                background = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionBackgroundColor);
+                ReadUnsetReferences(wrapper, 2);
+            } else {
+                ReadUnsetReferences(wrapper, 12);
+            }
         } else if (areaLevel) {
             ReadUnsetReferences(wrapper, 14);
         } else {

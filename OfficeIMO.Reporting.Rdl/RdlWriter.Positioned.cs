@@ -546,13 +546,15 @@ internal sealed partial class RdlWriter {
     private static string? GetBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
         return band.Background switch {
             null => band.BackgroundRgb is int rgb ? Color(rgb) : null,
-            { Definition: ReportExpressionDefinition.ColorLiteral literal } => literal.Rgb < 0 ? null : Color(literal.Rgb),
+            { Definition: ReportExpressionDefinition.ColorLiteral literal } =>
+                (literal.Rgb ?? band.BackgroundRgb) is int fill && fill >= 0 ? Color(fill) : null,
             { Definition: ReportExpressionDefinition.RecordNumberColor condition } when scope == PositionedScope.Detail =>
                 FormattableString.Invariant($"=If(RowNumber(Nothing) Mod {condition.Divisor} {(condition.Negate ? "<>" : "=")} {condition.Remainder}, {SectionColor(condition.TrueRgb)}, {SectionColor(condition.FalseRgb)})"),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
                 "The Crystal section background has no qualified RDL translation.")
         };
-        static string SectionColor(int rgb) => rgb < 0 ? "Nothing" : VbString(Color(rgb));
+        string SectionColor(int? rgb) =>
+            (rgb ?? band.BackgroundRgb) is int fill && fill >= 0 ? VbString(Color(fill)) : "Nothing";
     }
 
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope, bool mapsBlankPageSection = false,

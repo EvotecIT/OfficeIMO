@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
     private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
-        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper) {
+        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper, bool isVersionEleven) {
         int selector = body.ReadNarrow();
         var property = (selector, name) switch {
             (1, "Font_Color") => CrystalPrintProperty.FontColor,
@@ -33,8 +33,11 @@ internal sealed partial class CrystalReportProgram {
                     && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && IsAttributes(), "Conditional background attributes");
                 break;
             case CrystalPrintProperty.SectionBackgroundColor:
+                bool usesXiRecordNumber = isVersionEleven && references.Length == 1 && IsAttributes(5);
                 Require(metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
-                    && (references.Length == 0 ? IsAttributes() : IsAttributes(5, 15)), "Conditional section background attributes");
+                    && (references.Length == 0 ? IsAttributes() : usesXiRecordNumber || IsAttributes(5, 15)),
+                    "Conditional section background attributes");
+                condition = condition with { UsesXiRecordNumber = usesXiRecordNumber };
                 break;
             case CrystalPrintProperty.FontColor:
                 bool groupSummary = references.Length == 1 && IsAttributes(1, 3);
@@ -131,7 +134,8 @@ internal sealed partial class CrystalReportProgram {
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
             bool declared = references.TryGetValue(symbol, out var reference);
             if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
-                Require(declared && reference is ("Record Number", 3, 13), "Unqualified section background record number");
+                int expectedOrdinal = condition.UsesXiRecordNumber ? 8 : 13;
+                Require(declared && reference == ("Record Number", 3, expectedOrdinal), "Unqualified section background record number");
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
                     (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);

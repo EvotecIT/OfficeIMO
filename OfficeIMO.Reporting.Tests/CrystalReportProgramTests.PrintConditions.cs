@@ -214,13 +214,16 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial",
         int sectionColorSlot = -1, int sectionColorRef = -1, int pageHeight = 12000,
         (string Name, byte Pool, int Ordinal)? displayedField = null, byte[]? dateStyle = null, byte dateTimeOrder = 2,
-        byte[]? timeStyle = null) {
+        byte[]? timeStyle = null, bool compactSection = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] SectionFormat(bool detail = false) => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(detail ? sectionColorRef : -1),
-                new byte[8], Name(string.Empty), new byte[7], Dword(0)),
-            detail && sectionColorSlot >= 0 ? [.. Unset(9), .. Reference("@Section_Back_Color", 1, sectionColorSlot), .. Unset(4)] : Unset(14));
+                compactSection ? [0, 1, .. new byte[6], .. Name(string.Empty), .. new byte[6]]
+                    : [.. new byte[8], .. Name(string.Empty), .. new byte[7], .. Dword(0)]),
+            detail && sectionColorSlot >= 0
+                ? [.. Unset(9), .. Reference("@Section_Back_Color", 1, sectionColorSlot), .. Unset(compactSection ? 2 : 4)]
+                : Unset(compactSection ? 12 : 14));
         byte[] Geometry() => Record(0x009e, Dword(5000), Dword(400), new byte[8], Name(string.Empty), Dword(-1),
             Record(0x0151), Record(0x0165), Name(string.Empty));
         var (fieldName, pool, ordinal) = displayedField ?? ("Items.DisplayDate", (byte)0, 3);

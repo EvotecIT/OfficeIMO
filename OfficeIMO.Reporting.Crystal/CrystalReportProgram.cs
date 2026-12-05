@@ -106,7 +106,7 @@ internal sealed partial class CrystalReportProgram {
                     _group = ReadGroup(record, records, token);
                     break;
                 case 0x0077:
-                    ReadFormula(record, _formulaOrdinal++, isLegacyTen);
+                    ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven);
                     break;
                 case 0x007f:
                     ReadSummary(record, summaryOrdinal++);
@@ -283,7 +283,7 @@ internal sealed partial class CrystalReportProgram {
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen) {
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen, bool isVersionEleven) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -295,7 +295,7 @@ internal sealed partial class CrystalReportProgram {
         string source = originalSource;
         int kind = formula.ReadNarrow();
         if (kind == 6) {
-            ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper);
+            ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper, isVersionEleven);
             return;
         }
         source = source.Trim();

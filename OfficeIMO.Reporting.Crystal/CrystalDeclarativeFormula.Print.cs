@@ -49,7 +49,7 @@ internal sealed partial class CrystalDeclarativeFormula {
 
         private Operand ReadSectionBackground() {
             if (!Take(TokenKind.Word, "If")) {
-                int rgb = ReadSectionColor();
+                int? rgb = ReadSectionColor();
                 return new Operand(CrystalSavedFieldType.Number, false, (_, _) => rgb,
                     Definition: new ReportExpressionDefinition.ColorLiteral(rgb));
             }
@@ -65,9 +65,9 @@ internal sealed partial class CrystalDeclarativeFormula {
             int remainder = ReadInteger();
             if (parenthesized) Expect(TokenKind.Symbol, ")");
             Expect(TokenKind.Word, "Then");
-            int positive = ReadSectionColor();
+            int? positive = ReadSectionColor();
             Expect(TokenKind.Word, "Else");
-            int negative = ReadSectionColor();
+            int? negative = ReadSectionColor();
             return new Operand(CrystalSavedFieldType.Number, true, Evaluate, 2,
                 Definition: new ReportExpressionDefinition.RecordNumberColor(divisor, remainder, negate, positive, negative));
 
@@ -76,7 +76,7 @@ internal sealed partial class CrystalDeclarativeFormula {
                     ? ((number % divisor == remainder) != negate ? positive : negative) : null;
         }
 
-        private int ReadSectionColor() {
+        private int? ReadSectionColor() {
             if (Take(TokenKind.Word, "Color")) {
                 Expect(TokenKind.Symbol, "(");
                 int red = ReadColorComponent();
@@ -90,6 +90,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (Take(TokenKind.Word, "crNoColor")) return -1;
             if (Take(TokenKind.Word, "crWhite")) return 0xffffff;
             if (Take(TokenKind.Word, "crSilver")) return 0xc0c0c0;
+            if (Take(TokenKind.Word, "DefaultAttribute")) return null;
             return ReadColor();
         }
 
