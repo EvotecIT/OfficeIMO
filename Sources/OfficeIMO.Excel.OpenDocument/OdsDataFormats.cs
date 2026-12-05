@@ -32,7 +32,8 @@ public static class OdsDataFormats {
         }
 
         public override DbDataReader OpenReader(Stream input, string format, OfficeTableReadRequest request, CancellationToken cancellationToken) {
-            using var xlsx = new MemoryStream();
+            // The returned reader reads from this buffer, so it stays undisposed; a MemoryStream holds no unmanaged resources.
+            var xlsx = new MemoryStream();
             using (OdsDocument document = OdsDocument.Load(input))
             using (ExcelDocument workbook = document.ToExcel(cancellationToken: cancellationToken)) {
                 workbook.Save(xlsx);
@@ -40,7 +41,7 @@ public static class OdsDataFormats {
 
             xlsx.Position = 0;
             return ExcelDocument.OpenReader(xlsx, new ExcelReaderOptions {
-                SheetName = request.Table, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, CancellationToken = cancellationToken
+                SheetName = request.Table, A1Range = request.Range, HasHeaderRow = request.HasHeaderRow, InferSchema = request.InferTypes, CancellationToken = cancellationToken
             });
         }
 

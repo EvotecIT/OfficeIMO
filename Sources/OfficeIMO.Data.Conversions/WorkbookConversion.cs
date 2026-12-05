@@ -25,7 +25,7 @@ internal static class WorkbookConversion {
         }
     }
 
-    private static OfficeTableFormat Provider(DataConversionOptions? options, DataFormat format) {
+    internal static OfficeTableFormat? FindProvider(DataConversionOptions? options, DataFormat format) {
         string id = DataFormats.Id(format);
         if (options != null) {
             foreach (OfficeTableFormat provider in options.Formats) {
@@ -33,8 +33,11 @@ internal static class WorkbookConversion {
             }
         }
 
-        throw new NotSupportedException(DataFormats.Name(format) + " needs a format provider from " + DataFormats.ProviderHint(format) + ".");
+        return null;
     }
+
+    internal static OfficeTableFormat Provider(DataConversionOptions? options, DataFormat format) =>
+        FindProvider(options, format) ?? throw new NotSupportedException(DataFormats.Name(format) + " needs a format provider from " + DataFormats.ProviderHint(format) + ".");
 
     private static OfficeConversionReport WorkbookToWorkbook(Stream input, DataFormat source, OfficeTableFormat reader, Stream output,
         DataFormat target, OfficeTableFormat writer, DataConversionOptions? options, CancellationToken cancellationToken) {
