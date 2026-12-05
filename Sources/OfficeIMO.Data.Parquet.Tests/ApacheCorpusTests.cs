@@ -28,7 +28,7 @@ public sealed class ApacheCorpusTests {
         var headers = new[] { "c_customer_sk", "c_first_name", "c_last_name" };
         using var reader = ParquetDocument.Open(Fixture("delta_encoding_optional_column.parquet"),
             new ParquetReadOptions { Columns = headers });
-        using var expected = OfficeIMO.CSV.CsvDocument.OpenReader(Fixture("delta_encoding_optional_column_expect.csv"));
+        using var expected = OfficeIMO.Csv.CsvDocument.OpenReader(Fixture("delta_encoding_optional_column_expect.csv"));
         while (expected.Read()) {
             Assert.True(reader.Read());
             for (int i = 0; i < headers.Length; i++) {

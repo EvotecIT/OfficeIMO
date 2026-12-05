@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj" />
-    <ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.CSV.csproj" />
+    <ProjectReference Include="../OfficeIMO.Csv/OfficeIMO.Csv.csproj" />
     <ProjectReference Include="../OfficeIMO.Excel/OfficeIMO.Excel.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
