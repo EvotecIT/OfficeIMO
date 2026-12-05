@@ -158,17 +158,20 @@ internal static partial class TextLayoutEngine {
         // Drop obvious duplicate lines drawn twice at the same Y (e.g., shadow/overprint)
         lines = DeduplicateLines(lines, consumeWork, cancellationCheck);
         PdfReadingDirection direction = PdfTextDirectionAnalysis.ResolveInSourceOrder(options.ReadingDirection, spans);
-        lines.Sort((left, right) => {
-            int baseline = right.Y.CompareTo(left.Y);
-            return baseline != 0
-                ? baseline
-                : direction == PdfReadingDirection.RightToLeft
-                    ? right.XStart.CompareTo(left.XStart)
-                    : left.XStart.CompareTo(right.XStart);
-        });
+        lines.Sort(direction == PdfReadingDirection.RightToLeft ? s_rightToLeftLineOrder : s_leftToRightLineOrder);
         cancellationCheck?.Invoke();
         return lines;
     }
+
+    private static readonly Comparison<TextLine> s_leftToRightLineOrder = static (left, right) => {
+        int baseline = right.Y.CompareTo(left.Y);
+        return baseline != 0 ? baseline : left.XStart.CompareTo(right.XStart);
+    };
+
+    private static readonly Comparison<TextLine> s_rightToLeftLineOrder = static (left, right) => {
+        int baseline = right.Y.CompareTo(left.Y);
+        return baseline != 0 ? baseline : right.XStart.CompareTo(left.XStart);
+    };
 
     internal static IReadOnlyList<PdfTextSpan> FilterIgnoredPageBands(
         IReadOnlyList<PdfTextSpan> spans,

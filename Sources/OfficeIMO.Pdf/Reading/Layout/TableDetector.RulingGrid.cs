@@ -25,12 +25,25 @@ internal static partial class TableDetector {
     /// </summary>
     private static List<PdfTableRuling> JoinCollinearRulings(IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
         var joined = new List<PdfTableRuling>(rulings.Count);
-        foreach (bool horizontal in new[] { true, false }) {
-            PdfTableRuling[] ordered = rulings.Where(ruling => ruling.Horizontal == horizontal)
-                .OrderBy(ruling => horizontal ? ruling.Top : ruling.Left)
-                .ThenBy(ruling => horizontal ? ruling.Left : ruling.Bottom).ToArray();
+        PdfTableRuling[] buffer = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
+        try {
+            JoinCollinear(horizontal: true);
+            JoinCollinear(horizontal: false);
+        } finally {
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(buffer);
+        }
+        return joined;
+
+        void JoinCollinear(bool horizontal) {
+            int count = 0;
+            for (int index = 0; index < rulings.Count; index++) {
+                if (rulings[index].Horizontal == horizontal) buffer[count++] = rulings[index];
+            }
+            // Along the line, then from its start; ties keep their order.
+            PdfStableSort.Sort(buffer.AsSpan(0, count), horizontal ? s_horizontalRulingOrder : s_verticalRulingOrder);
             int first = joined.Count;
-            foreach (PdfTableRuling ruling in ordered) {
+            for (int index = 0; index < count; index++) {
+                PdfTableRuling ruling = buffer[index];
                 context.ConsumeWork();
                 if (joined.Count > first) {
                     PdfTableRuling last = joined[joined.Count - 1];
@@ -46,8 +59,17 @@ internal static partial class TableDetector {
                 joined.Add(ruling);
             }
         }
-        return joined;
     }
+
+    private static readonly Comparison<PdfTableRuling> s_horizontalRulingOrder = static (a, b) => {
+        int order = a.Top.CompareTo(b.Top);
+        return order != 0 ? order : a.Left.CompareTo(b.Left);
+    };
+
+    private static readonly Comparison<PdfTableRuling> s_verticalRulingOrder = static (a, b) => {
+        int order = a.Left.CompareTo(b.Left);
+        return order != 0 ? order : a.Bottom.CompareTo(b.Bottom);
+    };
 
     /// <summary>
     /// Refines geometry only for an existing text table whose complete cells agree with

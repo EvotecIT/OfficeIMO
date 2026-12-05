@@ -24,7 +24,7 @@ public sealed partial class PdfReadPage {
         private readonly double _pageWidth;
         private readonly double _pageHeight;
         private readonly Func<double, double, (double X, double Y)> _toReadingPoint;
-        private readonly List<Rule> _rules = new();
+        private readonly PdfChunkedList<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
         private bool _overflow;
 
@@ -209,7 +209,8 @@ public sealed partial class PdfReadPage {
                 if (!IsFinite(left) || !IsFinite(right) || !IsFinite(top) || !IsFinite(bottom) || right <= left || bottom <= top) continue;
                 (double X, double Y) a = _toReadingPoint(left, top), b = _toReadingPoint(right, bottom);
                 double x0 = Math.Min(a.X, b.X), x1 = Math.Max(a.X, b.X), y0 = Math.Min(a.Y, b.Y), y1 = Math.Max(a.Y, b.Y);
-                foreach (Rule rule in _rules) {
+                for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
+                    Rule rule = _rules[ruleIndex];
                     context.ConsumeWork();
                     bool reaches = rule.Horizontal
                         ? rule.Lo < x1 && rule.Hi > x0 && rule.Position + rule.Half > y0 && rule.Position - rule.Half < y1
@@ -362,13 +363,14 @@ public sealed partial class PdfReadPage {
                 if (!byLine.TryGetValue(key, out List<int>? list)) byLine.Add(key, list = new List<int>());
                 list.Add(ruleIndex);
             }
-            var result = new List<PdfTableRuling>();
+            var result = new List<PdfTableRuling>(Math.Min(_rules.Count, 1024));
             var cuts = new List<(double From, double To)>();
             var candidates = new List<int>();
             var under = new List<(double From, double To, Fill Fill)>();
             var over = new List<(double From, double To, double Alpha)>();
             var breaks = new List<double>();
-            foreach (Rule rule in _rules) {
+            for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
+                Rule rule = _rules[ruleIndex];
                 context.ConsumeWork();
                 cuts.Clear();
                 under.Clear();
