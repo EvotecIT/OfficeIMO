@@ -35,8 +35,8 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
-        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
-        .AddTable(new[] {
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" } })))
     .Meta(title: "Service review", author: "Operations")

@@ -156,7 +156,7 @@ public sealed class IppPrinterDeliveryTests {
     public void SoftwareCopiesReuseEachEncodedSheetAndMatchRenderingItAgain() {
         PdfDocument document = PdfDocument.Create(c => {
             foreach (string label in new[] { "One", "Two", "Three" })
-                c.Page(p => p.Size(OfficeLength.Points(144), OfficeLength.Points(216)).Content(content => content.AddParagraph(label)));
+                c.Page(p => p.Size(OfficeLength.Points(144), OfficeLength.Points(216)).Content(content => content.Paragraph(label)));
         });
         PdfPrintJob job = PdfPrintJob.Create(document, new() { InputPath = "copies.pdf", ColorMode = PdfPrintColorMode.Grayscale });
         var plan = new IppDeliveryPlan {

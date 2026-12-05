@@ -175,8 +175,8 @@ public sealed class PdfTaggedTableReconstructionTests {
         using PdfDocument builder = PdfDocument.Create(
             new PdfCreateOptions { CompressContentStreams = false, EmbedDefaultFonts = false }.EnableTaggedPdfCatalogMarkers());
         var borderless = new PdfTableStyle { BorderWidth = OfficeIMO.OfficeLength.Points(0D) };
-        builder.Content.AddTable(taggedRows, style: borderless).Spacer(OfficeIMO.OfficeLength.Points(24D))
-            .AddTable(compactRows, style: borderless);
+        builder.Content.Table(taggedRows, style: borderless).Spacer(OfficeIMO.OfficeLength.Points(24D))
+            .Table(compactRows, style: borderless);
 
         // Relabel the second table's structure as paragraphs. Fixed-width replacements preserve the xref,
         // marked-content identifiers, and the original borderless table geometry.

@@ -1050,7 +1050,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
                     paragraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-                    contentBuilder.AddParagraph(builder => AddNativeParagraphContent(builder, paragraph, getMarker(paragraph),
+                    contentBuilder.Paragraph(builder => AddNativeParagraphContent(builder, paragraph, getMarker(paragraph),
                         runs, hasRenderableRuns, renderContent, paragraphFootnoteNumbers, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
                         inlineMarkerColumnWidth: ResolveNativeInlineListMarkerColumnWidth(paragraph, getMarker(paragraph)?.Marker ?? string.Empty, paragraphStyle, nativeDefaults, nativeFontMap)),
                         ResolveNativeParagraphAlign(paragraph), style: paragraphStyle);

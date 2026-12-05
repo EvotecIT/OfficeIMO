@@ -17,11 +17,11 @@ public sealed class PdfLineSpacingContinuationTests {
             if (defaultStyle) options.DefaultParagraphStyle = style;
             var document = PdfDocument.Create(options);
             document.Content.Row(row => row.Gap(global::OfficeIMO.OfficeLength.Points(10))
-                .AutoColumn(column => column.AddParagraph(p => {
+                .AutoColumn(column => column.Paragraph(p => {
                     if (explicitRunSize) p.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(size);
                     p.AddText("WWWW");
                 }, style: defaultStyle ? null : style))
-                .RelativeColumn(column => column.AddParagraph("Marker")));
+                .RelativeColumn(column => column.Paragraph("Marker")));
             using var pdf = PdfPigDocument.Open(document.ToBytes());
             return Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Marker").BoundingBox.Left;
         }
@@ -37,7 +37,7 @@ public sealed class PdfLineSpacingContinuationTests {
         var options = Options();
         if (atBoundary) options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(60D + 5D * (multiple ? 8D : 20D)));
         var document = PdfDocument.Create(options);
-        document.Content.Columns(columns => columns.AddParagraph(p => {
+        document.Content.Columns(columns => columns.Paragraph(p => {
             p.AddText(atBoundary ? "A\nB\nC\nD\n" : "A\n").FontSize(global::OfficeIMO.OfficeLength.Points(8));
             p.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(32));
             p.AddText(atBoundary ? "E" : "B\nC\nD\nE\nF\nG\nH\nI\nJ").FontSize(global::OfficeIMO.OfficeLength.Points(8));

@@ -442,7 +442,7 @@ public static partial class MarkdownPdfConverterExtensions {
         string content = code.Content ?? string.Empty;
         string language = code.Language?.Trim() ?? string.Empty;
 
-        RenderPanel(pdf, visualTheme.CodeBlockPanelStyleSnapshot, options, contentBuilder => contentBuilder.AddParagraph(builder => {
+        RenderPanel(pdf, visualTheme.CodeBlockPanelStyleSnapshot, options, contentBuilder => contentBuilder.Paragraph(builder => {
             if (language.Length > 0) {
                 builder.RunDefaults.FontSize = visualTheme.CodeBlockLabelFontSizeSnapshot;
                 builder.AddText(language).Bold().Color(visualTheme.CodeBlockLabelColorSnapshot);
@@ -528,7 +528,7 @@ public static partial class MarkdownPdfConverterExtensions {
         PdfCore.PdfPanelStyle panelStyle = visualTheme.CreateCalloutPanelStyle(callout.Kind);
         if (canRenderChildrenInsidePanel) {
             RenderPanel(pdf, panelStyle, options, panel => {
-                panel.AddParagraph(builder => {
+                panel.Paragraph(builder => {
                     if (IsEmpty(callout.TitleInlines)) {
                         builder.AddText(title).Bold();
                     } else {
@@ -542,7 +542,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         if (children.Count == 0 && !string.IsNullOrWhiteSpace(callout.Body)) {
             RenderPanel(pdf, panelStyle, options, panel => {
-                panel.AddParagraph(builder => {
+                panel.Paragraph(builder => {
                     if (IsEmpty(callout.TitleInlines)) {
                         builder.AddText(title).Bold();
                     } else {
@@ -559,7 +559,7 @@ public static partial class MarkdownPdfConverterExtensions {
         if (children.Count > 0) {
             RenderBlocksWithPanelRuns(
                 pdf, children, document, options, visualTheme, panelStyle,
-                panel => panel.AddParagraph(builder => {
+                panel => panel.Paragraph(builder => {
                     if (IsEmpty(callout.TitleInlines)) builder.AddText(title).Bold();
                     else AppendInlines(builder, callout.TitleInlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
                 }));

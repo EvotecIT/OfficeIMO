@@ -68,8 +68,8 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
-        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
-        .AddTable(new[] {
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" } })))
     .Meta(title: "Service review", author: "Operations")
@@ -90,12 +90,12 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         .Footer(f => f.Alignment(OfficeAlignment.Right).Text("Page {page} of {pages}"))
         .Content(layout => layout.Item(content => content
             .H1("Service report")
-            .AddParagraph(p => {
+            .Paragraph(p => {
                 p.AddText("Generated ");
                 p.AddText(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'")).Bold();
                 p.AddText(" with first-party PDF primitives.");
             })
-            .AddTable(new[] {
+            .Table(new[] {
                 new[] { "System", "Status", "Owner" },
                 new[] { "Identity", "Green", "Operations" },
                 new[] { "Messaging", "Yellow", "Exchange" }
@@ -130,7 +130,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         .FirstPageText(text => text.Run(PdfTextRun.Create("Confidential cover").Bold()))
         .EvenPagesText(text => text.Run(PdfTextRun.Create("Confidential even page").Underline())))
     .Content(layout => layout.Item(content => content
-        .AddParagraph(p => p.AddText("Generated report body."))))))
+        .Paragraph(p => p.AddText("Generated report body."))))))
     .Save("styled-header.pdf");
 ```
 
@@ -143,18 +143,18 @@ Use `DocumentPages()` or `DocumentPages(style)` for a page count across all docu
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Operational summary")
-        .AddParagraph(p => {
+        .Paragraph(p => {
             p.AddText("Generated ");
             p.AddText(DateTime.Today.ToString("yyyy-MM-dd")).Bold();
             p.AddText(" with links, lists, panels, and tables.");
         })
-        .AddList(new[] {
+        .List(new[] {
             "No runtime package dependencies", "Word-like document flow", "Reusable PDF primitives for adapters"
         })
         .Panel(panel => panel
             .H2("Review note")
-            .AddParagraph(p => p.AddText("Keep polished report designs in samples; keep reusable primitives in the engine.")))
-        .AddTable(new[] {
+            .Paragraph(p => p.AddText("Keep polished report designs in samples; keep reusable primitives in the engine.")))
+        .Table(new[] {
             new[] { "Area", "Status" },
             new[] { "Layout", "Ready" },
             new[] { "Reading", "Evolving" }
@@ -196,7 +196,7 @@ A single flow spacer is limited to 1,000 page or column traversal steps and cann
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Draft report")
-        .AddParagraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
+        .Paragraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
     new PdfCreateOptions {
             PageSetup = {
                 Size = new PdfPageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
@@ -223,12 +223,12 @@ Headers and footers can contain the same bounded paragraph, table, image and dra
 ```csharp
 var document = PdfDocument.Create(document => document.Page(page => {
     page.Header(header => header.Content(content => content
-        .AddTable(new[] { new[] { "Project", "Status" }, new[] { "Migration", "Active" } }),
+        .Table(new[] { new[] { "Project", "Status" }, new[] { "Migration", "Active" } }),
         distanceFromEdge: 18, bodyGap: 6));
     page.Footer(footer => footer.Content(context => content => content
-        .AddParagraph(paragraph => paragraph.AddText($"Page {context.PageNumber} of {context.DocumentPages}")),
+        .Paragraph(paragraph => paragraph.AddText($"Page {context.PageNumber} of {context.DocumentPages}")),
         distanceFromEdge: 18));
-    page.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Report content")));
+    page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Report content")));
 }));
 document.Save("report.pdf");
 ```
@@ -248,8 +248,8 @@ using OfficeIMO.Pdf;
 
 var document = PdfDocument.Create();
 PdfFootnoteDefinition note = document.Content.DefineFootnote(
-    body => body.AddParagraph("1. Additional information about this paragraph."));
-document.Content.AddParagraph(paragraph => {
+    body => body.Paragraph("1. Additional information about this paragraph."));
+document.Content.Paragraph(paragraph => {
     paragraph.AddText("The report includes a page note");
     paragraph.AddRuns(new[] { PdfTextRun.Superscript("1").WithFootnoteReference(note) });
 });
@@ -268,7 +268,7 @@ The first note admitted to a page selects that page's separator, notice and fina
 
 Explicit page breaks and new-page section boundaries finish pending note continuations before starting the following content. Automatic pagination can resume body content on the page containing the final note fragment.
 
-Page notes require single-column body flow and statically authored references. `AddDeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
+Page notes require single-column body flow and statically authored references. `DeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
 
 Multi-column or row composition, page canvases, references in running stories, floating or non-flow tables, rotated reference cells, repeating table-header references, recursive notes and unsupported note-flow constraints fail explicitly. An active note continuation cannot cross a change in usable page width. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
 
@@ -287,7 +287,7 @@ byte[] bytes = PdfDocument.Create()
     .PageBreak()
     .Bookmark("findings")
     .H1("Findings")
-    .AddParagraph(paragraph => paragraph.AddText("Evidence and recommendations."))))
+    .Paragraph(paragraph => paragraph.AddText("Evidence and recommendations."))))
     .ToBytes();
 ```
 
@@ -308,12 +308,12 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 .Padding(10)
                 .KeepTogether()
                 .Content(summary => summary
-                    .AddParagraph(p => p.AddText("A styled, keep-together summary.")))))
+                    .Paragraph(p => p.AddText("A styled, keep-together summary.")))))
         .Section("Details", section => section
             .Columns(columns => {
-                columns.AddParagraph(p => p.AddText("First column"));
+                columns.Paragraph(p => p.AddText("First column"));
                 columns.ColumnBreak();
-                columns.AddParagraph(p => p.AddText("Second column"));
+                columns.Paragraph(p => p.AddText("Second column"));
             }, new PdfMultiColumnOptions { ColumnCount = 2, Gap = 18 }))), options)
     .Save("navigable-report.pdf");
 
@@ -326,7 +326,7 @@ Use `ColumnDefinitions` to give sequential columns different widths and gutters:
 ```csharp
 using var document = PdfDocument.Create();
 document.Content.Columns(content =>
-    content.AddParagraph(paragraph => paragraph.AddText("Text flows through each column in order.")),
+    content.Paragraph(paragraph => paragraph.AddText("Text flows through each column in order.")),
     new PdfMultiColumnOptions {
         BalanceLastPage = false,
         Gap = 18,
@@ -355,7 +355,7 @@ document.Content
     .Title("Community workshop handbook")
     .Subtitle("A practical reference for hosts and facilitators.")
     .H1("Before participants arrive")
-    .AddTable(new[] { new[] { "Segment", "Minutes" }, new[] { "Welcome", "10" } });
+    .Table(new[] { new[] { "Segment", "Minutes" }, new[] { "Welcome", "10" } });
 ```
 
 Use `PdfTheme.FromOfficeTheme(theme)` with `ApplyTheme` to copy those styles into the options and adjust them.
@@ -385,9 +385,9 @@ PdfDocument.Create(document => document
     .Content(content => content
         .H1("Work items")
         .Row(row => row
-            .FixedColumn(48, cell => cell.AddParagraph("ID"))
-            .AutoColumn(cell => cell.AddParagraph("Owner"), maximum: 100)
-            .RelativeColumn(cell => cell.AddParagraph("Description")))));
+            .FixedColumn(48, cell => cell.Paragraph("ID"))
+            .AutoColumn(cell => cell.Paragraph("Owner"), maximum: 100)
+            .RelativeColumn(cell => cell.Paragraph("Description")))));
 ```
 
 `Element(...)` is the uniform layout and semantics envelope. Its `Content(...)` callback receives the same `PdfContentBuilder`, so a reusable component or flow fragment does not need an element-specific API:
@@ -406,10 +406,10 @@ PdfDocument.Create(document => document
         .KeepTogether()
         .Content(article => article
             .H1("Accessible report")
-            .AddParagraph("One composition path from API to tagged output.")
+            .Paragraph("One composition path from API to tagged output.")
             .Row(row => row
-                .FixedColumn(64, cell => cell.AddParagraph("ID"))
-                .RelativeColumn(cell => cell.AddParagraph("Description")))))));
+                .FixedColumn(64, cell => cell.Paragraph("ID"))
+                .RelativeColumn(cell => cell.Paragraph("Description")))))));
 ```
 
 Decorated elements use a scoped flow frame rather than a second layout engine. Rows, sections, multi-column flow, layers, deferred content, nested elements, and explicit page breaks therefore retain their normal pagination behavior inside an element, while its background and borders continue across page fragments. `KeepTogether` and `KeepWithNext` are strict promises: content that depends on a dynamic page callback, automatic multi-column pagination, a deferred table, a generated table of contents, a canvas, or an explicit page boundary cannot be preflighted and is rejected when such a promise requires its complete height. Move that content outside the constrained element or flow instead of relying on best-effort pagination.
@@ -426,7 +426,7 @@ Use a side border's `PdfPanelBorder.Offset` to move its stroke independently of 
 
 ```csharp
 using var document = PdfDocument.Create();
-document.Content.Panel(panel => panel.AddParagraph(p => p.AddText("Content in a continuous panel.")),
+document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Content in a continuous panel.")),
         new PdfPanelStyle {
             RepeatFragmentDecoration = false,
             PaddingY = 4,
@@ -436,7 +436,7 @@ document.Content.Panel(panel => panel.AddParagraph(p => p.AddText("Content in a 
 ```
 When columns start partway down a page, kept paragraphs, lists, panels and static flow groups can move past the partial columns to a full physical page. Headings and kept blocks retain their following siblings for final-page balancing. `BalanceKeptParagraphLines` allows a kept paragraph longer than a balanced column to span columns on one physical page. A kept paragraph that fits the chosen column stays whole. This option defaults to `false`; ordinary sequential frames retain their keep-together behavior. `HonorKeepWithNextWhenBalancing` defaults to `true` and keeps a breakable paragraph or list's final line group with the following block while balancing. Set it to `false` for source formats whose older layout modes ignore this rule in balanced columns. Partial physical pages and ordinary full-height frames retain their normal keep-with-next rules. Decorated elements, semantic groups, static components, and static flow with position capture or keep-together rules work inside rows. Page boundaries, sections, layers, automatic multi-column layouts, contextual or conditional flow, and nested rows remain outer layout boundaries.
 
-Percentages are literal in every row. Use relative weights for proportional fill. `Panel` and `Element` preserve child blocks through the same container layout; `AddPanelParagraph` adds one ordinary paragraph inside that container. Keep-together content must fit a complete frame, including padding. Otherwise allow splitting.
+Percentages are literal in every row. Use relative weights for proportional fill. `Panel` and `Element` preserve child blocks through the same container layout; `PanelParagraph` adds one ordinary paragraph inside that container. Keep-together content must fit a complete frame, including padding. Otherwise allow splitting.
 
 ### Drawings, gradients and transparency
 
@@ -467,7 +467,7 @@ These sections cover paragraph spacing, alignment, tabs, line breaking and the f
 ```csharp
 var options = new PdfCreateOptions { TextWhitespaceMode = PdfTextWhitespaceMode.Preserve };
 var document = PdfDocument.Create(options);
-document.Content.AddParagraph(p => p.AddText("  First   second"));
+document.Content.Paragraph(p => p.AddText("  First   second"));
 document.Save("preserved-spacing.pdf");
 ```
 
@@ -477,7 +477,7 @@ Paragraphs can use a fallback font size independently of the document default:
 
 ```csharp
 var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 12 });
-document.Content.AddParagraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
+document.Content.Paragraph(p => p.AddText("First line\nSecond line"), style: new PdfParagraphStyle {
     FontSize = 8,
     LineSpacing = PdfLineSpacing.Exactly(14),
     SpacingAfter = 0
@@ -507,7 +507,7 @@ var style = new PdfParagraphStyle {
 };
 var document = PdfDocument.Create();
 document.Compose(layout => layout.Content(content => content
-    .AddParagraph(paragraph => {
+    .Paragraph(paragraph => {
         paragraph.AddText("Distributed first line");
         paragraph.AddLineBreak();
         paragraph.AddText("Final line");
@@ -527,7 +527,7 @@ var style = new PdfParagraphStyle { LeftIndent = 36, FirstLineIndent = -36 };
 style.AddTabStop(-18);
 PdfDocument.Create()
     .Compose(layout => layout.Content(content => content
-        .AddParagraph(paragraph => {
+        .Paragraph(paragraph => {
             paragraph.AddText("1.\tFirst field");
             paragraph.AddLineBreak();
             paragraph.AddText("Continuation\tLater field");
@@ -556,7 +556,7 @@ An explicit decimal tab can select its decimal separator independently of groupi
 var style = new PdfParagraphStyle();
 style.AddTabStop(180, PdfTabAlignment.DecimalSeparator).DecimalSeparator = '.';
 using var pdf = PdfDocument.Create(new PdfCreateOptions { TextWhitespaceMode = PdfTextWhitespaceMode.Preserve });
-pdf.Content.AddParagraph(p => p.AddText("Total\t1,234.56"), style: style);
+pdf.Content.Paragraph(p => p.AddText("Total\t1,234.56"), style: style);
 ```
 
 This aligns the period at 180 points from the paragraph frame. A value without the selected separator is right-aligned at that stop. Leaving `DecimalSeparator` unset retains the first-period-or-comma behavior. The setting survives paragraph-style copies and table layout.
@@ -571,7 +571,7 @@ var condensed = PdfTextRun.Create("Condensed text", fontSize: 12)
     .CharacterSpacing(OfficeLength.Points(0.5));
 
 using var pdf = PdfDocument.Create();
-pdf.Content.AddParagraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Create(" Natural text") }));
+pdf.Content.Paragraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Create(" Natural text") }));
 pdf.Save("run-spacing.pdf");
 ```
 
@@ -582,7 +582,7 @@ pdf.Save("run-spacing.pdf");
 Use `PdfInlineRule` for a horizontal band that fills the space remaining on a rich-text line:
 
 ```csharp
-document.Content.AddParagraph(paragraph => {
+document.Content.Paragraph(paragraph => {
     paragraph.AddText("Signature: ");
     paragraph.AddInline(new PdfInlineRule(height: 0.5, color: OfficeColor.Black,
         baselineOffset: -2));
@@ -604,7 +604,7 @@ var hyphenation = new PdfHyphenationLexicon(new[] {
 });
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => {
+        .Paragraph(paragraph => {
             paragraph.AddText("Automation status ");
             paragraph.AddInlineImage(statusIcon, 12, 12, altText: "Healthy");
             paragraph.AddText(" remains available during long reporting runs.");
@@ -651,7 +651,7 @@ See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resou
 
 ```csharp
 PdfDocument.Create(pdf => pdf.Content(content => content
-    .AddParagraph(paragraph => {
+    .Paragraph(paragraph => {
         paragraph.RunDefaults.FontFamily = "Report Serif";
         paragraph.RunDefaults.StandardFont = null;
         paragraph.RunDefaults.FeatureSettings = OfficeTextFeatureSettings.Default.With("kern", 1);
@@ -740,7 +740,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
     .Save("Invoice-lines.pdf");
 ```
 <!-- /powerforge:code -->
@@ -769,7 +769,7 @@ fragmentStyle.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerti
 
 PdfDocument.Create().Compose(document => document.Page(page =>
     page.Content(content => content.Item(item =>
-        item.AddTable(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
+        item.Table(new[] { new[] { lowerHalf } }, style: fragmentStyle)))))
     .Save("cell-fragment.pdf");
 ```
 
@@ -990,8 +990,8 @@ using OfficeIMO.Pdf;
 
 byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 18 })
     .Compose(document => document.Content(content => content
-        .AddParagraph(p => { p.AddText("m"); p.AddText("-1").Superscript(); p.AddText(" tail"); })
-        .AddParagraph(p => { p.AddText("H"); p.AddText("2").Subscript(); p.AddText("O"); })))
+        .Paragraph(p => { p.AddText("m"); p.AddText("-1").Superscript(); p.AddText(" tail"); })
+        .Paragraph(p => { p.AddText("H"); p.AddText("2").Subscript(); p.AddText("O"); })))
     .ToBytes();
 
 string text = PdfDocument.Load(new MemoryStream(bytes)).Pages[0].ExtractText();
@@ -1855,7 +1855,7 @@ var encryption = new PdfStandardEncryptionOptions("reader-password") {
 };
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(p => p.AddText("Protected in the current host."))),
+        .Paragraph(p => p.AddText("Protected in the current host."))),
         new PdfCreateOptions().Encryption(encryption))
     .Save("protected.pdf");
 
@@ -2141,7 +2141,7 @@ pdf.SaveAsImages("page-images", new PdfImageExportOptions {
 
 using PdfDocument authored = PdfDocument.Create(composer => composer.Content(content => content
     .H1("Authored PDF")
-    .AddParagraph(paragraph => paragraph.AddText("The authored model uses the same page renderer."))));
+    .Paragraph(paragraph => paragraph.AddText("The authored model uses the same page renderer."))));
 authored.SaveAsImages("authored-page-images");
 ```
 
@@ -2246,7 +2246,7 @@ using OfficeIMO.Pdf;
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
-        .AddParagraph("Retained for seven years.")),
+        .Paragraph("Retained for seven years.")),
         new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA2B))
     .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
@@ -2265,7 +2265,7 @@ var options = new PdfCreateOptions()
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
+        .Paragraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
     .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 
@@ -2347,7 +2347,7 @@ var options = new PdfCreateOptions()
     .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "Source Serif 4");
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),
+        .Paragraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),
         options)
     .Meta(title: "Print-ready report")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfX4);
@@ -2421,7 +2421,7 @@ DateTimeOffset invoiceModifiedAt = File.GetLastWriteTimeUtc("factur-x.xml");
 byte[] fontBytes = File.ReadAllBytes("SourceSerif4-Regular.otf");
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(paragraph => paragraph.AddText("Invoice preview"))),
+        .Paragraph(paragraph => paragraph.AddText("Invoice preview"))),
     new PdfCreateOptions()
         .FacturX(
             invoiceXml,

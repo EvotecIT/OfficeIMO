@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests.Pdf {
                 .Page(page => page
                     .Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400))
                     .Background(global::OfficeIMO.OfficeColor.FromRgb(238, 242, 255))
-                    .Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("PageBackgroundMarker")))))
+                    .Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("PageBackgroundMarker")))))
                 .ToBytes();
 
             string content = PdfTestContentText.ReadDecoded(pdfBytes);
@@ -49,12 +49,12 @@ namespace OfficeIMO.Tests.Pdf {
                     .Content(content => content
                         .Item(item => item
                             .H1("DirectComposeTitle")
-                            .AddParagraph(paragraph => paragraph.AddText("DirectComposeLead")))
+                            .Paragraph(paragraph => paragraph.AddText("DirectComposeLead")))
                         .Spacer(global::OfficeIMO.OfficeLength.Points(24))
                         .Column(column => column
-                            .Item(item => item.AddParagraph(paragraph => paragraph.AddText("ColumnComposeTop")))
+                            .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnComposeTop")))
                             .Spacer(global::OfficeIMO.OfficeLength.Points(18))
-                            .Item(item => item.AddParagraph(paragraph => paragraph.AddText("ColumnComposeBottom")))))))
+                            .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnComposeBottom")))))))
                 .ToBytes();
 
             string text = PdfReadDocument.Open(pdfBytes).ExtractText();
@@ -82,12 +82,12 @@ namespace OfficeIMO.Tests.Pdf {
                 .Compose(compose => compose.Page(page => page
                     .Margin(global::OfficeIMO.OfficeLength.Points(72))
                     .Content(content => content
-                        .Item(item => item.AddParagraph(paragraph => paragraph.AddText("DirectPageOne")))
+                        .Item(item => item.Paragraph(paragraph => paragraph.AddText("DirectPageOne")))
                         .PageBreak()
                         .Column(column => column
-                            .Item(item => item.AddParagraph(paragraph => paragraph.AddText("ColumnPageTwo")))
+                            .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnPageTwo")))
                             .PageBreak()
-                            .Item(item => item.AddParagraph(paragraph => paragraph.AddText("ColumnPageThree")))))))
+                            .Item(item => item.Paragraph(paragraph => paragraph.AddText("ColumnPageThree")))))))
                 .ToBytes();
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(pdfBytes));
@@ -110,10 +110,10 @@ namespace OfficeIMO.Tests.Pdf {
                     .Content(content => content
                         .Column(column => column
                             .Item(item => item
-                                .AddParagraph(paragraph => paragraph.AddText("NestedPageOne"))
+                                .Paragraph(paragraph => paragraph.AddText("NestedPageOne"))
                                 .Element(element => element.Content(nested => nested
                                     .PageBreak()
-                                    .AddParagraph(paragraph => paragraph.AddText("NestedPageTwo")))))))))
+                                    .Paragraph(paragraph => paragraph.AddText("NestedPageTwo")))))))))
                 .ToBytes();
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(pdfBytes));

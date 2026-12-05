@@ -85,7 +85,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
 PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
-    .AddParagraph(paragraph => {
+    .Paragraph(paragraph => {
         paragraph.AddText("double").Underline(OfficeTextDecorationStyle.Double);
         paragraph.AddText(" H");
         paragraph.AddText("2").Subscript();

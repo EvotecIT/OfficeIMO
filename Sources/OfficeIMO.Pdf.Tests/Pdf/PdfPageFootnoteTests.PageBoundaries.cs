@@ -15,9 +15,9 @@ public partial class PdfPageFootnoteTests {
         if (boundary == "PageExit") options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(180));
         PdfDocument document = PdfDocument.Create(options);
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
-            for (int index = 0; index < 25; index++) body.AddParagraph("ScopedNote" + index.ToString("00"), style: Style());
+            for (int index = 0; index < 25; index++) body.Paragraph("ScopedNote" + index.ToString("00"), style: Style());
         });
-        void Before(PdfContentBuilder body) => body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+        void Before(PdfContentBuilder body) => body.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("FirstReference").WithFootnoteReference(note)
         }), style: Style());
 
@@ -25,19 +25,19 @@ public partial class PdfPageFootnoteTests {
             // A distinct height identifies the page options that must remain in
             // force until this page group's final note fragment is painted.
             document.Compose(pages => pages.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(140)).Content(Before)));
-            document.Content.AddParagraph("FollowingBody", style: Style());
+            document.Content.Paragraph("FollowingBody", style: Style());
         } else if (boundary == "PanelSection") {
             document.Content.Panel(body => {
                 Before(body);
-                body.Section("After", after => after.AddParagraph("FollowingBody", style: Style()),
+                body.Section("After", after => after.Paragraph("FollowingBody", style: Style()),
                     new PdfSectionOptions { StartOnNewPage = true, IncludeHeading = false });
             }, new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         } else {
             Before(document.Content);
-            if (boundary == "Section") document.Content.Section("After", body => body.AddParagraph("FollowingBody", style: Style()),
+            if (boundary == "Section") document.Content.Section("After", body => body.Paragraph("FollowingBody", style: Style()),
                 new PdfSectionOptions { StartOnNewPage = true, IncludeHeading = false });
             else document.Compose(pages => pages.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180))
-                .Content(body => body.AddParagraph("FollowingBody", style: Style()))));
+                .Content(body => body.Paragraph("FollowingBody", style: Style()))));
         }
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -65,17 +65,17 @@ public partial class PdfPageFootnoteTests {
         PdfDocument document = PdfDocument.Create(Options());
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
             for (int index = 0; index < 25; index++)
-                body.AddParagraph("BarrierNote" + index.ToString("00"), style: Style());
+                body.Paragraph("BarrierNote" + index.ToString("00"), style: Style());
         });
         PdfFootnoteDefinition followingNote = document.Content.DefineFootnote(body =>
-            body.AddParagraph("FollowingNote", style: Style()));
+            body.Paragraph("FollowingNote", style: Style()));
 
         void AddBody(PdfContentBuilder body) {
-            body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            body.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("FirstReference").WithFootnoteReference(note)
             }), style: Style());
             body.PageBreak(preserveEmptyPage);
-            body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            body.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("FollowingReference").WithFootnoteReference(followingNote)
             }), style: Style());
         }

@@ -86,8 +86,8 @@ public sealed class PdfInlineScriptExtractionTests {
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(18D),
             CompressContentStreams = false
         }).Compose(document => document.Content(content => content
-            .AddParagraph(paragraph => { paragraph.AddText("m"); paragraph.AddText("-1").Superscript(); paragraph.AddText(" tail"); })
-            .AddParagraph(paragraph => { paragraph.AddText("H"); paragraph.AddText("2").Subscript(); paragraph.AddText("O"); })))
+            .Paragraph(paragraph => { paragraph.AddText("m"); paragraph.AddText("-1").Superscript(); paragraph.AddText(" tail"); })
+            .Paragraph(paragraph => { paragraph.AddText("H"); paragraph.AddText("2").Subscript(); paragraph.AddText("O"); })))
             .ToBytes();
         PdfReadPage page = PdfReadDocument.Open(bytes).Pages[0];
 

@@ -129,7 +129,7 @@ public sealed class PdfContinuousRunningStoryTests {
         Line(document, "FIRST");
         document.BeginRunningContentSection(1, Presentation("HEADER_B"));
         document.Page(page => page.Header(header => header.Text("HEADER_C"))
-            .Content(content => content.AddParagraph(paragraph => paragraph.AddText("EXPLICIT_BODY"))));
+            .Content(content => content.Paragraph(paragraph => paragraph.AddText("EXPLICIT_BODY"))));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);

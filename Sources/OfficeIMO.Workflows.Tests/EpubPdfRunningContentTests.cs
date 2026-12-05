@@ -11,7 +11,7 @@ public sealed class EpubPdfRunningContentTests {
         book.AddStylesheet("print", "EPUB/book.css", "@page { margin: 36pt; @bottom-center { content: 'CSS page ' counter(page) } }");
         book.AddChapter("first", "EPUB/first.xhtml", "First chapter", "<h1>First chapter</h1>", ["print"]);
         using var callerPdf = PdfDocument.Create();
-        callerPdf.Header(header => header.FirstPageContent(content => content.AddParagraph("Caller header"), OfficeLength.Points(12D)));
+        callerPdf.Header(header => header.FirstPageContent(content => content.Paragraph("Caller header"), OfficeLength.Points(12D)));
         var options = new OfficeConversionOptions { Html = new HtmlPdfExportOptions { PdfOptions = callerPdf.Options } };
         using var source = new MemoryStream(book.Write().Bytes);
         using var output = new MemoryStream();

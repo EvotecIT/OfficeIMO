@@ -398,7 +398,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         await File.WriteAllBytesAsync(
             input,
             PdfDocument.Create(
-                compose => compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Protected assembly"))))),
+                compose => compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Protected assembly"))))),
                 new PdfCreateOptions().Encryption("open", "owner"))
                 .ToBytes());
         string output = Path.Combine(scope.Path, "assembled.pdf");
@@ -1450,7 +1450,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         };
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.AddParagraph(paragraph => paragraph.AddText("Printable, not copyable"))))),
+                    item.Paragraph(paragraph => paragraph.AddText("Printable, not copyable"))))),
                 new PdfCreateOptions().Encryption(encryption))
             .Save(input);
 
@@ -1470,7 +1470,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         string input = Path.Combine(scope.Path, "protected-no-print.pdf");
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.AddParagraph(paragraph => paragraph.AddText("Not printable"))))),
+                    item.Paragraph(paragraph => paragraph.AddText("Not printable"))))),
                 new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
@@ -1493,7 +1493,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         string input = Path.Combine(scope.Path, "owner-print.pdf");
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.AddParagraph(paragraph => paragraph.AddText("Owner printable"))))),
+                    item.Paragraph(paragraph => paragraph.AddText("Owner printable"))))),
                 new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
@@ -1514,7 +1514,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         string input = Path.Combine(scope.Path, "override-print.pdf");
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
-                    item.AddParagraph(paragraph => paragraph.AddText("Authorized override"))))),
+                    item.Paragraph(paragraph => paragraph.AddText("Authorized override"))))),
                 new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
@@ -1708,7 +1708,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         string path = Path.Combine(root, fileName);
         PdfDocument.Create(compose => {
             foreach (string text in pages) {
-                compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(text)))));
+                compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText(text)))));
             }
         }).Save(path);
         return path;
@@ -1725,7 +1725,7 @@ public sealed partial class OfficeOutputWorkflowTests {
     }
 
     private static byte[] CreatePng(string text) => PdfDocument.Create(compose =>
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(text))))))
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText(text))))))
         .ToImages(OfficeImageExportFormat.Png)
         .Single()
         .Bytes;

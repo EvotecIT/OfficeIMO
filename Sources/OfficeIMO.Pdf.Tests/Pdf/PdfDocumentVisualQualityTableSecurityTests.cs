@@ -25,8 +25,8 @@ public partial class PdfDocumentVisualQualityTests {
             if (rowColumn) {
                 document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
                     row.PercentColumn(100, column => {
-                        column.AddTable(new[] { new[] { "Floating" } }, align: OfficeAlignment.Right, style: style);
-                        column.AddParagraph(paragraph => paragraph.AddText("Following"));
+                        column.Table(new[] { new[] { "Floating" } }, align: OfficeAlignment.Right, style: style);
+                        column.Paragraph(paragraph => paragraph.AddText("Following"));
                     })))));
             } else {
                 document.Table(new[] { new[] { "Floating" } }, align: OfficeAlignment.Right, style: style);
@@ -56,10 +56,10 @@ public partial class PdfDocumentVisualQualityTests {
         });
         document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
             row.PercentColumn(100, column => {
-                column.AddTable(new[] {
+                column.Table(new[] {
                     new[] { "R1" }, new[] { "R2" }, new[] { "R3" }, new[] { "R4" }, new[] { "R5" }
                 }, style: style);
-                column.AddParagraph(paragraph => paragraph.AddText("Following"));
+                column.Paragraph(paragraph => paragraph.AddText("Following"));
             })))));
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
@@ -104,7 +104,7 @@ public partial class PdfDocumentVisualQualityTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddTable(rows, style: style))))));
+                            row.PercentColumn(100, column => column.Table(rows, style: style))))));
         } else {
             document.Table(rows, style: style);
         }
@@ -149,7 +149,7 @@ public partial class PdfDocumentVisualQualityTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddTable(rows, style: style))))));
+                            row.PercentColumn(100, column => column.Table(rows, style: style))))));
         } else {
             document.Table(rows, style: style);
         }
@@ -193,7 +193,7 @@ public partial class PdfDocumentVisualQualityTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddTable(rows, style: style))))));
+                            row.PercentColumn(100, column => column.Table(rows, style: style))))));
         } else {
             document.Table(rows, style: style);
         }

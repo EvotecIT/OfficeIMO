@@ -11,7 +11,7 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content.Semantic(PdfSemanticRole.Article, article => article
                 .Semantic(PdfSemanticRole.Division, division => division
                     .H1("Accessible report")
-                    .AddParagraph("Operational summary")))))
+                    .Paragraph("Operational summary")))))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
@@ -30,13 +30,13 @@ public sealed class PdfSemanticAuthoringTests {
     [Fact]
     public void FigureSemanticsRequireAndPreserveAlternateText() {
         Assert.Throws<ArgumentException>(() => PdfDocument.Create(document => document.Content(content =>
-            content.Semantic(PdfSemanticRole.Figure, figure => figure.AddParagraph("Chart")))));
+            content.Semantic(PdfSemanticRole.Figure, figure => figure.Paragraph("Chart")))));
 
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers)
             .Content(content => content.Semantic(
                 PdfSemanticRole.Figure,
-                figure => figure.AddParagraph("Quarterly trend"),
+                figure => figure.Paragraph("Quarterly trend"),
                 alternativeText: "Line chart showing a rising quarterly trend")))
             .ToBytes();
 
@@ -51,7 +51,7 @@ public sealed class PdfSemanticAuthoringTests {
     public void DocumentSectionsCreateSectionStructureAlongsideOutlineDestinations() {
         byte[] bytes = PdfDocument.Create(document => document
             .Settings(options => options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers)
-            .Content(content => content.Section("Results", section => section.AddParagraph("Complete"))))
+            .Content(content => content.Section("Results", section => section.Paragraph("Complete"))))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
@@ -75,7 +75,7 @@ public sealed class PdfSemanticAuthoringTests {
                 .Background(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D))
                 .Border(global::OfficeIMO.OfficeColor.FromRgb(90, 100, 115))
                 .Padding(global::OfficeIMO.OfficeLength.Points(8))
-                .Content(quote => quote.AddParagraph("Measured twice, rendered once.")))))
+                .Content(quote => quote.Paragraph("Measured twice, rendered once.")))))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
@@ -111,7 +111,7 @@ public sealed class PdfSemanticAuthoringTests {
             .Settings(options => options.CompressContentStreams = false)
             .Content(content => content.Element(element => element
                 .Style(style)
-                .Content(nested => nested.AddParagraph("Reusable style")))))
+                .Content(nested => nested.Paragraph("Reusable style")))))
             .ToBytes();
         style.Background = global::OfficeIMO.OfficeColor.White;
 
@@ -124,9 +124,9 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content.Element(element => element
                 .Padding(global::OfficeIMO.OfficeLength.Points(6))
                 .Content(nested => nested.Row(row => row
-                    .FixedColumn(global::OfficeIMO.OfficeLength.Points(48), column => column.AddParagraph("Fixed"))
-                    .AutoColumn(column => column.AddParagraph("Automatic"))
-                    .RelativeColumn(column => column.AddParagraph("Remaining")))))))
+                    .FixedColumn(global::OfficeIMO.OfficeLength.Points(48), column => column.Paragraph("Fixed"))
+                    .AutoColumn(column => column.Paragraph("Automatic"))
+                    .RelativeColumn(column => column.Paragraph("Remaining")))))))
             .ToBytes();
 
         string text = PdfDocument.Load(bytes).Read().Text;
@@ -150,12 +150,12 @@ public sealed class PdfSemanticAuthoringTests {
                 .Content(nested => nested.Row(row => row
                     .RelativeColumn(column => {
                         for (int index = 0; index < 24; index++) {
-                            column.AddParagraph("Left " + index);
+                            column.Paragraph("Left " + index);
                         }
                     })
                     .RelativeColumn(column => {
                         for (int index = 0; index < 24; index++) {
-                            column.AddParagraph("Right " + index);
+                            column.Paragraph("Right " + index);
                         }
                     }))))))
             .ToBytes();
@@ -182,7 +182,7 @@ public sealed class PdfSemanticAuthoringTests {
                 .KeepTogether()
                 .Content(nested => nested.Semantic(PdfSemanticRole.Article, article => {
                     for (int index = 0; index < 20; index++) {
-                        article.AddParagraph("A complete line of measured semantic content " + index);
+                        article.Paragraph("A complete line of measured semantic content " + index);
                     }
                 })))))
             .ToBytes());
@@ -199,7 +199,7 @@ public sealed class PdfSemanticAuthoringTests {
             })
             .Content(content => content.Flow(flow => flow.Semantic(PdfSemanticRole.Article, article => {
                 for (int index = 0; index < 20; index++) {
-                    article.AddParagraph("A complete line of grouped flow content " + index);
+                    article.Paragraph("A complete line of grouped flow content " + index);
                 }
             }), new PdfFlowOptions { KeepTogether = true })))
             .ToBytes());
@@ -217,8 +217,8 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content.Element(element => element
                 .KeepTogether()
                 .Content(nested => nested
-                    .AddPanelParagraph(paragraph => paragraph.AddText("First"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .AddPanelParagraph(paragraph => paragraph.AddText("Second"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(90), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })))))
+                    .PanelParagraph(paragraph => paragraph.AddText("First"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                    .PanelParagraph(paragraph => paragraph.AddText("Second"), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(90), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })))))
             .ToBytes());
 
         Assert.Contains("exceeds the available page content height", exception.Message, StringComparison.Ordinal);
@@ -235,7 +235,7 @@ public sealed class PdfSemanticAuthoringTests {
                 .KeepTogether()
                 .Content(nested => nested.Element(inner => inner
                     .Spacing(before: global::OfficeIMO.OfficeLength.Points(110), after: global::OfficeIMO.OfficeLength.Points(0))
-                    .Content(body => body.AddParagraph("Top spacing is suppressed")))))))
+                    .Content(body => body.Paragraph("Top spacing is suppressed")))))))
             .ToBytes();
 
         Assert.Equal(1, PdfInspector.Inspect(bytes).PageCount);
@@ -251,14 +251,14 @@ public sealed class PdfSemanticAuthoringTests {
                 options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10);
             })
             .Content(content => content
-                .AddParagraph(paragraph => paragraph.AddText("IntroMarker"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(48) })
+                .Paragraph(paragraph => paragraph.AddText("IntroMarker"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(48) })
                 .H3("ElementChainHeading")
                 .Element(element => element
                     .Padding(global::OfficeIMO.OfficeLength.Points(4))
                     .Spacing(after: global::OfficeIMO.OfficeLength.Points(0))
                     .KeepWithNext()
-                    .Content(nested => nested.AddParagraph("ElementChainBody")))
-                .AddParagraph("ElementChainFollowing")))
+                    .Content(nested => nested.Paragraph("ElementChainBody")))
+                .Paragraph("ElementChainFollowing")))
             .ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -275,8 +275,8 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content
                 .Element(element => element
                     .KeepWithNext()
-                    .Content(nested => nested.Deferred(_ => deferred => deferred.AddParagraph("Page-aware element"))))
-                .AddParagraph("Following content")))
+                    .Content(nested => nested.Deferred(_ => deferred => deferred.Paragraph("Page-aware element"))))
+                .Paragraph("Following content")))
             .ToBytes());
 
         Assert.Contains("height can be determined before rendering", exception.Message, StringComparison.Ordinal);
@@ -292,7 +292,7 @@ public sealed class PdfSemanticAuthoringTests {
             })
             .Content(content => content.Semantic(PdfSemanticRole.Article, article => {
                 for (int index = 0; index < 24; index++) {
-                    article.AddParagraph("Cross-page semantic paragraph " + index);
+                    article.Paragraph("Cross-page semantic paragraph " + index);
                 }
             })))
             .ToBytes();
@@ -339,7 +339,7 @@ public sealed class PdfSemanticAuthoringTests {
             })
             .Content(content => content.Semantic(PdfSemanticRole.Figure, figure => {
                 for (int index = 0; index < 24; index++) {
-                    figure.AddParagraph("Figure narrative " + index);
+                    figure.Paragraph("Figure narrative " + index);
                 }
             }, alternativeText: "One cross-page figure")))
             .ToBytes();
@@ -362,7 +362,7 @@ public sealed class PdfSemanticAuthoringTests {
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() => PdfDocument.Create(document => document
             .Content(content => content.Element(element => element
                 .KeepTogether()
-                .Content(nested => nested.Deferred(_ => deferred => deferred.AddParagraph("Page-aware content"))))))
+                .Content(nested => nested.Deferred(_ => deferred => deferred.Paragraph("Page-aware content"))))))
             .ToBytes());
 
         Assert.Contains("height can be determined before rendering", exception.Message, StringComparison.Ordinal);
@@ -370,7 +370,7 @@ public sealed class PdfSemanticAuthoringTests {
 
     private sealed class TestComponent : IPdfComponent {
         public void Compose(PdfContentBuilder content) {
-            content.AddParagraph("Reusable element content");
+            content.Paragraph("Reusable element content");
         }
     }
 }

@@ -13,9 +13,9 @@ public partial class PdfPageFootnoteTests {
         PdfDocument document = PdfDocument.Create(Options());
         PdfDocument other = PdfDocument.Create(Options());
         PdfFootnoteDefinition note = (foreignOwner ? other : document).Content.DefineFootnote(
-            body => body.AddParagraph("LazyAssociatedNote", style: Style()));
+            body => body.Paragraph("LazyAssociatedNote", style: Style()));
         bool materialized = false;
-        document.Content.AddDeferredTable(() => {
+        document.Content.DeferredTable(() => {
             materialized = true;
             return new[] {
                 new[] { new PdfTableCell("PlainFirstBatch") },
@@ -34,11 +34,11 @@ public partial class PdfPageFootnoteTests {
     [InlineData(true)]
     public void LazyFootnoteReferencesRemainQualifiedOnlyInStaticFlow(bool replayable) {
         PdfDocument document = PdfDocument.Create(Options());
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("StaticQualifiedNote", style: Style()));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("StaticQualifiedNote", style: Style()));
         bool materialized = false;
         Action<PdfContentBuilder> build = body => {
             materialized = true;
-            body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            body.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("StaticQualifiedReference").WithFootnoteReference(note)
             }), style: Style());
         };
@@ -88,7 +88,7 @@ public partial class PdfPageFootnoteTests {
         PdfTableStyle style = LazyFootnoteTableStyle();
         if (floating) style.Position = new PdfTablePosition();
         else style.ConsumesVerticalFlow = false;
-        document.Content.AddDeferredTable(() => new[] { new[] { new PdfTableCell("UnsupportedDeferredBody") } },
+        document.Content.DeferredTable(() => new[] { new[] { new PdfTableCell("UnsupportedDeferredBody") } },
             batchSize: 1, style: style);
 
         Assert.Throws<NotSupportedException>(() => document.ToBytes());
@@ -101,7 +101,7 @@ public partial class PdfPageFootnoteTests {
         bool materialized = false;
         document.Content.Deferred(_ => body => {
             materialized = true;
-            body.Columns(column => column.AddParagraph("UnsupportedDynamicBody", style: Style()), new PdfMultiColumnOptions {
+            body.Columns(column => column.Paragraph("UnsupportedDynamicBody", style: Style()), new PdfMultiColumnOptions {
                 ColumnCount = 2, BalanceLastPage = false
             });
         });
@@ -115,18 +115,18 @@ public partial class PdfPageFootnoteTests {
     private static byte[] RenderLazyFootnoteOrdinaryTable(bool deferred, bool noteOutsideTable) {
         PdfDocument document = PdfDocument.Create(Options());
         if (noteOutsideTable) AddLazyFootnoteStaticReference(document);
-        else document.Content.AddParagraph("OrdinaryTableBefore", style: Style());
+        else document.Content.Paragraph("OrdinaryTableBefore", style: Style());
         PdfTableCell[][] rows = Enumerable.Range(0, 12).Select(index =>
             new[] { new PdfTableCell("LazyPlain" + index.ToString("00")) }).ToArray();
-        if (deferred) document.Content.AddDeferredTable(() => rows, batchSize: 1, style: LazyFootnoteTableStyle());
-        else document.Content.AddTable(rows, style: LazyFootnoteTableStyle());
-        document.Content.AddParagraph("OrdinaryTableAfter", style: Style());
+        if (deferred) document.Content.DeferredTable(() => rows, batchSize: 1, style: LazyFootnoteTableStyle());
+        else document.Content.Table(rows, style: LazyFootnoteTableStyle());
+        document.Content.Paragraph("OrdinaryTableAfter", style: Style());
         return document.ToBytes();
     }
 
     private static void AddLazyFootnoteStaticReference(PdfDocument document) {
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("OutsideNote", style: Style()));
-        document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("OutsideNote", style: Style()));
+        document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("OutsideReference").WithFootnoteReference(note)
         }), style: Style());
     }

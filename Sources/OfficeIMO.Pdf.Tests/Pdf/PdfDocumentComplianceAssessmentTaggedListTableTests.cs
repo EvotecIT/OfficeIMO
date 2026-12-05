@@ -98,7 +98,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddNumberedList(new[] { "First item", "Second item" }))))))
+                                column.NumberedList(new[] { "First item", "Second item" }))))))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(pdf);
@@ -217,7 +217,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { PdfTableCell.TextCell("Resource", linkUri: "https://officeimo.net/row-table", linkContents: "Linked row table resource") }
                                 }, style: style))))))
             .ToBytes();
@@ -306,7 +306,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "Name", "Status" },
                                     new[] { "Alpha", "Ready" }
                                 }, style: style))))))
@@ -416,7 +416,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "Name", "Status" },
                                     new[] { "Alpha", "Ready" }
                                 }, style: style))))))

@@ -9,9 +9,9 @@ public class PdfGeneratedLayerTests {
         byte[] bytes = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Always visible"))
             .Layer("Review notes", layer => {
-                layer.AddParagraph(paragraph => paragraph.AddText("Layer page one"));
+                layer.Paragraph(paragraph => paragraph.AddText("Layer page one"));
                 layer.PageBreak();
-                layer.AddParagraph(paragraph => paragraph.AddText("Layer page two"));
+                layer.Paragraph(paragraph => paragraph.AddText("Layer page two"));
             }, new PdfLayerOptions {
                 InitiallyVisible = false,
                 Locked = true,
@@ -37,7 +37,7 @@ public class PdfGeneratedLayerTests {
     public void Layer_NestsWithIndependentOptionalContentGroups() {
         byte[] bytes = PdfDocument.Create()
             .Layer("Outer", outer => outer
-                .Layer("Inner", inner => inner.AddParagraph(paragraph => paragraph.AddText("Nested"))))
+                .Layer("Inner", inner => inner.Paragraph(paragraph => paragraph.AddText("Nested"))))
             .ToBytes();
 
         PdfOptionalContentProperties optionalContent = PdfReadDocument.Open(bytes).OptionalContent!;

@@ -34,7 +34,7 @@ public sealed class PdfColumnTerminalSpacingTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) })
             .Columns(content => {
-                content.AddParagraph(p => p.AddText("Column001\nColumn002"), style: style);
+                content.Paragraph(p => p.AddText("Column001\nColumn002"), style: style);
                 content.ColumnBreak();
             }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false, FinalColumnSpacingAfter = global::OfficeIMO.OfficeLength.Points(20) })
             .Paragraph(p => p.AddText("AfterColumns"), style: style).ToBytes());
@@ -48,7 +48,7 @@ public sealed class PdfColumnTerminalSpacingTests {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(400)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) })
-            .Columns(content => content.AddParagraph(p => p.AddText("Column001\nColumn002\nColumn003\nColumn004"), style: style), options)
+            .Columns(content => content.Paragraph(p => p.AddText("Column001\nColumn002\nColumn003\nColumn004"), style: style), options)
             .Paragraph(p => p.AddText("AfterColumns"), style: style);
     }
     private static UglyToad.PdfPig.Content.Word Word(PdfPigDocument pdf, int page, string marker) =>

@@ -34,12 +34,12 @@ byte[] logo = File.ReadAllBytes("logo.png");
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
-        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
-        .AddTable(new[] {
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" },
             new[] { "Renew backup licence", "Operations", "12 Nov" } })
-        .AddImage(logo, OfficeLength.Points(120), OfficeLength.Points(48), OfficeAlignment.Right)),
+        .Image(logo, OfficeLength.Points(120), OfficeLength.Points(48), OfficeAlignment.Right)),
         new PdfCreateOptions { CreateOutlineFromHeadings = true })
     .Meta(title: "Service review", author: "Operations")
     .Save("Service-review.pdf");
@@ -51,7 +51,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
 using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
-        .AddParagraph(p => {
+        .Paragraph(p => {
             p.AddText("Status: ");
             p.AddText("Healthy").Bold();
         })))

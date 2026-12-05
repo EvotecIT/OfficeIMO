@@ -68,7 +68,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
         var runs = OfficeDocumentContext.Find<List<PdfTextRun>>();
         if (runs != null && Document == null) { runs.Add(run); return; }
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "Document",
-            content => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { run }), Alignment, Color));
+            content => content.Paragraph(paragraph => paragraph.AddRuns(new[] { run }), Alignment, Color));
         if (PassThru && document != null) WriteObject(document);
     }
 }

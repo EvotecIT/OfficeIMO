@@ -69,8 +69,8 @@ public class PdfPageAttributeIncrementalTests {
     [Fact]
     public void InheritedRotation_OverridesOnlyRequestedPageAndKeepsAbsoluteAngleContract() {
         byte[] source = PdfDocument.Create(compose => {
-            compose.Page(page => page.Content(c => c.AddParagraph(p => p.AddText("First"))));
-            compose.Page(page => page.Content(c => c.AddParagraph(p => p.AddText("Second"))));
+            compose.Page(page => page.Content(c => c.Paragraph(p => p.AddText("First"))));
+            compose.Page(page => page.Content(c => c.Paragraph(p => p.AddText("Second"))));
         }).ToBytes();
         var (objects, trailer) = PdfSyntax.ParseObjects(source);
         PdfReadDocument read = PdfReadDocument.Open(source);

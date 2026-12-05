@@ -47,9 +47,9 @@ public class PdfDeferredTableRowGroupingTests {
             }
         });
         document.Compose(root => root.Page(page => page.Content(content => {
-            if (mode != "last") content.AddParagraph(paragraph => paragraph.AddText("Preamble\nContinuation"),
+            if (mode != "last") content.Paragraph(paragraph => paragraph.AddText("Preamble\nContinuation"),
                 style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
-            content.AddDeferredTable(() => rows, batchSize, style: style);
+            content.DeferredTable(() => rows, batchSize, style: style);
         })));
         return document.ToBytes();
     }

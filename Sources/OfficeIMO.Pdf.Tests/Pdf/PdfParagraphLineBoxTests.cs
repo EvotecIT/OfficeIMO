@@ -15,10 +15,10 @@ public sealed class PdfParagraphLineBoxTests {
                 Path.Combine(typography, "NotoSansArabic-Regular.ttf")));
 
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("First paragraph."))
-            .AddParagraph(paragraph => paragraph.AddText("Second paragraph."))
-            .AddParagraph(paragraph => paragraph.AddText(Arabic).FontFamily("Noto Sans Arabic"))
-            .AddParagraph(paragraph => paragraph.AddText("Closing paragraph."))), options).ToBytes();
+            .Paragraph(paragraph => paragraph.AddText("First paragraph."))
+            .Paragraph(paragraph => paragraph.AddText("Second paragraph."))
+            .Paragraph(paragraph => paragraph.AddText(Arabic).FontFamily("Noto Sans Arabic"))
+            .Paragraph(paragraph => paragraph.AddText("Closing paragraph."))), options).ToBytes();
 
         double[] baselines = PdfDocument.Load(bytes).Pages[0].GetTextSpans()
             .Select(static span => Math.Round(span.Y, 2))

@@ -228,7 +228,7 @@ public sealed class PdfImageExportContractTests {
         PdfDocument document = PdfDocument.Create()
             .Deferred(_ => {
                 materialized = true;
-                return item => item.AddParagraph(paragraph => paragraph.AddText("Deferred page"));
+                return item => item.Paragraph(paragraph => paragraph.AddText("Deferred page"));
             });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -273,7 +273,7 @@ public sealed class PdfImageExportContractTests {
     [Fact]
     public void AuthoredDocumentDirectExportIncludesSnapshotMaterializationInDeadline() {
         PdfDocument document = PdfDocument.Create()
-            .Deferred(_ => item => item.AddParagraph(paragraph => paragraph.AddText("Deferred page")));
+            .Deferred(_ => item => item.Paragraph(paragraph => paragraph.AddText("Deferred page")));
         var timeout = TimeSpan.FromTicks(1);
 
         OfficeImageExportTimeoutException exception = Assert.Throws<OfficeImageExportTimeoutException>(() =>
@@ -441,11 +441,11 @@ public sealed class PdfImageExportContractTests {
         PdfDocument.Create()
             .Deferred(_ => {
                 cancellation.Cancel();
-                return item => item.AddParagraph(paragraph => paragraph.AddText("Cancellation boundary"));
+                return item => item.Paragraph(paragraph => paragraph.AddText("Cancellation boundary"));
             })
             .Deferred(_ => {
                 onMaterializedAfterCancellation();
-                return item => item.AddParagraph(paragraph => paragraph.AddText("Must not materialize"));
+                return item => item.Paragraph(paragraph => paragraph.AddText("Must not materialize"));
             });
 
     private static byte[] BuildFullPageImagePdf(int pageWidth, int pageHeight, int imageWidth, int imageHeight) {

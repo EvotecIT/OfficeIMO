@@ -19,7 +19,7 @@ public class PdfColorEmojiTests {
     [Theory]
     [MemberData(nameof(ColorFonts))]
     public void ColorGlyphIsPaintedInColorOverExactlyExtractableText(string kind) {
-        byte[] pdf = Save(kind, (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
+        byte[] pdf = Save(kind, (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
 
         Assert.Contains("3 Tr", ContentText(pdf), StringComparison.Ordinal);
         Assert.Equal(Text, PdfReadDocument.Open(pdf).ExtractText().Trim());
@@ -34,7 +34,7 @@ public class PdfColorEmojiTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PngGlyphIsPlacedAtItsStrikeSize(bool sbix) {
-        byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("\U0001F600") })));
+        byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("\U0001F600") })));
 
         Pixels pixels = CountPixels(pdf);
         Assert.InRange(pixels.RedHeight, 0.8D * FontSize - 2D, 0.8D * FontSize + 2D);
@@ -51,11 +51,11 @@ public class PdfColorEmojiTests {
     public void PngGlyphIsPaintedInTablesAndPageHeaders(string kind, string location) {
         byte[] pdf = Save(kind, (content, page) => {
             if (location == "table") {
-                content.Item(item => item.AddTable(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(Text, fontFamily: Family) }) } }, OfficeAlignment.Left));
+                content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(Text, fontFamily: Family) }) } }, OfficeAlignment.Left));
                 return;
             }
             // Courier body text has no red ink, so any red comes from the header or footer.
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) }));
+            content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) }));
             if (location == "header") page.Header(header => header.StandardFont(PdfStandardFont.Helvetica).FontSize(OfficeLength.Points(FontSize)).Text(Text));
             else page.Footer(footer => footer.StandardFont(PdfStandardFont.Helvetica).FontSize(OfficeLength.Points(FontSize)).Text(Text));
         });
@@ -70,7 +70,7 @@ public class PdfColorEmojiTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PngGlyphInRotatedWatermarkTextIsPaintedAsARotatedSquare(bool sbix) {
-        byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.AddParagraph(paragraph =>
+        byte[] pdf = Save(sbix ? "sbix" : "cbdt", (content, _) => content.Paragraph(paragraph =>
             paragraph.AddRuns(new[] { PdfTextRun.Create("Body", standardFont: PdfStandardFont.Courier) })),
             options => options.TextWatermark = new PdfTextWatermark("\U0001F600") {
                 Font = PdfStandardFont.Helvetica, Bold = false, Opacity = 1D, RotationAngle = 45D, FontSize = OfficeLength.Points(FontSize)
@@ -87,7 +87,7 @@ public class PdfColorEmojiTests {
     // square maps to a 0.8 em square whose top edge moves right by a third of its height.
     [Fact]
     public void PngGlyphInSyntheticObliqueTextIsShearedWithTheText() {
-        byte[] pdf = Save("cbdt", (content, _) => content.AddParagraph(paragraph =>
+        byte[] pdf = Save("cbdt", (content, _) => content.Paragraph(paragraph =>
             paragraph.AddRuns(new[] { PdfTextRun.Create("\U0001F600", fontFamily: Family).Italic() })));
 
         System.Text.RegularExpressions.Match draw = System.Text.RegularExpressions.Regex.Match(ContentText(pdf),
@@ -105,7 +105,7 @@ public class PdfColorEmojiTests {
     // A translucent palette color is painted through an ExtGState fill alpha, one state per alpha value.
     [Fact]
     public void TranslucentPaletteColorIsPaintedWithItsAlphaThroughOneSharedState() {
-        byte[] pdf = Save("half-red", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
+        byte[] pdf = Save("half-red", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
 
         Pixels pixels = CountPixels(pdf);
         Assert.Equal(0, pixels.Red);
@@ -119,7 +119,7 @@ public class PdfColorEmojiTests {
     // A text-color layer with paint alpha keeps that alpha over the opaque text fill.
     [Fact]
     public void TextColorLayerKeepsItsPaintAlpha() {
-        byte[] pdf = Save("half-foreground", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("\U0001F600") })));
+        byte[] pdf = Save("half-foreground", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("\U0001F600") })));
 
         Pixels pixels = CountPixels(pdf);
         Assert.Equal(0, pixels.Dark);
@@ -129,7 +129,7 @@ public class PdfColorEmojiTests {
     // COLR artwork whose layers are all transparent paints nothing; the inked base outline stays hidden.
     [Fact]
     public void TransparentColrArtworkPaintsNothing() {
-        byte[] pdf = Save("transparent", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
+        byte[] pdf = Save("transparent", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(Text) })));
 
         Assert.Equal(Text, PdfReadDocument.Open(pdf).ExtractText().Trim());
         Pixels pixels = CountPixels(pdf);
@@ -140,7 +140,7 @@ public class PdfColorEmojiTests {
     [Fact]
     public void ColorGlyphInAMixedDirectionRunIsPainted() {
         const string text = "\u05D0\U0001F600";
-        byte[] pdf = Save("cbdt-hebrew", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text) })));
+        byte[] pdf = Save("cbdt-hebrew", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text) })));
 
         Assert.Equal(text, PdfReadDocument.Open(pdf).ExtractText().Trim());
         // Two 0.8 em squares one 0.5 em advance apart: their union, without the overlap.
@@ -154,7 +154,7 @@ public class PdfColorEmojiTests {
     public void SyntheticBoldLettersBesideAColorGlyphKeepTheirWeight() {
         const string sequence = "\U0001F3CB\u200D\u2642";
         int Dark(Func<string, PdfTextRun> run, string text) =>
-            CountPixels(Save("red-sequence", (content, _) => content.AddParagraph(paragraph => paragraph.AddRuns(new[] { run(text) })))).Dark;
+            CountPixels(Save("red-sequence", (content, _) => content.Paragraph(paragraph => paragraph.AddRuns(new[] { run(text) })))).Dark;
 
         int boldAlone = Dark(text => PdfTextRun.Create(text, fontFamily: Family).Bold(), "A");
         int regularAlone = Dark(text => PdfTextRun.Create(text, fontFamily: Family), "A");

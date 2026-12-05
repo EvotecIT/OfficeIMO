@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests.Pdf {
                 page.Size(global::OfficeIMO.OfficeLength.Points(1000), global::OfficeIMO.OfficeLength.Points(1000));
                 page.Content(content =>
                     content.Column(column =>
-                        column.Item().AddParagraph(p => p.AddText("Large page after margins."))));
+                        column.Item().Paragraph(p => p.AddText("Large page after margins."))));
             }));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(100));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Impossible frame."))));
+                            column.Item().Paragraph(p => p.AddText("Impossible frame."))));
                 })).ToBytes());
 
             Assert.Contains("PDF margins must leave a positive content width.", exception.Message, StringComparison.Ordinal);
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests.Pdf {
             doc.Compose(c => c.Page(page =>
                 page.Content(content =>
                     content.Column(column =>
-                        column.Item().AddParagraph(p => p.AddText("Composed page inherits setup."))))));
+                        column.Item().Paragraph(p => p.AddText("Composed page inherits setup."))))));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
             Assert.Equal(2, pdf.NumberOfPages);
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests.Pdf {
                 page.Margin(PdfPageMargins.Narrow);
                 page.Content(content =>
                     content.Column(column =>
-                        column.Item().AddParagraph(p => p.AddText("Narrow margin body."))));
+                        column.Item().Paragraph(p => p.AddText("Narrow margin body."))));
             }));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -187,9 +187,9 @@ namespace OfficeIMO.Tests.Pdf {
                 c.Page(page => {
                     page.PageSetup.Orientation = OfficePageOrientation.Landscape;
                     page.PageSetup.Footer.Text("Group footer");
-                    page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("First group."))));
+                    page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First group."))));
                 });
-                c.Page(page => page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Second group.")))));
+                c.Page(page => page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second group.")))));
             });
 
             Assert.Equal("Document footer", options.PageSetup.Footer.Format);

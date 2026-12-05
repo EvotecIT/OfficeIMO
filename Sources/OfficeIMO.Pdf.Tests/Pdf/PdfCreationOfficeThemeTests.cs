@@ -38,8 +38,8 @@ public sealed class PdfCreationOfficeThemeTests {
             _ => OfficeTheme.Modern
         };
         using var document = PdfDocument.Create(new PdfCreateOptions { Theme = theme });
-        document.Content.H1("HeadingAnchor").AddParagraph("BodyAnchor")
-            .AddTable(new[] { new { Item = "SavedItem", Amount = 12 } });
+        document.Content.H1("HeadingAnchor").Paragraph("BodyAnchor")
+            .Table(new[] { new { Item = "SavedItem", Amount = 12 } });
         using var output = new MemoryStream();
         document.Save(output);
         byte[] bytes = output.ToArray();
@@ -81,9 +81,9 @@ public sealed class PdfCreationOfficeThemeTests {
         using var document = PdfDocument.Create(options);
         document.Content.H1("OptionHeading")
             .H1("BlockHeading", new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(19) })
-            .AddParagraph("OptionBody")
-            .AddParagraph(paragraph => paragraph.AddText("RunBody").Color(OfficeColor.Black).FontSize(global::OfficeIMO.OfficeLength.Points(7)))
-            .AddTable(new[] { new { Item = "TableBody" } });
+            .Paragraph("OptionBody")
+            .Paragraph(paragraph => paragraph.AddText("RunBody").Color(OfficeColor.Black).FontSize(global::OfficeIMO.OfficeLength.Points(7)))
+            .Table(new[] { new { Item = "TableBody" } });
         options.Theme = OfficeTheme.Dark;
         options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(40);
         options.PageSetup.Size = new PdfPageSize(OfficeLength.Inches(9), options.PageSetup.Size.Height);
@@ -147,7 +147,7 @@ public sealed class PdfCreationOfficeThemeTests {
         Assert.Equal(11D, explicitCopy.DefaultFontSize.ToPoints());
         Assert.Equal(9D, explicitCopy.PageSetup.Footer.FontSize.ToPoints());
         using var document = PdfDocument.Create(copy);
-        document.Content.AddParagraph("CloneAnchor");
+        document.Content.Paragraph("CloneAnchor");
         using var independent = PdfPigDocument.Open(document.ToBytes());
         Letter anchor = Word(independent, "CloneAnchor")[0];
         Assert.Equal(16D, anchor.PointSize, 2);
@@ -157,7 +157,7 @@ public sealed class PdfCreationOfficeThemeTests {
     [Fact]
     public void DeferredTableUsesThemedWeightedColumnsForMeasurementAndPainting() {
         using var document = PdfDocument.Create(new PdfCreateOptions { Theme = OfficeTheme.Modern });
-        document.Content.H1("DeferredAnchor").AddDeferredTable(() => new[] {
+        document.Content.H1("DeferredAnchor").DeferredTable(() => new[] {
             new[] { "Item", "Quantity" }, new[] { "AlphaRow", "12" }, new[] { "OmegaRow", "3" }
         }, batchSize: 1);
         Assert.True(document.Options.DefaultTableStyle!.AutoFitColumns);
@@ -167,7 +167,7 @@ public sealed class PdfCreationOfficeThemeTests {
         Assert.NotEmpty(Word(independent, "OmegaRow"));
         var explicitStyle = new PdfTableStyle { AutoFitColumns = true };
         using var rejected = PdfDocument.Create(new PdfCreateOptions { DefaultTableStyle = explicitStyle });
-        rejected.Content.AddDeferredTable(() => new[] { new[] { "Header" }, new[] { "Value" } });
+        rejected.Content.DeferredTable(() => new[] { new[] { "Header" }, new[] { "Value" } });
         Assert.Throws<ArgumentException>(() => rejected.ToBytes());
     }
 
@@ -176,7 +176,7 @@ public sealed class PdfCreationOfficeThemeTests {
         var theme = OfficeTheme.Modern.WithFooter(new OfficeThemeFooter(
             OfficeLength.Points(8), OfficeColor.FromRgb(10, 20, 30), OfficeThemeRule.None));
         using var inherited = PdfDocument.Create(new PdfCreateOptions { Theme = theme, PageSetup = { Footer = { Show = true, Format = "FooterAnchor" } } });
-        inherited.Content.AddParagraph("Body");
+        inherited.Content.Paragraph("Body");
         using var inheritedPdf = PdfPigDocument.Open(inherited.ToBytes());
         Letter footer = Word(inheritedPdf, "FooterAnchor")[0];
         Assert.Equal(8D, footer.PointSize, 2);
@@ -184,7 +184,7 @@ public sealed class PdfCreationOfficeThemeTests {
         using var explicitDocument = PdfDocument.Create(new PdfCreateOptions {
             Theme = theme, PageSetup = { Footer = { Show = true, Format = "ExplicitFooter", FontSize = global::OfficeIMO.OfficeLength.Points(9), Color = OfficeColor.Black } }
         });
-        explicitDocument.Content.AddParagraph("Body");
+        explicitDocument.Content.Paragraph("Body");
         using var explicitPdf = PdfPigDocument.Open(explicitDocument.ToBytes());
         Assert.Equal(9D, Word(explicitPdf, "ExplicitFooter")[0].PointSize, 2);
         AssertColor(Word(explicitPdf, "ExplicitFooter")[0], OfficeColor.Black);
@@ -205,7 +205,7 @@ public sealed class PdfCreationOfficeThemeTests {
         Assert.Equal(PdfStandardFont.Helvetica, imported.Options.DefaultFont);
         Assert.Null(imported.Options.DefaultTextColor);
         Assert.Null(imported.Options.EffectiveFooterTextColor);
-        imported.Content.AddParagraph("ImportedAnchor");
+        imported.Content.Paragraph("ImportedAnchor");
         using var independent = PdfPigDocument.Open(imported.ToBytes());
         Letter body = Word(independent, "ImportedAnchor")[0];
         Assert.Equal(15D, body.PointSize, 2);
@@ -221,8 +221,8 @@ public sealed class PdfCreationOfficeThemeTests {
         using var document = PdfDocument.Create(builder => builder.Page(page => page
             .DefaultTableStyle(scoped)
             .Content(content => content
-                .AddTable(new[] { new { Item = "PageTableAnchor" } })
-                .AddTable(new[] { new { Item = "ExplicitTableAnchor" } }, new PdfTableOptions { Style = explicitStyle }))));
+                .Table(new[] { new { Item = "PageTableAnchor" } })
+                .Table(new[] { new { Item = "ExplicitTableAnchor" } }, new PdfTableOptions { Style = explicitStyle }))));
         scoped.FontSize = global::OfficeIMO.OfficeLength.Points(30);
         explicitStyle.FontSize = global::OfficeIMO.OfficeLength.Points(40);
         using var independent = PdfPigDocument.Open(document.ToBytes());
@@ -241,7 +241,7 @@ public sealed class PdfCreationOfficeThemeTests {
         Assert.Equal(72D, loaded.Options.PageSetup.Margins.Left.ToPoints());
         Assert.Null(loaded.Options.DefaultHeadingStyles);
         loaded.Options.Theme = OfficeTheme.Dark; // Even an internal options read/change must not restyle source bytes.
-        Assert.Throws<InvalidOperationException>(() => loaded.Content.AddParagraph("Forbidden"));
+        Assert.Throws<InvalidOperationException>(() => loaded.Content.Paragraph("Forbidden"));
         using var saved = new MemoryStream();
         loaded.Save(saved);
         Assert.Equal(fixture, saved.ToArray());

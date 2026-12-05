@@ -170,8 +170,8 @@ public sealed class BrowserPdfToolServiceTests {
     [Fact]
     public void Redact_CaseInsensitiveSearchRemovesPageAndMetadataVariants() {
         byte[] source = PdfDocument.Create(pdf => pdf.Content(content => content
-                .AddParagraph(paragraph => paragraph.AddText("Public secret public"))
-                .AddParagraph(paragraph => paragraph.AddText("Retained paragraph"))))
+                .Paragraph(paragraph => paragraph.AddText("Public secret public"))
+                .Paragraph(paragraph => paragraph.AddText("Retained paragraph"))))
             .Meta(title: "SECRET")
             .ToBytes();
 
@@ -242,22 +242,22 @@ public sealed class BrowserPdfToolServiceTests {
         new(name, ".pdf", "PDF", bytes.LongLength, bytes);
 
     private static byte[] CreatePdf(string text) =>
-        PdfDocument.Create(pdf => pdf.Content(content => content.AddParagraph(paragraph => paragraph.AddText(text)))).ToBytes();
+        PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph(paragraph => paragraph.AddText(text)))).ToBytes();
 
     private static byte[] CreateThreePagePdf() =>
         PdfDocument.Create(pdf => pdf.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("Page one"))
+            .Paragraph(paragraph => paragraph.AddText("Page one"))
             .PageBreak()
-            .AddParagraph(paragraph => paragraph.AddText("Page two"))
+            .Paragraph(paragraph => paragraph.AddText("Page two"))
             .PageBreak()
-            .AddParagraph(paragraph => paragraph.AddText("Page three"))))
+            .Paragraph(paragraph => paragraph.AddText("Page three"))))
             .ToBytes();
 
     private static byte[] CreatePdfWithPages(int pageCount) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageCount);
         return PdfDocument.Create(pdf => pdf.Content(content => {
             for (int page = 1; page <= pageCount; page++) {
-                content.AddParagraph(paragraph => paragraph.AddText($"Page {page}"));
+                content.Paragraph(paragraph => paragraph.AddText($"Page {page}"));
                 if (page < pageCount) content.PageBreak();
             }
         })).ToBytes();

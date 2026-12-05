@@ -32,7 +32,7 @@ public class PdfAnalysisScalingBenchmarks {
                     content.PageBreak();
                 }
 
-                content.AddParagraph(paragraph => paragraph.AddText("Page " + page + " preflight content."));
+                content.Paragraph(paragraph => paragraph.AddText("Page " + page + " preflight content."));
             }
         }), options).Meta(title: "Preflight scaling");
 

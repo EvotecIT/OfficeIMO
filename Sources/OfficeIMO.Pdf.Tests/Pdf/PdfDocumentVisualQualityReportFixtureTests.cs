@@ -36,12 +36,12 @@ public partial class PdfDocumentVisualQualityTests {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(gutter))
                                 .PercentColumn(50, column => column
                                     .H2("LeftFlow")
-                                    .AddParagraph(p => p.AddText("LeftAlphaOne carries enough ordinary report text to wrap inside its column without touching the neighboring frame."))
-                                    .AddList(new[] {
+                                    .Paragraph(p => p.AddText("LeftAlphaOne carries enough ordinary report text to wrap inside its column without touching the neighboring frame."))
+                                    .List(new[] {
                                         "LeftBulletOne stays inside the measure.",
                                         "LeftBulletTwo keeps a clear baseline."
                                     })
-                                    .AddPanelParagraph(
+                                    .PanelParagraph(
                                         p => { p.AddText("LeftPanel").Bold(); p.AddText(": spacing remains visible after the list."); },
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
@@ -52,12 +52,12 @@ public partial class PdfDocumentVisualQualityTests {
                                         }))
                                 .PercentColumn(50, column => column
                                     .H2("RightFlow")
-                                    .AddParagraph(p => p.AddText("RightAlphaOne uses the same generic layout primitives and should start after the explicit gutter."))
-                                    .AddNumberedList(new[] {
+                                    .Paragraph(p => p.AddText("RightAlphaOne uses the same generic layout primitives and should start after the explicit gutter."))
+                                    .NumberedList(new[] {
                                         "RightStepOne composes content.",
                                         "RightStepTwo preserves reading rhythm."
                                     })
-                                    .AddPanelParagraph(
+                                    .PanelParagraph(
                                         p => { p.AddText("RightPanel").Bold(); p.AddText(": the final note avoids cramped text."); },
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
@@ -121,8 +121,8 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content =>
                         content.Row(row => row
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("LeftPlainColumn wraps in the first default column frame.")))
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RightPlainColumn starts after the built-in row gutter.")))))))
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("LeftPlainColumn wraps in the first default column frame.")))
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("RightPlainColumn starts after the built-in row gutter.")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -211,19 +211,19 @@ public partial class PdfDocumentVisualQualityTests {
                                 FontSize = global::OfficeIMO.OfficeLength.Points(18),
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(12)
                             })
-                            .AddParagraph(p => p.AddText("LeadMarker introduces a generic report section without any invoice-specific shape."), style: paragraphStyle)
-                            .AddPanelParagraph(p => { p.AddText("PanelMarker").Bold(); p.AddText(": boxed notes keep visible padding and downstream rhythm."); }, panelStyle)
-                            .AddList(new[] {
+                            .Paragraph(p => p.AddText("LeadMarker introduces a generic report section without any invoice-specific shape."), style: paragraphStyle)
+                            .PanelParagraph(p => { p.AddText("PanelMarker").Bold(); p.AddText(": boxed notes keep visible padding and downstream rhythm."); }, panelStyle)
+                            .List(new[] {
                                 "BulletMarker keeps list text in the normal document flow.",
                                 "BulletSecond keeps a second readable baseline."
                             }, style: listStyle)
-                            .AddTable(new[] {
+                            .Table(new[] {
                                 new[] { "TableMarker", "Ready" },
                                 new[] { "Rhythm", "Stable" }
                             }, style: tableStyle)
-                            .AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), style: imageStyle)
+                            .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), style: imageStyle)
                             .Shape(shape, style: drawingStyle)
-                            .AddParagraph(p => p.AddText("AfterVisualMarker follows image and shape blocks with deliberate breathing room."), style: paragraphStyle));
+                            .Paragraph(p => p.AddText("AfterVisualMarker follows image and shape blocks with deliberate breathing room."), style: paragraphStyle));
 
                         content.Row(row => row
                             .Gap(global::OfficeIMO.OfficeLength.Points(gutter))
@@ -233,12 +233,12 @@ public partial class PdfDocumentVisualQualityTests {
                             })
                             .PercentColumn(50, column => column
                                 .H2("LeftMixed")
-                                .AddParagraph(p => p.AddText("LeftMixedMarker wraps safely inside the left column measure."), style: paragraphStyle)
-                                .AddList(new[] { "LeftMixedBullet keeps rhythm." }, style: listStyle))
+                                .Paragraph(p => p.AddText("LeftMixedMarker wraps safely inside the left column measure."), style: paragraphStyle)
+                                .List(new[] { "LeftMixedBullet keeps rhythm." }, style: listStyle))
                             .PercentColumn(50, column => column
                                 .H2("RightMixed")
-                                .AddParagraph(p => p.AddText("RightMixedMarker starts after the explicit row gutter."), style: paragraphStyle)
-                                .AddNumberedList(new[] { "RightMixedStep keeps rhythm." }, style: listStyle)));
+                                .Paragraph(p => p.AddText("RightMixedMarker starts after the explicit row gutter."), style: paragraphStyle)
+                                .NumberedList(new[] { "RightMixedStep keeps rhythm." }, style: listStyle)));
                     })))
             .ToBytes();
 

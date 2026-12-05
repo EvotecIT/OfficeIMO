@@ -68,8 +68,8 @@ public class PdfParagraphAutoDirectionTests {
         string text = Hebrew + string.Concat(Enumerable.Repeat(" AAAA", 3000));
         PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph(text));
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("A").WithFootnoteReference(note) }));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph(text));
+        document.Content.Paragraph(body => body.AddRuns(new[] { PdfTextRun.Create("A").WithFootnoteReference(note) }));
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
         Assert.True(pdf.NumberOfPages > 1);

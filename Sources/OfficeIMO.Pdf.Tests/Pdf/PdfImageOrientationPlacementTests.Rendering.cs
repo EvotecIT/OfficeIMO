@@ -22,7 +22,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } };
-        byte[] pdf = PdfDocument.Create(builder => builder.Content(content => content.AddImage(jpeg, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
+        byte[] pdf = PdfDocument.Create(builder => builder.Content(content => content.Image(jpeg, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
             style: new PdfImageStyle { ClipPath = clip ? OfficeClipPath.RoundedRectangle(width, height, Math.Min(width, height) / 4D) : null })), options).ToBytes();
         var document = PdfDocument.Load(pdf);
         PdfExtractedImage extracted = Assert.Single(document.Reader.Images());

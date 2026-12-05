@@ -39,7 +39,7 @@ public sealed class StudioStartGalleryTests {
         Directory.CreateDirectory(root);
         string path = Path.Combine(root, "start.pdf");
         PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500))
-            .Content(content => content.AddParagraph("Start screen")))).Save(path);
+            .Content(content => content.Paragraph("Start screen")))).Save(path);
         try {
             using var session = TestAppBuilder.StartSession();
             await session.Dispatch(async () => {
@@ -97,7 +97,7 @@ public sealed class StudioStartGalleryTests {
             foreach (string name in new[] { "Quarterly report.pdf", "Signed contract.pdf" }) {
                 string path = Path.Combine(services.Paths.Root, name);
                 PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500))
-                    .Content(content => content.AddParagraph(name)))).Save(path);
+                    .Content(content => content.Paragraph(name)))).Save(path);
                 recent.Add(new RecentDocumentViewModel(path, DateTimeOffset.Now));
             }
             services.DocumentHistory.RecentDocuments.Save(recent);

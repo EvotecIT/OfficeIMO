@@ -213,8 +213,8 @@ public class PdfAnnotationCreationTests {
     [Fact]
     public void AddAnnotation_CreatesPageLinkWithReadback() {
         byte[] source = PdfDocument.Create(document => {
-            document.Page(page => page.Content(content => content.AddParagraph("Contents")));
-            document.Page(page => page.Content(content => content.AddParagraph("Chapter two")));
+            document.Page(page => page.Content(content => content.Paragraph("Contents")));
+            document.Page(page => page.Content(content => content.Paragraph("Chapter two")));
         }).ToBytes();
 
         PdfAnnotationEditResult result = PdfDocument.Load(source).Annotations.Add(new PdfAnnotationCreateOptions {

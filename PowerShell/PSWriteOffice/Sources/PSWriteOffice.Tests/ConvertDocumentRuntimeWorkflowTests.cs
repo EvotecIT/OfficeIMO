@@ -137,7 +137,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         string folder = Directory.CreateDirectory(Path.Combine(_root, "inputs")).FullName;
         string source = Path.Combine(folder, "source.pdf"), destination = Path.Combine(_root, "output");
         using (var pdf = PdfDocument.Create(document => document.Content(content =>
-            content.AddParagraph("First page").PageBreak().AddParagraph("Second page")))) pdf.Save(source);
+            content.Paragraph("First page").PageBreak().Paragraph("Second page")))) pdf.Save(source);
         byte[] original = File.ReadAllBytes(source);
         if (mixed) File.WriteAllText(Path.Combine(folder, "note.md"), "# Unsupported page or raster settings");
         using var runspace = Open();
@@ -292,7 +292,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         string blocker = Path.Combine(_root, "not-a-directory");
         string output = Path.Combine(blocker, "result.docx");
         File.WriteAllText(blocker, "valuable parent file");
-        using (var pdf = PdfDocument.Create(pdf => pdf.Content(content => content.AddParagraph("Shared output failure")))) pdf.Save(source);
+        using (var pdf = PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph("Shared output failure")))) pdf.Save(source);
         using var live = PdfDocument.Load(source);
         using var runspace = Open();
         using var shell = PowerShell.Create();

@@ -37,19 +37,19 @@ namespace OfficeIMO.Examples.Pdf {
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Lists and Tables", OfficeAlignment.Left)
-                .AddParagraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
-                .AddList(new[] {
+                .Paragraph(p => p.AddText("A compact report sample for list rhythm, numeric alignment, footer rows, and wrapped table notes."))
+                .List(new[] {
                     "Report-friendly list spacing",
                     "Right-aligned quantities and amounts",
                     "Footer row that remains visually distinct"
                 }, OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81))
-                .AddNumberedList(new[] {
+                .NumberedList(new[] {
                     "Collect line items.",
                     "Render the table with stable column widths.",
                     "Review the saved PDF before sharing it."
                 }, OfficeAlignment.Left, OfficeColor.FromRgb(55, 65, 81))
-                .AddTable(rows, OfficeAlignment.Left, style)
-                .AddParagraph(p => p.AddText("End of lists and tables sample."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), new PdfCreateOptions {
+                .Table(rows, OfficeAlignment.Left, style)
+                .Paragraph(p => p.AddText("End of lists and tables sample."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf lists and tables", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }

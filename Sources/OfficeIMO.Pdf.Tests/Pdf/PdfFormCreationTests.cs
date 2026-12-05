@@ -932,11 +932,11 @@ public class PdfFormCreationTests {
                 content.Row(row => row
                     .Gap(global::OfficeIMO.OfficeLength.Points(24))
                     .PercentColumn(50, column => column
-                        .AddParagraph(p => p.AddText("Left column"))
+                        .Paragraph(p => p.AddText("Left column"))
                         .TextField("Left.Email", width: global::OfficeIMO.OfficeLength.Points(120), height: global::OfficeIMO.OfficeLength.Points(20), value: "left@example.com", spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
                         .ChoiceField("Left.Country", new[] { "Poland", "Germany" }, value: "Poland", width: global::OfficeIMO.OfficeLength.Points(120), height: global::OfficeIMO.OfficeLength.Points(20)))
                     .PercentColumn(50, column => column
-                        .AddParagraph(p => p.AddText("Right column"))
+                        .Paragraph(p => p.AddText("Right column"))
                         .CheckBox("Right.Enabled", isChecked: true, size: global::OfficeIMO.OfficeLength.Points(14), align: OfficeAlignment.Center, spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
                         .MultiSelectChoiceField("Right.Countries", new[] { "Poland", "Germany", "United States" }, values: new[] { "Germany" }, width: global::OfficeIMO.OfficeLength.Points(120), height: global::OfficeIMO.OfficeLength.Points(44))
                         .RadioButtonGroup("Right.Contact", new[] { "Email", "Phone" }, value: "Phone", size: global::OfficeIMO.OfficeLength.Points(12), gap: global::OfficeIMO.OfficeLength.Points(4))));

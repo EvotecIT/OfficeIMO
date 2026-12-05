@@ -246,7 +246,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { PdfTableCell.Merge("TooTall", rowSpan: 3), PdfTableCell.TextCell("A1") },
                                         new[] { PdfTableCell.TextCell("A2") }
                                     })))))));
@@ -302,7 +302,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { PdfTableCell.Merge("HeaderBody", rowSpan: 2), PdfTableCell.TextCell("H1") },
                                         new[] { PdfTableCell.TextCell("B1") },
                                         new[] { PdfTableCell.TextCell("B2"), PdfTableCell.TextCell("B3") }
@@ -325,7 +325,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { PdfTableCell.TextCell("B0"), PdfTableCell.TextCell("B1") },
                                         new[] { PdfTableCell.Merge("BodyFooter", rowSpan: 2), PdfTableCell.TextCell("B2") },
                                         new[] { PdfTableCell.TextCell("F1") }
@@ -399,7 +399,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "B1", "B2" },
                                         new[] { "B3", "B4" }
                                     }, style: style))))))
@@ -421,7 +421,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "H1", "H2" },
                                         new[] { "B1", "B2" }
                                     }, style: style))))))

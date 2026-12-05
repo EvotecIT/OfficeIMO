@@ -122,7 +122,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
             .Size(OfficeLength.Inches(5), OfficeLength.Inches(4))
             .Margin(OfficeLength.Inches(0.25))
             .Content(content => content
-                .AddParagraph("Label")
+                .Paragraph("Label")
                 .AddBarcode(format, payload))));
 
         using PdfDocument pdf = PdfDocument.Load(new MemoryStream(bytes));

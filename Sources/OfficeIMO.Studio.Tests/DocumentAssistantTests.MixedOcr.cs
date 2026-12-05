@@ -27,8 +27,8 @@ public sealed partial class DocumentAssistantTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             } });
-            pdf.Content.AddImage(png.ToArray(), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(120));
-            pdf.Content.AddParagraph(paragraph => paragraph.AddText("Footer 1"));
+            pdf.Content.Image(png.ToArray(), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(120));
+            pdf.Content.Paragraph(paragraph => paragraph.AddText("Footer 1"));
             bool current = true, opened = false;
             using var model = new DocumentAssistantViewModel(services.AiConnections, _ => new(pdf.ToBytes(), "mixed.pdf", null, () => current),
                 _ => { }, services.Localizer, (_, _, _) => throw new InvalidOperationException("Readiness must not connect")) {

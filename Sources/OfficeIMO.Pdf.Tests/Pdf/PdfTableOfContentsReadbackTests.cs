@@ -114,10 +114,10 @@ public class PdfTableOfContentsReadbackTests {
     public void UntaggedContentsInTwoColumns_KeepSubsectionLevelsInTheSecondColumn() {
         PdfDocument document = PdfDocument.Create(Options(tagged: false)).Meta(title: "Columns");
         document.Columns(columns => columns.TableOfContents(), new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(24) });
-        document.Section("Handbook", section => section.AddParagraph("Handbook body."), new PdfSectionOptions { StartOnNewPage = true });
+        document.Section("Handbook", section => section.Paragraph("Handbook body."), new PdfSectionOptions { StartOnNewPage = true });
         for (int index = 1; index <= 9; index++) {
             string title = "Topic " + index;
-            document.Section(title, section => section.AddParagraph(title + " body."), new PdfSectionOptions { Level = 2, StartOnNewPage = true });
+            document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { Level = 2, StartOnNewPage = true });
         }
 
         PdfLogicalListItem[] entries = PdfDocument.Load(document.ToBytes()).Read().Pages[0].ListItems
@@ -149,7 +149,7 @@ public class PdfTableOfContentsReadbackTests {
         PdfDocument document = PdfDocument.Create(options).Meta(title: "Contents readback")
             .TableOfContents(new PdfTableOfContentsOptions { PageNumberFormatter = page => "Page " + page });
         foreach ((string title, int level) in sections) {
-            document.Section(title, section => section.AddParagraph(title + " body."), new PdfSectionOptions { Level = level, StartOnNewPage = true });
+            document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { Level = level, StartOnNewPage = true });
         }
 
         PdfLogicalListItem[] entries = PdfDocument.Load(document.ToBytes()).Read().Pages[0].ListItems
@@ -203,7 +203,7 @@ public class PdfTableOfContentsReadbackTests {
         document.Columns(columns => columns.TableOfContents(), new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(24) });
         string[] titles = Enumerable.Range(1, 8).Select(static index => "Part " + (char)('A' + index - 1)).ToArray();
         foreach (string title in titles) {
-            document.Section(title, section => section.AddParagraph(title + " body."), new PdfSectionOptions { StartOnNewPage = true });
+            document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { StartOnNewPage = true });
         }
 
         PdfLogicalPage page = PdfDocument.Load(document.ToBytes()).Read().Pages[0];
@@ -341,7 +341,7 @@ public class PdfTableOfContentsReadbackTests {
             .Meta(title: "Contents readback")
             .TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 3, Leader = leader });
         foreach ((string title, int level) in sections) {
-            document.Section(title, section => section.AddParagraph(title + " body."),
+            document.Section(title, section => section.Paragraph(title + " body."),
                 new PdfSectionOptions { Level = level, StartOnNewPage = startOnNewPage });
         }
         return document.ToBytes();

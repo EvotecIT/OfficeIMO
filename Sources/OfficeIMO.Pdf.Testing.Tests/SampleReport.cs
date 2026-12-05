@@ -14,13 +14,13 @@ internal static class SampleReport {
         return PdfDocument.Create(pdf => pdf.Content(content => {
             if (badge is OfficeColor fill) content.Rectangle(OfficeLength.Points(80), OfficeLength.Points(24), fillColor: fill);
             content.H1("Quarterly report")
-                .AddTable(new[] {
+                .Table(new[] {
                     new[] { "Item", "Amount" },
                     new[] { "Licences", "900.00" },
                     new[] { "Total", total }
                 });
             for (int page = 2; page <= pages; page++) {
-                content.PageBreak().AddParagraph(paragraph => paragraph.AddText("Appendix " + page));
+                content.PageBreak().Paragraph(paragraph => paragraph.AddText("Appendix " + page));
             }
         }), options).ToBytes();
     }

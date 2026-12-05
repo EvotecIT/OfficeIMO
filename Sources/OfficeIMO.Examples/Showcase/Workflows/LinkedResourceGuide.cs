@@ -16,20 +16,20 @@ internal static class LinkedResourceGuide {
             .Title("Document automation reading list")
             .Subtitle("A compact PDF reference for a team starting a document-generation workflow.")
             .H2("Start with a runnable example")
-            .AddParagraph(p => {
+            .Paragraph(p => {
                 p.AddText("Open the ");
                 p.AddLink("OfficeIMO examples directory", repository + "/tree/master/OfficeIMO.Examples");
                 p.AddText(" and choose a format close to your intended output. Keep the generated file alongside its input data.");
             })
             .H2("Keep these references close")
-            .AddTable(rows)
+            .Table(rows)
             .H2("When reporting a problem")
-            .AddList(new[] {
+            .List(new[] {
                 "Include the smallest input that reproduces the issue.",
                 "State the package version, target framework and operating system.",
                 "Describe the expected result and attach a safe sample of the actual output."
             })
-            .AddParagraph(p => p.AddText("The resource names are clickable annotations. A static image shows their labels; open the PDF to follow them."))),
+            .Paragraph(p => p.AddText("The resource names are clickable annotations. A static image shows their labels; open the PDF to follow them."))),
             new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
             .Meta(title: "Document automation reading list", author: "OfficeIMO")
             .Save(Path.Combine(folder, "example.pdf"));

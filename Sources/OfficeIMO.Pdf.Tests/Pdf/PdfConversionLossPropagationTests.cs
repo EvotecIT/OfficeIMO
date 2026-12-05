@@ -62,7 +62,7 @@ public sealed class PdfConversionLossPropagationTests {
         PdfDocument document = PdfDocument.Create().Deferred(_ => {
             report.Add(new PdfConversionWarning("renderer", "LateLoss", "page:1", "Late omission",
                 PdfConversionWarningSeverity.Information, OfficeConversionLossKind.Omission));
-            return item => item.AddParagraph(paragraph => paragraph.AddText("Content"));
+            return item => item.Paragraph(paragraph => paragraph.AddText("Content"));
         });
         var conversion = new PdfDocumentConversionResult(document, report);
         var operation = conversion.CreateImageExportOperation(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg });

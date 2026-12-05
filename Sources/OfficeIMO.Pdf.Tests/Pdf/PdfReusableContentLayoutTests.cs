@@ -26,9 +26,9 @@ public sealed class PdfReusableContentLayoutTests {
     [Fact]
     public void IncrementalContentAndCallbackContentShareOneDocument() {
         var document = PdfDocument.Create(Options());
-        document.Content.AddParagraph("Before");
-        document.Content.Column(content => content.AddParagraph("Middle"));
-        document.Content.AddParagraph("After");
+        document.Content.Paragraph("Before");
+        document.Content.Column(content => content.Paragraph("Middle"));
+        document.Content.Paragraph("After");
         string text = PdfReadDocument.Open(document.ToBytes()).ExtractText();
         Assert.True(text.IndexOf("Before", StringComparison.Ordinal) < text.IndexOf("Middle", StringComparison.Ordinal));
         Assert.True(text.IndexOf("Middle", StringComparison.Ordinal) < text.IndexOf("After", StringComparison.Ordinal));
@@ -40,9 +40,9 @@ public sealed class PdfReusableContentLayoutTests {
             var document = PdfDocument.Create(Options());
             document.Content.Row(row => row.Gap(global::OfficeIMO.OfficeLength.Points(10)).AutoColumn(column => {
                 if (separateParagraphs) {
-                    for (int i = 0; i < 3; i++) column.AddParagraph("ABCDEFGHIJKLMNO");
+                    for (int i = 0; i < 3; i++) column.Paragraph("ABCDEFGHIJKLMNO");
                 } else {
-                    column.AddParagraph(p => {
+                    column.Paragraph(p => {
                         p.AddText("ABCDEFGHIJKLMNO");
                         p.AddLineBreak();
                         p.AddText("ABCDEFGHIJKLMNO");
@@ -50,7 +50,7 @@ public sealed class PdfReusableContentLayoutTests {
                         p.AddText("ABCDEFGHIJKLMNO");
                     });
                 }
-            }).RelativeColumn(column => column.AddParagraph("Relative")));
+            }).RelativeColumn(column => column.Paragraph("Relative")));
             using var parsed = PdfPigDocument.Open(document.ToBytes());
             return parsed.GetPage(1).GetWords().Single(word => word.Text == "Relative").BoundingBox.Left;
         }
@@ -67,8 +67,8 @@ public sealed class PdfReusableContentLayoutTests {
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, font, font, font, font));
         var document = PdfDocument.Create(options);
         document.Content.Row(row => row.Gap(global::OfficeIMO.OfficeLength.Points(10))
-            .AutoColumn(column => column.AddParagraph(p => p.AddText("WWWW").Bold(boldItalic).Italic(boldItalic).FontFamily(familyName)))
-            .RelativeColumn(column => column.AddParagraph("Relative")));
+            .AutoColumn(column => column.Paragraph(p => p.AddText("WWWW").Bold(boldItalic).Italic(boldItalic).FontFamily(familyName)))
+            .RelativeColumn(column => column.Paragraph("Relative")));
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         // The fixture face has a 500-unit advance at 1000 units per em.
         Assert.Equal(50D, parsed.GetPage(1).GetWords().Single(word => word.Text == "Relative").BoundingBox.Left, 2);
@@ -80,9 +80,9 @@ public sealed class PdfReusableContentLayoutTests {
     public void PercentageColumnsUseLiteralShareWithOrWithoutRelativeColumns(bool withRelative) {
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => {
-            row.Gap(global::OfficeIMO.OfficeLength.Points(0)).PercentColumn(30, column => column.AddParagraph("First"))
-                .PercentColumn(20, column => column.AddParagraph("Second"));
-            if (withRelative) row.RelativeColumn(column => column.AddParagraph("Third"));
+            row.Gap(global::OfficeIMO.OfficeLength.Points(0)).PercentColumn(30, column => column.Paragraph("First"))
+                .PercentColumn(20, column => column.Paragraph("Second"));
+            if (withRelative) row.RelativeColumn(column => column.Paragraph("Third"));
         });
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(98D, parsed.GetPage(1).GetWords().Single(word => word.Text == "Second").BoundingBox.Left, 2);
@@ -96,7 +96,7 @@ public sealed class PdfReusableContentLayoutTests {
             .RelativeColumn(column => column.Panel(panel => panel.Semantic(PdfSemanticRole.Section,
                 semantic => semantic.Component(new LinesComponent(), capture: capture)),
                 new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(8), PaddingY = global::OfficeIMO.OfficeLength.Points(5), Background = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250) }))
-            .RelativeColumn(column => column.AddParagraph("Adjacent")));
+            .RelativeColumn(column => column.Paragraph("Adjacent")));
         byte[] bytes = document.ToBytes();
         using var parsed = PdfPigDocument.Open(bytes);
         Assert.True(parsed.NumberOfPages > 1);
@@ -114,7 +114,7 @@ public sealed class PdfReusableContentLayoutTests {
     public void RowPanelPreservesTableAndForm() {
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => row.RelativeColumn(column => column.Panel(panel => panel
-            .AddTable(new[] { new[] { "Name", "Value" }, new[] { "Item", "42" } })
+            .Table(new[] { new[] { "Name", "Value" }, new[] { "Item", "42" } })
             .TextField("answer"))));
         byte[] bytes = document.ToBytes();
         Assert.Contains("answer", PdfInspector.Inspect(bytes).FormFieldsByName.Keys);
@@ -133,7 +133,7 @@ public sealed class PdfReusableContentLayoutTests {
 
     private sealed class LinesComponent : IPdfComponent {
         public void Compose(PdfContentBuilder content) {
-            for (int index = 0; index < 30; index++) content.AddParagraph("Line" + index.ToString("D2"));
+            for (int index = 0; index < 30; index++) content.Paragraph("Line" + index.ToString("D2"));
         }
     }
 
@@ -143,7 +143,7 @@ public sealed class PdfReusableContentLayoutTests {
         for (int index = 0; index < 30; index++) rows.Add(new[] { "Entry" + index, "42" });
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => row.RelativeColumn(column => column.Panel(panel =>
-            panel.AddTable(rows, style: new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1 }),
+            panel.Table(rows, style: new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1 }),
             new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10) })));
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         Assert.True(parsed.NumberOfPages > 1);
@@ -154,7 +154,7 @@ public sealed class PdfReusableContentLayoutTests {
     public void RowKeepTogetherIncludesFirstChildSpacingAfterPadding() {
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => row.RelativeColumn(column => column.Panel(panel =>
-            panel.AddParagraph(p => {
+            panel.Paragraph(p => {
                 for (int i = 0; i < 6; i++) {
                     if (i > 0) p.AddLineBreak();
                     p.AddText("Line");

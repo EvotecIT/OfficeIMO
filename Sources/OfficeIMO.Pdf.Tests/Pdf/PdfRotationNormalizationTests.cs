@@ -313,7 +313,7 @@ public sealed partial class PdfRotationNormalizationTests {
 
     private static byte[] CreateGeometrySource(int rotation) {
         PdfDocument document = PdfDocument.Create(compose => {
-            for (int i = 0; i < 2; i++) compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)).Content(content => content.AddParagraph("Page geometry")));
+            for (int i = 0; i < 2; i++) compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)).Content(content => content.Paragraph("Page geometry")));
         });
         document = document.Annotations.Add(new PdfAnnotationCreateOptions { PageNumber = 1, Subtype = "Square", Name = "rectangle",
             Rectangle = new[] { 100D, 400D, 160D, 460D }, GenerateAppearance = true }).ToDocument();

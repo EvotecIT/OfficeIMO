@@ -12,7 +12,7 @@ public sealed class PdfGeneratedAccessibilityTests {
     public void NativeListsDeclareTheirLabelStyleInFlowAndColumns(bool columns) {
         PdfDocument document = PdfDocument.Create(TaggedOptions());
         if (columns) document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
-            row.PercentColumn(100, column => column.AddNumberedList(new[] { "First", "Second" }))))));
+            row.PercentColumn(100, column => column.NumberedList(new[] { "First", "Second" }))))));
         else document.Numbered(new[] { "First", "Second" });
 
         PdfRawDocumentView raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();
@@ -28,7 +28,7 @@ public sealed class PdfGeneratedAccessibilityTests {
         PdfDocument document = PdfDocument.Create(TaggedOptions());
         PdfListItem[] items = { new("First", marker: "i."), new("Second", marker: "ii.") };
         if (columns) document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
-            row.PercentColumn(100, column => column.AddNumberedList(items))))));
+            row.PercentColumn(100, column => column.NumberedList(items))))));
         else document.RichNumbered(items);
 
         PdfRawDocumentView raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();
@@ -185,14 +185,14 @@ public sealed class PdfGeneratedAccessibilityTests {
             document.Paragraph(p => { p.AddText("Later text "); p.AddBookmarkLink("Return to target", "target"); });
         } else document.Compose(compose => compose.Page(page => page.Content(content => {
             content.Bookmark("target");
-            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.AddImage(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge")));
+            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge")));
             else if (surface == "column-field") content.Row(row => row.PercentColumn(100, column => column.TextField("contact", style: fieldStyle)));
-            else if (surface == "flow-image") content.AddImage(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), "Status badge");
+            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), "Status badge");
             else if (surface == "text-field") content.TextField("contact", style: fieldStyle);
             else if (surface == "checkbox") content.CheckBox("contact", style: fieldStyle);
             else if (surface == "choice") content.ChoiceField("contact", new[] { "Email", "Phone" }, style: fieldStyle);
             else content.RadioButtonGroup("contact", new[] { "Email", "Phone" }, style: fieldStyle);
-            content.AddParagraph(p => { p.AddText("Later text "); p.AddBookmarkLink("Return to target", "target"); });
+            content.Paragraph(p => { p.AddText("Later text "); p.AddBookmarkLink("Return to target", "target"); });
         })));
 
         PdfRawDocumentView raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();

@@ -64,7 +64,7 @@ internal static class PdfRowColumnBuilder
                 break;
             case "panel":
             case "callout":
-                column.AddPanelParagraph(p => p.AddText(GetRequiredString(specification, "Text", "Panel")), align: GetAlign(specification), color: GetColor(specification, "Color"));
+                column.PanelParagraph(p => p.AddText(GetRequiredString(specification, "Text", "Panel")), align: GetAlign(specification), color: GetColor(specification, "Color"));
                 break;
             case "list":
             case "bullets":
@@ -72,12 +72,12 @@ internal static class PdfRowColumnBuilder
                 AddList(column, specification, string.Equals(Normalize(type!), "numbered", StringComparison.Ordinal));
                 break;
             case "table":
-                column.AddTable(GetTableRows(specification), GetAlign(specification), PdfTableStyleBuilder.CreateFromSpecification(specification));
+                column.Table(GetTableRows(specification), GetAlign(specification), PdfTableStyleBuilder.CreateFromSpecification(specification));
                 break;
             case "rule":
             case "hr":
             case "horizontalrule":
-                column.HR(((double?)(GetDouble(specification, "Thickness")) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null), GetColor(specification, "Color"), ((double?)(GetDouble(specification, "SpacingBefore")) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null), ((double?)(GetDouble(specification, "SpacingAfter")) is double physicalLength3 ? global::OfficeIMO.OfficeLength.Points(physicalLength3) : (global::OfficeIMO.OfficeLength?)null));
+                column.HorizontalRule(((double?)(GetDouble(specification, "Thickness")) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null), GetColor(specification, "Color"), ((double?)(GetDouble(specification, "SpacingBefore")) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null), ((double?)(GetDouble(specification, "SpacingAfter")) is double physicalLength3 ? global::OfficeIMO.OfficeLength.Points(physicalLength3) : (global::OfficeIMO.OfficeLength?)null));
                 break;
             case "spacer":
             case "space":
@@ -105,16 +105,16 @@ internal static class PdfRowColumnBuilder
 
         if (TryGetRuns(specification, out var runs))
         {
-            column.AddParagraph(p => PdfRichTextRunBuilder.ApplyRuns(p, runs), GetAlign(specification), GetColor(specification, "Color"));
+            column.Paragraph(p => PdfRichTextRunBuilder.ApplyRuns(p, runs), GetAlign(specification), GetColor(specification, "Color"));
         }
         else if (TryGetString(specification, out var paragraph, "Paragraph", "Text"))
         {
-            column.AddParagraph(p => p.AddText(paragraph), GetAlign(specification), GetColor(specification, "Color"));
+            column.Paragraph(p => p.AddText(paragraph), GetAlign(specification), GetColor(specification, "Color"));
         }
 
         if (TryGetString(specification, out var panel, "Panel", "Callout"))
         {
-            column.AddPanelParagraph(p => p.AddText(panel), align: GetAlign(specification), color: GetColor(specification, "PanelColor", "Color"));
+            column.PanelParagraph(p => p.AddText(panel), align: GetAlign(specification), color: GetColor(specification, "PanelColor", "Color"));
         }
 
         if (TryGetValue(specification, out var listValue, "List", "Bullets", "Items"))
@@ -124,12 +124,12 @@ internal static class PdfRowColumnBuilder
 
         if (TryGetValue(specification, out _, "Table", "Rows", "InputObject"))
         {
-            column.AddTable(GetTableRows(specification), GetAlign(specification), PdfTableStyleBuilder.CreateFromSpecification(specification));
+            column.Table(GetTableRows(specification), GetAlign(specification), PdfTableStyleBuilder.CreateFromSpecification(specification));
         }
 
         if (GetBool(specification, "Rule", "HorizontalRule", "Hr"))
         {
-            column.HR(((double?)(GetDouble(specification, "Thickness")) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null), GetColor(specification, "RuleColor", "Color"), ((double?)(GetDouble(specification, "SpacingBefore")) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null), ((double?)(GetDouble(specification, "SpacingAfter")) is double physicalLength7 ? global::OfficeIMO.OfficeLength.Points(physicalLength7) : (global::OfficeIMO.OfficeLength?)null));
+            column.HorizontalRule(((double?)(GetDouble(specification, "Thickness")) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null), GetColor(specification, "RuleColor", "Color"), ((double?)(GetDouble(specification, "SpacingBefore")) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null), ((double?)(GetDouble(specification, "SpacingAfter")) is double physicalLength7 ? global::OfficeIMO.OfficeLength.Points(physicalLength7) : (global::OfficeIMO.OfficeLength?)null));
         }
 
         if (TryGetValue(specification, out _, "Spacer", "Space", "Height"))
@@ -163,11 +163,11 @@ internal static class PdfRowColumnBuilder
     {
         if (TryGetRuns(specification, out var runs))
         {
-            column.AddParagraph(p => PdfRichTextRunBuilder.ApplyRuns(p, runs), GetAlign(specification), GetColor(specification, "Color"));
+            column.Paragraph(p => PdfRichTextRunBuilder.ApplyRuns(p, runs), GetAlign(specification), GetColor(specification, "Color"));
             return;
         }
 
-        column.AddParagraph(p => p.AddText(GetRequiredString(specification, "Text", "Paragraph")), GetAlign(specification), GetColor(specification, "Color"));
+        column.Paragraph(p => p.AddText(GetRequiredString(specification, "Text", "Paragraph")), GetAlign(specification), GetColor(specification, "Color"));
     }
 
     private static void AddList(PdfContentBuilder column, object specification, bool numbered, object? explicitValue = null)
@@ -175,11 +175,11 @@ internal static class PdfRowColumnBuilder
         var items = GetStringArray(explicitValue ?? GetValue(specification, "List", "Bullets", "Items"));
         if (numbered || GetBool(specification, "Numbered"))
         {
-            column.AddNumberedList(items, GetAlign(specification), GetColor(specification, "Color"), GetInt(specification, "StartNumber") ?? 1);
+            column.NumberedList(items, GetAlign(specification), GetColor(specification, "Color"), GetInt(specification, "StartNumber") ?? 1);
         }
         else
         {
-            column.AddList(items, GetAlign(specification), GetColor(specification, "Color"));
+            column.List(items, GetAlign(specification), GetColor(specification, "Color"));
         }
     }
 

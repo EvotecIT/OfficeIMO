@@ -14,9 +14,9 @@ public partial class PdfPageFootnoteTests {
         PdfCreateOptions options = Options();
         if (inherited) options.DefaultParagraphStyle = AnchoredNoteParagraphStyle();
         var document = PdfDocument.Create(options);
-        document.Content.AddParagraph("ExistingBody", style: Style());
-        Action<PdfContentBuilder> unsupported = body => body.AddParagraph("RejectedConstraint", style: inherited ? null : AnchoredNoteParagraphStyle());
-        Action<PdfContentBuilder> valid = body => body.AddParagraph("NoteBody", style: Style());
+        document.Content.Paragraph("ExistingBody", style: Style());
+        Action<PdfContentBuilder> unsupported = body => body.Paragraph("RejectedConstraint", style: inherited ? null : AnchoredNoteParagraphStyle());
+        Action<PdfContentBuilder> valid = body => body.Paragraph("NoteBody", style: Style());
         var noteOptions = new PdfFootnoteOptions {
             Separator = location == "Separator" ? unsupported : null,
             ContinuationSeparator = location == "Continuation" ? unsupported : null,
@@ -32,10 +32,10 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void ReferencingPageDefaultsCannotIntroduceAnchoredNoteParagraphContent() {
         var document = PdfDocument.Create(Options());
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("RejectedConstraint"));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("RejectedConstraint"));
         document.Compose(pages => pages.Page(page => {
             page.DefaultParagraphStyle(AnchoredNoteParagraphStyle());
-            page.Content(body => body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            page.Content(body => body.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("Reference").WithFootnoteReference(note)
             }), style: Style()));
         }));
@@ -51,11 +51,11 @@ public partial class PdfPageFootnoteTests {
         options.DefaultHorizontalRuleStyle = new PdfHorizontalRuleStyle { KeepWithNext = true };
         var document = PdfDocument.Create(options);
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
-            body.AddParagraph("SupportedNote", style: Style());
-            body.AddImage(PdfPngTestImages.Create16BitRgbPng(), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), style: new PdfImageStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
-            body.HR(style: new PdfHorizontalRuleStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            body.Paragraph("SupportedNote", style: Style());
+            body.Image(PdfPngTestImages.Create16BitRgbPng(), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(4), style: new PdfImageStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            body.HorizontalRule(style: new PdfHorizontalRuleStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         });
-        document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);

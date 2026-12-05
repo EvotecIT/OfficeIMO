@@ -44,14 +44,14 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Header(header => header.Alignment(OfficeAlignment.Right).Text("Section A {page}/{pages}"));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("First page content."))));
+                            column.Item().Paragraph(p => p.AddText("First page content."))));
                 });
                 c.Page(page => {
                     page.Header(header => header.Alignment(OfficeAlignment.Left).Text("Section B {page}/{pages}"));
                     page.Footer(footer => footer.PageNumberWithTotal());
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Second page content."))));
+                            column.Item().Paragraph(p => p.AddText("Second page content."))));
                 });
             });
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests.Pdf {
                 page.Header(header => header.Alignment(OfficeAlignment.Right).Text("Page header {page}/{pages}"));
                 page.Content(content =>
                     content.Column(column =>
-                        column.Item().AddParagraph(p => p.AddText("Composed body."))));
+                        column.Item().Paragraph(p => p.AddText("Composed body."))));
             }));
 
             using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Segment header ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Segment header body."))));
+                            column.Item().Paragraph(p => p.AddText("Segment header body."))));
                 });
             });
 
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text("Literal header {page}/{pages}"));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Literal header body."))));
+                            column.Item().Paragraph(p => p.AddText("Literal header body."))));
                 });
             });
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text("Literal footer {page}/{pages}"));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Literal footer body."))));
+                            column.Item().Paragraph(p => p.AddText("Literal footer body."))));
                 });
             });
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Colored footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Colored body.").Color(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9, 0.1, 0.1)))));
+                            column.Item().Paragraph(p => p.AddText("Colored body.").Color(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9, 0.1, 0.1)))));
                 });
             });
 
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Default footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Green body.").Color(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1, 0.7, 0.2)))));
+                            column.Item().Paragraph(p => p.AddText("Green body.").Color(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1, 0.7, 0.2)))));
                 });
             });
 
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Footer(footer => footer.Alignment(OfficeAlignment.Center).Text("FooterLineOne\nFooterLineTwo"));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Multiline header footer body."))));
+                            column.Item().Paragraph(p => p.AddText("Multiline header footer body."))));
                 });
             });
 
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Typography footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Typography body."))));
+                            column.Item().Paragraph(p => p.AddText("Typography body."))));
                 });
             });
 
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests.Pdf {
                         .Text(text => text.Text("Offset footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Offset body."))));
+                            column.Item().Paragraph(p => p.AddText("Offset body."))));
                 });
             });
 

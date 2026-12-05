@@ -116,8 +116,8 @@ public sealed class PdfEditCancellationTests {
     [InlineData(true)]
     public void CancellationInsideCanvasCallbackStopsBeforeNextPageAndLeavesSourceUnchanged(bool resultRoute) {
         byte[] source = PdfDocument.Create().Compose(compose => {
-            compose.Page(page => page.Content(content => content.AddParagraph(paragraph => paragraph.AddText("First"))));
-            compose.Page(page => page.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Second"))));
+            compose.Page(page => page.Content(content => content.Paragraph(paragraph => paragraph.AddText("First"))));
+            compose.Page(page => page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Second"))));
         }).ToBytes();
         PdfDocument target = PdfDocument.Load(source);
         using var cancellation = new CancellationTokenSource();

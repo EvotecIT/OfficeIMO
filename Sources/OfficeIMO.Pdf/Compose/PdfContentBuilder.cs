@@ -63,14 +63,14 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder Row(System.Action<PdfRowBuilder> build) { _doc.Row(build); return this; }
     /// <summary>Adds a deferred simple-text table whose rows are materialized in bounded batches.</summary>
     /// <remarks>Minimum first-page and final-page body row groups can enlarge a batch so its pagination constraints remain intact.</remarks>
-    public PdfContentBuilder AddDeferredTable(System.Func<System.Collections.Generic.IEnumerable<string[]>> rowFactory, int batchSize = 256, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, align, style); return this; }
+    public PdfContentBuilder DeferredTable(System.Func<System.Collections.Generic.IEnumerable<string[]>> rowFactory, int batchSize = 256, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, align, style); return this; }
     /// <summary>Adds a deferred explicit-cell table whose rows are materialized in bounded batches.</summary>
     /// <remarks>Minimum first-page and final-page body row groups can enlarge a batch so its pagination constraints remain intact.</remarks>
-    public PdfContentBuilder AddDeferredTable(System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory, int batchSize = 256, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, align, style); return this; }
+    public PdfContentBuilder DeferredTable(System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory, int batchSize = 256, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddDeferredTable(rowFactory, batchSize, align, style); return this; }
     /// <summary>Adds a two-column key/value table.</summary>
-    public PdfContentBuilder AddKeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, align, style, includeHeader, keyHeader, valueHeader); return this; }
+    public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string, string?>> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, align, style, includeHeader, keyHeader, valueHeader); return this; }
     /// <summary>Adds a two-column key/value table with rich row values.</summary>
-    public PdfContentBuilder AddKeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, align, style, includeHeader, keyHeader, valueHeader); return this; }
+    public PdfContentBuilder KeyValueTable(System.Collections.Generic.IEnumerable<PdfKeyValueRow> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null, bool includeHeader = false, string keyHeader = "Key", string valueHeader = "Value") { _doc.AddKeyValueTable(rows, align, style, includeHeader, keyHeader, valueHeader); return this; }
     /// <summary>Adds page-canvas drawing commands to the current flow.</summary>
     public PdfContentBuilder Canvas(System.Action<PdfPageCanvas> build) { _doc.Canvas(build); return this; }
     /// <summary>Starts a new page.</summary>
@@ -81,7 +81,7 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder Spacer(global::OfficeIMO.OfficeLength height) { _doc.Spacer(height.ToPoints()); return this; }
     /// <summary>Adds a heading at an authored level from 1 through 9.</summary>
     /// <remarks>Levels 7 through 9 retain their outline depth and use custom tagged roles mapped to H6.</remarks>
-    public PdfContentBuilder AddHeading(string text, int level = 1, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    public PdfContentBuilder Heading(string text, int level = 1, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         _doc.AddHeading(text, level, align, color, linkUri, style, linkContents, linkDestinationName);
         return this;
     }
@@ -103,33 +103,33 @@ public sealed partial class PdfContentBuilder {
     /// <summary>Adds an H3 heading with explicit alignment and color.</summary>
     public PdfContentBuilder H3(string text, OfficeAlignment align, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) { _doc.AddHeading(text, 3, align, color, linkUri, style, linkContents, linkDestinationName); return this; }
     /// <summary>Adds a paragraph with one text run. See <see cref="PdfDocument.AddParagraph(string, OfficeAlignment, OfficeColor?, PdfParagraphStyle?)"/>.</summary>
-    public PdfContentBuilder AddParagraph(string text, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) {
+    public PdfContentBuilder Paragraph(string text, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) {
         Guard.NotNull(text, nameof(text));
         _doc.AddParagraph(text, align, color, style);
         return this;
     }
     /// <summary>Adds a paragraph built from styled text runs. See <see cref="PdfDocument.AddParagraph(System.Action{PdfParagraph}, OfficeAlignment, OfficeColor?, PdfParagraphStyle?)"/>.</summary>
-    public PdfContentBuilder AddParagraph(System.Action<PdfParagraph> build, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) { _doc.AddParagraph(build, align, color, style); return this; }
+    public PdfContentBuilder Paragraph(System.Action<PdfParagraph> build, OfficeAlignment align = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, PdfParagraphStyle? style = null) { _doc.AddParagraph(build, align, color, style); return this; }
     /// <summary>Adds a bulleted list of plain items.</summary>
-    public PdfContentBuilder AddList(System.Collections.Generic.IEnumerable<string> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfListStyle? style = null) { _doc.AddList(items, align, color, style); return this; }
+    public PdfContentBuilder List(System.Collections.Generic.IEnumerable<string> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfListStyle? style = null) { _doc.AddList(items, align, color, style); return this; }
     /// <summary>Adds a bulleted list whose items can contain rich inline text runs.</summary>
-    public PdfContentBuilder AddList(System.Collections.Generic.IEnumerable<PdfListItem> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfListStyle? style = null) { _doc.AddList(items, align, color, style); return this; }
+    public PdfContentBuilder List(System.Collections.Generic.IEnumerable<PdfListItem> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, PdfListStyle? style = null) { _doc.AddList(items, align, color, style); return this; }
     /// <summary>Adds a numbered list of plain items.</summary>
     /// <remarks>The start number must be non-negative and defaults to one.</remarks>
-    public PdfContentBuilder AddNumberedList(System.Collections.Generic.IEnumerable<string> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, int startNumber = 1, PdfListStyle? style = null) { _doc.AddNumberedList(items, align, color, startNumber, style); return this; }
+    public PdfContentBuilder NumberedList(System.Collections.Generic.IEnumerable<string> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, int startNumber = 1, PdfListStyle? style = null) { _doc.AddNumberedList(items, align, color, startNumber, style); return this; }
     /// <summary>Adds a numbered list whose items can contain rich inline text runs.</summary>
     /// <remarks>The start number must be non-negative and defaults to one.</remarks>
-    public PdfContentBuilder AddNumberedList(System.Collections.Generic.IEnumerable<PdfListItem> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, int startNumber = 1, PdfListStyle? style = null) { _doc.AddNumberedList(items, align, color, startNumber, style); return this; }
+    public PdfContentBuilder NumberedList(System.Collections.Generic.IEnumerable<PdfListItem> items, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, int startNumber = 1, PdfListStyle? style = null) { _doc.AddNumberedList(items, align, color, startNumber, style); return this; }
     /// <summary>Adds a table of plain text rows with the document table style.</summary>
-    public PdfContentBuilder AddTable(System.Collections.Generic.IEnumerable<string[]> rows) { _doc.AddTable(rows); return this; }
+    public PdfContentBuilder Table(System.Collections.Generic.IEnumerable<string[]> rows) { _doc.AddTable(rows); return this; }
     /// <summary>Adds a table of explicit cells with the document table style.</summary>
-    public PdfContentBuilder AddTable(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows) { _doc.AddTable(rows); return this; }
+    public PdfContentBuilder Table(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows) { _doc.AddTable(rows); return this; }
     /// <summary>Adds a table of plain text rows.</summary>
-    public PdfContentBuilder AddTable(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddTable(rows, align, style); return this; }
+    public PdfContentBuilder Table(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddTable(rows, align, style); return this; }
     /// <summary>Adds a table of explicit cells, including spans, links, images, form fields and rich runs.</summary>
-    public PdfContentBuilder AddTable(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddTable(rows, align, style); return this; }
+    public PdfContentBuilder Table(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment align = OfficeAlignment.Left, PdfTableStyle? style = null) { _doc.AddTable(rows, align, style); return this; }
     /// <summary>Adds a table from typed rows. See <see cref="PdfDocument.AddTable{T}(System.Collections.Generic.IEnumerable{T}, OfficeTableOptions?)"/>.</summary>
-    public PdfContentBuilder AddTable<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)] T>(
+    public PdfContentBuilder Table<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)] T>(
         System.Collections.Generic.IEnumerable<T> rows, OfficeTableOptions? options = null) { _doc.AddTable(rows, options); return this; }
     /// <summary>Builds a visual and semantic envelope around nested flow content.</summary>
     /// <param name="build">Element layout, semantics, and content configuration.</param>
@@ -146,7 +146,7 @@ public sealed partial class PdfContentBuilder {
     /// <param name="spacingBefore">Top spacing (pt), inherited from the current default rule style when omitted.</param>
     /// <param name="spacingAfter">Bottom spacing (pt), inherited from the current default rule style when omitted.</param>
     /// <param name="style">Optional reusable rule style.</param>
-    public PdfContentBuilder HR(global::OfficeIMO.OfficeLength? thickness = null, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfHorizontalRuleStyle? style = null) { _doc.HR((thickness?.ToPoints()), color, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), style); return this; }
+    public PdfContentBuilder HorizontalRule(global::OfficeIMO.OfficeLength? thickness = null, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfHorizontalRuleStyle? style = null) { _doc.HR((thickness?.ToPoints()), color, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), style); return this; }
     /// <summary>Adds a named bookmark at the current flow position.</summary>
     public PdfContentBuilder Bookmark(string name) { _doc.Bookmark(name); return this; }
     /// <summary>Adds a simple AcroForm text field at the current flow position.</summary>
@@ -186,16 +186,16 @@ public sealed partial class PdfContentBuilder {
     /// <param name="style">Panel style (padding, background, border, etc.).</param>
     /// <param name="align">Paragraph alignment; Left by default. Start places a paragraph whose first strong character is right-to-left at the right edge.</param>
     /// <param name="color">Optional text colour.</param>
-    public PdfContentBuilder AddPanelParagraph(System.Action<PdfParagraph> build, PdfPanelStyle? style = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null) { _doc.PanelParagraph(build, style, align, color); return this; }
+    public PdfContentBuilder PanelParagraph(System.Action<PdfParagraph> build, PdfPanelStyle? style = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null) { _doc.PanelParagraph(build, style, align, color); return this; }
     /// <summary>Adds a styled element while preserving its paragraphs, tables, links, and semantic structure.</summary>
     /// <param name="build">Panel content builder.</param>
     /// <param name="style">Panel style (padding, background, border, etc.).</param>
     public PdfContentBuilder Panel(System.Action<PdfContentBuilder> build, PdfPanelStyle? style = null) { _doc.Panel(build, style); return this; }
     /// <summary>Adds a meaningful image from supported image bytes with alternative text.</summary>
-    public PdfContentBuilder AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText) { _doc.AddImage(imageBytes, width, height, altText); return this; }
+    public PdfContentBuilder Image(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText) { _doc.AddImage(imageBytes, width, height, altText); return this; }
 
     /// <summary>Adds a raster image supported by OfficeIMO.Drawing. See <see cref="PdfDocument.AddImage(byte[], OfficeLength, OfficeLength, OfficeAlignment?, OfficeClipPath?, OfficeImageFit?, OfficeLength?, OfficeLength?, PdfImageStyle?, string?, string?, string?)"/>.</summary>
-    public PdfContentBuilder AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? align = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) {
+    public PdfContentBuilder Image(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? align = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) {
         _doc.AddImage(imageBytes, width, height, align, clipPath, fit, spacingBefore, spacingAfter, style, linkUri, linkContents, altText);
         return this;
     }

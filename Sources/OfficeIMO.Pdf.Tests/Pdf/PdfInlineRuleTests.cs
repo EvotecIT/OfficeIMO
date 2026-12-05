@@ -154,7 +154,7 @@ public sealed class PdfInlineRuleTests {
     [Fact]
     public void ZeroRemainingWidthRetainsSourceMetricsAndReferenceWithoutPaintingInk() {
         var document = Create(60D);
-        var note = document.Content.DefineFootnote(body => body.AddParagraph("Note", style: Style()));
+        var note = document.Content.DefineFootnote(body => body.Paragraph("Note", style: Style()));
         var source = PdfTextRun.Create(string.Empty).WithFootnoteReference(note);
         document.Paragraph(p => p.AddRuns(new[] {
             PdfTextRun.Create("0123456789"),
@@ -211,10 +211,10 @@ public sealed class PdfInlineRuleTests {
             ShrinkTextToFit = true, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(10D), AutoFitWidthUsesContentMinimum = importedGrid
         });
         document.Content.Row(row => row
-            .AutoColumn(column => column.AddParagraph(p => p.AddRuns(new[] {
+            .AutoColumn(column => column.Paragraph(p => p.AddRuns(new[] {
                 PdfTextRun.Create("C"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor))
             }), style: Style()))
-            .RelativeColumn(column => column.AddParagraph("D", style: Style())));
+            .RelativeColumn(column => column.Paragraph("D", style: Style())));
         byte[] bytes = document.ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(1, pdf.NumberOfPages);
@@ -307,7 +307,7 @@ public sealed class PdfInlineRuleTests {
         };
         if (family is not null) options.RegisterNamedFontFamily(family);
         var document = PdfDocument.Create(options);
-        document.Content.AddParagraph(p => {
+        document.Content.Paragraph(p => {
             p.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(24D); p.RunDefaults.Bold = boldItalic; p.RunDefaults.Italic = boldItalic;
             if (family is null) { p.RunDefaults.StandardFont = font; p.RunDefaults.FontFamily = null; }
             else { p.RunDefaults.FontFamily = family.FamilyName; p.RunDefaults.StandardFont = null; }
@@ -342,7 +342,7 @@ public sealed class PdfInlineRuleTests {
         var document = Create(100D);
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Multiple(1.4D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) };
         if (frame == "flow") document.Paragraph(p => p.AddRuns(runs), style: style);
-        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.AddParagraph(p => p.AddRuns(runs), style: style)));
+        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.Paragraph(p => p.AddRuns(runs), style: style)));
         else document.Table(new[] { new[] { new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8D), lineSpacing: style.LineSpacing) }) } },
             style: new PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null });
         return document.ToBytes();

@@ -28,7 +28,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
                 .ToBytes();
         }
 
@@ -60,7 +60,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
                 .ToBytes();
         }
 
@@ -96,7 +96,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
                 .ToBytes();
         }
 
@@ -131,7 +131,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
                 .ToBytes();
         }
 
@@ -157,7 +157,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
                 .ToBytes();
         }
 
@@ -395,7 +395,7 @@ public partial class PdfDocumentVisualQualityTests {
             case "row":
                 doc.Compose(document => document.Page(page => page.Content(content => content.Row(row => row
                     .Style(new PdfRowStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .PercentColumn(100, column => column.AddParagraph(p => p.AddText("RowTopMarker"), style: paragraphStyle))))));
+                    .PercentColumn(100, column => column.Paragraph(p => p.AddText("RowTopMarker"), style: paragraphStyle))))));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(blockKind), blockKind, "Unknown flow block kind.");
@@ -417,29 +417,29 @@ public partial class PdfDocumentVisualQualityTests {
 
         switch (blockKind) {
             case "bullet-list":
-                column.AddList(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
+                column.List(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "numbered-list":
-                column.AddNumberedList(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
+                column.NumberedList(new[] { "ColumnListMarker" }, style: new PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0) });
                 break;
             case "panel":
-                column.AddPanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
+                column.PanelParagraph(p => p.AddText("ColumnPanelMarker"), new PdfPanelStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), PaddingX = global::OfficeIMO.OfficeLength.Points(4), PaddingY = global::OfficeIMO.OfficeLength.Points(4) });
                 break;
             case "horizontal-rule":
-                column.HR(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .AddParagraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
+                column.HorizontalRule(style: new PdfHorizontalRuleStyle { Thickness = global::OfficeIMO.OfficeLength.Points(2), SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                    .Paragraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
                 break;
             case "image":
-                column.AddImage(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), style: new PdfImageStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .AddParagraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
+                column.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), style: new PdfImageStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                    .Paragraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
                 break;
             case "shape":
                 column.Shape(OfficeShape.Rectangle(24, 12), style: new PdfDrawingStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .AddParagraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
+                    .Paragraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
                 break;
             case "drawing":
                 column.Drawing(new OfficeDrawing(24, 12).AddShape(OfficeShape.Rectangle(24, 12), 0, 0), style: new PdfDrawingStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                    .AddParagraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
+                    .Paragraph(p => p.AddText("ColumnAfterFixedMarker"), style: paragraphStyle);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(blockKind), blockKind, "Unknown flow block kind.");

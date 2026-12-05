@@ -61,7 +61,7 @@ public sealed class AddOfficePdfListCommand : OfficeCmdlet {
         if (Content != null) { using (OfficeDocumentContext.Push(items)) Content.InvokeReturnAsIs(); }
         else foreach (string item in Items!) items.Add(new PdfListItem(item));
         var document = PdfCommandUtilities.ComposeContent(this, Document, Document == null ? "Context" : "Document", "Document",
-            content => { if (Numbered) content.AddNumberedList(items, Alignment ?? OfficeAlignment.Left, startNumber: StartNumber ?? 1); else content.AddList(items, Alignment ?? OfficeAlignment.Left); });
+            content => { if (Numbered) content.NumberedList(items, Alignment ?? OfficeAlignment.Left, startNumber: StartNumber ?? 1); else content.List(items, Alignment ?? OfficeAlignment.Left); });
         if (PassThru && document != null) WriteObject(document);
     }
 }

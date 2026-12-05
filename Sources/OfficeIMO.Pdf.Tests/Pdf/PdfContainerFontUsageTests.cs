@@ -13,9 +13,9 @@ public class PdfContainerFontUsageTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions())
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath), "Panel CFF")
             .Panel(content => content
-                .AddParagraph(paragraph => paragraph.AddText("PlainBox"))
-                .AddParagraph(paragraph => paragraph.AddText("BulletBox"))
-                .AddParagraph(paragraph => paragraph.AddText("UnmarkedBox")))
+                .Paragraph(paragraph => paragraph.AddText("PlainBox"))
+                .Paragraph(paragraph => paragraph.AddText("BulletBox"))
+                .Paragraph(paragraph => paragraph.AddText("UnmarkedBox")))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();
@@ -38,16 +38,16 @@ public class PdfContainerFontUsageTests {
             : new PdfCreateOptions().FontFamily(family);
         byte[] pdf = PdfDocument.Create(options)
             .Panel(content => content
-                .AddParagraph(paragraph => {
+                .Paragraph(paragraph => {
                     if (namedFont) { paragraph.RunDefaults.FontFamily = "Panel Font"; paragraph.RunDefaults.StandardFont = null; }
                     paragraph.AddText("PlainBox");
                 })
                 .Panel(nested => nested
-                    .AddParagraph(paragraph => {
+                    .Paragraph(paragraph => {
                         if (namedFont) { paragraph.RunDefaults.FontFamily = "Panel Font"; paragraph.RunDefaults.StandardFont = null; }
                         paragraph.AddText("BulletBox");
                     })
-                    .AddParagraph(paragraph => {
+                    .Paragraph(paragraph => {
                         if (namedFont) { paragraph.RunDefaults.FontFamily = "Panel Font"; paragraph.RunDefaults.StandardFont = null; }
                         paragraph.AddText("UnmarkedBox");
                     })))

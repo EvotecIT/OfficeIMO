@@ -26,8 +26,8 @@ public class PdfFloatingTableLayoutTests {
     [Fact]
     public void OuterKeptFlowAccountsForNestedKeptFlowClearance() {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Canvas(c => c.Text("before", global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))).Spacer(60).Flow(flow => {
-            flow.AddTable(new[] { new[] { "floating" } }, style: Floating(100, 70));
-            flow.Flow(nested => nested.AddParagraph(p => p.AddText("below"), style: new PdfParagraphStyle { LineHeight = 3.75, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
+            flow.Table(new[] { new[] { "floating" } }, style: Floating(100, 70));
+            flow.Flow(nested => nested.Paragraph(p => p.AddText("below"), style: new PdfParagraphStyle { LineHeight = 3.75, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
                 new PdfFlowOptions { KeepTogether = true });
         }, new PdfFlowOptions { KeepTogether = true }).ToBytes());
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text == "floating");
@@ -41,7 +41,7 @@ public class PdfFloatingTableLayoutTests {
     public void TrailingFloatingBookmarksStayAtExplicitPageAndSectionBoundaries(int boundary) {
         var document = PdfDocument.Create(Options(240));
         if (boundary == 0) document.Compose(builder => builder.Page(page => page.Content(content => content
-            .AddTable(new[] { new[] { "floating" } }, style: Floating()).Bookmark("target"))));
+            .Table(new[] { new[] { "floating" } }, style: Floating()).Bookmark("target"))));
         else document.Table(new[] { new[] { "floating" } }, style: Floating()).Bookmark("target")
             .Section("next", _ => { }, new PdfSectionOptions { StartOnNewPage = true });
         var destination = Assert.Single(PdfInspector.Inspect(document.Paragraph(p => p.AddText("later")).ToBytes()).NamedDestinations.Where(d => d.Name == "target"));
@@ -53,12 +53,12 @@ public class PdfFloatingTableLayoutTests {
     [InlineData(1)]
     [InlineData(2)]
     public void TransparentNestedFlowsPreserveFloatingGeometry(int kind) {
-        void Paint(PdfContentBuilder content) => content.AddTable(new[] { new[] { "floating" } }, style: Floating(100, 70));
+        void Paint(PdfContentBuilder content) => content.Table(new[] { new[] { "floating" } }, style: Floating(100, 70));
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Spacer(60).Flow(flow => {
             if (kind == 0) flow.Semantic(PdfSemanticRole.Section, Paint);
             else if (kind == 1) flow.Layer("float", Paint);
             else flow.Flow(Paint);
-            flow.AddParagraph(p => p.AddText("alongside"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            flow.Paragraph(p => p.AddText("alongside"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         }, new PdfFlowOptions { KeepTogether = true, OverflowBehavior = PdfFlowOverflowBehavior.Skip }).ToBytes());
         Assert.Contains(pdf.GetPage(1).GetWords(), w => w.Text == "alongside");
     }
@@ -68,8 +68,8 @@ public class PdfFloatingTableLayoutTests {
     [InlineData(PdfFlowOverflowBehavior.MoveToNextPage)]
     public void FloatingClearanceIsIncludedExactlyOnceInFlowMeasurement(PdfFlowOverflowBehavior overflow) {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Spacer(60).Flow(flow => {
-            flow.AddTable(new[] { new[] { "floating" } }, style: Floating(320, 70));
-            flow.AddParagraph(p => p.AddText("below"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            flow.Table(new[] { new[] { "floating" } }, style: Floating(320, 70));
+            flow.Paragraph(p => p.AddText("below"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         }, new PdfFlowOptions { OverflowBehavior = overflow }).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains(pdf.GetPage(1).GetWords(), w => w.Text == "below");
@@ -90,7 +90,7 @@ public class PdfFloatingTableLayoutTests {
     [InlineData(true)]
     public void PendingFloatBookmarkStaysBeforeExplicitPageBoundary(bool pageBlock) {
         var document = PdfDocument.Create(Options(240)).Table(new[] { new[] { "floating" } }, style: Floating()).Bookmark("target");
-        if (pageBlock) document.Compose(builder => builder.Page(page => page.Content(content => content.AddParagraph(p => p.AddText("later")))));
+        if (pageBlock) document.Compose(builder => builder.Page(page => page.Content(content => content.Paragraph(p => p.AddText("later")))));
         else document.PageBreak().Paragraph(p => p.AddText("later"));
         var destination = Assert.Single(PdfInspector.Inspect(document.ToBytes()).NamedDestinations);
         Assert.Equal(1, destination.PageNumber);
@@ -117,8 +117,8 @@ public class PdfFloatingTableLayoutTests {
         var style = Floating(100, 70); style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(100); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(100);
         var capture = new PdfLayoutPositionCapture();
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240)).Spacer(60).Flow(flow => {
-            flow.AddTable(new[] { new[] { "floating" } }, style: style);
-            flow.AddParagraph(p => p.AddText("alongside"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            flow.Table(new[] { new[] { "floating" } }, style: style);
+            flow.Paragraph(p => p.AddText("alongside"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         }, new PdfFlowOptions { KeepTogether = true, OverflowBehavior = overflow }, capture: capture).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains(pdf.GetPage(1).GetWords(), w => w.Text == "alongside");
@@ -133,8 +133,8 @@ public class PdfFloatingTableLayoutTests {
         string text = string.Join("\n", Enumerable.Range(0, heading ? 8 : 15).Select(i => "line" + i));
         byte[] bytes = PdfDocument.Create(Options(240)).Flow(flow => {
             if (heading) flow.H1(text);
-            else flow.AddParagraph(p => p.AddText(text), style: new PdfParagraphStyle { LineHeight = 1, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
-            flow.AddTable(new[] { new[] { "floating" } }, style: Floating(120, 30));
+            else flow.Paragraph(p => p.AddText(text), style: new PdfParagraphStyle { LineHeight = 1, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
+            flow.Table(new[] { new[] { "floating" } }, style: Floating(120, 30));
         }, capture: capture).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.True(pdf.NumberOfPages > 1);
@@ -173,8 +173,8 @@ public class PdfFloatingTableLayoutTests {
         var rows = new[] { new[] { "first" }, new[] { "second" } };
         var style = Floating(120, 90);
         System.Action<PdfContentBuilder> table = flow => {
-            if (deferred) flow.AddDeferredTable(() => rows, batchSize: 1, style: style);
-            else flow.AddTable(rows, style: style);
+            if (deferred) flow.DeferredTable(() => rows, batchSize: 1, style: style);
+            else flow.Table(rows, style: style);
         };
         var document = PdfDocument.Create(Options(240));
         if (nested) document.Flow(flow => flow.Flow(table), capture: capture);
@@ -193,7 +193,7 @@ public class PdfFloatingTableLayoutTests {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: Floating(320, 80))
             .Columns(columns => {
-                for (int index = 0; index < 12; index++) columns.AddParagraph(p => p.AddText("item" + index),
+                for (int index = 0; index < 12; index++) columns.Paragraph(p => p.AddText("item" + index),
                     style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1 });
             }, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false }).ToBytes());
         var first = pdf.GetPage(1).GetWords().Where(w => w.Text.StartsWith("item")).Select(w => int.Parse(w.Text.Substring(4))).OrderBy(i => i).ToArray();
@@ -249,8 +249,8 @@ public class PdfFloatingTableLayoutTests {
         var capture = new PdfLayoutPositionCapture();
         var style = Floating(120, 80); style.Position = new PdfTablePosition(verticalOffset: global::OfficeIMO.OfficeLength.Points(50));
         var document = PdfDocument.Create(Options());
-        if (nested) document.Flow(flow => flow.Flow(inner => inner.AddTable(new[] { new[] { "floating" } }, style: style)), capture: capture);
-        else document.Flow(flow => flow.AddTable(new[] { new[] { "floating" } }, style: style), capture: capture);
+        if (nested) document.Flow(flow => flow.Flow(inner => inner.Table(new[] { new[] { "floating" } }, style: style)), capture: capture);
+        else document.Flow(flow => flow.Table(new[] { new[] { "floating" } }, style: style), capture: capture);
         document.ToBytes();
         var region = Assert.Single(capture.Regions);
         Assert.Equal(80, region.Height.ToPoints(), 3);
@@ -659,7 +659,7 @@ public class PdfFloatingTableLayoutTests {
     [Fact]
     public void AutomaticColumnsStayBelowFloat() {
         byte[] bytes = PdfDocument.Create(Options()).Table(new[] { new[] { "floating" } }, style: Floating())
-            .Columns(columns => columns.AddParagraph(paragraph => paragraph.AddText("column"))).ToBytes();
+            .Columns(columns => columns.Paragraph(paragraph => paragraph.AddText("column"))).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.True(pdf.GetPage(1).GetWords().Single(word => word.Text == "column").BoundingBox.Top <= 381);
     }
@@ -685,7 +685,7 @@ public class PdfFloatingTableLayoutTests {
     [InlineData(PdfTableAnchor.Flow, 174)]
     public void NestedTablesDistinguishPageMarginAndFlowAnchors(PdfTableAnchor anchor, double expected) {
         var table = Floating(); table.Position = new PdfTablePosition(horizontalAnchor: anchor);
-        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Panel(panel => panel.AddTable(new[] { new[] { "nested" } }, style: table),
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Panel(panel => panel.Table(new[] { new[] { "nested" } }, style: table),
             new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(200), Align = OfficeAlignment.Right, PaddingX = global::OfficeIMO.OfficeLength.Points(10), PaddingY = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = false }).ToBytes());
         Assert.Equal(expected, pdf.GetPage(1).GetWords().Single(word => word.Text == "nested").BoundingBox.Left, 1);
     }
@@ -693,7 +693,7 @@ public class PdfFloatingTableLayoutTests {
     [Fact]
     public void RowColumnRejectsPositionedTableInsteadOfIgnoringIt() {
         var document = PdfDocument.Create(Options()).Compose(builder => builder.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.AddTable(new[] { new[] { "nested" } }, style: Floating()))))));
+            content.Row(row => row.PercentColumn(100, column => column.Table(new[] { new[] { "nested" } }, style: Floating()))))));
         Assert.Throws<System.NotSupportedException>(() => document.ToBytes());
     }
 

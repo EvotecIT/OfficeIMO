@@ -23,23 +23,23 @@ namespace OfficeIMO.Examples.Pdf {
                         .KeepTogether()
                         .Content(article => article
                             .H1("Operational summary")
-                            .AddParagraph("The same content receiver powers documents, pages, elements, components, and row columns.")
+                            .Paragraph("The same content receiver powers documents, pages, elements, components, and row columns.")
                             .Spacer(global::OfficeIMO.OfficeLength.Points(10))
                             .Row(row => row
                                 .Gap(global::OfficeIMO.OfficeLength.Points(12))
                                 .FixedColumn(global::OfficeIMO.OfficeLength.Points(54), cell => cell
                                     .H3("ID")
-                                    .AddParagraph("A-104"))
+                                    .Paragraph("A-104"))
                                 .AutoColumn(cell => cell
                                     .H3("Owner")
-                                    .AddParagraph("Operations"), maximum: global::OfficeIMO.OfficeLength.Points(100))
+                                    .Paragraph("Operations"), maximum: global::OfficeIMO.OfficeLength.Points(100))
                                 .RelativeColumn(cell => cell
                                     .H3("Status")
-                                    .AddParagraph("Validated through explicit fixed, automatic, and relative sizing.")))))
+                                    .Paragraph("Validated through explicit fixed, automatic, and relative sizing.")))))
                     .Spacer(global::OfficeIMO.OfficeLength.Points(12))
                     .Semantic(PdfSemanticRole.Section, section => section
                         .H2("Notes")
-                        .AddParagraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))))
+                        .Paragraph("Semantic groups feed the tagged-PDF structure tree without changing visual flow."))))
                 .Meta(title: "OfficeIMO.Pdf authoring model", author: "OfficeIMO")
                 .Save(path);
 

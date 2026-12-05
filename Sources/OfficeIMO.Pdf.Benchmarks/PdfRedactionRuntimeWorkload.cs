@@ -17,7 +17,7 @@ namespace OfficeIMO.Pdf.Benchmarks {
                 for (int page = 1; page <= pages; page++) {
                     int number = page;
                     compose.Page(layout => layout.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)).Content(content => content.Item(item =>
-                        item.AddParagraph(text => text.AddText($"Before private account {number:000} after page {number:000}")))));
+                        item.Paragraph(text => text.AddText($"Before private account {number:000} after page {number:000}")))));
                 }
             });
             if (rotation != 0) document = document.Pages.Rotate(rotation, Enumerable.Range(1, pages).ToArray());

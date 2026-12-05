@@ -15,8 +15,8 @@ public class PdfTrueTypeCharacterCodeTests {
         var options = new PdfCreateOptions { CompressEmbeddedFonts = false, CompressContentStreams = false };
         if (named) options.RegisterNamedFontFamily(family); else options.FontFamily(family);
         var document = PdfDocument.Create(options).Panel(parent => parent
-            .AddParagraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("AB"); })
-            .Panel(child => child.AddParagraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("BC"); })));
+            .Paragraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("AB"); })
+            .Panel(child => child.Paragraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("BC"); })));
         for (int save = 0; save < 2; save++) {
             byte[] pdf = document.ToBytes();
             using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);
@@ -42,9 +42,9 @@ public class PdfTrueTypeCharacterCodeTests {
     public void SharedFontResourceMergesCharacterCodesIntroducedOnLaterPageSnapshots() {
         byte[] data = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B', 'C');
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Page Glyph", data)))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("A")))))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("B")))))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("C")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(p => p.AddText("A")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(p => p.AddText("B")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(p => p.AddText("C")))))
             .ToBytes();
         using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);
         var owned = PdfReadDocument.Open(pdf);

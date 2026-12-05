@@ -25,7 +25,7 @@ public sealed class PdfInlineFormPaintTests {
             }), checkedRun, uncheckedRun);
         var widget = new PdfInlineFormWidget(field, 12, 12, sourceRun: checkedRun);
         byte[] bytes = PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            content.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create(precedingSpace ? "LEAD " : "LEAD"), PdfTextRun.Inline(widget), PdfTextRun.Create(" TAIL")
             }))))).ToBytes();
 
@@ -99,7 +99,7 @@ public sealed class PdfInlineFormPaintTests {
                     Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFont = PdfStandardFont.TimesRoman, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(16)
-            }).Compose(compose => compose.Page(page => page.Content(content => content.AddParagraph(paragraph =>
+            }).Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(paragraph =>
                 paragraph.AddRuns(new[] { PdfTextRun.Create("LEAD "), run, PdfTextRun.Create("       TAIL") }))))).ToBytes();
         }
 
@@ -144,7 +144,7 @@ public sealed class PdfInlineFormPaintTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(120)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-        }).Compose(compose => compose.Page(page => page.Content(content => content.AddParagraph(paragraph =>
+        }).Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(paragraph =>
             paragraph.AddRuns(new[] {
                 PdfTextRun.Create("LEAD "),
                 new PdfTextRun(cached, underline: true, fontSize: global::OfficeIMO.OfficeLength.Points(10), standardFont: PdfStandardFont.Helvetica)
@@ -210,7 +210,7 @@ public sealed class PdfInlineFormPaintTests {
         var widget = new PdfInlineFormWidget(field, metrics.Width, metrics.Ascent + metrics.Descent,
             -metrics.Descent, sourceRun: checkedRun);
         byte[] source = PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            content.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 PdfTextRun.Create("LEFT"), PdfTextRun.Inline(widget),
                 PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D))), PdfTextRun.Create("RIGHT")
             }))))).ToBytes();

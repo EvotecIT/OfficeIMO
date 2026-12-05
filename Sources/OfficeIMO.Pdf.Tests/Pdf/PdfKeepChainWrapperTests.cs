@@ -13,10 +13,10 @@ public class PdfKeepChainWrapperTests {
     [InlineData("nested")]
     public void HeadingAtWrapperEndKeepsWithTheBlockAfterTheWrapper(string wrapper) {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(flow => {
-            flow.AddParagraph(p => p.AddText("FillerMarker"), style: Line(70, keepWithNext: false));
-            flow.AddParagraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
+            flow.Paragraph(p => p.AddText("FillerMarker"), style: Line(70, keepWithNext: false));
+            flow.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
             Action<PdfContentBuilder> children = nested => {
-                nested.AddParagraph(p => p.AddText("BoundaryMarker"), style: Line(20, keepWithNext: false));
+                nested.Paragraph(p => p.AddText("BoundaryMarker"), style: Line(20, keepWithNext: false));
                 nested.H2("HeadingMarker", style: new PdfHeadingStyle {
                     FontSize = P(12), LineSpacing = PdfLineSpacing.Exact(P(20)),
                     SpacingBefore = P(0), SpacingAfter = P(0), KeepWithNext = true
@@ -26,7 +26,7 @@ public class PdfKeepChainWrapperTests {
             else if (wrapper == "flow") flow.Flow(children);
             else if (wrapper == "nested") flow.Semantic(PdfSemanticRole.Section, content => content.Flow(children));
             else children(flow);
-            flow.AddParagraph(p => p.AddText("FollowingMarker"), style: Line(20, keepWithNext: false));
+            flow.Paragraph(p => p.AddText("FollowingMarker"), style: Line(20, keepWithNext: false));
         }), Options()).ToBytes();
 
         using var pdf = PdfPigDocument.Open(bytes);
@@ -45,11 +45,11 @@ public class PdfKeepChainWrapperTests {
     [InlineData(true)]
     public void KeepWithNextReservesAKeptFlowAsAWhole(bool row) {
         Action<PdfContentBuilder> children = flow => {
-            flow.AddParagraph(p => p.AddText("FillerMarker"), style: Line(80, keepWithNext: false));
-            flow.AddParagraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
+            flow.Paragraph(p => p.AddText("FillerMarker"), style: Line(80, keepWithNext: false));
+            flow.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
             flow.Flow(group => {
-                group.AddParagraph(p => p.AddText("GroupFirstMarker"), style: Line(20, keepWithNext: false));
-                group.AddParagraph(p => p.AddText("GroupLastMarker"), style: Line(20, keepWithNext: false));
+                group.Paragraph(p => p.AddText("GroupFirstMarker"), style: Line(20, keepWithNext: false));
+                group.Paragraph(p => p.AddText("GroupLastMarker"), style: Line(20, keepWithNext: false));
             }, new PdfFlowOptions { KeepTogether = true });
         };
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => {

@@ -53,7 +53,7 @@ public sealed class PdfPublicApiContractTests {
         PdfDocument document = PdfDocument.Create(pdf => pdf
             .Content(content => content
                 .H1("Canonical authoring")
-                .AddParagraph(paragraph => paragraph.AddText("One public composition model."))));
+                .Paragraph(paragraph => paragraph.AddText("One public composition model."))));
 
         string text = document.Read().Text;
 
@@ -68,7 +68,7 @@ public sealed class PdfPublicApiContractTests {
             .Footer(footer => footer.Text("Confidential").Alignment(OfficeAlignment.Center))
             .Content(layout => layout.Item(content => content
                 .H1("Service report")
-                .AddParagraph(paragraph => paragraph.AddText("Validated operational data."))))));
+                .Paragraph(paragraph => paragraph.AddText("Validated operational data."))))));
 
         string text = string.Join(" ", document.Read().TextBlocks.Select(static block => block.Text));
 
@@ -123,7 +123,7 @@ public sealed class PdfPublicApiContractTests {
 
         PdfDocument document = PdfDocument.Create(pdf => pdf
             .Typography(OfficeRenderingProfile.Managed)
-            .Content(content => content.AddParagraph("Profiled text")));
+            .Content(content => content.Paragraph("Profiled text")));
 
         Assert.Same(OfficeRenderingProfile.Managed.TextShapingProvider, document.Options.TextShapingProvider);
     }
@@ -136,7 +136,7 @@ public sealed class PdfPublicApiContractTests {
             textShapingLanguage: "pl-PL");
 
         PdfDocument document = PdfDocument.Create(pdf => pdf
-            .Page(page => page.Content(content => content.AddParagraph("Earlier page")))
+            .Page(page => page.Content(content => content.Paragraph("Earlier page")))
             .Typography(profile));
         PageBlock page = Assert.IsType<PageBlock>(Assert.Single(document.Blocks));
 
@@ -151,7 +151,7 @@ public sealed class PdfPublicApiContractTests {
             textShapingProvider: OfficeManagedTextShapingProvider.Instance,
             textShapingLanguage: "de-DE");
         PdfDocument document = PdfDocument.Create(pdf => pdf
-            .Page(page => page.Content(content => content.AddParagraph("Existing page"))));
+            .Page(page => page.Content(content => content.Paragraph("Existing page"))));
 
         document.Compose(pdf => pdf.Typography(profile));
         PageBlock page = Assert.IsType<PageBlock>(Assert.Single(document.Blocks));
@@ -178,22 +178,23 @@ public sealed class PdfPublicApiContractTests {
     }
 
     [Fact]
-    public void ContentBuilderAddOperationsForwardToSameNamedDocumentOperations() {
-        // AddPanelParagraph composes a panel container, which stays a fluent-only layout scope.
-        string[] fluentOnly = { nameof(PdfContentBuilder.AddPanelParagraph) };
+    public void ContentBuilderNamesDropTheAddPrefixOfTheDocumentOperations() {
+        // The builder returns itself, so it uses the scope names; PdfDocument keeps Add... for the methods that return the created block.
+        string[] blockOperations = { "Paragraph", "List", "NumberedList", "Table", "DeferredTable", "KeyValueTable", "Image", "Heading" };
         HashSet<string> documentOperations = typeof(PdfDocument)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(method => method.Name)
             .ToHashSet(StringComparer.Ordinal);
-        string[] builderAddOperations = typeof(PdfContentBuilder)
+        HashSet<string> builderOperations = typeof(PdfContentBuilder)
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(method => method.Name)
-            .Where(name => name.StartsWith("Add", StringComparison.Ordinal) && !fluentOnly.Contains(name))
-            .Distinct()
-            .ToArray();
+            .ToHashSet(StringComparer.Ordinal);
 
-        Assert.NotEmpty(builderAddOperations);
-        Assert.All(builderAddOperations, name => Assert.Contains(name, documentOperations));
+        Assert.DoesNotContain(builderOperations, name => name.StartsWith("Add", StringComparison.Ordinal));
+        Assert.All(blockOperations, name => {
+            Assert.Contains(name, builderOperations);
+            Assert.Contains("Add" + name, documentOperations);
+        });
     }
 
     [Fact]
@@ -220,7 +221,7 @@ public sealed class PdfPublicApiContractTests {
         Assert.All(groupedRootMethods, methodName => Assert.Null(
             typeof(PdfDocument).GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance)));
 
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.AddParagraph(paragraph => paragraph.AddText("capabilities"))));
+        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph(paragraph => paragraph.AddText("capabilities"))));
         Assert.NotNull(document.Security);
         Assert.NotNull(document.Redactions);
         Assert.NotNull(document.Optimization);
@@ -231,7 +232,7 @@ public sealed class PdfPublicApiContractTests {
     public void SpecializedCapabilityObjectsExecuteThroughTheirPublicPaths() {
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Capability proof")
-                .AddParagraph(paragraph => paragraph.AddText("Sensitive marker"))))
+                .Paragraph(paragraph => paragraph.AddText("Sensitive marker"))))
             .ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(bytes));
 

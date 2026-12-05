@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Pdf {
 
             var doc = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Style Cheatsheet", OfficeAlignment.Left)
-                .AddPanelParagraph(
+                .PanelParagraph(
                     p => p.AddText("A compact visual sample for rich text, color, underline, and alignment behavior."),
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Pdf {
                         PaddingX = global::OfficeIMO.OfficeLength.Points(9),
                         PaddingY = global::OfficeIMO.OfficeLength.Points(7)
                     })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Normal ");
                     p.AddText("Bold ").Bold();
                     p.AddText("Italic ").Italic();
@@ -23,13 +23,13 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText(" Italic ").Italic();
                     p.AddText("Underline ").Underline();
                 })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Colors: ");
                     p.AddText("Red ").Color(global::OfficeIMO.OfficeColor.FromRgb(200,0,0));
                     p.AddText("Blue ").Color(global::OfficeIMO.OfficeColor.FromRgb(20,90,180));
                     p.AddText("Green").Color(global::OfficeIMO.OfficeColor.FromRgb(0,128,0));
                 })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Combinations: ");
                     p.AddText("Bold ").Bold();
                     p.AddText("Italic ").Italic();
@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("Italic ").Italic();
                     p.AddText("Underlined ").Underline();
                 })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Stateful toggles: ");
                     p.AddText("bold on ").Bold();
                     p.AddText("bold off ");
@@ -47,9 +47,9 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("ul on ").Underline();
                     p.AddText("ul off");
                 })
-                .HR(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
-                .AddParagraph(p => p.AddText("Center aligned line"), OfficeAlignment.Center)
-                .AddParagraph(p => p.AddText("Right aligned line"), OfficeAlignment.Right)), new PdfCreateOptions {
+                .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
+                .Paragraph(p => p.AddText("Center aligned line"), OfficeAlignment.Center)
+                .Paragraph(p => p.AddText("Right aligned line"), OfficeAlignment.Right)), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf style cheatsheet", Alignment = OfficeAlignment.Left, Show = true },
                         Footer = { Alignment = OfficeAlignment.Right, Show = true }

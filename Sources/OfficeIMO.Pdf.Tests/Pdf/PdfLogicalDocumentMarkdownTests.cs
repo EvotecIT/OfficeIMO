@@ -623,7 +623,7 @@ public partial class PdfDocumentReadResultTests {
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
         PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
         foreach (string title in new[] { "Overview", "Methods", "Results" }) {
-            document.Section(title, section => section.AddParagraph(title + " body."), new PdfSectionOptions { StartOnNewPage = true });
+            document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { StartOnNewPage = true });
         }
         // Point the first entry at another file. The replacement keeps the object's length, so the cross-reference stays valid.
         string raw = Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes());

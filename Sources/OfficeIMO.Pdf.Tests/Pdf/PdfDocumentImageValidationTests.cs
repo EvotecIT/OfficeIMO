@@ -173,7 +173,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] {
                                         PdfTableCell.WithImages(
                                             (string?)null,
@@ -405,7 +405,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))))))));
+                                column.Image(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
     }
@@ -420,7 +420,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))))))));
+                                column.Image(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
         Assert.Contains("Parameter 'imageBytes' cannot be empty.", exception.Message, StringComparison.Ordinal);
@@ -438,7 +438,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24))))))));
+                                column.Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24))))))));
 
         Assert.Equal("width", exception.ParamName);
     }
@@ -455,7 +455,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight))))))));
+                                column.Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight))))))));
 
         Assert.Equal("height", exception.ParamName);
     }
@@ -469,7 +469,7 @@ public class PdfDocumentImageValidationTests {
                 page.Content(content =>
                     content.Row(row =>
                         row.PercentColumn(100, column =>
-                            column.AddImage(CreateMinimalGif(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
+                            column.Image(CreateMinimalGif(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Single(PdfImageExtractor.ExtractImages(doc.ToBytes()));
     }
@@ -544,7 +544,7 @@ public class PdfDocumentImageValidationTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddImage(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
+                            column.Item().Image(null!, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
     }
@@ -558,7 +558,7 @@ public class PdfDocumentImageValidationTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddImage(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
+                            column.Item().Image(Array.Empty<byte>(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("imageBytes", exception.ParamName);
         Assert.Contains("Parameter 'imageBytes' cannot be empty.", exception.Message, StringComparison.Ordinal);
@@ -575,7 +575,7 @@ public class PdfDocumentImageValidationTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddImage(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24)))))));
+                            column.Item().Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(invalidWidth), global::OfficeIMO.OfficeLength.Points(24)))))));
 
         Assert.Equal("width", exception.ParamName);
     }
@@ -591,7 +591,7 @@ public class PdfDocumentImageValidationTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddImage(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight)))))));
+                            column.Item().Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(invalidHeight)))))));
 
         Assert.Equal("height", exception.ParamName);
     }
@@ -975,7 +975,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))))
+                                column.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24)))))))
             .ToBytes();
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);
@@ -998,7 +998,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(jpeg, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180), style: new PdfImageStyle { ScaleDownToFit = true }))))))
+                                column.Image(jpeg, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180), style: new PdfImageStyle { ScaleDownToFit = true }))))))
             .ToBytes();
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);
@@ -1018,7 +1018,7 @@ public class PdfDocumentImageValidationTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(60, column =>
-                                column.AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), clipPath: OfficeClipPath.RoundedRectangle(12, 12, 3)))))))
+                                column.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), clipPath: OfficeClipPath.RoundedRectangle(12, 12, 3)))))))
             .ToBytes();
 
         string pdfContent = PdfTestContentText.ReadDecoded(bytes);

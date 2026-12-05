@@ -146,7 +146,7 @@ public partial class PdfDocumentVisualQualityTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
-        }).Columns(content => content.AddTable(new[] {
+        }).Columns(content => content.Table(new[] {
             new[] { PdfTableCell.Merge(string.Join(" ", tokens), rowSpan: 3), PdfTableCell.TextCell("Ready") },
             new[] { PdfTableCell.TextCell("Next") },
             new[] { PdfTableCell.TextCell("Done") }
@@ -205,9 +205,9 @@ public partial class PdfDocumentVisualQualityTests {
         document.Compose(builder => builder.Page(page => page.Content(content => {
             if (reserveClosing) content.Element(element => element
                 .Style(new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                .Content(inner => inner.AddTable(rows, style: style)));
-            else if (inRow) content.Row(row => row.PercentColumn(100, column => column.AddTable(rows, style: style)));
-            else content.AddTable(rows, style: style);
+                .Content(inner => inner.Table(rows, style: style)));
+            else if (inRow) content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)));
+            else content.Table(rows, style: style);
         })));
     }
 }

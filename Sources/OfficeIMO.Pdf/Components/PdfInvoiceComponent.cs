@@ -113,7 +113,7 @@ public sealed class PdfInvoiceComponent : IPdfComponent {
     public void Compose(PdfContentBuilder content) {
         Guard.NotNull(content, nameof(content));
         content.H1("Invoice " + InvoiceNumber)
-            .AddTable(new[] {
+            .Table(new[] {
                 new[] { "Seller", Seller.ToDisplayText(), "Customer", Customer.ToDisplayText() },
                 new[] { "Issued", IssueDate.ToString("d", _culture), "Due", DueDate?.ToString("d", _culture) ?? string.Empty }
             }, style: new PdfTableStyle { HeaderRowCount = 0, RowStripeFill = null, SpacingAfter = global::OfficeIMO.OfficeLength.Points(12) });
@@ -137,8 +137,8 @@ public sealed class PdfInvoiceComponent : IPdfComponent {
             summary.AddPageFooterRow("Carried forward", string.Empty, string.Empty, string.Empty, total.RunningToken + " " + CurrencyCode);
             summary.AddContinuationHeaderRow("Brought forward", string.Empty, string.Empty, string.Empty, total.BroughtForwardToken + " " + CurrencyCode);
         }
-        content.AddTable(rows, style: lineStyle);
-        content.AddParagraph(paragraph => {
+        content.Table(rows, style: lineStyle);
+        content.Paragraph(paragraph => {
             paragraph.AddText("Subtotal: ").SetBold();
             paragraph.AddText(Money(Subtotal));
             paragraph.AddLineBreak();

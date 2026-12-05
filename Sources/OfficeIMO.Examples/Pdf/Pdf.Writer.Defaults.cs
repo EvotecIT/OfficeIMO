@@ -17,11 +17,11 @@ namespace OfficeIMO.Examples.Pdf {
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Quarterly delivery review")
-                .AddParagraph(p => p.AddText("This report uses the default Modern theme's type scale, page margins, table styling and list spacing."))
+                .Paragraph(p => p.AddText("This report uses the default Modern theme's type scale, page margins, table styling and list spacing."))
                 .H2("Delivery results")
-                .AddTable(rows)
+                .Table(rows)
                 .H2("Next steps")
-                .AddList(new[] { "Complete the remaining follow-ups.", "Confirm the next quarter's delivery target." })), options)
+                .List(new[] { "Complete the remaining follow-ups.", "Confirm the next quarter's delivery target." })), options)
                 .Meta(title: "OfficeIMO.Pdf Default Styles", author: "OfficeIMO")
                 .Save(path);
 

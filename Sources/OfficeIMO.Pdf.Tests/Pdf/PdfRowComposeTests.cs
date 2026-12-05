@@ -133,8 +133,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Row(row => {
                             row.Style(style);
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Left")));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Right")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Left")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Right")));
                         }))));
 
             style.Gap = global::OfficeIMO.OfficeLength.Points(4);
@@ -165,8 +165,8 @@ namespace OfficeIMO.Tests.Pdf {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row => {
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Left")));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Right")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Left")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Right")));
                         }))));
 
             var defaultPage = Assert.IsType<PageBlock>(Assert.Single(defaultDoc.Blocks));
@@ -180,8 +180,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(0));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Left")));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Right")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Left")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Right")));
                         }))));
 
             var optOutPage = Assert.IsType<PageBlock>(Assert.Single(optOutDoc.Blocks));
@@ -238,8 +238,8 @@ namespace OfficeIMO.Tests.Pdf {
                             content.Row(row => row
                                 .Gap(global::OfficeIMO.OfficeLength.Points(20))
                                 .ColumnSeparator(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.12, 0.34, 0.56), global::OfficeIMO.OfficeLength.Points(1.25))
-                                .PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("LeftSeparatorMarker")))
-                                .PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("RightSeparatorMarker")))))))
+                                .PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("LeftSeparatorMarker")))
+                                .PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("RightSeparatorMarker")))))))
                 .ToBytes();
 
             string rawPdf = PdfTestContentText.ReadDecoded(bytes);
@@ -261,8 +261,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(90));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Left")));
-                            row.PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText("Right")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Left")));
+                            row.PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText("Right")));
                         }))));
 
             var exception = Assert.Throws<ArgumentException>(() => doc.ToBytes());
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests.Pdf {
                         content.Row(row => {
                             row.PercentColumn(40, column => column
                                 .H1("Left")
-                                .AddParagraph(paragraph => paragraph.AddText("Body")));
+                                .Paragraph(paragraph => paragraph.AddText("Body")));
                             row.PercentColumn(60, column => column.H2("Right"));
                         }))));
 
@@ -305,9 +305,9 @@ namespace OfficeIMO.Tests.Pdf {
                 })
                 .Compose(document => document.Content(content => content.Row(row => row
                     .Gap(global::OfficeIMO.OfficeLength.Points(10))
-                    .FixedColumn(global::OfficeIMO.OfficeLength.Points(80), column => column.AddParagraph("FixedMarker"))
-                    .AutoColumn(column => column.AddParagraph("ID"), maximum: global::OfficeIMO.OfficeLength.Points(60))
-                    .RelativeColumn(column => column.AddParagraph("RelativeMarker")))))
+                    .FixedColumn(global::OfficeIMO.OfficeLength.Points(80), column => column.Paragraph("FixedMarker"))
+                    .AutoColumn(column => column.Paragraph("ID"), maximum: global::OfficeIMO.OfficeLength.Points(60))
+                    .RelativeColumn(column => column.Paragraph("RelativeMarker")))))
                 .ToBytes();
 
             using var parsed = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -325,10 +325,10 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void MixedColumnSizing_PreservesEverySizingIntentInTheModel() {
             var doc = PdfDocument.Create(document => document.Content(content => content.Row(row => row
-                .FixedColumn(global::OfficeIMO.OfficeLength.Points(72), column => column.AddParagraph("Fixed"))
-                .AutoColumn(column => column.AddParagraph("Auto"), minimum: global::OfficeIMO.OfficeLength.Points(24), maximum: global::OfficeIMO.OfficeLength.Points(96))
-                .RelativeColumn(column => column.AddParagraph("Primary"), weight: 3)
-                .PercentColumn(20, column => column.AddParagraph("Percent")))));
+                .FixedColumn(global::OfficeIMO.OfficeLength.Points(72), column => column.Paragraph("Fixed"))
+                .AutoColumn(column => column.Paragraph("Auto"), minimum: global::OfficeIMO.OfficeLength.Points(24), maximum: global::OfficeIMO.OfficeLength.Points(96))
+                .RelativeColumn(column => column.Paragraph("Primary"), weight: 3)
+                .PercentColumn(20, column => column.Paragraph("Percent")))));
 
             var row = Assert.IsType<RowBlock>(Assert.Single(doc.Blocks));
 
@@ -378,8 +378,8 @@ namespace OfficeIMO.Tests.Pdf {
                 }
             }).Compose(document => document.Content(content => content.Row(row => row
                 .Gap(global::OfficeIMO.OfficeLength.Points(10))
-                .FixedColumn(global::OfficeIMO.OfficeLength.Points(100), column => column.AddParagraph("Left"))
-                .FixedColumn(global::OfficeIMO.OfficeLength.Points(80), column => column.AddParagraph("Right")))));
+                .FixedColumn(global::OfficeIMO.OfficeLength.Points(100), column => column.Paragraph("Left"))
+                .FixedColumn(global::OfficeIMO.OfficeLength.Points(80), column => column.Paragraph("Right")))));
 
             var exception = Assert.Throws<ArgumentException>(() => doc.ToBytes());
             Assert.Contains("exceed the available row width", exception.Message, StringComparison.Ordinal);
@@ -394,8 +394,8 @@ namespace OfficeIMO.Tests.Pdf {
                 }
             }).Compose(document => document.Content(content => content.Row(row => row
                 .Gap(global::OfficeIMO.OfficeLength.Points(0))
-                .FixedColumn(global::OfficeIMO.OfficeLength.Points(160), column => column.AddParagraph("Fixed"))
-                .RelativeColumn(column => column.AddParagraph("Relative")))));
+                .FixedColumn(global::OfficeIMO.OfficeLength.Points(160), column => column.Paragraph("Fixed"))
+                .RelativeColumn(column => column.Paragraph("Relative")))));
 
             var exception = Assert.Throws<ArgumentException>(() => doc.ToBytes());
             Assert.Contains("require positive width", exception.Message, StringComparison.Ordinal);
@@ -412,10 +412,10 @@ namespace OfficeIMO.Tests.Pdf {
                 })
                 .Compose(document => document.Content(content => content.Row(row => row
                     .Gap(global::OfficeIMO.OfficeLength.Points(10))
-                    .AutoColumn(column => column.AddPanelParagraph(
+                    .AutoColumn(column => column.PanelParagraph(
                         paragraph => paragraph.AddText("LongPanelMarker"),
                         new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(18), PaddingY = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
-                    .RelativeColumn(column => column.AddParagraph("RelativeMarker")))))
+                    .RelativeColumn(column => column.Paragraph("RelativeMarker")))))
                 .ToBytes();
 
             using var parsed = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -430,7 +430,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void RowColumn_UsesUniversalContentReceiverForAnnotations() {
             byte[] bytes = PdfDocument.Create(document => document.Content(content => content.Row(row => row
                     .RelativeColumn(column => column
-                        .AddParagraph("Column content")
+                        .Paragraph("Column content")
                         .TextAnnotation("Column note")))))
                 .ToBytes();
 
@@ -451,9 +451,9 @@ namespace OfficeIMO.Tests.Pdf {
                             row.PercentColumn(100, column => column
                                 .Item(item => item
                                     .H2("Grouped heading")
-                                    .AddParagraph(paragraph => paragraph.AddText("Grouped paragraph")))
+                                    .Paragraph(paragraph => paragraph.AddText("Grouped paragraph")))
                                 .Spacer(global::OfficeIMO.OfficeLength.Points(6))
-                                .Item(item => item.AddList(new[] { "Grouped bullet" })))))));
+                                .Item(item => item.List(new[] { "Grouped bullet" })))))));
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -478,7 +478,7 @@ namespace OfficeIMO.Tests.Pdf {
                 PdfDocument.Create().Compose(compose =>
                     compose.Page(page =>
                         page.Content(content =>
-                            content.Row(row => row.PercentColumn(100, column => column.AddParagraph((Action<PdfParagraph>)null!)))))));
+                            content.Row(row => row.PercentColumn(100, column => column.Paragraph((Action<PdfParagraph>)null!)))))));
         }
 
         [Fact]
@@ -494,8 +494,8 @@ namespace OfficeIMO.Tests.Pdf {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row => {
-                            row.PercentColumn(50, column => column.AddList(new[] { "Stable bullet", "Wrapped bullet" }, style: style));
-                            row.PercentColumn(50, column => column.AddNumberedList(new[] { "First step", "Second step" }, startNumber: 3, style: style));
+                            row.PercentColumn(50, column => column.List(new[] { "Stable bullet", "Wrapped bullet" }, style: style));
+                            row.PercentColumn(50, column => column.NumberedList(new[] { "First step", "Second step" }, startNumber: 3, style: style));
                         }))));
 
             style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
@@ -521,7 +521,7 @@ namespace OfficeIMO.Tests.Pdf {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddPanelParagraph(
+                            row.PercentColumn(100, column => column.PanelParagraph(
                                 paragraph => { paragraph.AddText("Callout").Bold(); paragraph.AddText(": stable panel in a column"); },
                                 new PdfPanelStyle {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
@@ -550,8 +550,8 @@ namespace OfficeIMO.Tests.Pdf {
                         content.Row(row =>
                             row.PercentColumn(100, column => column.Panel(panel => panel
                                 .H3("Column Panel")
-                                .AddParagraph(paragraph => paragraph.AddText("Column-local composed panels reuse the same core primitive."))
-                                .AddList(new[] { "Stable in row flow" })))))));
+                                .Paragraph(paragraph => paragraph.AddText("Column-local composed panels reuse the same core primitive."))
+                                .List(new[] { "Stable in row flow" })))))));
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -572,7 +572,7 @@ namespace OfficeIMO.Tests.Pdf {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddTable(new[] {
+                            row.PercentColumn(100, column => column.Table(new[] {
                                 new[] { "Metric", "Value" },
                                 new[] { "Score", "98" }
                             }, style: style))))));
@@ -603,7 +603,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ColumnRejectsDefaultWidthValue() {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 PdfDocument.Create(document => document.Content(content => content.Row(row =>
-                    row.Column(default, column => column.AddParagraph("Invalid"))))));
+                    row.Column(default, column => column.Paragraph("Invalid"))))));
         }
 
         [Fact]
@@ -611,7 +611,7 @@ namespace OfficeIMO.Tests.Pdf {
             var document = PdfDocument.Create(document => document.Content(content => content.Row(row =>
                 row.RelativeColumn(column => column.Element(element => element
                     .Padding(global::OfficeIMO.OfficeLength.Points(4))
-                    .Content(container => container.AddParagraph("Nested")))))));
+                    .Content(container => container.Paragraph("Nested")))))));
             Assert.Contains("Nested", PdfReadDocument.Open(document.ToBytes()).ExtractText());
         }
     }

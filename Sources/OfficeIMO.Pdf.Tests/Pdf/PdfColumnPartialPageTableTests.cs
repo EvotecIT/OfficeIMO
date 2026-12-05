@@ -79,8 +79,8 @@ public sealed class PdfColumnPartialPageTableTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), MaxGeneratedPages = 3 };
         var document = PdfDocument.Create(options).Container(content => {
-            content.AddParagraph(p => p.AddText("Prelude"), style: ParagraphStyle());
-            content.Columns(columns => columns.AddTable(new[] { new[] { new PdfTableCell("TooTall") } }, style: style),
+            content.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
+            content.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("TooTall") } }, style: style),
                 new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
         }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) });
         ArgumentException error = Assert.Throws<ArgumentException>(() => document.ToBytes());
@@ -110,8 +110,8 @@ public sealed class PdfColumnPartialPageTableTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), MaxGeneratedPages = 3 })
             .Container(outer => outer.Panel(inner => {
-                inner.AddParagraph(p => p.AddText("Prelude"), style: ParagraphStyle());
-                inner.Columns(columns => columns.AddTable(new[] { new[] { new PdfTableCell("FittingCell") } }, style: style),
+                inner.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
+                inner.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("FittingCell") } }, style: style),
                     new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
             }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -133,7 +133,7 @@ public sealed class PdfColumnPartialPageTableTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize=global::OfficeIMO.OfficeLength.Points(12) })
             .Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(1, 12).Select(index => $"Before{index:D3}"))), style: ParagraphStyle())
-            .Columns(content => content.AddTable(rows, style: style),
+            .Columns(content => content.Table(rows, style: style),
                 new PdfMultiColumnOptions { Gap=global::OfficeIMO.OfficeLength.Points(20), BalanceTableRowLines=true })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
     private static double X(PdfPigDocument pdf, int page, string marker) =>

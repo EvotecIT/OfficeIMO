@@ -86,11 +86,11 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .TaggedPdfCatalogMarkers()
             .Header(header => {
-                if (contentStory) header.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Running header")), global::OfficeIMO.OfficeLength.Points(24D));
+                if (contentStory) header.Content(content => content.Paragraph(paragraph => paragraph.AddText("Running header")), global::OfficeIMO.OfficeLength.Points(24D));
                 else header.Text("Running header");
             })
             .Footer(footer => {
-                if (contentStory) footer.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Running footer")), global::OfficeIMO.OfficeLength.Points(24D));
+                if (contentStory) footer.Content(content => content.Paragraph(paragraph => paragraph.AddText("Running footer")), global::OfficeIMO.OfficeLength.Points(24D));
                 else footer.Text("Page {page} of {pages}");
             })
             .Paragraph(paragraph => paragraph.AddText("Body text remains structured."))
@@ -131,9 +131,9 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .Paragraph(paragraph => paragraph.AddText("After top-level rule."))
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row
                 .PercentColumn(100, column => column
-                    .AddParagraph(paragraph => paragraph.AddText("Before row rule."))
-                    .HR(thickness: global::OfficeIMO.OfficeLength.Points(0.8), color: global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225), spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(2))
-                    .AddParagraph(paragraph => paragraph.AddText("After row rule.")))))))
+                    .Paragraph(paragraph => paragraph.AddText("Before row rule."))
+                    .HorizontalRule(thickness: global::OfficeIMO.OfficeLength.Points(0.8), color: global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225), spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(2))
+                    .Paragraph(paragraph => paragraph.AddText("After row rule.")))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(pdf);
@@ -174,7 +174,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                 CompressContentStreams = false
             })
             .TaggedPdfCatalogMarkers()
-            .Panel(panel => panel.AddParagraph(paragraph => paragraph.AddText("Decorative panel chrome.")), panelStyle)
+            .Panel(panel => panel.Paragraph(paragraph => paragraph.AddText("Decorative panel chrome.")), panelStyle)
             .Table(new[] {
                 new[] { "Name", "Status" },
                 new[] { "Alpha", "Ready" },

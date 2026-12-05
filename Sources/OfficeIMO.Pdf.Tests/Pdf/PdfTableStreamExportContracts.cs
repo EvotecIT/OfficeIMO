@@ -94,12 +94,12 @@ public class PdfTableStreamExportContracts {
                 .Size(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(595D))
                 .Margin(global::OfficeIMO.OfficeLength.Points(36D))
                 .Content(content => content.Column(column =>
-                    column.Item().AddParagraph(paragraph => paragraph.AddText("Small invoice page")))));
+                    column.Item().Paragraph(paragraph => paragraph.AddText("Small invoice page")))));
             composer.Page(page => page
                 .Size(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D))
                 .Margin(global::OfficeIMO.OfficeLength.Points(36D))
                 .Content(content => content.Column(column =>
-                    column.Item().AddParagraph(paragraph => paragraph.AddText("Letter invoice page")))));
+                    column.Item().Paragraph(paragraph => paragraph.AddText("Letter invoice page")))));
         }).ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 

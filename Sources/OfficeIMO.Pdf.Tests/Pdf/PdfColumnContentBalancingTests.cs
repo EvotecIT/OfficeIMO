@@ -12,9 +12,9 @@ public class PdfColumnContentBalancingTests {
     public void Columns_BalancesItemsAndRowsOnTheFinalPhysicalPage(string kind, int count) {
         string prefix = kind == "list" ? "List" : "Table";
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => {
-            if (kind == "list") content.AddNumberedList(Enumerable.Range(1, count)
+            if (kind == "list") content.NumberedList(Enumerable.Range(1, count)
                 .Select(index => new PdfListItem(prefix + index.ToString("D3"))), style: ListStyle());
-            else content.AddTable(Enumerable.Range(1, count).Select(index => new[] {
+            else content.Table(Enumerable.Range(1, count).Select(index => new[] {
                 new PdfTableCell(prefix + index.ToString("D3"))
             }), style: TableStyle());
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true })
@@ -47,7 +47,7 @@ public class PdfColumnContentBalancingTests {
     public void Columns_BalancesAContinuingListItemWithoutRepeatingItsMarker(int lines) {
         var item = new PdfListItem(string.Join("\n", Enumerable.Range(1, lines).Select(index => "Line" + index.ToString("D3"))),
             bookmarkName: "ListStart", marker: "OnlyMarker");
-        byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.AddNumberedList(new[] { item }, style: ListStyle()),
+        byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.NumberedList(new[] { item }, style: ListStyle()),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -72,7 +72,7 @@ public class PdfColumnContentBalancingTests {
         style.RepeatHeaderRowCount = 1;
         style.HeaderBold = false;
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(12);
-        byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.AddTable(
+        byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(
             new[] { new[] { new PdfTableCell("Header") } }.Concat(Enumerable.Range(1, bodyRows)
                 .Select(index => new[] { new PdfTableCell("Table" + index.ToString("D3")) })), style: style),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true })
@@ -98,13 +98,13 @@ public class PdfColumnContentBalancingTests {
     [InlineData("table")]
     public void Columns_BalancingPreservesAnAtomicKeptElement(string kind) {
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => {
-            content.AddParagraph(p => p.AddText("Before1\nBefore2\nBefore3"), style: ParagraphStyle());
+            content.Paragraph(p => p.AddText("Before1\nBefore2\nBefore3"), style: ParagraphStyle());
             if (kind == "list") {
                 var style = ListStyle(); style.KeepTogether = true;
-                content.AddNumberedList(Enumerable.Range(1, 5).Select(index => new PdfListItem("Kept" + index)), style: style);
+                content.NumberedList(Enumerable.Range(1, 5).Select(index => new PdfListItem("Kept" + index)), style: style);
             } else {
                 var style = TableStyle(); style.KeepTogether = true;
-                content.AddTable(Enumerable.Range(1, 5).Select(index => new[] { new PdfTableCell("Kept" + index) }), style: style);
+                content.Table(Enumerable.Range(1, 5).Select(index => new[] { new PdfTableCell("Kept" + index) }), style: style);
             }
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true }).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);

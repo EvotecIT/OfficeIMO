@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfLineSpacing spacing = (minimum ? PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(1), 1D) : PdfLineSpacing.Multiple(1D))
                 .WithFontLineBoxBaseline(1D).WithFontAlignment(PdfFontLineAlignment.Top, .12D);
             PdfDocument document = PdfDocument.Create(options);
-            document.Compose(builder => builder.Content(content => content.AddParagraph(paragraph => {
+            document.Compose(builder => builder.Content(content => content.Paragraph(paragraph => {
                 paragraph.RunDefaults.FontFamily = "Natural line bounds";
                 paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
                 paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));

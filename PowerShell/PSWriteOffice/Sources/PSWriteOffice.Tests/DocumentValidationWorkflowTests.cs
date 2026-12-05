@@ -21,7 +21,7 @@ public sealed class DocumentValidationWorkflowTests {
             string differencePath = Path.Combine(root, "difference.pdf");
             foreach (var target in new[] { (sourcePath, "source-reader", "source-owner"), (differencePath, "difference-reader", "difference-owner") }) {
                 using var generated = PdfDocument.Create();
-                generated.Compose(builder => builder.Content(content => content.AddParagraph("Protected validation content")));
+                generated.Compose(builder => builder.Content(content => content.Paragraph("Protected validation content")));
                 generated.Save(target.Item1, new PdfSaveOptions { AllowLoss = true, Encryption = new PdfStandardEncryptionOptions(target.Item2) {
                     OwnerPassword = target.Item3, Algorithm = PdfStandardEncryptionAlgorithm.Aes128, AllowedPermissions = PdfStandardPermissions.Print
                 } });
@@ -106,7 +106,7 @@ public sealed class DocumentValidationWorkflowTests {
     [Fact]
     public void PdfComplianceHashtableProfileReachesTheComplianceValidator() {
         using var pdf = PdfDocument.Create();
-        pdf.Compose(builder => builder.Content(content => content.AddParagraph("Compliance")));
+        pdf.Compose(builder => builder.Content(content => content.Paragraph("Compliance")));
         using var runspace = CreateRunspace();
         runspace.SessionStateProxy.SetVariable("pdf", pdf);
         using var shell = PowerShell.Create();

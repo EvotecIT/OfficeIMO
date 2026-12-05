@@ -80,7 +80,7 @@ public partial class PdfDocumentVisualQualityTests {
             },
             CompressContentStreams = false
         });
-        document.Compose(root => root.Page(page => page.Content(content => content.AddDeferredTable(() => rows, batchSize, style: style))));
+        document.Compose(root => root.Page(page => page.Content(content => content.DeferredTable(() => rows, batchSize, style: style))));
         return document.ToBytes();
     }
 }

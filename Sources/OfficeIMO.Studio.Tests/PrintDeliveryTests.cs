@@ -146,7 +146,7 @@ public sealed class PrintDeliveryTests {
             // A print-only source cannot be imported as vector content, so the job carries raster sheets.
             var encryption = new PdfStandardEncryptionOptions("print-user") { OwnerPassword = "print-owner", AllowedPermissions = PdfStandardPermissions.Print | PdfStandardPermissions.HighQualityPrint };
             byte[] source = PdfDocument.Create(document => document.Page(page => page.Content(content =>
-                content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Raster only"))))), new PdfCreateOptions().Encryption(encryption)).ToBytes();
+                content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Raster only"))))), new PdfCreateOptions().Encryption(encryption)).ToBytes();
             using var model = new PrintPreviewViewModel(_ => Task.FromResult<string?>(null), null,
                 readSnapshot: (_, _) => Task.FromResult(PdfDocument.Load(new MemoryStream(source), new PdfLoadOptions { Password = "print-user" })),
                 printers: printer, jobHistory: new StudioJobHistory(StudioLocalization.Current)) { InputPath = Path.Combine(Path.GetTempPath(), "print-only.pdf") };
@@ -281,7 +281,7 @@ public sealed class PrintDeliveryTests {
                 for (int index = 1; index <= 3; index++) {
                     int number = index;
                     document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(300)).Content(content =>
-                        content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Reviewed page " + number)))));
+                        content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Reviewed page " + number)))));
                 }
             }));
         }, printers: printer, jobHistory: history) { InputPath = Path.Combine(Path.GetTempPath(), "reviewed-snapshot.pdf") };

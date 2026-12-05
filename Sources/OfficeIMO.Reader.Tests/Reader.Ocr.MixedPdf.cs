@@ -94,8 +94,8 @@ public sealed class ReaderMixedPdfOcrTests {
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(options).Build();
         options.IncludeMixedPageOcrCandidates = false;
         var pdf = PdfDocument.Create();
-        pdf.Content.AddImage(PdfPngTestImages.CreateRgbPng(230, 230, 230), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10));
-        pdf.Content.AddParagraph(paragraph => paragraph.AddText("Native text"));
+        pdf.Content.Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10));
+        pdf.Content.Paragraph(paragraph => paragraph.AddText("Native text"));
         Assert.Single(reader.ReadDocument(new MemoryStream(pdf.ToBytes()), "mixed.pdf").OcrCandidates);
     }
 
@@ -104,9 +104,9 @@ public sealed class ReaderMixedPdfOcrTests {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
         } });
-        pdf.Content.AddImage(PdfPngTestImages.CreateRgbPng(230, 230, 230),
+        pdf.Content.Image(PdfPngTestImages.CreateRgbPng(230, 230, 230),
             global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height));
-        if (includeFooter) pdf.Content.AddParagraph(paragraph => paragraph.AddText("Footer 1"));
+        if (includeFooter) pdf.Content.Paragraph(paragraph => paragraph.AddText("Footer 1"));
         return pdf.ToBytes();
     }
 }

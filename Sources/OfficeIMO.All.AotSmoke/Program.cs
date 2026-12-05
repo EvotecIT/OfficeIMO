@@ -183,10 +183,10 @@ try {
                 .Semantic(PdfSemanticRole.Article)
                 .Padding(global::OfficeIMO.OfficeLength.Points(6))
                 .Content(article => article
-                    .AddParagraph(paragraph => paragraph.AddText("Native workflow source"))
+                    .Paragraph(paragraph => paragraph.AddText("Native workflow source"))
                     .Row(row => row
-                        .FixedColumn(global::OfficeIMO.OfficeLength.Points(36), cell => cell.AddParagraph("AOT"))
-                        .RelativeColumn(cell => cell.AddParagraph("layout"))))))))
+                        .FixedColumn(global::OfficeIMO.OfficeLength.Points(36), cell => cell.Paragraph("AOT"))
+                        .RelativeColumn(cell => cell.Paragraph("layout"))))))))
         .Save(sourcePdf);
 
     PdfTaggedContentInfo? nativeTags = PdfDocument.Load(sourcePdf).Read().TaggedContent;
@@ -214,7 +214,7 @@ try {
     }
 
     string assemblySourcePdf = System.IO.Path.Combine(workflowRoot, "assembly-source.pdf");
-    PdfDocument.Create(compose => compose.Content(content => content.AddParagraph("Native assembly source")))
+    PdfDocument.Create(compose => compose.Content(content => content.Paragraph("Native assembly source")))
         .Save(assemblySourcePdf);
     string assembledPdf = System.IO.Path.Combine(workflowRoot, "assembled.pdf");
     PdfAssemblyResult assembly = await workflowRunner.AssemblePdfAsync(new PdfAssemblyRequest {

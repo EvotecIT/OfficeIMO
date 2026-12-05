@@ -38,11 +38,11 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content =>
                         content
-                            .Column(column => column.Item().AddParagraph(p => p.AddText("BeforeRow"), style: tightParagraph))
+                            .Column(column => column.Item().Paragraph(p => p.AddText("BeforeRow"), style: tightParagraph))
                             .Row(row => row
-                                .PercentColumn(50, column => column.AddParagraph(p => p.AddText("LeftDefaultGap"), style: tightParagraph))
-                                .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RightDefaultGap"), style: tightParagraph)))
-                            .Column(column => column.Item().AddParagraph(p => p.AddText("AfterRow"), style: tightParagraph)))))
+                                .PercentColumn(50, column => column.Paragraph(p => p.AddText("LeftDefaultGap"), style: tightParagraph))
+                                .PercentColumn(50, column => column.Paragraph(p => p.AddText("RightDefaultGap"), style: tightParagraph)))
+                            .Column(column => column.Item().Paragraph(p => p.AddText("AfterRow"), style: tightParagraph)))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -86,12 +86,12 @@ public partial class PdfDocumentVisualQualityTests {
                         content
                             .Column(column => {
                                 for (int i = 0; i < 10; i++) {
-                                    column.Item().AddParagraph(p => p.AddText("IntroLine" + i.ToString(CultureInfo.InvariantCulture)), style: tightParagraph);
+                                    column.Item().Paragraph(p => p.AddText("IntroLine" + i.ToString(CultureInfo.InvariantCulture)), style: tightParagraph);
                                 }
                             })
                             .Row(row => row
-                                .PercentColumn(50, column => column.AddParagraph(p => p.AddText("KeptRowLeft has enough text to wrap across several lines inside the first column."), style: tightParagraph))
-                                .PercentColumn(50, column => column.AddParagraph(p => p.AddText("KeptRowRight should travel with the left column instead of starting on the first page."), style: tightParagraph))))))
+                                .PercentColumn(50, column => column.Paragraph(p => p.AddText("KeptRowLeft has enough text to wrap across several lines inside the first column."), style: tightParagraph))
+                                .PercentColumn(50, column => column.Paragraph(p => p.AddText("KeptRowRight should travel with the left column instead of starting on the first page."), style: tightParagraph))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -123,7 +123,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddParagraph(p => p.AddText(longText)))))))
+                                    column.Paragraph(p => p.AddText(longText)))))))
                 .ToBytes());
 
         Assert.Contains("Row height exceeds the available page content height.", exception.Message, StringComparison.Ordinal);
@@ -156,7 +156,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.HR(thickness: OfficeLength.Zero)))))));
+                                    column.HorizontalRule(thickness: OfficeLength.Zero)))))));
 
         Assert.Contains("Horizontal rule thickness must be a positive finite value.", columnException.Message, StringComparison.Ordinal);
     }

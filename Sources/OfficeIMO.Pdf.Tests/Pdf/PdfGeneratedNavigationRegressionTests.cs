@@ -13,7 +13,7 @@ public sealed class PdfGeneratedNavigationRegressionTests {
         } };
         var document = PdfDocument.Create(TaggedOptions());
         if (columns) document.Compose(c => c.Page(p => p.Content(content => content.Row(row =>
-            row.PercentColumn(100, column => column.AddNumberedList(items))))));
+            row.PercentColumn(100, column => column.NumberedList(items))))));
         else document.RichNumbered(items);
         document.Paragraph(p => {
             p.AddBookmarkLink("Read item", "item");

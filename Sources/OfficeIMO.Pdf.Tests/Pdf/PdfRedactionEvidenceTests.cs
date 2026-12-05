@@ -217,7 +217,7 @@ public sealed class PdfRedactionEvidenceTests {
     [Fact]
     public void ApplyWithEvidenceExpandsSourceTightLimitsForGeneratedOutput() {
         byte[] source = PdfDocument.Create(pdf => pdf.Content(content => content
-                .AddParagraph(paragraph => paragraph.AddText("Retained source content"))),
+                .Paragraph(paragraph => paragraph.AddText("Retained source content"))),
                 new PdfCreateOptions { CompressContentStreams = false })
             .ToBytes();
         PdfStream[] sourceStreams = PdfSyntax.ParseObjects(source).Map.Values

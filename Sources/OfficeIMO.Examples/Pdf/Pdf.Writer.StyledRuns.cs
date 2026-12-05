@@ -13,8 +13,8 @@ namespace OfficeIMO.Examples.Pdf {
 
             var doc = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Styled Runs", OfficeAlignment.Left)
-                .AddParagraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
-                .AddPanelParagraph(
+                .Paragraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
+                .PanelParagraph(
                     p => {
                         p.AddText("Inline styles").Bold();
                         p.AddText(" remain readable in ordinary business reports.");
@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.Pdf {
                         PaddingX = global::OfficeIMO.OfficeLength.Points(9),
                         PaddingY = global::OfficeIMO.OfficeLength.Points(7)
                     })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("You can mix ");
                     p.AddText("bold ").Bold();
                     p.AddText("italic ").Italic();
@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("colors.").Color(global::OfficeIMO.OfficeColor.FromRgb(8, 28, 120));
                 },
                     style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(14) })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Underline respects color: ");
                     p.AddText("red").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(200, 0, 0));
                     p.AddText(", ");
@@ -45,7 +45,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("green").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0));
                     p.AddText(".");
                 })
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Decoration variants: ");
                     p.AddText("double").Underline(OfficeIMO.Drawing.OfficeTextDecorationStyle.Double);
                     p.AddText(", ");
@@ -58,18 +58,18 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText("2").Superscript();
                     p.AddText(".");
                 })
-                .AddParagraph(p => p.AddRuns(new[] {
+                .Paragraph(p => p.AddRuns(new[] {
                     new PdfTextRun("stored casing", bold: true, color: global::OfficeIMO.OfficeColor.FromRgb(112, 48, 160))
                         .WithTextCase(OfficeIMO.Drawing.OfficeTextCase.TitleCase)
                 }))
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Stateful color toggles: ");
                     p.AddText("critical ").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28));
                     p.AddText("informational ").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                     p.AddText("healthy ").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
                     p.AddText("normal.").Color(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
                 })
-                .AddParagraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))), options)
+                .Paragraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))), options)
                 .Meta(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO");
             doc.Save(path);
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

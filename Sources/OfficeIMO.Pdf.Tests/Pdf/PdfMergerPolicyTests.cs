@@ -575,7 +575,7 @@ public class PdfMergerPolicyTests {
     public void MergeResult_RejectsPoliciesThatDiscardIncomingHiddenLayerState(PdfMergeStructureMode mode) {
         byte[] first = PdfDocument.Create().Paragraph(p => p.AddText("First")).ToBytes();
         byte[] second = PdfDocument.Create()
-            .Layer("Hidden evidence", layer => layer.AddParagraph(p => p.AddText("Must stay hidden")), new PdfLayerOptions {
+            .Layer("Hidden evidence", layer => layer.Paragraph(p => p.AddText("Must stay hidden")), new PdfLayerOptions {
                 InitiallyVisible = false
             })
             .ToBytes();

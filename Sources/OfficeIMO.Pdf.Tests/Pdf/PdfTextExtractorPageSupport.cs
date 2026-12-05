@@ -9,15 +9,15 @@ public partial class PdfTextExtractorPageTests {
         var doc = PdfDocument.Create();
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("First page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page marker"))));
             });
 
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Second page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page marker"))));
             });
 
             compose.Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Third page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Third page marker"))));
             });
         });
 
@@ -38,11 +38,11 @@ public partial class PdfTextExtractorPageTests {
                         content.Row(row => row
                             .Gap(global::OfficeIMO.OfficeLength.Points(36))
                             .PercentColumn(50, column => column
-                                .AddParagraph(p => p.AddText("Left Start marker"))
-                                .AddParagraph(p => p.AddText("Left Finish marker")))
+                                .Paragraph(p => p.AddText("Left Start marker"))
+                                .Paragraph(p => p.AddText("Left Finish marker")))
                             .PercentColumn(50, column => column
-                                .AddParagraph(p => p.AddText("Right Start marker"))
-                                .AddParagraph(p => p.AddText("Right Finish marker")))))))
+                                .Paragraph(p => p.AddText("Right Start marker"))
+                                .Paragraph(p => p.AddText("Right Finish marker")))))))
             .ToBytes();
     }
 

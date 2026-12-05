@@ -38,8 +38,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     page.Content(c => c
                         .Column(column => {
                             column.Item().H1("Compose DSL");
-                            column.Item().AddParagraph(p => p.AddText("A compact multi-page visual baseline for the OfficeIMO.Pdf composition API."));
-                            column.Item().AddPanelParagraph(
+                            column.Item().Paragraph(p => p.AddText("A compact multi-page visual baseline for the OfficeIMO.Pdf composition API."));
+                            column.Item().PanelParagraph(
                                 p => {
                                     p.AddText("What this protects").Bold();
                                     p.AddLineBreak();
@@ -54,13 +54,13 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             column.Item().PageBreak();
 
                             column.Item().H2("Operational Notes");
-                            column.Item().AddList(new[] {
+                            column.Item().List(new[] {
                                 "Compose uses the same document engine as fluent blocks.",
                                 "Visual gates should cover both public authoring styles.",
                                 "Footer page totals must remain correct after explicit breaks."
                             }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81));
-                            column.Item().HR(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8));
-                            column.Item().AddParagraph(p => {
+                            column.Item().HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8));
+                            column.Item().Paragraph(p => {
                                 p.AddText("Status: ");
                                 p.AddText("ready for wrapper experiments ").Bold();
                                 p.AddText("once visual quality keeps improving.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
@@ -68,10 +68,10 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             column.Item().PageBreak();
 
                             column.Item().H2("Color Sections");
-                            column.Item().AddParagraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
-                            column.Item().AddParagraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
-                            column.Item().AddParagraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
-                            column.Item().AddParagraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                            column.Item().Paragraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
+                            column.Item().Paragraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
+                            column.Item().Paragraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
+                            column.Item().Paragraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         }));
 
                     page.Footer(f => f.Alignment(OfficeAlignment.Center).Text(t => t
@@ -106,27 +106,27 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     page.DefaultParagraphStyle(new PdfParagraphStyle { LineHeight = 1.18, SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
                     page.Content(content => {
                         content.Item(item => item.H1("Quarterly Operations Dashboard", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42)));
-                        content.Item(item => item.AddParagraph(p => p.AddText("A single-page control surface composed from rows, panels, reusable drawings, wrapped tables, and compact list rhythm."), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(10) }));
+                        content.Item(item => item.Paragraph(p => p.AddText("A single-page control surface composed from rows, panels, reusable drawings, wrapped tables, and compact list rhythm."), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(10) }));
 
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(14))
-                                .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("92%").Bold(); p.AddText("\nSLA attainment"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(236, 253, 245), global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)))
-                                .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("1.8h").Bold(); p.AddText("\nMean response"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175)))
-                                .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("34").Bold(); p.AddText("\nOpen actions"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(255, 251, 235), global::OfficeIMO.OfficeColor.FromRgb(217, 119, 6)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(146, 64, 14)))
-                                .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("0").Bold(); p.AddText("\nCritical blockers"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), global::OfficeIMO.OfficeColor.FromRgb(100, 116, 139)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85)));
+                                .PercentColumn(25, column => column.PanelParagraph(p => { p.AddText("92%").Bold(); p.AddText("\nSLA attainment"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(236, 253, 245), global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)))
+                                .PercentColumn(25, column => column.PanelParagraph(p => { p.AddText("1.8h").Bold(); p.AddText("\nMean response"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175)))
+                                .PercentColumn(25, column => column.PanelParagraph(p => { p.AddText("34").Bold(); p.AddText("\nOpen actions"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(255, 251, 235), global::OfficeIMO.OfficeColor.FromRgb(217, 119, 6)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(146, 64, 14)))
+                                .PercentColumn(25, column => column.PanelParagraph(p => { p.AddText("0").Bold(); p.AddText("\nCritical blockers"); }, CreateDashboardMetricPanel(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), global::OfficeIMO.OfficeColor.FromRgb(100, 116, 139)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85)));
                         });
 
                         content.Spacer(global::OfficeIMO.OfficeLength.Points(12));
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(18))
                                 .PercentColumn(58, column => {
-                                    column.AddParagraph(p => p.AddText("Delivery trend").Bold(), style: CreateDashboardSectionLabelStyle());
+                                    column.Paragraph(p => p.AddText("Delivery trend").Bold(), style: CreateDashboardSectionLabelStyle());
                                     column.Drawing(CreateDashboardTrendDrawing(), OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(8));
-                                    column.AddTable(CreateDashboardRiskRows(), style: CreateDashboardRiskTableStyle());
+                                    column.Table(CreateDashboardRiskRows(), style: CreateDashboardRiskTableStyle());
                                 })
                                 .PercentColumn(42, column => {
-                                    column.AddParagraph(p => p.AddText("Narrative").Bold(), style: CreateDashboardSectionLabelStyle());
-                                    column.AddPanelParagraph(
+                                    column.Paragraph(p => p.AddText("Narrative").Bold(), style: CreateDashboardSectionLabelStyle());
+                                    column.PanelParagraph(
                                         p => p.AddText("The dashboard deliberately avoids a domain-specific report object. It uses the same primitive surface that a Word, Excel, or PowerPoint exporter could target later: page setup, rows, tables, paragraphs, shapes, and themes."),
                                         new PdfPanelStyle {
                                             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
@@ -135,13 +135,13 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                             PaddingX = global::OfficeIMO.OfficeLength.Points(10),
                                             PaddingY = global::OfficeIMO.OfficeLength.Points(8)
                                         });
-                                    column.AddList(new[] {
+                                    column.List(new[] {
                                         "Rows keep gutters as layout state.",
                                         "Tables use explicit widths and numeric alignment.",
                                         "Vector drawing comes from OfficeIMO.Drawing descriptors.",
                                         "Visual gates can rasterize the result and catch rhythm regressions."
                                     }, style: new PdfListStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), ItemSpacing = global::OfficeIMO.OfficeLength.Points(2) });
-                                    column.AddTable(CreateDashboardDecisionRows(), style: CreateDashboardDecisionTableStyle());
+                                    column.Table(CreateDashboardDecisionRows(), style: CreateDashboardDecisionTableStyle());
                                 });
                         });
                     });
@@ -577,18 +577,18 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     page.Content(content => {
                         content.Column(column => {
                             column.Item().H1("Row Columns");
-                            column.Item().AddParagraph(p => p.AddText("A compact visual gate for composed columns with first-class gutters and independent column flow."));
+                            column.Item().Paragraph(p => p.AddText("A compact visual gate for composed columns with first-class gutters and independent column flow."));
                         });
                         content.Row(row => {
                             row.Gap(global::OfficeIMO.OfficeLength.Points(18));
                             row.PercentColumn(50, column => column
                                 .H2("Status")
-                                .AddParagraph(p => p.AddText("The left column carries operational copy with comfortable wrapping, spacing, and no collision with the neighboring column."))
-                                .AddList(new[] {
+                                .Paragraph(p => p.AddText("The left column carries operational copy with comfortable wrapping, spacing, and no collision with the neighboring column."))
+                                .List(new[] {
                                     "Gutters are first-class layout state.",
                                     "List markers stay inside the column frame."
                                 }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81))
-                                .AddPanelParagraph(
+                                .PanelParagraph(
                                     p => { p.AddText("Callout: ").Bold(); p.AddText("column panels can hold emphasis without leaving the row flow."); },
                                     new PdfPanelStyle {
                                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
@@ -598,19 +598,19 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                         KeepTogether = true
                                     })
                                 .RoundedRectangle(global::OfficeIMO.OfficeLength.Points(96), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2.5), strokeColor: global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52), strokeWidth: global::OfficeIMO.OfficeLength.Points(0), fillColor: global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74), spacingBefore: global::OfficeIMO.OfficeLength.Points(8), spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("Ready: ").Bold();
                                     p.AddText("row gutters are part of the composition model instead of caller-managed whitespace.");
                                 }));
                             row.PercentColumn(50, column => column
                                 .H2("Next")
-                                .AddParagraph(p => p.AddText("The right column uses the same page flow but starts after an explicit gutter, giving report layouts a professional reading rhythm."))
-                                .AddNumberedList(new[] {
+                                .Paragraph(p => p.AddText("The right column uses the same page flow but starts after an explicit gutter, giving report layouts a professional reading rhythm."))
+                                .NumberedList(new[] {
                                     "Compose column content.",
                                     "Render each list item independently.",
                                     "Compare the raster baseline."
                                 }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81))
-                                .AddTable(new[] {
+                                .Table(new[] {
                                     new[] { "Metric", "Value" },
                                     new[] { "Gutter", "18 pt" },
                                     new[] { "Panels", "Yes" }
@@ -629,14 +629,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                     Alignments = new System.Collections.Generic.List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right },
                                     ColumnWidthWeights = new System.Collections.Generic.List<double> { 1.2, 0.8 }
                                 })
-                                .HR(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
-                                .AddParagraph(p => {
+                                .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
+                                .Paragraph(p => {
                                     p.AddText("Guarded: ").Bold();
                                     p.AddText("the Poppler baseline catches cramped columns and accidental gutter regressions.");
                                 }));
                         });
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                            column.Item().Paragraph(p => p.AddText("End of row column sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         });
                     });
                 });

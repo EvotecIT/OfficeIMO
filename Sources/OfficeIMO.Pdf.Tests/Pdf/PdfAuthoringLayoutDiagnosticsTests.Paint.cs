@@ -171,7 +171,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     public void ParagraphPaintOutsideItsHorizontalFrameIsPreserved(bool column) {
         var report = new PdfConversionReport();
         PdfDocument document = PdfDocument.Create(CreateOptions(report));
-        if (column) document.Row(row => row.PercentColumn(100, content => content.AddParagraph(paragraph =>
+        if (column) document.Row(row => row.PercentColumn(100, content => content.Paragraph(paragraph =>
             paragraph.AddText("Preserved").BackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)))));
         else document.Paragraph(paragraph => paragraph.AddText("Preserved").BackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
@@ -196,7 +196,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             : new[] { PdfTextRun.Create("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
         var style = new PdfParagraphStyle { RightIndent = global::OfficeIMO.OfficeLength.Points(212D - 5.004D) };
         if (column) document.Row(row => row.PercentColumn(100, content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(runs), style: style)));
+            content.Paragraph(paragraph => paragraph.AddRuns(runs), style: style)));
         else document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
         Assert.NotEmpty(document.ToBytes());
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "paragraph-paint-overflow");
@@ -249,7 +249,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         return frame switch {
             "flow" => document.Table(rows, style: style).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
             "column" => document.Compose(compose => compose.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.AddTable(rows, style: style)))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
             "canvas" => document.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), style)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
             _ => throw new ArgumentOutOfRangeException(nameof(frame))
         };

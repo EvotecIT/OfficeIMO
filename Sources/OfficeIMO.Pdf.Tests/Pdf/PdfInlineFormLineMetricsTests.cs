@@ -82,7 +82,7 @@ public sealed class PdfInlineFormLineMetricsTests {
         var document = PdfDocument.Create(options);
         if (frame == "flow") document.Paragraph(paragraph => paragraph.AddRuns(runs), style: style);
         else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column =>
-            column.AddParagraph(paragraph => paragraph.AddRuns(runs), style: style)));
+            column.Paragraph(paragraph => paragraph.AddRuns(runs), style: style)));
         else if (frame == "canvas") document.Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(240),
             new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), LineHeight = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = spacing,
                 PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), Background = null, BorderColor = null }));

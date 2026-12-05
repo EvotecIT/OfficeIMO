@@ -135,10 +135,10 @@ internal static class ReaderComparisonCorpus {
     private static ReaderComparisonCase CreatePdf() {
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
             .H1("PDF evidence heading")
-            .AddParagraph(value => value.AddText("PDF first-page retention marker."))
+            .Paragraph(value => value.AddText("PDF first-page retention marker."))
             .PageBreak()
             .H1("PDF second page")
-            .AddParagraph(value => value.AddText("PDF second-page retention marker."))));
+            .Paragraph(value => value.AddText("PDF second-page retention marker."))));
 
         return Case("pdf", "evidence-report.pdf", document.ToBytes(),
             Probe("heading", ReaderComparisonProbeKind.MarkdownHeading, "PDF evidence heading"),
