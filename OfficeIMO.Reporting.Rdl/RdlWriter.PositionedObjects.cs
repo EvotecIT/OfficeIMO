@@ -28,6 +28,7 @@ internal sealed partial class RdlWriter {
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
                 ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
+                ReportSubreportItem child when _packageChildren is not null => WriteLinkedSubreport(child, band, rectangle, binding, scope),
                 _ => throw new ReportException("RDL_EXPORT_CRYSTAL_ITEM", "Crystal band", "The positioned object has no qualified RDL translation.")
             };
             positioned.Add(new XElement(_ns + "ZIndex", firstZIndex + items.Count));
@@ -38,10 +39,13 @@ internal sealed partial class RdlWriter {
 
     private static bool CanGrowPositionedText(ReportTextItem text, ReportPositionedBandItem band, PositionedScope scope) =>
         scope == PositionedScope.ReportLastRecord && band.Items.Count == 1 ||
-        scope == PositionedScope.Detail && band.Items.All(other => ReferenceEquals(other, text) ||
-            other.Rectangle.Left + other.Rectangle.Width <= text.Rectangle.Left + .001 ||
-            other.Rectangle.Left >= text.Rectangle.Left + text.Rectangle.Width - .001 ||
-            other.Rectangle.Top + other.Rectangle.Height <= text.Rectangle.Top + .001);
+        scope == PositionedScope.Detail && HasClearGrowthPath(text, band);
+
+    private static bool HasClearGrowthPath(ReportItem item, ReportPositionedBandItem band) =>
+        band.Items.All(other => ReferenceEquals(other, item) ||
+            other.Rectangle.Left + other.Rectangle.Width <= item.Rectangle.Left + .001 ||
+            other.Rectangle.Left >= item.Rectangle.Left + item.Rectangle.Width - .001 ||
+            other.Rectangle.Top + other.Rectangle.Height <= item.Rectangle.Top + .001);
 
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding,
         PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {

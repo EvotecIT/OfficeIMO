@@ -17,6 +17,7 @@ internal sealed partial class RdlWriter {
         internal PositionedPageRecord PageRecord { get; } = new();
         internal bool HasPageRecordSources => PageRecordFields.Count != 0 || PageRecord.Name is not null;
         internal string? FooterRegion { get; init; }
+        internal string? DetailRegion { get; init; }
     }
 
     private static string ReserveEnvironmentParameter(string preferred, HashSet<string> parameterNames) {
@@ -52,7 +53,8 @@ internal sealed partial class RdlWriter {
         string? groupName = dataset.Execution?.HasGroups == true ? AnonymousName("Group") : null;
         var parameterNames = new HashSet<string>(parameters.Values, StringComparer.OrdinalIgnoreCase);
         string printDate = ReserveEnvironmentParameter("PrintDate", parameterNames);
-        string? refresh = pageBands.RequiresDataRefresh ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
+        string? refresh = pageBands.RequiresDataRefresh || _packageChildren?.Values.Any(child => child.DataRefreshParameter is not null) == true
+            ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
         var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
         if (matrix is not null && dataset.Execution?.Sorts.Count > 0) {
@@ -65,7 +67,24 @@ internal sealed partial class RdlWriter {
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
         reportSection ??= WritePositionedSection(section, pageBands, binding, matrix);
-        WritePositionedParameters(root, definition.Parameters, binding, pageBands.RequiresPrintDate || _positionedUsesPrintDate);
+        bool needsPrintDate = pageBands.RequiresPrintDate || _positionedUsesPrintDate;
+        bool includePrintDate = needsPrintDate || _packageChildren?.Values.Any(child => child.PrintDateParameter is not null) == true;
+        WritePositionedParameters(root, definition.Parameters, binding, includePrintDate,
+            optionalPrintDate: !needsPrintDate, optionalRefresh: !pageBands.RequiresDataRefresh);
+        if (_packageChild is { } packageChild) {
+            WriteChildRuntimeParameters(root, packageChild, binding, parameterNames, includePrintDate);
+            if (pageBands.FirstPageHeader.Count > 0 || section.Items.Count > 1) {
+                WriteChildContext(root, reportSection, packageChild, source);
+            }
+        }
+        if (_packageManifest is not null) {
+            _packageManifest.AddFirst(new XElement("Report",
+                includePrintDate ? new XAttribute("printDateParameter", binding.PrintDateName) : null,
+                includePrintDate ? new XAttribute("printDateRequired", needsPrintDate) : null,
+                binding.DataRefreshName is null ? null : new XAttribute("dataRefreshedAtParameter", binding.DataRefreshName),
+                binding.DataRefreshName is null ? null : new XAttribute("dataRefreshedAtRequired", pageBands.RequiresDataRefresh),
+                ManifestDataset(dataset, fields), definition.Parameters.Select(parameter => ManifestParameter(parameter, parameters[parameter.Name]))));
+        }
         root.Add(new XElement(_ns + "ReportSections", reportSection));
         if (matrix is not null || _positionedConsumesContainerWhitespace) {
             root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
@@ -259,6 +278,8 @@ internal sealed partial class RdlWriter {
     private (XElement Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
         IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding, bool firstPageRecord) {
         const string location = "Crystal bands";
+        string? name = _packageChildren is null ? null : AnonymousName("CrystalBands");
+        if (name is not null) binding = binding with { DetailRegion = name };
         var rows = new List<XElement>();
         var members = new List<XElement>();
         var pageSources = WritePageRecordSources(binding).ToArray();
@@ -302,7 +323,7 @@ internal sealed partial class RdlWriter {
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
 
-        string name = AnonymousName("CrystalBands");
+        name ??= AnonymousName("CrystalBands");
         var columns = new XElement(_ns + "TablixColumns", new XElement(_ns + "TablixColumn", Size("Width", width, name, positive: true)));
         var model = new XElement(_ns + "TablixBody", columns, new XElement(_ns + "TablixRows", rows));
         return (new XElement(_ns + "Tablix", new XAttribute("Name", name), model,

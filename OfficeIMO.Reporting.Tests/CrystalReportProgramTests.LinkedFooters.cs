@@ -1,17 +1,86 @@
 using System.Data;
 using System.Globalization;
+using System.IO.Compression;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Exchange;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RdlPackagePreservesTheNativeLinkedFooterAndItsTypedBindings(bool childPrintDate) {
+        using var source = CreateLinkedParentReport("LanguageCode", includeChildPrintDate: childPrintDate).Report;
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 240);
+        string path = Path.GetTempFileName();
+        try {
+            byte[] original = [0x52, 0x44, 0x4c];
+            File.WriteAllBytes(path, original);
+            Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, path, OfficeConversionLossPolicy.Allow));
+            Assert.Equal(original, File.ReadAllBytes(path));
+            Assert.Throws<OfficeConversionException>(() => RdlReport.SavePackage(definition, path));
+            Assert.Equal(original, File.ReadAllBytes(path));
+
+            var report = RdlReport.SavePackage(definition, path, OfficeConversionLossPolicy.Allow);
+            Assert.Equal(path, report.OutputPath);
+            Assert.Equal(2, report.ItemsWritten);
+            using var input = File.OpenRead(path);
+            using var zip = new ZipArchive(input, ZipArchiveMode.Read);
+            var manifest = Part("Manifest.xml").Root!;
+            Assert.Equal("1", (string?)manifest.Attribute("version"));
+            var child = Assert.Single(manifest.Elements("Subreport"));
+            Assert.Equal("ReportFooter", (string?)child.Attribute("band"));
+            Assert.Equal("Records", (string?)child.Attribute("dataset"));
+            Assert.Null(child.Attribute("detailRowParameter"));
+            Assert.Contains(child.Elements("Field"), field => (string?)field.Attribute("name") == "Code" &&
+                (string?)field.Attribute("type") == "System.Int16");
+            var root = Part((string)manifest.Attribute("root")!);
+            var childReport = Part((string)child.Attribute("file")!);
+            XNamespace ns = root.Root!.Name.Namespace;
+            string context = (string)child.Attribute("contextDataset")!;
+            var contextDataset = Assert.Single(childReport.Descendants(ns + "DataSet"), element => (string?)element.Attribute("Name") == context);
+            Assert.Equal("Active", Assert.Single(contextDataset.Descendants(ns + "DataField")).Value);
+            Assert.Contains(childReport.Descendants(ns + "Value"), value => value.Value.Contains($"First(Fields!Active.Value, \"{context}\")", StringComparison.Ordinal));
+            var invocation = Assert.Single(root.Descendants(ns + "Subreport"));
+            Assert.Equal((string?)child.Attribute("name"), (string?)invocation.Element(ns + "ReportName"));
+            Assert.Equal(childReport.Descendants(ns + "ReportParameter").Select(element => (string?)element.Attribute("Name")).OrderBy(name => name),
+                invocation.Descendants(ns + "Parameter").Select(element => (string?)element.Attribute("Name")).OrderBy(name => name));
+            var binding = Assert.Single(child.Elements("Parameter"));
+            Assert.Equal("System.Double", (string?)binding.Attribute("type"));
+            var argument = Assert.Single(invocation.Descendants(ns + "Parameter"), element =>
+                (string?)element.Attribute("Name") == (string?)binding.Attribute("name"));
+            Assert.Contains("Parameters!LanguageCode.Value", (string)argument.Element(ns + "Value")!);
+            Assert.Contains("If(", (string)argument.Element(ns + "Value")!);
+            if (childPrintDate) {
+                string date = (string)manifest.Element("Report")!.Attribute("printDateParameter")!;
+                var dateDeclaration = Assert.Single(root.Descendants(ns + "ReportParameter"), element => (string?)element.Attribute("Name") == date);
+                Assert.Equal("true", (string?)dateDeclaration.Element(ns + "Nullable"));
+                Assert.Equal("=Nothing", (string?)Assert.Single(dateDeclaration.Descendants(ns + "Value")));
+                var childDate = Assert.Single(invocation.Descendants(ns + "Parameter"), element =>
+                    (string?)element.Attribute("Name") == (string?)child.Attribute("printDateParameter"));
+                string value = (string)childDate.Element(ns + "Value")!;
+                Assert.Contains("If(", value);
+                Assert.Contains("REPORT_PRINT_DATE_MISSING", value);
+            }
+
+            XDocument Part(string file) {
+                using var part = zip.GetEntry(file)!.Open();
+                return XDocument.Load(part);
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -202,7 +271,8 @@ public sealed partial class CrystalReportProgramTests {
         CreateLinkedParentReport(childAlias, invalidChildName, width, stroke).Report;
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
-        int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null) {
+        int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
+        bool includeChildPrintDate = false) {
         byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
             extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
             .. RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
@@ -212,7 +282,7 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(headerName: "@Language", headerIndex: 1, includeReportHeader: true,
                 includePageHeader: false, includeReportFooter: false, detailHeight: 300,
                 detailExtras: includeChildPicture ? [Picture(500, 800, 600, 240, alternateReference: true)] : null,
-                paperOptions: childPaperOptions)];
+                paperOptions: childPaperOptions, reportHeaderExtra: includeChildPrintDate ? ShortPrintDateField() : null)];
         const string rootName = "Subdocument 1_Contents";
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)),

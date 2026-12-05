@@ -27,7 +27,12 @@ internal sealed partial class RdlWriter {
     }
 
     internal static (byte[] Bytes, OfficeConversionReport Report) Build(ReportDefinition definition,
-        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
+        Build(definition, lossPolicy, cancellationToken, null, null);
+
+    private static (byte[] Bytes, OfficeConversionReport Report) Build(ReportDefinition definition,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken,
+        IReadOnlyDictionary<ReportSubreportSite, PackagedChild>? children, PackagedChild? child, XElement? packageManifest = null) {
         ArgumentNullException.ThrowIfNull(definition);
         if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
             throw new ArgumentOutOfRangeException(nameof(lossPolicy));
@@ -45,6 +50,9 @@ internal sealed partial class RdlWriter {
         bool isNative = definition.Profile == ReportDefinition.CrystalPositionedProfile;
         string target = "RDL-" + version;
         var writer = new RdlWriter(version, cancellationToken);
+        writer._packageChildren = children;
+        writer._packageChild = child;
+        writer._packageManifest = packageManifest;
         if (isNative) {
             writer._diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_BINDING", OfficeDiagnosticSeverity.Warning,
                 "Crystal data connections and saved records are omitted. Supply rows to the application-bound RDL dataset.",
@@ -57,12 +65,18 @@ internal sealed partial class RdlWriter {
         }
         try {
             XElement report = isNative ? writer.WritePositionedReport(definition) : writer.CreateReport(definition);
+            if (!isNative && packageManifest is not null) {
+                packageManifest.AddFirst(new XElement("Report", definition.Datasets.Select(dataset => ManifestDataset(dataset, null))));
+            }
+            if (children is not null && writer._packagedSitesWritten.Count != children.Count) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_SUBREPORT", "Report", "A linked invocation is outside the exported RDL sections.");
+            }
             if (lossPolicy == OfficeConversionLossPolicy.Block &&
                 writer._diagnostics.Any(diagnostic => diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Unassessed)) {
                 throw new OfficeConversionException("The selected RDL export policy blocks the reported conversion loss.",
                     new OfficeConversionReport(definition.Profile, target, null, 0, timer.Elapsed, writer._diagnostics));
             }
-            byte[] bytes = writer.Serialize(report);
+            byte[] bytes = Serialize(report, cancellationToken);
             return (bytes, new OfficeConversionReport(definition.Profile, target, null, definition.Sections.Count,
                 timer.Elapsed, writer._diagnostics));
         } catch (ReportException ex) {
@@ -132,14 +146,14 @@ internal sealed partial class RdlWriter {
             })));
     }
 
-    private byte[] Serialize(XElement report) {
+    private static byte[] Serialize(XElement report, CancellationToken token) {
         using var buffer = new OfficeBoundedMemoryStream(RdlReport.MaxXmlCharacters * 3);
         using (var xml = XmlWriter.Create(buffer, new XmlWriterSettings {
             Encoding = Utf8, Indent = true, NewLineChars = "\n", NewLineHandling = NewLineHandling.Entitize
         })) {
             report.Save(xml);
         }
-        _token.ThrowIfCancellationRequested();
+        token.ThrowIfCancellationRequested();
         if (Utf8.GetCharCount(buffer.GetBuffer(), 0, (int)buffer.Length) > RdlReport.MaxXmlCharacters) {
             throw new ReportException("RDL_EXPORT_LIMIT", "Report", "The authored RDL exceeds the output character limit.");
         }
@@ -149,7 +163,7 @@ internal sealed partial class RdlWriter {
             XmlResolver = null,
             MaxCharactersInDocument = RdlReport.MaxXmlCharacters
         }))
-        using (var bounded = new RdlXmlDepthReader(xml, _token)) {
+        using (var bounded = new RdlXmlDepthReader(xml, token)) {
             while (bounded.Read()) { }
         }
         return buffer.ToArray();

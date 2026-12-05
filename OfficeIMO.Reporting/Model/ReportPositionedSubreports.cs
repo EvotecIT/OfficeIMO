@@ -52,6 +52,13 @@ internal sealed class ReportPositionedSubreports {
             _ => false
         });
 
+    internal IEnumerable<(ReportLinkedChild Link, ReportSubreportItem Item, ReportDefinition Definition)> Invocations() {
+        foreach (var link in _links.Children) {
+            var (item, definition) = _children[link.Site];
+            yield return (link, item, definition);
+        }
+    }
+
     internal ReportPreparedSubreports Prepare(ReportRunOptions options, ReportScope scope,
         (long Rows, long Cells) footprint, CancellationToken token) {
         var rows = _links.Band == ReportBandKind.Detail ? scope.Dataset(_links.ParentDataset!.Name) : Array.Empty<DataRow>();

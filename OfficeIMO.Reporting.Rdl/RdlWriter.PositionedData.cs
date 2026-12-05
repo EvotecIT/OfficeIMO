@@ -82,7 +82,7 @@ internal sealed partial class RdlWriter {
     }
 
     private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding,
-        bool includePrintDate) {
+        bool includePrintDate, bool optionalPrintDate, bool optionalRefresh) {
         if (parameters.Count == 0 && !includePrintDate && binding.DataRefreshName is null) return;
         var declared = new XElement(_ns + "ReportParameters");
         foreach (var parameter in parameters) {
@@ -121,20 +121,25 @@ internal sealed partial class RdlWriter {
         }
         if (includePrintDate) {
             string printDate = binding.PrintDateName;
-            declared.Add(new XElement(_ns + "ReportParameter", new XAttribute("Name", printDate),
-                new XElement(_ns + "DataType", "DateTime"), new XElement(_ns + "Prompt", "Crystal print date")));
+            declared.Add(EnvironmentParameter(printDate, "Crystal print date", optionalPrintDate));
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PRINT_DATE", OfficeDiagnosticSeverity.Information,
-                "Supply the effective Crystal print date and time in the generated RDL parameter.",
+                optionalPrintDate ? "Supply the effective Crystal print date when an active child uses it." :
+                    "Supply the effective Crystal print date and time in the generated RDL parameter.",
                 printDate));
         }
         if (binding.DataRefreshName is { } dataRefresh) {
-            declared.Add(new XElement(_ns + "ReportParameter", new XAttribute("Name", dataRefresh),
-                new XElement(_ns + "DataType", "DateTime"), new XElement(_ns + "Prompt", "Crystal data retrieval date and time")));
+            declared.Add(EnvironmentParameter(dataRefresh, "Crystal data retrieval date and time", optionalRefresh));
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DATA_REFRESH", OfficeDiagnosticSeverity.Information,
-                "Supply the local date and time at data retrieval in the generated RDL parameter.",
+                optionalRefresh ? "Supply the local data retrieval date and time when an active child uses it." :
+                    "Supply the local date and time at data retrieval in the generated RDL parameter.",
                 dataRefresh));
         }
         root.Add(declared);
+
+        XElement EnvironmentParameter(string name, string label, bool optional) => new(_ns + "ReportParameter",
+            new XAttribute("Name", name), new XElement(_ns + "DataType", "DateTime"), new XElement(_ns + "Prompt", label),
+            optional ? new XElement(_ns + "Nullable", true) : null,
+            optional ? new XElement(_ns + "DefaultValue", new XElement(_ns + "Values", new XElement(_ns + "Value", "=Nothing"))) : null);
     }
 
     private static string ParameterText(string text) =>
