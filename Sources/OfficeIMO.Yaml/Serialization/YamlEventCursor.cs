@@ -12,7 +12,7 @@ internal struct YamlRecordedEvent {
     public string? Value;
     /// <summary>The anchor exposed on replay: set for model subtrees, whose anchors are first seen there.</summary>
     public string? Anchor;
-    public YamlPosition Position;
+    public OfficeTextPosition Position;
     /// <summary>The model node the event came from, whose position is computed only when an error needs it.</summary>
     public YamlNode? Node;
     /// <summary>For an alias, the recording it expands to; for an anchored node, the recording its anchor names.</summary>
@@ -173,7 +173,7 @@ internal sealed class YamlEventCursor {
     /// <summary>Gets the anchor defined on the current node, or null. Replayed copies report no anchor.</summary>
     public string? Anchor => _live ? (_reader!.HasAnchor ? _reader.Anchor : null) : _current.Anchor;
 
-    public YamlPosition Position {
+    public OfficeTextPosition Position {
         get {
             if (_live) return _reader!.Start;
             return _current.Node is YamlNode node ? node.Start : _current.Position;

@@ -1,6 +1,6 @@
 # OfficeIMO.Toml
 
-OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core`, and targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core`, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `TomlDocument`, a lossless editable model, `TomlReader`, a forward-only pull reader, `TomlWriter`, a forward-only emitter, and `TomlSerializer`, which maps .NET objects to TOML with a NativeAOT source generator.
 
@@ -38,7 +38,7 @@ document.Save();                                                 // back to pypr
 
 A table is one object even when the file spreads it out: `[a]`, `[a.b]` and `a.c = 1` lines all contribute to the same tree.
 
-- **Typed reads**: `GetValue<T>()` and `TryGetValue<T>()` for `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 8 and later. `AsString()` returns a string's text, or the TOML spelling of any other value. `AsTable()`, `AsArray()`, `AsTableArray()` and `AsValue()` throw an exception naming the actual kind.
+- **Typed reads**: `GetValue<T>()` and `TryGetValue<T>()` for `string`, `bool`, `int`, `long`, `double`, `float`, `decimal`, `TomlDateTime`, `DateTime`, `DateTimeOffset` and `TimeSpan`, plus `DateOnly` and `TimeOnly` on .NET 10. `AsString()` returns a string's text, or the TOML spelling of any other value. `AsTable()`, `AsArray()`, `AsTableArray()` and `AsValue()` throw an exception naming the actual kind.
 - **Paths**: `Select("tool.ruff.line-length")` returns a node or `null`. Use `["key"]` with JSON escapes for keys containing dots or brackets, and `[n]` for array items and the tables of an array of tables (`package[3].name`). `Set(path, value)` and `Remove(path)` edit by path. The grammar matches the paths `OfficeIMO.Reader.Toml` reports.
 - **Queries**: `Query(query)` returns every node a query selects, in document order, each with its `Path` and the node's `Start` position. Queries extend paths with `*` and `[*]`, `..` (any depth: `..version`), `[-1]` and filters: `package[?(@.name == 'serde')].version`, `dependencies[?(@.optional == true)]`. The grammar is the one `YamlDocument.Query` takes, so one query reads TOML, YAML and JSON (`officeimo query` runs it from the command line). Numeric literals and integers compare exactly. Floating-point scalars compare using the shortest decimal that round-trips the parsed value. Negative infinity sorts below finite numbers and positive infinity above them. NaN equals only NaN and has no strict ordering.
 - **Positions**: `Start` and `End` locate a loaded node in the text, and `KeyStart` and `KeyEnd` the key segment that names it (for a table made by dotted keys or deeper headers, its segment of the first such key). Nodes added by editing have the default position, whose `Line` is 0.
@@ -96,7 +96,7 @@ project.Save();
 
 `PreviewJsonPatch` and `PreviewMergePatch` run on a copy of the current document, including pending edits. They return a unified diff, or an empty string when the two versions have identical text.
 
-RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `TomlPatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `TomlPatchReport` lists the added, replaced and removed paths.
+RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `OfficePatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `TomlPatchReport` lists the added, replaced and removed paths.
 
 ### Validating with JSON Schema
 

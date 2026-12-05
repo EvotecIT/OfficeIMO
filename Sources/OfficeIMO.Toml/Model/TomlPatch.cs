@@ -56,14 +56,14 @@ internal sealed class TomlPatch {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         object? value = TomlPatchJson.Parse(patch);
         if (value is not OrderedDictionary members) {
-            throw new TomlPatchException(-1, null, "A merge patch for TOML is an object, since the document root is a table; this patch is " + Describe(value) + ".", null);
+            throw new OfficePatchException(-1, null, "A merge patch for TOML is an object, since the document root is a table; this patch is " + Describe(value) + ".", null);
         }
         return target => {
             var run = new TomlPatch(target);
             try {
                 run.MergePatch(members);
             } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
-                throw new TomlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
+                throw new OfficePatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
         };
@@ -128,19 +128,19 @@ internal sealed class TomlPatch {
     }
 
     private static List<Operation> ReadOperations(object? patch) {
-        if (patch is not List<object?> list) throw new TomlPatchException(-1, null, "A JSON Patch is an array of operations.", null);
+        if (patch is not List<object?> list) throw new OfficePatchException(-1, null, "A JSON Patch is an array of operations.", null);
         var operations = new List<Operation>(list.Count);
         for (int i = 0; i < list.Count; i++) {
-            if (list[i] is not OrderedDictionary item) throw new TomlPatchException(i, null, "The operation is not an object.", null);
+            if (list[i] is not OrderedDictionary item) throw new OfficePatchException(i, null, "The operation is not an object.", null);
             string name = Member(item, "op", i, null);
             string path = Member(item, "path", i, null);
             if (!JsonPatchOperations.TryParse(name, out JsonPatchOperationKind kind)) {
-                throw new TomlPatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
+                throw new OfficePatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
             }
             var operation = new Operation(i, kind, path, Pointer(path, i, path));
             if (JsonPatchOperations.NeedsFrom(kind)) operation.From = Pointer(Member(item, "from", i, path), i, path);
             if (JsonPatchOperations.NeedsValue(kind)) {
-                if (!item.Contains("value")) throw new TomlPatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
+                if (!item.Contains("value")) throw new OfficePatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
                 operation.Value = item["value"];
             }
             operations.Add(operation);
@@ -149,12 +149,12 @@ internal sealed class TomlPatch {
     }
 
     private static string Member(OrderedDictionary item, string name, int index, string? path) {
-        if (!item.Contains(name)) throw new TomlPatchException(index, path, "The operation has no '" + name + "' member.", null);
-        return item[name] as string ?? throw new TomlPatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
+        if (!item.Contains(name)) throw new OfficePatchException(index, path, "The operation has no '" + name + "' member.", null);
+        return item[name] as string ?? throw new OfficePatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
     }
 
     private static string[] Pointer(string pointer, int index, string path) =>
-        JsonPointer.Parse(pointer, out string? error) ?? throw new TomlPatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
+        JsonPointer.Parse(pointer, out string? error) ?? throw new OfficePatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
 
     // ------------------------------------------------------------------ applying a JSON Patch
 
@@ -510,6 +510,6 @@ internal sealed class TomlPatch {
         return pointer.ToString();
     }
 
-    private static TomlPatchException Fail(Operation operation, string message, Exception? inner = null) =>
-        inner as TomlPatchException ?? new TomlPatchException(operation.Index, operation.Path, message, inner);
+    private static OfficePatchException Fail(Operation operation, string message, Exception? inner = null) =>
+        inner as OfficePatchException ?? new OfficePatchException(operation.Index, operation.Path, message, inner);
 }

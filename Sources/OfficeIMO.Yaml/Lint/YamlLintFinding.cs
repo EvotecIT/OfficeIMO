@@ -2,7 +2,7 @@ namespace OfficeIMO.Yaml;
 
 /// <summary>One problem <see cref="YamlLinter"/> found, with where it is and, when it can be repaired safely, how.</summary>
 public sealed class YamlLintFinding {
-    internal YamlLintFinding(string ruleId, OfficeDiagnosticSeverity severity, YamlPosition position, string message, YamlLintFix? fix) {
+    internal YamlLintFinding(string ruleId, OfficeDiagnosticSeverity severity, OfficeTextPosition position, string message, YamlLintFix? fix) {
         RuleId = ruleId;
         Severity = severity;
         Position = position;
@@ -17,7 +17,7 @@ public sealed class YamlLintFinding {
     public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Gets where the problem is in the linted text.</summary>
-    public YamlPosition Position { get; }
+    public OfficeTextPosition Position { get; }
 
     /// <summary>Gets the one-based line of <see cref="Position"/>.</summary>
     public int Line => Position.Line;

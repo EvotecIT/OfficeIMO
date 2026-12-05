@@ -95,7 +95,7 @@ Each document key holds one node, so a merge cannot define a key twice, and the 
 
 - **Input:** JSON text, read by a small internal reader into plain values; the engine references no JSON library. A repeated member name fails.
 - **Addressing:** RFC 6901 pointers address tables by key and arrays and arrays of tables by index; `-` appends. The empty pointer is the root table, so it takes only an object.
-- **All or nothing:** the patch runs first on a copy loaded from the saved text; only when every operation succeeds there does it run on the document. Failures throw `TomlPatchException` with the operation index and path.
+- **All or nothing:** the patch runs first on a copy loaded from the saved text; only when every operation succeeds there does it run on the document. Failures throw `OfficePatchException` with the operation index and path.
 - **Values:** objects are built as `[header]` tables and non-empty arrays of objects as `[[header]]` arrays of tables, then copied in with the merge's copy rules (inline inside inline tables and arrays). Other values go through `Set`, `Insert` and array `Set`, so an equal value keeps its spelling. An array of tables takes new tables only at its end, since `[[x]]` sections cannot be inserted between others. TOML has no null: a null in a JSON Patch value fails. `move` and `copy` carry the value, date-times included; `test` compares as JSON and matches a date-time with its RFC 3339 text.
 - **Merge patch:** nulls remove keys first, following objects into tables; the remaining members, with nulls left out of nested objects, merge as an overlay through `TomlMerge` with `Replace` arrays and no kind-conflict warnings. A merge patch for TOML is an object, since the root is a table.
 

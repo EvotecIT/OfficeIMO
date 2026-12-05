@@ -140,7 +140,7 @@ internal static partial class MarkdownReader {
         var spans = new Dictionary<string, FrontMatterBlock.EntrySpans>(toml.Root.Count, StringComparer.Ordinal);
         foreach (KeyValuePair<string, TomlNode> entry in toml.Root) {
             TomlNode node = entry.Value;
-            TomlPosition keyStart = node.KeyStart;
+            OfficeTextPosition keyStart = node.KeyStart;
             if (keyStart.Line <= 0) continue;
             MarkdownSourceSpan? key = CreateBodyRangeSpan(keyStart.Offset, node.KeyEnd.Offset - 1, rawText, lineStarts, bodyLine, state);
             TomlNode defining = FirstWithSource(node);

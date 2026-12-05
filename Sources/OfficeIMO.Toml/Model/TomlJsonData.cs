@@ -26,7 +26,7 @@ internal static class TomlJsonData {
     // Edited documents can nest deeper than the reader allows, so the depth is checked here too.
     private static JsonData Convert(TomlNode node, int depth, bool validate, JsonPointerPath? path) {
         if (depth > MaxDepth) throw new InvalidOperationException("The TOML value nests deeper than " + MaxDepth.ToString(System.Globalization.CultureInfo.InvariantCulture) + " levels.");
-        TomlPosition start = node.Start;
+        OfficeTextPosition start = node.Start;
         var location = new JsonDataLocation(start.Line, start.Column, node);
         switch (node) {
             case TomlTable table: {

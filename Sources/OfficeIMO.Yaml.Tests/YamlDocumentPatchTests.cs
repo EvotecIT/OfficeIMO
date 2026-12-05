@@ -71,7 +71,7 @@ public class YamlDocumentPatchTests {
     public void FailsTheRfc6902ErrorExamples(string section, string target, string patch) {
         _ = section;
         using YamlDocument document = YamlDocument.Parse(target);
-        YamlPatchException exception = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch(patch));
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch(patch));
         Assert.Equal(0, exception.OperationIndex);
         Assert.Equal(target, Save(document));
     }
@@ -112,7 +112,7 @@ public class YamlDocumentPatchTests {
             - { op: test, path: /replicas, value: 2 }
             """);
 
-        YamlPatchException error = Assert.Throws<YamlPatchException>(() => document.PreviewJsonPatch(failed));
+        OfficePatchException error = Assert.Throws<OfficePatchException>(() => document.PreviewJsonPatch(failed));
         Assert.Equal(1, error.OperationIndex);
         Assert.Empty(document.PreviewMergePatch(string.Empty));
         Assert.Equal(source, Save(document));
@@ -125,7 +125,7 @@ public class YamlDocumentPatchTests {
         const string text = "# service\nname: web # the name\nreplicas: 2\nports:\n  - 80\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchException exception = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""
             [
               { "op": "replace", "path": "/replicas", "value": 5 },
               { "op": "add", "path": "/ports/-", "value": 443 },
@@ -160,7 +160,7 @@ public class YamlDocumentPatchTests {
         const string text = "name: web\nreplicas: 2\nports:\n  - 80\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchException exception = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch(patch));
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch(patch));
 
         Assert.Equal(failedOperation, exception.OperationIndex);
         Assert.Equal(text, Save(document));
@@ -299,7 +299,7 @@ public class YamlDocumentPatchTests {
             """);
         Assert.Equal(text + "  retries: 5\n", Save(document));
 
-        YamlPatchException exception = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "remove", "path": "/job/timeout" } ]"""));
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "remove", "path": "/job/timeout" } ]"""));
         Assert.Contains("<< merge key", exception.Message);
         Assert.Equal(text + "  retries: 5\n", Save(document));
     }
@@ -309,9 +309,9 @@ public class YamlDocumentPatchTests {
         const string text = "defaults: &defaults\n  retries: 3\njob: *defaults\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "remove", "path": "/defaults" } ]"""));
-        Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "replace", "path": "/defaults", "value": 1 } ]"""));
-        Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "move", "from": "/job", "path": "/first" }, { "op": "move", "from": "/defaults", "path": "/last" } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "remove", "path": "/defaults" } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "replace", "path": "/defaults", "value": 1 } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "move", "from": "/job", "path": "/first" }, { "op": "move", "from": "/defaults", "path": "/last" } ]"""));
         Assert.Equal(text, Save(document));
     }
 
@@ -334,7 +334,7 @@ public class YamlDocumentPatchTests {
     public void ATestComparesLargeIntegersWithFloatsExactly() {
         using YamlDocument document = YamlDocument.Parse("n: 9007199254740993\nm: 2\n");
 
-        Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 9007199254740992.0 } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 9007199254740992.0 } ]"""));
         document.ApplyJsonPatch("""[ { "op": "test", "path": "/m", "value": 2.0 }, { "op": "test", "path": "/n", "value": 9007199254740993 } ]""");
     }
 
@@ -348,7 +348,7 @@ public class YamlDocumentPatchTests {
         string patch = "- { op: replace, path: /replicas, value: 3 }\n"
             + "- { op: test, path: /n, value: " + tested + " }\n";
 
-        YamlPatchException error = Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch(patch));
+        OfficePatchException error = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch(patch));
 
         Assert.Equal(1, error.OperationIndex);
         Assert.Equal("/n", error.Path);
@@ -372,7 +372,7 @@ public class YamlDocumentPatchTests {
         using YamlDocument document = YamlDocument.Parse("n: +0012345678901234567890123\n");
 
         document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 12345678901234567890123 } ]""");
-        Assert.Throws<YamlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 12345678901234567890124 } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 12345678901234567890124 } ]"""));
     }
 
     [Fact]
@@ -479,8 +479,8 @@ public class YamlDocumentPatchTests {
         using YamlDocument document = YamlDocument.Parse(text);
 
         const string patch = """{ "job": { "name": "test", "retries": null } }""";
-        YamlPatchException preview = Assert.Throws<YamlPatchException>(() => document.PreviewMergePatch(patch));
-        YamlPatchException apply = Assert.Throws<YamlPatchException>(() => document.ApplyMergePatch(patch));
+        OfficePatchException preview = Assert.Throws<OfficePatchException>(() => document.PreviewMergePatch(patch));
+        OfficePatchException apply = Assert.Throws<OfficePatchException>(() => document.ApplyMergePatch(patch));
 
         Assert.Contains("<< merge key", preview.Message);
         Assert.Equal(preview.Message, apply.Message);

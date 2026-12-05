@@ -63,21 +63,21 @@ internal static class TomlSerializationErrors {
     }
 
     /// <summary>The node's position, or for a table without its own text (implicit or dotted) the first position inside it.</summary>
-    public static TomlPosition PositionOf(TomlNode node) {
+    public static OfficeTextPosition PositionOf(TomlNode node) {
         for (TomlNode? current = node; current is not null; current = current.Parent) {
-            TomlPosition start = current.Start;
+            OfficeTextPosition start = current.Start;
             if (start.Line > 0) return start;
-            TomlPosition inside = FirstInside(current);
+            OfficeTextPosition inside = FirstInside(current);
             if (inside.Line > 0) return inside;
         }
         return default;
     }
 
-    private static TomlPosition FirstInside(TomlNode node) {
+    private static OfficeTextPosition FirstInside(TomlNode node) {
         switch (node) {
             case TomlTable table:
                 for (int i = 0; i < table._count; i++) {
-                    TomlPosition position = table._nodes[i].Start;
+                    OfficeTextPosition position = table._nodes[i].Start;
                     if (position.Line > 0) return position;
                 }
                 break;

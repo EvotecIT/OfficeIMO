@@ -89,7 +89,7 @@ internal sealed class YamlJsonData {
         new ProjectionException(new JsonSchemaFinding(JsonPointerPath.Format(path), string.Empty, "projection", message, JsonData.CreateNull(Locate(node))));
 
     private static JsonDataLocation Locate(YamlNode node) {
-        YamlPosition start = node.Start;
+        OfficeTextPosition start = node.Start;
         return new JsonDataLocation(start.Line, start.Column, node);
     }
 

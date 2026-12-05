@@ -197,7 +197,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// take block layout (flow inside a flow collection) and strings the document's quoting; a <c>move</c> keeps the
     /// moved node's comments and spelling. <c>test</c> compares as JSON: mappings regardless of order, and numbers by value.</para>
     /// <para>The patch runs on a copy loaded from the document's saved text first, so a failed <c>test</c>, a pointer to
-    /// nothing or a refused edit throws <see cref="YamlPatchException"/> and leaves the document unchanged.</para>
+    /// nothing or a refused edit throws <see cref="OfficePatchException"/> and leaves the document unchanged.</para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -215,7 +215,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>The added, replaced and removed paths and the findings of the patch.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> is not valid JSON or YAML, or an object repeats a member name.</exception>
-    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
+    /// <exception cref="OfficePatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
     public YamlPatchReport ApplyJsonPatch(string patch) {
         using YamlDocument operations = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return YamlPatch.ApplyJsonPatch(this, operations);
@@ -228,7 +228,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>The added, replaced and removed paths and the findings of the patch.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
-    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
+    /// <exception cref="OfficePatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
     public YamlPatchReport ApplyJsonPatch(YamlDocument patch) => YamlPatch.ApplyJsonPatch(this, patch);
 
     /// <summary>
@@ -242,13 +242,13 @@ public sealed partial class YamlDocument : IDisposable {
     /// document's layout. A patch object over a value that is not a mapping replaces it with the patch's non-null
     /// entries. A key that only a <c>&lt;&lt;</c> merge provides gets an entry of its own; a null for one fails, because
     /// merged mappings are never edited.</para>
-    /// <para>A failure throws <see cref="YamlPatchException"/> and leaves the document unchanged. An empty patch stream
+    /// <para>A failure throws <see cref="OfficePatchException"/> and leaves the document unchanged. An empty patch stream
     /// changes nothing; a patch that is <c>null</c> replaces the root with null, as the RFC says.</para>
     /// </remarks>
     /// <returns>The added, replaced and removed paths and the findings of the patch.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> is not valid JSON or YAML, or an object repeats a member name.</exception>
-    /// <exception cref="YamlPatchException">The patch cannot be applied; the document is unchanged.</exception>
+    /// <exception cref="OfficePatchException">The patch cannot be applied; the document is unchanged.</exception>
     public YamlPatchReport ApplyMergePatch(string patch) {
         using YamlDocument values = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return YamlPatch.ApplyMergePatch(this, values);
@@ -262,7 +262,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>The added, replaced and removed paths and the findings of the patch.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
-    /// <exception cref="YamlPatchException">The patch cannot be applied; the document is unchanged.</exception>
+    /// <exception cref="OfficePatchException">The patch cannot be applied; the document is unchanged.</exception>
     public YamlPatchReport ApplyMergePatch(YamlDocument patch) => YamlPatch.ApplyMergePatch(this, patch);
 
     /// <summary>
@@ -272,7 +272,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> cannot be parsed.</exception>
-    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails.</exception>
+    /// <exception cref="OfficePatchException">The patch is malformed or an operation fails.</exception>
     public string PreviewJsonPatch(string patch) {
         using YamlDocument operations = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return PreviewJsonPatch(operations);
@@ -282,7 +282,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
-    /// <exception cref="YamlPatchException">The patch is malformed or an operation fails.</exception>
+    /// <exception cref="OfficePatchException">The patch is malformed or an operation fails.</exception>
     public string PreviewJsonPatch(YamlDocument patch) => YamlPatch.PreviewJsonPatch(this, patch);
 
     /// <summary>
@@ -292,7 +292,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> cannot be parsed.</exception>
-    /// <exception cref="YamlPatchException">The patch cannot be applied.</exception>
+    /// <exception cref="OfficePatchException">The patch cannot be applied.</exception>
     public string PreviewMergePatch(string patch) {
         using YamlDocument values = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return PreviewMergePatch(values);
@@ -302,7 +302,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
-    /// <exception cref="YamlPatchException">The patch cannot be applied.</exception>
+    /// <exception cref="OfficePatchException">The patch cannot be applied.</exception>
     public string PreviewMergePatch(YamlDocument patch) => YamlPatch.PreviewMergePatch(this, patch);
 
     /// <summary>Adds a document with the given root at the end of the stream, after a <c>---</c> marker when it is not the first.</summary>
@@ -345,7 +345,7 @@ public sealed partial class YamlDocument : IDisposable {
     internal void AddDiagnostic(OfficeDiagnostic diagnostic) => (_diagnostics ??= new List<OfficeDiagnostic>()).Add(diagnostic);
 
     /// <summary>Converts an offset into the source to a position, building the line table on first use.</summary>
-    internal YamlPosition GetPosition(int offset) {
+    internal OfficeTextPosition GetPosition(int offset) {
         int[] lines = _lineStarts ??= BuildLineStarts(_source);
         int low = 0, high = lines.Length - 1;
         while (low < high) {
@@ -353,7 +353,7 @@ public sealed partial class YamlDocument : IDisposable {
             if (lines[mid] <= offset) low = mid;
             else high = mid - 1;
         }
-        return new YamlPosition(offset, low + 1, offset - lines[low] + 1);
+        return new OfficeTextPosition(offset, low + 1, offset - lines[low] + 1);
     }
 
     /// <summary>
@@ -361,7 +361,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// before the offset: for a single position needed while loading, such as a note's, which the table would cost a
     /// pass over the whole source for.
     /// </summary>
-    internal YamlPosition FindPosition(int offset) {
+    internal OfficeTextPosition FindPosition(int offset) {
         if (_lineStarts is not null) return GetPosition(offset);
         string text = _source;
         ReadOnlySpan<char> before = text.AsSpan(0, offset);
@@ -376,7 +376,7 @@ public sealed partial class YamlDocument : IDisposable {
             }
             i++;
         }
-        return new YamlPosition(offset, line + 1, offset - lineStart + 1);
+        return new OfficeTextPosition(offset, line + 1, offset - lineStart + 1);
     }
 
     private static int[] BuildLineStarts(string text) {
