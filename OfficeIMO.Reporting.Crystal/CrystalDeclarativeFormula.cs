@@ -93,9 +93,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
             string name = _name;
-            var definition = text && terms.All(term => term.Value.Definition is not null)
-                ? new ReportExpressionDefinition.TextConcatenation(terms.Select(term => term.Value.Definition!).ToArray())
-                : null;
+            ReportExpressionDefinition? definition = null;
+            if (terms.All(term => term.Value.Definition is not null)) {
+                definition = text
+                    ? new ReportExpressionDefinition.TextConcatenation(terms.Select(term => term.Value.Definition!).ToArray())
+                    : new ReportExpressionDefinition.NumberArithmetic(terms.Select(term => (term.Value.Definition!, term.Subtract)).ToArray());
+            }
             return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), text ? Concatenate : AddNumbers,
                 1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage),
                 Definition: definition);

@@ -309,7 +309,8 @@ internal sealed partial class CrystalReportProgram {
                 }
                 var sum = ReportNumericSum.ForDataset(pending.Name, CrystalLayoutReader.DatasetName, input.Expression!);
                 var aggregate = new CrystalDeclarativeFormula(pending.Source,
-                    new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, sum.Evaluate, depth));
+                    new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, sum.Evaluate, depth,
+                        Definition: sum.Definition));
                 return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, aggregate));
             }
             // Producers may retain aliases to deleted database fields. These cannot define a printed value or operand.

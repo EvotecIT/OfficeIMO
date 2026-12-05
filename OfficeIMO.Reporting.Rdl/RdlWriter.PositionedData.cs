@@ -81,8 +81,9 @@ internal sealed partial class RdlWriter {
         return $"If({pattern}.Length = 0, True, If(IsNothing({field}), False, CStr({field}) Like {source}))";
     }
 
-    private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding) {
-        if (parameters.Count == 0 && binding.PrintDateName is null && binding.DataRefreshName is null) return;
+    private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding,
+        bool includePrintDate) {
+        if (parameters.Count == 0 && !includePrintDate && binding.DataRefreshName is null) return;
         var declared = new XElement(_ns + "ReportParameters");
         foreach (var parameter in parameters) {
             _token.ThrowIfCancellationRequested();
@@ -118,7 +119,8 @@ internal sealed partial class RdlWriter {
             }
             declared.Add(item);
         }
-        if (binding.PrintDateName is { } printDate) {
+        if (includePrintDate) {
+            string printDate = binding.PrintDateName;
             declared.Add(new XElement(_ns + "ReportParameter", new XAttribute("Name", printDate),
                 new XElement(_ns + "DataType", "DateTime"), new XElement(_ns + "Prompt", "Crystal print date")));
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PRINT_DATE", OfficeDiagnosticSeverity.Information,

@@ -6,11 +6,13 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private bool _positionedHasTextLengthLimit;
     private bool _positionedConsumesContainerWhitespace;
+    private bool _positionedUsesPrintDate;
+    private bool _positionedCalculatedSumOrder;
 
     private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord, ReportLastRecord }
 
     private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
-        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName, string? DataRefreshName) {
+        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string PrintDateName, string? DataRefreshName) {
         internal Dictionary<string, string> PageRecordFields { get; } = new(StringComparer.Ordinal);
         internal string? FooterRegion { get; init; }
     }
@@ -25,6 +27,11 @@ internal sealed partial class RdlWriter {
             suffix++;
         }
         return candidate;
+    }
+
+    private string PositionedPrintDate(PositionedBinding binding) {
+        _positionedUsesPrintDate = true;
+        return $"Parameters!{binding.PrintDateName}.Value";
     }
 
     private XElement WritePositionedReport(ReportDefinition definition) {
@@ -42,7 +49,7 @@ internal sealed partial class RdlWriter {
         var parameters = AllocateAliases(definition.Parameters.Select(parameter => parameter.Name), "Parameter");
         string? groupName = dataset.Execution?.HasGroups == true ? AnonymousName("Group") : null;
         var parameterNames = new HashSet<string>(parameters.Values, StringComparer.OrdinalIgnoreCase);
-        string? printDate = pageBands.RequiresPrintDate ? ReserveEnvironmentParameter("PrintDate", parameterNames) : null;
+        string printDate = ReserveEnvironmentParameter("PrintDate", parameterNames);
         string? refresh = pageBands.RequiresDataRefresh ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
         var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
@@ -55,8 +62,9 @@ internal sealed partial class RdlWriter {
         var root = CreateRoot(definition);
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
-        WritePositionedParameters(root, definition.Parameters, binding);
-        root.Add(new XElement(_ns + "ReportSections", reportSection ?? WritePositionedSection(section, pageBands, binding, matrix)));
+        reportSection ??= WritePositionedSection(section, pageBands, binding, matrix);
+        WritePositionedParameters(root, definition.Parameters, binding, pageBands.RequiresPrintDate || _positionedUsesPrintDate);
+        root.Add(new XElement(_ns + "ReportSections", reportSection));
         if (matrix is not null || _positionedConsumesContainerWhitespace) {
             root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
         }
@@ -70,6 +78,11 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_RANGE", OfficeDiagnosticSeverity.Warning,
                 "Supply numeric data whose calculated values and totals remain finite and within the original Crystal types. The RDL renderer handles overflow and non-finite values using its own rules.",
                 location, lossKind: OfficeConversionLossKind.Omission));
+        }
+        if (_positionedCalculatedSumOrder) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CALCULATED_SUM_ORDER", OfficeDiagnosticSeverity.Information,
+                "RDL totals use dataset order. The original Crystal sort or grouping can change a floating-point total.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
         }
         if (_positionedGroupsText) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TEXT_ENCODING", OfficeDiagnosticSeverity.Information,

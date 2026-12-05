@@ -9,6 +9,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
     internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
+    internal sealed record CurrentDate : ReportExpressionDefinition;
     internal sealed record IntegerLiteral(int Value) : ReportExpressionDefinition;
     internal sealed record NumberLiteral(double Value) : ReportExpressionDefinition;
     internal sealed record BooleanLiteral(bool Value) : ReportExpressionDefinition;
@@ -19,6 +20,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record IsNull(ReportExpressionDefinition Operand) : ReportExpressionDefinition;
     internal sealed record ConditionalNumber(ReportExpressionDefinition Test, ReportExpressionDefinition WhenTrue,
         ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
+    internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
+        : ReportExpressionDefinition;
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
@@ -28,6 +31,7 @@ internal abstract record ReportExpressionDefinition {
         : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
+    internal sealed record CalculatedSum(string Dataset, ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
     internal sealed record CharacterCount(string FieldName, char Character, int MaximumInputCodeUnits) : ReportExpressionDefinition;
     internal sealed record GroupKey : ReportExpressionDefinition;

@@ -10,6 +10,9 @@ internal struct ReportNumericSum {
     internal static ReportExpression ForDataset(string name, string dataset, ReportExpression input) =>
         new DatasetSum(name, dataset, input);
 
+    internal static ReportExpressionDefinition? DescribeDatasetSum(string dataset, ReportExpression input) =>
+        input.Definition is { } operand ? new ReportExpressionDefinition.CalculatedSum(dataset, operand) : null;
+
     internal static double? CalculatedNumber(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
         string name, CancellationToken token) {
         scope.SpendWork(rows.Count + 1L);
@@ -50,6 +53,8 @@ internal struct ReportNumericSum {
     }
 
     private sealed class DatasetSum(string name, string dataset, ReportExpression input) : ReportExpression(name) {
+        internal override ReportExpressionDefinition? Definition => DescribeDatasetSum(dataset, input);
+
         internal override object? Evaluate(ReportScope scope, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             var rows = scope.Dataset(dataset);

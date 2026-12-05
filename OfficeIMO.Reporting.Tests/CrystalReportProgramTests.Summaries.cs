@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -11,7 +12,7 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void CrystalCalculatedSummariesUseAllSelectedRecordsAcrossPages() {
         byte[] layout = RecordScopedPageLayout("@Total", 7, "Sum of @Credit", 2, 0, numericFurniture: true);
-        byte[] source = [.. CalculatedSummaryDefinition(), .. layout];
+        byte[] source = [.. CalculatedSummaryDefinition(), .. Sort("Items.Code", 0, direction: 1), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
@@ -49,10 +50,20 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new object?[] { null, null }, Scalars(Assert.Single(Prepare(filtered).Run().Pages)));
 
         using var rdl = new MemoryStream();
-        var loss = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(loss.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION" &&
-            item.Message.IndexOf("Sum({@Movement})", StringComparison.Ordinal) >= 0);
-        Assert.Empty(rdl.ToArray());
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE");
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CALCULATED_SUM_ORDER"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        XDocument exported = XDocument.Load(rdl);
+        XNamespace ns = exported.Root!.Name.Namespace;
+        var aggregates = exported.Descendants(ns + "TextRun").Elements(ns + "Value")
+            .Select(value => value.Value).Where(value => value.StartsWith("=Sum(", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, aggregates.Length);
+        Assert.All(aggregates, aggregate => Assert.EndsWith(", \"Records\")", aggregate));
+        Assert.Contains("Fields!Items_Code.Value", aggregates[0]);
+        Assert.Contains("CDate(Parameters!PrintDate.Value).Date", aggregates[1]);
+        Assert.Equal("DateTime", Assert.Single(exported.Descendants(ns + "ReportParameter"),
+            parameter => (string?)parameter.Attribute("Name") == "PrintDate").Element(ns + "DataType")?.Value);
 
         PreparedReport Prepare(DataTable input, int day = 4) {
             var options = new ReportRunOptions { PrintDate = new DateTimeOffset(2026, 12, day, 0, 0, 0, TimeSpan.Zero) };

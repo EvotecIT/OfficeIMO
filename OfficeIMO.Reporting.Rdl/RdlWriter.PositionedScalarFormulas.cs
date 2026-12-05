@@ -6,13 +6,13 @@ namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
-        PositionedScope scope, string location, string? visibilityFallback = null) {
+        PositionedScope scope, string location, string? visibilityFallback = null, bool numericResult = false) {
         int remaining = 256;
         int nextVariable = 0;
         if (visibilityFallback is not null) {
             return WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback);
         }
-        return expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+        return numericResult || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
             ? WriteNumber(expression) : WriteText(expression);
 
         string WriteText(ReportExpressionDefinition value) {
@@ -41,8 +41,21 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.FormulaNumberField field => ReadNumberField(field.Name),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
+                ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
                 _ => throw Unsupported()
             };
+        }
+
+        string WriteArithmetic(ReportExpressionDefinition.NumberArithmetic arithmetic) {
+            _positionedCalculatesNumbers = true;
+            string result = WriteNumber(arithmetic.Terms[0].Value);
+            for (int i = 1; i < arithmetic.Terms.Count; i++) {
+                var (value, subtract) = arithmetic.Terms[i];
+                string operation = subtract ? "-" : "+";
+                result = WithValue(result, "Object", left => WithValue(WriteNumber(value), "Object",
+                    right => $"CObj(CDbl({left}) {operation} CDbl({right}))"));
+            }
+            return result;
         }
 
         string WriteSwitch(ReportExpressionDefinition.TextSwitch choice) {
@@ -124,6 +137,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.FormulaField field => ReadField(field.Name, typeof(DateTime)),
                 ReportExpressionDefinition.DateParameter parameter => PositionedDateParameter(binding, parameter.Name),
                 ReportExpressionDefinition.CalendarDate date => PositionedCalendarDate(date.Value),
+                ReportExpressionDefinition.CurrentDate => $"CDate({PositionedPrintDate(binding)}).Date",
                 _ => throw Unsupported()
             } : throw Unsupported();
         }

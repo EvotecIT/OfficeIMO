@@ -389,8 +389,9 @@ internal sealed partial class CrystalLayoutReader {
             case 2:
                 Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");
                 Require(field.Name == "Sum of " + sum!.Field, "Conflicting summary field name");
-                if (sum!.Calculation is not null) {
-                    return (new CrystalStaticExpression(field.Name, scope => scope.RecordSummary(DatasetName, field.Index)),
+                if (sum!.Calculation is { } input) {
+                    return (new CrystalStaticExpression(field.Name, scope => scope.RecordSummary(DatasetName, field.Index),
+                        definition: sum.InGroup ? null : ReportNumericSum.DescribeDatasetSum(DatasetName, input)),
                         CrystalSavedFieldType.Number, null);
                 }
                 var summary = _fields.Single(item => item.Name == sum.Field);

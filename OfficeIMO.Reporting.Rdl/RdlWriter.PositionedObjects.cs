@@ -268,14 +268,15 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
+            ReportExpressionDefinition.CalculatedSum sum => PositionedCalculatedSum(sum, binding, location),
             ReportExpressionDefinition.ScaledNumber scaled when scope == PositionedScope.Detail => PositionedScale(scaled, binding),
             ReportExpressionDefinition.CharacterCount count when scope == PositionedScope.Detail => PositionedCharacterCount(count, binding),
             ReportExpressionDefinition.GroupKey when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { } group =>
                 $"First({FieldValue(binding, group.Field)}, {VbString(binding.GroupName!)})",
             ReportExpressionDefinition.PageNumber page when IsPositionedPageScope(scope) => page.IncludeTotal
                 ? "\"Page \" & Globals!PageNumber & \" of \" & Globals!TotalPages" : "Globals!PageNumber",
-            ReportExpressionDefinition.PrintDate date when binding.PrintDateName is { } parameter => date.AsText
-                ? $"Format(Parameters!{parameter}.Value, \"d\")" : $"Parameters!{parameter}.Value",
+            ReportExpressionDefinition.PrintDate date => date.AsText
+                ? $"Format({PositionedPrintDate(binding)}, \"d\")" : PositionedPrintDate(binding),
             ReportExpressionDefinition.DataRefresh refresh when binding.DataRefreshName is { } parameter => refresh.AsTime
                 ? $"DateTime.MinValue.Add(CDate(Parameters!{parameter}.Value).TimeOfDay)"
                 : $"CDate(Parameters!{parameter}.Value).Date",
@@ -348,6 +349,20 @@ internal sealed partial class RdlWriter {
         string aggregate = $"Sum({coerce}({field}), {VbString(scopeName)})";
         _positionedCalculatesNumbers = true;
         return $"If(IsNothing({aggregate}), {coerce}(0), {aggregate})";
+    }
+
+    private string PositionedCalculatedSum(ReportExpressionDefinition.CalculatedSum operation, PositionedBinding binding, string location) {
+        if (operation.Dataset != binding.Dataset.Name) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "The calculated summary is outside its RDL dataset scope.");
+        }
+        string operand = WritePositionedScalarFormula(operation.Input, binding, PositionedScope.Detail, location, numericResult: true);
+        string aggregate = $"Sum({operand}, {VbString(operation.Dataset)})";
+        if (aggregate.Length > MaxPositionedExpressionLength) {
+            throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal calculated summary exceeds the RDL expression limit.");
+        }
+        _positionedCalculatesNumbers = true;
+        _positionedCalculatedSumOrder |= binding.Dataset.Execution is { } execution && (execution.HasGroups || execution.Sorts.Count != 0);
+        return aggregate;
     }
 
     private string PositionedScale(ReportExpressionDefinition.ScaledNumber operation, PositionedBinding binding) {
