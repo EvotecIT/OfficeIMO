@@ -108,7 +108,8 @@ public sealed class PdfClosedRulingGridTests {
         double top = table.YTop, bottom = table.YBottom;
 
         PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
-            TableDetector.TryRefineClosedRulingGrid(table, rulings, context));
+            TableDetector.TryRefineClosedRulingGrid(table,
+                new PdfPageTableCandidates(context, lines, rulings, Array.Empty<PdfTableRuling>(), canRefineExistingGeometry: true)));
 
         Assert.Equal(PdfReadLimitKind.UnderstandingWork, exception.Kind);
         Assert.Equal(original, table.Columns.Select(column => (column.From, column.To)));

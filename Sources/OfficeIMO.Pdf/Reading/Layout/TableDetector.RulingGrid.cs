@@ -54,7 +54,7 @@ internal static partial class TableDetector {
     /// Joins segments that continue one straight line, as a writer that strokes each cell's edges paints a rule one
     /// cell at a time. A gap or an offset keeps segments apart, so a merged cell still interrupts its grid.
     /// </summary>
-    private static List<PdfTableRuling> JoinCollinearRulings(IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+    internal static List<PdfTableRuling> JoinCollinearRulings(IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
         var joined = new List<PdfTableRuling>(rulings.Count);
         PdfTableRuling[] buffer = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
         try {
@@ -107,32 +107,14 @@ internal static partial class TableDetector {
     /// one closed grid of full-span straight rulings. Fragmented and merged grids retain
     /// text inference. No text, source ownership, row count or column count is changed.
     /// </summary>
-    internal static bool TryRefineClosedRulingGrid(PdfStructuredTable table,
-        IReadOnlyList<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+    internal static bool TryRefineClosedRulingGrid(PdfStructuredTable table, PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
         if (table.Columns.Count < 2 || table.Columns.Count > MaximumPositionedRecoveryColumns ||
             table.Rows.Count < 2 || table.Rows.Count >= MaximumRulingSegments ||
             table.SourceLines.Count != table.Rows.Count || table.SourceRuns.Count == 0 ||
             string.Equals(table.Kind, "leaders", StringComparison.Ordinal)) return false;
 
-        rulings = JoinCollinearRulings(rulings, context);
-        var horizontalGroups = new List<List<PdfTableRuling>>();
-        foreach (PdfTableRuling ruling in rulings) {
-            context.ConsumeWork();
-            if (!ruling.Horizontal) continue;
-            List<PdfTableRuling>? group = null;
-            foreach (List<PdfTableRuling> existing in horizontalGroups) {
-                context.ConsumeWork();
-                if (Near(ruling.Left, existing[0].Left) && Near(ruling.Right, existing[0].Right)) {
-                    group = existing;
-                    break;
-                }
-            }
-            if (group is null) {
-                group = new List<PdfTableRuling>();
-                horizontalGroups.Add(group);
-            }
-            group.Add(ruling);
-        }
+        (List<PdfTableRuling> rulings, List<List<PdfTableRuling>> horizontalGroups) = candidates.GetJoinedRulings();
 
         double[]? acceptedX = null, acceptedY = null;
         foreach (List<PdfTableRuling> group in horizontalGroups) {
@@ -174,6 +156,29 @@ internal static partial class TableDetector {
         table.YTop = acceptedY[0];
         table.YBottom = acceptedY[acceptedY.Length - 1];
         return true;
+    }
+
+    /// <summary>The horizontal rulings grouped by equal left and right ends, in first-seen order.</summary>
+    internal static List<List<PdfTableRuling>> GroupRulingsByExtent(List<PdfTableRuling> rulings, PdfUnderstandingPageContext context) {
+        var horizontalGroups = new List<List<PdfTableRuling>>();
+        foreach (PdfTableRuling ruling in rulings) {
+            context.ConsumeWork();
+            if (!ruling.Horizontal) continue;
+            List<PdfTableRuling>? group = null;
+            foreach (List<PdfTableRuling> existing in horizontalGroups) {
+                context.ConsumeWork();
+                if (Near(ruling.Left, existing[0].Left) && Near(ruling.Right, existing[0].Right)) {
+                    group = existing;
+                    break;
+                }
+            }
+            if (group is null) {
+                group = new List<PdfTableRuling>();
+                horizontalGroups.Add(group);
+            }
+            group.Add(ruling);
+        }
+        return horizontalGroups;
     }
 
     private static double[] DistinctRulingCoordinates(List<double> coordinates, PdfUnderstandingPageContext context) {

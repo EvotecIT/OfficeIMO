@@ -63,14 +63,15 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             latticeRulings = Array.Empty<PdfTableRuling>();
             canRefineExistingGeometry = false;
         }
+        var candidates = new PdfPageTableCandidates(context, nativeLines, rulings, latticeRulings, canRefineExistingGeometry);
         if (rulings.Count > 0) {
-            foreach (PdfStructuredTable ruled in TableDetector.RecoverClosedRulingTables(nativeLines, rulings, context)) {
+            foreach (PdfStructuredTable ruled in TableDetector.RecoverClosedRulingTables(candidates)) {
                 context.ConsumeWork();
                 ReconcileClosedGrid(tables, ruled, context);
             }
         }
         if (latticeRulings.Count > 0) {
-            List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(nativeLines, latticeRulings, context);
+            List<PdfStructuredTable> lattices = TableDetector.RecoverRulingLatticeTables(candidates);
             foreach (PdfStructuredTable lattice in lattices) {
                 context.ConsumeWork();
                 ReconcileLattice(tables, lattice, allowAdjacentProse: lattices.Count == 1, context);
@@ -82,7 +83,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         foreach (PdfStructuredTable table in tables) {
             context.ConsumeWork();
             bool ruledGrid = table.Kind == "closed-ruling-cells" ||
-                canRefineExistingGeometry && rulings.Count > 0 && TableDetector.TryRefineClosedRulingGrid(table, rulings, context);
+                canRefineExistingGeometry && rulings.Count > 0 && TableDetector.TryRefineClosedRulingGrid(table, candidates);
             ContentStructureExtractor.NormalizeDetectedTable(table);
             if (table.Columns.Count < 2 || table.SourceRuns.Count == 0) continue;
 

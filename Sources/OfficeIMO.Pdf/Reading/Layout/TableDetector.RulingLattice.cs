@@ -17,12 +17,10 @@ internal static partial class TableDetector {
     /// columns by alignment alone and draw their dividers in the header. Each text run belongs to the cell
     /// its start falls in, so a run that overflows an undivided neighbour stays with its own column.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverRulingLatticeTables(
-        IReadOnlyList<TextLayoutEngine.TextLine> lines, IReadOnlyList<PdfTableRuling> rulings,
-        PdfUnderstandingPageContext context) {
+    internal static List<PdfStructuredTable> RecoverRulingLatticeTables(PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
         var result = new List<PdfStructuredTable>();
-        List<PdfTableRuling> horizontal = MergeLatticeRules(rulings, true, context);
-        List<PdfTableRuling> vertical = MergeLatticeRules(rulings, false, context);
+        (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetLatticeRules();
         if (horizontal.Count < 2 || vertical.Count < 2 ||
             (long)horizontal.Count * vertical.Count > MaximumLatticeIntersectionChecks) return result;
 
@@ -87,7 +85,7 @@ internal static partial class TableDetector {
             Array.Reverse(y);
             if (x.Length < 3 || y.Length < 3 || x.Length > MaximumPositionedRecoveryColumns + 1 ||
                 (long)(x.Length - 1) * (y.Length - 1) > MaximumPositionedRecoveryCells) continue;
-            spans ??= CollectLatticeSpans(lines, context);
+            spans ??= candidates.GetLatticeSpans();
             PdfStructuredTable? table = BuildLatticeTable(spans, x, y, component.Vertical, component.Horizontal, context);
             if (table is not null) result.Add(table);
         }
@@ -105,7 +103,7 @@ internal static partial class TableDetector {
         }
     }
 
-    private static List<PdfTextSpan> CollectLatticeSpans(IReadOnlyList<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
+    internal static List<PdfTextSpan> CollectLatticeSpans(IReadOnlyList<TextLayoutEngine.TextLine> lines, PdfUnderstandingPageContext context) {
         var spans = new List<PdfTextSpan>();
         var seen = new HashSet<PdfTextSpan>();
         foreach (TextLayoutEngine.TextLine line in lines) {
@@ -122,7 +120,7 @@ internal static partial class TableDetector {
     }
 
     /// <summary>Joins the pieces of each straight rule, bridging the small gaps producers leave at joints.</summary>
-    private static List<PdfTableRuling> MergeLatticeRules(IReadOnlyList<PdfTableRuling> rulings, bool horizontal,
+    internal static List<PdfTableRuling> MergeLatticeRules(IReadOnlyList<PdfTableRuling> rulings, bool horizontal,
         PdfUnderstandingPageContext context) {
         PdfTableRuling[] sorted = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
         int count = 0;

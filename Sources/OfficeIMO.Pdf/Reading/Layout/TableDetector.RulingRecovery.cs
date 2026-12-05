@@ -6,12 +6,11 @@ internal static partial class TableDetector {
     /// text alignment found no table. The existing collector owns visibility and
     /// paint admission; merged, competing or incompletely bounded cells decline.
     /// </summary>
-    internal static List<PdfStructuredTable> RecoverClosedRulingTables(
-        IReadOnlyList<TextLayoutEngine.TextLine> lines, IReadOnlyList<PdfTableRuling> rulings,
-        PdfUnderstandingPageContext context) {
+    internal static List<PdfStructuredTable> RecoverClosedRulingTables(PdfPageTableCandidates candidates) {
+        PdfUnderstandingPageContext context = candidates.Context;
+        IReadOnlyList<PdfTableRuling> rulings = candidates.Rulings;
         var result = new List<PdfStructuredTable>();
-        List<PdfTableRuling> horizontal = MergeRulingSegments(rulings, true, context);
-        List<PdfTableRuling> vertical = MergeRulingSegments(rulings, false, context);
+        (List<PdfTableRuling> horizontal, List<PdfTableRuling> vertical) = candidates.GetMergedRulings();
         var groups = new List<List<PdfTableRuling>>();
         foreach (PdfTableRuling line in horizontal) {
             context.ConsumeWork();
@@ -59,7 +58,7 @@ internal static partial class TableDetector {
                     (long)(x.Length - 1) * (y.Length - 1) > MaximumPositionedRecoveryCells ||
                     !Near(y[0], edge.Top) || !Near(y[y.Length - 1], edge.Bottom) ||
                     !HasOnlyGridRulings(rulings, x, y, context)) continue;
-                PdfStructuredTable? table = BuildClosedRulingTable(lines, x, y, context);
+                PdfStructuredTable? table = BuildClosedRulingTable(candidates, x, y);
                 if (table != null) result.Add(table);
             }
         }
@@ -69,7 +68,7 @@ internal static partial class TableDetector {
         }).ToList();
     }
 
-    private static List<PdfTableRuling> MergeRulingSegments(IReadOnlyList<PdfTableRuling> rulings,
+    internal static List<PdfTableRuling> MergeRulingSegments(IReadOnlyList<PdfTableRuling> rulings,
         bool horizontal, PdfUnderstandingPageContext context) {
         PdfTableRuling[] sorted = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, rulings.Count));
         try {
@@ -138,32 +137,27 @@ internal static partial class TableDetector {
         return string.Join(" ", texts);
     }
 
-    private static PdfStructuredTable? BuildClosedRulingTable(IReadOnlyList<TextLayoutEngine.TextLine> lines,
-        double[] x, double[] y, PdfUnderstandingPageContext context) {
+    private static PdfStructuredTable? BuildClosedRulingTable(PdfPageTableCandidates candidates, double[] x, double[] y) {
+        PdfUnderstandingPageContext context = candidates.Context;
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
         var cells = new List<PdfTextSpan>?[rowCount * columnCount];
-        var seen = new HashSet<PdfTextSpan>();
-        foreach (TextLayoutEngine.TextLine line in lines) {
-            foreach (PdfTextSpan span in line.Spans) {
+        foreach (PdfTextSpan span in candidates.GetGridSpans()) {
+            double end = span.X + Math.Max(0D, span.Advance);
+            if (end < x[0] || span.X > x[x.Length - 1] || span.Y > y[0] || span.Y < y[y.Length - 1]) continue;
+            if (!span.CanProjectCompleteText(context.Height)) return null;
+            int row = -1, column = -1;
+            for (int index = 0; index < rowCount; index++) {
                 context.ConsumeWork();
-                if (!seen.Add(span) || span.IsArtifactContent || string.IsNullOrWhiteSpace(span.Text)) continue;
-                double end = span.X + Math.Max(0D, span.Advance);
-                if (end < x[0] || span.X > x[x.Length - 1] || span.Y > y[0] || span.Y < y[y.Length - 1]) continue;
-                if (!span.CanProjectCompleteText(context.Height)) return null;
-                int row = -1, column = -1;
-                for (int index = 0; index < rowCount; index++) {
-                    context.ConsumeWork();
-                    if (span.Y < y[index] - RulingTolerance && span.Y > y[index + 1] + RulingTolerance) { row = index; break; }
-                }
-                for (int index = 0; index < columnCount; index++) {
-                    context.ConsumeWork();
-                    if (span.X >= x[index] - RulingTolerance && end <= x[index + 1] + RulingTolerance) { column = index; break; }
-                }
-                // Crossing a ruling is ambiguous; do not manufacture text slices.
-                if (row < 0 || column < 0) return null;
-                int cell = row * columnCount + column;
-                (cells[cell] ??= new List<PdfTextSpan>()).Add(span);
+                if (span.Y < y[index] - RulingTolerance && span.Y > y[index + 1] + RulingTolerance) { row = index; break; }
             }
+            for (int index = 0; index < columnCount; index++) {
+                context.ConsumeWork();
+                if (span.X >= x[index] - RulingTolerance && end <= x[index + 1] + RulingTolerance) { column = index; break; }
+            }
+            // Crossing a ruling is ambiguous; do not manufacture text slices.
+            if (row < 0 || column < 0) return null;
+            int cell = row * columnCount + column;
+            (cells[cell] ??= new List<PdfTextSpan>()).Add(span);
         }
         var table = new PdfStructuredTable { Kind = "closed-ruling-cells", YTop = y[0], YBottom = y[y.Length - 1] };
         for (int column = 0; column < columnCount; column++) table.Columns.Add(new PdfStructuredTableColumn { From = x[column], To = x[column + 1] });
