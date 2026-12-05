@@ -157,10 +157,11 @@ internal sealed partial class RdlWriter {
 
         bool firstPageRecord = pageBands.HeaderRecordDataset is not null;
         bool lastPageRecord = pageBands.FooterRecordDataset is not null;
+        bool hasDataRows = HasPositionedDataRows(section.Items[0]);
         bool headerUsesPageScope = pageBands.Header.OfType<ReportPositionedBandItem>()
             .Any(band => band.VisibilityDependsOnPage || band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope));
         bool usePhysicalHeader = pageBands.Header.Count != 0 &&
-            (firstPageRecord || lastPageRecord || headerUsesPageScope ||
+            (firstPageRecord || lastPageRecord || headerUsesPageScope || !hasDataRows ||
                 ((terminalFooter is not null || hasLastRecordFooters) && headerCount == 0));
         double footerHeight = pageBands.Footer.Sum(BandHeight);
         double physicalHeaderHeight = usePhysicalHeader ? pageBands.Header.Sum(BandHeight) : 0;
@@ -214,7 +215,7 @@ internal sealed partial class RdlWriter {
             bodyHeight += BandHeight(terminalFooter);
             AddReportFooterLosses(terminal: true, headerIsPartOfTablix);
         }
-        var body = new XElement(_ns + "Body", bodyItems, Size("Height", bodyHeight, location));
+        var body = new XElement(_ns + "Body", bodyItems.HasElements ? bodyItems : null, Size("Height", bodyHeight, location));
         var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
             Size("PageHeight", section.Height, location, positive: true), Size("LeftMargin", section.LeftMargin, location),
             Size("RightMargin", section.RightMargin, location), Size("TopMargin", section.TopMargin, location),
@@ -290,7 +291,10 @@ internal sealed partial class RdlWriter {
         new(_ns + name, Size("Height", height, name, positive: true), new XElement(_ns + "PrintOnFirstPage", true),
             new XElement(_ns + "PrintOnLastPage", true), WriteOptionalReportItems(WriteBandStack(bands, width, binding, scope)));
 
-    private (XElement Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
+    private static bool HasPositionedDataRows(ReportItem item) => item is not (ReportPositionedDetails { Bands.Count: 0 }
+        or ReportPositionedGroupItem { Headers.Count: 0, Details.Count: 0, Footers.Count: 0 });
+
+    private (XElement? Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
         IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding, bool firstPageRecord) {
         const string location = "Crystal bands";
         string? name = _packageChildren is null ? null : AnonymousName("CrystalBands");
@@ -298,6 +302,7 @@ internal sealed partial class RdlWriter {
         var rows = new List<XElement>();
         var members = new List<XElement>();
         var pageSources = WritePageRecordSources(binding).ToArray();
+        bool hasDataRows = HasPositionedDataRows(body[0]);
         bool allDetailsCanHide = true;
         double height = 0;
         foreach (var header in pageHeaders) {
@@ -305,7 +310,12 @@ internal sealed partial class RdlWriter {
         }
 
         var details = new XElement(_ns + "TablixMember", new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("Details"))));
-        if (WritePositionedSorts(binding) is { } sorts) {
+        bool hasDetails = body[0] switch {
+            ReportPositionedGroupItem groupItem => groupItem.Details.Count != 0,
+            ReportPositionedDetails multiple => multiple.Bands.Count != 0,
+            _ => true
+        };
+        if (hasDetails && WritePositionedSorts(binding) is { } sorts) {
             details.Add(sorts);
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SORT_ORDER", OfficeDiagnosticSeverity.Information,
                 "The RDL renderer controls text collation, null placement and the order of records whose sort keys compare equal.",
@@ -314,10 +324,10 @@ internal sealed partial class RdlWriter {
         if (body[0] is ReportPositionedGroupItem grouped && binding.GroupName is { } groupName &&
             grouped.Dataset == binding.Dataset.Name && binding.Dataset.Execution?.Group is { } group) {
             var children = new List<XElement>();
-            foreach (var header in grouped.Headers) AddRow(header, PositionedScope.Group, StaticMember("After"), children);
+            foreach (var header in grouped.Headers) AddRow(header, PositionedScope.Group, GroupFurnitureMember("After"), children);
             AddDetails(grouped.Details, children);
-            foreach (var footer in grouped.Footers) AddRow(footer, PositionedScope.Group, StaticMember("Before"), children);
-            members.Add(WritePositionedGroup(grouped, group, groupName, children, binding));
+            foreach (var footer in grouped.Footers) AddRow(footer, PositionedScope.Group, GroupFurnitureMember("Before"), children);
+            if (children.Count != 0) members.Add(WritePositionedGroup(grouped, group, groupName, children, binding));
         } else if (body[0] is ReportPositionedBandItem detail && binding.GroupName is null &&
                    detail.DetailDataset == binding.Dataset.Name) {
             AddRow(detail, PositionedScope.Detail, details, members);
@@ -328,7 +338,7 @@ internal sealed partial class RdlWriter {
         }
 
         for (int index = 1; index < body.Count; index++) {
-            AddRow(body[index], PositionedScope.Report, StaticMember("Before"), members);
+            AddRow(body[index], PositionedScope.Report, hasDataRows ? StaticMember("Before") : new XElement(_ns + "TablixMember"), members);
         }
 
         if (pageSources.Length != 0 && allDetailsCanHide) {
@@ -338,6 +348,8 @@ internal sealed partial class RdlWriter {
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
 
+        if (rows.Count == 0) return (null, 0);
+
         name ??= AnonymousName("CrystalBands");
         var columns = new XElement(_ns + "TablixColumns", new XElement(_ns + "TablixColumn", Size("Width", width, name, positive: true)));
         var model = new XElement(_ns + "TablixBody", columns, new XElement(_ns + "TablixRows", rows));
@@ -346,7 +358,11 @@ internal sealed partial class RdlWriter {
             Hierarchy("TablixRowHierarchy", members), new XElement(_ns + "DataSetName", binding.Dataset.Name),
             Size("Top", top, name), Size("Width", width, name, positive: true), Size("Height", height, name, positive: true)), height);
 
+        XElement GroupFurnitureMember(string keepWithGroup) =>
+            hasDetails ? StaticMember(keepWithGroup) : new XElement(_ns + "TablixMember");
+
         void AddDetails(IReadOnlyList<ReportPositionedBandItem> bands, List<XElement> hierarchy) {
+            if (bands.Count == 0) return;
             if (bands.Count == 1) {
                 AddRow(bands[0], PositionedScope.Detail, details, hierarchy);
                 return;

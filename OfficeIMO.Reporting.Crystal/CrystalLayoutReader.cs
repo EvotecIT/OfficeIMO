@@ -188,7 +188,8 @@ internal sealed partial class CrystalLayoutReader {
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
-        Require(details.Count > 0, "Missing or empty detail area");
+        Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
+        Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
         if (_spanningBoxes.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
                 && HasOneAuthoredBand(0x0095) && HasOneAuthoredBand(0x008f)
@@ -198,7 +199,7 @@ internal sealed partial class CrystalLayoutReader {
         var pageHeader = Bands(0x0091);
         if (_pageVerticalLines.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) &&
-                HasOneAuthoredBand(0x0095) && pageHeader.Count == 1, "Vertical line section order or visibility");
+                HasOneAuthoredBand(0x0095) && pageHeader.Count == 1 && details.Count == 1, "Vertical line section order or visibility");
             Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
                 line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
         }

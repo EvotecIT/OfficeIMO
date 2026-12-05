@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Measures the header, detail and footer bands of each evaluated record group.</summary>
@@ -47,7 +49,8 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 };
                 pageBreak = ReportPageBreak.None;
             }
-            foreach (var row in group.Rows) {
+            var detailRows = _details.Count == 0 ? Array.Empty<DataRow>() : group.Rows;
+            foreach (var row in detailRows) {
                 var rowScope = groupScope.WithRecord(row);
                 foreach (var detail in _details) {
                     var band = detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);

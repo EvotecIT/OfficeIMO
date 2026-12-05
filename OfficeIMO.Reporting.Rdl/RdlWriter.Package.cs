@@ -171,7 +171,13 @@ internal sealed partial class RdlWriter {
         string name = AnonymousName("ChildContext");
         var paragraph = WritePositionedParagraph([new XElement(_ns + "TextRun",
             new XElement(_ns + "Value", $"=First(Fields!Active.Value, {VbString(dataset)})"))], ReportTextAlignment.Left);
-        section.Element(_ns + "Body")!.Element(_ns + "ReportItems")!.Add(new XElement(_ns + "Textbox",
+        var body = section.Element(_ns + "Body")!;
+        var items = body.Element(_ns + "ReportItems");
+        if (items is null) {
+            items = new XElement(_ns + "ReportItems");
+            body.AddFirst(items);
+        }
+        items.Add(new XElement(_ns + "Textbox",
             new XAttribute("Name", name), new XElement(_ns + "Paragraphs", paragraph),
             new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", true)),
             new XElement(_ns + "DataElementOutput", "NoOutput"), WriteRectangle(new ReportRectangle(0, 0, 1, 1), name)));

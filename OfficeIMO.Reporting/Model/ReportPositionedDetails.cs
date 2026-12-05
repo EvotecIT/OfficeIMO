@@ -8,6 +8,7 @@ internal sealed class ReportPositionedDetails(string dataset, IReadOnlyList<Repo
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
+        if (Bands.Count == 0) yield break;
         foreach (var row in scope.Dataset(Dataset)) {
             var detailScope = scope.WithRecord(row);
             foreach (var band in Bands) {

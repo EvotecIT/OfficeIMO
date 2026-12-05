@@ -272,17 +272,17 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) CreateLinkedParentReport(string childAlias, bool invalidChildName = false,
         int width = 5400, byte stroke = 0, bool includeChildPicture = false, byte[]? childPaperOptions = null,
-        bool includeChildPrintDate = false) {
+        bool includeChildPrintDate = false, byte[]? childLayout = null) {
         byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
             extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
             .. RecordScopedPageLayout(includePageHeader: false, nativeReportFooter: LinkedFooterSection("RegisterTotals", 1, 0, 7,
                 parentParameter: "LanguageCode", placement: (width, stroke)))];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Register")),
             .. DeclarativeDefinition(languageAlias: childAlias),
-            .. RecordScopedPageLayout(headerName: "@Language", headerIndex: 1, includeReportHeader: true,
+            .. (childLayout ?? RecordScopedPageLayout(headerName: "@Language", headerIndex: 1, includeReportHeader: true,
                 includePageHeader: false, includeReportFooter: false, detailHeight: 300,
                 detailExtras: includeChildPicture ? [Picture(500, 800, 600, 240, alternateReference: true)] : null,
-                paperOptions: childPaperOptions, reportHeaderExtra: includeChildPrintDate ? ShortPrintDateField() : null)];
+                paperOptions: childPaperOptions, reportHeaderExtra: includeChildPrintDate ? ShortPrintDateField() : null))];
         const string rootName = "Subdocument 1_Contents";
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)),
