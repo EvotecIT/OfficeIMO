@@ -284,9 +284,9 @@ public static partial class CrystalReportImport {
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
-            // The single text command uses a catalog two slots before the saved rows. Other qualified captures use three.
-            bool stringCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
-            if (!stringCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
+            // A single command can use a catalog two slots before the saved rows. Other qualified captures use three.
+            bool singleCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            if (!singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
             string? capture = FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true);
@@ -298,7 +298,7 @@ public static partial class CrystalReportImport {
                 remainingBytes: settings.MaxResourceBytes - decodedBytes);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
-                stringCommandProfile, emptyChildScopes);
+                singleCommandProfile, emptyChildScopes);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);

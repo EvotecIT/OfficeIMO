@@ -12,7 +12,7 @@ internal static class CrystalSavedReportParameters {
 
     internal static IReadOnlyList<ReportParameter> Read(byte[] data, IReadOnlyList<ReportParameter> parameters,
         IReadOnlyList<CrystalParameterBinding> bindings, OfficeLegacyImportLimits limits, CancellationToken token,
-        bool stringCommandProfile = false, IReadOnlyList<int>? emptyChildScopes = null) {
+        bool singleCommandProfile = false, IReadOnlyList<int>? emptyChildScopes = null) {
         if (parameters.Count > limits.MaxItems) {
             throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
@@ -25,7 +25,7 @@ internal static class CrystalSavedReportParameters {
         bool linkedProfile = childCount != 0;
         HashSet<int>? childIds = null;
         if (linkedProfile) {
-            if (stringCommandProfile || emptyChildScopes is null || emptyChildScopes.Count != childCount) {
+            if (singleCommandProfile || emptyChildScopes is null || emptyChildScopes.Count != childCount) {
                 throw Unsupported("The saved parameter scopes do not match the report definition.");
             }
             childIds = new HashSet<int>(emptyChildScopes);
@@ -33,7 +33,7 @@ internal static class CrystalSavedReportParameters {
         }
         var header = records.ReadRecord(0x0030, 0x0701);
         Require(header.ReadUInt16() == 1 && header.ReadUInt16() == parameters.Count && bindings.Count == parameters.Count
-            && (!stringCommandProfile || (parameters.Count == 1 && bindings[0].IsCommand))
+            && (!singleCommandProfile || (parameters.Count == 1 && bindings[0].IsCommand))
             && header.Matches(new byte[12]), "The saved parameter count or scope differs from the report definition.");
         var bindingOrdinals = new Dictionary<int, int>(bindings.Count);
         for (int ordinal = 0; ordinal < bindings.Count; ordinal++) {
@@ -51,7 +51,7 @@ internal static class CrystalSavedReportParameters {
             Require(bindingOrdinals.TryGetValue(identifier, out int ordinal) && saved[ordinal] is null,
                 "The saved parameter identity is duplicated or cannot be bound to the report definition.");
             var parameter = parameters[ordinal];
-            bool readText = stringCommandProfile || (linkedProfile && parameter.ValueType == typeof(string));
+            bool readText = (singleCommandProfile || linkedProfile) && parameter.ValueType == typeof(string);
             object scalar = ReadScalar(value, parameter, readText, limits.MaxTextCharacters, ref remainingCharacters);
             Require(parameter.AcceptsValue(scalar) && value.ReadUInt16() == 0 && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
                 "The saved parameter value or its scalar markers are unsupported.");
@@ -59,8 +59,9 @@ internal static class CrystalSavedReportParameters {
             Require(promptingInfo == 0 || (promptingInfo == 1 && (scalar is double || linkedProfile)),
                 "The saved parameter has unsupported prompt metadata.");
             if (promptingInfo == 1) ReadPromptMirror(value, scalar, limits.MaxTextCharacters, ref remainingCharacters);
-            // Some numeric captures end immediately after the validated prompt mirror.
-            int labels = promptingInfo == 1 && scalar is double && value.Remaining == 0 ? 0 : value.ReadUInt16();
+            // The short single-command capture can end after the prompt marker; a validated numeric mirror can also end the record.
+            bool optionalLabels = scalar is double && (singleCommandProfile || promptingInfo == 1);
+            int labels = optionalLabels && value.Remaining == 0 ? 0 : value.ReadUInt16();
             Require(labels == 0 || (labels == 1 && scalar is double), "The saved scalar parameter has unsupported value labels.");
             if (labels == 1) value.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Require(value.Remaining == 0, "The saved parameter has additional value data.");

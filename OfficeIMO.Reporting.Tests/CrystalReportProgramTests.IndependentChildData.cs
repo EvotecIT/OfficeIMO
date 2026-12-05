@@ -400,11 +400,11 @@ public sealed partial class CrystalReportProgramTests {
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(parent)),
             .. (parentParameter is null ? [] : new[] { new OfficeCompoundStream("PromptManager", new byte[16]) }),
-            .. CachedRows(string.Empty, IndependentParentBatch),
+            .. IndependentCachedRows(string.Empty, IndependentParentBatch),
             new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
-            .. (includeSavedChild ? CachedRows(duplicateStorage is null ? "Subdocument 1/" : "subdocument X/", IndependentChildBatch) : []),
+            .. (includeSavedChild ? IndependentCachedRows(duplicateStorage is null ? "Subdocument 1/" : "subdocument X/", IndependentChildBatch) : []),
             new OfficeCompoundStream("Subdocument 12/Contents", DefinitionStream(child)),
-            .. CachedRows("Subdocument 12/", IndependentParentBatch)
+            .. IndependentCachedRows("Subdocument 12/", IndependentParentBatch)
         ]);
         if (duplicateStorage is not null) {
             int entry = container.AsSpan().IndexOf(Encoding.Unicode.GetBytes("subdocument X\0"));
@@ -427,18 +427,19 @@ public sealed partial class CrystalReportProgramTests {
             reportHeaderVisibility: footer is null && firstPageChildCondition is not null ? 3 : null,
             displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500, detailHeight: footer is null ? childDetailHeight : 500);
 
-        static OfficeCompoundStream[] CachedRows(string prefix, string batch) {
-            byte[] records = Convert.FromBase64String(batch);
-            byte[] field = SavedRecord(0x0007, 0x0701, SavedRecord(0x0041, 0x0701,
-                SavedRecord(0x0040, 0x0701, Reference("Items.Code", 0, 0), Word(0)), Word(0), Word(1)));
-            byte[] rows = SavedRecord(0x006d, 0x0800, Dword(2), Dword(3), Dword(0), Dword(records.Length), Word(0));
-            byte[] directory = SavedRecord(0x002d, 0x0701, Word(3), new byte[4], Dword(2), new byte[12], Dword(3),
-                new byte[26], Dword(records.Length), new byte[32], Word(1), new byte[6], rows);
-            byte[] catalog = DefinitionStream([.. field, .. directory]);
-            catalog[5] = 1;
-            return [new OfficeCompoundStream(prefix + "DataSourceManager 1l", catalog),
-                new OfficeCompoundStream(prefix + "SavedRecordsStream 3l", records)];
-        }
+    }
+
+    private static OfficeCompoundStream[] IndependentCachedRows(string prefix, string batch) {
+        byte[] records = Convert.FromBase64String(batch);
+        byte[] field = SavedRecord(0x0007, 0x0701, SavedRecord(0x0041, 0x0701,
+            SavedRecord(0x0040, 0x0701, Reference("Items.Code", 0, 0), Word(0)), Word(0), Word(1)));
+        byte[] rows = SavedRecord(0x006d, 0x0800, Dword(2), Dword(3), Dword(0), Dword(records.Length), Word(0));
+        byte[] directory = SavedRecord(0x002d, 0x0701, Word(3), new byte[4], Dword(2), new byte[12], Dword(3),
+            new byte[26], Dword(records.Length), new byte[32], Word(1), new byte[6], rows);
+        byte[] catalog = DefinitionStream([.. field, .. directory]);
+        catalog[5] = 1;
+        return [new OfficeCompoundStream(prefix + "DataSourceManager 1l", catalog),
+            new OfficeCompoundStream(prefix + "SavedRecordsStream 3l", records)];
 
         static byte[] SavedRecord(ushort tag, ushort schema, params byte[][] payload) {
             var record = Record(tag, payload);
