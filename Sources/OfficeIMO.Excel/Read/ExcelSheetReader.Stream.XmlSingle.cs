@@ -63,6 +63,8 @@ namespace OfficeIMO.Excel {
 
                         nextRowIndex = rowIndex + 1;
                         if (rowIndex < r1 || rowIndex > r2) {
+                            if (rowIndex > r2) break;
+
                             SkipXmlElement(reader, "row");
                             continue;
                         }
@@ -89,6 +91,8 @@ namespace OfficeIMO.Excel {
 
                         nextRowIndex = rowIndex + 1;
                         if (rowIndex < r1 || rowIndex > r2) {
+                            if (rowIndex > r2) break;
+
                             SkipXmlElement(reader, "row");
                             continue;
                         }

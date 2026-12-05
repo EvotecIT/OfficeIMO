@@ -456,7 +456,11 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Reads a rectangular A1 range (e.g., "A1:C10") into a dense 2D array of typed values.
         /// </summary>
-        public object?[,] ReadRange(string a1Range, OfficeIMO.Excel.ExcelExecutionMode? mode = null, CancellationToken ct = default) {
+        public object?[,] ReadRange(string a1Range, OfficeIMO.Excel.ExcelExecutionMode? mode = null, CancellationToken ct = default) =>
+            ReadRange(a1Range, mode, ct, stopAfterRange: true);
+
+        // A range read stops at the first row past the range. A full-sheet read scans to the end so a later repeated row wins.
+        internal object?[,] ReadRange(string a1Range, OfficeIMO.Excel.ExcelExecutionMode? mode, CancellationToken ct, bool stopAfterRange) {
             var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1Range);
             if (r1 > r2 || c1 > c2) throw new ArgumentException($"Invalid range '{a1Range}'.");
 
@@ -479,7 +483,7 @@ namespace OfficeIMO.Excel {
             int workload = checked((int)cellCount);
             bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Automatic;
             if ((ShouldAttemptUtf8Range(r1, r2) && RangeReachesDeclaredWorksheetEnd(r2) && TryFillRangeUtf8Fast(result, r1, c1, r2, c2, ct))
-                || TryFillRangeXmlFast(result, r1, c1, r2, c2, ct)) {
+                || TryFillRangeXmlFast(result, r1, c1, r2, c2, stopAfterRange, ct)) {
                 policy.ReportDecision("ReadRange", workload, OfficeIMO.Excel.ExcelExecutionMode.Sequential);
 
                 return result;
@@ -492,7 +496,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (decided == OfficeIMO.Excel.ExcelExecutionMode.Sequential) {
-                FillRangeSequential(result, r1, c1, r2, c2, ct);
+                FillRangeSequential(result, r1, c1, r2, c2, stopAfterRange, ct);
                 return result;
             }
 
