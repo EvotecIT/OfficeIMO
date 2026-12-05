@@ -1,8 +1,6 @@
 using OfficeIMO.Invoicing;
 using OfficeIMO.Invoicing.Pdf;
-#if NET8_0_OR_GREATER
 using OfficeIMO.Invoicing.Validation;
-#endif
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Workflows;
@@ -15,10 +13,8 @@ public sealed record OfficeInvoiceStorageWorkflowRequest {
     public OfficeInvoiceWorkflowOperation Operation { get; init; }
     /// <summary>Explicit output/inspection contract. Source editing retains its original contract.</summary>
     public InvoiceXmlOptions? Target { get; init; }
-#if NET8_0_OR_GREATER
     /// <summary>Optional host-supplied standards validator captured for this invocation.</summary>
     public InvoiceValidator? StandardsValidator { get; init; }
-#endif
     /// <summary>Explicit exact-byte standards release, if required.</summary>
     public InvoiceSpecificationRelease? ValidationRelease { get; init; }
     /// <summary>Captured source-field replacements for EditSource.</summary>
