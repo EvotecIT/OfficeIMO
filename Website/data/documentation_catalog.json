@@ -2,21 +2,20 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 404,
-    "productionComponentCount": 181,
-    "testProjectCount": 74,
-    "benchmarkProjectCount": 50,
-    "validationProjectCount": 101,
+    "projectCount": 409,
+    "productionComponentCount": 182,
+    "testProjectCount": 76,
+    "benchmarkProjectCount": 51,
+    "validationProjectCount": 102,
     "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 124202
+    "conceptualWordCount": 124243
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 36,
       "componentIndexes": [
-        115,
         116,
         117,
         118,
@@ -51,7 +50,8 @@
         147,
         148,
         149,
-        150
+        150,
+        151
       ]
     },
     {
@@ -66,20 +66,19 @@
         16,
         18,
         21,
-        26,
         27,
         28,
-        31,
+        29,
         32,
         33,
         34,
         35,
-        44,
-        57,
-        80,
+        36,
+        45,
+        58,
         81,
         82,
-        87,
+        83,
         88,
         89,
         90,
@@ -89,19 +88,20 @@
         94,
         95,
         96,
-        111,
-        113,
+        97,
+        112,
         114,
-        158,
+        115,
         159,
         160,
-        162,
+        161,
         163,
-        175,
+        164,
         176,
         177,
         178,
-        179
+        179,
+        180
       ]
     },
     {
@@ -111,32 +111,31 @@
         2,
         6,
         19,
-        29,
         30,
-        76,
+        31,
         77,
         78,
         79,
-        83,
+        80,
         84,
         85,
-        112,
-        154
+        86,
+        113,
+        155
       ]
     },
     {
       "name": "Google Workspace",
       "componentCount": 2,
       "componentIndexes": [
-        45,
-        46
+        46,
+        47
       ]
     },
     {
       "name": "Office documents",
       "componentCount": 24,
       "componentIndexes": [
-        36,
         37,
         38,
         39,
@@ -144,14 +143,14 @@
         41,
         42,
         43,
-        104,
+        44,
         105,
         106,
         107,
         108,
         109,
         110,
-        164,
+        111,
         165,
         166,
         167,
@@ -159,14 +158,15 @@
         169,
         170,
         171,
-        172
+        172,
+        173
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        180
+        181
       ]
     },
     {
@@ -176,7 +176,6 @@
         7,
         8,
         9,
-        47,
         48,
         49,
         50,
@@ -186,36 +185,37 @@
         54,
         55,
         56,
-        67,
+        57,
         68,
         69,
         70,
         71,
         72,
-        97,
+        73,
         98,
         99,
         100,
         101,
         102,
         103,
-        151,
+        104,
         152,
-        153
+        153,
+        154
       ]
     },
     {
       "name": "Rendering surfaces",
       "componentCount": 3,
       "componentIndexes": [
-        73,
         74,
-        75
+        75,
+        76
       ]
     },
     {
       "name": "Specialized components",
-      "componentCount": 28,
+      "componentCount": 29,
       "componentIndexes": [
         0,
         3,
@@ -229,7 +229,7 @@
         23,
         24,
         25,
-        58,
+        26,
         59,
         60,
         61,
@@ -238,13 +238,14 @@
         64,
         65,
         66,
-        86,
-        155,
+        67,
+        87,
         156,
         157,
-        161,
-        173,
-        174
+        158,
+        162,
+        174,
+        175
       ]
     }
   ],
@@ -627,9 +628,9 @@
       "category": "Formats and interoperability",
       "description": "A fluent, strongly-typed CSV document model for OfficeIMO.",
       "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
+      "projectPath": "Sources/OfficeIMO.CSV/OfficeIMO.Csv.csproj",
       "sourceFileCount": 148,
-      "referencingTestProjectCount": 4,
+      "referencingTestProjectCount": 5,
       "docsUrl": "/docs/csv/",
       "apiUrl": "/api/csv/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Csv",
@@ -705,6 +706,24 @@
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Data.Generators",
       "targetFrameworks": [
         "netstandard2.0"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Data.Parquet",
+      "packageId": "OfficeIMO.Data.Parquet",
+      "category": "Specialized components",
+      "description": "Managed Apache Parquet reading and writing through the OfficeIMO tabular data stack.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj",
+      "sourceFileCount": 16,
+      "referencingTestProjectCount": 2,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Data.Parquet",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
       ]
     },
     {
@@ -892,8 +911,8 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1600,
-      "referencingTestProjectCount": 13,
+      "sourceFileCount": 1601,
+      "referencingTestProjectCount": 14,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel",
@@ -1983,7 +2002,7 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1834,
+      "sourceFileCount": 1838,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
