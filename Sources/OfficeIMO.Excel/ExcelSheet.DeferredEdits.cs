@@ -373,10 +373,15 @@ namespace OfficeIMO.Excel {
             }
             EnsureDynamicArrayWriteIndex();
             if (SpillOwnership.WriteRanges.Count != 0) return false;
-            // The per-cell writes reject a value the cell cannot hold.
-            for (int index = 0; index < buffer.CellCount; index++) {
-                ExcelBufferedCell cell = buffer.GetCell(index);
-                if (!CanBufferDirectCell(cell) || cell.HasLineBreak) return false;
+            // A date outside Excel's range leaves the cells to the per-cell writes, which keep the cells before it
+            // and then throw for it.
+            try {
+                for (int index = 0; index < buffer.CellCount; index++) {
+                    ExcelBufferedCell cell = buffer.GetCell(index);
+                    if (!CanBufferDirectCell(cell) || cell.HasLineBreak) return false;
+                }
+            } catch (OverflowException) {
+                return false;
             }
             if (!_excelDocument.TryReservePendingDirectCellValueSheet(this)) return false;
             // The replay writes a recorded integer through the long setter.
