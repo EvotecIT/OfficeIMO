@@ -12,6 +12,9 @@ namespace OfficeIMO.Excel {
         private IReadOnlyDictionary<uint, SharedFormulaDefinition>? _formulaEvaluationSharedDefinitions;
         private Dictionary<string, IReadOnlyDictionary<uint, SharedFormulaDefinition>>? _formulaEvaluationSharedDefinitionsBySheet;
         private string? _formulaEvaluationCellReference;
+        // The cell a formula shape's relative references resolve against; zero while the evaluated text is A1 text.
+        private int _formulaShapeRow;
+        private int _formulaShapeColumn;
 
         internal sealed class FormulaEvaluationGuardState {
             internal bool DependencyGuardBlocked { get; set; }
@@ -210,8 +213,11 @@ namespace OfficeIMO.Excel {
             // Expression nesting belongs to a single formula. Dependency cells have
             // their own nesting budget and are bounded by MaximumDependencyDepth.
             int previousScalarDepth = _scalarFormulaEvaluationDepth;
+            int previousShapeRow = _formulaShapeRow;
+            int previousShapeColumn = _formulaShapeColumn;
             _formulaEvaluationCellReference = reference;
             _scalarFormulaEvaluationDepth = 0;
+            _formulaShapeRow = _formulaShapeColumn = 0;
             try {
                 if (reference == null
                     || _formulaEvaluationCache == null
@@ -260,7 +266,7 @@ namespace OfficeIMO.Excel {
                 try {
                     if (!(cell.FormulaKind == ExcelFormulaKind.Array
                         ? TryEvaluateAuthoredFormulaCell(cell, formula, out result)
-                        : TryEvaluateFormulaValue(formula, out result))) {
+                        : TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result))) {
                         return false;
                     }
                     if (depthFrame.DependencyGuardBlocked) {
@@ -293,7 +299,26 @@ namespace OfficeIMO.Excel {
             } finally {
                 _formulaEvaluationCellReference = previousCellReference;
                 _scalarFormulaEvaluationDepth = previousScalarDepth;
+                _formulaShapeRow = previousShapeRow;
+                _formulaShapeColumn = previousShapeColumn;
             }
+        }
+
+        /// <summary>
+        /// The text a pass evaluates for a formula cell: the formula's relative shape when it has one, which every cell
+        /// of the shape shares and which resolves its references against this cell. Array and dynamic-array formulas,
+        /// whose results span other cells, keep their A1 text.
+        /// </summary>
+        private string GetFormulaShape(ExcelFormulaCell cell, string formula, string reference) {
+            if (cell.HasCellMetaIndex
+                || ExcelFormulaSyntaxCache.Current is not ExcelFormulaSyntaxCache syntaxCache
+                || !ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)) return formula;
+            string shape = syntaxCache.GetShape(formula, row, column);
+            if (!ReferenceEquals(shape, formula)) {
+                _formulaShapeRow = row;
+                _formulaShapeColumn = column;
+            }
+            return shape;
         }
 
         private void BlockCurrentFormulaByDependencyGuard() {

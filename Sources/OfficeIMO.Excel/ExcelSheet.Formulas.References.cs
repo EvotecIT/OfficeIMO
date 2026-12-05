@@ -135,17 +135,42 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>The sheet qualifier and coordinates a reference token spells; it depends on the text alone.</summary>
+        /// <summary>
+        /// The sheet qualifier and coordinates a reference token spells; it depends on the text alone. A token of a
+        /// formula shape (see <see cref="ExcelFormulaShape"/>) spells offsets from the evaluating cell instead, and
+        /// <see cref="Anchor"/> gives the coordinates they reach from one cell.
+        /// </summary>
         internal readonly struct FormulaReferenceSyntax {
             internal FormulaReferenceSyntax(string token) {
                 Split = TrySplitQualifiedReference(token, out string? sheetName, out string reference);
                 SheetName = sheetName;
                 CellRow = CellColumn = R1 = C1 = R2 = C2 = 0;
                 IsRange = false;
+                IsShape = IsShapeRange = false;
+                ShapeFirst = ShapeSecond = default;
                 if (!Split) return;
+                if (ExcelFormulaShape.IsShapeReference(reference)) {
+                    // Text that only starts like a shape token reaches no cell, as A1 text that is no reference.
+                    IsShape = ExcelFormulaShape.TryDecode(reference, out ShapeFirst, out ShapeSecond, out IsShapeRange);
+                    return;
+                }
                 string unanchored = reference.IndexOf('$') >= 0 ? reference.Replace("$", string.Empty) : reference;
                 (CellRow, CellColumn) = ExcelA1.ParseCellRef(unanchored);
                 IsRange = ExcelA1.TryParseRange(unanchored, out R1, out C1, out R2, out C2);
+            }
+
+            private FormulaReferenceSyntax(string? sheetName, int cellRow, int cellColumn, bool isRange, int r1, int c1, int r2, int c2) {
+                Split = true;
+                SheetName = sheetName;
+                CellRow = cellRow;
+                CellColumn = cellColumn;
+                IsRange = isRange;
+                R1 = r1;
+                C1 = c1;
+                R2 = r2;
+                C2 = c2;
+                IsShape = IsShapeRange = false;
+                ShapeFirst = ShapeSecond = default;
             }
 
             internal readonly bool Split;
@@ -153,13 +178,36 @@ namespace OfficeIMO.Excel {
             internal readonly int CellRow, CellColumn;
             internal readonly bool IsRange;
             internal readonly int R1, C1, R2, C2;
+            internal readonly bool IsShape, IsShapeRange;
+            internal readonly ExcelFormulaShape.ShapeCorner ShapeFirst, ShapeSecond;
+
+            /// <summary>
+            /// The coordinates a shape token reaches from the cell at <paramref name="row"/>, <paramref name="column"/>,
+            /// read as ExcelA1 reads the A1 text of the same reference: a cell gives its position, a range its normalized
+            /// bounds, and a position outside the sheet gives none. Any other token is returned as it is.
+            /// </summary>
+            internal FormulaReferenceSyntax Anchor(int row, int column) {
+                if (!IsShape) return this;
+                if (!ShapeFirst.TryResolve(row, column, out int r1, out int c1)) return new FormulaReferenceSyntax(SheetName, 0, 0, false, 0, 0, 0, 0);
+                if (!IsShapeRange) return new FormulaReferenceSyntax(SheetName, r1, c1, false, 0, 0, 0, 0);
+                if (!ShapeSecond.TryResolve(row, column, out int r2, out int c2)) return new FormulaReferenceSyntax(SheetName, 0, 0, false, 0, 0, 0, 0);
+                if (c1 > c2) (c1, c2) = (c2, c1);
+                if (r1 > r2) (r1, r2) = (r2, r1);
+                return new FormulaReferenceSyntax(SheetName, 0, 0, true, r1, c1, r2, c2);
+            }
         }
 
         /// <summary>
         /// Parses a reference token once. A calculation pass keeps every token in the workbook's syntax cache, so later
-        /// passes reuse it; outside a pass a qualified or absolute token is kept for the current context only.
+        /// passes reuse it; outside a pass a qualified or absolute token is kept for the current context only. A shape
+        /// token is resolved against the cell being evaluated.
         /// </summary>
         private FormulaReferenceSyntax GetFormulaReferenceSyntax(string token) {
+            FormulaReferenceSyntax syntax = GetFormulaReferenceTextSyntax(token);
+            return syntax.IsShape ? syntax.Anchor(_formulaShapeRow, _formulaShapeColumn) : syntax;
+        }
+
+        private FormulaReferenceSyntax GetFormulaReferenceTextSyntax(string token) {
             if (ExcelFormulaSyntaxCache.Current is ExcelFormulaSyntaxCache cache) {
                 if (!cache.TryGetReference(token, out FormulaReferenceSyntax cached)) {
                     cached = new FormulaReferenceSyntax(token);
