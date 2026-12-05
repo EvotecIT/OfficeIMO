@@ -43,31 +43,40 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
         if (source.Length < 2) return source;
 
-        var target = new T[source.Length];
-        for (int width = 1; width < source.Length;) {
-            for (int left = 0; left < source.Length; left += width * 2) {
-                int middle = Math.Min(left + width, source.Length);
-                int right = Math.Min(left + (width * 2), source.Length);
-                int first = left;
-                int second = middle;
-                int output = left;
-                while (first < middle && second < right) {
-                    context.ConsumeWork();
-                    work++;
-                    target[output++] = comparison(source[first], source[second]) <= 0
-                        ? source[first++]
-                        : source[second++];
+        // The passes alternate between the result array and a pooled scratch array of the same length.
+        T[] result = source;
+        int length = source.Length;
+        T[] scratch = System.Buffers.ArrayPool<T>.Shared.Rent(length);
+        T[] target = scratch;
+        try {
+            for (int width = 1; width < length;) {
+                for (int left = 0; left < length; left += width * 2) {
+                    int middle = Math.Min(left + width, length);
+                    int right = Math.Min(left + (width * 2), length);
+                    int first = left;
+                    int second = middle;
+                    int output = left;
+                    while (first < middle && second < right) {
+                        context.ConsumeWork();
+                        work++;
+                        target[output++] = comparison(source[first], source[second]) <= 0
+                            ? source[first++]
+                            : source[second++];
+                    }
+                    while (first < middle) target[output++] = source[first++];
+                    while (second < right) target[output++] = source[second++];
                 }
-                while (first < middle) target[output++] = source[first++];
-                while (second < right) target[output++] = source[second++];
+                T[] swap = source;
+                source = target;
+                target = swap;
+                if (width > length / 2) break;
+                width *= 2;
             }
-            T[] swap = source;
-            source = target;
-            target = swap;
-            if (width > source.Length / 2) break;
-            width *= 2;
+            if (!ReferenceEquals(source, result)) Array.Copy(source, result, length);
+            return result;
+        } finally {
+            System.Buffers.ArrayPool<T>.Shared.Return(scratch, clearArray: true);
         }
-        return source;
     }
 
     internal static PdfUnderstandingLine CreateLineSubset(
