@@ -192,4 +192,19 @@ the complete authored line model. Lower Factur-X profiles use their declared
 projection policy and therefore show only the business data retained by their XML
 contract. Peppol BIS requires UBL and cannot be embedded through this CII adapter.
 
+## Compare an existing hybrid invoice with its XML
+
+Use `PdfInvoicePresentation.CompareText` when you know where a template prints
+its values. Pass a dictionary from each `PdfInvoicePresentationField` to a
+`PdfPageRegion` that contains just that value. Supply the template’s formatting
+culture for amounts. Date regions accept `yyyy-MM-dd`. Amount regions can
+include a trailing currency code, such as `1.250,00 EUR`.
+
+The comparison reads the unique CII attachment named in the PDF’s invoice
+metadata. Each field result contains the extracted text, the declared XML value,
+and a match, mismatch, or unresolved status. Empty regions, partial text runs,
+and text that cannot be interpreted are unresolved. The check works with native
+selectable text. Scanned pages, visually covered text, and invoice conformance
+require separate verification.
+
 For contributor builds, use the repository's [build and release guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/building-and-releasing.md).

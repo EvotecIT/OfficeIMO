@@ -1,4 +1,5 @@
 #nullable enable
+OfficeIMO.Pdf.PdfDocumentTextEditor.InspectContained(OfficeIMO.Pdf.PdfPageRegion! region, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> OfficeIMO.Pdf.PdfRegionText?
 OfficeIMO.Pdf.PdfLogicalMarkdownOptions.IncludeInlineEmphasis.get -> bool
 OfficeIMO.Pdf.PdfLogicalMarkdownOptions.IncludeInlineEmphasis.set -> void
 OfficeIMO.Pdf.PdfTextRedline

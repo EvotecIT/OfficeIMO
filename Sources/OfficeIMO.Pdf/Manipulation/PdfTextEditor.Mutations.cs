@@ -12,6 +12,34 @@ internal static partial class PdfTextEditor {
         return OffsetRegionText(InspectSource(page, sourceRegion), -originX, -originY);
     }
 
+    internal static PdfRegionText? InspectContained(byte[] pdf, PdfPageRegion region, PdfLoadOptions? readOptions) {
+        Guard.NotNull(region, nameof(region));
+        PdfReadDocument document = PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions));
+        ValidatePage(region.PageNumber, document.Pages.Count, nameof(region));
+        PdfReadPage page = document.Pages[region.PageNumber - 1];
+        if (page.GetGeometry().HasEmptyEffectiveBoxIntersection) return null;
+        PdfPageBox pageBox = page.GetVisualMapping().Box;
+        PdfPageRegion sourceRegion = OffsetRegion(region, pageBox.Left, pageBox.Bottom);
+        var spans = new List<PdfTextSpan>();
+        bool mappingFailed = false;
+        var native = page.GetTextSpans(includeArtifactText: true, cancellationToken: default, ignoreActualText: true,
+            onUnmappableText: (_, _) => mappingFailed = true);
+        if (mappingFailed) return null;
+        const double tolerance = 0.01;
+        foreach (PdfTextSpan span in native) {
+            if (!IsPaintedSearchSpan(span, includeTextRenderingMode3: false)) continue;
+            SpanBounds bounds = GetBounds(span);
+            if (!Intersects(sourceRegion, bounds)) continue;
+            if (bounds.X < Math.Max(sourceRegion.X, pageBox.Left) - tolerance ||
+                bounds.X + bounds.Width > Math.Min(sourceRegion.Right, pageBox.Right) + tolerance ||
+                bounds.Y < Math.Max(sourceRegion.Y, pageBox.Bottom) - tolerance ||
+                bounds.Y + bounds.Height > Math.Min(sourceRegion.Top, pageBox.Top) + tolerance ||
+                span.DecodingEvidence.FailureCode.HasValue || !AreSearchBoundsVisible(span, bounds, pageBox.Height, allowPartial: false)) return null;
+            spans.Add(span);
+        }
+        return spans.Count == 0 ? null : OffsetRegionText(BuildRegionText(spans.ToArray()), -pageBox.Left, -pageBox.Bottom);
+    }
+
     internal static IReadOnlyList<PdfTextMatch> Find(byte[] pdf, string text, PdfTextSearchOptions? options, PdfLoadOptions? readOptions) {
         return FindHits(pdf, text, options, readOptions).Select(static hit => hit.Match).ToArray();
     }

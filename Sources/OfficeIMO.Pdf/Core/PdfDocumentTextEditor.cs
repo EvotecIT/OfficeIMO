@@ -14,6 +14,12 @@ public sealed class PdfDocumentTextEditor {
     public PdfRegionText Inspect(PdfPageRegion region, PdfLoadOptions? readOptions = null) =>
         PdfTextEditor.Inspect(_document.GetBytesForOperation(), region, readOptions ?? _document.ReadOptions);
 
+    /// <summary>Reads complete painted text runs inside a region, including runs contained by rectangular clips.</summary>
+    /// <returns>Null when the region has no readable text or intersects a run that crosses its boundary.</returns>
+    /// <remarks>A later drawing operation can obscure otherwise painted text.</remarks>
+    public PdfRegionText? InspectContained(PdfPageRegion region, PdfLoadOptions? readOptions = null) =>
+        PdfTextEditor.InspectContained(_document.GetBytesForOperation(), region, readOptions ?? _document.ReadOptions);
+
     /// <summary>Finds visible, unclipped text occurrences and optionally OCR-style rendering-mode-3 text.</summary>
     public IReadOnlyList<PdfTextMatch> Find(string text, PdfTextSearchOptions? options = null, PdfLoadOptions? readOptions = null) =>
         PdfTextEditor.Find(_document.GetBytesForOperation(), text, options, readOptions ?? _document.ReadOptions);
