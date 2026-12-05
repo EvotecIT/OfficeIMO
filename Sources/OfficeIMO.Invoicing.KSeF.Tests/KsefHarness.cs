@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -28,7 +29,7 @@ internal sealed class KsefHarness : HttpMessageHandler {
     internal bool RedemptionPending;
     internal int InvoiceReads;
     internal bool PendingInvoice;
-    internal TaskCompletionSource? SubmissionStarted, ReleaseSubmission;
+    internal TaskCompletionSource<bool>? SubmissionStarted, ReleaseSubmission;
 
     internal KsefHarness() {
         var request = new CertificateRequest("CN=OfficeIMO credential-free harness", Rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -40,19 +41,19 @@ internal sealed class KsefHarness : HttpMessageHandler {
         Assert.Equal("api-test.ksef.mf.gov.pl", request.RequestUri!.Host);
         string path = request.RequestUri.AbsolutePath.Substring(4);
         Requests.Add(request.Method + " " + path);
-        using JsonDocument? document = request.Content == null ? null : JsonDocument.Parse(await request.Content.ReadAsByteArrayAsync(cancellationToken));
+        using JsonDocument? document = request.Content == null ? null : JsonDocument.Parse(await OfficeRuntimeCompatibility.ReadAsByteArrayAsync(request.Content, cancellationToken));
         JsonElement root = document?.RootElement ?? default;
         switch (path) {
             case "security/public-key-certificates":
                 Assert.Null(request.Headers.Authorization);
-                return Json(new[] { new { certificate = Convert.ToBase64String(_certificate), certificateId = Convert.ToBase64String(SHA256.HashData(_certificate)), publicKeyId = InvalidPublicKeyId ? Convert.ToBase64String(new byte[32]) : Convert.ToBase64String(SHA256.HashData(Rsa.ExportSubjectPublicKeyInfo())), validFrom = Now.AddDays(-1), validTo = Now.AddYears(1), usage = new[] { "KsefTokenEncryption", "SymmetricKeyEncryption" } } });
+                return Json(new[] { new { certificate = Convert.ToBase64String(_certificate), certificateId = Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(_certificate)), publicKeyId = InvalidPublicKeyId ? Convert.ToBase64String(new byte[32]) : Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(OfficeRuntimeCompatibility.ExportRsaSubjectPublicKeyInfo(Rsa))), validFrom = Now.AddDays(-1), validTo = Now.AddYears(1), usage = new[] { "KsefTokenEncryption", "SymmetricKeyEncryption" } } });
             case "auth/challenge":
                 Assert.Equal(HttpMethod.Post, request.Method); Assert.Null(request.Headers.Authorization);
                 return Json(new { challenge = "20260930-CR-0000000001-0000000002-01", timestamp = Now, timestampMs = Now.ToUnixTimeMilliseconds(), clientIp = "127.0.0.1" });
             case "auth/ksef-token":
                 Assert.Null(request.Headers.Authorization);
                 byte[] token = Rsa.Decrypt(Convert.FromBase64String(root.GetProperty("encryptedToken").GetString()!), RSAEncryptionPadding.OaepSHA256);
-                Assert.Equal(ExpectedToken + "|" + Now.ToUnixTimeMilliseconds(), Encoding.UTF8.GetString(token)); CryptographicOperations.ZeroMemory(token);
+                Assert.Equal(ExpectedToken + "|" + Now.ToUnixTimeMilliseconds(), Encoding.UTF8.GetString(token)); OfficeRuntimeCompatibility.ZeroMemory(token);
                 Assert.Equal("Nip", root.GetProperty("contextIdentifier").GetProperty("type").GetString());
                 return Json(new { referenceNumber = AuthenticationReference, authenticationToken = new { token = "temporary-token", validUntil = Now.AddMinutes(10) } });
             case "auth/" + AuthenticationReference:
@@ -73,14 +74,14 @@ internal sealed class KsefHarness : HttpMessageHandler {
                 Iv = Convert.FromBase64String(encryption.GetProperty("initializationVector").GetString()!); Assert.Equal(32, SessionKey.Length); Assert.Equal(16, Iv.Length);
                 return Json(new { referenceNumber = SessionReference, validUntil = Now.AddHours(12) });
             case "sessions/online/" + SessionReference + "/invoices":
-                SubmissionStarted?.TrySetResult();
+                SubmissionStarted?.TrySetResult(true);
                 if (ReleaseSubmission != null) await ReleaseSubmission.Task.WaitAsync(cancellationToken);
                 OnSubmission?.Invoke();
                 byte[] encrypted = Convert.FromBase64String(root.GetProperty("encryptedInvoiceContent").GetString()!);
-                using (Aes aes = Aes.Create()) { aes.Key = SessionKey!; Plaintext = aes.DecryptCbc(encrypted, Iv!, PaddingMode.PKCS7); }
-                PlaintextHash = Convert.ToBase64String(SHA256.HashData(Plaintext));
+                using (Aes aes = Aes.Create()) { aes.Key = SessionKey!; Plaintext = OfficeRuntimeCompatibility.DecryptAesCbc(aes, encrypted, Iv!); }
+                PlaintextHash = Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(Plaintext));
                 Assert.Equal(PlaintextHash, root.GetProperty("invoiceHash").GetString()); Assert.Equal(Plaintext.Length, root.GetProperty("invoiceSize").GetInt32());
-                Assert.Equal(Convert.ToBase64String(SHA256.HashData(encrypted)), root.GetProperty("encryptedInvoiceHash").GetString()); Assert.Equal(encrypted.Length, root.GetProperty("encryptedInvoiceSize").GetInt32());
+                Assert.Equal(Convert.ToBase64String(OfficeRuntimeCompatibility.HashSha256(encrypted)), root.GetProperty("encryptedInvoiceHash").GetString()); Assert.Equal(encrypted.Length, root.GetProperty("encryptedInvoiceSize").GetInt32());
                 Assert.False(root.GetProperty("offlineMode").GetBoolean());
                 if (Failure == "cancel") throw new OperationCanceledException();
                 if (Failure == "network") throw new HttpRequestException("Synthetic connection loss");
@@ -114,13 +115,13 @@ internal sealed class KsefHarness : HttpMessageHandler {
     }
     private sealed class UnknownLengthContent(int length) : HttpContent {
         protected override bool TryComputeLength(out long result) { result = 0; return false; }
-        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => stream.WriteAsync(new byte[length]).AsTask();
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => stream.WriteAsync(new byte[length], 0, length);
         protected override Task<Stream> CreateContentReadStreamAsync() => Task.FromResult<Stream>(new MemoryStream(new byte[length], writable: false));
     }
     private object InvoiceStatus() => new { ordinalNumber = 1, referenceNumber = InvoiceReference, invoiceHash = SpoofHash ? Convert.ToBase64String(new byte[32]) : PlaintextHash!, invoicingDate = Now, ksefNumber = PendingInvoice ? null : KsefNumber, status = new { code = PendingInvoice ? 100 : 200, description = "Invoice" }, upoDownloadUrl = "http://127.0.0.1:1/untrusted" };
-    protected override void Dispose(bool disposing) { if (disposing) { Rsa.Dispose(); if (SessionKey != null) CryptographicOperations.ZeroMemory(SessionKey); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { Rsa.Dispose(); if (SessionKey != null) OfficeRuntimeCompatibility.ZeroMemory(SessionKey); } base.Dispose(disposing); }
 }
-internal sealed class KsefClock : TimeProvider {
+internal sealed class KsefClock {
     internal DateTimeOffset Now = KsefHarness.Now;
-    public override DateTimeOffset GetUtcNow() => Now;
+    internal DateTimeOffset UtcNow() => Now;
 }

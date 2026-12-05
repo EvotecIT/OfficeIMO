@@ -9,7 +9,7 @@
     "validationProjectCount": 101,
     "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 124202
+    "conceptualWordCount": 124199
   },
   "categories": [
     {
@@ -610,7 +610,7 @@
       "description": "Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1522,
+      "sourceFileCount": 1524,
       "referencingTestProjectCount": 13,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
@@ -1237,7 +1237,9 @@
       "apiUrl": "/api/invoicing-ksef/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Invoicing.KSeF",
       "targetFrameworks": [
-        "net10.0"
+        "netstandard2.0",
+        "net10.0",
+        "net472"
       ]
     },
     {

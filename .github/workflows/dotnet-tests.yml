@@ -467,10 +467,18 @@ jobs:
 
   invoice-standards:
     needs: changes
-    name: Invoice schema and business rules
+    name: Invoice schema and business rules (${{ matrix.framework }})
     if: fromJSON(needs.changes.outputs.suites)['invoice-standards']
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            framework: net10.0
+          - os: windows-latest
+            framework: net472
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -485,7 +493,7 @@ jobs:
         shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./Build/Test-InvoicingStandards.ps1
+        run: ./Build/Test-InvoicingStandards.ps1 -Framework ${{ matrix.framework }}
 
   third-party-notices:
     name: Third-party notices

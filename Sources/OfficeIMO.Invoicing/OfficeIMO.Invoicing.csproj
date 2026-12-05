@@ -19,6 +19,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../OfficeIMO.SharedSource/Invoicing/*.cs" Link="Shared/Invoicing/%(Filename)%(Extension)" />
+    <Compile Include="../OfficeIMO.SharedSource/Processes/OfficeProcessArguments.cs" Link="Shared/Processes/OfficeProcessArguments.cs" />
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
     <Using Include="OfficeIMO.Entities" />
     <Using Include="OfficeIMO.Internal.Invoicing" />
@@ -28,11 +29,10 @@
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />
   </ItemGroup>
-  <!-- Schema and Schematron validation needs .NET 10 (process trees, temporary directories, Saxon runner). -->
-  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0'">
-    <Compile Remove="Standards/**" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup>
     <EmbeddedResource Include="Standards/Compiler/*.xsl" LogicalName="OfficeIMO.Invoicing.Validation.Compiler.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
 </Project>

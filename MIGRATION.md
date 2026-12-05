@@ -5,7 +5,7 @@
 - **.NET 8.** .NET 8 reached end of support in November 2026, and the packages no longer ship `net8.0` builds. Libraries target `netstandard2.0` and `net10.0`, plus `net472`. Move applications to .NET 10. An application that has to stay on .NET 8 for now resolves the `netstandard2.0` build of a library. Packages that never had a `netstandard2.0` build need .NET 10: `OfficeIMO.Data.Arrow`, `OfficeIMO.Drawing.ImageIO`, `OfficeIMO.Html.Pdf.Browser`, `OfficeIMO.Invoicing.KSeF`, `OfficeIMO.MarkdownRenderer.Wpf` and `OfficeIMO.Reader.DocumentExtraction`. PSWriteOffice needs PowerShell 7.6 or later, or Windows PowerShell 5.1.
 
 - **Merged packages.** Replace these package references with the package that now contains them. Namespaces and type names are unchanged, so code compiles once the reference is updated.
-  - `OfficeIMO.Invoicing.Validation` → `OfficeIMO.Invoicing`. `InvoiceValidator`, `InvoiceRuleBundle` and the other `OfficeIMO.Invoicing.Validation` types are in the `net10.0` build only, as before.
+  - `OfficeIMO.Invoicing.Validation` → `OfficeIMO.Invoicing`. `InvoiceValidator`, `InvoiceRuleBundle` and the other `OfficeIMO.Invoicing.Validation` types keep their namespace and now ship for `netstandard2.0`, `net10.0` and `net472`, like the rest of the package.
   - `OfficeIMO.GoogleWorkspace.Drive` and `OfficeIMO.GoogleWorkspace.Sync` → `OfficeIMO.GoogleWorkspace`. The `OfficeIMO.GoogleWorkspace.Drive` and `OfficeIMO.GoogleWorkspace.Sync` namespaces stay as they are.
 - **Renamed packages.** Change the package reference and the namespace:
   - `OfficeIMO.Drawing.CodeGlyphX` → `OfficeIMO.CodeGlyphX`, with `using OfficeIMO.CodeGlyphX;` instead of `using OfficeIMO.Drawing.CodeGlyphX;`. The `OfficeIMO.Word.CodeGlyphX`, `OfficeIMO.Excel.CodeGlyphX`, `OfficeIMO.PowerPoint.CodeGlyphX` and `OfficeIMO.Pdf.CodeGlyphX` packages keep their names.
@@ -20,6 +20,7 @@
   - `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()`.
   - `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.
   - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
+- **`KsefClient` clock.** Pass the clock as a delegate: `new KsefClient(utcNow: () => testNow)` instead of `new KsefClient(clock: timeProvider)`. To keep using a `TimeProvider`, pass `utcNow: timeProvider.GetUtcNow`. Leaving it out still uses the system UTC clock.
 
 - **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
 
