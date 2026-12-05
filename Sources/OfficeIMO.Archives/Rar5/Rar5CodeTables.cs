@@ -31,7 +31,7 @@ internal sealed class Rar5CodeTables {
             bool longRun = (symbol & 1) != 0;
             int count = longRun ? 11 + reader.ReadBits(7) : 3 + reader.ReadBits(3);
             if ((repeat && index == 0) || count > _lengths.Length - index)
-                throw new InvalidDataException("A RAR5 Huffman length repeat is out of bounds.");
+                throw new ArchiveCorruptionException("A RAR5 Huffman length repeat is out of bounds.");
             if (!repeat) previous = 0;
             for (int i = 0; i < count; i++) _lengths[index + i] = previous;
             index += count;
@@ -52,7 +52,7 @@ internal sealed class Rar5CodeTables {
                 if (escape != 0) {
                     int count = escape + 2;
                     if (count > _precodeLengths.Length - index)
-                        throw new InvalidDataException("A RAR5 precode zero run is out of bounds.");
+                        throw new ArchiveCorruptionException("A RAR5 precode zero run is out of bounds.");
                     Array.Clear(_precodeLengths, index, count);
                     index += count;
                     continue;

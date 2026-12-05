@@ -49,7 +49,7 @@ public static partial class ArchiveExtractor {
             return false;
         }
 
-        private static InvalidDataException Conflict(MsiPayloadTarget target) =>
+        private static ArchiveCorruptionException Conflict(MsiPayloadTarget target) =>
             new("MSI alias payload bytes conflict: " + target.Path);
 
         public void Dispose() {

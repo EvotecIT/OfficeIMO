@@ -62,7 +62,7 @@ internal sealed partial class Rar5Archive {
             Verify(bytes, 0, bytes.Length, new Integrity(fields.Crc, null, false), "archive comment", offset, token);
             int separator = Array.IndexOf(bytes, (byte)0);
             if (separator >= 0 && bytes.Length - separator >= Rar5CbcReadStream.BlockSize)
-                throw new InvalidDataException("The encrypted RAR5 archive comment has an unsupported text extent.");
+                throw new ArchiveCorruptionException("The encrypted RAR5 archive comment has an unsupported text extent.");
             _comment = Rar5HeaderReader.DecodeText(bytes, separator < 0 ? bytes.Length : separator);
             _commentCompression = (0, 0);
         } finally {

@@ -29,7 +29,7 @@ internal sealed class Rar5DecodedOutput {
 
     internal void RequireSpace(int count) {
         if (count > _size - Produced)
-            throw new InvalidDataException("The RAR5 compressed member expands past its declared size.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member expands past its declared size.");
     }
 
     internal void ReadFilter(Rar5PackedReader reader) {
@@ -38,14 +38,14 @@ internal sealed class Rar5DecodedOutput {
         int type = reader.ReadBits(3);
         int channels = type == 0 ? 1 + reader.ReadBits(5) : 0;
         if (type > 3)
-            throw new InvalidDataException("The RAR5 compressed member uses an unsupported filter type.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member uses an unsupported filter type.");
         if (length == 0 || offset > _size - Produced || length > _size - Produced - offset)
-            throw new InvalidDataException("A RAR5 filter region is outside the member's declared size.");
+            throw new ArchiveCorruptionException("A RAR5 filter region is outside the member's declared size.");
         long start = Produced + offset;
         if (start < _latestFilterEnd)
-            throw new InvalidDataException("RAR5 filter regions overlap or are out of order.");
+            throw new ArchiveCorruptionException("RAR5 filter regions overlap or are out of order.");
         if (length > MaxFilterLength || _filters.Count == MaxPendingFilters)
-            throw new InvalidDataException("The RAR5 compressed member exceeds the supported filter workspace.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member exceeds the supported filter workspace.");
 
         _budget.Charge(0, 64 + 3L * length);
         _filters.Enqueue(new Filter(start, (int)length, type, channels));
@@ -101,12 +101,12 @@ internal sealed class Rar5DecodedOutput {
 
     internal void Finish() {
         if (_filters.Count != 0)
-            throw new InvalidDataException("The RAR5 compressed member ended with an unfinished filter.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member ended with an unfinished filter.");
         if (Produced != _size)
-            throw new InvalidDataException("The RAR5 compressed member length differs from its declared size.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member length differs from its declared size.");
         Flush();
         if (_emitted != _size)
-            throw new InvalidDataException("The RAR5 filtered output length differs from its declared size.");
+            throw new ArchiveCorruptionException("The RAR5 filtered output length differs from its declared size.");
     }
 
     private void PrepareFilter(Filter filter) {

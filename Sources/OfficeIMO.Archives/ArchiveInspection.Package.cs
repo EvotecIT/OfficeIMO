@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
     private Stream OpenPackageMember(int ordinal, CancellationToken token) {
-        ArchiveInspectionEntry entry = Entries[ordinal];
+        ArchiveEntry entry = Entries[ordinal];
         ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveInspectionOptions.MaxEntryBytes));
         ReservePackageMember(ordinal, token);
         var bytes = new byte[(int)entry.Length];

@@ -11,7 +11,7 @@ Lists archive members or runs the available integrity checks on their payloads.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-VolumeFormat <ArchiveFormat>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveInspectionOptions>] [<CommonParameters>]
+Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveInspectionOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,14 +31,14 @@ Get-OfficeArchive -LiteralPath ./documents.zip
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -VolumeFormat Zip -Verify
+Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify
 ```
 
 
 ## PARAMETERS
 
 ### -AdditionalVolume
-Additional volume paths in archive order. Multiple paths default to RAR5 when VolumeFormat is omitted.
+Additional volume paths in archive order. The format is detected from the first volume.
 
 ```yaml
 Type: String[]
@@ -70,7 +70,7 @@ Accept wildcard characters: False
 ```
 
 ### -Options
-Finite inspection limits, optional ZIP and 7z passwords, and opt-in passive prefix limits.
+Finite inspection limits, an optional password, and opt-in passive prefix limits.
 
 ```yaml
 Type: ArchiveInspectionOptions
@@ -119,22 +119,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -VolumeFormat
-Container format for explicitly supplied volumes. Omit for automatic detection of a single archive.
-
-```yaml
-Type: ArchiveFormat
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values: Zip, SevenZip, Cab, RarLegacy, Rar5
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -145,7 +129,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Archives.ArchiveInspectionEntry`
+- `OfficeIMO.Archives.ArchiveEntry`
 - `OfficeIMO.Archives.ArchiveMemberVerification`
 
 ## RELATED LINKS

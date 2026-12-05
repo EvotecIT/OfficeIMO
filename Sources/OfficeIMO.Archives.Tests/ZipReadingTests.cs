@@ -33,7 +33,7 @@ public sealed partial class ZipExtractionTests {
     [InlineData("expanded")]
     public void InMemoryReadsEnforceFiniteLimitsBeforeReturningAnyResult(string limit) {
         byte[] zip = Zip(("a", "AAA", CompressionLevel.Optimal), ("b", "BBB", CompressionLevel.NoCompression));
-        ArchiveReadOptions options = new();
+        ArchiveMemberReadOptions options = new();
         switch (limit) {
             case "input": options.MaxInputBytes = zip.Length - 1; break;
             case "entries": options.MaxEntryCount = 1; break;
@@ -41,10 +41,10 @@ public sealed partial class ZipExtractionTests {
             case "expanded": options.MaxExpandedBytes = 5; break;
         }
         string name = limit switch {
-            "input" => nameof(ArchiveReadOptions.MaxInputBytes),
-            "entries" => nameof(ArchiveReadOptions.MaxEntryCount),
-            "entry" => nameof(ArchiveReadOptions.MaxEntryBytes),
-            _ => nameof(ArchiveReadOptions.MaxExpandedBytes)
+            "input" => nameof(ArchiveMemberReadOptions.MaxInputBytes),
+            "entries" => nameof(ArchiveMemberReadOptions.MaxEntryCount),
+            "entry" => nameof(ArchiveMemberReadOptions.MaxEntryBytes),
+            _ => nameof(ArchiveMemberReadOptions.MaxExpandedBytes)
         };
         long maximum = limit switch {
             "input" => options.MaxInputBytes,
@@ -67,14 +67,14 @@ public sealed partial class ZipExtractionTests {
     [Fact]
     public void SelectedPayloadCorruptionFailsTheWholeMemoryRead() {
         byte[] zip = PatchHeaders(Zip(("a", "AAA", CompressionLevel.NoCompression)), crcXor: 1);
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(zip));
     }
 
     [Fact]
     public void ExcludedMembersStillUseTheStrictSharedMetadataAndPathRules() {
-        var selectNone = new ArchiveReadOptions { IncludeFile = _ => false };
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
+        var selectNone = new ArchiveMemberReadOptions { IncludeFile = _ => false };
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(Zip(("../escape", "A", CompressionLevel.Optimal)), selectNone));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(Zip(("a", "A", CompressionLevel.Optimal), ("A", "B", CompressionLevel.Optimal)), selectNone));
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadZip(PatchHeaders(Zip(("a", "A", CompressionLevel.Optimal)), flagsToSet: 0x41), selectNone));
     }
 

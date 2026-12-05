@@ -10,44 +10,40 @@ namespace OfficeIMO.Archives.Tests {
             using var inspection = ArchiveInspector.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 28591 });
             Assert.Equal("é.txt", Assert.Single(inspection.Entries).RawName);
             Assert.Equal("é.txt", Assert.Single(ArchiveReader.ReadZip(bytes, new() { ZipLegacyCodePage = 28591 })).RelativePath);
-            Assert.Equal("é.txt", Assert.Single(ArchiveReader.TraverseZip(new MemoryStream(bytes), new() { ZipLegacyCodePage = 28591 }).Entries).FullName);
+            Assert.Equal("é.txt", Assert.Single(inspection.Traverse().Entries).Path);
             using var fixture = new ArchiveFixtures();
             var extracted = ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination, new() { ZipLegacyCodePage = 28591 });
             Assert.Equal("complete", File.ReadAllText(Path.Combine(fixture.Destination, Assert.Single(extracted.Files).RelativePath)));
         }
 
         [Fact]
-        public void TraversalRetainsThePlatformDosTimeInterpretationAcrossInputOverloads() {
+        public void InspectionKeepsTheDosWallTimeWithoutAZone() {
             using var source = new MemoryStream();
             var wallTime = new DateTime(2024, 1, 2, 3, 4, 6, DateTimeKind.Unspecified);
             using (var writer = new ZipArchive(source, ZipArchiveMode.Create, true)) {
                 writer.CreateEntry("member").LastWriteTime = new DateTimeOffset(wallTime, TimeSpan.Zero);
             }
             source.Position = 0;
-            using var archive = new ZipArchive(source, ZipArchiveMode.Read, true);
-            DateTime expected = archive.Entries[0].LastWriteTime.UtcDateTime;
             using var inspection = ArchiveInspector.Open(source);
             Assert.Equal(wallTime, inspection.Entries[0].LastWriteTime!.Value.DateTime);
             Assert.Equal(TimeSpan.Zero, inspection.Entries[0].LastWriteTime!.Value.Offset);
-            Assert.Equal(expected, Assert.Single(ArchiveReader.TraverseZip(archive).Entries).LastWriteUtc);
-            Assert.Equal(expected, Assert.Single(ArchiveReader.TraverseZip(inspection).Entries).LastWriteUtc);
-            Assert.Equal(expected, Assert.Single(ArchiveReader.TraverseZip(source).Entries).LastWriteUtc);
+            Assert.Equal(inspection.Entries[0].LastWriteTime, Assert.Single(inspection.Traverse().Entries).LastWriteTime);
         }
 
         [Theory]
         [InlineData(null)]
         [InlineData(1250)]
-        public void TraversalRejectsMalformedDeclaredUtf8WithOrWithoutALegacyPolicy(int? codePage) {
+        public void InspectionRejectsMalformedDeclaredUtf8WithOrWithoutALegacyPolicy(int? codePage) {
             byte[] bytes = Zip(("ab", "content"));
             int central = Central(bytes);
             Set16(bytes, 6, 0x0800); Set16(bytes, central + 8, 0x0800);
             bytes[30] = bytes[central + 46] = 0xc3;
             bytes[31] = bytes[central + 47] = 0x28;
-            var options = new ArchiveTraversalOptions { ZipLegacyCodePage = codePage };
+            var options = new ArchiveInspectionOptions { ZipLegacyCodePage = codePage };
             using var source = new MemoryStream(bytes);
-            Assert.Throws<InvalidDataException>(() => ArchiveReader.TraverseZip(source, options));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source, options));
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<InvalidDataException>(() => ArchiveReader.TraverseZip(fixture.Package(bytes), options));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(fixture.Package(bytes), options));
         }
 
         [Fact]
@@ -74,7 +70,7 @@ namespace OfficeIMO.Archives.Tests {
                 other.ReadMembers(new[] { 0, 0 }, 12);
             });
             using var fixture = new ArchiveFixtures();
-            Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(bytes), fixture.Destination));
         }
 
         [Fact]
@@ -90,7 +86,7 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Unsupported }, result.Members.Select(m => m.Status));
             Assert.Equal("ARCHIVE_INTEGRITY", result.Members[0].Code);
             Assert.Equal("ZIP_COMPRESSION", result.Members[1].Code);
-            Assert.Throws<InvalidDataException>(() => inspection.ReadMembers(new[] { 0 }, 5));
+            Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(new[] { 0 }, 5));
             Assert.True(result.ResourceUsage.DecompressionWorkBytes > 0);
         }
 

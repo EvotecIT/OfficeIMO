@@ -51,7 +51,7 @@ public sealed partial class ZipArchiveWriter {
         for (long remaining = localEnd - start; remaining > 0;) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
-            if (read == 0) throw new InvalidDataException("The ZIP local member ended early.");
+            if (read == 0) throw new ArchiveCorruptionException("The ZIP local member ended early.");
             _sink.Write(buffer, 0, read);
             remaining -= read;
         }
@@ -75,10 +75,10 @@ public sealed partial class ZipArchiveWriter {
         var comment = new byte[original.Length - commentOffset];
         Buffer.BlockCopy(original, commentOffset, comment, 0, comment.Length);
         if (promoteUtf8) comment = EncodeUtf8Comment(comment, oldExtra, legacyCodePage);
-        if (comment.Length > ushort.MaxValue) throw new InvalidDataException("The converted ZIP comment exceeds its format size.");
+        if (comment.Length > ushort.MaxValue) throw new ArchiveCorruptionException("The converted ZIP comment exceeds its format size.");
         byte[] extra = RewriteExtras(oldExtra, rename, offset64 ? newOffset : null, prefix, insertOffset: !oldOffset64,
             rewriteComment: promoteUtf8);
-        if (extra.Length > ushort.MaxValue) throw new InvalidDataException("The rebased ZIP extra field exceeds its format size.");
+        if (extra.Length > ushort.MaxValue) throw new ArchiveCorruptionException("The rebased ZIP extra field exceeds its format size.");
         if (offset64 && U16(original, 6) < 45) Put16(original, 6, 45);
         if (rename) Put16(original, 8, flags);
         Put16(original, 28, (ushort)name.Length);
@@ -122,9 +122,9 @@ public sealed partial class ZipArchiveWriter {
             if (zip64Offset.HasValue && id == Zip64Extra) {
                 foundZip64 = true;
                 if (length < zip64Prefix + (insertOffset ? 0 : 8))
-                    throw new InvalidDataException("The ZIP64 extra field is missing a coordinate.");
+                    throw new ArchiveCorruptionException("The ZIP64 extra field is missing a coordinate.");
                 int size = length + (insertOffset ? 8 : 0);
-                if (size > ushort.MaxValue) throw new InvalidDataException("The ZIP64 extra field exceeds its format size.");
+                if (size > ushort.MaxValue) throw new ArchiveCorruptionException("The ZIP64 extra field exceeds its format size.");
                 new LittleEndianWriter().UInt16(id).UInt16((ushort)size).WriteTo(output);
                 output.Write(original, value, zip64Prefix);
                 new LittleEndianWriter().UInt64((ulong)zip64Offset.Value).WriteTo(output);
@@ -146,7 +146,7 @@ public sealed partial class ZipArchiveWriter {
         for (int position = 0; position < size;) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(result, position, size - position);
-            if (read == 0) throw new InvalidDataException("The ZIP member metadata ended early.");
+            if (read == 0) throw new ArchiveCorruptionException("The ZIP member metadata ended early.");
             position += read;
         }
         return result;

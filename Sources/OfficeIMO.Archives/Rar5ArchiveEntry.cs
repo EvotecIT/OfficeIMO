@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Metadata from the primary RAR5 file headers.</summary>
-public sealed class Rar5ArchiveEntry {
+internal sealed class Rar5ArchiveEntry {
     internal Rar5ArchiveEntry(int ordinal, string name, string path, ArchiveEntryKind kind, long length, long packedLength,
         int method, long dictionarySize, Rar5FileTimes times, Rar5UnixOwner? owner, Rar5Redirection? redirection, bool canRead) {
         Ordinal = ordinal;
@@ -47,7 +47,7 @@ public sealed class Rar5ArchiveEntry {
 }
 
 /// <summary>The kinds of redirection in the RAR5 extra area.</summary>
-public enum Rar5RedirectionKind {
+internal enum Rar5RedirectionKind {
     /// <summary>A Unix symbolic link.</summary>
     UnixSymbolicLink = 1,
     /// <summary>A Windows symbolic link.</summary>
@@ -61,7 +61,7 @@ public enum Rar5RedirectionKind {
 }
 
 /// <summary>An inert filesystem redirection from a RAR5 entry.</summary>
-public sealed class Rar5Redirection {
+internal sealed class Rar5Redirection {
     internal Rar5Redirection(Rar5RedirectionKind kind, string target, bool targetIsDirectory) {
         Kind = kind;
         Target = target;
@@ -76,7 +76,7 @@ public sealed class Rar5Redirection {
 }
 
 /// <summary>Optional RAR5 Unix ownership fields.</summary>
-public sealed class Rar5UnixOwner {
+internal sealed class Rar5UnixOwner {
     internal Rar5UnixOwner(byte[]? userName, byte[]? groupName, ulong? userId, ulong? groupId) {
         UserName = userName == null ? null : Array.AsReadOnly(userName);
         GroupName = groupName == null ? null : Array.AsReadOnly(groupName);
@@ -94,7 +94,7 @@ public sealed class Rar5UnixOwner {
 }
 
 /// <summary>A RAR5 timestamp with its original subsecond precision.</summary>
-public readonly struct Rar5Timestamp {
+internal readonly struct Rar5Timestamp {
     internal Rar5Timestamp(DateTimeOffset utcTime, int nanoseconds) {
         UtcTime = utcTime;
         Nanoseconds = nanoseconds;
@@ -106,7 +106,7 @@ public readonly struct Rar5Timestamp {
 }
 
 /// <summary>The RAR5 timestamps present on an entry.</summary>
-public readonly struct Rar5FileTimes {
+internal readonly struct Rar5FileTimes {
     internal Rar5FileTimes(Rar5Timestamp? modified, Rar5Timestamp? created, Rar5Timestamp? accessed) {
         Modified = modified;
         Created = created;
@@ -121,7 +121,7 @@ public readonly struct Rar5FileTimes {
 }
 
 /// <summary>One RAR5 archive's checked file table and optional archive comment.</summary>
-public sealed class Rar5ArchiveInfo {
+internal sealed class Rar5ArchiveInfo {
     private readonly string? _comment;
     private readonly (int Method, long Dictionary)? _commentCompression;
 

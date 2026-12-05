@@ -5,29 +5,12 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>The outer stream wrapper of a TAR archive.</summary>
-public enum TarCompression {
-    /// <summary>Plain TAR.</summary>
-    None = 0,
-    /// <summary>One gzip member (.tar.gz).</summary>
-    GZip = 1,
-    /// <summary>One checksummed Zstandard frame (.tar.zst).</summary>
-    Zstandard = 2,
-    /// <summary>One LZ4 frame (.tar.lz4) with independent 64 KiB blocks and block and content checksums.</summary>
-    Lz4 = 3,
-    /// <summary>One bzip2 stream (.tar.bz2).</summary>
-    BZip2 = 4,
-    /// <summary>One checksummed xz stream (.tar.xz).</summary>
-    Xz = 5
-}
-
 /// <summary>Settings for <see cref="TarArchiveWriter"/>.</summary>
 public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
-    /// <summary>The outer wrapper. Plain TAR is the default unless <see cref="GZip"/> is set.</summary>
-    public TarCompression Compression { get; set; }
-
-    /// <summary>When true, selects gzip with no file name and a zero MTIME. A different explicit wrapper is invalid.</summary>
-    public bool GZip { get; set; }
+    /// <summary>Compression wrapped around the whole archive: <see cref="ArchiveCompression.Stored"/> (plain TAR, the default),
+    /// <see cref="ArchiveCompression.GZip"/> (no file name, zero MTIME), <see cref="ArchiveCompression.Zstandard"/>,
+    /// <see cref="ArchiveCompression.Lz4"/>, <see cref="ArchiveCompression.BZip2"/> or <see cref="ArchiveCompression.Xz"/>.</summary>
+    public ArchiveCompression Compression { get; set; } = ArchiveCompression.Stored;
 }
 
 /// <summary>Writes POSIX TAR archives: ustar headers, with pax extended headers for long or non-ASCII names, sizes of
@@ -35,7 +18,7 @@ public sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
 /// owner and group are 0 with empty names, modes are 0644 for files and 0755 for directories, and times are fixed.</summary>
 /// <remarks>The archive ends with two zero blocks and is padded to a 10,240-byte record, as GNU tar and bsdtar do.
 /// Member names pass the same path checks as extraction.</remarks>
-public sealed class TarArchiveWriter : IDisposable {
+public sealed class TarArchiveWriter : ArchiveWriter {
     private const int Block = 512;
     private const int Record = 20 * Block;
     // Largest value of an eleven-digit octal field (077777777777 octal); C# has no octal literals.
@@ -58,25 +41,20 @@ public sealed class TarArchiveWriter : IDisposable {
         _destination = destination; _leaveOpen = leaveOpen;
         _options = options ?? new TarArchiveWriterOptions();
         _paths = _options.CreatePaths();
-        TarCompression compression = _options.Compression;
-        if (_options.GZip) {
-            if (compression != TarCompression.None && compression != TarCompression.GZip)
-                throw new ArgumentException("The GZip option conflicts with the selected TAR wrapper.", nameof(options));
-            compression = TarCompression.GZip;
-        }
-        _output = compression switch {
-            TarCompression.None => destination,
-            TarCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true),
-            TarCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
-            TarCompression.Lz4 => Lz4Archive.CreateWriter(destination, leaveOpen: true),
-            TarCompression.BZip2 => BZip2Archive.CreateWriter(destination, leaveOpen: true),
-            TarCompression.Xz => XzArchive.CreateWriter(destination, leaveOpen: true),
-            _ => throw new ArgumentOutOfRangeException(nameof(options), "The selected TAR wrapper is unsupported.")
+        _output = _options.Compression switch {
+            ArchiveCompression.Stored => destination,
+            ArchiveCompression.GZip => new GZipWriteStream(destination, new GZipWriterOptions(), leaveOpen: true),
+            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, leaveOpen: true),
+            ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, leaveOpen: true),
+            ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, leaveOpen: true),
+            ArchiveCompression.Xz => XzArchive.CreateWriter(destination, leaveOpen: true),
+            _ => throw new ArgumentOutOfRangeException(nameof(options),
+                "TAR writing supports Stored, GZip, Zstandard, Lz4, BZip2 and Xz compression.")
         };
     }
 
     /// <summary>Adds an explicit directory member.</summary>
-    public void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
@@ -85,7 +63,7 @@ public sealed class TarArchiveWriter : IDisposable {
     }
 
     /// <summary>Adds one file member from memory.</summary>
-    public void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         using var source = new MemoryStream(content, writable: false);
         AddFile(path, source, lastWriteTime);
@@ -93,7 +71,7 @@ public sealed class TarArchiveWriter : IDisposable {
 
     /// <summary>Adds one file member from the stream's current position to its end. A nonseekable stream is staged first
     /// so the header can carry its size. The stream is left open.</summary>
-    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
+    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(content);
         string normalized = ValidateFile(path);
@@ -128,7 +106,7 @@ public sealed class TarArchiveWriter : IDisposable {
     }
 
     /// <summary>Adds one described entry.</summary>
-    public void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
@@ -141,7 +119,7 @@ public sealed class TarArchiveWriter : IDisposable {
     }
 
     /// <summary>Writes the end-of-archive blocks, record padding and the wrapper trailer, if any. Dispose also finishes.</summary>
-    public void Finish() {
+    public override void Finish() {
         if (_finished) return;
         ThrowIfUnavailable();
         Guard(() => {
@@ -154,9 +132,9 @@ public sealed class TarArchiveWriter : IDisposable {
         });
     }
 
-    /// <summary>Finishes the archive unless a member failed, then releases the destination unless it was left open.</summary>
-    public void Dispose() {
-        if (_disposed) return;
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing) {
+        if (_disposed || !disposing) return;
         try {
             if (!_faulted) Finish();
         } finally {

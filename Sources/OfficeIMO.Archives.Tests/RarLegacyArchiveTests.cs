@@ -9,7 +9,7 @@ public sealed class RarLegacyArchiveTests {
     [Fact]
     public void ReadsAStandaloneStoredArchiveEndingAtExactEof() {
         using var source = File.OpenRead(Fixture("stored-290.rar"));
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRarLegacy(source));
         Assert.Equal("FULL.BIN", member.RelativePath);
         Assert.Equal(105600, member.Data.Length);
         Assert.Equal(FullHash, Hash(member.Data));
@@ -94,7 +94,7 @@ public sealed class RarLegacyArchiveTests {
     public void ReadsTheCompleteSplitMemberAfterCallerVolumesClose() {
         using var inspection = OpenSplit();
         var entry = Assert.Single(inspection.Entries);
-        Assert.Equal(ArchiveCompression.Store, entry.Compression);
+        Assert.Equal(ArchiveCompression.Stored, entry.Compression);
         Assert.Equal(105600, entry.Length);
         var plan = inspection.PlanRead(new[] { entry.Ordinal });
         Assert.Equal(entry.Length, plan.DecodedBytes);
@@ -115,7 +115,7 @@ public sealed class RarLegacyArchiveTests {
         using var fourth = File.OpenRead(Fixture("split", "vol.part4.rar"));
         Stream[] volumes = { first, second, third, fourth };
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 1 });
-        var options = new ArchiveReadOptions { MaxEntryCount = 1, OperationBudget = budget };
+        var options = new ArchiveMemberReadOptions { MaxEntryCount = 1, OperationBudget = budget };
 
         var member = Assert.Single(ArchiveReader.ReadRarLegacyVolumes(volumes, options));
         Assert.Equal("FULL.BIN", member.RelativePath);
@@ -165,7 +165,7 @@ public sealed class RarLegacyArchiveTests {
     [InlineData("truncated-time-descriptor.rar", "extended-time descriptor")]
     [InlineData("truncated-time-fraction.rar", "extended-time fields")]
     public void RejectsTruncatedExtendedTimeAfterTheHeaderChecksumPasses(string fixture, string field) {
-        var failure = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(Fixture("controls", fixture)));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture("controls", fixture)));
         Assert.Contains(field, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -173,7 +173,7 @@ public sealed class RarLegacyArchiveTests {
     [InlineData("bad-volume-number.part2.rar", "volume number")]
     [InlineData("bad-continuation-name.part2.rar", "continuation does not match")]
     public void RejectsContinuationIdentityAndDeclaredVolumeNumber(string control, string reason) {
-        var failure = Assert.Throws<InvalidDataException>(() => OpenSplit(2, control));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => OpenSplit(2, control));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -183,7 +183,7 @@ public sealed class RarLegacyArchiveTests {
             new[] { "split", "vol.part1.rar" }, new[] { "dos", "VOL.RAR" }
         }) {
             using var source = File.OpenRead(Fixture(names));
-            var failure = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRarLegacy(source));
+            var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRarLegacy(source));
             Assert.Contains("successor volume", failure.Message, StringComparison.OrdinalIgnoreCase);
         }
     }
@@ -196,7 +196,7 @@ public sealed class RarLegacyArchiveTests {
         using var inspection = OpenSplit(ordinal, control);
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var failure = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         Assert.Contains(reason, failure.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
     }
@@ -209,13 +209,13 @@ public sealed class RarLegacyArchiveTests {
         var status = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, status.Status);
         using var output = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
     [Fact]
     public void PassiveInventoryRejectsABadHeaderChecksum() {
-        var failure = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(Fixture("controls", "bad-main-crc.rar")));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture("controls", "bad-main-crc.rar")));
         Assert.Contains("header checksum", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -238,7 +238,7 @@ public sealed class RarLegacyArchiveTests {
     [Fact]
     public void RejectsAnUnmarkedFooterBearingOldVolumeWithoutAnOrdinal() {
         using var source = File.OpenRead(Fixture("controls", "unmarked-old-last.r00"));
-        var failure = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source));
+        var failure = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source));
         Assert.Contains("first volume", failure.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -260,7 +260,7 @@ public sealed class RarLegacyArchiveTests {
     public void RejectsTrailingBytesWithAndWithoutAnEndRecord(string name) {
         byte[] bytes = File.ReadAllBytes(Fixture(name));
         using var source = new MemoryStream(bytes.Concat(new byte[] { 0 }).ToArray(), writable: false);
-        Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source));
     }
 
     [Fact]

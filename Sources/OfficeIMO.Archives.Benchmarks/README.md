@@ -1,9 +1,10 @@
 # OfficeIMO.Archives ZIP benchmarks
 
-This opt-in benchmark project measures OfficeIMO's guarded, deterministic ZIP
-metadata traversal against direct `System.IO.Compression` traversal of the same
+This opt-in benchmark project measures `ArchiveInspector.Open` followed by
+`ArchiveInspection.Traverse`, OfficeIMO's guarded and deterministic ZIP metadata
+traversal, against direct `System.IO.Compression` traversal of the same
 safe archive. Both lanes open the same in-memory package, sort entries ordinally,
-exclude directory entries, and materialize the same descriptor fields.
+exclude directory entries, and materialize the same entry fields.
 
 The platform lane deliberately omits OfficeIMO's path-traversal, depth,
 entry-count, total-size, per-entry-size, and expansion-ratio policy. Ratios are
@@ -38,9 +39,8 @@ dotnet run -c Release -f net10.0 --project .\OfficeIMO.Archives.Benchmarks -- --
 
 BenchmarkDotNet reports elapsed time and managed allocations. The isolated
 evidence runner additionally records input archive size and sampled peak managed
-heap growth. ZIP creation is corpus setup rather than a measured OfficeIMO
-product workflow, because `OfficeIMO.Archives` owns traversal policy rather than ZIP
-writing.
+heap growth. ZIP creation is corpus setup and is not measured; these
+benchmarks cover reading only.
 
 The project stays outside `OfficeIMO.slnx` so performance tooling does not affect
 normal restore, build, test, or package dependencies.

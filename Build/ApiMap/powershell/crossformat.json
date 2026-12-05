@@ -8592,10 +8592,6 @@
               "type": "string[]"
             },
             {
-              "name": "VolumeFormat",
-              "type": "ArchiveFormat"
-            },
-            {
               "name": "Verify",
               "type": "switch"
             },
@@ -8648,10 +8644,6 @@
             {
               "name": "AdditionalVolume",
               "type": "string[]"
-            },
-            {
-              "name": "VolumeFormat",
-              "type": "ArchiveFormat"
             },
             {
               "name": "Entry",

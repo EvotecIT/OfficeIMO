@@ -82,9 +82,10 @@ public sealed class BinaryCpioTests {
     }
 
     [Theory]
-    [InlineData("IndependentRar5/zero-prefixed.sfx", ArchiveFormat.Rar5, "notes/señal.txt")]
-    [InlineData("IndependentSevenZipEnvelope/prefix/inert-prepended.sfx.bin", ArchiveFormat.SevenZip, "a-data.bin")]
-    public void ImplausibleBinaryMagicDoesNotHideAnExistingPrefixedArchive(string fixture, ArchiveFormat format, string name) {
+    [InlineData("IndependentRar5/zero-prefixed.sfx", nameof(ArchiveFormat.Rar5), "notes/señal.txt")]
+    [InlineData("IndependentSevenZipEnvelope/prefix/inert-prepended.sfx.bin", nameof(ArchiveFormat.SevenZip), "a-data.bin")]
+    public void ImplausibleBinaryMagicDoesNotHideAnExistingPrefixedArchive(string fixture, string formatName, string name) {
+        ArchiveFormat format = ArchiveTestFormats.Named(formatName);
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture);
         byte[] source = File.ReadAllBytes(path);
         Array.Clear(source, 0, 26);

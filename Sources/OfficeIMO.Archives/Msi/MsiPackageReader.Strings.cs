@@ -20,14 +20,14 @@ internal sealed partial class MsiPackageReader {
             offset += 4;
             if (length == 0 && references != 0) {
                 uint extended = UInt32(pool, offset);
-                if (extended > int.MaxValue) throw new InvalidDataException("MSI string length exceeds supported bounds.");
+                if (extended > int.MaxValue) throw new ArchiveCorruptionException("MSI string length exceeds supported bounds.");
                 length = (int)extended; offset += 4;
             }
-            if (length > data.Length - dataOffset) throw new InvalidDataException("MSI string pool exceeds its data stream.");
+            if (length > data.Length - dataOffset) throw new ArchiveCorruptionException("MSI string pool exceeds its data stream.");
             strings.Add(DecodeString(data, dataOffset, length, codePage));
             dataOffset += length;
         }
-        if (dataOffset != data.Length) throw new InvalidDataException("MSI string data contains unaccounted bytes.");
+        if (dataOffset != data.Length) throw new ArchiveCorruptionException("MSI string data contains unaccounted bytes.");
         _strings = strings.ToArray();
     }
     private string DecodeString(byte[] data, int offset, int length, int codePage) {
@@ -44,7 +44,7 @@ internal sealed partial class MsiPackageReader {
                 return OfficeLegacySingleByteEncoding.Decode(data, offset, length, codePage);
             return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(data, offset, length);
 #endif
-        } catch (DecoderFallbackException exception) { throw new InvalidDataException("MSI string data is invalid for its declared code page.", exception); }
+        } catch (DecoderFallbackException exception) { throw new ArchiveCorruptionException("MSI string data is invalid for its declared code page.", exception); }
         catch (ArgumentException exception) { throw new NotSupportedException("The MSI string code page is unsupported: " + codePage, exception); }
     }
 }

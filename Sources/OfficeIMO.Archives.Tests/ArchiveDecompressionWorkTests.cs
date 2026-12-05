@@ -53,7 +53,7 @@ public sealed class ArchiveDecompressionWorkTests {
         using var corrupted = new ArchiveFixtures();
         AssertWorkLimit(corrupted, cabinet, 32785, maxExpandedBytes: 32768);
         using var admitted = new ArchiveFixtures();
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException exception = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             admitted.Package(cabinet), admitted.Destination,
             new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 32786 }));
         Assert.Contains("CAB_CHECKSUM", exception.Message);

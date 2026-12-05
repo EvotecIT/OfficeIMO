@@ -1,15 +1,15 @@
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveExtractor {
-    private static void ExtractPackage(Stream source, ArchiveFormat format, string staging, ArchiveLimits limits,
+    private static void ExtractPackage(Stream source, ArchiveFormatKind format, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
         var index = PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token);
         var paths = new ArchivePaths(limits, limits.Metadata);
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         var buffer = new byte[StagingCopyBufferSize];
-        foreach (ArchiveInspectionEntry entry in index.Entries) {
+        foreach (ArchiveEntry entry in index.Entries) {
             token.ThrowIfCancellationRequested();
-            string? authored = format == ArchiveFormat.Cpio ? CpioArchiveDirectory.RelativeName(entry.RawName) : entry.RawName;
+            string? authored = format == ArchiveFormatKind.Cpio ? CpioArchiveDirectory.RelativeName(entry.RawName) : entry.RawName;
             if (entry.IsDirectory) {
                 if (authored == null) continue;
                 string directory = paths.AddDirectory(authored.TrimEnd('/'));

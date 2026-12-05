@@ -394,8 +394,8 @@ officeimo extract report.docx --format markdown --output report.md
 officeimo inspect deck.pptx
 
 # List a split ZIP in volume order and verify one member
-officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip --volume-format zip
-officeimo archive verify backup.part1.rar --volume backup.part2.rar --volume-format rar5 --ordinal 0
+officeimo archive list backup.z01 --volume backup.z02 --volume backup.zip
+officeimo archive verify backup.part1.rar --volume backup.part2.rar --ordinal 0
 officeimo archive extract bundle.7z --output unpacked --entry notes/readme.txt
 
 # Read an encrypted archive using a password already set in the environment

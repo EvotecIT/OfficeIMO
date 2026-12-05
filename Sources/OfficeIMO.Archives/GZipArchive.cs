@@ -55,7 +55,7 @@ public static class GZipArchive {
     /// <see cref="ArchiveReadOptions.MaxEntryBytes"/> and <see cref="ArchiveReadOptions.MaxExpandedBytes"/>, and it is charged to
     /// the operation budget as selected bytes.
     /// Nonseekable input is snapshotted first. The source stays open.</summary>
-    /// <exception cref="InvalidDataException">The input is not gzip, is truncated, or fails a checksum.</exception>
+    /// <exception cref="ArchiveCorruptionException">The input is not gzip, is truncated, or fails a checksum.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
     public static GZipReadResult Decompress(Stream source, Stream destination, ArchiveReadOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -89,14 +89,14 @@ internal static class GZipContent {
         var bytes = new List<byte>(16);
         int Next() {
             int value = source.ReadByte();
-            if (value < 0) throw new InvalidDataException("The gzip header is truncated.");
+            if (value < 0) throw new ArchiveCorruptionException("The gzip header is truncated.");
             bytes.Add((byte)value);
             return value;
         }
-        if (Next() != 0x1f || Next() != 0x8b) throw new InvalidDataException("The gzip signature is missing.");
+        if (Next() != 0x1f || Next() != 0x8b) throw new ArchiveCorruptionException("The gzip signature is missing.");
         if (Next() != 8) throw new NotSupportedException("The gzip member uses a compression method other than Deflate.");
         int flags = Next();
-        if ((flags & 0xe0) != 0) throw new InvalidDataException("The gzip header sets reserved flags.");
+        if ((flags & 0xe0) != 0) throw new ArchiveCorruptionException("The gzip header sets reserved flags.");
         uint mtime = (uint)(Next() | Next() << 8 | Next() << 16 | Next() << 24);
         Next(); Next();
         var header = new Header { ModificationTime = mtime == 0 ? null : DateTimeOffset.FromUnixTimeSeconds(mtime) };
@@ -109,7 +109,7 @@ internal static class GZipContent {
         if ((flags & 0x02) != 0) {
             uint expected = OfficePngCrc32.Complete(OfficePngCrc32.Append(OfficePngCrc32.Begin(), bytes.ToArray(), 0, bytes.Count)) & 0xffff;
             int stored = Next() | Next() << 8;
-            if (stored != expected) throw new InvalidDataException("The gzip header checksum does not match.");
+            if (stored != expected) throw new ArchiveCorruptionException("The gzip header checksum does not match.");
         }
         return header;
     }
@@ -118,7 +118,7 @@ internal static class GZipContent {
         var text = new StringBuilder();
         int value;
         while ((value = next()) != 0) {
-            if (text.Length == HeaderTextLimit) throw new InvalidDataException("The gzip " + field + " is too long.");
+            if (text.Length == HeaderTextLimit) throw new ArchiveCorruptionException("The gzip " + field + " is too long.");
             text.Append((char)value);
         }
         return text.ToString();
@@ -143,7 +143,7 @@ internal static class GZipContent {
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
-                throw new InvalidDataException("The gzip member contains truncated or invalid Deflate data.");
+                throw new ArchiveCorruptionException("The gzip member contains truncated or invalid Deflate data.");
             }
             budget.Charge(expected, consumed + expected);
             // Standalone gzip output is the caller's content; for .tar.gz the TAR members are charged when selected.
@@ -155,20 +155,20 @@ internal static class GZipContent {
                 int read;
                 while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
                     token.ThrowIfCancellationRequested();
-                    if (read > expected - produced) throw new InvalidDataException("The gzip member expands beyond its validated length.");
+                    if (read > expected - produced) throw new ArchiveCorruptionException("The gzip member expands beyond its validated length.");
                     crc = OfficePngCrc32.Append(crc, buffer, 0, read);
                     destination.Write(buffer, 0, read);
                     produced += read;
                 }
             }
-            if (produced != expected) throw new InvalidDataException("The gzip member is shorter than its validated length.");
+            if (produced != expected) throw new ArchiveCorruptionException("The gzip member is shorter than its validated length.");
             source.Position = start + consumed;
             var trailer = new byte[8];
-            if (ReadFully(source, trailer) != 8) throw new InvalidDataException("The gzip trailer is truncated.");
+            if (ReadFully(source, trailer) != 8) throw new ArchiveCorruptionException("The gzip trailer is truncated.");
             uint storedCrc = (uint)(trailer[0] | trailer[1] << 8 | trailer[2] << 16 | trailer[3] << 24);
             uint storedSize = (uint)(trailer[4] | trailer[5] << 8 | trailer[6] << 16 | trailer[7] << 24);
-            if (storedCrc != OfficePngCrc32.Complete(crc)) throw new InvalidDataException("The gzip member checksum does not match.");
-            if (storedSize != unchecked((uint)produced)) throw new InvalidDataException("The gzip member length does not match its trailer.");
+            if (storedCrc != OfficePngCrc32.Complete(crc)) throw new ArchiveCorruptionException("The gzip member checksum does not match.");
+            if (storedSize != unchecked((uint)produced)) throw new ArchiveCorruptionException("The gzip member length does not match its trailer.");
             total += produced;
             if (source.Position == length) break;
             int b1 = source.ReadByte(), b2 = source.ReadByte();
@@ -179,7 +179,7 @@ internal static class GZipContent {
                 int read = source.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 for (int index = 0; index < read; index++)
-                    if (buffer[index] != 0) throw new InvalidDataException("Unexpected data follows the last gzip member.");
+                    if (buffer[index] != 0) throw new ArchiveCorruptionException("Unexpected data follows the last gzip member.");
             }
             break;
         }

@@ -11,9 +11,9 @@ internal sealed partial class MsiPackageReader {
         while (true) {
             _token.ThrowIfCancellationRequested();
             if (cache.TryGetValue(current, out resolved)) break;
-            if (!visited.Add(current)) throw new InvalidDataException("MSI directory graph contains a cycle.");
+            if (!visited.Add(current)) throw new ArchiveCorruptionException("MSI directory graph contains a cycle.");
             ArchiveLimits.Check((long)chain.Count + 1, _limits.Depth, "MaxPathDepth");
-            if (!directories.TryGetValue(current, out object?[]? row)) throw new InvalidDataException("MSI references an absent directory.");
+            if (!directories.TryGetValue(current, out object?[]? row)) throw new ArchiveCorruptionException("MSI references an absent directory.");
             chain.Add(new KeyValuePair<string, object?[]>(current, row));
             string? parent = row[1] as string;
             if (parent == null || string.Equals(parent, current, StringComparison.Ordinal)) {
@@ -31,9 +31,9 @@ internal sealed partial class MsiPackageReader {
             string definition = RequiredString(entry.Value[2], "Directory.DefaultDir");
             // Four bounded short/long names and three separators, checked before Split scans a reused pool string.
             if (definition.Length > 4 * 255 + 3)
-                throw new InvalidDataException("MSI authored directory name exceeds supported bounds.");
+                throw new ArchiveCorruptionException("MSI authored directory name exceeds supported bounds.");
             string[] pair = definition.Split(':');
-            if (pair.Length > 2) throw new InvalidDataException("MSI directory contains an invalid target/source name pair.");
+            if (pair.Length > 2) throw new ArchiveCorruptionException("MSI directory contains an invalid target/source name pair.");
             string target = LongName(pair[0]);
             if (!inspection) target = InstalledName(target);
             string? parent = entry.Value[1] as string;
@@ -61,7 +61,7 @@ internal sealed partial class MsiPackageReader {
     // all-dot or all-space names stay unchanged so the existing segment rejection applies.
     private static string InstalledName(string authored) {
         if (authored.Length > 255)
-            throw new InvalidDataException("MSI authored filename exceeds supported bounds.");
+            throw new ArchiveCorruptionException("MSI authored filename exceeds supported bounds.");
         if (authored == ".") return authored;
         string trimmed = authored.TrimEnd(' ', '.');
         return trimmed.Length == 0 ? authored : trimmed;

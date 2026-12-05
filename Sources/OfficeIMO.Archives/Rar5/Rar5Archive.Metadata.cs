@@ -80,13 +80,13 @@ internal sealed partial class Rar5Archive {
         internal Rar5FileTimes Times { get; }
 
         private static void EnsureUnique(bool alreadySeen) {
-            if (alreadySeen) throw new InvalidDataException("The RAR5 member has duplicate extra metadata.");
+            if (alreadySeen) throw new ArchiveCorruptionException("The RAR5 member has duplicate extra metadata.");
         }
     }
 
     private static Rar5Redirection ReadRedirection(Rar5HeaderReader reader, int nameLimit) {
         ulong type = reader.Number();
-        if (type > int.MaxValue) throw new InvalidDataException("The RAR5 redirection type is out of range.");
+        if (type > int.MaxValue) throw new ArchiveCorruptionException("The RAR5 redirection type is out of range.");
         ulong flags = reader.Number();
         string target = reader.ReadName(nameLimit);
         reader.Finish();
@@ -124,13 +124,13 @@ internal sealed partial class Rar5Archive {
     private static Rar5Timestamp? DecodeTime(Rar5HeaderReader reader, ulong? value, bool unix, bool nanos) {
         if (value is not ulong time) return null;
         if (unix) return UnixTime((uint)time, nanos ? reader.UInt32() : 0);
-        if (time > 2650467743999999999UL) throw new InvalidDataException("The RAR5 FILETIME timestamp is out of range.");
+        if (time > 2650467743999999999UL) throw new ArchiveCorruptionException("The RAR5 FILETIME timestamp is out of range.");
         var utc = new DateTimeOffset(DateTime.FromFileTimeUtc((long)time));
         return new Rar5Timestamp(utc, (int)(time % TimeSpan.TicksPerSecond) * 100);
     }
 
     private static Rar5Timestamp UnixTime(uint seconds, uint nanos) {
-        if (nanos >= 1_000_000_000) throw new InvalidDataException("The RAR5 nanosecond timestamp is out of range.");
+        if (nanos >= 1_000_000_000) throw new ArchiveCorruptionException("The RAR5 nanosecond timestamp is out of range.");
         return new Rar5Timestamp(DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanos / 100), (int)nanos);
     }
 }

@@ -110,9 +110,9 @@ public sealed class ReaderAllOptions {
     /// <summary>Gets or sets YAML adapter options.</summary>
     public Yaml.YamlReadOptions? Yaml { get; set; }
 
-    /// <summary>Gets or sets archive traversal limits for ZIP, TAR, 7z, CAB and MSI inputs.</summary>
+    /// <summary>Gets or sets which archive members are read: counts, sizes, depth, compression ratio and order.</summary>
     public OfficeIMO.Archives.ArchiveTraversalOptions? ArchiveTraversal { get; set; }
 
-    /// <summary>Gets or sets Reader-specific archive behavior: nested archives and Windows Installer packages.</summary>
+    /// <summary>Gets or sets archive input settings (password, input size, inventory count, shared budget), nested archives and Windows Installer packages.</summary>
     public Archives.ReaderArchiveOptions? Archives { get; set; }
 }

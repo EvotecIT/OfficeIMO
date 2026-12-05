@@ -3,9 +3,9 @@ using OfficeIMO.Archives.RarLegacy;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
-    private static void ThrowIfRarLegacyStructureInvalid(ArchiveInspectionEntry entry) {
+    private static void ThrowIfRarLegacyStructureInvalid(ArchiveEntry entry) {
         if (entry.Diagnostic is { Code: RarLegacyArchive.StructuralDiagnostic } issue)
-            throw new InvalidDataException(issue.Message);
+            throw new ArchiveCorruptionException(issue.Message);
     }
 
     private RarLegacyVolumeSources? _rarLegacySnapshots;
@@ -26,7 +26,7 @@ public sealed partial class ArchiveInspection {
         _rarLegacySnapshots = snapshots;
         InputLength = snapshots.Length;
         VolumeCount = snapshots.Volumes.Count;
-        Format = ArchiveFormat.RarLegacy;
+        Kind = ArchiveFormatKind.RarLegacy;
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         try {
             _rarLegacy = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming,
@@ -39,8 +39,8 @@ public sealed partial class ArchiveInspection {
         }
     }
 
-    private static IReadOnlyList<ArchiveInspectionEntry> ReadRarLegacyInventory(RarLegacyArchive archive, CancellationToken token) {
-        var entries = new List<ArchiveInspectionEntry>(archive.Members.Count);
+    private static IReadOnlyList<ArchiveEntry> ReadRarLegacyInventory(RarLegacyArchive archive, CancellationToken token) {
+        var entries = new List<ArchiveEntry>(archive.Members.Count);
         foreach (var member in archive.Members) {
             token.ThrowIfCancellationRequested();
             ArchiveInspectionDiagnostic? diagnostic = member.IsDirectory
@@ -50,9 +50,9 @@ public sealed partial class ArchiveInspection {
                 : member.Method != RarLegacyArchive.Stored
                     ? new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
                     : new ArchiveInspectionDiagnostic("RAR_LEGACY_STORED_VERSION", "The legacy RAR stored-member version is unsupported.");
-            ArchiveCompression compression = member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Store
+            ArchiveCompression compression = member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Stored
                 : member.CanRead ? ArchiveCompression.RarLegacy : ArchiveCompression.Unknown;
-            entries.Add(new ArchiveInspectionEntry(entries.Count, member.Name, null, member.RelativePath, member.Length,
+            entries.Add(new ArchiveEntry(entries.Count, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 member.Method, null, null, null, null, null, diagnostic, isDirectory: member.IsDirectory,
                 compressedLength: member.PackedLength));
@@ -98,7 +98,7 @@ public sealed partial class ArchiveInspection {
         var members = new List<ArchiveReadMember>(ordinals.Count);
         try {
             var payloads = archive.ReadSelectedPayloads(selection!, token);
-            foreach (ArchiveInspectionEntry entry in plan.Entries) {
+            foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
                 members.Add(new ArchiveReadMember(entry, new MemoryStream(payloads[entry.Ordinal], writable: false)));
             }

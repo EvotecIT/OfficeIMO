@@ -8,7 +8,7 @@ public sealed class MsiSequenceValidationTests {
         using var fixture = new ArchiveFixtures();
         byte[] package = ArchiveFixtures.MsiFiles(false, true, 1, null,
             new MsiFixtureFile("First.adml"), new MsiFixtureFile("Second.adml", "world"));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(package), fixture.Destination, new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.Contains("sequence", error.Message);
         AssertNoOutput(fixture);
@@ -20,7 +20,7 @@ public sealed class MsiSequenceValidationTests {
     public void FirstMediaDiskMustBeOneEvenForExcludedFiles(bool exclude) {
         using var fixture = new ArchiveFixtures();
         byte[] package = ArchiveFixtures.MsiFiles(false, false, 2, null, new MsiFixtureFile("Template.adml"));
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(package), fixture.Destination, new ArchiveExtractionOptions { IncludeFile = _ => !exclude }));
         Assert.Contains("DiskId", error.Message);
         AssertNoOutput(fixture);
@@ -61,7 +61,7 @@ public sealed class MsiSequenceValidationTests {
         Action extract = () => ArchiveExtractor.Extract(fixture.Package(package), fixture.Destination,
             new ArchiveExtractionOptions { MaxCabinetCount = defect == 0 ? 1 : 2, IncludeFile = _ => !exclude });
         if (defect == 0) Assert.Equal("MaxCabinetCount", Assert.Throws<OfficeInspectionResourceLimitException>(extract).LimitName);
-        else Assert.Throws<InvalidDataException>(extract);
+        else Assert.Throws<ArchiveCorruptionException>(extract);
         AssertNoOutput(fixture);
     }
 

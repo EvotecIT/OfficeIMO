@@ -1,41 +1,5 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>The declared archive member or containing folder compression, without implying that its payload has been decoded.</summary>
-public enum ArchiveCompression {
-    /// <summary>No CAB folder compression applies, for example for external MSI source files.</summary>
-    None,
-    /// <summary>Stored, uncompressed member or folder bytes.</summary>
-    Store,
-    /// <summary>MSZIP compressed CAB folder bytes.</summary>
-    MsZip,
-    /// <summary>LZX compressed CAB folder bytes.</summary>
-    Lzx,
-    /// <summary>Quantum compression, which is inventoried but cannot be decoded.</summary>
-    Quantum,
-    /// <summary>An unrecognized or unsupported compression method.</summary>
-    Unknown,
-    /// <summary>Raw Deflate compression, including ZIP method 8 and 7z Deflate.</summary>
-    Deflate,
-    /// <summary>LZMA1 compression, including 7z, ZIP method 14 and LZMA-alone.</summary>
-    Lzma,
-    /// <summary>7z LZMA2 compression.</summary>
-    Lzma2,
-    /// <summary>ZIP Zstandard compression (method 93).</summary>
-    Zstandard,
-    /// <summary>RAR5 member compression using the supported managed decoder profile.</summary>
-    Rar5,
-    /// <summary>bzip2 compression, including ZIP method 12 and 7z BZip2.</summary>
-    BZip2,
-    /// <summary>Deflate64 compression with a 64 KiB history.</summary>
-    Deflate64,
-    /// <summary>A 7z BCJ2 folder combines four lanes with optional upstream compression.</summary>
-    Bcj2,
-    /// <summary>ZIP XZ compression (method 95).</summary>
-    Xz,
-    /// <summary>Legacy RAR version 29, method 0x33, using a supported general LZ profile.</summary>
-    RarLegacy
-}
-
 /// <summary>A passive inventory diagnostic. Inventory support does not verify payload integrity.</summary>
 public sealed class ArchiveInspectionDiagnostic {
     internal ArchiveInspectionDiagnostic(string code, string message) { Code = code; Message = message; }
@@ -45,9 +9,9 @@ public sealed class ArchiveInspectionDiagnostic {
     public string Message { get; }
 }
 
-/// <summary>One authored ZIP/CAB record or MSI File row. Names and aliases are never coalesced.</summary>
-public sealed class ArchiveInspectionEntry {
-    internal ArchiveInspectionEntry(int ordinal, string rawName, string? rawFileName, string? authoredPath,
+/// <summary>One authored archive member, MSI File row or compressed-stream payload. Names and aliases are never coalesced.</summary>
+public sealed class ArchiveEntry {
+    internal ArchiveEntry(int ordinal, string rawName, string? rawFileName, string? authoredPath,
         long length, string? cabinetName, int? cabinetOrdinal, int? sequence,
         ArchiveCompression compression, ushort? rawCompression, int? folderOrdinal,
         long? folderCompressedBytes, long? folderExpandedBytes, int? folderFrameCount, int? folderChecksumFrameCount,
@@ -62,7 +26,11 @@ public sealed class ArchiveInspectionEntry {
         Compression = compression; RawCompression = rawCompression; FolderOrdinal = folderOrdinal;
         FolderCompressedBytes = folderCompressedBytes; FolderExpandedBytes = folderExpandedBytes; Diagnostic = diagnostic;
         FolderFrameCount = folderFrameCount; FolderChecksumFrameCount = folderChecksumFrameCount;
+        Path = OfficeIMO.Core.Internal.OfficeArchiveSafety.NormalizeEntryName(authoredPath ?? rawName);
     }
+    /// <summary>Member path with forward slashes and without leading "./" segments, taken from the authored path or raw name.
+    /// Directory paths keep their trailing slash. The path is not validated: extraction and traversal reject unsafe paths.</summary>
+    public string Path { get; }
     /// <summary>Kind of the authored member.</summary>
     public ArchiveEntryKind Kind { get; }
     /// <summary>Whether the record declares a directory.</summary>
@@ -110,10 +78,51 @@ public sealed class ArchiveInspectionEntry {
     /// <summary>Number of logical frames with at least one nonzero physical CAB checksum declaration.
     /// A successful read verifies all declared checksums on the frame pieces. These are corruption checks.</summary>
     public int? FolderChecksumFrameCount { get; }
+    /// <summary>Creation time carried by the member, when the format records one.</summary>
+    public DateTimeOffset? CreationTime { get; internal set; }
+    /// <summary>Last access time carried by the member, when the format records one.</summary>
+    public DateTimeOffset? LastAccessTime { get; internal set; }
+    /// <summary>Owner and group recorded in the archive. Extraction never applies ownership.</summary>
+    public ArchiveOwner? Owner { get; internal set; }
+    /// <summary>Kind of authored link or redirection, when the member is one. Extraction never creates or follows links.</summary>
+    public ArchiveLinkKind? LinkKind { get; internal set; }
+    /// <summary>Whether the authored link target is declared as a directory.</summary>
+    public bool LinkTargetIsDirectory { get; internal set; }
+    /// <summary>Declared decoder dictionary size in bytes, when the format records one per member.</summary>
+    public long? DictionarySize { get; internal set; }
     /// <summary>True when the declared source and codec can be read. Checksums and decoded integrity are verified by OpenRead.</summary>
     public bool CanRead => Diagnostic == null;
     /// <summary>The reason the member cannot be read through this managed inspection profile.</summary>
     public ArchiveInspectionDiagnostic? Diagnostic { get; }
+}
+
+/// <summary>Owner and group recorded for an archive member.</summary>
+public sealed class ArchiveOwner {
+    internal ArchiveOwner(string? userName, string? groupName, ulong? userId, ulong? groupId) {
+        UserName = userName; GroupName = groupName; UserId = userId; GroupId = groupId;
+    }
+    /// <summary>Recorded user name, decoded as UTF-8.</summary>
+    public string? UserName { get; }
+    /// <summary>Recorded group name, decoded as UTF-8.</summary>
+    public string? GroupName { get; }
+    /// <summary>Recorded numeric user id.</summary>
+    public ulong? UserId { get; }
+    /// <summary>Recorded numeric group id.</summary>
+    public ulong? GroupId { get; }
+}
+
+/// <summary>The kinds of link or redirection an archive member can declare.</summary>
+public enum ArchiveLinkKind {
+    /// <summary>A Unix symbolic link.</summary>
+    SymbolicLink,
+    /// <summary>A Windows symbolic link.</summary>
+    WindowsSymbolicLink,
+    /// <summary>A Windows directory junction.</summary>
+    WindowsJunction,
+    /// <summary>A hard link to another member.</summary>
+    HardLink,
+    /// <summary>A file whose data is stored under another member name.</summary>
+    FileCopy
 }
 
 /// <summary>One inert raw stream in an ordinary MSI compound database, including metadata, Binary content and cabinets.</summary>

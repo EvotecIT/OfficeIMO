@@ -18,7 +18,7 @@ internal sealed partial class ArchiveLimits {
                 return Exceeded(nameof(ArchiveInspectionOptions.MaxDirectoryRecords), directoryMaximum.Value, error);
             case "CAB_COMPRESSION": case "CAB_MULTIPART": case "CAB_LZX_WINDOW": case "CAB_NAME_ENCODING":
                 return new NotSupportedException(error.Code + ": " + error.Message, error);
-            default: return new InvalidDataException(error.Code + ": " + error.Message, error);
+            default: return new ArchiveCorruptionException(error.Code + ": " + error.Message, error);
         }
     }
 

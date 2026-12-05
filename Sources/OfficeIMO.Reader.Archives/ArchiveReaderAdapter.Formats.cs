@@ -6,45 +6,45 @@ internal static partial class ArchiveReaderAdapter {
     /// <summary>Reads an indexed container through <see cref="ArchiveInspector"/>, which
     /// verifies every member it returns. Wanted members of a shared folder or solid group are read together.
     /// Members the inventory cannot read become warnings.</summary>
-    private static IEnumerable<ReaderChunk> ReadInspected(Stream source, ArchiveFormat format, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
+    private static IEnumerable<ReaderChunk> ReadInspected(Stream source, ArchiveFormatKind format, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         source.Position = 0;
         ArchiveInspection inspection;
         var data = new Dictionary<int, byte[]>();
         var failures = new Dictionary<int, Exception>();
-        ArchiveInspectionEntry[] members;
+        ArchiveEntry[] members;
         var warnings = new SelectionWarnings();
-        bool groupedFolders = format is ArchiveFormat.Cab or ArchiveFormat.Msi or ArchiveFormat.SevenZip;
+        bool groupedFolders = format is ArchiveFormatKind.Cab or ArchiveFormatKind.Msi or ArchiveFormatKind.SevenZip;
         try {
             // Solid archives enforce declared sizes during inventory. TAR also checks the selected total before emission.
-            ArchiveInspectionOptions options = InspectionOptions(context.Traversal, budget);
-            options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryUncompressedBytes ?? long.MaxValue);
-            options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxTotalUncompressedBytes ?? long.MaxValue);
+            ArchiveInspectionOptions options = InspectionOptions(context.Archive, budget);
+            options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
+            options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
             inspection = ArchiveInspection.UsesStreamInventory(format)
                 ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, ArchiveFileName(archivePath))
                 : ArchiveInspector.Open(source, options, context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
-        bool legacySolid = inspection.Format == ArchiveFormat.RarLegacy && inspection.HasRarGroupedReads;
-        int? SolidGroup(ArchiveInspectionEntry entry) => legacySolid
+        bool legacySolid = inspection.Kind == ArchiveFormatKind.RarLegacy && inspection.HasRarGroupedReads;
+        int? SolidGroup(ArchiveEntry entry) => legacySolid
             ? inspection.RarLegacySolidGroup(entry.Ordinal) : entry.Rar5SolidGroupOrdinal;
-        bool Grouped(ArchiveInspectionEntry entry) => groupedFolders || SolidGroup(entry).HasValue;
+        bool Grouped(ArchiveEntry entry) => groupedFolders || SolidGroup(entry).HasValue;
 
         using (inspection) {
             try {
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory),
-                    entry => MemberName(entry, inspection.Format), archivePath, warnings, context);
+                    entry => MemberName(entry, inspection.Kind), archivePath, warnings, context);
                 inspection.ReserveTarSelection(members.Where(entry =>
-                    CanReadMember(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context)), context.Token);
+                    CanReadMember(MemberName(entry, inspection.Kind), entry.Length, nestedDepth, context)), context.Token);
                 // Read one shared group at a time so damage remains local to that group.
                 var folders = members.Where(entry => Grouped(entry) && entry.Diagnostic == null
-                        && Admit(MemberName(entry, inspection.Format), entry.Length, nestedDepth, context))
+                        && Admit(MemberName(entry, inspection.Kind), entry.Length, nestedDepth, context))
                     .GroupBy(entry => (entry.CabinetName, SolidGroup(entry) ?? entry.FolderOrdinal ?? -entry.Ordinal - 1))
                     .Select(group => group.Select(entry => entry.Ordinal).ToArray()).ToArray();
                 foreach (int[] folder in folders) {
                     try {
-                        if (inspection.Format == ArchiveFormat.Rar5) {
+                        if (inspection.Kind == ArchiveFormatKind.Rar5) {
                             inspection.ReadRar5MembersForIngestion(folder, data.Add, context.Token);
                             continue;
                         }
@@ -74,12 +74,12 @@ internal static partial class ArchiveReaderAdapter {
             }
 
             foreach (ReaderChunk warning in warnings.Chunks(archivePath, context)) yield return warning;
-            var names = members.Select(entry => MemberName(entry, inspection.Format)).ToList();
+            var names = members.Select(entry => MemberName(entry, inspection.Kind)).ToList();
             var duplicates = new HashSet<string>(names.GroupBy(name => name, StringComparer.Ordinal).Where(group => group.Count() > 1)
                 .Select(group => group.Key), StringComparer.Ordinal);
-            foreach (ArchiveInspectionEntry entry in members) {
+            foreach (ArchiveEntry entry in members) {
                 context.Token.ThrowIfCancellationRequested();
-                string name = MemberName(entry, inspection.Format);
+                string name = MemberName(entry, inspection.Kind);
                 string entryArchivePath = duplicates.Contains(name) ? DuplicatePath(archivePath, entry.Ordinal) : archivePath;
                 if (entry.Diagnostic != null) {
                     yield return BuildWarningChunk(context.Source, entryArchivePath, name, context.Warnings.Next(),
@@ -98,11 +98,11 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     /// <summary>Uses the authored TAR name after removing its conventional leading './'.</summary>
-    private static string MemberName(ArchiveInspectionEntry entry, ArchiveFormat format) {
+    private static string MemberName(ArchiveEntry entry, ArchiveFormatKind format) {
         string raw = entry.AuthoredPath ?? entry.RawName;
-        if (format == ArchiveFormat.Tar || format == StreamCodecs.TarFormat(StreamCodecs.Of(format)))
+        if (format == ArchiveFormatKind.Tar || format == StreamCodecs.TarFormat(StreamCodecs.Of(format)))
             raw = TarArchiveContent.RelativeName(raw) ?? string.Empty;
-        if (format == ArchiveFormat.Cpio) raw = CpioArchiveDirectory.RelativeName(raw) ?? string.Empty;
+        if (format == ArchiveFormatKind.Cpio) raw = CpioArchiveDirectory.RelativeName(raw) ?? string.Empty;
         return raw.Replace('\\', '/');
     }
 }

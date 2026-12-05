@@ -14,8 +14,9 @@ namespace OfficeIMO.Archives {
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
         /// <exception cref="ArchivePasswordException">A selected encrypted ZIP, 7z or RAR5 member has no password.</exception>
-        public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) =>
-            PlanRead(ordinals, cancellationToken, out _, out _);
+        public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) {
+            try { return PlanRead(ordinals, cancellationToken, out _, out _); } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
+        }
 
         private ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken,
             out Rar5Archive.ReadSelection? rar5Plan, out RarLegacyArchive.ReadSelection? rarLegacyPlan) {
@@ -23,7 +24,7 @@ namespace OfficeIMO.Archives {
                 ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
                 ArgumentNullException.ThrowIfNull(ordinals);
                 if (ordinals.Count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
-                var entries = new ArchiveInspectionEntry[ordinals.Count];
+                var entries = new ArchiveEntry[ordinals.Count];
                 var seen = new HashSet<int>();
                 var folders = new HashSet<(string Cabinet, int Folder)>();
                 HashSet<(int Power, string Salt)>? plannedSevenZipKeys = null;
@@ -44,7 +45,7 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
-                    if (Format == ArchiveFormat.Zip) {
+                    if (Kind == ArchiveFormatKind.Zip) {
                         _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);

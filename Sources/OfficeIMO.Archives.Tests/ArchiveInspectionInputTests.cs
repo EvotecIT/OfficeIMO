@@ -28,7 +28,7 @@ namespace OfficeIMO.Archives.Tests {
             var source = new PaddedZipInput((long)int.MaxValue + 4096);
             var inspection = ArchiveInspector.OpenZipSnapshot(source,
                 new() { MaxInputBytes = source.Length }, CancellationToken.None);
-            Assert.Single(ArchiveReader.TraverseZip(inspection).Entries);
+            Assert.Single(inspection.Traverse().Entries);
             using var payload = inspection.OpenRead(0);
             inspection.Dispose();
             Assert.False(source.CanRead);
@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void FailedZipInventoryClosesItsOwnedSnapshot() {
             var source = new MemoryStream(new byte[22]);
-            Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenZipSnapshot(source, new(), CancellationToken.None));
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipSnapshot(source, new(), CancellationToken.None));
             Assert.False(source.CanRead);
         }
 
@@ -50,7 +50,7 @@ namespace OfficeIMO.Archives.Tests {
                 new() { MaxInputBytes = source.Length }, CancellationToken.None, leaveOpen: true);
             Assert.Equal(7, source.Position);
             Assert.Equal(source.Length, inspection.ResourceUsage.InputBytes);
-            Assert.Single(ArchiveReader.TraverseZip(inspection).Entries);
+            Assert.Single(inspection.Traverse().Entries);
             using var payload = inspection.OpenRead(0);
             Assert.Equal(7, source.Position);
             inspection.Dispose();
@@ -63,7 +63,7 @@ namespace OfficeIMO.Archives.Tests {
         public void BorrowedZipSnapshotKeepsItsSourceOnInventoryAndAdmissionFailure() {
             using var malformed = new MemoryStream(new byte[22]);
             malformed.Position = 3;
-            Assert.Throws<InvalidDataException>(() => ArchiveInspector.OpenZipSnapshot(malformed, new(),
+            Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenZipSnapshot(malformed, new(),
                 CancellationToken.None, leaveOpen: true));
             Assert.True(malformed.CanRead);
             Assert.Equal(3, malformed.Position);

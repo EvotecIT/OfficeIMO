@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveExtractor {
     /// <summary>Verifies a complete, explicitly ordered cabinet set and publishes selected portable members together.
     /// Streams are consumed from their current positions and left open. Embedded links never select other sources.</summary>
-    public static ArchiveExtractionResult ExtractCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(orderedVolumes);
         return ExtractCabinetVolumes(destinationDirectory, options, cancellationToken,
@@ -17,7 +17,7 @@ public static partial class ArchiveExtractor {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDirectory);
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         cancellationToken.ThrowIfCancellationRequested();
-        RequireAllowedFormat(limits, ArchiveFormat.Cab);
+        RequireAllowedFormat(limits, ArchiveFormatKind.Cab);
         var output = ResolveDestination(destinationDirectory);
         byte[][] volumes = snapshot(limits);
         const int directoryRecords = ArchiveInspectionOptions.DefaultMaxDirectoryRecords;
@@ -38,7 +38,7 @@ public static partial class ArchiveExtractor {
             selected.Add(member.Ordinal);
             targets[member.Ordinal] = path;
         }
-        return Publish(output, limits, ArchiveFormat.Cab, cancellationToken, (staging, files) => {
+        return Publish(output, limits, ArchiveFormatKind.Cab, cancellationToken, (staging, files) => {
             long total = 0;
             cabinet.ExtractSelected(selected, limits.Expanded, limits.DecompressionWork,
                 (ordinal, bytes) => WriteBytes(staging, targets[ordinal], bytes, limits, files, ref total, cancellationToken), cancellationToken);

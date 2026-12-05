@@ -28,7 +28,7 @@ public sealed class MsiPassiveMetadataTests {
     [Fact]
     public void RejectsAmbiguousAuthoredProductIdentityAndRestoresInputPosition() {
         using var source = new MemoryStream(ArchiveFixtures.MsiMetadataOnly(duplicateProperty: true)) { Position = 10 };
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.ReadMsiMetadata(source));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.ReadMsiMetadata(source));
         Assert.Contains("repeats an identifier", error.Message);
         Assert.Equal(10, source.Position);
     }

@@ -6,14 +6,14 @@ public static partial class ArchiveExtractor {
     /// <summary>Verifies and extracts a complete legacy RAR set supplied in contiguous volume order. Accepts authored
     /// .partNN.rar or .rar/.rNN filenames. Each source file closes after copying to the private input snapshot.
     /// Extracted files are published only after selected data verifies.</summary>
-    public static ArchiveExtractionResult ExtractRarLegacyVolumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractRarLegacyVolumes(IReadOnlyList<string> volumePaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ExtractRarLegacyVolumes(destinationDirectory, options, cancellationToken,
             limits => RarLegacyVolumeSources.SnapshotPaths(volumePaths, limits, cancellationToken));
 
     /// <summary>Verifies and extracts a complete legacy RAR set from caller-owned volumes. Each source is consumed
     /// from its current position through EOF and left open. Files are published only after complete verification.</summary>
-    public static ArchiveExtractionResult ExtractRarLegacyVolumes(IReadOnlyList<Stream> volumes, string destinationDirectory,
+    internal static ArchiveExtractionResult ExtractRarLegacyVolumes(IReadOnlyList<Stream> volumes, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ExtractRarLegacyVolumes(destinationDirectory, options, cancellationToken,
             limits => RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken));
@@ -24,10 +24,10 @@ public static partial class ArchiveExtractor {
         token.ThrowIfCancellationRequested();
         var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
         var output = ResolveDestination(destinationDirectory);
-        RequireAllowedFormat(limits, ArchiveFormat.RarLegacy);
+        RequireAllowedFormat(limits, ArchiveFormatKind.RarLegacy);
         using var snapshots = snapshot(limits);
         var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);
-        return Publish(output, limits, ArchiveFormat.RarLegacy, token,
+        return Publish(output, limits, ArchiveFormatKind.RarLegacy, token,
             (staging, files) => StageRarLegacy(archive, staging, limits, files, token));
     }
 

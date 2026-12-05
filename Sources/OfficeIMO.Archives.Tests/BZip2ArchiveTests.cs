@@ -41,7 +41,7 @@ public sealed class BZip2ArchiveTests {
         using var source = File.OpenRead(Fixture(file));
         ArchiveCorruptionException failure = Assert.Throws<ArchiveCorruptionException>(() => BZip2Archive.Decompress(source, Stream.Null));
         Assert.Equal("bzip2", failure.Format);
-        Assert.InRange(failure.Offset, 0, source.Length);
+        Assert.InRange(failure.Offset ?? -1, 0, source.Length);
     }
 
     [Fact]
@@ -77,23 +77,24 @@ public sealed class BZip2ArchiveTests {
     }
 
     [Theory]
-    [InlineData("reference-payload.bz2", ArchiveFormat.BZip2, "reference-payload")]
-    [InlineData("gnu-reference.tar.bz2", ArchiveFormat.TarBZip2, "payload.bin")]
-    [InlineData("concat-inside-tar.tar.bz2", ArchiveFormat.TarBZip2, "payload.bin")]
-    [InlineData("reference-bzip2.zip", ArchiveFormat.Zip, "payload.bin")]
-    [InlineData("python-bzip2-descriptor.zip", ArchiveFormat.Zip, "payload.bin")]
-    [InlineData("python-bzip2-zip64-descriptor.zip", ArchiveFormat.Zip, "payload.bin")]
-    [InlineData("reference-bzip2.7z", ArchiveFormat.SevenZip, "payload.bin")]
-    [InlineData("crc-free-bzip2.7z", ArchiveFormat.SevenZip, "payload.bin")]
-    public void ArchiveRoutesVerifyAndPublishNativeProducerPayloads(string file, ArchiveFormat format, string name) {
+    [InlineData("reference-payload.bz2", nameof(ArchiveFormat.BZip2), "reference-payload")]
+    [InlineData("gnu-reference.tar.bz2", nameof(ArchiveFormat.TarBZip2), "payload.bin")]
+    [InlineData("concat-inside-tar.tar.bz2", nameof(ArchiveFormat.TarBZip2), "payload.bin")]
+    [InlineData("reference-bzip2.zip", nameof(ArchiveFormat.Zip), "payload.bin")]
+    [InlineData("python-bzip2-descriptor.zip", nameof(ArchiveFormat.Zip), "payload.bin")]
+    [InlineData("python-bzip2-zip64-descriptor.zip", nameof(ArchiveFormat.Zip), "payload.bin")]
+    [InlineData("reference-bzip2.7z", nameof(ArchiveFormat.SevenZip), "payload.bin")]
+    [InlineData("crc-free-bzip2.7z", nameof(ArchiveFormat.SevenZip), "payload.bin")]
+    public void ArchiveRoutesVerifyAndPublishNativeProducerPayloads(string file, string formatName, string name) {
+        ArchiveFormat format = ArchiveTestFormats.Named(formatName);
         string path = Fixture(file);
         byte[] expected = File.ReadAllBytes(Fixture("payload.bin"));
         using var output = new ArchiveFixtures();
         using var archive = ArchiveInspector.Open(path);
         Assert.Equal(format, archive.Format);
-        ArchiveInspectionEntry entry = Assert.Single(archive.Entries);
+        ArchiveEntry entry = Assert.Single(archive.Entries);
         Assert.Equal(name, entry.RawName);
-        if (format is ArchiveFormat.Zip or ArchiveFormat.SevenZip) Assert.Equal(ArchiveCompression.BZip2, entry.Compression);
+        if (format == ArchiveFormat.Zip || format == ArchiveFormat.SevenZip) Assert.Equal(ArchiveCompression.BZip2, entry.Compression);
         ArchiveMemberVerification verification = Assert.Single(archive.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Verified, verification.Status);
         Assert.True(verification.IntegrityChecks.HasFlag(ArchiveIntegrityChecks.Checksum));
@@ -165,7 +166,7 @@ public sealed class BZip2ArchiveTests {
         using var output = new ArchiveFixtures();
         string path = Path.Combine(output.Root, "payload.tar.bz2");
         TarArchiveWriter.Create(path, new[] { ArchiveWriteEntry.File("payload.bin", payload) },
-            new TarArchiveWriterOptions { Compression = TarCompression.BZip2 });
+            new TarArchiveWriterOptions { Compression = ArchiveCompression.BZip2 });
         Assert.Equal(ArchiveFormat.TarBZip2, ArchiveExtractor.Extract(path, output.Destination).Format);
         Assert.Equal(payload, File.ReadAllBytes(Path.Combine(output.Destination, "payload.bin")));
     }

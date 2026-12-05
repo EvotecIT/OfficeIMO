@@ -11,8 +11,8 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("window-shrink-above-new-cap", "05-06-07-08-09")]
     [InlineData("reset-to-larger-window", "05-06-07-08-09")]
     public void ReadsRequiredSolidStateWhenOnlyTheDependentFileIsSelected(string fixture, string expected) {
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "z.bin" };
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar"), options));
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "z.bin" };
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5(Fixture(fixture + ".rar"), options));
         Assert.Equal("z.bin", member.RelativePath);
         Assert.Equal(expected, BitConverter.ToString(member.Data));
     }
@@ -107,7 +107,7 @@ public sealed partial class Rar5ArchiveTests {
         using var output = new MemoryStream();
         Assert.True(inspection.Entries[1].CanRead);
 
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(1, output));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, output));
         Assert.Contains("a.bin", error.Message, StringComparison.Ordinal);
         Assert.Contains("filter region", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, output.Length);
@@ -117,10 +117,10 @@ public sealed partial class Rar5ArchiveTests {
     public void ReadsASecondSolidGroupWithoutTouchingCorruptEarlierPackedData() {
         byte[] bytes = Fixture("reset-after-two.rar");
         bytes[44] ^= 0x20; // Reserved bit in the first group's first compressed block.
-        Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(bytes));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(bytes));
 
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "d.bin" };
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadRar5(bytes, options));
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "d.bin" };
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadRar5(bytes, options));
         Assert.Equal("d.bin", member.RelativePath);
         using var content = new MemoryStream(member.Data, writable: false);
         Assert.Equal("5a1d1a0fd4dc82c0eb2d1710b887a3f641772304f52bacb064a71e938a9e1c25", Sha256(content));
@@ -131,17 +131,17 @@ public sealed partial class Rar5ArchiveTests {
         byte[] bytes = Fixture("missing-solid-predecessor.rar");
         using var source = new MemoryStream(bytes, writable: false);
         Assert.False(Assert.Single(ArchiveReader.InspectRar5(source).Entries).CanRead);
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadRar5(bytes));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadRar5(bytes));
         Assert.Contains("no preceding compressed group", error.Message, StringComparison.Ordinal);
         source.Position = 0;
         using var inspection = ArchiveInspector.Open(source);
         ArchiveMemberVerification outcome = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
         Assert.Equal("RAR5_STRUCTURE", outcome.Code);
-        Assert.Throws<InvalidDataException>(() => inspection.PlanRead(new[] { 0 }));
-        Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.PlanRead(new[] { 0 }));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.OpenRead(0));
         using var output = new MemoryStream();
-        Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, output));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, output));
         Assert.Equal(0, output.Length);
     }
 
@@ -160,7 +160,7 @@ public sealed partial class Rar5ArchiveTests {
             Assert.Equal("a.bin", first.Entry.RawName);
             Assert.Equal(ArchiveVerificationStatus.Verified, first.Status);
         });
-        Assert.Throws<InvalidDataException>(() => inspection.ReadMembers(ordinals, 11));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadMembers(ordinals, 11));
     }
 
     private static void CorruptSolidTailChecksum(byte[] bytes) {

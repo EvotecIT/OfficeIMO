@@ -17,7 +17,7 @@ public sealed class SevenZipBcj2Tests {
     public void ReadsDeclaredLanesAndReconstructsOriginalBytes(string archive, string source) {
         byte[] wire = Fixture(archive);
         byte[] expected = Fixture(source);
-        var options = new ArchiveReadOptions { MaxEntryCount = 1 };
+        var options = new ArchiveMemberReadOptions { MaxEntryCount = 1 };
         using var stream = new MemoryStream(wire, writable: false);
 
         var entry = Assert.Single(ArchiveReader.ListSevenZip(stream, options));
@@ -45,7 +45,7 @@ public sealed class SevenZipBcj2Tests {
         using var stream = new MemoryStream(Fixture("separate-folder-reset.7z"), writable: false);
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ListSevenZip(stream, new ArchiveReadOptions { MaxEntryCount = 1 }));
+            ArchiveReader.ListSevenZip(stream, new ArchiveMemberReadOptions { MaxEntryCount = 1 }));
 
         Assert.Equal("7z packed stream count", error.LimitName);
         Assert.Equal(4, error.Maximum);
@@ -88,7 +88,7 @@ public sealed class SevenZipBcj2Tests {
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
 
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(selected.Ordinal, destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(selected.Ordinal, destination));
 
         Assert.Contains("member checksum", error.Message);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
@@ -105,7 +105,7 @@ public sealed class SevenZipBcj2Tests {
     [InlineData("independent-extra-service.7z", "lane 3 has unused bytes")]
     [InlineData("terminal-permuted-bad-packed-crc.7z", "packed stream checksum")]
     public void RejectsCorruptionAtTheDeclaredLaneBoundary(string archive, string diagnostic) {
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ReadSevenZip(Fixture(archive)));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadSevenZip(Fixture(archive)));
 
         Assert.Contains(diagnostic, error.Message);
     }
@@ -237,12 +237,12 @@ public sealed class SevenZipBcj2Tests {
 
     [Fact]
     public void ChargesUpstreamDecoderWorkBeyondTheBcj2Scan() {
-        var options = new ArchiveReadOptions { MaxDecompressionWorkBytes = 32 * 1024 };
+        var options = new ArchiveMemberReadOptions { MaxDecompressionWorkBytes = 32 * 1024 };
 
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             ArchiveReader.ReadSevenZip(Fixture("graph-main-only-lzma2.7z"), options));
 
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveMemberReadOptions.MaxDecompressionWorkBytes), error.LimitName);
     }
 
     private static byte[] Fixture(string name) =>
