@@ -5,7 +5,7 @@ internal sealed record ReportPageVerticalLine(int StartBand, int EndBand, int Re
     double Left, double StartOffset, double EndOffset, double Thickness);
 
 /// <summary>Resolves each rule's endpoints from actual band placements on the current page.</summary>
-internal sealed class ReportPageVerticalLinePlacement(ReportSection section, IReadOnlyList<ReportPageVerticalLine> lines) {
+internal sealed class ReportPageVerticalLinePlacement(IReadOnlyList<ReportPageVerticalLine> lines) {
     private readonly Dictionary<int, (PlacedBand First, PlacedBand Last)> _bands = new();
 
     internal void Record(ReportBand band, double top) {
@@ -16,7 +16,7 @@ internal sealed class ReportPageVerticalLinePlacement(ReportSection section, IRe
         }
     }
 
-    internal void EndPage(List<PlacedReportItem> items, double? pageFooterTop, ReportScope scope, CancellationToken token) {
+    internal void EndPage(List<PlacedReportItem> items, ReportSection section, double? pageFooterTop, ReportScope scope, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         scope.SpendWork(lines.Count);
         var rules = new List<PlacedReportItem>(lines.Count);

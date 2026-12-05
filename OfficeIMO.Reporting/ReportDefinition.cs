@@ -74,23 +74,25 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
         }
 
-        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
-        var fontDiagnostics = (outputs & renderedPages) != 0 && PageFontDiagnostic is { } font
-            ? new[] { font } : Array.Empty<OfficeDiagnostic>();
-        var flowDiagnostics = (outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)
-            ? new[] { ReportFlowSection.ColumnLayoutLoss }
-            : Array.Empty<OfficeDiagnostic>();
-        var diagnostics = presentation
-            ? _sections.SelectMany(section => SectionCharts(section).Select(chart => chart.Diagnostic)
-                .Concat((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination
-                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).Concat(fontDiagnostics).Concat(flowDiagnostics).ToArray()
-            : Array.Empty<OfficeDiagnostic>();
+        var diagnostics = presentation ? DescribePresentationLoss(outputs).Concat(
+            PositionedSubreports?.Invocations().Select(child => child.Definition).Distinct().SelectMany(child => child.DescribePresentationLoss(outputs))
+                ?? Enumerable.Empty<OfficeDiagnostic>()).ToArray() : Array.Empty<OfficeDiagnostic>();
         if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
             var diagnostic = diagnostics[0];
             throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
         }
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
             presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
+    }
+
+    private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
+        foreach (var section in _sections) {
+            foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
+            if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
+        }
+        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
+        if ((outputs & renderedPages) != 0 && PageFontDiagnostic is { } font) yield return font;
+        if ((outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)) yield return ReportFlowSection.ColumnLayoutLoss;
     }
 
     private static IEnumerable<ReportColumnChartItem> SectionCharts(ReportSection section) =>

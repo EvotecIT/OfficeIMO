@@ -27,7 +27,7 @@ internal sealed partial class CrystalLayoutReader {
         canGrow = grow == 1;
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
-        if (allowLegacyProperties && _isVersionTen && !_subreport && wrapper.Remaining == 11 * 8) {
+        if (allowLegacyProperties && UsesLegacyPositionedLayout && wrapper.Remaining == 11 * 8) {
             Require(visible == 1 && !canGrow && format.Matches(AnchoredObjectFormatTail), "Legacy object formatting");
             ReadUnsetReferences(wrapper, 11);
             visibility = default;

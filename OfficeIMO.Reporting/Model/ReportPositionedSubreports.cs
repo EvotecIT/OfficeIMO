@@ -53,7 +53,7 @@ internal sealed class ReportPositionedSubreports {
     private static bool MatchesParentBand(ReportPositionedBandItem band, ReportLinkedDataPlan links) =>
         links.Band switch {
             ReportBandKind.Detail => band.DetailDataset == links.ParentDataset!.Name && band.LastRecordDataset is null,
-            ReportBandKind.ReportHeader => band.DetailDataset is null && band.LastRecordDataset is null,
+            ReportBandKind.ReportHeader or ReportBandKind.PageHeader => band.DetailDataset is null && band.LastRecordDataset is null,
             ReportBandKind.ReportFooter => band.DetailDataset is null && band.LastRecordDataset == links.ParentDataset?.Name,
             _ => false
         };
@@ -95,7 +95,9 @@ internal sealed class ReportPositionedSubreports {
         if (definition.Sections.Count != 1 || definition.PositionedSubreports is not null) throw Unsupported(item);
         var section = definition.Sections[0];
         var pageBands = section.PageBands;
-        if (section.HasAnchoredDrawings || pageBands is { Header.Count: > 0 } or { Footer.Count: > 0 }
+        if (section.SpanningBoxes is { Count: > 0 } || section.HasDetailColumns
+            || (section.PageVerticalLines is { Count: > 0 } && (item.Site.Band != ReportBandKind.PageHeader || item.CanContinue))
+            || pageBands is { Header.Count: > 0 } or { Footer.Count: > 0 }
             or { RequiresPageScope: true } or { FirstPageHeaderRequiresPageCount: true }) throw Unsupported(item);
         foreach (var header in pageBands?.FirstPageHeader ?? Array.Empty<ReportItem>()) {
             if (header is not ReportPositionedBandItem band) throw Unsupported(item);
@@ -160,6 +162,8 @@ internal sealed class ReportPositionedSubreports {
     private static ReportBand MeasureSection(ReportSubreportItem item, ReportSection section, double width, ReportScope scope,
         CancellationToken token) {
         var items = new List<PlacedReportItem>();
+        var rules = section.PageVerticalLines is { Count: > 0 } lines ? new ReportPageVerticalLinePlacement(lines) : null;
+        List<PlacedReportItem>? backgrounds = rules is null ? null : new();
         List<ReportBandCut>? cuts = item.CanContinue ? new() : null;
         double height = 0;
         double designBottom = 0;
@@ -175,7 +179,14 @@ internal sealed class ReportPositionedSubreports {
             designBottom = body.Rectangle.Top + body.Rectangle.Height;
         }
         height += Math.Max(0, section.BodyHeight - designBottom);
-        return new ReportBand(Math.Max(item.Rectangle.Height, height), items.ToArray()) {
+        height = Math.Max(item.Rectangle.Height, height);
+        rules?.EndPage(items, section with { Width = width, Height = height, LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 },
+            pageFooterTop: null, scope, token);
+        if (backgrounds is { Count: > 0 }) {
+            scope.SpendWork((long)backgrounds.Count + items.Count);
+            items.InsertRange(0, backgrounds);
+        }
+        return new ReportBand(height, items.ToArray()) {
             Continuation = cuts is { Count: > 0 } ? new ReportBandContinuation(item.Site.ObjectName, cuts.ToArray()) : null
         };
 
@@ -183,6 +194,7 @@ internal sealed class ReportPositionedSubreports {
             foreach (var band in child.Measure(childScope, width, double.PositiveInfinity, token)) {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
+                rules?.Record(band, height);
                 if (isBody && band.Height > 0) {
                     // Keep the entire one-time heading with the first printable body band.
                     if (hasBodyContent) cuts?.Add(new ReportBandCut(height, items.Count));
@@ -197,8 +209,11 @@ internal sealed class ReportPositionedSubreports {
                     // A positioned object that crosses its own band's bounds cannot safely be split this way.
                     if (box.Top < -.001 || box.Top + box.Height > band.Height + .001) cuts = null;
                     var positioned = placed with { Rectangle = box with { Top = box.Top + height } };
-                    items.Add(positioned is PlacedReportFilledBox { IsSectionBackground: true } background
-                        ? background with { IsInlineSectionBackground = true } : positioned);
+                    if (positioned is PlacedReportFilledBox { IsSectionBackground: true } background) {
+                        (backgrounds ?? items).Add(background with { IsInlineSectionBackground = true });
+                    } else {
+                        items.Add(positioned);
+                    }
                 }
                 height += band.Height;
             }

@@ -4,6 +4,13 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
+    private static void RejectPageHeaderSubreports(ReportDefinition definition) {
+        if (definition.PositionedSubreports?.Invocations().FirstOrDefault(child => child.Item.Site.Band == ReportBandKind.PageHeader).Item is { } item) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT", item.Site.ObjectName,
+                "An editable RDL page header cannot contain a subreport object.");
+        }
+    }
+
     private XElement WriteLinkedSubreport(ReportSubreportItem item, ReportPositionedBandItem band, ReportRectangle rectangle,
         PositionedBinding binding, PositionedScope scope) {
         string location = item.Site.ObjectName;

@@ -42,7 +42,7 @@ internal static partial class ReportPaginator {
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
         var boxes = section.SpanningBoxes is { Count: > 0 } ? new ReportSpanningBoxPlacement(section, pages.Count) : null;
-        var pageLines = section.PageVerticalLines is { Count: > 0 } lines ? new ReportPageVerticalLinePlacement(section, lines) : null;
+        var pageLines = section.PageVerticalLines is { Count: > 0 } lines ? new ReportPageVerticalLinePlacement(lines) : null;
         var pageBands = section.PageBands;
         string? headerDataset = pageBands?.HeaderRecordDataset;
         bool headerUsesRecord = headerDataset is not null;
@@ -110,7 +110,7 @@ internal static partial class ReportPaginator {
                 Append(items, horizontalPage == 1 ? placedFooter : HorizontalFurniture(placedFooter), section, bodyBottom, scope, repeat: true);
             }
             int itemCount = items.Count;
-            pageLines?.EndPage(items, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
+            pageLines?.EndPage(items, section, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics) {
                 LeadingAnchoredDrawings = items.Count - itemCount
             });

@@ -7,6 +7,7 @@ internal sealed partial class CrystalLayoutReader {
         ushort bandType) {
         var band = bandType switch {
             0x008d => ReportBandKind.ReportHeader,
+            0x0091 => ReportBandKind.PageHeader,
             0x008f => ReportBandKind.ReportFooter,
             0x0095 => ReportBandKind.Detail,
             _ => throw Unsupported("The linked child is outside a supported positioned band.")
@@ -16,6 +17,7 @@ internal sealed partial class CrystalLayoutReader {
             || invocation.Site.Band != band) {
             throw Unsupported("The linked object does not identify a validated positioned invocation.");
         }
+        bool legacyPageHeader = UsesLegacyPositionedLayout && band == ReportBandKind.PageHeader;
         var geometry = source.ReadRecord(0x009e, Schema);
         double width = Points(geometry.ReadInt32());
         double height = Points(geometry.ReadInt32());
@@ -23,7 +25,7 @@ internal sealed partial class CrystalLayoutReader {
             "Linked object geometry");
         Require(geometry.ReadSignedInt32() == -1 && geometry.ReadRecord(0x0151, Schema).Remaining == 0
             && geometry.ReadRecord(0x0165, Schema).Remaining == 0 && ReadString(geometry).Length == 0
-            && geometry.Matches([.. new byte[11], 1, 0, .. Enumerable.Repeat(byte.MaxValue, 8)]),
+            && geometry.Matches(legacyPageHeader ? [.. new byte[11], 1, 0] : [.. new byte[11], 1, 0, .. Enumerable.Repeat(byte.MaxValue, 8)]),
             "Linked object bounds and embedded metadata");
         Require(source.ReadInt32() == invocation.Subdocument, "Linked subdocument identifier");
 
@@ -33,7 +35,7 @@ internal sealed partial class CrystalLayoutReader {
         if (independent) {
             Require(CrystalSubreportReader.MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), invocation.Site.Band),
                 "Independent child object format");
-            ReadUnsetReferences(format, 14);
+            ReadUnsetReferences(format, legacyPageHeader ? 11 : 14);
             Require(format.Remaining == 0, "Independent child format boundary");
         }
         var wrapper = records.ReadRecord(0x00ed, Schema);
@@ -41,7 +43,8 @@ internal sealed partial class CrystalLayoutReader {
         int verticalBorders = border.ReadUInt16();
         int topBorder = border.ReadNarrow();
         int bottomBorder = border.ReadNarrow();
-        Require(verticalBorders == 0 && topBorder is 0 or 1 && bottomBorder is 0 or 1 && border.Consume(new byte[6]),
+        bool frame = legacyPageHeader && verticalBorders == 0x0101 && topBorder == 1 && bottomBorder == 1;
+        Require((frame || verticalBorders == 0) && topBorder is 0 or 1 && bottomBorder is 0 or 1 && border.Consume(new byte[6]),
             "Linked object border and fill");
         int color = border.ReadInt32();
         Require(color <= 0xffffff && border.ReadSignedInt32() == -1
@@ -57,8 +60,9 @@ internal sealed partial class CrystalLayoutReader {
         records.Skip(remaining);
         if (!independent) BindRecordScope(bandType);
         return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site) {
-            TopRuleRgb = topBorder == 1 ? ToRgb(color) : null,
-            BottomRuleRgb = bottomBorder == 1 ? ToRgb(color) : null
+            Frame = frame ? new ReportBoxStroke(ToRgb(color), 1) : null,
+            TopRuleRgb = !frame && topBorder == 1 ? ToRgb(color) : null,
+            BottomRuleRgb = !frame && bottomBorder == 1 ? ToRgb(color) : null
         };
     }
 }

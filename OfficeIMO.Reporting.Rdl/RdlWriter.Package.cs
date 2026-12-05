@@ -46,6 +46,7 @@ internal sealed partial class RdlWriter {
         byte[] manifestBytes;
         string currentFile = mainFile;
         try {
+            RejectPageHeaderSubreports(definition);
             if (definition.PositionedSubreports is { } subreports) {
                 if (definition.Sections.Count != 1) {
                     throw new ReportException("RDL_EXPORT_CRYSTAL_SUBREPORT_LAYOUT", "Report",

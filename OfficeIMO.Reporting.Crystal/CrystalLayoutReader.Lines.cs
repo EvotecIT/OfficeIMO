@@ -4,19 +4,24 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    private int? _inlineVerticalLineEndSection;
+
     private ReportHorizontalRule? ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType,
         int bandIndex, bool printAtPageBottom) {
         var drawing = source.ReadRecord(0x00a9, Schema);
-        bool legacyLine = _isVersionTen && !_subreport;
-        var (width, height) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema), allowLegacyHorizontal: legacyLine);
+        bool legacyLine = UsesLegacyPositionedLayout;
+        var (width, height) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema), allowLegacyShortGeometry: legacyLine);
         bool vertical = width == 0 && height > 0;
+        bool inlineVertical = vertical && legacyLine && _embeddedBand == ReportBandKind.PageHeader && bandType == 0x008d;
         Require(height == 0 || vertical, "Non-horizontal drawing line");
         int endSection = drawing.ReadUInt16();
         double right = Points(drawing.ReadWideNarrow());
         double bottom = Points(drawing.ReadWideNarrow());
         var (left, top) = ReadObjectPosition(records);
         if (vertical) {
-            Require(bandType == 0x0091 && endSection == 2 && right == left
+            bool matchesSections = inlineVertical ? _inlineVerticalLineEndSection.GetValueOrDefault(endSection) == endSection
+                : bandType == 0x0091 && endSection == 2;
+            Require(matchesSections && right == left
                 && drawing.Matches([0, 0]) && source.Matches([0, 0]), "Vertical line section reference or coordinates");
         } else {
             Require(bottom == top && right > left && Math.Abs(right - left - width) < .001
@@ -41,7 +46,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ab, Schema).Remaining == 0, "Conditional drawing line");
         if (vertical) {
             Require(stroke > 0, "Vertical line stroke width");
-            _pageVerticalLines.Add(new ReportPageVerticalLine(0x0091, 0x0095, 0x008f, left, top, bottom, Points(stroke)));
+            if (inlineVertical) _inlineVerticalLineEndSection = endSection;
+            _pageVerticalLines.Add(new ReportPageVerticalLine(inlineVertical ? ReportHeaderAnchor(bandIndex) : 0x0091,
+                0x0095, 0x008f, left, top, bottom, Points(stroke)));
             return null;
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
@@ -49,5 +56,24 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle) {
             CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
         };
+    }
+
+    private void ValidateVerticalLineBands(IReadOnlyList<ReportPositionedBandItem> reportHeaders,
+        IReadOnlyList<ReportPositionedBandItem> pageHeaders, IReadOnlyList<ReportPositionedBandItem> details) {
+        Require(!_hasGroupBands && HasOneAuthoredBand(0x0095) && details.Count == 1, "Vertical line section order or visibility");
+        if (UsesLegacyPositionedLayout && _embeddedBand == ReportBandKind.PageHeader && _pageVerticalLines.All(line => line.StartBand != 0x0091)) {
+            Require(!_authoredBandCounts.TryGetValue(0x0091, out int pageHeaderCount) || pageHeaderCount == 0,
+                "Inline vertical rules with authored page headers");
+            Require(Bands(0x0093).Count == 0, "Inline vertical rules with physical page footers");
+            Require(_inlineVerticalLineEndSection == _authoredBandCounts[0x008d], "Inline vertical line detail section reference");
+            var headerAnchors = reportHeaders.Where(band => !band.HasSectionSuppression && !band.SuppressesIfBlank && !band.UnderlaysFollowing)
+                .Select(band => band.AnchorAt(0)).OfType<ReportBandAnchor>().ToDictionary(anchor => anchor.Id, anchor => anchor.Height);
+            Require(_pageVerticalLines.All(line => headerAnchors.TryGetValue(line.StartBand, out double height) && line.StartOffset <= height
+                && line.EndOffset <= details[0].Rectangle.Height), "Inline vertical line anchored band bounds");
+        } else {
+            Require(HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) && pageHeaders.Count == 1, "Vertical line section order or visibility");
+            Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeaders[0].Rectangle.Height &&
+                line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
+        }
     }
 }

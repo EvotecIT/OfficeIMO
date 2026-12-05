@@ -64,6 +64,7 @@ internal sealed partial class RdlWriter {
             throw Failure(definition, issue.Code, issue.Location, issue.Message, issue, target, writer._diagnostics);
         }
         try {
+            RejectPageHeaderSubreports(definition);
             XElement report = isNative ? writer.WritePositionedReport(definition) : writer.CreateReport(definition);
             if (!isNative && packageManifest is not null) {
                 packageManifest.AddFirst(new XElement("Report", definition.Datasets.Select(dataset => ManifestDataset(dataset, null))));

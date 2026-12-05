@@ -113,6 +113,8 @@ internal sealed partial class CrystalLayoutReader {
                     }
                 }
                 if (drawings is not null) objects.InsertRange(0, drawings);
+                Require(tag != 0x0091 || sectionFormat.Suppression?.RequiresDetailRows != true
+                    || !objects.Any(item => item is ReportSubreportItem), "Record-dependent page-header subreport visibility");
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,

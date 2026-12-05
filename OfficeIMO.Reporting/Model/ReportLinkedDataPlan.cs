@@ -39,7 +39,7 @@ internal sealed record ReportLinkedChildDefinition {
 
 internal sealed record ReportLinkedChild(ReportSubreportSite Site, ReportLinkedChildDefinition Definition,
     IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null) {
-    internal bool IsIndependentReportBand => Site.Band is ReportBandKind.ReportHeader or ReportBandKind.ReportFooter && Links.Count == 0
+    internal bool IsIndependentReportBand => Site.Band is ReportBandKind.PageHeader or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter && Links.Count == 0
         && Definition.Parameters.Count == 0 && SuppressCondition is null;
 }
 
@@ -108,7 +108,8 @@ internal sealed class ReportLinkedDataPlan {
         Action<ReportSubreportSite> validateLayout, Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver,
         long rowCount, long cellCount,
         CancellationToken token) {
-        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter)
+        bool independentPageHeader = Band == ReportBandKind.PageHeader && Children.All(child => child.IsIndependentReportBand);
+        if ((!independentPageHeader && Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))
             || (Band == ReportBandKind.Detail && ParentDataset is null)) throw ScopeMismatch("Report");
         var rows = ParentDataset is { } dataset ? scope.Dataset(dataset.Name) : Array.Empty<DataRow>();
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();

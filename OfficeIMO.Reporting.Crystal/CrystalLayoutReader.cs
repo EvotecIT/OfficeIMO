@@ -31,6 +31,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly List<ReportPageVerticalLine> _pageVerticalLines = new();
     private int _remainingCharacters;
     private bool _requiresPageScope;
+    private bool UsesLegacyPositionedLayout => _isVersionTen && (!_subreport || _embeddedBand == ReportBandKind.PageHeader);
     private bool _usesImpactTitle;
     private bool _usesCalibriDetails;
     private bool _usesNumericClipping;
@@ -130,7 +131,7 @@ internal sealed partial class CrystalLayoutReader {
                     Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
                         "Letter page-rectangle setup options");
                     Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
-                    legacyPrinterPaper = _isVersionTen && !_subreport && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
+                    legacyPrinterPaper = UsesLegacyPositionedLayout && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
@@ -206,7 +207,8 @@ internal sealed partial class CrystalLayoutReader {
         }
         if (legacyPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
             && defaultPaperTwips is { } legacyPaper) {
-            Require(CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!), "Legacy default-printer page setup options");
+            Require(CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!, _embeddedBand == ReportBandKind.PageHeader),
+                "Legacy default-printer page setup options");
             (paperWidth, paperHeight) = legacyPaper;
         }
         double width = Points(paperWidth);
@@ -251,10 +253,7 @@ internal sealed partial class CrystalLayoutReader {
         }
         var pageHeader = Bands(0x0091);
         if (_pageVerticalLines.Count != 0) {
-            Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) &&
-                HasOneAuthoredBand(0x0095) && pageHeader.Count == 1 && details.Count == 1, "Vertical line section order or visibility");
-            Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
-                line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
+            ValidateVerticalLineBands(reportHeaders, pageHeader, details);
         }
         Require(!_spanningBoxes.Any(box => box is not ReportHeaderSpanningBox
                 && (HasSectionSuppression(box.StartBand) || HasSectionSuppression(box.EndBand)))

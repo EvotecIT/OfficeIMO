@@ -175,7 +175,7 @@ public static partial class CrystalReportImport {
         int childPrintBytes = 0;
         try {
             if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0 && (linkedData is not null
-                || item.IsOnDemand || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))) is { } unlinked) {
+                || item.IsOnDemand || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                     $"The native print profile does not yet support the {kind} '{unlinked.Site.ObjectName}' in section '{unlinked.Site.SectionName}'.");
@@ -183,7 +183,8 @@ public static partial class CrystalReportImport {
             CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 }) {
                 var location = rootInvocations[0].Site;
-                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
+                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)
+                    || (location.Band == ReportBandKind.PageHeader && linkedData is not null)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }
@@ -245,7 +246,7 @@ public static partial class CrystalReportImport {
             }
         }
 
-        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input) {
+        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -262,9 +263,12 @@ public static partial class CrystalReportImport {
                             settings.MaxResourceBytes, cancellationToken);
                     }
                 }
+                (int Width, int Height)? childPaper = child.Site.Band == ReportBandKind.PageHeader
+                    ? (checked((int)Math.Round(parentSection.Width * 20)), checked((int)Math.Round(parentSection.Height * 20))) : null;
                 var result = CompileReport(compound, childDefinition, childCatalog,
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
-                    defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input, embeddedPlacement: true);
+                    defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
+                    embeddedPlacement: true, defaultPaperTwips: childPaper);
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 return result.Definition;

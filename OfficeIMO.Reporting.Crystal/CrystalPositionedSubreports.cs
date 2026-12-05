@@ -8,11 +8,11 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed class CrystalPositionedSubreports {
     private readonly ReportLinkedDataPlan? _links;
     private readonly IReadOnlyList<CrystalSubreportInvocation> _invocations;
-    private readonly Func<CrystalSubreportInvocation, ReportDataset?, ReportDefinition> _compileChild;
+    private readonly Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, ReportDefinition> _compileChild;
     private readonly IReadOnlyDictionary<int, DataTable> _savedData;
 
     internal CrystalPositionedSubreports(ReportLinkedDataPlan? links, IReadOnlyList<CrystalSubreportInvocation> invocations,
-        Func<CrystalSubreportInvocation, ReportDataset?, ReportDefinition> compileChild, IReadOnlyDictionary<int, DataTable> savedData) {
+        Func<CrystalSubreportInvocation, ReportDataset?, ReportSection, ReportDefinition> compileChild, IReadOnlyDictionary<int, DataTable> savedData) {
         _links = links;
         _invocations = invocations;
         InvocationsByOffset = invocations.ToDictionary(invocation => invocation.RecordSpan.Offset);
@@ -53,7 +53,7 @@ internal sealed class CrystalPositionedSubreports {
                     throw Unsupported(invocation.Site.ObjectName, "The subreport object exceeds the printable report width.");
                 }
                 if (!children.TryGetValue(invocation.Subdocument, out var definition)) {
-                    definition = _compileChild(invocation, knownLinks?[invocation.Site].Definition.Dataset);
+                    definition = _compileChild(invocation, knownLinks?[invocation.Site].Definition.Dataset, section);
                     children.Add(invocation.Subdocument, definition);
                 }
                 if (knownLinks is null) {

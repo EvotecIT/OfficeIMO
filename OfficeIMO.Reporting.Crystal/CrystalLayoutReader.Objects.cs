@@ -110,7 +110,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
             bool isPageNumber = field is ("Page Number", 3, 17);
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,
-                allowLegacyClipping: _isVersionTen && !_subreport && (fieldType == CrystalSavedFieldType.Number || isPageNumber));
+                allowLegacyClipping: UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber));
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
@@ -402,9 +402,13 @@ internal sealed partial class CrystalLayoutReader {
 
     private static readonly byte[] AnchoredObjectFormatTail = [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
 
-    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyHorizontal = false) {
+    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyShortGeometry) =>
+        ReadDrawingSize(geometry, allowLegacyShortGeometry, out _);
+
+    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyShortGeometry, out bool legacyShortGeometry) {
         var size = ReadObjectSize(geometry, signedHeight: true);
-        bool shortGeometry = size is (0, > 0) || allowLegacyHorizontal && size is (> 0, 0) && geometry.Remaining == 13;
+        legacyShortGeometry = allowLegacyShortGeometry && size.Width > 0 && geometry.Remaining == 13;
+        bool shortGeometry = size is (0, > 0) || legacyShortGeometry;
         Require(geometry.Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]) &&
             (shortGeometry ? geometry.Remaining == 0
                 : geometry.Matches([255, 255, 255, 255, 255, 255, 255, 255])), "Drawing object metadata");

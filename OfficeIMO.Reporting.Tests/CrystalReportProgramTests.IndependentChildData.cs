@@ -356,11 +356,120 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Page-number section suppression", issue.Message);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IndependentNativePageHeaderChildRepeatsOnePreparedSnapshotOnEveryPage(bool legacy) {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            childDetailHeight: 250, legacyChildMinor: legacy ? 2 : null, pageHeaderPlacement: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        foreach (short id in new short[] { 101, 102, 103, 104 }) parent.Rows.Add(id);
+        using var child = parent.Clone();
+        child.Rows.Add((short)7);
+        child.Rows.Add((short)-12);
+        int requests = 0;
+        var options = new ReportRunOptions {
+            Culture = CultureInfo.InvariantCulture,
+            MaxRows = 6,
+            Data = { ["Records"] = parent },
+            SubreportResolver = (request, _) => {
+                Assert.Equal(ReportBandKind.PageHeader, request.Site.Band);
+                Assert.Null(request.PageNumber);
+                Assert.Null(request.DetailRowIndex);
+                Assert.Empty(request.Parameters);
+                requests++;
+                return child;
+            }
+        };
+        Assert.Equal(4, Assert.Single(definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run().Tables).Rows.Count);
+        Assert.Equal(0, requests);
+
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(options);
+        child.Clear();
+        var result = prepared.Run();
+        Assert.Equal(4, result.PageCount);
+        Assert.Equal(1, requests);
+        Assert.Equal(new[] { "104.00", "103.00", "102.00", "101.00" }, result.Pages.Select(page => {
+            var texts = page.Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(new[] { "7.00", "-12.00" }, texts.Take(2).Select(text => text.Value));
+            Assert.Equal(texts[1].Rectangle.Top + texts[1].Rectangle.Height, texts[2].Rectangle.Top);
+            if (legacy) {
+                var frame = Assert.Single(page.Items.OfType<PlacedReportFilledBox>(), box => box.Stroke is not null);
+                Assert.Equal(new ReportRectangle(40, 13, 270, 35), frame.Rectangle);
+                Assert.Equal(new ReportBoxStroke(0, 1), frame.Stroke);
+                var background = Assert.Single(page.Items.OfType<PlacedReportFilledBox>(), box => box.IsInlineSectionBackground);
+                Assert.Equal(new ReportRectangle(40, 13, 270, 10), background.Rectangle);
+                var rule = Assert.Single(page.Items.OfType<PlacedReportRule>());
+                Assert.Equal(new ReportRectangle(46, 15, 0, 26.5), rule.Rectangle);
+                Assert.Equal(new PlacedReportItem[] { frame, background, rule }, page.Items.Take(3));
+            }
+            return texts[2].Value;
+        }));
+
+        using var destination = new MemoryStream();
+        destination.WriteByte(42);
+        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT");
+        var package = Assert.Throws<OfficeConversionException>(() => RdlWriter.BuildPackage(definition, OfficeConversionLossPolicy.Allow, default));
+        Assert.Contains(package.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT");
+        Assert.Equal(new byte[] { 42 }, destination.ToArray());
+    }
+
+    [Fact]
+    public void IndependentNativePageHeaderChildRejectsRecordDependentSectionVisibilityBeforeResolvingData() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            pageHeaderPlacement: true, suppressPageHeaderForFirstRecord: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        parent.Rows.Add((short)104);
+        parent.Rows.Add((short)103);
+
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent },
+            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
+        }));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Record-dependent page-header subreport visibility", error.Message);
+    }
+
+    [Fact]
+    public void IndependentNativePageHeaderChildRejectsRulePointingAtAnAuthoredEmptyPageHeader() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            pageHeaderPlacement: true, legacyChildMinor: 2, emptyChildPageHeader: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        parent.Rows.Add((short)104);
+
+        var error = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent },
+            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
+        }));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Inline vertical rules with authored page headers", error.Message);
+    }
+
+    private static byte[] InlineChildVerticalRule() => [
+        .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(320), new byte[8], Name("Rule"), Dword(-1),
+            Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0]),
+            Word(1), Word(120), Word(120), Word(0)), Word(0)),
+        .. Record(0x00be, Word(120), Word(40)),
+        .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+            Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
+        .. Record(0x00ed, Record(0x00ec, [1, 0, 0, 0], new byte[6], Dword(0), Dword(-1), Dword(20),
+            [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
+        .. Record(0x00ab)
+    ];
+
     private static MemoryStream IndependentChildContainer(bool onDemand, bool includeSavedChild, out int definitionBytes,
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
-        int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null) {
+        int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null,
+        bool pageHeaderPlacement = false, bool suppressPageHeaderForFirstRecord = false, bool emptyChildPageHeader = false) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -377,11 +486,18 @@ public sealed partial class CrystalReportProgramTests {
                 [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
         ];
         byte[] emptyPromptDirectory = Record(0x016d, new byte[32]);
-        byte[] parentProgram = parentParameter is null ? [.. emptyPromptDirectory, .. program] : [
+        byte[] parentProgram = parentParameter is null ? [.. emptyPromptDirectory, .. program,
+            .. (suppressPageHeaderForFirstRecord ? PrintCondition("Section_Visibility", 22, "{Items.Code} = 104",
+                [Reference("Items.Code", 0, 0)], 1) : [])] : [
             .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
             .. program, .. parentParameter
         ];
-        byte[] parent = positioned ? [.. parentProgram, .. (underlaidHeaderLeft is int left
+        bool legacyPageHeader = pageHeaderPlacement && legacyChildMinor.HasValue;
+        byte[] parent = positioned ? [.. (legacyPageHeader ? Record(0x0064, Word(10), Word(2), new byte[3], Name("Legacy parent")) : []),
+            .. parentProgram, .. (pageHeaderPlacement
+            ? PrintLayout(pageHeader: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true,
+                legacyFramed: legacyPageHeader))
+            : underlaidHeaderLeft is int left
             ? PrintLayout(header: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (9000, 0), independent: true, left: left))
             : PrintLayout(footer: [
             .. Record(0x008f, Record(0x008c, Dword(500), Word(0), Word(1), Name("ChildSection"))),
@@ -424,19 +540,25 @@ public sealed partial class CrystalReportProgramTests {
         }
         return new MemoryStream(container);
 
-        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null) => RecordScopedPageLayout(
-            includePageHeader: footerFurniture && footer is not null && !firstPageOnlyParentTitle,
+        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null, byte[]? pageHeader = null) => RecordScopedPageLayout(
+            includePageHeader: pageHeader is not null || footerFurniture && footer is not null && !firstPageOnlyParentTitle,
+            pageHeaderObject: pageHeader, pageHeaderSectionName: pageHeader is not null ? "ChildHeader" : null,
+            emptyPageHeader: pageHeader is null && emptyChildPageHeader,
             includeReportHeader: footerFurniture && footer is null, headerName: footer is null ? "@ChildTitle" : "@Page",
             headerIndex: footer is null ? 2 : 1, conditionalPageHeader: false,
             includeReportFooter: footer is null && childDetailSpacer > 0, nativeReportFooter: footer,
             reportFooterAreaBreak: footer is not null && !firstPageOnlyParentTitle,
             reportFooterObject: footer is null && childDetailSpacer > 0 ? InlineCalculatedTextObject(InlineLiteralRun("Child end")) : null,
             detailSpacer: footer is null ? childDetailSpacer : 0,
-            reportHeaderBands: header is not null ? [(500, header, false)] : footer is not null && firstPageOnlyParentTitle
+            reportHeaderBands: legacyPageHeader && pageHeader is null ? [(200, InlineChildVerticalRule(), false)]
+                : header is not null ? [(500, header, false)] : footer is not null && firstPageOnlyParentTitle
                 ? [(3400, InlineCalculatedTextObject(InlineLiteralRun("Parent title")), false)] : null,
             underlayReportHeader: header is not null ? 0 : null, underlaidHeaderName: "ChildSection",
             reportHeaderVisibility: footer is null && firstPageChildCondition is not null ? 3 : null,
-            displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500, detailHeight: footer is null ? childDetailHeight : 500);
+            reportHeaderColorRef: legacyPageHeader && pageHeader is null ? 0xeeeeee : -1,
+            pageHeaderVisibility: pageHeader is not null && suppressPageHeaderForFirstRecord ? 4 : null,
+            displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: pageHeader is not null ? 1800 : 4500,
+            detailHeight: pageHeader is not null ? 500 : footer is null ? childDetailHeight : 500);
 
     }
 

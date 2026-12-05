@@ -106,12 +106,14 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         setup.Consume(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
         && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
 
-    internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup) {
+    internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup, bool embedded) {
         if (setup.Remaining != 80) return false;
         byte[] prefix = setup.ReadBytes(MailingLabelPrefix.Length);
-        if (prefix[13] is not (0 or 1)) return false;
-        prefix[13] = 1;
-        return prefix.SequenceEqual(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
+        if (!embedded) {
+            if (prefix[13] is not (0 or 1)) return false;
+            prefix[13] = 1;
+        }
+        return prefix.SequenceEqual(embedded ? LegacyEmbeddedPaperPrefix : MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
             && setup.Matches([0, 0, 0, 0, 0, 0]);
     }
 
@@ -133,6 +135,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
+    private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
     private static readonly byte[] CompactPortraitA4PageSetupTail = CreateA4PageSetupTail(landscape: false);
     private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
 
@@ -154,6 +157,13 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private static byte[] CreateMailingLabelPrefix() {
         var prefix = PageSetupTail.Take(52).ToArray();
         prefix[19] = 0;
+        return prefix;
+    }
+
+    private static byte[] CreateLegacyEmbeddedPaperPrefix() {
+        var prefix = (byte[])MailingLabelPrefix.Clone();
+        prefix[3] = 0;
+        prefix[23] = 2;
         return prefix;
     }
 
