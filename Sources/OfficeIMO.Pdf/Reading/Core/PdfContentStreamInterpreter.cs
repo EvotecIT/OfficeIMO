@@ -826,15 +826,15 @@ internal static class PdfContentStreamInterpreter {
                 SkipWhitespaceAndComments();
                 if (TryReadValue(nestingDepth, out object? value)) {
                     if (value is not null) {
-                        dictionary.Items[key] = value;
+                        dictionary.Set(key, value);
                     }
                 } else {
                     string token = ReadOperator();
                     if (string.Equals(token, "true", StringComparison.Ordinal)) {
-                        dictionary.Items[key] = true;
+                        dictionary.Set(key, true);
                         CountOperand();
                     } else if (string.Equals(token, "false", StringComparison.Ordinal)) {
-                        dictionary.Items[key] = false;
+                        dictionary.Set(key, false);
                         CountOperand();
                     }
                 }
@@ -1336,12 +1336,50 @@ internal readonly struct PdfContentOperation {
 }
 
 internal sealed class PdfContentDictionary {
+    // Inline dictionaries in content streams, mostly marked-content properties, usually hold one to three entries.
+    // Entries stay in insertion order in one array and are found by a linear scan; larger dictionaries add a key
+    // index so lookups stay constant time.
+    private const int IndexThreshold = 8;
+
+    private KeyValuePair<string, object>[] _entries = Array.Empty<KeyValuePair<string, object>>();
+    private int _count;
+    private Dictionary<string, int>? _index;
     private object? _optionalContentSource;
     private int _optionalContentStart;
     private int _optionalContentLength;
     private PdfInlineOptionalContentReferences? _optionalContentReferences;
 
-    internal Dictionary<string, object> Items { get; } = new Dictionary<string, object>(StringComparer.Ordinal);
+    internal PdfContentDictionaryItems Items => new PdfContentDictionaryItems(this);
+
+    internal int Count => _count;
+
+    internal KeyValuePair<string, object> EntryAt(int position) => _entries[position];
+
+    internal int IndexOf(string key) {
+        if (_index is not null) return _index.TryGetValue(key, out int position) ? position : -1;
+        for (int position = 0; position < _count; position++) {
+            if (string.Equals(_entries[position].Key, key, StringComparison.Ordinal)) return position;
+        }
+        return -1;
+    }
+
+    /// <summary>Adds or replaces an entry; a replaced entry keeps its position, as a dictionary would.</summary>
+    internal void Set(string key, object value) {
+        int existing = IndexOf(key);
+        if (existing >= 0) {
+            _entries[existing] = new KeyValuePair<string, object>(key, value);
+            return;
+        }
+        if (_count == _entries.Length) Array.Resize(ref _entries, _count == 0 ? 2 : _count * 2);
+        _entries[_count] = new KeyValuePair<string, object>(key, value);
+        _count++;
+        if (_index is not null) {
+            _index[key] = _count - 1;
+        } else if (_count > IndexThreshold) {
+            _index = new Dictionary<string, int>(_count, StringComparer.Ordinal);
+            for (int position = 0; position < _count; position++) _index[_entries[position].Key] = position;
+        }
+    }
 
     // Only /OC marked content reads these references, so the dictionary text is scanned on first use.
     internal PdfInlineOptionalContentReferences? OptionalContentReferences {
@@ -1364,6 +1402,72 @@ internal sealed class PdfContentDictionary {
         _optionalContentStart = start;
         _optionalContentLength = length;
         _optionalContentReferences = null;
+    }
+}
+
+/// <summary>Read view over a <see cref="PdfContentDictionary"/> with the dictionary members its readers use.</summary>
+internal readonly struct PdfContentDictionaryItems : IEnumerable<KeyValuePair<string, object>> {
+    private readonly PdfContentDictionary _owner;
+
+    internal PdfContentDictionaryItems(PdfContentDictionary owner) => _owner = owner;
+
+    public int Count => _owner.Count;
+
+    public object this[string key] {
+        get {
+            int position = _owner.IndexOf(key);
+            if (position < 0) throw new KeyNotFoundException($"The key '{key}' was not present in the dictionary.");
+            return _owner.EntryAt(position).Value;
+        }
+    }
+
+    public bool ContainsKey(string key) => _owner.IndexOf(key) >= 0;
+
+    public bool TryGetValue(string key, out object? value) {
+        int position = _owner.IndexOf(key);
+        value = position >= 0 ? _owner.EntryAt(position).Value : null;
+        return position >= 0;
+    }
+
+    public IEnumerable<string> Keys {
+        get {
+            PdfContentDictionary owner = _owner;
+            for (int position = 0; position < owner.Count; position++) yield return owner.EntryAt(position).Key;
+        }
+    }
+
+    public IEnumerable<object> Values {
+        get {
+            PdfContentDictionary owner = _owner;
+            for (int position = 0; position < owner.Count; position++) yield return owner.EntryAt(position).Value;
+        }
+    }
+
+    public Enumerator GetEnumerator() => new Enumerator(_owner);
+
+    IEnumerator<KeyValuePair<string, object>> IEnumerable<KeyValuePair<string, object>>.GetEnumerator() => GetEnumerator();
+
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+    internal struct Enumerator : IEnumerator<KeyValuePair<string, object>> {
+        private readonly PdfContentDictionary _owner;
+        private int _position;
+
+        internal Enumerator(PdfContentDictionary owner) {
+            _owner = owner;
+            _position = -1;
+        }
+
+        public KeyValuePair<string, object> Current => _owner.EntryAt(_position);
+
+        object System.Collections.IEnumerator.Current => Current;
+
+        public bool MoveNext() => ++_position < _owner.Count;
+
+        public void Reset() => _position = -1;
+
+        public void Dispose() {
+        }
     }
 }
 
