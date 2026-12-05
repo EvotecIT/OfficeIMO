@@ -58,8 +58,18 @@ namespace OfficeIMO.Excel {
             BuildChartSpace(chartPart, chartSpace => PopulateChartSpace(chartSpace, type, range, data, title, nativeSeriesNames));
         }
 
+        // Each cached point is a pt element with an idx attribute and a v element holding its text. Reserving them up front
+        // keeps a large cache from growing the part through every doubling; the slack covers the chart's other elements.
+        private static void ReserveCachedPoints(OfficeXmlNode chartSpace, ExcelChartData data) {
+            long points = 0;
+            foreach (ExcelChartSeries series in data.Series) points += data.Categories.Count + series.Values.Count;
+            if (points < 1024 || points > int.MaxValue / 4) return;
+            chartSpace.Tree?.EnsureCapacity((int)points * 3 + 512, (int)points + 256);
+        }
+
         private static void PopulateChartSpace(OfficeXmlNode chartSpace, OfficeChartType type, ExcelChartDataRange range,
             ExcelChartData? data, string? title, IReadOnlyList<string>? nativeSeriesNames) {
+            if (data != null) ReserveCachedPoints(chartSpace, data);
             OfficeXmlNode chart = CreateChartElement(chartSpace, title);
 
             OfficeXmlNode plotArea = CreatePlotArea(chart);
