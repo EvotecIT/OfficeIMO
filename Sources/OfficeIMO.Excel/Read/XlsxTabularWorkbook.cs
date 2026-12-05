@@ -467,7 +467,10 @@ namespace OfficeIMO.Excel {
                 || target.IndexOf('\\') >= 0
                 || target.IndexOf('?') >= 0
                 || target.IndexOf('#') >= 0
-                || Uri.TryCreate(target, UriKind.Absolute, out _)) {
+                || target.StartsWith("//", StringComparison.Ordinal)
+                // On Linux and macOS "/xl/workbook.xml" parses as an absolute file URI, so only
+                // a target without the package-root slash can name a URI scheme.
+                || !target.StartsWith("/", StringComparison.Ordinal) && Uri.TryCreate(target, UriKind.Absolute, out _)) {
                 throw new XlsxTabularFastPathNotSupportedException(
                     "A package relationship target is not supported by the native path.");
             }
