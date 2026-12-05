@@ -45,17 +45,18 @@ internal sealed partial class CrystalLayoutReader {
             int paragraphAlignment = paragraph.ReadNarrow();
             Require(paragraphAlignment is 1 or 2 or 3 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
             int runCount = paragraph.ReadUInt16();
-            Require(runCount is >= 1 and <= 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
-                && (runCount == 1 || paragraph.Matches([0]))
-                && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
+            // Each run consumes at least a four-byte record header with a schema. The definition has its own record limit.
+            Require(runCount > 0 && runCount <= records.Remaining / 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
+                && (runCount == 1 || paragraph.Matches([0])), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
             var firstRun = records.ReadRecord(out ushort runTag, out ushort? runSchema);
             Require(runSchema == Schema && runTag is 0x00c2 or 0x00c4, "Initial text run");
             if (runTag == 0x00c4) {
-                Require(runCount == 3 && bandType == 0x0091 && !canGrow, "Calculated text paragraph layout");
-                runFormats = ReadCalculatedTitleRuns(records, firstRun, bandType, expressions, out font);
+                Require(runCount >= 3 && bandType == 0x0091 && !canGrow, "Calculated text paragraph layout");
+                runFormats = ReadCalculatedTitleRuns(records, firstRun, bandType, runCount, expressions, out font);
                 clipOverflow = height < 2 * font.Size;
             } else {
+                Require(runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
                 expressions.Add(ReadLiteralRun(records, firstRun, out font));
                 if (runCount is 2 or 3) {
                     formatting = ReadLiteralLeadingField(records, bandType, runCount, canGrow, font, expressions, out bool isString);
@@ -166,23 +167,39 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private ReportTextRunFormat[] ReadCalculatedTitleRuns(CrystalRecordReader records, CrystalRecordReader firstRun,
-        ushort bandType, List<ReportExpression> expressions, out PrintFont font) {
-        var title = DecodeEmbeddedFieldReference(firstRun);
-        Require(title.Pool == 1, "Embedded calculated text field");
-        var (titleExpression, titleType, titleFormat) = ResolvePrintField(title, bandType);
-        Require(titleType == CrystalSavedFieldType.String && !titleExpression.DependsOnPage, "Embedded calculated title");
+        ushort bandType, int runCount, List<ReportExpression> expressions, out PrintFont font) {
+        var (titleExpression, titleType, titleFormat) = ResolveCalculatedTitleField(firstRun, bandType);
+        Require(titleType == CrystalSavedFieldType.String, "Embedded calculated title");
         font = ReadFont(records);
         ReadEmbeddedFieldStyles(records, titleType, titleFormat, EmbeddedFieldKind.Calculated);
-        var separator = ReadLiteralRun(records, out var separatorFont);
-        Require(separatorFont == font, "Mixed embedded text styling");
-        var number = ReadEmbeddedFieldReference(records);
-        Require(number.Pool == 1, "Embedded calculated text field");
-        var (numberExpression, numberType, numberFormat) = ResolvePrintField(number, bandType);
-        Require(numberType == CrystalSavedFieldType.Number && !numberExpression.DependsOnPage, "Embedded calculated number");
-        var formatting = ReadEmbeddedFieldFormat(records, font, numberType, numberFormat, EmbeddedFieldKind.Calculated);
-        Require(!formatting.SuppressZero, "Embedded calculated number zero layout");
-        expressions.AddRange([titleExpression, separator, numberExpression]);
-        return [default, default, new ReportTextRunFormat(formatting.Pattern, formatting.Culture)];
+        expressions.Add(titleExpression);
+        var formats = new ReportTextRunFormat[runCount];
+        for (int i = 1; i < runCount; i++) {
+            _token.ThrowIfCancellationRequested();
+            var run = records.ReadRecord(out ushort tag, out ushort? schema);
+            Require(schema == Schema && tag is 0x00c2 or 0x00c4, "Calculated title text run");
+            if (tag == 0x00c2) {
+                expressions.Add(ReadLiteralRun(records, run, out var literalFont));
+                Require(literalFont == font, "Mixed embedded text styling");
+                continue;
+            }
+            var (expression, type, format) = ResolveCalculatedTitleField(run, bandType);
+            var formatting = ReadEmbeddedFieldFormat(records, font, type, format, EmbeddedFieldKind.Calculated);
+            Require(!formatting.SuppressZero, "Embedded calculated number zero layout");
+            expressions.Add(expression);
+            formats[i] = new ReportTextRunFormat(formatting.Pattern, formatting.Culture);
+        }
+        return formats;
+    }
+
+    private (ReportExpression Expression, CrystalSavedFieldType Type, string? Format) ResolveCalculatedTitleField(
+        CrystalRecordReader run, ushort bandType) {
+        var reference = DecodeEmbeddedFieldReference(run);
+        Require(reference.Pool == 1, "Embedded calculated text field");
+        var (expression, type, format) = ResolvePrintField(reference, bandType);
+        Require(type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number && !expression.DependsOnPage,
+            "Embedded calculated title field type or scope");
+        return (expression, type, format);
     }
 
     private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, out PrintFont font) =>

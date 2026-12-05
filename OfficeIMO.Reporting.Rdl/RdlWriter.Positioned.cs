@@ -4,6 +4,8 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
+    private bool _positionedHasTextLengthLimit;
+
     private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord }
 
     private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
@@ -77,9 +79,9 @@ internal sealed partial class RdlWriter {
                 "Page headers and footers take field values from the first or last detail record on each page produced by the RDL renderer. Changes in pagination or sort order can select different records. Renderers such as Excel may omit these values or show them only once.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }
-        if (_positionedComparesText) {
+        if (_positionedHasTextLengthLimit) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TEXT_LENGTH", OfficeDiagnosticSeverity.Warning,
-                "Supply text within the original Crystal formula length limit. RDL conditional formatting does not enforce that limit.",
+                "Supply text within the original Crystal formula length limit. RDL expressions do not enforce that limit.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,

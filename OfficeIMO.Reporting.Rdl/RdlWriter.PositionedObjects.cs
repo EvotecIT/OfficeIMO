@@ -229,10 +229,16 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedValue(ReportExpression expression, PositionedBinding binding, PositionedScope scope, string location) {
         _token.ThrowIfCancellationRequested();
-        if (expression.Definition is ReportExpressionDefinition.Literal literal) {
+        var definition = expression.Definition;
+        if (definition is ReportExpressionDefinition.Literal literal) {
             return new XElement(_ns + "Value", new XAttribute("EvaluationMode", "Constant"), literal.Text);
         }
-        string formula = expression.Definition switch {
+        if (definition is ReportExpressionDefinition.FormulaField source
+            && binding.Dataset.FieldTypes?.TryGetValue(source.Name, out var type) == true && type == typeof(string)) {
+            _positionedHasTextLengthLimit = true;
+            definition = new ReportExpressionDefinition.Field(source.Name);
+        }
+        string formula = definition switch {
             ReportExpressionDefinition.Field field when scope == PositionedScope.Detail => FieldValue(binding, field.Name),
             ReportExpressionDefinition.Field field when scope is PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord =>
                 PositionedPageField(binding, field.Name, scope),

@@ -4,8 +4,6 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private bool _positionedComparesText;
-
     private XElement? PositionedTextVisibility(ReportTextItem text, XElement[] values, PositionedBinding binding,
         PositionedScope scope, string location) {
         if (text.TextConditions is not { } conditions) return null;
@@ -97,7 +95,7 @@ internal sealed partial class RdlWriter {
                 if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
                     throw UnsupportedTextCondition(location);
                 }
-                _positionedComparesText |= isOrdinalText;
+                _positionedHasTextLengthLimit |= isOrdinalText;
                 return (FieldValue(binding, field.Name), true);
             case ReportExpressionDefinition.Literal text when isOrdinalText:
                 return (VbString(text.Text), false);

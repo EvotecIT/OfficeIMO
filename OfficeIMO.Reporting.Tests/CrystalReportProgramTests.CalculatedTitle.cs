@@ -12,14 +12,18 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false, "1234", "0;0")]
-    [InlineData(true, "(1234)", "0;(0)")]
-    public void MixedNativeTitleFormatsTheTypedPageRecordWithoutChangingTabularData(bool brackets, string display, string pattern) {
+    [InlineData(false, "1234", "0;0", false)]
+    [InlineData(true, "(1234)", "0;(0)", false)]
+    [InlineData(false, "1234", "0;0", true)]
+    public void MixedNativeTitleFormatsTheTypedPageRecordWithoutChangingTabularData(bool brackets, string display, string pattern,
+        bool appendStatus) {
         var limits = new OfficeLegacyImportLimits();
         byte[] title = Calculated("Title", "'Production Order'", CrystalSavedFieldType.String, false, false, [], textBytes: 34);
         byte[] printedTitle = Calculated("Printed title", "{@Title}", CrystalSavedFieldType.String, false, true,
             [Reference("@Title", 1, 7)]);
-        byte[] source = DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: [.. title, .. printedTitle]);
+        byte[] status = Calculated("Status", "{Items.Label}", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Label", 0, 1)]);
+        byte[] source = DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: [.. title, .. printedTitle, .. status]);
         byte[] layout = Layout(2);
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
@@ -35,7 +39,9 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US"), Data = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
-        string[] titles = [$"Production Order - {display}", "Production Order - 0", "Production Order - "];
+        string[] titles = appendStatus
+            ? [$"Production Order - {display} (First)", "Production Order - 0 (Second)", "Production Order -  (Third)"]
+            : [$"Production Order - {display}", "Production Order - 0", "Production Order - "];
         Assert.Equal(titles, result.Pages.Select(page => page.Items.OfType<PlacedReportText>().First().Value));
         Assert.All(result.Pages, page => Assert.Null(page.Items.OfType<PlacedReportText>().First().ScalarValue));
 
@@ -44,7 +50,7 @@ public sealed partial class CrystalReportProgramTests {
         rendered.Position = 0;
         using var pdf = OfficeIMO.Pdf.PdfDocument.Load(rendered);
         string[] lines = pdf.ExtractText().Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal(titles.Select(title => title.TrimEnd()), lines.Where(line => line.StartsWith("Production Order", StringComparison.Ordinal))
+        Assert.Equal(titles.Select(title => title.TrimEnd().Replace("  ", " ")), lines.Where(line => line.StartsWith("Production Order", StringComparison.Ordinal))
             .Select(line => line.TrimEnd()));
 
         using var xlsx = new MemoryStream();
@@ -63,13 +69,21 @@ public sealed partial class CrystalReportProgramTests {
         var ns = report.Root!.Name.Namespace;
         var header = Assert.Single(report.Descendants(ns + "PageHeader"));
         var runs = header.Descendants(ns + "TextRun").ToArray();
-        Assert.Equal(3, runs.Length);
+        Assert.Equal(appendStatus ? 6 : 3, runs.Length);
         Assert.Equal("Production Order", runs[0].Element(ns + "Value")?.Value);
         Assert.Equal(" - ", runs[1].Element(ns + "Value")?.Value);
         Assert.StartsWith("=First(ReportItems!", runs[2].Element(ns + "Value")?.Value);
         Assert.Null(runs[0].Element(ns + "Style")?.Element(ns + "Format"));
         Assert.Null(runs[1].Element(ns + "Style")?.Element(ns + "Format"));
         Assert.Equal(pattern, runs[2].Element(ns + "Style")?.Element(ns + "Format")?.Value);
+        if (appendStatus) {
+            Assert.Equal(" (", runs[3].Element(ns + "Value")?.Value);
+            Assert.StartsWith("=First(ReportItems!", runs[4].Element(ns + "Value")?.Value);
+            Assert.Equal(")", runs[5].Element(ns + "Value")?.Value);
+            Assert.Null(runs[4].Element(ns + "Style")?.Element(ns + "Format"));
+            Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_TEXT_LENGTH"
+                && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        }
         Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT");
 
         var error = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(Layout(3), fields, compiled, null!, 200, limits, default));
@@ -82,16 +96,17 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Embedded calculated numeric format", unqualified.Message);
 
         byte[] Layout(int numberMirror, bool leadingMinus = false) => RecordScopedPageLayout(
-            pageHeaderObject: CalculatedTitleObject(brackets, numberMirror, leadingMinus), includeReportFooter: false);
+            pageHeaderObject: CalculatedTitleObject(brackets, numberMirror, leadingMinus, appendStatus), includeReportFooter: false);
     }
 
-    private static byte[] CalculatedTitleObject(bool brackets, int numberMirror, bool leadingMinus = false) {
+    private static byte[] CalculatedTitleObject(bool brackets, int numberMirror, bool leadingMinus, bool appendStatus) {
         byte negativeStyle = leadingMinus ? (byte)1 : brackets ? (byte)3 : (byte)0;
         bool decimalComma = !brackets && !leadingMinus;
         byte[] Font() => [
             .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)), .. Record(0x0102)
         ];
+        byte[] LiteralRun(string text) => [.. Record(0x00c2, Name(text), Dword(0)), .. Font(), .. Record(0x00c3)];
         byte[] CalculatedRun(string name, int ordinal, int mirror, bool number) => [
             .. Record(0x00c4, Reference(name, 1, ordinal), new byte[10], Word(mirror), [1]),
             .. Font(), .. Record(0x00ea),
@@ -115,10 +130,11 @@ public sealed partial class CrystalReportProgramTests {
                 Word(0), Name(string.Empty)), UnsetTextReferences(14)),
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
-            .. Record(0x00c0, new byte[12], [1], Word(0), Word(3), [0], Dword(65536), [0]),
+            .. Record(0x00c0, new byte[12], [1], Word(0), Word(appendStatus ? 6 : 3), [0], Dword(65536), [0]),
             .. (brackets ? CalculatedRun("@Printed title", 8, 8, number: false) : CalculatedRun("@Title", 7, 7, number: false)),
-            .. Record(0x00c2, Name(" - "), Dword(0)), .. Font(), .. Record(0x00c3),
+            .. LiteralRun(" - "),
             .. CalculatedRun("@Price", 2, numberMirror, number: true),
+            .. appendStatus ? [.. LiteralRun(" ("), .. CalculatedRun("@Status", 9, 9, number: false), .. LiteralRun(")")] : Array.Empty<byte>(),
             .. Record(0x00c1), .. Record(0x00a6)
         ];
     }
