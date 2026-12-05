@@ -81,9 +81,11 @@ internal sealed class ReportFooterSubreports {
         foreach (var body in section.Items) {
             if (body is ReportPositionedBandItem band) {
                 ValidateBand(item, band);
+            } else if (body is ReportPositionedDetails details) {
+                foreach (var detail in details.Bands) ValidateBand(item, detail);
             } else if (body is ReportPositionedGroupItem { BetweenGroups: ReportPageBreak.None } group) {
                 foreach (var header in group.Headers) ValidateBand(item, header);
-                ValidateBand(item, group.Detail);
+                foreach (var detail in group.Details) ValidateBand(item, detail);
                 foreach (var footer in group.Footers) ValidateBand(item, footer);
             } else {
                 throw Unsupported(item);

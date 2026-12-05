@@ -185,12 +185,14 @@ internal sealed partial class RdlWriter {
             grouped.Dataset == binding.Dataset.Name && binding.Dataset.Execution?.Group is { } group) {
             var children = new List<XElement>();
             foreach (var header in grouped.Headers) AddRow(header, PositionedScope.Group, StaticMember("After"), children);
-            AddRow(grouped.Detail, PositionedScope.Detail, details, children);
+            AddDetails(grouped.Details, children);
             foreach (var footer in grouped.Footers) AddRow(footer, PositionedScope.Group, StaticMember("Before"), children);
             members.Add(WritePositionedGroup(grouped, group, groupName, children, binding));
         } else if (body[0] is ReportPositionedBandItem detail && binding.GroupName is null &&
                    detail.DetailDataset == binding.Dataset.Name) {
             AddRow(detail, PositionedScope.Detail, details, members);
+        } else if (body[0] is ReportPositionedDetails multiple && binding.GroupName is null && multiple.Dataset == binding.Dataset.Name) {
+            AddDetails(multiple.Bands, members);
         } else {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "The Crystal detail band and dataset scope cannot be resolved.");
         }
@@ -206,6 +208,23 @@ internal sealed partial class RdlWriter {
             Hierarchy("TablixColumnHierarchy", new[] { new XElement(_ns + "TablixMember") }),
             Hierarchy("TablixRowHierarchy", members), new XElement(_ns + "DataSetName", binding.Dataset.Name),
             Size("Top", top, name), Size("Width", width, name, positive: true), Size("Height", height, name, positive: true)), height);
+
+        void AddDetails(IReadOnlyList<ReportPositionedBandItem> bands, List<XElement> hierarchy) {
+            if (bands.Count == 1) {
+                AddRow(bands[0], PositionedScope.Detail, details, hierarchy);
+                return;
+            }
+            if (binding.PageRecordFields.Count != 0) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                    "Page-scoped fields across multiple Crystal detail sections have no qualified RDL translation.");
+            }
+            var sections = new List<XElement>(bands.Count);
+            foreach (var section in bands) {
+                AddRow(section, PositionedScope.Detail, new XElement(_ns + "TablixMember"), sections);
+            }
+            details.Add(new XElement(_ns + "TablixMembers", sections));
+            hierarchy.Add(details);
+        }
 
         void AddRow(ReportItem item, PositionedScope scope, XElement member, List<XElement> hierarchy) {
             _token.ThrowIfCancellationRequested();

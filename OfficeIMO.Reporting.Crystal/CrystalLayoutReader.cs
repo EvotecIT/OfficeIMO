@@ -172,7 +172,8 @@ internal sealed partial class CrystalLayoutReader {
             Require(_footerSubreports is null, "Combined cross-tab and linked footer layout");
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap);
         }
-        Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
+        var details = Bands(0x0095);
+        Require(details.Count > 0, "Missing or empty detail area");
         if (_spanningBoxes.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
                 && HasOneAuthoredBand(0x0095) && HasOneAuthoredBand(0x008f)
@@ -184,7 +185,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) &&
                 HasOneAuthoredBand(0x0095) && pageHeader.Count == 1, "Vertical line section order or visibility");
             Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
-                line.EndOffset <= Bands(0x0095)[0].Rectangle.Height), "Vertical line anchored band bounds");
+                line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
         }
         Require(!_spanningBoxes.Any(box => HasSectionSuppression(box.StartBand) || HasSectionSuppression(box.EndBand))
             && !_pageVerticalLines.Any(line => HasSectionSuppression(line.StartBand) || HasSectionSuppression(line.EndBand)
@@ -201,15 +202,14 @@ internal sealed partial class CrystalLayoutReader {
             || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
-        var detail = Bands(0x0095)[0];
-        Require(detail.Rectangle.Height > 0 || (!_hasGroupBands && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
+        Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
             "Zero-height detail section with grouped or anchored layout");
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
-            !detail.HasSectionSuppression && !detail.SuppressesIfBlank), "Print-time counter detail execution");
+            !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         ReportItem detailBody = _hasGroupBands
-            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), detail, Bands(0x0099), _betweenGroups)
-            : detail;
+            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), details, Bands(0x0099), _betweenGroups)
+            : details.Count == 1 ? details[0] : new ReportPositionedDetails(DatasetName, details);
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
         foreach (var band in Bands(0x008f)) {

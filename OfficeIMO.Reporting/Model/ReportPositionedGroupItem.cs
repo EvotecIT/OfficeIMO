@@ -4,24 +4,29 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed class ReportPositionedGroupItem : ReportItem {
     private readonly string _dataset;
     private readonly IReadOnlyList<ReportPositionedBandItem> _headers;
-    private readonly ReportPositionedBandItem _detail;
+    private readonly IReadOnlyList<ReportPositionedBandItem> _details;
     private readonly IReadOnlyList<ReportPositionedBandItem> _footers;
     private readonly ReportPageBreak _betweenGroups;
 
     internal string Dataset => _dataset;
     internal IReadOnlyList<ReportPositionedBandItem> Headers => _headers;
-    internal ReportPositionedBandItem Detail => _detail;
+    internal IReadOnlyList<ReportPositionedBandItem> Details => _details;
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
 
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
         ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers,
         ReportPageBreak betweenGroups = ReportPageBreak.None)
+        : this(dataset, headers, [detail], footers, betweenGroups) { }
+
+    internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
+        IReadOnlyList<ReportPositionedBandItem> details, IReadOnlyList<ReportPositionedBandItem> footers,
+        ReportPageBreak betweenGroups = ReportPageBreak.None)
         : base(new ReportRectangle(0, 0, 0,
-            headers.Sum(band => band.Rectangle.Height) + detail.Rectangle.Height + footers.Sum(band => band.Rectangle.Height))) {
+            headers.Sum(band => band.Rectangle.Height) + details.Sum(band => band.Rectangle.Height) + footers.Sum(band => band.Rectangle.Height))) {
         _dataset = dataset;
         _headers = headers;
-        _detail = detail;
+        _details = details;
         _footers = footers;
         _betweenGroups = betweenGroups;
     }
@@ -43,13 +48,21 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
             }
             foreach (var row in group.Rows) {
                 var rowScope = groupScope.WithRecord(row);
-                yield return _detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken)
-                    with { PageBreak = pageBreak, Record = row };
-                pageBreak = ReportPageBreak.None;
+                foreach (var detail in _details) {
+                    var band = detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);
+                    if (_details.Count > 1 && band.Height == 0 && band.Items.Count == 0) continue;
+                    yield return band with { PageBreak = pageBreak, Record = row };
+                    pageBreak = ReportPageBreak.None;
+                }
             }
             foreach (var footer in _footers) {
-                yield return footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken)
-                    with { Record = group.Rows.LastOrDefault() };
+                var band = footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
+                if (_details.Count > 1 && band.Height == 0 && band.Items.Count == 0) continue;
+                yield return band with {
+                    PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
+                    Record = group.Rows.LastOrDefault()
+                };
+                pageBreak = ReportPageBreak.None;
             }
             pageBreak = _betweenGroups;
         }

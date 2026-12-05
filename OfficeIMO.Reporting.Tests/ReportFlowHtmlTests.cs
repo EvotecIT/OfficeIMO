@@ -99,6 +99,27 @@ public sealed class ReportFlowHtmlTests {
     }
 
     [Fact]
+    public void FooterOnlyGroupsKeepTheirAuthoredPageBreak() {
+        using var rows = new DataTable();
+        rows.Columns.Add("Region", typeof(string));
+        rows.Rows.Add("South");
+        rows.Rows.Add("North");
+        var records = new ReportRecordExecution(null, new ReportRecordGroup("Region", StringComparer.Ordinal), []);
+        var dataset = new ReportDataset("Sales", new Dictionary<string, string> { ["Region"] = "Region" }, Execution: records);
+        var suppressed = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 10), [],
+            suppressedByDefault: true);
+        var group = new ReportPositionedGroupItem("Sales", [], [suppressed, suppressed],
+            [suppressed, Band(new Expression("Region", scope => scope.GroupKey))], ReportPageBreak.BeforeBand);
+        var section = new ReportSection(200, 80, 5, 5, 5, 5, group.Rectangle.Height, [group]);
+        var output = new ReportDefinition("Groups", [dataset], [section], CultureInfo.InvariantCulture)
+            .Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions { Data = { ["Sales"] = rows } }).Run();
+
+        Assert.Collection(output.Pages,
+            page => Assert.Equal("North", Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).Value),
+            page => Assert.Equal("South", Assert.IsType<PlacedReportText>(Assert.Single(page.Items)).Value));
+    }
+
+    [Fact]
     public void InvalidLaterPicturePreservesAnExistingFlowDocument() {
         var text = Band(new Expression("Caption", _ => "Caption"));
         var image = new ReportImageItem(new ReportRectangle(0, 0, 10, 10), new byte[] { 137, 80, 78, 71 });

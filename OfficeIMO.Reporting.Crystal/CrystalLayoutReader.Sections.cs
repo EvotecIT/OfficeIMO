@@ -43,9 +43,10 @@ internal sealed partial class CrystalLayoutReader {
         area.Skip(4);
         int sectionCount = area.ReadUInt16();
         Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-        Require(bandType != 0x0095 || sectionCount <= 1, "Multiple repeating detail sections");
         records.ReadRecord(0x009c, Schema);
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
+        Require(bandType != 0x0095 || sectionCount <= 1 || !areaFormat.KeepTogether,
+            "Keep Together across repeating detail sections");
         if (bandType is ushort tag) {
             _authoredBandCounts.TryGetValue(tag, out int countBefore);
             _authoredBandCounts[tag] = countBefore + sectionCount;
@@ -144,7 +145,7 @@ internal sealed partial class CrystalLayoutReader {
         throw new InvalidDataException("A Crystal band is missing its end record.");
     }
 
-    private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank, CrystalDeclarativeFormula? Suppression,
+    private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank, bool KeepTogether, CrystalDeclarativeFormula? Suppression,
         ReportPageBreak PageBreakBefore, bool RestartPageNumberAfter, int? BackgroundRgb, CrystalDeclarativeFormula? Background);
 
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
@@ -213,7 +214,7 @@ internal sealed partial class CrystalLayoutReader {
         bool suppressed = populated && (hiddenChildFooter || (visible == 0 && show == 1 && !areaLevel
             && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
-        return new SectionFormat(suppressed, suppressBlank == 1, visibility?.Formula,
+        return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None, groupSectionBreak && reset == 1,
             backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }

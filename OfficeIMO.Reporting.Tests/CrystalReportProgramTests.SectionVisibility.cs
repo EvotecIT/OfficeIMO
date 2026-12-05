@@ -84,21 +84,29 @@ public sealed partial class CrystalReportProgramTests {
         byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null,
         int detailHeight = 500, byte[]? detailObject = null, byte[]? reportFooterObject = null,
         byte[]? nativeReportFooter = null, bool includePageHeader = true, byte[]? paperOptions = null,
-        (string Name, int Ordinal, bool Numeric, byte[]? Conditions)? displayedDetail = null) {
+        (string Name, int Ordinal, bool Numeric, byte[]? Conditions)? displayedDetail = null,
+        (string Name, byte Pool, int Ordinal, int Height, bool Conditional)? secondDetail = null, bool keepDetailsTogether = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
-        byte[] Format(byte area, bool conditional = false, bool suppressed = false) => Record(0x00ff,
-            Record(0x00fe, [area], Word(0), Word(0), Word(conditional || suppressed ? 0 : 1), Word(1), new byte[14], Dword(-1),
+        byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false) => Record(0x00ff,
+            Record(0x00fe, [area], Word(0), Word(0), Word(conditional || suppressed ? 0 : 1), Word(1),
+                new byte[4], Word(keepTogether ? 1 : 0), new byte[8], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)),
             conditional ? [.. Reference("@Section_Visibility", 1, 8), .. Unset(13)] : Unset(14));
-        byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
+        byte[] Band(byte area, ushort tag, int height, byte[] field, bool conditional,
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
-            byte[] band = field is null ? [] : [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
+            return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed), .. background ?? [],
                 .. extraObjects?.SelectMany(item => item) ?? [], .. field, .. Record((ushort)(tag + 1))];
-            return [.. Record(0x008a, Dword(0), Word(field is null ? 0 : 1)), .. Record(0x009c), .. Format(area),
-                .. band, .. Record(0x008b)];
+        }
+        byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
+            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, byte[]? nextBand = null) {
+            int bands = (field is null ? 0 : 1) + (nextBand is null ? 0 : 1);
+            return [.. Record(0x008a, Dword(0), Word(bands)), .. Record(0x009c),
+                .. Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether),
+                .. (field is null ? [] : Band(area, tag, height, field, conditional, background, extraObjects, suppressed)),
+                .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
             byte[]? conditions = null) => [
@@ -142,7 +150,9 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
-                : Text("Items.Label", 0, 1)), conditionalDetail, extraObjects: detailExtras),
+                : Text("Items.Label", 0, 1)), conditionalDetail, extraObjects: detailExtras,
+                nextBand: secondDetail is { } next ? Band(4, 0x0095, next.Height,
+                    Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional) : null),
             .. Area(4), .. Record(0x0087)
         ];
     }
