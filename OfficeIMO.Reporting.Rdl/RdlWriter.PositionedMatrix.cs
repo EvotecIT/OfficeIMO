@@ -29,10 +29,8 @@ internal sealed partial class RdlWriter {
             layout.ShowColumnTotals, layout.TotalLabel, layout.CellPadding);
         var columnMembers = MatrixAxis(binding, definition.ColumnField, layout.ColumnLabel, layout.HeaderHeight,
             layout.ShowRowTotals, layout.TotalLabel, layout.CellPadding);
-        string coerce = definition.Floating ? "CDbl" : "CDec";
         // The intersecting row and column members scope each cell, including the static total members.
-        string sum = $"Sum({coerce}({FieldValue(binding, definition.ValueField)}))";
-        string value = $"=If(IsNothing({sum}), {coerce}(0), {sum})";
+        string value = CrossTabSum(binding, definition);
         var body = new XElement(_ns + "TablixBody",
             new XElement(_ns + "TablixColumns", Enumerable.Range(0, columns).Select(_ =>
                 new XElement(_ns + "TablixColumn", Size("Width", layout.ColumnWidth, location, positive: true)))),
@@ -43,7 +41,6 @@ internal sealed partial class RdlWriter {
         var corner = new XElement(_ns + "TablixCorner", new XElement(_ns + "TablixCornerRows",
             new XElement(_ns + "TablixCornerRow", new XElement(_ns + "TablixCornerCell",
                 MatrixCell(layout.ColumnLabel with { Appearance = default }, layout.CellPadding, string.Empty, expression: false)))));
-        _positionedCalculatesNumbers = true;
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION", OfficeDiagnosticSeverity.Information,
             "The RDL matrix uses the destination renderer's page breaks, header repetition and text sort rules. The matrix can consume trailing body whitespace as it expands.",
             location, lossKind: OfficeConversionLossKind.Approximation));
@@ -58,6 +55,16 @@ internal sealed partial class RdlWriter {
 
     private IReadOnlyList<XElement> MatrixAxis(PositionedBinding binding, string fieldName, ReportCrossTabCellStyle style,
         double size, bool showTotal, string totalLabel, double padding) {
+        var (field, group, sort) = CrossTabAxis(binding, fieldName);
+        var member = new XElement(_ns + "TablixMember", group, sort, Header("=" + field, expression: true));
+        return showTotal ? new[] { member, new XElement(_ns + "TablixMember", Header(totalLabel, expression: false)) }
+            : new[] { member };
+
+        XElement Header(string value, bool expression) => new(_ns + "TablixHeader",
+            Size("Size", size, fieldName, positive: true), MatrixCell(style, padding, value, expression));
+    }
+
+    private (string Field, XElement Group, XElement Sort) CrossTabAxis(PositionedBinding binding, string fieldName) {
         if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
             (type != typeof(string) && type != typeof(int))) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", fieldName,
@@ -68,17 +75,17 @@ internal sealed partial class RdlWriter {
         string key = type == typeof(string)
             ? $"If(IsNothing({field}), Nothing, {PositionedOrdinalTextKey(field)})"
             : field;
-        var member = new XElement(_ns + "TablixMember",
-            new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("CrossTabGroup")),
+        return (field, new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("CrossTabGroup")),
                 new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + key))),
-            new XElement(_ns + "SortExpressions", Sort(field), key == field ? null : Sort(key)),
-            Header("=" + field, expression: true));
-        return showTotal ? new[] { member, new XElement(_ns + "TablixMember", Header(totalLabel, expression: false)) }
-            : new[] { member };
-
-        XElement Header(string value, bool expression) => new(_ns + "TablixHeader",
-            Size("Size", size, fieldName, positive: true), MatrixCell(style, padding, value, expression));
+            new XElement(_ns + "SortExpressions", Sort(field), key == field ? null : Sort(key)));
         XElement Sort(string value) => new(_ns + "SortExpression", new XElement(_ns + "Value", "=" + value));
+    }
+
+    private string CrossTabSum(PositionedBinding binding, ReportCrossTab definition) {
+        _positionedCalculatesNumbers = true;
+        string coerce = definition.Floating ? "CDbl" : "CDec";
+        string sum = $"Sum({coerce}({FieldValue(binding, definition.ValueField)}))";
+        return $"=If(IsNothing({sum}), {coerce}(0), {sum})";
     }
 
     private XElement MatrixCell(ReportCrossTabCellStyle style, double padding, string value, bool expression) {

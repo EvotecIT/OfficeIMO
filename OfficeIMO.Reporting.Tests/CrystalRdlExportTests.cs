@@ -306,10 +306,12 @@ public sealed class CrystalRdlExportTests {
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void RdlAuthoringKeepsDynamicCrystalMatrixAxesAndIndependentTotals(bool showRowTotals, bool showColumnTotals) {
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void RdlAuthoringKeepsCrystalMatrixTotalsAndAnEditableCompanionChart(bool showRowTotals,
+        bool showColumnTotals, bool includeChart) {
         var dataset = new ReportDataset("Records", new Dictionary<string, string> {
             ["Sales.Region"] = "Source Region", ["Sales.Channel"] = "Source Channel", ["Sales.Amount"] = "Source Amount"
         }, new Dictionary<string, Type> {
@@ -319,11 +321,16 @@ public sealed class CrystalRdlExportTests {
         var grid = new ReportTextAppearance(false, null, null, Frame: true, Shadow: false) { HairlineFrame = true };
         var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, grid);
         var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, grid, "N2");
-        var matrix = new ReportCrossTabItem(new ReportRectangle(4, 6, 112, 48), "Summary",
+        double matrixTop = includeChart ? 110 : 6;
+        var matrix = new ReportCrossTabItem(new ReportRectangle(4, matrixTop, 112, 48), "Summary",
             new ReportCrossTab(dataset.Name, "Sales.Region", "Sales.Channel", "Sales.Amount", Floating: false),
             new ReportCrossTabLayout(32, 40, 16, 16, label, label, amount, "All", RepeatRowLabels: true,
                 ShowRowTotals: showRowTotals, ShowColumnTotals: showColumnTotals, CellPadding: 3));
-        var section = new ReportSection(612, 792, 18, 18, 18, 18, 56, new[] { matrix },
+        ReportItem[] items = includeChart
+            ? [matrix, new ReportCrossTabChartItem(new ReportRectangle(4, 6, 160, 101),
+                matrix.Definition, "=Sales", "Channels", "Turnover", "Arial")]
+            : [matrix];
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, matrixTop + 50, items,
             new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), Array.Empty<ReportItem>()));
         var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] { section },
             System.Globalization.CultureInfo.GetCultureInfo("en-US"),
@@ -333,6 +340,10 @@ public sealed class CrystalRdlExportTests {
         var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
         Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
         Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+        if (includeChart) {
+            Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CHART_APPEARANCE"
+                && item.LossKind == OfficeConversionLossKind.Approximation);
+        }
 
         using var exported = new MemoryStream();
         var conversion = RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
@@ -367,10 +378,27 @@ public sealed class CrystalRdlExportTests {
             Assert.Equal("3pt", Assert.Single(cell.Descendants(Rdl + "PaddingLeft")).Value);
         });
         Assert.Equal("true", tablix.Element(Rdl + "RepeatRowHeaders")!.Value);
-        Assert.Equal("6pt", tablix.Element(Rdl + "Top")!.Value);
+        Assert.Equal(includeChart ? "110pt" : "6pt", tablix.Element(Rdl + "Top")!.Value);
         Assert.Equal("4pt", tablix.Element(Rdl + "Left")!.Value);
         Assert.Contains($"CDbl(Fields!{fields["Source Channel"]}.Value) >= CDbl(Parameters!Minimum.Value)",
             Assert.Single(xml.Descendants(Rdl + "FilterExpression")).Value);
+
+        if (!includeChart) {
+            Assert.Empty(xml.Descendants(Rdl + "Chart"));
+            return;
+        }
+
+        var chart = Assert.Single(xml.Descendants(Rdl + "Chart"));
+        Assert.Equal("Records", chart.Element(Rdl + "DataSetName")!.Value);
+        Assert.Equal("6pt", chart.Element(Rdl + "Top")!.Value);
+        Assert.Equal("101pt", chart.Element(Rdl + "Height")!.Value);
+        var category = Assert.Single(chart.Element(Rdl + "ChartCategoryHierarchy")!.Descendants(Rdl + "ChartMember"));
+        Assert.Equal(columnGroup.Value, Assert.Single(category.Descendants(Rdl + "GroupExpression")).Value);
+        Assert.Equal(columnGroup.Value, Assert.Single(category.Descendants(Rdl + "SortExpression")).Element(Rdl + "Value")!.Value);
+        Assert.Equal($"=If(IsNothing({sum}), CDec(0), {sum})", Assert.Single(chart.Descendants(Rdl + "Y")).Value);
+        Assert.Equal("=\"=Sales\"", Assert.Single(chart.Descendants(Rdl + "ChartTitle")).Element(Rdl + "Caption")!.Value);
+        Assert.Equal(new[] { "=\"Channels\"", "=\"Turnover\"" },
+            chart.Descendants(Rdl + "ChartAxisTitle").Select(title => title.Element(Rdl + "Caption")!.Value));
     }
 
     private static ReportDefinition Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,

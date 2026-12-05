@@ -118,7 +118,7 @@ Page-count-dependent content uses bounded reflow. The first pass records depende
 
 The qualified Crystal cross-tab grid uses centered hairline rules in PDF. Layout XLSX uses worksheet hair borders, and RDL uses quarter-point borders. The blank intersection of the row and column headings has no frame of its own.
 
-A supported Crystal companion column chart plots the complete cross-tab column totals after record selection. It shares the matrix evaluation, including categories beyond the first horizontal page. The shared renderer keeps the authored chart bounds and titles, converts plot values to double precision, and supplies the appearance of the plot, axes, and labels. Compile a presentation with `OfficeConversionLossPolicy.Allow` to accept those differences and inspect the diagnostics on the plan or result. Presentation exporters reuse the chart image from the evaluated result. Editable RDL chart conversion remains outside this profile.
+A supported Crystal companion column chart plots the complete cross-tab column totals after record selection. It shares the matrix evaluation, including categories beyond the first horizontal page. The shared renderer keeps the authored chart bounds and titles, converts plot values to double precision, and supplies the appearance of the plot, axes, and labels. Compile a presentation with `OfficeConversionLossPolicy.Allow` to accept those differences and inspect the diagnostics on the plan or result. Presentation exporters reuse the chart image from the evaluated result. RDL export authors an editable column chart and matrix against the same filtered dataset. Its conversion report records the destination renderer's chart styling and plot precision differences.
 
 ## Outputs
 

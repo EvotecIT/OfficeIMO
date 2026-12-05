@@ -6,6 +6,10 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed class ReportCrossTabChartItem(ReportRectangle rectangle, ReportCrossTab crossTab,
     string title, string categoryTitle, string valueTitle, string fontFamily) : ReportItem(rectangle) {
     internal ReportCrossTab CrossTab { get; } = crossTab;
+    internal string Title => title;
+    internal string CategoryTitle => categoryTitle;
+    internal string ValueTitle => valueTitle;
+    internal string FontFamily => fontFamily;
     internal OfficeDiagnostic Diagnostic { get; } = new("REPORT_CHART_PRESENTATION_APPROXIMATION",
         OfficeDiagnosticSeverity.Warning,
         "The chart preserves the authored bounds and uses the selected category totals. Plotting converts values to double precision. " +

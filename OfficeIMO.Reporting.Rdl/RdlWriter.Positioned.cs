@@ -56,21 +56,26 @@ internal sealed partial class RdlWriter {
         string? refresh = pageBands.RequiresDataRefresh || _packageChildren?.Values.Any(child => child.DataRefreshParameter is not null) == true
             ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
-        if (section.Items.Any(item => item is ReportCrossTabChartItem)) {
+        var chart = section.Items.OfType<ReportCrossTabChartItem>().FirstOrDefault();
+        var matrix = section.Items.Count == (chart is null ? 1 : 2)
+            ? section.Items.OfType<ReportCrossTabItem>().FirstOrDefault() : null;
+        if (chart is not null && (matrix is null || chart.CrossTab != matrix.Definition
+            || chart.Rectangle.Top + chart.Rectangle.Height > matrix.Rectangle.Top + .001
+            || pageBands.Header.Count != 0 || pageBands.HeaderRecordDataset is not null
+            || pageBands.FooterRecordDataset is not null || groupName is not null)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", location,
-                "The Crystal companion chart has no qualified editable RDL translation.");
+                "The chart requires its matching cross-tab, with room above the matrix and no repeating or record-scoped headers.");
         }
-        var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
         if (matrix is not null && dataset.Execution?.Sorts.Count > 0) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SORT", location,
                 "A Crystal record sort has no qualified translation for this cross-tab.");
         }
         bool hasPageRecordBands = pageBands.HeaderRecordDataset is not null || pageBands.FooterRecordDataset is not null;
-        var reportSection = hasPageRecordBands ? WritePositionedSection(section, pageBands, binding, matrix) : null;
+        var reportSection = hasPageRecordBands ? WritePositionedSection(section, pageBands, binding, matrix, chart) : null;
         var root = CreateRoot(definition);
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
-        reportSection ??= WritePositionedSection(section, pageBands, binding, matrix);
+        reportSection ??= WritePositionedSection(section, pageBands, binding, matrix, chart);
         bool needsPrintDate = pageBands.RequiresPrintDate || _positionedUsesPrintDate;
         bool includePrintDate = needsPrintDate || _packageChildren?.Values.Any(child => child.PrintDateParameter is not null) == true;
         WritePositionedParameters(root, definition.Parameters, binding, includePrintDate,
@@ -132,7 +137,7 @@ internal sealed partial class RdlWriter {
     }
 
     private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding,
-        ReportCrossTabItem? matrix) {
+        ReportCrossTabItem? matrix, ReportCrossTabChartItem? chart) {
         const string location = "Crystal section";
         double width = section.PrintableWidth;
         int headerCount = pageBands.FirstPageHeader.Count - pageBands.Header.Count;
@@ -190,7 +195,8 @@ internal sealed partial class RdlWriter {
             ? WritePositionedMatrix(matrix, width, section.BodyHeight, headerHeight, binding)
             : WritePositionedTablix(bodyBands, usePhysicalHeader ? Array.Empty<ReportItem>() : pageBands.Header,
                 width, headerHeight, binding, firstPageRecord);
-        var bodyItems = new XElement(_ns + "ReportItems", prologue, tablix.Element);
+        var bodyItems = new XElement(_ns + "ReportItems", prologue,
+            chart is null ? null : WritePositionedChart(chart, binding, width, headerHeight, bodyCapacity), tablix.Element);
         double bodyHeight = headerHeight + tablix.Height;
         bool headerIsPartOfTablix = !usePhysicalHeader && pageBands.Header.Count != 0;
         if (hasLastRecordFooters) {
