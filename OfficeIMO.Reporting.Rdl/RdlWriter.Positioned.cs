@@ -194,7 +194,16 @@ internal sealed partial class RdlWriter {
         AddPageRecordBandLosses(binding, usePhysicalHeader, headerCount, section.Items.Count);
 
         var prologueBands = pageBands.FirstPageHeader.Take(headerCount).ToArray();
-        double headerHeight = prologueBands.Sum(BandHeight);
+        var (headerHeight, underlayBottom) = MeasureReportHeader(prologueBands);
+        if (underlayBottom > 0 && usePhysicalHeader) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY_PAGE_HEADER", OfficeDiagnosticSeverity.Warning,
+                "RDL draws the physical page header above the body. The report-header underlay moves below the physical header and loses any overlap with it.",
+                "Report header", lossKind: OfficeConversionLossKind.Omission));
+        }
+        if (underlayBottom > bodyCapacity + .001) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY", "Report header",
+                "The report header underlay exceeds the usable RDL page body height.");
+        }
         if (prologueBands.OfType<ReportPositionedBandItem>().Any(band => band.Items.OfType<ReportGroupedChartItem>().Any())
             && headerHeight + repeatingHeaderHeight - physicalHeaderHeight > bodyCapacity + .001) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_CHART_SIZE", "Crystal grouped chart",
@@ -223,7 +232,15 @@ internal sealed partial class RdlWriter {
             bodyHeight = footerEnd;
             AddReportFooterLosses(terminalFooter is not null, headerIsPartOfTablix, firstPageBreak < section.Items.Count);
         }
-        var body = new XElement(_ns + "Body", bodyItems.HasElements ? bodyItems : null, Size("Height", bodyHeight, location));
+        if (underlayBottom > 0) {
+            int zIndex = 0;
+            foreach (var item in bodyItems.Elements()) item.SetElementValue(_ns + "ZIndex", zIndex++);
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SECTION_UNDERLAY", OfficeDiagnosticSeverity.Warning,
+                "Overlapping report items retain their positions in the RDL definition. Renderers without overlap support can move them and change pagination.",
+                "Report header", lossKind: OfficeConversionLossKind.Omission));
+        }
+        var body = new XElement(_ns + "Body", bodyItems.HasElements ? bodyItems : null,
+            Size("Height", Math.Max(bodyHeight, underlayBottom), location));
         var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
             Size("PageHeight", section.Height, location, positive: true), Size("LeftMargin", section.LeftMargin, location),
             Size("RightMargin", section.RightMargin, location), Size("TopMargin", section.TopMargin, location),
@@ -483,7 +500,7 @@ internal sealed partial class RdlWriter {
                 }
                 items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count, reportHeader: scope == PositionedScope.Report));
             }
-            top += height;
+            if (!band.UnderlaysFollowing) top += height;
 
             XElement PageSection(string name, XElement visibility, IReadOnlyList<XElement> children, XElement? background,
                 double sectionTop, int zIndex) => new(_ns + "Rectangle", new XAttribute("Name", name), visibility,
@@ -517,7 +534,12 @@ internal sealed partial class RdlWriter {
     }
 
     private XElement? WriteBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
-        string? value = band.Background switch {
+        string? value = GetBandBackground(band, scope);
+        return value is null ? null : new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", value));
+    }
+
+    private static string? GetBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
+        return band.Background switch {
             null => band.BackgroundRgb is int rgb ? Color(rgb) : null,
             { Definition: ReportExpressionDefinition.ColorLiteral literal } => literal.Rgb < 0 ? null : Color(literal.Rgb),
             { Definition: ReportExpressionDefinition.RecordNumberColor condition } when scope == PositionedScope.Detail =>
@@ -525,8 +547,6 @@ internal sealed partial class RdlWriter {
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
                 "The Crystal section background has no qualified RDL translation.")
         };
-        return value is null ? null : new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", value));
-
         static string SectionColor(int rgb) => rgb < 0 ? "Nothing" : VbString(Color(rgb));
     }
 
@@ -558,5 +578,28 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands", "A Crystal band requires a positive height.");
         }
         return item.Rectangle.Height;
+    }
+
+    private static (double Height, double UnderlayBottom) MeasureReportHeader(IReadOnlyList<ReportItem> bands) {
+        double height = 0;
+        double underlayBottom = 0;
+        foreach (var item in bands) {
+            double bandHeight = BandHeight(item);
+            if (item is ReportPositionedBandItem { UnderlaysFollowing: true } underlay) {
+                double paintedHeight = GetBandBackground(underlay, PositionedScope.Report) is not null ? bandHeight : 0;
+                foreach (var child in underlay.Items) {
+                    double stroke = child switch {
+                        ReportHorizontalRule rule => rule.Thickness,
+                        ReportFilledBox box => box.Stroke?.Thickness ?? 0,
+                        _ => 0
+                    };
+                    paintedHeight = Math.Max(paintedHeight, child.Rectangle.Top + child.Rectangle.Height + stroke / 2);
+                }
+                if (paintedHeight > 0) underlayBottom = Math.Max(underlayBottom, height + paintedHeight);
+            } else {
+                height += bandHeight;
+            }
+        }
+        return (height, underlayBottom);
     }
 }

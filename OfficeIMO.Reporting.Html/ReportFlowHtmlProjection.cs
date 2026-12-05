@@ -21,6 +21,11 @@ internal sealed class ReportFlowHtmlProjection {
             _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_REPEATED_GROUP_HEADERS", OfficeDiagnosticSeverity.Information,
                 "Group headers appear once per group in the reading view.", lossKind: OfficeConversionLossKind.Approximation));
         }
+        if (sections.Any(section => section.HasSectionUnderlay)) {
+            _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_SECTION_UNDERLAY", OfficeDiagnosticSeverity.Information,
+                "Underlaid header content appears in the reading order. Its overlap with following sections is omitted.",
+                lossKind: OfficeConversionLossKind.Approximation));
+        }
 
         for (int index = 0; index < sections.Count; index++) {
             token.ThrowIfCancellationRequested();

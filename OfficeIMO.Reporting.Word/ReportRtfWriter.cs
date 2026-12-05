@@ -80,6 +80,8 @@ internal sealed partial class ReportRtfWriter {
             OfficeConversionLossKind.Approximation);
         if (source.RepeatsGroupHeaders) AddLoss(losses, "REPEATED_GROUP_HEADERS", "Group headers appear once per group.",
             OfficeConversionLossKind.Approximation);
+        if (source.HasSectionUnderlay) AddLoss(losses, "SECTION_UNDERLAY", "Underlaid header content appears in the reading order. Its overlap is omitted.",
+            OfficeConversionLossKind.Approximation);
         if (losses.Geometry) AddLoss(losses, "DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", OfficeConversionLossKind.Omission);
         if (losses.PageFields) AddLoss(losses, "PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.",
             OfficeConversionLossKind.Omission);

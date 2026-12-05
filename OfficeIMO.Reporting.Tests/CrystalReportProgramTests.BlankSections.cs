@@ -179,7 +179,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("REPORT_BAND_OVERFLOW", failure.Code);
     }
 
-    private static MemoryStream BlankSectionReport(byte[] contents) => new(OfficeCompoundFileWriter.Write([
-        new OfficeCompoundStream("Contents", DefinitionStream(contents)), new OfficeCompoundStream("PromptManager", new byte[16])
+    private static MemoryStream BlankSectionReport(byte[] contents, params OfficeCompoundStream[] resources) => new(OfficeCompoundFileWriter.Write([
+        new OfficeCompoundStream("Contents", DefinitionStream(contents)), new OfficeCompoundStream("PromptManager", new byte[16]), .. resources
     ]));
 }

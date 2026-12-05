@@ -101,8 +101,10 @@ internal static partial class ReportPaginator {
         private List<ReportBandAnchor>? _anchors;
 
         internal double Height { get; private set; }
+        private double UnderlayBottom { get; set; }
 
         internal void Add(ReportBand band, bool includeItems = true) {
+            if (band.UnderlayBottom > 0) UnderlayBottom = Math.Max(UnderlayBottom, Height + band.UnderlayBottom);
             if (band.Anchors is not null) {
                 _anchors ??= new List<ReportBandAnchor>();
                 foreach (var anchor in band.Anchors) _anchors.Add(anchor with { Top = Height + anchor.Top });
@@ -115,7 +117,7 @@ internal static partial class ReportPaginator {
             Height += band.Height;
         }
 
-        internal ReportBand Build() => new(Height, _items, Anchors: _anchors);
+        internal ReportBand Build() => new(Height, _items, Anchors: _anchors) { UnderlayBottom = UnderlayBottom };
     }
 
     private static ReportBand MeasureReservedFooter(ReportSection section, ReportScope scope, double width, double height,

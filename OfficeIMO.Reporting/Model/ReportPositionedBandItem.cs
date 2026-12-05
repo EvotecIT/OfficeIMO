@@ -33,12 +33,13 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset) {
             PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter,
             PrintAtPageBottom = PrintAtPageBottom, EvaluateOnPlacementPage = EvaluateOnPlacementPage,
-            BackgroundRgb = BackgroundRgb, Background = Background
+            UnderlaysFollowing = UnderlaysFollowing, BackgroundRgb = BackgroundRgb, Background = Background
         };
 
     internal ReportPageBreak PageBreakBefore { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
     internal bool PrintAtPageBottom { get; init; }
+    internal bool UnderlaysFollowing { get; init; }
     internal bool EvaluateOnPlacementPage { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
@@ -79,7 +80,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal ReportBand MeasureOnce(ReportScope scope, double width, double availableBandHeight, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (IsSuppressed(scope, token)) return ReportBand.Space(0);
-        bool exceedsPageHeight = Rectangle.Height > availableBandHeight + 0.001;
+        bool exceedsPageHeight = !UnderlaysFollowing && Rectangle.Height > availableBandHeight + 0.001;
         if (exceedsPageHeight && !_suppressIfBlank) throw BandOverflow();
         scope.SpendWork(_items.Count);
         var items = new List<PlacedReportItem>();
@@ -115,10 +116,21 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             });
         }
         var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, height) } : null;
-        return new ReportBand(height, items, PageBreakBefore, anchors) {
+        return new ReportBand(UnderlaysFollowing ? 0 : height, items, PageBreakBefore, anchors) {
             RestartPageNumberAfter = RestartPageNumberAfter,
-            Continuation = continuation
+            Continuation = continuation,
+            UnderlayBottom = UnderlaysFollowing && items.Count != 0 ? items.Max(PaintedBottom) : 0
         };
+    }
+
+    private static double PaintedBottom(PlacedReportItem item) {
+        double extra = item switch {
+            PlacedReportText text => text.Appearance.ShadowOffset,
+            PlacedReportFilledBox box => (box.Stroke?.Thickness ?? 0) / 2,
+            PlacedReportRule rule => rule.Thickness / 2,
+            _ => 0
+        };
+        return item.Rectangle.Top + item.Rectangle.Height + extra;
     }
 
     private static bool Grows(ReportItem item) => item is ReportTextItem { Grows: true } or ReportSubreportItem;

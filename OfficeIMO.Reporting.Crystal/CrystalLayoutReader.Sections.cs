@@ -122,6 +122,7 @@ internal sealed partial class CrystalLayoutReader {
                         ? areaFormat.PageBreakBefore : sectionFormat.PageBreakBefore,
                     RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,
                     PrintAtPageBottom = sectionFormat.PrintAtPageBottom,
+                    UnderlaysFollowing = sectionFormat.UnderlaysFollowing,
                     EvaluateOnPlacementPage = tag == 0x008f && objects.OfType<ReportTextItem>().Any(item => item.UsesPageScope),
                     BackgroundRgb = sectionFormat.BackgroundRgb,
                     Background = sectionFormat.Background
@@ -185,7 +186,7 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank, bool KeepTogether, CrystalDeclarativeFormula? Suppression,
-        ReportPageBreak PageBreakBefore, bool RestartPageNumberAfter, bool PrintAtPageBottom,
+        ReportPageBreak PageBreakBefore, bool RestartPageNumberAfter, bool PrintAtPageBottom, bool UnderlaysFollowing,
         int? BackgroundRgb, CrystalDeclarativeFormula? Background);
 
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
@@ -222,10 +223,13 @@ internal sealed partial class CrystalLayoutReader {
         Require((suppressBlank == 0 || (supportsSuppressBlank && suppressBlank == 1))
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
         int atBottom = format.ReadUInt16();
+        int underlay = format.ReadUInt16();
         bool bottomAlignedReportFooter = atBottom == 1 && !areaLevel && !_subreport && band == 0x008f
             && areaKind == 2 && headerFlag == 0 && sectionFlag == 1 && keepTogether == 1;
+        bool underlayReportHeader = underlay == 1 && !areaLevel && !_embeddedPlacement && band == 0x008d
+            && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
-            && format.ReadUInt16() == 0, "Conditional band layout");
+            && (underlay == 0 || underlayReportHeader), "Conditional band layout");
         int backgroundRgb = format.ReadSignedInt32();
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         if (group) {
@@ -271,7 +275,7 @@ internal sealed partial class CrystalLayoutReader {
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,
             groupSectionBreak && reset == 1,
-            bottomAlignedReportFooter,
+            bottomAlignedReportFooter, underlayReportHeader,
             backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }
 }

@@ -60,13 +60,14 @@ public sealed partial class CrystalReportProgramTests {
             leaveOpen: false, default);
     }
 
-    private static byte[] Picture(int scaleX, int scaleY, int width, int height, bool alternateReference, int crop = 0) {
+    private static byte[] Picture(int scaleX, int scaleY, int width, int height, bool alternateReference, int crop = 0,
+        int left = 6000, int top = 40) {
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => Reference(string.Empty, 0, 0xffff)).ToArray();
         byte[] embeddingTail = alternateReference ? [0, 0] : [];
         return [
             .. Record(0x00af, Record(0x00ae, Record(0x009e, Dword(width), Dword(height), new byte[8], Name(string.Empty),
                 Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty)), Dword(0)), Dword(0)),
-            .. Record(0x00be, Word(6000), Word(40)),
+            .. Record(0x00be, Word(left), Word(top)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
                 Word(0), Name(string.Empty)), Unset(14)),
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1), Dword(20), [1], new byte[11]), Unset(11)),

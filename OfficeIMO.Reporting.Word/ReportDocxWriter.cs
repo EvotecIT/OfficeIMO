@@ -101,6 +101,7 @@ internal sealed partial class ReportDocxWriter {
         const OfficeConversionLossKind approximation = OfficeConversionLossKind.Approximation;
         if (source.RepeatsPageBands) Add("REPEATED_BANDS", "Page headers and footers appear once per report section.", approximation);
         if (source.RepeatsGroupHeaders) Add("REPEATED_GROUP_HEADERS", "Group headers appear once per group.", approximation);
+        if (source.HasSectionUnderlay) Add("SECTION_UNDERLAY", "Underlaid header content appears in the reading order. Its overlap is omitted.", approximation);
         if (losses.Geometry) Add("DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", omission);
         if (losses.PageFields) Add("PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.", omission);
         if (losses.MaskedText) Add("MASKED_TEXT", "Text masked by matching foreground and background colors is omitted.", omission);

@@ -23,6 +23,7 @@ internal sealed class ReportFlowSection {
     internal bool RepeatsPageBands { get; }
     internal bool RepeatsGroupHeaders { get; }
     internal bool HasSpanningDrawings { get; }
+    internal bool HasSectionUnderlay => Header.UnderlayBottom > 0;
 
     internal void Add(ReportBand band, ReportScope scope, CancellationToken token) {
         if (band.Items.Count == 0 && band.FlowRow is null) return;
