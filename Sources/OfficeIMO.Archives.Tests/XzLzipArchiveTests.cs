@@ -96,7 +96,7 @@ public sealed class XzLzipArchiveTests {
             ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() =>
                 Decompress(fixture, null, new MemoryStream(source, 0, length, writable: false)));
             Assert.Equal(format, error.Format);
-            Assert.InRange(error.Offset, 0, length);
+            Assert.InRange(error.Offset ?? -1, 0, length);
         }
     }
 
@@ -133,7 +133,7 @@ public sealed class XzLzipArchiveTests {
             }
             Assert.True(error is ArchiveCorruptionException or OfficeInspectionResourceLimitException,
                 $"Flipping a bit at byte {position} raised {error.GetType().Name}: {error.Message}");
-            if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset, 0, damaged.Length);
+            if (error is ArchiveCorruptionException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
     }
 

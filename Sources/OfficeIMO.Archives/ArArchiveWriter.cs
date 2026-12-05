@@ -90,7 +90,7 @@ public sealed class ArArchiveWriter : ArchiveWriter {
             int nameSize = shortName ? 0 : nameBytes.Length;
             string identifier = shortName ? name + "/" : "#1/" + nameSize.ToString(CultureInfo.InvariantCulture);
             long seconds = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
-            if (seconds < 0) throw new ArchiveCorruptionException("This ar profile requires modification times at or after the Unix epoch.");
+            if (seconds < 0) throw new InvalidDataException("This ar profile requires modification times at or after the Unix epoch.");
             string time = seconds.ToString(CultureInfo.InvariantCulture);
             string mode = Convert.ToString(0x8000 | 0x1a4 | entry.UnixExecuteBits, 8);
             long storedSize = 0;

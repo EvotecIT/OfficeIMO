@@ -8,7 +8,7 @@ internal static partial class ArchiveReader {
     /// safety, collision and limit checks as extraction. Links, devices and directories are not returned; use
     /// <see cref="ListTar(Stream, ArchiveMemberReadOptions?, CancellationToken)"/> for their metadata.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
+    /// <exception cref="ArchiveCorruptionException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadTar(byte[] bytes, ArchiveMemberReadOptions? options = null,
@@ -25,7 +25,7 @@ internal static partial class ArchiveReader {
     /// <summary>Reads the selected regular files of a plain or compressed TAR from the stream's current position to EOF.
     /// Supports nonseekable streams, leaves the caller's stream open and advances it by the bytes read.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The archive is corrupt, truncated or unsafe.</exception>
+    /// <exception cref="ArchiveCorruptionException">The archive is corrupt, truncated or unsafe.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<ArchiveMemberData> ReadTar(Stream source, ArchiveMemberReadOptions? options = null,
@@ -43,7 +43,7 @@ internal static partial class ArchiveReader {
     /// targets, and device records, without reading file content or validating names as output paths.
     /// Reads from the stream's current position to EOF and leaves the stream open.</summary>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">The archive is corrupt or truncated.</exception>
+    /// <exception cref="ArchiveCorruptionException">The archive is corrupt or truncated.</exception>
     /// <exception cref="ArchiveCorruptionException">The Zstandard, xz, lzip, LZ4 or bzip2 wrapper is corrupt or truncated.</exception>
     /// <exception cref="NotSupportedException">The input is not TAR, or uses an unsupported sparse or multi-volume layout.</exception>
     public static IReadOnlyList<TarArchiveEntry> ListTar(Stream source, ArchiveMemberReadOptions? options = null,

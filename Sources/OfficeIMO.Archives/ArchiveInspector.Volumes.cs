@@ -10,16 +10,18 @@ public static partial class ArchiveInspector {
     /// <exception cref="NotSupportedException">The first volume is not a supported multi-volume container.</exception>
     public static ArchiveInspection OpenVolumes(IReadOnlyList<string> volumePaths,
         ArchiveInspectionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumePaths);
-        if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
-        return ArchiveVolumes.Detect(volumePaths[0], cancellationToken) switch {
-            ArchiveFormatKind.Zip => OpenZipVolumes(volumePaths, options, cancellationToken),
-            ArchiveFormatKind.SevenZip when IsNumberedSevenZipStart(volumePaths) => OpenSevenZipVolumes(volumePaths[0], options, cancellationToken),
-            ArchiveFormatKind.SevenZip => OpenSevenZipVolumePaths(volumePaths, options, cancellationToken),
-            ArchiveFormatKind.Cab => OpenCabinetVolumePaths(volumePaths, options, cancellationToken),
-            ArchiveFormatKind.RarLegacy => OpenLegacyVolumePaths(volumePaths, options, cancellationToken),
-            _ => OpenRar5Volumes(volumePaths, options, cancellationToken)
-        };
+        try {
+            ArgumentNullException.ThrowIfNull(volumePaths);
+            if (volumePaths.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumePaths));
+            return ArchiveVolumes.Detect(volumePaths, cancellationToken) switch {
+                ArchiveFormatKind.Zip => OpenZipVolumes(volumePaths, options, cancellationToken),
+                ArchiveFormatKind.SevenZip when IsNumberedSevenZipStart(volumePaths) => OpenSevenZipVolumes(volumePaths[0], options, cancellationToken),
+                ArchiveFormatKind.SevenZip => OpenSevenZipVolumePaths(volumePaths, options, cancellationToken),
+                ArchiveFormatKind.Cab => OpenCabinetVolumePaths(volumePaths, options, cancellationToken),
+                ArchiveFormatKind.RarLegacy => OpenLegacyVolumePaths(volumePaths, options, cancellationToken),
+                _ => OpenRar5Volumes(volumePaths, options, cancellationToken)
+            };
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Snapshots one ordered ZIP, 7z, CAB, legacy RAR or RAR5 volume set from caller-owned streams. The format is
@@ -28,19 +30,19 @@ public static partial class ArchiveInspector {
     /// <exception cref="NotSupportedException">The first volume is not a supported multi-volume container.</exception>
     public static ArchiveInspection OpenVolumes(IReadOnlyList<Stream> volumes,
         ArchiveInspectionOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(volumes);
-        if (volumes.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumes));
-        if (volumes[0] == null || !volumes[0].CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
-        Stream first = volumes[0];
-        ArchiveFormatKind format = ArchiveVolumes.Detect(ref first, cancellationToken);
-        IReadOnlyList<Stream> ordered = ReferenceEquals(first, volumes[0]) ? volumes : new[] { first }.Concat(volumes.Skip(1)).ToArray();
-        return format switch {
-            ArchiveFormatKind.Zip => OpenZipVolumes(ordered, options, cancellationToken),
-            ArchiveFormatKind.SevenZip => OpenSevenZipVolumes(ordered, options, cancellationToken),
-            ArchiveFormatKind.Cab => OpenCabinetVolumes(ordered, options, cancellationToken),
-            ArchiveFormatKind.RarLegacy => OpenRarLegacyVolumes(ordered, options, cancellationToken),
-            _ => OpenRar5Volumes(ordered, options, cancellationToken)
-        };
+        try {
+            ArgumentNullException.ThrowIfNull(volumes);
+            if (volumes.Count == 0) throw new ArgumentException("Supply at least one volume.", nameof(volumes));
+            IReadOnlyList<Stream> ordered = volumes;
+            ArchiveFormatKind format = ArchiveVolumes.Detect(ref ordered, cancellationToken);
+            return format switch {
+                ArchiveFormatKind.Zip => OpenZipVolumes(ordered, options, cancellationToken),
+                ArchiveFormatKind.SevenZip => OpenSevenZipVolumes(ordered, options, cancellationToken),
+                ArchiveFormatKind.Cab => OpenCabinetVolumes(ordered, options, cancellationToken),
+                ArchiveFormatKind.RarLegacy => OpenRarLegacyVolumes(ordered, options, cancellationToken),
+                _ => OpenRar5Volumes(ordered, options, cancellationToken)
+            };
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     internal static bool IsNumberedSevenZipStart(IReadOnlyList<string> paths) =>

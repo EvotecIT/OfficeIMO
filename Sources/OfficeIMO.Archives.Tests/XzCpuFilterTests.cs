@@ -48,10 +48,10 @@ public sealed class XzCpuFilterTests {
 
     [Fact]
     public void RestoresMixedCpuFiltersBeforeReadingTarMembers() {
-        IReadOnlyList<ArchiveEntryData> files = ArchiveReader.ReadTar(Read("mixed-cpus.tar.xz"));
+        IReadOnlyList<ArchiveMemberData> files = ArchiveReader.ReadTar(Read("mixed-cpus.tar.xz"));
 
         Assert.Equal(new[] { "arm.bin", "arm64.bin", "x86.bin" }, files.Select(file => file.RelativePath));
-        foreach (ArchiveEntryData file in files) Assert.Equal(Read(file.RelativePath), file.Data);
+        foreach (ArchiveMemberData file in files) Assert.Equal(Read(file.RelativePath), file.Data);
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class XzCpuFilterTests {
 
         Assert.Equal("xz", error.Format);
         Assert.Contains(expectedStructure, error.Expected);
-        Assert.InRange(error.Offset, 12, source.Length - 1);
+        Assert.InRange(error.Offset ?? -1, 12, source.Length - 1);
     }
 
     [Theory]

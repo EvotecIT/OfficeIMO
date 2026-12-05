@@ -99,13 +99,13 @@ public sealed class CpioArchiveWriter : ArchiveWriter {
             if (name == "TRAILER!!!") throw new NotSupportedException("The name is reserved for the cpio archive trailer: " + name);
             long time = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
             if (time < 0 || time > (format == CpioArchiveFormat.Odc ? MaximumOdcFileSize : uint.MaxValue))
-                throw new ArchiveCorruptionException("The cpio modification time exceeds its header field.");
+                throw new InvalidDataException("The cpio modification time exceeds its header field.");
             inode++;
             if (inode > (format == CpioArchiveFormat.Odc ? MaximumOdcShortField : uint.MaxValue))
-                throw new ArchiveCorruptionException("The cpio archive cannot assign another distinct inode number.");
+                throw new InvalidDataException("The cpio archive cannot assign another distinct inode number.");
             byte[] nameBytes = Encoding.UTF8.GetBytes(name);
             if (format == CpioArchiveFormat.Odc && nameBytes.Length >= MaximumOdcShortField)
-                throw new ArchiveCorruptionException("The cpio member name exceeds its odc header field.");
+                throw new InvalidDataException("The cpio member name exceeds its odc header field.");
             if (entry.IsDirectory) {
                 WriteRecord(output, format, nameBytes, inode, 0x41ed, time, 0, 0);
             } else {

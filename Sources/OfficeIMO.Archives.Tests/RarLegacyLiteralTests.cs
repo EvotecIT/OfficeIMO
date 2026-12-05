@@ -17,7 +17,7 @@ public sealed class RarLegacyLiteralTests {
     [InlineData("literal-alternate-terminal.rar", 410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83")]
     public void ReadsIndependentlyVerifiedLiteralMembers(string fixture, int length, string digest) {
         using var inspection = ArchiveInspector.Open(Fixture(fixture));
-        ArchiveInspectionEntry member = Assert.Single(inspection.Entries);
+        ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal(ArchiveCompression.RarLegacy, member.Compression);
         Assert.Equal((ushort)0x33, member.RawCompression);
         Assert.Equal("PAYLOAD.BIN", member.RawName);
@@ -58,12 +58,12 @@ public sealed class RarLegacyLiteralTests {
 
         using var destination = new MemoryStream();
         destination.WriteByte(0x71);
-        var error = Assert.Throws<InvalidDataException>(() => inspection.CopyTo(0, destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(0, destination));
         Assert.Contains(reason, error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

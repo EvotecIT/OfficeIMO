@@ -20,10 +20,10 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadRar5(source));
 
         var budget = new ArchiveOperationBudget();
-        var files = ArchiveReader.ReadRar5(source, new ArchiveReadOptions {
+        var files = ArchiveReader.ReadRar5(source, new ArchiveMemberReadOptions {
             IncludeFile = path => path == target.RelativePath, OperationBudget = budget, MaxExpandedBytes = target.Length
         });
-        ArchiveEntryData selected = Assert.Single(files);
+        ArchiveMemberData selected = Assert.Single(files);
         Assert.Equal(target.RelativePath, selected.RelativePath);
         Assert.Equal(string.Concat(Enumerable.Repeat("The north quay.\n", 80)), Encoding.UTF8.GetString(selected.Data));
         Assert.Equal(selected.Length, budget.Usage.SelectedBytes);
@@ -43,7 +43,7 @@ public sealed partial class Rar5ArchiveTests {
         Assert.Equal(method, entry.CompressionMethod);
         Assert.Equal(128 * 1024, entry.DictionarySize);
         Assert.True(entry.CanRead);
-        ArchiveEntryData decoded = Assert.Single(ArchiveReader.ReadRar5(data));
+        ArchiveMemberData decoded = Assert.Single(ArchiveReader.ReadRar5(data));
         Assert.Equal(entry.RelativePath, decoded.RelativePath);
         Assert.Equal(7, decoded.Length);
         using var output = new MemoryStream(decoded.Data, writable: false);
@@ -64,7 +64,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("incorrect-test-password", true)]
     public void RequiresTheCorrectPasswordBeforeListingEncryptedHeaders(string? password, bool supplied) {
         using var input = new MemoryStream(Fixture("encrypted-headers.rar"), writable: false);
-        var options = new ArchiveReadOptions { Rar5Password = password };
+        var options = new ArchiveMemberReadOptions { Password = password };
 
         var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ListRar5(input, options));
         Assert.Equal(supplied, failure.PasswordSupplied);
@@ -98,7 +98,7 @@ public sealed partial class Rar5ArchiveTests {
             .Single(offset => bytes.Skip(offset).Take(stored.Length).SequenceEqual(stored));
         bytes[start] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination, options));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination, options));
         Assert.Contains("file checksum", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -111,7 +111,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("MaxExpandedBytes")]
     public void EnforcesBudgetsBeforeReturningASelectedMember(string limit) {
         byte[] data = Fixture("stored.rar");
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "notes/café.txt" };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "notes/café.txt" };
         switch (limit) {
             case "MaxInputBytes": options.MaxInputBytes = data.Length - 1; break;
             case "MaxEntryCount": options.MaxEntryCount = 5; break;
@@ -125,7 +125,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void HeaderListingObservesSharedWorkAllowanceWithoutReadingFileData() {
         using var input = new MemoryStream(Fixture("stored.rar"), writable: false);
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveMemberReadOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 1024 })
         };
         var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ListRar5(input, options));
@@ -136,7 +136,7 @@ public sealed partial class Rar5ArchiveTests {
     [Fact]
     public void PreCancelledStreamCallsDoNotCheckArchiveDepth() {
         using var input = new MemoryStream(Fixture("stored.rar"), writable: false);
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveMemberReadOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDepth = 0 }).CreateNested()
         };
         var cancelled = new CancellationToken(canceled: true);

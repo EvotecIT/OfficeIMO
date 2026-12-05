@@ -39,14 +39,14 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     Require(inputHash == fixture.GetProperty("sha256").GetString(), "Fixture hash mismatch: " + name);
     int? codePage = fixture.GetProperty("legacyCodePage").ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("legacyCodePage").GetInt32();
     if (codePage.HasValue) {
-        try { ArchiveReader.TraverseZip(path); throw new InvalidDataException("Unflagged non-ASCII name accepted without a policy"); }
+        try { ArchiveInspector.Open(path).Dispose(); throw new InvalidDataException("Unflagged non-ASCII name accepted without a policy"); }
         catch (NotSupportedException) { }
     }
-    var traversal = ArchiveReader.TraverseZip(path, new() { ZipLegacyCodePage = codePage });
     using var inspection = ArchiveInspector.Open(path, new() { ZipLegacyCodePage = codePage });
+    var traversal = inspection.Traverse(new() { DeterministicOrder = false });
     var entries = fixture.GetProperty("entries").EnumerateArray().ToArray();
     Require(entries.Length == inspection.Entries.Count, "Entry count mismatch");
-    Require(traversal.Entries.Select(e => e.RawFullName).SequenceEqual(entries.Select(e => e.GetProperty("name").GetString())), "Traversal name mismatch");
+    Require(traversal.Entries.Select(e => e.RawName).SequenceEqual(entries.Select(e => e.GetProperty("name").GetString())), "Traversal name mismatch");
     using var batch = inspection.ReadMembers(inspection.Entries.Select(e => e.Ordinal).ToArray(), 64L * 1024 * 1024);
     for (int i = 0; i < entries.Length; i++) {
         var expected = entries[i];
@@ -56,13 +56,13 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
         Require(Hash(copied.ToArray()) == expected.GetProperty("sha256").GetString(), "Verified copy mismatch");
     }
     Require(inspection.Verify().Members.All(m => m.Status == ArchiveVerificationStatus.Verified), "Verification failed");
-    var read = ArchiveReader.ReadZip(File.ReadAllBytes(path), new() { ZipLegacyCodePage = codePage });
+    var read = inspection.ReadFiles();
     Require(read.Count == entries.Length, "Memory read count mismatch");
     for (int i = 0; i < entries.Length; i++) {
-        Require(read[i].RelativePath == entries[i].GetProperty("name").GetString(), "Memory read name mismatch");
-        Require(Hash(read[i].Data) == entries[i].GetProperty("sha256").GetString(), "Memory read payload mismatch");
+        Require(read[i].Entry.RawName == entries[i].GetProperty("name").GetString(), "Memory read name mismatch");
+        Require(Hash(read[i].Data.ToArray()) == entries[i].GetProperty("sha256").GetString(), "Memory read payload mismatch");
     }
-    var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { ZipLegacyCodePage = codePage }).Build();
+    var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(readerArchiveOptions: new() { ZipLegacyCodePage = codePage }).Build();
     var chunks = reader.Enumerate(path, new() { ComputeHashes = false }).ToArray();
     Require(chunks.Any(c => c.Text.Contains("Zażółć")) && chunks.All(c => !(c.Warnings?.Any() ?? false)), "Reader payload mismatch");
     using var oracleInput = File.OpenRead(path);

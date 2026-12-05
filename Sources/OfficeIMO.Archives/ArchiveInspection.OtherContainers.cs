@@ -13,7 +13,7 @@ public sealed partial class ArchiveInspection {
                 : member.Compression == ArchiveCompression.Unknown
                     ? new ArchiveInspectionDiagnostic("7Z_COMPRESSION", "The 7z folder uses unsupported compression.")
                     : folder?.IsEncrypted == true && !archive.HasPassword
-                        ? new ArchiveInspectionDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply SevenZipPassword to read it.")
+                        ? new ArchiveInspectionDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply Password to read it.")
                         : null;
             entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,

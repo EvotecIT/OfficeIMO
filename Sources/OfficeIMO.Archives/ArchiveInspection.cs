@@ -66,6 +66,8 @@ public sealed partial class ArchiveInspection : IDisposable {
         return entries.AsReadOnly();
     }
 
+    internal static bool IsUnsafePath(string path) => OfficeIMO.Core.Internal.OfficeArchiveSafety.IsUnsafePath(path);
+
     internal static bool UsesStreamInventory(ArchiveFormatKind format) =>
         format is not (ArchiveFormatKind.Cab or ArchiveFormatKind.Msi);
 
@@ -132,31 +134,33 @@ public sealed partial class ArchiveInspection : IDisposable {
     /// The returned stream is caller-owned and remains valid after this inspection is disposed.</summary>
     /// <exception cref="NotSupportedException">The entry's declared source or compression cannot be read.</exception>
     /// <exception cref="OfficeInspectionResourceLimitException">A configured or fixed managed admission ceiling is exhausted.</exception>
-    /// <exception cref="InvalidDataException">Decoded content is corrupt.</exception>
+    /// <exception cref="ArchiveCorruptionException">Decoded content is corrupt.</exception>
     public Stream OpenRead(int ordinal, CancellationToken cancellationToken = default) {
-        lock (_gate) {
-            ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
-            ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
-            ArchiveEntry entry = Entries[ordinal];
-            ThrowIfRarLegacyStructureInvalid(entry);
-            ThrowIfRar5StructureInvalid(entry);
-            if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
-                throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-            if (Kind == ArchiveFormatKind.Zip) return OpenZipMember(ordinal, cancellationToken);
-            if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
-            if (_package != null) return OpenPackageMember(ordinal, cancellationToken);
-            if (_rar5 != null) return OpenRar5Member(ordinal, cancellationToken);
-            if (_rarLegacy != null) return OpenRarLegacyMember(ordinal, cancellationToken);
-            if (_sevenZip != null) return OpenSevenZipMember(ordinal, cancellationToken);
-            var cabinet = ReserveCabinetRead(entry, out long remaining);
-            try {
-                byte[] payload = cabinet.ReadMember(entry.CabinetOrdinal!.Value, remaining, _limits.DecompressionWork, cancellationToken);
-                if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
-                return new MemoryStream(payload, writable: false);
-            } catch (OfficeCabinetException exception) { throw _limits.Translate(exception, remaining, directoryMaximum: _directoryRecords); }
-        }
+        try {
+            lock (_gate) {
+                ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
+                ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
+                ArchiveEntry entry = Entries[ordinal];
+                ThrowIfRarLegacyStructureInvalid(entry);
+                ThrowIfRar5StructureInvalid(entry);
+                if (entry.Diagnostic != null && entry.Diagnostic.Code is not
+                    (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
+                    throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                if (Kind == ArchiveFormatKind.Zip) return OpenZipMember(ordinal, cancellationToken);
+                if (_tar != null) return OpenTarMember(ordinal, cancellationToken);
+                if (_package != null) return OpenPackageMember(ordinal, cancellationToken);
+                if (_rar5 != null) return OpenRar5Member(ordinal, cancellationToken);
+                if (_rarLegacy != null) return OpenRarLegacyMember(ordinal, cancellationToken);
+                if (_sevenZip != null) return OpenSevenZipMember(ordinal, cancellationToken);
+                var cabinet = ReserveCabinetRead(entry, out long remaining);
+                try {
+                    byte[] payload = cabinet.ReadMember(entry.CabinetOrdinal!.Value, remaining, _limits.DecompressionWork, cancellationToken);
+                    if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("Member length differs from its declared complete size.");
+                    return new MemoryStream(payload, writable: false);
+                } catch (OfficeCabinetException exception) { throw _limits.Translate(exception, remaining, directoryMaximum: _directoryRecords); }
+            }
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     private OfficeCabinetArchiveReader.ICabinetInspection ReserveCabinetRead(ArchiveEntry entry, out long remaining,
@@ -175,22 +179,24 @@ public sealed partial class ArchiveInspection : IDisposable {
     /// <summary>Returns all bytes of one inert raw MSI stream, without interpreting or executing its content.
     /// Per-member and cumulative read limits apply, and the returned caller-owned stream survives inspection disposal.</summary>
     public Stream OpenStorageStream(int ordinal, CancellationToken cancellationToken = default) {
-        lock (_gate) {
-            ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
-            ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, StorageStreams.Count);
-            ArchiveStorageStream entry = StorageStreams[ordinal];
-            _limits.CheckEntry(entry.Length);
-            ArchiveLimits.Check(entry.Length, Math.Min(_limits.Entry, int.MaxValue), "MaxEntryBytes");
-            ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, "MaxExpandedBytes");
-            _limits.Operation.ReserveRead(entry.Length, entry.Length, entry.Length);
-            ArchiveLimits.Add(ref _readBytes, entry.Length, _limits.Expanded, "MaxExpandedBytes");
-            using Stream source = _database!.OpenRawStream(entry.RawName, cancellationToken);
-            byte[] payload = OfficeArchiveSafety.ReadEntryBytes(source, entry.Length, _limits.Entry, cancellationToken);
-            if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("MSI raw stream length differs from its declared complete size.");
-            cancellationToken.ThrowIfCancellationRequested();
-            return new MemoryStream(payload, writable: false);
-        }
+        try {
+            lock (_gate) {
+                ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
+                ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, StorageStreams.Count);
+                ArchiveStorageStream entry = StorageStreams[ordinal];
+                _limits.CheckEntry(entry.Length);
+                ArchiveLimits.Check(entry.Length, Math.Min(_limits.Entry, int.MaxValue), "MaxEntryBytes");
+                ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, "MaxExpandedBytes");
+                _limits.Operation.ReserveRead(entry.Length, entry.Length, entry.Length);
+                ArchiveLimits.Add(ref _readBytes, entry.Length, _limits.Expanded, "MaxExpandedBytes");
+                using Stream source = _database!.OpenRawStream(entry.RawName, cancellationToken);
+                byte[] payload = OfficeArchiveSafety.ReadEntryBytes(source, entry.Length, _limits.Entry, cancellationToken);
+                if (payload.LongLength != entry.Length) throw new ArchiveCorruptionException("MSI raw stream length differs from its declared complete size.");
+                cancellationToken.ThrowIfCancellationRequested();
+                return new MemoryStream(payload, writable: false);
+            }
+        } catch (InvalidDataException error) { throw ArchiveCorruptionException.From(error); }
     }
 
     /// <summary>Releases the input snapshot and indexes. Already returned member streams and immutable inventory metadata remain usable.</summary>

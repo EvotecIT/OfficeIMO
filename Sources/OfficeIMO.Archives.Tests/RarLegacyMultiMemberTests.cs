@@ -16,7 +16,7 @@ public sealed class RarLegacyMultiMemberTests {
     public void ReadsIndependentlyCompressedAndStoredSiblingsInTheRequestedOrder(string fixture, int storedLength) {
         using var inspection = ArchiveInspector.Open(Fixture(fixture));
         Assert.Equal(new[] { "A-FIRST.BIN", "B-MIDDLE.STO", "C-SECOND.BIN" }, inspection.Entries.Select(entry => entry.RawName));
-        Assert.Equal(new[] { ArchiveCompression.RarLegacy, ArchiveCompression.Store, ArchiveCompression.RarLegacy },
+        Assert.Equal(new[] { ArchiveCompression.RarLegacy, ArchiveCompression.Stored, ArchiveCompression.RarLegacy },
             inspection.Entries.Select(entry => entry.Compression));
 
         using var batch = inspection.ReadMembersToTemporaryStorage(new[] { 2, 0, 1 }, 16412 + 1028 + storedLength);
@@ -81,7 +81,7 @@ public sealed class RarLegacyMultiMemberTests {
     [InlineData("control-neighbor-packed-extent", "packed member extends")]
     [InlineData("control-neighbor-split-flag", "outside a volume set")]
     public void RefusesToGuessAnotherHeaderAfterOuterDamage(string fixture, string message) {
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(Fixture(fixture)));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture(fixture)));
         Assert.Contains(message, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -131,10 +131,10 @@ public sealed class RarLegacyMultiMemberTests {
     public void DiscoveryPropagatesCorruptionAndExtractionRemainsAtomic() {
         string path = Fixture("control-supported-neighbor-data-crc");
         using var inspection = ArchiveInspector.Open(path);
-        Assert.Throws<InvalidDataException>(() => inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(new[] { 0, 1, 2 }, long.MaxValue, default));
+        Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadDiscoveredLegacyRarMembersToTemporaryStorage(new[] { 0, 1, 2 }, long.MaxValue, default));
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 

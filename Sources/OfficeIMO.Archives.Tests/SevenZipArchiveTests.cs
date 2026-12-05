@@ -24,18 +24,18 @@ public sealed class SevenZipArchiveTests {
         Assert.Equal(solid, first.FolderOrdinal == second.FolderOrdinal);
 
         var budget = new ArchiveOperationBudget();
-        var selected = ArchiveReader.ReadSevenZip(source, new ArchiveReadOptions {
+        var selected = ArchiveReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
             OperationBudget = budget,
             MaxExpandedBytes = solid ? 64L * 1024 * 1024 : first.Length,
             IncludeFile = path => path == "notes/café.txt"
         });
-        ArchiveEntryData file = Assert.Single(selected);
+        ArchiveMemberData file = Assert.Single(selected);
         Assert.Equal("notes/café.txt", file.RelativePath);
         Assert.Equal(string.Concat(Enumerable.Repeat("Harbour lights, chapter two.\n", 800)), Encoding.UTF8.GetString(file.Data));
         Assert.Equal(file.Length, budget.Usage.SelectedBytes);
         if (solid) {
             Assert.True(budget.Usage.ExpandedBytes > 2 * 1024 * 1024);
-            ArchiveEntryData multiChunk = Assert.Single(ArchiveReader.ReadSevenZip(source, new ArchiveReadOptions {
+            ArchiveMemberData multiChunk = Assert.Single(ArchiveReader.ReadSevenZip(source, new ArchiveMemberReadOptions {
                 IncludeFile = path => path == "multi.txt"
             }));
             Assert.Equal("6851f897b10d1d714125ce8f22402779a1655c476cd41813e34fbaab7a9eed2d", ContentHash(multiChunk.Data));
@@ -44,7 +44,7 @@ public sealed class SevenZipArchiveTests {
 
     [Fact]
     public void ContinuesAnLzma2StreamAcrossAStoredChunkWithoutResettingItsModels() {
-        ArchiveEntryData member = Assert.Single(ArchiveReader.ReadSevenZip(ReadFixture("mixed-lzma2.7z")));
+        ArchiveMemberData member = Assert.Single(ArchiveReader.ReadSevenZip(ReadFixture("mixed-lzma2.7z")));
 
         Assert.Equal("mixed.bin", member.RelativePath);
         Assert.Equal("091835e37b6448d55fac13bdc704637ef616b52f80cb620af73b0ad2e6d0fd16", ContentHash(member.Data));
@@ -74,7 +74,7 @@ public sealed class SevenZipArchiveTests {
 
         bytes[32] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination));
         Assert.Contains("checksum", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -111,7 +111,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var bad = new ArchiveFixtures();
 
-        var error = Assert.Throws<InvalidDataException>(() =>
+        var error = Assert.Throws<ArchiveCorruptionException>(() =>
             ArchiveExtractor.Extract(bad.Package(archive), bad.Destination, options));
 
         Assert.Contains("member checksum", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -122,8 +122,8 @@ public sealed class SevenZipArchiveTests {
     [Fact]
     public void RestoresTheDeltaHistoryAcrossSolidMembersWhenReadingByName() {
         byte[] archive = ReadFixture("streaming-solid-delta.7z");
-        ArchiveEntryData selected = Assert.Single(ArchiveReader.ReadSevenZip(archive,
-            new ArchiveReadOptions { IncludeFile = path => path == "z-large.bin" }));
+        ArchiveMemberData selected = Assert.Single(ArchiveReader.ReadSevenZip(archive,
+            new ArchiveMemberReadOptions { IncludeFile = path => path == "z-large.bin" }));
 
         Assert.Equal("z-large.bin", selected.RelativePath);
         Assert.Equal("8bcb1a85c101c35881cf154094467563114839194df0b3137fc63d469974ebaa",
@@ -140,7 +140,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(archive, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListSevenZip(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(stream));
 
         Assert.Contains("bind pair", error.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -163,7 +163,7 @@ public sealed class SevenZipArchiveTests {
             data[start + 25] = 32;
         });
         var exception = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveReader.ReadSevenZip(bytes, new ArchiveReadOptions { SevenZipPassword = "Orbit!Fixture" }));
+            ArchiveReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { Password = "Orbit!Fixture" }));
         Assert.Equal("MaxSevenZipAesKdfPower", exception.LimitName);
     }
 
@@ -175,7 +175,7 @@ public sealed class SevenZipArchiveTests {
     [InlineData("MaxDecompressionWorkBytes")]
     public void AppliesLimitsEvenWhenOnlyOneSmallMemberIsSelected(string limit) {
         byte[] data = ReadFixture("solid-lzma2.7z");
-        var options = new ArchiveReadOptions { IncludeFile = path => path == "notes/café.txt" };
+        var options = new ArchiveMemberReadOptions { IncludeFile = path => path == "notes/café.txt" };
         switch (limit) {
             case "MaxInputBytes": options.MaxInputBytes = data.Length - 1; break;
             case "MaxEntryCount": options.MaxEntryCount = 5; break;
@@ -197,7 +197,7 @@ public sealed class SevenZipArchiveTests {
         });
         using var stream = new MemoryStream(bytes, writable: false);
 
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListSevenZip(stream));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(stream));
         Assert.Contains("Copy coder", error.Message, StringComparison.Ordinal);
     }
 
@@ -226,17 +226,17 @@ public sealed class SevenZipArchiveTests {
             data[start + 45] ^= 1;
         });
         using var bad = new MemoryStream(bytes, writable: false);
-        var error = Assert.Throws<InvalidDataException>(() => ArchiveReader.ListSevenZip(bad));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ListSevenZip(bad));
         Assert.Contains("member checksum", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AnEmptySelectionStillObservesCancellationFromTheLastSelector() {
         byte[] bytes = ReadFixture("stored.7z");
-        Assert.Empty(ArchiveReader.ReadSevenZip(bytes, new ArchiveReadOptions { IncludeFile = _ => false }));
+        Assert.Empty(ArchiveReader.ReadSevenZip(bytes, new ArchiveMemberReadOptions { IncludeFile = _ => false }));
 
         using var cancellation = new CancellationTokenSource();
-        var options = new ArchiveReadOptions {
+        var options = new ArchiveMemberReadOptions {
             IncludeFile = _ => {
                 cancellation.Cancel();
                 return false;

@@ -15,7 +15,7 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
     public void CheapMalformedFrameFactsPrecedeExpansionAdmission(string defect, long maximum, string code) {
         using var fixture = new ArchiveFixtures();
         byte[] cabinet = MalformedFrame(defect);
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
             fixture.Package(cabinet), fixture.Destination, new ArchiveExtractionOptions { MaxExpandedBytes = maximum }));
         Assert.StartsWith(code + ":", error.Message);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -36,7 +36,7 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
     public void PassiveKnownFrameStructureIsValidatedBeforeExpansionAdmission(string defect, long maximum, string code) {
         byte[] cabinet = MalformedFrame(defect);
         using var source = new MemoryStream(cabinet); source.Position = 7;
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source,
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source,
             new ArchiveInspectionOptions { MaxExpandedBytes = maximum }));
         Assert.StartsWith(code + ":", error.Message);
         Assert.Equal(7, source.Position); Assert.True(source.CanRead);
@@ -58,7 +58,7 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
         if (field == 8) Array.Clear(cabinet, 8, 4);
         else cabinet[field] = field == 24 ? (byte)2 : (byte)1;
         using var source = new MemoryStream(cabinet); source.Position = 7;
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() => ArchiveInspector.Open(source,
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source,
             new ArchiveInspectionOptions { MaxDirectoryRecords = maximum }));
         Assert.StartsWith("CAB_HEADER:", error.Message);
         Assert.Equal(7, source.Position); Assert.True(source.CanRead);

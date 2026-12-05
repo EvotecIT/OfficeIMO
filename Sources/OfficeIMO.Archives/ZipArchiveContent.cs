@@ -120,7 +120,7 @@ internal static partial class ZipArchiveContent {
     internal static ArchiveInspectionDiagnostic? Unsupported(OfficeArchiveSafety.ZipCentralDirectoryRecord record, string? password, out ZipMemberScheme scheme) {
         ArchiveInspectionDiagnostic? problem = ZipEncryption.Inspect(record, out scheme, allowReadOnlyMethods: true);
         if (problem == null && scheme.Encrypted && password == null)
-            return new ArchiveInspectionDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply ZipPassword to read it.");
+            return new ArchiveInspectionDiagnostic(PasswordRequired, "The ZIP member is encrypted; supply Password to read it.");
         return problem;
     }
 

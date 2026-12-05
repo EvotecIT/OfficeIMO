@@ -11,7 +11,7 @@ namespace OfficeIMO.Archives.Tests {
                 : Encoding.ASCII.GetBytes("MSCFrest");
             using var source = new FragmentedStream(bytes, chunk);
             source.Position = 2;
-            Assert.Equal(compound ? ArchiveFormat.Msi : ArchiveFormat.Cab, ArchiveExtractor.Detect(source, CancellationToken.None));
+            Assert.Equal(compound ? ArchiveFormatKind.Msi : ArchiveFormatKind.Cab, ArchiveExtractor.Detect(source, CancellationToken.None));
             Assert.Equal(2, source.Position);
             Assert.True(source.CanRead);
         }

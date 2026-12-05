@@ -130,7 +130,7 @@ internal static partial class ZipEncryption {
             return OpenPlaintext(window, scheme, record.UncompressedSize, token);
         }
         if (password == null)
-            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply ZipPassword to read it.");
+            throw new ArchivePasswordException(name, false, $"ZIP member '{name}' is encrypted; supply Password to read it.");
         long payload = ValidatePayload(source, record, scheme, out _);
         byte[] secret = Encoding.UTF8.GetBytes(password);
         return scheme.Cipher == ZipCipher.ZipCrypto

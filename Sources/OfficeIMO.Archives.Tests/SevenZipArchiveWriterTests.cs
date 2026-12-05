@@ -32,7 +32,7 @@ public sealed class SevenZipArchiveWriterTests {
             },
             entry => {
                 Assert.Equal("tree/café.bin", entry.RawName);
-                Assert.Equal(ArchiveCompression.Store, entry.Compression);
+                Assert.Equal(ArchiveCompression.Stored, entry.Compression);
                 Assert.Equal(0x1e4, entry.UnixMode);
             });
         Assert.All(inspection.Entries, entry => Assert.Equal(stamp, entry.LastWriteTime));
@@ -64,7 +64,7 @@ public sealed class SevenZipArchiveWriterTests {
         for (int index = 0; index < 65536; index++) plain[index] = (byte)(index % 199);
         for (int index = 2 * 65536; index < plain.Length; index++) plain[index] = (byte)(index % 71);
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("mixed.bin", plain) };
-        var options = new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 };
+        var options = new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 };
         using var first = new MemoryStream();
         using var repeated = new MemoryStream();
         SevenZipArchiveWriter.Create(first, entries, options);
@@ -84,7 +84,7 @@ public sealed class SevenZipArchiveWriterTests {
     public void FailedEntrySourceLeavesBothDestinationsUnpublished(bool solid) {
         var options = new SevenZipArchiveWriterOptions {
             Solid = solid,
-            Compression = solid ? SevenZipCompressionMethod.Lzma2 : SevenZipCompressionMethod.Copy
+            Compression = solid ? ArchiveCompression.Lzma2 : ArchiveCompression.Stored
         };
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.File("first.txt", new byte[] { 35 }),

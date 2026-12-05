@@ -27,15 +27,15 @@ Describe 'Archive member selection' {
 }
 
 Describe 'Ordered archive volumes' {
-    It 'binds an explicit ZIP format and intersects named entries with caller options' {
+    It 'detects split ZIP volumes and intersects named entries with caller options' {
         $parts = 1..5 | ForEach-Object {
             Join-Path $archiveFixtures ('IndependentZipVolumePrefix/native-byte/bytes.zip.{0:d3}' -f $_)
         }
         $inventory = Get-Item -LiteralPath $parts[0] |
-            Get-OfficeArchive -AdditionalVolume $parts[1..4] -VolumeFormat Zip -ErrorAction Stop
+            Get-OfficeArchive -AdditionalVolume $parts[1..4] -ErrorAction Stop
         ($inventory.RawName -join ',') | Should -Be 'large.bin,late.bin'
 
-        $verified = Get-OfficeArchive -LiteralPath $parts[0] -AdditionalVolume $parts[1..4] -VolumeFormat Zip -Verify -Ordinal 1 -ErrorAction Stop
+        $verified = Get-OfficeArchive -LiteralPath $parts[0] -AdditionalVolume $parts[1..4] -Verify -Ordinal 1 -ErrorAction Stop
         $verified.Entry.RawName | Should -Be 'late.bin'
         $verified.Status.ToString() | Should -Be 'Verified'
 
@@ -43,7 +43,6 @@ Describe 'Ordered archive volumes' {
         $extract = @{
             LiteralPath      = $parts[0]
             AdditionalVolume = $parts[1..4]
-            VolumeFormat    = 'Zip'
             Destination     = $destination
             Entry           = 'large.bin', 'late.bin'
             ErrorAction     = 'Stop'

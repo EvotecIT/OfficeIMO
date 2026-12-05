@@ -3,42 +3,60 @@ using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Identifies the container of an ordered volume set from its first volume's leading bytes.</summary>
+/// <summary>Identifies the container of an ordered volume set from its leading bytes. Byte-split sets can have first
+/// volumes shorter than a signature, so the leading bytes are read across volumes in order.</summary>
 internal static class ArchiveVolumes {
-    internal static ArchiveFormatKind Detect(string firstVolumePath, CancellationToken token) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(firstVolumePath);
-        using var source = new FileStream(firstVolumePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Detect(source, token);
-    }
+    private const int SignatureLength = 8;
 
-    /// <summary>Reads the first volume's signature from its beginning when seekable, restoring its position.
-    /// A nonseekable first volume is wrapped so the peeked bytes are read again by the format reader.</summary>
-    internal static ArchiveFormatKind Detect(ref Stream firstVolume, CancellationToken token) {
-        if (firstVolume.CanSeek) return Detect(firstVolume, token);
-        var header = new byte[8];
-        int length = Fill(firstVolume, header, token);
-        firstVolume = new PrefixedReadStream(header, length, firstVolume);
+    internal static ArchiveFormatKind Detect(IReadOnlyList<string> volumePaths, CancellationToken token) {
+        var header = new byte[SignatureLength];
+        int length = 0;
+        foreach (string path in volumePaths) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using (var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                length += Fill(source, header, length, token);
+            if (length == header.Length) break;
+        }
         return Classify(header, length);
     }
 
-    private static ArchiveFormatKind Detect(Stream source, CancellationToken token) {
-        long position = source.Position;
-        try {
-            source.Position = 0;
-            var header = new byte[8];
-            return Classify(header, Fill(source, header, token));
-        } finally { source.Position = position; }
+    /// <summary>Reads seekable volumes from their beginning and restores their positions. Nonseekable volumes that are
+    /// read are replaced in the returned list by wrappers that return the peeked bytes first.</summary>
+    internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, CancellationToken token) {
+        var header = new byte[SignatureLength];
+        int length = 0;
+        Stream[]? replaced = null;
+        for (int index = 0; index < volumes.Count && length < header.Length; index++) {
+            Stream volume = volumes[index];
+            if (volume == null || !volume.CanRead) throw new ArgumentException("Every volume must be readable.", nameof(volumes));
+            if (volume.CanSeek) {
+                long position = volume.Position;
+                try {
+                    volume.Position = 0;
+                    length += Fill(volume, header, length, token);
+                } finally { volume.Position = position; }
+                continue;
+            }
+            int start = length;
+            length += Fill(volume, header, length, token);
+            var peeked = new byte[length - start];
+            Buffer.BlockCopy(header, start, peeked, 0, peeked.Length);
+            replaced ??= volumes.ToArray();
+            replaced[index] = new PrefixedReadStream(peeked, peeked.Length, volume);
+        }
+        if (replaced != null) volumes = replaced;
+        return Classify(header, length);
     }
 
-    private static int Fill(Stream source, byte[] buffer, CancellationToken token) {
-        int length = 0;
+    private static int Fill(Stream source, byte[] buffer, int offset, CancellationToken token) {
+        int length = offset;
         while (length < buffer.Length) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer, length, buffer.Length - length);
             if (read == 0) break;
             length += read;
         }
-        return length;
+        return length - offset;
     }
 
     private static ArchiveFormatKind Classify(byte[] bytes, int length) {

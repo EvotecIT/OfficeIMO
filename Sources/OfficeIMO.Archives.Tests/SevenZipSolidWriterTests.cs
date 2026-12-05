@@ -2,9 +2,9 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class SevenZipSolidWriterTests {
     [Theory]
-    [InlineData(SevenZipCompressionMethod.Copy)]
-    [InlineData(SevenZipCompressionMethod.Lzma2)]
-    public void SolidWriterPreservesAuthoredOrderAndKeepsSelectedMembersInOneFolder(SevenZipCompressionMethod method) {
+    [InlineData(ArchiveCompression.Stored)]
+    [InlineData(ArchiveCompression.Lzma2)]
+    public void SolidWriterPreservesAuthoredOrderAndKeepsSelectedMembersInOneFolder(ArchiveCompression method) {
         var stamp = new DateTimeOffset(2024, 3, 14, 9, 26, 53, TimeSpan.Zero).AddTicks(1122);
         byte[] first = new byte[3072];
         new Random(463).NextBytes(first);
@@ -48,7 +48,7 @@ public sealed class SevenZipSolidWriterTests {
         Assert.Equal(third, ReadAll(batch.Members[0].Content));
         Assert.Equal(second, ReadAll(batch.Members[1].Content));
 
-        if (method == SevenZipCompressionMethod.Copy) {
+        if (method == ArchiveCompression.Stored) {
             Assert.Equal(plain.Length, plan.CompressedPayloadBytes);
             Assert.Equal(plain, encoded.Skip(32).Take(plain.Length));
         } else {
@@ -67,7 +67,7 @@ public sealed class SevenZipSolidWriterTests {
         byte[] second = Enumerable.Repeat((byte)13, 51).ToArray();
         ArchiveWriteEntry[] entries = { ArchiveWriteEntry.File("first.bin", first), ArchiveWriteEntry.File("second.bin", second) };
         using var stream = new MemoryStream();
-        SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = SevenZipCompressionMethod.Lzma2 });
+        SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = ArchiveCompression.Lzma2 });
         byte[] encoded = stream.ToArray();
         Assert.Equal(0xe0, encoded[32]);
         Assert.Equal(65536, (encoded[33] << 8) + encoded[34] + 1);
@@ -87,7 +87,7 @@ public sealed class SevenZipSolidWriterTests {
             ArchiveWriteEntry.File("empty-b.bin", Array.Empty<byte>())
         };
         using var stream = new MemoryStream();
-        SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = SevenZipCompressionMethod.Lzma2 });
+        SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = ArchiveCompression.Lzma2 });
         Assert.Equal(0UL, BitConverter.ToUInt64(stream.ToArray(), 12));
         using var inspection = ArchiveInspector.Open(stream);
         Assert.Equal(new[] { ArchiveEntryKind.File, ArchiveEntryKind.Directory, ArchiveEntryKind.File },
@@ -103,8 +103,8 @@ public sealed class SevenZipSolidWriterTests {
         };
         using var stream = new MemoryStream();
         stream.WriteByte(42);
-        Assert.Throws<InvalidDataException>(() =>
-            SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = SevenZipCompressionMethod.Lzma2 }));
+        Assert.Throws<ArchiveCorruptionException>(() =>
+            SevenZipArchiveWriter.Create(stream, entries, new() { Solid = true, Compression = ArchiveCompression.Lzma2 }));
         Assert.Equal(new byte[] { 42 }, stream.ToArray());
     }
 

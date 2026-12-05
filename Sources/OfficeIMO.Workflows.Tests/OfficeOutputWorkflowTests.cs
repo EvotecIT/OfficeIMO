@@ -1212,10 +1212,10 @@ public sealed partial class OfficeOutputWorkflowTests {
             ArchiveWriteEntry.File("notes.bin", sevenZip ? new byte[maximumEntryBytes + 1] : [1, 2, 3])
         ];
         if (sevenZip) {
-            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = SevenZipCompressionMethod.Lzma2 });
+            SevenZipArchiveWriter.Create(archive, entries, new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2 });
         } else {
             TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions {
-                Compression = bzip2 ? TarCompression.BZip2 : TarCompression.Zstandard
+                Compression = bzip2 ? ArchiveCompression.BZip2 : ArchiveCompression.Zstandard
             });
         }
         string output = Path.Combine(scope.Path, "assembled.pdf");
@@ -1252,7 +1252,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             ArchiveWriteEntry.File("ignored.bin", new byte[report.Length + 1]),
             ArchiveWriteEntry.File("report.pdf", report)
         ], new TarArchiveWriterOptions {
-            Compression = suffix == ".tar.bz2" ? TarCompression.BZip2 : TarCompression.None
+            Compression = suffix == ".tar.bz2" ? ArchiveCompression.BZip2 : ArchiveCompression.Stored
         });
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
