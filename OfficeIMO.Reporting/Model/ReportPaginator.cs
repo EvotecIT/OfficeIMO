@@ -29,7 +29,9 @@ internal static partial class ReportPaginator {
             pages[index] = page with { Items = items, LeadingAnchoredDrawings = 0 };
         }
 
-        static bool IsSectionBackground(PlacedReportItem item) => item is PlacedReportFilledBox { IsSectionBackground: true };
+        static bool IsSectionBackground(PlacedReportItem item) => item is PlacedReportFilledBox {
+            IsSectionBackground: true, IsInlineSectionBackground: false
+        };
     }
 
     private static int AddSection(ReportSection section, ReportScope scope, List<ReportPage> pages,
@@ -271,7 +273,8 @@ internal static partial class ReportPaginator {
             items.Add(item with { Rectangle = position with {
                 Left = section.LeftMargin + position.Left,
                 Top = section.TopMargin + top + position.Top,
-                Width = item is PlacedReportFilledBox { IsSectionBackground: true } ? section.PrintableWidth : position.Width,
+                Width = item is PlacedReportFilledBox { IsSectionBackground: true, IsInlineSectionBackground: false }
+                    ? section.PrintableWidth : position.Width,
             } });
         }
     }

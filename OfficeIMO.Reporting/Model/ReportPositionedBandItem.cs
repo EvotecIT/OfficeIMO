@@ -11,7 +11,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly ReportExpression? _suppress;
     private readonly bool _suppressedByDefault;
     private readonly string? _lastRecordDataset;
-    private readonly bool _hasGrowingText;
+    private readonly bool _hasGrowingItems;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
         string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null,
@@ -23,7 +23,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         _suppress = suppress;
         _suppressedByDefault = suppressedByDefault;
         _lastRecordDataset = lastRecordDataset;
-        _hasGrowingText = items.Any(item => item is ReportTextItem { Grows: true });
+        _hasGrowingItems = items.Any(Grows);
     }
 
     internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
@@ -37,9 +37,11 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal bool RestartPageNumberAfter { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
-    internal bool CanReserveHeight => !_hasGrowingText && _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
+    internal bool CanReserveHeight => !_hasGrowingItems && _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
+    internal string? LastRecordDataset => _lastRecordDataset;
+    internal bool VisibilityDependsOnPage => _suppress?.DependsOnPage == true;
     internal IReadOnlyList<ReportItem> Items => _items;
     internal string? DetailDataset => _detailDataset;
     internal bool SuppressesIfBlank => _suppressIfBlank;
@@ -72,7 +74,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         var items = new List<PlacedReportItem>();
         double height = Rectangle.Height;
         foreach (var item in _items) {
-            bool grows = item is ReportTextItem { Grows: true };
+            bool grows = Grows(item);
             double itemHeightLimit = (grows ? availableBandHeight : Rectangle.Height) - item.Rectangle.Top;
             foreach (var band in item.Measure(scope, width, itemHeightLimit, token)) {
                 if (grows) height = Math.Max(height, item.Rectangle.Top + band.Height);
@@ -98,4 +100,6 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             RestartPageNumberAfter = RestartPageNumberAfter
         };
     }
+
+    private static bool Grows(ReportItem item) => item is ReportTextItem { Grows: true } or ReportSubreportItem;
 }

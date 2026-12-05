@@ -42,6 +42,7 @@ public sealed class ReportDefinition {
     internal CultureInfo DefaultCulture => _defaultCulture;
     internal ReportException? PrintDiagnostic => _printDiagnostic;
     internal ReportSourceMetadata? SourceMetadata { get; init; }
+    internal ReportFooterSubreports? FooterSubreports { get; init; }
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
@@ -65,6 +66,7 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
         }
 
-        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters);
+        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
+            (outputs & PresentationOutputs) != 0 ? FooterSubreports : null);
     }
 }

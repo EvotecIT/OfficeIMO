@@ -1,0 +1,177 @@
+using System.Data;
+
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>Prepares each visible positioned child once in the final parent record scope.</summary>
+internal sealed class ReportFooterSubreports {
+    private readonly ReportLinkedDataPlan _links;
+    private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDefinition Definition)> _children;
+    private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> _placements;
+
+    internal ReportFooterSubreports(ReportLinkedDataPlan links,
+        IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
+        IEnumerable<ReportPositionedBandItem> parentBands) {
+        _links = links;
+        _children = children.ToDictionary(child => child.Item.Site);
+        if (_children.Count != links.Children.Count || links.Children.Any(child => !_children.ContainsKey(child.Site))) {
+            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report Footer", "Linked child definitions and layouts do not match.");
+        }
+        var placements = new Dictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)>();
+        foreach (var band in parentBands) {
+            foreach (var item in band.Items.OfType<ReportSubreportItem>()) {
+                if (!_children.TryGetValue(item.Site, out var child) || !ReferenceEquals(child.Item, item)
+                    || child.Definition.Datasets.Count != 1 || band.DetailDataset is not null
+                    || band.LastRecordDataset != links.ParentDataset?.Name || band.VisibilityDependsOnPage
+                    || placements.ContainsKey(item.Site)) throw Unsupported(item);
+                placements.Add(item.Site, (child.Definition.Datasets[0], band));
+            }
+        }
+        if (placements.Count != _children.Count) {
+            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report Footer", "A linked child is missing its positioned parent band.");
+        }
+        foreach (var link in links.Children) {
+            if (link.SuppressCondition?.DependsOnPage == true || link.Links.Any(value => value.Formula?.DependsOnPage == true)) {
+                throw Unsupported(_children[link.Site].Item);
+            }
+            var dataset = placements[link.Site].Dataset;
+            var sourceColumns = link.Definition.SourceColumns.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+            if (dataset.Fields.Count != sourceColumns.Count || dataset.FieldTypes is not { } types
+                || dataset.Fields.Values.Distinct(StringComparer.Ordinal).Count() != sourceColumns.Count
+                || dataset.Fields.Any(field => !sourceColumns.TryGetValue(field.Value, out var type)
+                    || !types.TryGetValue(field.Key, out var actual) || actual != type)) {
+                throw new ReportException("REPORT_SUBREPORT_SCHEMA", link.Site.ObjectName,
+                    "The child layout fields differ from the linked input schema.");
+            }
+        }
+        _placements = placements;
+    }
+
+    internal IReadOnlyDictionary<ReportSubreportSite, ReportBand?> Prepare(ReportRunOptions options, ReportScope scope,
+        (long Rows, long Cells) footprint, CancellationToken token) {
+        var bands = _children.Keys.ToDictionary(site => site, _ => (ReportBand?)null);
+        var inputs = _links.ResolveEvaluatedFooters(options, scope, _placements, site => {
+            var (item, definition) = _children[site];
+            ValidateLayout(item, definition, scope);
+        }, footprint.Rows, footprint.Cells, token);
+        try {
+            foreach (var input in inputs) {
+                token.ThrowIfCancellationRequested();
+                var (item, definition) = _children[input.Request.Site];
+                bands[item.Site] = MeasureChild(item, definition, _placements[item.Site].Dataset, input, scope, token);
+            }
+            return bands;
+        } finally {
+            foreach (var input in inputs) input.Dispose();
+        }
+    }
+
+    private static void ValidateLayout(ReportSubreportItem item, ReportDefinition definition, ReportScope parent) {
+        if (definition.PrintDiagnostic is { } diagnostic) {
+            throw new ReportException(diagnostic.Code, item.Site.ObjectName, diagnostic.Message, diagnostic);
+        }
+        if (definition.Sections.Count != 1 || definition.FooterSubreports is not null) throw Unsupported(item);
+        var section = definition.Sections[0];
+        var pageBands = section.PageBands;
+        if (section.HasAnchoredDrawings || pageBands is { Header.Count: > 0 } or { Footer.Count: > 0 }
+            or { RequiresPageScope: true } or { FirstPageHeaderRequiresPageCount: true }) throw Unsupported(item);
+        foreach (var header in pageBands?.FirstPageHeader ?? Array.Empty<ReportItem>()) {
+            if (header is not ReportPositionedBandItem band) throw Unsupported(item);
+            ValidateBand(item, band);
+        }
+        foreach (var body in section.Items) {
+            if (body is ReportPositionedBandItem band) {
+                ValidateBand(item, band);
+            } else if (body is ReportPositionedGroupItem { BetweenGroups: ReportPageBreak.None } group) {
+                foreach (var header in group.Headers) ValidateBand(item, header);
+                ValidateBand(item, group.Detail);
+                foreach (var footer in group.Footers) ValidateBand(item, footer);
+            } else {
+                throw Unsupported(item);
+            }
+        }
+        if (pageBands?.RequiresPrintDate == true && parent.PrintDate is null) {
+            throw new ReportException("REPORT_PRINT_DATE_MISSING", item.Site.ObjectName, "Supply the print date in the report run options.");
+        }
+        if (pageBands?.RequiresDataRefresh == true && parent.DataRefreshedAt is null) {
+            throw new ReportException("REPORT_DATA_REFRESH_MISSING", item.Site.ObjectName,
+                "Supply the data retrieval time and local offset in the report run options.");
+        }
+    }
+
+    private static void ValidateBand(ReportSubreportItem item, ReportPositionedBandItem band) {
+        if (band.VisibilityDependsOnPage || band.Background?.DependsOnPage == true
+            || band.PageBreakBefore != ReportPageBreak.None || band.RestartPageNumberAfter
+            || band.Items.Any(child => child is not (ReportTextItem or ReportImageItem or ReportHorizontalRule or ReportFilledBox)
+                || child is ReportTextItem { UsesPageScope: true } or ReportTextItem { HasOpaqueConditionalAppearance: true })) {
+            throw Unsupported(item);
+        }
+    }
+
+    private static ReportBand MeasureChild(ReportSubreportItem item, ReportDefinition definition, ReportDataset dataset,
+        ReportSubreportData input, ReportScope parent, CancellationToken token) {
+        var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
+        int remainingWork = parent.RemainingWork;
+        var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
+            parameters: input.Request.Parameters, dataRefreshedAt: parent.DataRefreshedAt);
+        var records = dataset.Execution?.Evaluate(input.Rows, scope, token);
+        using var evaluatedTable = records?.Table;
+        if (records is not null) {
+            tables[dataset.Name] = records.Table;
+            var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
+            scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
+                input.Request.Parameters, dataRefreshedAt: parent.DataRefreshedAt);
+        }
+        ReportBand band;
+        try {
+            band = MeasureSection(item, definition.Sections[0], scope, token);
+        } catch (ReportException exception) when (exception.Code == "REPORT_WIDTH_OVERFLOW") {
+            throw WidthOverflow(item, exception);
+        }
+        parent.SpendWork(remainingWork - scope.RemainingWork);
+        return band;
+    }
+
+    private static ReportBand MeasureSection(ReportSubreportItem item, ReportSection section, ReportScope scope,
+        CancellationToken token) {
+        var items = new List<PlacedReportItem>();
+        double width = item.Rectangle.Width;
+        double height = 0;
+        double designBottom = 0;
+        var headerScope = section.PageBands?.HeaderRecordDataset is { } dataset
+            ? scope.WithRecord(scope.Dataset(dataset).FirstOrDefault()) : scope;
+        foreach (var header in section.PageBands?.FirstPageHeader ?? Array.Empty<ReportItem>()) {
+            Measure(header, headerScope);
+        }
+        foreach (var (body, gap) in ReportPaginator.BodyItems(section, token)) {
+            height += Math.Max(0, gap);
+            Measure(body, scope);
+            designBottom = body.Rectangle.Top + body.Rectangle.Height;
+        }
+        height += Math.Max(0, section.BodyHeight - designBottom);
+        return new ReportBand(Math.Max(item.Rectangle.Height, height), items.ToArray());
+
+        void Measure(ReportItem child, ReportScope childScope) {
+            foreach (var band in child.Measure(childScope, width, double.PositiveInfinity, token)) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1);
+                foreach (var placed in band.Items) {
+                    token.ThrowIfCancellationRequested();
+                    var box = placed.Rectangle;
+                    if (box.Left < -0.001 || box.Left + box.Width > width + 0.001) {
+                        throw WidthOverflow(item);
+                    }
+                    var positioned = placed with { Rectangle = box with { Top = box.Top + height } };
+                    items.Add(positioned is PlacedReportFilledBox { IsSectionBackground: true } background
+                        ? background with { IsInlineSectionBackground = true } : positioned);
+                }
+                height += band.Height;
+            }
+        }
+    }
+
+    private static ReportException Unsupported(ReportSubreportItem item) => new("REPORT_SUBREPORT_LAYOUT_UNSUPPORTED",
+        item.Site.ObjectName, "The linked child layout is outside the supported inline report-footer profile.");
+
+    private static ReportException WidthOverflow(ReportSubreportItem item, Exception? inner = null) =>
+        new("REPORT_SUBREPORT_OVERFLOW", item.Site.ObjectName, "Child content exceeds the authored subreport width.", inner);
+}

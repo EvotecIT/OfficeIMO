@@ -67,6 +67,8 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
+    internal bool UsesPageScope => _dependsOnPage || _conditions?.Suppress?.DependsOnPage == true
+        || _conditions?.TextColor?.DependsOnPage == true;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions

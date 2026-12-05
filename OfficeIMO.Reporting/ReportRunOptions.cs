@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting;
 
@@ -34,4 +35,6 @@ public sealed class ReportRunOptions {
 
     /// <summary>Gets or sets the maximum pages the engine may allocate in one run.</summary>
     public int MaxPages { get; set; } = 1_000;
+
+    internal Func<ReportSubreportDataRequest, CancellationToken, DataTable>? SubreportResolver { get; set; }
 }

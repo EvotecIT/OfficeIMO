@@ -99,6 +99,22 @@ internal sealed class ReportLinkedDataPlan {
         return Resolve(options, resolver, token, null, ParentInput(options));
     }
 
+    internal IReadOnlyList<ReportSubreportData> ResolveEvaluatedFooters(ReportRunOptions options, ReportScope scope,
+        IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> placements,
+        Action<ReportSubreportSite> validateLayout, long rowCount, long cellCount,
+        CancellationToken token) {
+        if (Band != ReportBandKind.ReportFooter || ParentDataset is not { } dataset) throw ScopeMismatch("Report");
+        var row = scope.Dataset(dataset.Name).LastOrDefault();
+        var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
+        CollectRequests(scope.WithRecord(row), null, null, row, requests, token, placements);
+        foreach (var request in requests) {
+            token.ThrowIfCancellationRequested();
+            validateLayout(request.Request.Site);
+        }
+        return ResolveRequests(requests, options.SubreportResolver, token, scope, options.MaxRows, options.MaxDataCells,
+            rowCount, cellCount);
+    }
+
     private DataTable ParentInput(ReportRunOptions options) {
         if (ParentDataset is not { } dataset) throw ScopeMismatch("Report");
         if (!options.Data.TryGetValue(dataset.Name, out var input) || input is null) {
@@ -143,10 +159,13 @@ internal sealed class ReportLinkedDataPlan {
     }
 
     private void CollectRequests(ReportScope scope, int? pageNumber, int? rowIndex, DataRow? row,
-        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests, CancellationToken token) {
+        List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests, CancellationToken token,
+        IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)>? placements = null) {
         foreach (var child in Children) {
             token.ThrowIfCancellationRequested();
             scope.SpendWork(child.Links.Count + 1);
+            var placement = placements?[child.Site];
+            if (placement?.Band.IsSuppressed(scope, token) == true) continue;
             if (child.SuppressCondition is { } condition) {
                 if (condition.Evaluate(scope, token) is not bool suppress) throw ScopeMismatch(child.Site.SectionName);
                 if (suppress) continue;
@@ -162,7 +181,7 @@ internal sealed class ReportLinkedDataPlan {
                 bindings.Set(link.ChildParameter, value);
             }
             var arguments = new ReadOnlyDictionary<string, object>(bindings.Snapshot(child.Definition.Parameters, token));
-            var dataset = child.Definition.Dataset;
+            var dataset = placement?.Dataset ?? child.Definition.Dataset;
             requests.Add((new ReportSubreportDataRequest(child.Site, child.Definition.Id, child.Definition.Name, pageNumber,
                 arguments, child.Definition.SourceColumns, rowIndex), dataset));
         }
@@ -170,13 +189,13 @@ internal sealed class ReportLinkedDataPlan {
 
     private static IReadOnlyList<ReportSubreportData> ResolveRequests(
         List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable>? resolver, CancellationToken token,
         ReportScope parent, int maxRows, int maxCells, long rowCount, long cellCount) {
         var results = new List<ReportSubreportData>();
         try {
             foreach (var (request, dataset) in requests) {
                 token.ThrowIfCancellationRequested();
-                var table = resolver(request, token)
+                var table = resolver?.Invoke(request, token)
                     ?? throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", request.ChildId,
                         "The application did not supply the child dataset.");
                 token.ThrowIfCancellationRequested();

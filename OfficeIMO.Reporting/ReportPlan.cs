@@ -10,14 +10,17 @@ public sealed class ReportPlan {
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly CultureInfo _defaultCulture;
     private readonly IReadOnlyList<ReportParameter> _parameters;
+    private readonly ReportFooterSubreports? _footerSubreports;
 
     internal ReportPlan(ReportOutputs outputs, IReadOnlyList<ReportDataset> datasets,
-        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, IReadOnlyList<ReportParameter> parameters) {
+        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, IReadOnlyList<ReportParameter> parameters,
+        ReportFooterSubreports? footerSubreports) {
         Outputs = outputs;
         _datasets = datasets;
         _sections = sections;
         _defaultCulture = defaultCulture;
         _parameters = parameters;
+        _footerSubreports = footerSubreports;
     }
 
     /// <summary>Gets the outputs covered by this plan.</summary>
@@ -66,11 +69,16 @@ public sealed class ReportPlan {
         }
 
         var snapshots = new Dictionary<string, DataTable>(StringComparer.Ordinal);
-        foreach (var dataset in _datasets) {
-            snapshots.Add(dataset.Name, dataset.Snapshot(options.Data[dataset.Name], cancellationToken));
+        try {
+            foreach (var dataset in _datasets) {
+                snapshots.Add(dataset.Name, dataset.Snapshot(options.Data[dataset.Name], cancellationToken));
+            }
+            return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
+                CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, dataRefreshedAt, options,
+                _footerSubreports, (rowCount, cellCount), cancellationToken);
+        } catch {
+            foreach (var snapshot in snapshots.Values) snapshot.Dispose();
+            throw;
         }
-
-        return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
-            CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, dataRefreshedAt, options.MaxPages, options.MaxWork);
     }
 }

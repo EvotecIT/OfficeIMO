@@ -27,8 +27,9 @@ internal sealed class ReportScope {
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
         IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false,
-        DateTimeOffset? dataRefreshedAt = null) =>
-        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields, dataRefreshedAt),
+        DateTimeOffset? dataRefreshedAt = null, IReadOnlyDictionary<ReportSubreportSite, ReportBand?>? childBands = null) =>
+        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields,
+            dataRefreshedAt, childBands),
             Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
@@ -56,6 +57,11 @@ internal sealed class ReportScope {
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal int RemainingWork => _state.RemainingWork;
+
+    internal ReportBand? ChildBand(ReportSubreportSite site) {
+        if (_state.ChildBands is { } bands && bands.TryGetValue(site, out var band)) return band;
+        throw new ReportException("REPORT_SUBREPORT_SCOPE", site.ObjectName, "The positioned child has no prepared report-footer scope.");
+    }
 
     internal ReportScope Child(string? name, IReadOnlyList<DataRow> rows) =>
         new(_state, rows, name, this);
@@ -182,7 +188,8 @@ internal sealed class ReportScope {
     private sealed class ExecutionState {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
             IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters,
-            bool captureFlow, bool omitPageFields, DateTimeOffset? dataRefreshedAt) {
+            bool captureFlow, bool omitPageFields, DateTimeOffset? dataRefreshedAt,
+            IReadOnlyDictionary<ReportSubreportSite, ReportBand?>? childBands) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
@@ -193,6 +200,7 @@ internal sealed class ReportScope {
             Parameters = parameters;
             CaptureFlow = captureFlow;
             OmitPageFields = omitPageFields;
+            ChildBands = childBands;
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
@@ -203,6 +211,7 @@ internal sealed class ReportScope {
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }
+        internal IReadOnlyDictionary<ReportSubreportSite, ReportBand?>? ChildBands { get; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
