@@ -13,7 +13,21 @@ internal static partial class ExcelPackageUtilities {
     internal enum PlainOutcome { Unsure, Unchanged, Normalized }
 
     internal static PlainOutcome TryNormalizePlainContentTypes(byte[] package, long maxCharactersInPart, out byte[]? normalized) {
-        normalized = null;
+        PlainOutcome outcome = TryNormalizePlainContentTypes(package, maxCharactersInPart, out byte[]? contentTypes, out _);
+        normalized = outcome == PlainOutcome.Normalized ? TryBuildWithContentTypes(package, contentTypes!) : null;
+        return outcome == PlainOutcome.Normalized && normalized == null ? PlainOutcome.Unsure : outcome;
+    }
+
+    /// <summary>
+    /// Decides the correction as <see cref="TryNormalizePlainContentTypes(byte[], long, out byte[])"/> does, but returns
+    /// the corrected content-types part instead of the rebuilt package. <paramref name="keepsContentTypes"/> is true when
+    /// every part of the package resolves to the same content type before and after the correction, so the package
+    /// reads the same either way and only a saved copy needs the corrected part.
+    /// </summary>
+    internal static PlainOutcome TryNormalizePlainContentTypes(byte[] package, long maxCharactersInPart,
+        out byte[]? contentTypes, out bool keepsContentTypes) {
+        contentTypes = null;
+        keepsContentTypes = false;
         try {
             ExcelPackageEntrySplicer? splicer = ExcelPackageEntrySplicer.TryOpenPlain(package);
             if (splicer == null) return PlainOutcome.Unsure;
@@ -37,16 +51,61 @@ internal static partial class ExcelPackageUtilities {
             if (!PlainNeedsNormalization(types, workbook, app, core)) return PlainOutcome.Unchanged;
             // Whitespace between nodes would be carried into the rewritten part, which this writer does not reproduce.
             if (typesHaveWhitespace) return PlainOutcome.Unsure;
+            Dictionary<string, string?>? resolvedBefore = ResolvePlainContentTypes(types, splicer);
             if (!PlainNormalize(types, splicer, typesXml.Length, workbook, app, core)) return PlainOutcome.Unchanged;
 
             byte[] output = PlainXml.WriteContentTypes(types);
             if (output.Length > MaximumContentTypesEntryBytes) return PlainOutcome.Unsure;
-            normalized = splicer.BuildWith(ContentTypesEntry, output);
+            contentTypes = output;
+            keepsContentTypes = resolvedBefore != null && SameContentTypes(resolvedBefore, ResolvePlainContentTypes(types, splicer));
             return PlainOutcome.Normalized;
         } catch {
-            normalized = null;
+            contentTypes = null;
+            keepsContentTypes = false;
             return PlainOutcome.Unsure;
         }
+    }
+
+    /// <summary>
+    /// Returns <paramref name="package"/> with its content-types part replaced by <paramref name="contentTypes"/>, or
+    /// null when the package is not a plain ZIP archive.
+    /// </summary>
+    internal static byte[]? TryBuildWithContentTypes(byte[] package, byte[] contentTypes) {
+        try {
+            return ExcelPackageEntrySplicer.TryOpenPlain(package)?.BuildWith(ContentTypesEntry, contentTypes);
+        } catch {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The content type each part resolves to, or null when a duplicate declaration leaves that open to the reader's
+    /// choice of the first or last match.
+    /// </summary>
+    private static Dictionary<string, string?>? ResolvePlainContentTypes(List<PlainElement> types, ExcelPackageEntrySplicer splicer) {
+        var defaults = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var overrides = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (PlainElement element in types) {
+            bool unique = element.Name == "Default"
+                ? defaults.Add(element.Get("Extension") ?? string.Empty)
+                : overrides.Add(element.Get("PartName") ?? string.Empty);
+            if (!unique) return null;
+        }
+
+        var resolved = new Dictionary<string, string?>(StringComparer.Ordinal);
+        foreach (string name in splicer.Names) {
+            if (name == ContentTypesEntry) continue;
+            resolved[name] = PlainEffectiveContentType(types, "/" + name);
+        }
+        return resolved;
+    }
+
+    private static bool SameContentTypes(Dictionary<string, string?> before, Dictionary<string, string?>? after) {
+        if (after == null || after.Count != before.Count) return false;
+        foreach (KeyValuePair<string, string?> part in before) {
+            if (!after.TryGetValue(part.Key, out string? type) || !string.Equals(type, part.Value, StringComparison.Ordinal)) return false;
+        }
+        return true;
     }
 
     private static bool PlainNeedsNormalization(List<PlainElement> types, string? workbook, string? app, string? core) {

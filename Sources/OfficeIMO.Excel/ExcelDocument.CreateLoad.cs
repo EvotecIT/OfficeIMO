@@ -178,8 +178,11 @@ namespace OfficeIMO.Excel {
 
             try {
                 byte[] unchangedPackageBytes;
+                // A correction that keeps every part's content type waits until the package is needed as saved, so a
+                // workbook that is only read does not copy its package to rewrite one small part.
                 bool contentTypesNormalized = Utilities.ExcelPackageUtilities.TryNormalizeContentTypes(
-                    bytes, maxCharactersInPart, out byte[] normalizedBytes, out _);
+                    bytes, maxCharactersInPart, deferReadNeutralCorrection: true,
+                    out byte[] normalizedBytes, out _, out byte[]? deferredContentTypes);
                 bool hasCompatibilityCarrier = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(bytes);
                 ExcelDeferredWorkbook? deferred = contentTypesNormalized && !hasCompatibilityCarrier && IsPlainLoadSettings(loadSettings)
                     ? TryReadDeferredWorkbook(normalizedBytes)
@@ -187,9 +190,18 @@ namespace OfficeIMO.Excel {
                 if (deferred != null) {
                     ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, loadSettings, readOnly,
                         filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
+                    if (deferredContentTypes != null) {
+                        deferredDocument._deferredContentTypes = new DeferredContentTypes(normalizedBytes, deferredContentTypes);
+                    }
                     deferredDocument._copyPackageToSourceOnDispose = shouldCopyBack;
                     deferredDocument._copyPackageToFilePathOnDispose = shouldCopyBackToFilePath;
                     return captureSourcePackageSecurity ? WithSourcePackageInspection(deferredDocument, bytes, options) : deferredDocument;
+                }
+                if (deferredContentTypes != null) {
+                    // The opened package route takes the corrected package itself.
+                    byte[]? corrected = Utilities.ExcelPackageUtilities.TryBuildWithContentTypes(normalizedBytes, deferredContentTypes);
+                    if (corrected != null) normalizedBytes = corrected;
+                    else contentTypesNormalized = false;
                 }
                 if (!shouldRetainPackageStream && contentTypesNormalized) {
                     normalizedStream = OfficePackageLoadSource.CreatePackageStream(normalizedBytes, DocumentAccessMode.ReadWrite);

@@ -77,34 +77,39 @@ namespace OfficeIMO.Excel {
         /// The same state lets Save write <see cref="_unchangedPackageBytes"/> verbatim, so those bytes
         /// are the workbook; a file-backed package is its temporary file.
         /// </summary>
-        private object? ReadSnapshotIdentity {
-            get {
-                if (!_readSnapshotAllowed
-                    || _sharedStringTableDirty
-                    || _directDataSetSaveCandidate != null
-                    || HasPendingDirectCellValues) {
-                    return null;
-                }
+        private object? ReadSnapshotIdentity => GetReadSnapshotIdentity(forReading: false);
 
-                if (_deferredWorkbook != null) {
-                    // A reader waits for a save to publish or restore the records it temporarily takes from the workbook.
-                    return WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
-                }
-                if (_packageDirty) return null;
-                return _unchangedPackageBytes
-                    ?? (_usesFileBackedPackage && !_fileBackedPackageSnapshotIsStale && _ownedOpenStream != null
-                        ? _fileBackedPackageVersion : null);
+        /// <summary>
+        /// The package a read snapshot opens. <paramref name="forReading"/> lets a snapshot that only reads use the
+        /// loaded bytes while their read-neutral content-types correction is still deferred.
+        /// </summary>
+        private object? GetReadSnapshotIdentity(bool forReading) {
+            if (!_readSnapshotAllowed
+                || _sharedStringTableDirty
+                || _directDataSetSaveCandidate != null
+                || HasPendingDirectCellValues) {
+                return null;
             }
+
+            if (_deferredWorkbook != null) {
+                // A reader waits for a save to publish or restore the records it temporarily takes from the workbook.
+                return WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(forReading: forReading));
+            }
+            if (_packageDirty) return null;
+            return _unchangedPackageBytes
+                ?? (_usesFileBackedPackage && !_fileBackedPackageSnapshotIsStale && _ownedOpenStream != null
+                    ? _fileBackedPackageVersion : null);
         }
 
-        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null, bool includePendingCustomProperties = false) {
+        private byte[]? SnapshotIncludingRecordedCells(long? maximumBytes = null, bool includePendingCustomProperties = false,
+            bool forReading = false) {
             if (_deferredWorkbook == null) return null;
 
             bool customProperties = includePendingCustomProperties && _customDocumentPropertiesDirty;
             (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] records;
             long version;
             lock (_deferredEditsGate) {
-                if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes);
+                if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes, forReading);
                 version = _deferredEditsVersion;
                 if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version)
                     return CheckOwnedSnapshotLength(cached.Bytes, maximumBytes);
@@ -127,7 +132,7 @@ namespace OfficeIMO.Excel {
         private byte[]? EditedPackageBaseline =>
             _readSnapshotAllowed ? _packageBaselineBytes : null;
 
-        private ExcelPackageReadSnapshot? AcquireReadSnapshot() => AcquireSnapshot(ReadSnapshotIdentity);
+        private ExcelPackageReadSnapshot? AcquireReadSnapshot() => AcquireSnapshot(GetReadSnapshotIdentity(forReading: true));
 
         private ExcelPackageReadSnapshot? AcquireEditedPackageBaseline() => AcquireSnapshot(EditedPackageBaseline);
 

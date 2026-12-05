@@ -411,15 +411,26 @@ namespace OfficeIMO.Excel {
         private int _materializedDirectDataSetFastSaveModelPreservationDepth;
         private byte[]? _unchangedPackageBytesValue;
         private byte[]? _propertiesOnlySourceBytes;
-        private byte[]? _packageBaselineBytes;
+        private byte[]? _packageBaselineBytesValue;
 
         /// <summary>The package as last loaded or saved, while nothing has changed since.</summary>
         private byte[]? _unchangedPackageBytes {
-            get => _unchangedPackageBytesValue;
+            get {
+                ApplyDeferredContentTypes();
+                return _unchangedPackageBytesValue;
+            }
             set {
                 _unchangedPackageBytesValue = value;
                 _propertiesOnlySourceBytes = null;
-                if (value != null) _packageBaselineBytes = value;
+                if (value != null) _packageBaselineBytesValue = value;
+            }
+        }
+
+        /// <summary>The package an edited document last matched.</summary>
+        private byte[]? _packageBaselineBytes {
+            get {
+                ApplyDeferredContentTypes();
+                return _packageBaselineBytesValue;
             }
         }
         private bool _simplePackageContentKnown;

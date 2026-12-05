@@ -23,7 +23,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private byte[]? GetOwnedWorkbookSnapshot(long? limit = null) {
+        /// <summary>
+        /// Returns the owned package. <paramref name="forReading"/> accepts the loaded bytes while a read-neutral
+        /// content-types correction is still deferred, since every part reads the same before and after it.
+        /// </summary>
+        private byte[]? GetOwnedWorkbookSnapshot(long? limit = null, bool forReading = false) {
+            if (!forReading) ApplyDeferredContentTypes();
             byte[]? snapshot = Volatile.Read(ref _ownedWorkbookSnapshot);
             if (snapshot != null) return CheckOwnedSnapshotLength(snapshot, limit);
             lock (_deferredOpenGate) {
@@ -44,8 +49,11 @@ namespace OfficeIMO.Excel {
             return snapshot;
         }
 
-        private OfficeOpcEditablePackage GetEditableWorkbookPackage() =>
-            _editableWorkbookPackage ??= OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+        private OfficeOpcEditablePackage GetEditableWorkbookPackage() {
+            if (_editableWorkbookPackage != null) return _editableWorkbookPackage;
+            ApplyDeferredContentTypes();
+            return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+        }
 
         private static OfficeXmlNode ReadPartRoot(OfficeOpcEditablePackage package, string partName) {
             OfficeXmlTree tree = package.GetXml(partName);
