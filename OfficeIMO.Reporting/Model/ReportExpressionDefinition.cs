@@ -39,6 +39,7 @@ internal abstract record ReportExpressionDefinition {
         : ReportExpressionDefinition;
     internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
     internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
+    internal sealed record GroupPercentageOfReport(string FieldName) : ReportExpressionDefinition;
     internal sealed record CalculatedSum(string Dataset, ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
     internal sealed record CharacterCount(string FieldName, char Character, int MaximumInputCodeUnits) : ReportExpressionDefinition;

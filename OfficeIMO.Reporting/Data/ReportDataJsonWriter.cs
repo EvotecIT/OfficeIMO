@@ -78,7 +78,9 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
         Integer(summary.Definition.Index);
         output.Write(",\"field\":");
         Text(summary.Definition.Field);
-        output.Write(",\"operation\":\"sum\",\"type\":");
+        output.Write(",\"operation\":");
+        Text(ReportDataTable.SummaryOperation(summary.Definition));
+        output.Write(",\"type\":");
         Text(value.Type);
         output.Write(",\"value\":");
         Value(value);

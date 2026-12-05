@@ -65,10 +65,11 @@ public static partial class ReportExcelExtensions {
 
     private static string? GetNumberFormat(object value, string? reportFormat, CultureInfo culture, string location) {
         const string currency = "$#,##0.00;($#,##0.00)";
+        const string percentagePoints = @"#,##0.00\%";
         bool digitsOnly = reportFormat is "0;0" or "#,##0;#,##0";
         NumberFormatInfo format = culture.NumberFormat;
         NumberFormatInfo standard = CultureInfo.GetCultureInfo(culture.Name).NumberFormat;
-        bool grouped = reportFormat is currency or "#,##0;#,##0" || reportFormat?.StartsWith("N", StringComparison.Ordinal) == true;
+        bool grouped = reportFormat is currency or "#,##0;#,##0" or percentagePoints || reportFormat?.StartsWith("N", StringComparison.Ordinal) == true;
         int[] groups = grouped ? format.NumberGroupSizes : Array.Empty<int>();
         if ((!digitsOnly && format.NegativeSign != "-") || format.NumberDecimalSeparator != standard.NumberDecimalSeparator
             || (grouped && (groups.Length != 1 || groups[0] != 3 || format.NumberGroupSeparator != standard.NumberGroupSeparator))
@@ -80,6 +81,7 @@ public static partial class ReportExcelExtensions {
             return scale == 0 ? null : "0." + new string('0', scale);
         }
         if (digitsOnly || reportFormat is "0" or currency) return reportFormat;
+        if (reportFormat == percentagePoints) return "#,##0.00\"%\"";
         if (reportFormat.Length > 1 && reportFormat[0] is 'F' or 'N'
             && int.TryParse(reportFormat.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int precision)
             && precision <= 30) {

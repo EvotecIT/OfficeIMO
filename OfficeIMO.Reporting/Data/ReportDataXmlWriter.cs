@@ -80,7 +80,7 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
             output.WriteStartElement("Summary");
             output.WriteAttributeString("index", XmlConvert.ToString(definition.Index));
             output.WriteAttributeString("field", definition.Field);
-            output.WriteAttributeString("operation", "sum");
+            output.WriteAttributeString("operation", ReportDataTable.SummaryOperation(definition));
             var scalar = ReportDataValue.From(value);
             output.WriteAttributeString("type", scalar.Type);
             output.WriteString(scalar.Text);

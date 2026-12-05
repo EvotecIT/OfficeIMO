@@ -392,7 +392,8 @@ internal sealed partial class CrystalLayoutReader {
                 return (expression, calculation.Type, null);
             case 2:
                 Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");
-                Require(field.Name == "Sum of " + sum!.Field, "Conflicting summary field name");
+                string summaryPrefix = sum!.AsPercentageOfReport ? "Percentage of Sum of " : "Sum of ";
+                Require(field.Name == summaryPrefix + sum.Field, "Conflicting summary field name");
                 if (sum!.Calculation is { } input) {
                     return (new CrystalStaticExpression(field.Name, scope => scope.RecordSummary(DatasetName, field.Index),
                         definition: sum.InGroup ? null : ReportNumericSum.DescribeDatasetSum(DatasetName, input)),
@@ -401,6 +402,11 @@ internal sealed partial class CrystalLayoutReader {
                 var summary = _fields.Single(item => item.Name == sum.Field);
                 if (sum!.InGroup) {
                     Require(bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
+                    if (sum.AsPercentageOfReport) {
+                        return (new CrystalStaticExpression(field.Name, scope => scope.GroupPercentageOfReport(summary.Name, field.Index),
+                            definition: new ReportExpressionDefinition.GroupPercentageOfReport(summary.Name)),
+                            CrystalSavedFieldType.Number, GroupPercentageFormat);
+                    }
                     return (new CrystalStaticExpression(field.Name, scope => scope.GroupSummary(field.Index),
                         definition: new ReportExpressionDefinition.Sum(summary.Name, InGroup: true)), summary.Type, null);
                 }

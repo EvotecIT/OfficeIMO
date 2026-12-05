@@ -4,6 +4,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    private const string GroupPercentageFormat = @"#,##0.00\%";
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
@@ -181,6 +182,9 @@ internal sealed partial class CrystalLayoutReader {
                 && ReadString(format) == "<Default Format>", "Unqualified currency signs or zero value");
             ReadUnsetReferences(currency, 14);
             numberFormat = "$#,##0.00;($#,##0.00)";
+        } else if (explicitFormat == GroupPercentageFormat) {
+            ReadGroupPercentageFormat(numeric);
+            numberCulture = CultureInfo.GetCultureInfo("en-US");
         } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
             (numberFormat, numberCulture, suppressZero) =
                 ReadNumberFormat(numeric, type, isPageNumber, embedded == EmbeddedFieldKind.Calculated, out requiresNonNegativeInteger);
@@ -288,6 +292,16 @@ internal sealed partial class CrystalLayoutReader {
         Require(explicitFormat != "d" && month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
             0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
         return ("MM'/'dd'/'yyyy", false, false);
+    }
+
+    private void ReadGroupPercentageFormat(CrystalRecordReader wrapper) {
+        var format = wrapper.ReadRecord(0x00f8, Schema);
+        Require(format.Consume([0, 0, 1, 0, 1, 0, 1, 0, 2, 9, 2, 0, 0, 3])
+            && ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "%"
+            && format.Consume(new byte[6]) && ReadString(format) == "<Default Format>"
+            && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), "Group percentage display format");
+        ReadUnsetReferences(wrapper, 14);
+        Require(wrapper.Remaining == 0, "Additional group percentage formatting");
     }
 
     private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper,

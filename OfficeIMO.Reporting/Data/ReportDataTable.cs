@@ -7,6 +7,8 @@ namespace OfficeIMO.Reporting.Data;
 internal readonly record struct ReportDataTable(DataTable Table, ReportEvaluatedRecords? Evaluation) {
     internal const int SchemaVersion = 0;
 
+    internal static string SummaryOperation(ReportRecordSum definition) => definition.AsPercentageOfReport ? "percentageOfReport" : "sum";
+
     internal static IEnumerable<ReportDataTable> From(ReportResult report) {
         foreach (var table in report.Tables) {
             report.EvaluatedRecords.TryGetValue(table.TableName, out var evaluation);

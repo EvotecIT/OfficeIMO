@@ -182,6 +182,10 @@ internal sealed class ReportScope {
         throw new ReportException("REPORT_SUMMARY_MISSING", "Group", "The requested group summary was not evaluated.");
     }
 
+    internal double GroupPercentageOfReport(string field, int index) => GroupSummary(index) is double percentage
+        ? percentage : throw new ReportException("REPORT_PERCENTAGE_ZERO_TOTAL", field,
+            "A group percentage requires a nonzero report total.");
+
     internal IReadOnlyList<DataRow> AggregateRows(string? name) {
         if (name is null && _parent is not null) {
             return Rows;

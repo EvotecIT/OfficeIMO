@@ -13,6 +13,7 @@ internal abstract record ReportRecordSelection(string Field) {
 }
 internal sealed record ReportRecordSum(int Index, string Field, bool InGroup) {
     internal ReportExpression? Calculation { get; init; }
+    internal bool AsPercentageOfReport { get; init; }
 }
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
@@ -30,6 +31,7 @@ internal sealed class ReportRecordExecution {
     private readonly ReportRecordSum[] _reportSums;
     private readonly ReportRecordSum[] _summaryDefinitions;
     private readonly ReportReadPassNumber[] _readPassNumbers;
+    private readonly string[] _percentageFields;
 
     internal bool HasGroups => _group is not null;
     internal ReportRecordGroup? Group => _group;
@@ -46,6 +48,8 @@ internal sealed class ReportRecordExecution {
         _summaryDefinitions = sums.ToArray();
         _groupSums = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
         _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
+        _percentageFields = _groupSums.Where(summary => summary.AsPercentageOfReport).Select(summary => summary.Field)
+            .Distinct(StringComparer.Ordinal).ToArray();
         Selection = selection;
         Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
         _readPassNumbers = readPassNumbers?.ToArray() ?? Array.Empty<ReportReadPassNumber>();
@@ -71,6 +75,10 @@ internal sealed class ReportRecordExecution {
                 if (_include is null || _include(row, scope, token)) selected.Add(row);
             }
             var ordered = ReportRecordOrdering.Apply(selected, input.Columns, Sorts, scope, token);
+            var percentageTotals = _percentageFields.Length == 0 ? null : _percentageFields.ToDictionary(field => field, field => {
+                scope.SpendWork(ordered.Count + 1L);
+                return (decimal)SumValues(ordered, field, floating: false, token);
+            }, StringComparer.Ordinal);
             var groups = new List<ReportGroupResult>();
             if (_group is { } group) {
                 var grouped = ordered.GroupBy(row => {
@@ -93,7 +101,8 @@ internal sealed class ReportRecordExecution {
                         token.ThrowIfCancellationRequested();
                         rows.Add(ImportSelected(row));
                     }
-                    groups.Add(new ReportGroupResult(grouping.Key, rows, Sum(_groupSums, rows, input.Columns, scope, token)));
+                    groups.Add(new ReportGroupResult(grouping.Key, rows,
+                        Sum(_groupSums, rows, input.Columns, scope, token, percentageTotals: percentageTotals)));
                 }
             } else {
                 foreach (var row in ordered) {
@@ -123,7 +132,8 @@ internal sealed class ReportRecordExecution {
     }
 
     private static IReadOnlyDictionary<int, object> Sum(IReadOnlyList<ReportRecordSum> definitions, IReadOnlyList<DataRow> rows,
-        DataColumnCollection columns, ReportScope scope, CancellationToken token, IReadOnlyList<DataRow>? calculationRows = null) {
+        DataColumnCollection columns, ReportScope scope, CancellationToken token, IReadOnlyList<DataRow>? calculationRows = null,
+        IReadOnlyDictionary<string, decimal>? percentageTotals = null) {
         var sums = new Dictionary<int, object>();
         foreach (var summary in definitions) {
             token.ThrowIfCancellationRequested();
@@ -134,6 +144,10 @@ internal sealed class ReportRecordExecution {
             } else {
                 scope.SpendWork(rows.Count + 1);
                 value = SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token);
+                if (summary.AsPercentageOfReport) {
+                    decimal total = percentageTotals![summary.Field];
+                    value = total == 0 ? DBNull.Value : 100 * (double)(decimal)value / (double)total;
+                }
             }
             sums.Add(summary.Index, value);
         }

@@ -10,6 +10,79 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void CrystalGroupPercentageUsesTheSelectedCurrencyGrandTotal() {
+        const string amount = "Accounts.Amount";
+        const string status = "Accounts.Status";
+        byte[] selection = Formula("Record Selection", 1, "{" + status + "} = \"Live\"",
+            dependency: Reference(status, 0, 2), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]);
+        var program = Compile([
+            .. Definition([], recordSelection: selection),
+            .. Field("Amount", CrystalSavedFieldType.Currency), .. Field("Status", CrystalSavedFieldType.String),
+            .. Summary(percentage: true), .. Summary(percentage: false)
+        ]);
+        var percentage = new CrystalStaticExpression("Group percentage", scope => scope.GroupPercentageOfReport(amount, 0),
+            definition: new ReportExpressionDefinition.GroupPercentageOfReport(amount));
+        var footer = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 14), [
+            new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [percentage], 9, numberFormat: @"#,##0.00\%")
+        ]);
+        var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 14), [
+            new ReportTextItem(new ReportRectangle(0, 0, 100, 14), [new CrystalStaticExpression(GroupField, GroupField)], 9)
+        ], detailDataset: "Records");
+        var group = new ReportPositionedGroupItem("Records", [], detail, [footer]);
+        var section = new ReportSection(200, 200, 8, 8, 8, 8, group.Rectangle.Height, [group], new ReportPageBands([], [], []));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [program.Dataset], [section],
+            CultureInfo.GetCultureInfo("en-US"));
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add(amount, typeof(decimal));
+        rows.Columns.Add(status, typeof(string));
+        rows.Rows.Add("North", 45.25m, "Live");
+        rows.Rows.Add("South", 1000m, "Skip");
+        rows.Rows.Add("South", 70m, "Live");
+        rows.Rows.Add("North", -15.25m, "Live");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml).Prepare(options).Run();
+
+        var percentages = Assert.Single(output.Pages).Items.OfType<PlacedReportText>()
+            .Where(item => item.Value.EndsWith("%", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(new[] { "30.00%", "70.00%" }, percentages.Select(item => item.Value));
+        Assert.Equal(new[] { 30d, 70d }, percentages.Select(item => Assert.IsType<double>(item.ScalarValue)));
+        XElement[] summaries = ReadSummaries(output);
+        Assert.Equal(new[] { "percentageOfReport", "percentageOfReport", "sum" }, summaries.Select(x => (string?)x.Attribute("operation")));
+        Assert.Equal(new[] { "30", "70", "100.00" }, summaries.Select(x => x.Value));
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        rdl.Position = 0;
+        var xml = XDocument.Load(rdl);
+        var ns = xml.Root!.Name.Namespace;
+        var expression = Assert.Single(xml.Descendants(ns + "Value"), value => value.Value.Contains("100R * CDbl"));
+        Assert.Contains(", \"Records\")", expression.Value);
+        Assert.Contains("Sum(CDec(", expression.Value);
+        Assert.Contains("If(total = 0D, CObj(1D / total), CObj(100R * CDbl(", expression.Value);
+        Assert.Contains("/ CDbl(total)", expression.Value);
+
+        rows.Rows[2][amount] = -30m;
+        var zero = definition.Compile(ReportOutputs.DataXml).Prepare(options).Run();
+        Assert.Equal(new[] { "null", "null", "decimal" }, ReadSummaries(zero).Select(x => (string?)x.Attribute("type")));
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(options).Run());
+        Assert.Equal("REPORT_PERCENTAGE_ZERO_TOTAL", failure.Code);
+
+        static byte[] Summary(bool percentage) => Record(0x007f,
+            Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, (byte)(percentage ? 6 : 7), 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+                new byte[4], Reference(amount, 0, 1), Reference(string.Empty, 0, 0xffff),
+                percentage ? [0, 1, 0, 0, 0, 0] : [0, 0, 0, 0]), Word(1), Word(percentage ? 1 : 0));
+
+        static XElement[] ReadSummaries(ReportResult result) {
+            using var stream = new MemoryStream();
+            result.SaveAsDataXml(stream);
+            stream.Position = 0;
+            return XDocument.Load(stream).Descendants("Summary").ToArray();
+        }
+    }
+
+    [Fact]
     public void CrystalCalculatedSummariesUseAllSelectedRecordsAcrossPages() {
         byte[] layout = RecordScopedPageLayout("@Total", 7, "Sum of @Credit", 2, 0, numericFurniture: true);
         byte[] source = [.. CalculatedSummaryDefinition(), .. Sort("Items.Code", 0, direction: 1), .. layout];

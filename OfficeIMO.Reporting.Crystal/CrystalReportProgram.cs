@@ -425,14 +425,22 @@ internal sealed partial class CrystalReportProgram {
         var type = field?.Type ?? CrystalSavedFieldType.Number;
         Require(type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,
             "Non-numeric summary");
-        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)type, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
-            "Summary type metadata");
         ReadUnset(summary);
-        Require(summary.ReadUInt16() == 0 && summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0
-            && summary.Remaining == 0, "Conditional or percentage summary");
+        int percentageMode = summary.ReadUInt16();
+        Require(percentageMode switch {
+            0 => summary.Matches([0, 0]),
+            1 => summary.Matches([0, 0, 0, 0]),
+            _ => false
+        }, "Conditional summary or percentage denominator");
         int kind = wrapper.ReadUInt16();
         int level = wrapper.ReadUInt16();
         Require(wrapper.Remaining == 0, "Unsupported summary scope");
+        bool asPercentage = percentageMode == 1;
+        Require(!asPercentage || (type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
+            "Percentage summary field or scope");
+        var resultType = asPercentage ? CrystalSavedFieldType.Number : type;
+        Require(metadata.Matches([0, 0, 0, 1, 0, (byte)resultType, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            "Summary type metadata");
         if (field is null) {
             Require(kind == 1 && level == 0, "Calculated summary must apply to the entire report");
             _calculatedSummaries.Add((ordinal, reference.Name, reference.Index));
@@ -441,7 +449,7 @@ internal sealed partial class CrystalReportProgram {
             _crossTabMeasures.Add(level, (field, ordinal));
         } else {
             Require(kind == 1 && level is 0 or 1, "Unsupported summary scope");
-            _sums.Add(new ReportRecordSum(ordinal, field.Name, level != 0));
+            _sums.Add(new ReportRecordSum(ordinal, field.Name, level != 0) { AsPercentageOfReport = asPercentage });
         }
     }
 

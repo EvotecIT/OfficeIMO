@@ -347,6 +347,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
+            ReportExpressionDefinition.GroupPercentageOfReport percentage when scope == PositionedScope.Group =>
+                PositionedGroupPercentage(percentage, binding, scope),
             ReportExpressionDefinition.CalculatedSum sum => PositionedCalculatedSum(sum, binding, location),
             ReportExpressionDefinition.ScaledNumber scaled when scope == PositionedScope.Detail => PositionedScale(scaled, binding),
             ReportExpressionDefinition.CharacterCount count when scope == PositionedScope.Detail => PositionedCharacterCount(count, binding),
@@ -428,6 +430,17 @@ internal sealed partial class RdlWriter {
         string aggregate = $"Sum({coerce}({field}), {VbString(scopeName)})";
         _positionedCalculatesNumbers = true;
         return $"If(IsNothing({aggregate}), {coerce}(0), {aggregate})";
+    }
+
+    private string PositionedGroupPercentage(ReportExpressionDefinition.GroupPercentageOfReport operation, PositionedBinding binding,
+        PositionedScope scope) {
+        if (binding.Dataset.FieldTypes?.TryGetValue(operation.FieldName, out Type? type) != true || type != typeof(decimal)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", operation.FieldName, "The Crystal percentage requires a typed Currency field.");
+        }
+        string subtotal = PositionedSum(new ReportExpressionDefinition.Sum(operation.FieldName, InGroup: true), binding, scope);
+        string total = PositionedSum(new ReportExpressionDefinition.Sum(operation.FieldName, InGroup: false), binding, scope);
+        // Decimal division signals an invalid zero total, while the finite result uses the native Number operation order.
+        return $"(Function(total As Decimal) If(total = 0D, CObj(1D / total), CObj(100R * CDbl({subtotal}) / CDbl(total))))({total})";
     }
 
     private string PositionedCalculatedSum(ReportExpressionDefinition.CalculatedSum operation, PositionedBinding binding, string location) {
