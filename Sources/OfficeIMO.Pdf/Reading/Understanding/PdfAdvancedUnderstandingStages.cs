@@ -847,7 +847,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 .ToArray();
             if (tables.Length == 0) return lines;
 
-            var ownedRuns = new HashSet<PdfTextSpan>();
+            var ownedRuns = new PdfRunSet();
             var tableLines = new HashSet<PdfUnderstandingLine>();
             for (int tableIndex = 0; tableIndex < tables.Length; tableIndex++) {
                 IReadOnlyList<PdfUnderstandingLine> sourceLines = tables[tableIndex].SourceLines;

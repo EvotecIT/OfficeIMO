@@ -160,7 +160,7 @@ internal static partial class TableDetector {
         // Complete wrapped rows contain the same source paint even when the old
         // fragment contains only the first words of a cell.
         if (candidate.SourceRuns.Count > 0 && positioned.SourceRuns.Count > 0) {
-            var runs = new HashSet<PdfTextSpan>();
+            var runs = new PdfRunSet();
             foreach (PdfTextSpan run in positioned.SourceRuns) {
                 consumeWork?.Invoke(1);
                 cancellationCheck?.Invoke();

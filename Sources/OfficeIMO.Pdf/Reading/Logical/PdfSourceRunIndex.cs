@@ -5,13 +5,13 @@ namespace OfficeIMO.Pdf;
 /// Owners enumerate in the order they were first added, as a <see cref="HashSet{T}"/> without removals does.
 /// </summary>
 internal sealed class PdfSourceRunIndex<TOwner> where TOwner : class {
-    private readonly Dictionary<PdfTextSpan, object> _owners;
+    private readonly PdfRunMap<object> _owners;
 
-    internal PdfSourceRunIndex(int capacity = 0) => _owners = new Dictionary<PdfTextSpan, object>(capacity);
+    internal PdfSourceRunIndex(int capacity = 0) => _owners = new PdfRunMap<object>(capacity);
 
     internal void Add(PdfTextSpan run, TOwner owner) {
         if (!_owners.TryGetValue(run, out object? existing)) {
-            _owners.Add(run, owner);
+            _owners.Set(run, owner);
             return;
         }
         if (existing is HashSet<TOwner> owners) {
@@ -20,7 +20,7 @@ internal sealed class PdfSourceRunIndex<TOwner> where TOwner : class {
         }
         var single = (TOwner)existing;
         if (EqualityComparer<TOwner>.Default.Equals(single, owner)) return;
-        _owners[run] = new HashSet<TOwner> { single, owner };
+        _owners.Set(run, new HashSet<TOwner> { single, owner });
     }
 
     /// <summary>The run's owners: one in <paramref name="single"/>, or several in <paramref name="several"/>.</summary>

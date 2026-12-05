@@ -397,7 +397,7 @@ public sealed class PdfUnderstandingTableCandidate {
             return Array.AsReadOnly(Array.Empty<PdfTextSpan>());
         }
 
-        var unique = new HashSet<PdfTextSpan>();
+        var unique = new PdfRunSet();
         var result = new List<PdfTextSpan>();
         if (exactRuns is not null) {
             for (int runIndex = 0; runIndex < exactRuns.Count; runIndex++) {

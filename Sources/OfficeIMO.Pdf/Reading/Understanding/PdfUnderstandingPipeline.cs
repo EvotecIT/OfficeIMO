@@ -422,7 +422,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         IReadOnlyList<PdfUnderstandingTableCandidate> tables,
         IReadOnlyList<PdfTextSpan> pageRuns,
         out List<PdfTextSpan> remainingRuns) {
-        var tableRuns = new HashSet<PdfTextSpan>();
+        var tableRuns = new PdfRunSet();
         foreach (PdfUnderstandingTableCandidate table in tables) {
             IReadOnlyList<PdfTextSpan> runs = table.NativeSourceRuns;
             for (int index = 0; index < runs.Count; index++) tableRuns.Add(runs[index]);

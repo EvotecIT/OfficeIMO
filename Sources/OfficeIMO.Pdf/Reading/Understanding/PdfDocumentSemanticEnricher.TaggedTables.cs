@@ -1218,7 +1218,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         private Dictionary<int, int?>? _textlessPageContent;
         // Built on the first cell: the page line holding each run (and any further ones), and the line
         // baselines in ascending order with each one's line index.
-        private Dictionary<PdfTextSpan, int>? _lineOwners;
+        private PdfRunMap<int>? _lineOwners;
         private Dictionary<PdfTextSpan, List<int>>? _moreLineOwners;
         private double[]? _lineBaselines;
         private int[]? _lineOrder;
@@ -1485,7 +1485,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             if (_lineOwners is not null) return;
             var baselines = new List<double>(_page.Lines.Count);
             var order = new List<int>(_page.Lines.Count);
-            var owners = new Dictionary<PdfTextSpan, int>(_page.DecodedRuns.Count);
+            var owners = new PdfRunMap<int>(_page.DecodedRuns.Count);
             double maximumTolerance = 0D;
             for (int lineIndex = 0; lineIndex < _page.Lines.Count; lineIndex++) {
                 _workBudget.Consume();
@@ -1496,7 +1496,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                         _workBudget.Consume();
                         PdfTextSpan run = wordRuns[runIndex];
                         if (!owners.TryGetValue(run, out int owner)) {
-                            owners.Add(run, lineIndex);
+                            owners.Set(run, lineIndex);
                         } else if (owner != lineIndex) {
                             _moreLineOwners ??= new Dictionary<PdfTextSpan, List<int>>();
                             if (!_moreLineOwners.TryGetValue(run, out List<int>? others)) _moreLineOwners.Add(run, others = new List<int>(1));

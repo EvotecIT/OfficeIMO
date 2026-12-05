@@ -94,6 +94,8 @@ public sealed partial class PdfTextSpan {
     private SharedValue<FontIdentity> _font;
     internal double PaintOrder { get; }
     internal PdfContentOrderKey? ContentOrderKey { get; }
+    /// <summary>Identifies this span among all spans, for run sets and maps that index spans by number.</summary>
+    internal long RunId { get; private set; }
     // Source-run occurrence within a text-show operator, assigned by encoded-glyph reading.
     internal int GlyphSourceRunOrdinal { get; set; }
     internal PdfContentOrderKey? TextObjectOrderKey { get; }
@@ -300,6 +302,7 @@ public sealed partial class PdfTextSpan {
             throw new ArgumentOutOfRangeException(nameof(fontWeight));
         }
         if (fontDescriptorFlags < 0) throw new ArgumentOutOfRangeException(nameof(fontDescriptorFlags));
+        RunId = PdfRunIds.Next();
         Text = text;
         _font = SharedValue<FontIdentity>.Get(
             new FontIdentity(fontResource, baseFont, fontWeight, fontDescriptorFlags, drawingFontFamily, drawingFontSource), SameFont);
@@ -444,6 +447,7 @@ public sealed partial class PdfTextSpan {
         var copy = (PdfTextSpan)MemberwiseClone();
         copy._rare = _rare?.Clone();
         copy.GlyphSourceRunOrdinal = 0; // Preserve the constructor-based clone's source-run identity.
+        copy.RunId = PdfRunIds.Next();
         return copy;
     }
 
