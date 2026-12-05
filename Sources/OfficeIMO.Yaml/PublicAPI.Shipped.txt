@@ -22,15 +22,11 @@ OfficeIMO.Yaml.YamlDocument.Select(string! path) -> OfficeIMO.Yaml.YamlNode?
 OfficeIMO.Yaml.YamlDocument.Set(string! path, OfficeIMO.Yaml.YamlNode? value) -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlDocument.ToString(OfficeIMO.Yaml.YamlSaveOptions? options) -> string!
 OfficeIMO.Yaml.YamlDocumentPart
-OfficeIMO.Yaml.YamlDocumentPart.CommentAfter.get -> string?
-OfficeIMO.Yaml.YamlDocumentPart.CommentBefore.get -> string?
 OfficeIMO.Yaml.YamlDocumentPart.HasEndMarker.get -> bool
 OfficeIMO.Yaml.YamlDocumentPart.HasStartMarker.get -> bool
 OfficeIMO.Yaml.YamlDocumentPart.Root.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlDocumentPart.Root.set -> void
 OfficeIMO.Yaml.YamlDocumentPart.Schema.get -> OfficeIMO.Yaml.YamlSchema
-OfficeIMO.Yaml.YamlDocumentPart.SetCommentAfter(string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
-OfficeIMO.Yaml.YamlDocumentPart.SetCommentBefore(string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
 OfficeIMO.Yaml.YamlDocumentPart.TagDirectives.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Yaml.YamlTagDirective>!
 OfficeIMO.Yaml.YamlDocumentPart.Version.get -> string?
 OfficeIMO.Yaml.YamlDuplicateKeyPolicy
@@ -96,19 +92,12 @@ OfficeIMO.Yaml.YamlNode.AsMapping() -> OfficeIMO.Yaml.YamlMapping!
 OfficeIMO.Yaml.YamlNode.AsScalar() -> OfficeIMO.Yaml.YamlScalar!
 OfficeIMO.Yaml.YamlNode.AsSequence() -> OfficeIMO.Yaml.YamlSequence!
 OfficeIMO.Yaml.YamlNode.AsString() -> string!
-OfficeIMO.Yaml.YamlNode.Comment.get -> string?
-OfficeIMO.Yaml.YamlNode.CommentBefore.get -> string?
 OfficeIMO.Yaml.YamlNode.Descendants() -> OfficeIMO.Yaml.YamlNodeWalk
 OfficeIMO.Yaml.YamlNode.GetPath() -> string!
 OfficeIMO.Yaml.YamlNode.GetValue<T>() -> T
 OfficeIMO.Yaml.YamlNode.IsNull.get -> bool
 OfficeIMO.Yaml.YamlNode.Parent.get -> OfficeIMO.Yaml.YamlNode?
 OfficeIMO.Yaml.YamlNode.Select(string! path) -> OfficeIMO.Yaml.YamlNode?
-OfficeIMO.Yaml.YamlNode.SetAnchor(string? name) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetComment(string? text) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetCommentBefore(string? text) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetSpaceBefore(bool value) -> OfficeIMO.Yaml.YamlNode!
-OfficeIMO.Yaml.YamlNode.SetTag(string? tag) -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlNode.SpaceBefore.get -> bool
 OfficeIMO.Yaml.YamlNode.Style.get -> OfficeIMO.Yaml.YamlStyle
 OfficeIMO.Yaml.YamlNode.Tag.get -> string?

@@ -27,6 +27,7 @@ internal enum TomlNodeState : byte {
 /// A loaded document can be read from several threads at once; lazily built caches are computed idempotently. Editing
 /// is not thread-safe.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public abstract class TomlNode {
     /// <summary>
     /// The parent node, or the document for the root and for a node not yet added to a container. One field serves
@@ -63,6 +64,7 @@ public abstract class TomlNode {
     public abstract TomlNodeKind Kind { get; }
 
     /// <summary>Gets the table, array or array of tables that holds the node, or <see langword="null"/> for the root and removed nodes.</summary>
+    [PowerForge.Fluent.NoFluent]
     public TomlNode? Parent => (_state & TomlNodeState.Detached) != 0 ? null : _parent;
 
     /// <summary>Gets the node's key in its parent table, or <see langword="null"/> for the root, array items and tables of an array of tables.</summary>
@@ -109,7 +111,7 @@ public abstract class TomlNode {
         }
     }
 
-    /// <summary>Gets the trailing comment set with <see cref="SetComment"/>; meaningful with <see cref="TomlNodeState.CommentChanged"/>.</summary>
+    /// <summary>Gets the trailing comment set with <see cref="SetTrailingComment"/>; meaningful with <see cref="TomlNodeState.CommentChanged"/>.</summary>
     internal string? ChangedComment => _document.GetChangedComment(this);
 
     /// <summary>Returns the node as a table.</summary>
@@ -216,14 +218,14 @@ public abstract class TomlNode {
 
     /// <summary>
     /// Gets the comments on the lines directly above the node (no blank line between), in source order, as the text after
-    /// <c>#</c>. Nodes added by editing have none.
+    /// <c>#</c> joined with line breaks, or <see langword="null"/> when there are none. Nodes added by editing have none.
     /// </summary>
-    public IReadOnlyList<string> LeadingComments => TomlTrivia.GetLeadingComments(this);
+    public string? LeadingComment => TomlTrivia.GetLeadingComments(this) is { Count: > 0 } lines ? string.Join("\n", lines) : null;
 
     /// <summary>
     /// Gets the comment at the end of the line where the node ends, as the text after <c>#</c>, or <see langword="null"/>.
     /// For a key/value pair or a table header that is the comment after it; a comment set with
-    /// <see cref="SetComment"/> is returned before the document is saved.
+    /// <c>TrailingComment(text)</c> is returned before the document is saved.
     /// </summary>
     public string? TrailingComment => (_state & TomlNodeState.CommentChanged) != 0 ? ChangedComment : TomlTrivia.GetTrailingComment(this);
 
@@ -234,7 +236,8 @@ public abstract class TomlNode {
     /// <param name="comment">The comment text without <c>#</c>. It cannot contain line breaks.</param>
     /// <exception cref="ArgumentException"><paramref name="comment"/> contains a line break or a control character.</exception>
     /// <exception cref="InvalidOperationException">The node is an array item, the root, an implicit or dotted table, or an array of tables.</exception>
-    public TomlNode SetComment(string? comment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal TomlNode SetTrailingComment(string? comment) {
         if (comment != null) {
             for (int i = 0; i < comment.Length; i++) {
                 if (TomlScalars.IsForbiddenControl(comment[i])) throw new ArgumentException("A comment cannot contain line breaks or control characters.", nameof(comment));

@@ -80,6 +80,6 @@ public class TomlReaderAndWriterTests {
         using TomlDocument doc = TomlDocument.Parse(output.ToString());
         Assert.Equal("it's \"quoted\"\n", doc.Select("name")!.AsString());
         Assert.False(doc.Select("tool[\"x y\"].list[2].a")!.GetValue<bool>());
-        Assert.Equal(new[] { " tools" }, doc.Select("tool[\"x y\"]")!.LeadingComments);
+        Assert.Equal(" tools", doc.Select("tool[\"x y\"]")!.LeadingComment);
     }
 }

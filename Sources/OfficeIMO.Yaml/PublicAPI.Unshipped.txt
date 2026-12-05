@@ -300,8 +300,6 @@ static OfficeIMO.Yaml.YamlSerializerOptions.Default.get -> OfficeIMO.Yaml.YamlSe
 OfficeIMO.Yaml.YamlLoadOptions.DuplicateKeys.get -> OfficeIMO.Yaml.YamlDuplicateKeyPolicy?
 OfficeIMO.Yaml.YamlException.ToDiagnostic() -> OfficeIMO.OfficeDiagnostic!
 OfficeIMO.Yaml.YamlNode.IsModified.get -> bool
-OfficeIMO.Yaml.YamlDocumentPart.Comment.get -> string?
-OfficeIMO.Yaml.YamlDocumentPart.SetComment(string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
 OfficeIMO.Yaml.YamlDocument.FilePath.get -> string?
 static OfficeIMO.Yaml.YamlDocument.Create(string! path) -> OfficeIMO.Yaml.YamlDocument!
 OfficeIMO.Yaml.YamlDialect
@@ -344,3 +342,42 @@ OfficeIMO.Yaml.YamlDocument.Merge(OfficeIMO.Yaml.YamlDocument! overlay, OfficeIM
 OfficeIMO.Yaml.YamlMapping.Merge(OfficeIMO.Yaml.YamlMapping! overlay, OfficeIMO.Yaml.YamlMergeOptions? options = null) -> OfficeIMO.OfficeEditReport!
 OfficeIMO.Yaml.YamlMergeOptions.Lists.get -> OfficeIMO.OfficeListMerge!
 OfficeIMO.Yaml.YamlMergeOptions.Lists.set -> void
+OfficeIMO.Yaml.YamlAliasFluent
+OfficeIMO.Yaml.YamlDocumentPart.LeadingComment.get -> string?
+OfficeIMO.Yaml.YamlDocumentPart.MarkerComment.get -> string?
+OfficeIMO.Yaml.YamlDocumentPart.TrailingComment.get -> string?
+OfficeIMO.Yaml.YamlDocumentPartFluent
+OfficeIMO.Yaml.YamlMappingFluent
+OfficeIMO.Yaml.YamlNode.LeadingComment.get -> string?
+OfficeIMO.Yaml.YamlNode.TrailingComment.get -> string?
+OfficeIMO.Yaml.YamlNodeFluent
+OfficeIMO.Yaml.YamlScalarFluent
+OfficeIMO.Yaml.YamlSequenceFluent
+static OfficeIMO.Yaml.YamlAliasFluent.Anchor(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? name) -> OfficeIMO.Yaml.YamlAlias!
+static OfficeIMO.Yaml.YamlAliasFluent.LeadingComment(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? text) -> OfficeIMO.Yaml.YamlAlias!
+static OfficeIMO.Yaml.YamlAliasFluent.SpaceBefore(this OfficeIMO.Yaml.YamlAlias! yamlAlias, bool value = true) -> OfficeIMO.Yaml.YamlAlias!
+static OfficeIMO.Yaml.YamlAliasFluent.Tag(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? tag) -> OfficeIMO.Yaml.YamlAlias!
+static OfficeIMO.Yaml.YamlAliasFluent.TrailingComment(this OfficeIMO.Yaml.YamlAlias! yamlAlias, string? text) -> OfficeIMO.Yaml.YamlAlias!
+static OfficeIMO.Yaml.YamlDocumentPartFluent.LeadingComment(this OfficeIMO.Yaml.YamlDocumentPart! yamlDocumentPart, string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
+static OfficeIMO.Yaml.YamlDocumentPartFluent.MarkerComment(this OfficeIMO.Yaml.YamlDocumentPart! yamlDocumentPart, string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
+static OfficeIMO.Yaml.YamlDocumentPartFluent.TrailingComment(this OfficeIMO.Yaml.YamlDocumentPart! yamlDocumentPart, string? text) -> OfficeIMO.Yaml.YamlDocumentPart!
+static OfficeIMO.Yaml.YamlMappingFluent.Anchor(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? name) -> OfficeIMO.Yaml.YamlMapping!
+static OfficeIMO.Yaml.YamlMappingFluent.LeadingComment(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? text) -> OfficeIMO.Yaml.YamlMapping!
+static OfficeIMO.Yaml.YamlMappingFluent.SpaceBefore(this OfficeIMO.Yaml.YamlMapping! yamlMapping, bool value = true) -> OfficeIMO.Yaml.YamlMapping!
+static OfficeIMO.Yaml.YamlMappingFluent.Tag(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? tag) -> OfficeIMO.Yaml.YamlMapping!
+static OfficeIMO.Yaml.YamlMappingFluent.TrailingComment(this OfficeIMO.Yaml.YamlMapping! yamlMapping, string? text) -> OfficeIMO.Yaml.YamlMapping!
+static OfficeIMO.Yaml.YamlNodeFluent.Anchor<TSelf>(this TSelf! yamlNode, string? name) -> TSelf!
+static OfficeIMO.Yaml.YamlNodeFluent.LeadingComment<TSelf>(this TSelf! yamlNode, string? text) -> TSelf!
+static OfficeIMO.Yaml.YamlNodeFluent.SpaceBefore<TSelf>(this TSelf! yamlNode, bool value = true) -> TSelf!
+static OfficeIMO.Yaml.YamlNodeFluent.Tag<TSelf>(this TSelf! yamlNode, string? tag) -> TSelf!
+static OfficeIMO.Yaml.YamlNodeFluent.TrailingComment<TSelf>(this TSelf! yamlNode, string? text) -> TSelf!
+static OfficeIMO.Yaml.YamlScalarFluent.Anchor(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? name) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.LeadingComment(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? text) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.SpaceBefore(this OfficeIMO.Yaml.YamlScalar! yamlScalar, bool value = true) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.Tag(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? tag) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlScalarFluent.TrailingComment(this OfficeIMO.Yaml.YamlScalar! yamlScalar, string? text) -> OfficeIMO.Yaml.YamlScalar!
+static OfficeIMO.Yaml.YamlSequenceFluent.Anchor(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? name) -> OfficeIMO.Yaml.YamlSequence!
+static OfficeIMO.Yaml.YamlSequenceFluent.LeadingComment(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? text) -> OfficeIMO.Yaml.YamlSequence!
+static OfficeIMO.Yaml.YamlSequenceFluent.SpaceBefore(this OfficeIMO.Yaml.YamlSequence! yamlSequence, bool value = true) -> OfficeIMO.Yaml.YamlSequence!
+static OfficeIMO.Yaml.YamlSequenceFluent.Tag(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? tag) -> OfficeIMO.Yaml.YamlSequence!
+static OfficeIMO.Yaml.YamlSequenceFluent.TrailingComment(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? text) -> OfficeIMO.Yaml.YamlSequence!

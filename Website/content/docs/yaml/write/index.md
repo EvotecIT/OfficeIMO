@@ -91,7 +91,7 @@ document.Set("image.repository", "nginx");
 document.Set("image.tag", "1.27.2");
 document.Set("replicaCount", 2);
 document.Add("ingress.hosts", "example.com");
-document.Select("image.tag")!.SetComment("updated by the release pipeline");
+document.Select("image.tag")!.TrailingComment("updated by the release pipeline");
 document.Save();
 ```
 

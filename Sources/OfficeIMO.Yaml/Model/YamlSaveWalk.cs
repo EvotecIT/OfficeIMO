@@ -618,7 +618,7 @@ internal sealed class YamlSaveWalk {
                 YamlModelWriter.CommentLines(emitter, key);
                 YamlModelWriter.WriteNode(emitter, key, ownComments: false);
                 if (value is YamlMapping { _count: > 0, _style: YamlStyle.Block } || value is YamlSequence { _count: > 0, _style: YamlStyle.Block }) {
-                    if (key.Comment is { } note) emitter.SetTrailingComment(note);
+                    if (key.TrailingComment is { } note) emitter.SetTrailingComment(note);
                 }
                 YamlModelWriter.WriteNode(emitter, value, ownComments: true);
             } else {

@@ -47,10 +47,11 @@ internal sealed class YamlNodeProperties {
 /// changes the source text.</para>
 /// <para>Editing changes only what it touches. Saving copies every untouched node from the source and writes only the
 /// edited ones, so comments, quoting, indentation and spellings such as <c>TRUE</c> survive everywhere else. Methods
-/// that configure a node return it, so calls chain: <c>mapping.Add("image", "nginx").SetComment("pinned by CI")</c>.</para>
+/// that configure a node return it, so calls chain: <c>mapping.Add("image", "nginx").TrailingComment("pinned by CI")</c>.</para>
 /// <para>A loaded document can be read from several threads at once. Lazily built caches (decoded values, key indexes,
 /// positions) are computed idempotently. Editing is not thread-safe.</para>
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public abstract class YamlNode {
     internal YamlDocumentPart? _part;
     internal YamlNode? _parent;
@@ -96,6 +97,7 @@ public abstract class YamlNode {
     public string? Anchor => _properties?.Anchor;
 
     /// <summary>Gets the mapping or sequence that holds the node, or <see langword="null"/> for a document root or a node not in a document.</summary>
+    [PowerForge.Fluent.NoFluent]
     public YamlNode? Parent => _parent;
 
     /// <summary>
@@ -290,10 +292,10 @@ public abstract class YamlNode {
     /// <para>They are the own-line comments directly above the entry, with no blank line between. Comments that a blank
     /// line separates from the entry belong to no entry, such as a commented-out example, and stay when the entry is
     /// removed; above the first entry of a document they are the document's header
-    /// (<see cref="YamlDocumentPart.CommentBefore"/>). Comments inside flow collections are kept in the source but not
+    /// (<see cref="YamlDocumentPart.LeadingComment"/>). Comments inside flow collections are kept in the source but not
     /// reported.</para>
     /// </remarks>
-    public string? CommentBefore => YamlTrivia.GetCommentBefore(this);
+    public string? LeadingComment => YamlTrivia.GetCommentBefore(this);
 
     /// <summary>
     /// Gets the comment at the end of the node's line, without its <c>#</c> and one following space, or
@@ -302,12 +304,12 @@ public abstract class YamlNode {
     /// line of their own: the comment after their last line belongs to the innermost node ending there. A key whose value
     /// starts on the same line has none; the comment after that value is the value's.
     /// </summary>
-    public string? Comment => YamlTrivia.GetComment(this);
+    public string? TrailingComment => YamlTrivia.GetComment(this);
 
     /// <summary>
     /// Gets whether a blank line separates the node's entry from the previous content, above any
-    /// <see cref="CommentBefore"/> lines. Mapping values and first entries share this with the same nodes as
-    /// <see cref="CommentBefore"/>.
+    /// <see cref="LeadingComment"/> lines. Mapping values and first entries share this with the same nodes as
+    /// <see cref="LeadingComment"/>.
     /// </summary>
     public bool SpaceBefore => YamlTrivia.GetSpaceBefore(this);
 
@@ -317,7 +319,8 @@ public abstract class YamlNode {
     /// </summary>
     /// <returns>This node.</returns>
     /// <exception cref="InvalidOperationException">The node is inside a flow collection, where comment lines cannot be placed.</exception>
-    public YamlNode SetCommentBefore(string? text) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlNode SetLeadingComment(string? text) {
         YamlEdit.SetCommentBefore(this, string.IsNullOrEmpty(text) ? null : text);
         return this;
     }
@@ -329,7 +332,8 @@ public abstract class YamlNode {
     /// <exception cref="ArgumentException">The text contains a line break.</exception>
     /// <exception cref="InvalidOperationException">The node has no line of its own: a block collection that is a sequence item or
     /// the root, a key whose value starts on its line, or a node inside a flow collection.</exception>
-    public YamlNode SetComment(string? text) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlNode SetTrailingComment(string? text) {
         if (text is not null && (text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0)) throw new ArgumentException("A trailing comment is one line.", nameof(text));
         YamlEdit.SetComment(this, text);
         return this;
@@ -338,7 +342,8 @@ public abstract class YamlNode {
     /// <summary>Sets whether a blank line separates the node's entry from the previous content.</summary>
     /// <returns>This node.</returns>
     /// <exception cref="InvalidOperationException">The node is inside a flow collection.</exception>
-    public YamlNode SetSpaceBefore(bool value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlNode SetSpaceBefore(bool value) {
         YamlEdit.SetSpaceBefore(this, value);
         return this;
     }
@@ -350,7 +355,8 @@ public abstract class YamlNode {
     /// <returns>This node.</returns>
     /// <exception cref="ArgumentException">The name is not a valid anchor, or another node of the document already uses it.</exception>
     /// <exception cref="InvalidOperationException">The node is an alias, or aliases refer to the anchor being removed.</exception>
-    public YamlNode SetAnchor(string? name) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlNode SetAnchor(string? name) {
         YamlEdit.SetAnchor(this, name);
         return this;
     }
@@ -361,7 +367,8 @@ public abstract class YamlNode {
     /// </summary>
     /// <returns>This node.</returns>
     /// <exception cref="InvalidOperationException">The node is an alias.</exception>
-    public YamlNode SetTag(string? tag) {
+    [PowerForge.Fluent.FluentMutator]
+    internal YamlNode SetTag(string? tag) {
         YamlEdit.SetTag(this, string.IsNullOrEmpty(tag) ? null : tag);
         return this;
     }

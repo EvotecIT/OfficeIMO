@@ -72,7 +72,7 @@ using OfficeIMO.Yaml;
 using YamlDocument document = YamlDocument.Load("deployment.yaml");
 
 YamlMapping container = document.Select("spec.template.spec.containers[0]")!.AsMapping();
-container.Add("imagePullPolicy", "Always").SetComment("pinned by CI");
+container.Add("imagePullPolicy", "Always").TrailingComment("pinned by CI");
 container.RenameKey("cmd", "command");
 
 YamlSequence ports = container["ports"].AsSequence();
@@ -85,7 +85,7 @@ foreach (YamlNode node in ports) {
 document.Save();
 ```
 
-`CommentBefore` returns the comment lines above an entry and `Comment` the comment at the end of its line. Removing an entry removes the comment lines directly above it; a comment block separated by a blank line, such as a commented-out example, stays.
+`LeadingComment` returns the comment lines above an entry and `TrailingComment` the comment at the end of its line. Removing an entry removes the comment lines directly above it; a comment block separated by a blank line, such as a commented-out example, stays.
 
 ## Merge an overlay into a base file
 

@@ -171,11 +171,11 @@ public class TomlEditingTests {
 
     [Fact]
     public void CommentsCanBeSetChangedAndRemoved() {
-        Assert.Equal("a = 1  # one\nb = 2  # two\n", Edit("a = 1  # one\nb = 2\n", doc => doc.Root["b"].SetComment("two")));
-        Assert.Equal("a = 1  # uno\n", Edit("a = 1  # one\n", doc => doc.Root["a"].SetComment("uno")));
-        Assert.Equal("a = 1\n", Edit("a = 1  # one\n", doc => doc.Root["a"].SetComment(null)));
-        Assert.Equal("[t] # table\n", Edit("[t]\n", doc => doc.Root["t"].SetComment("table")));
-        Assert.Throws<InvalidOperationException>(() => TomlDocument.Parse("a = [1]\n").Root["a"].AsArray()[0].SetComment("x"));
+        Assert.Equal("a = 1  # one\nb = 2  # two\n", Edit("a = 1  # one\nb = 2\n", doc => doc.Root["b"].TrailingComment("two")));
+        Assert.Equal("a = 1  # uno\n", Edit("a = 1  # one\n", doc => doc.Root["a"].TrailingComment("uno")));
+        Assert.Equal("a = 1\n", Edit("a = 1  # one\n", doc => doc.Root["a"].TrailingComment(null)));
+        Assert.Equal("[t] # table\n", Edit("[t]\n", doc => doc.Root["t"].TrailingComment("table")));
+        Assert.Throws<InvalidOperationException>(() => TomlDocument.Parse("a = [1]\n").Root["a"].AsArray()[0].TrailingComment("x"));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class TomlEditingTests {
         doc.Root.Add("title", "Example");
         doc.Root.AddTable("owner").Add("dob", new DateTimeOffset(1979, 5, 27, 7, 32, 0, TimeSpan.FromHours(-8)));
         TomlTableArray products = doc.Root.AddTableArray("products");
-        products.AddTable().Add("name", "Hammer").SetComment("best seller");
+        products.AddTable().Add("name", "Hammer").TrailingComment("best seller");
         products.AddTable().Add("tags", new[] { "a", "b" });
         Assert.Equal(
             "title = \"Example\"\n\n[owner]\ndob = 1979-05-27T07:32:00-08:00\n\n[[products]]\nname = \"Hammer\" # best seller\n\n[[products]]\ntags = [\"a\", \"b\"]\n",

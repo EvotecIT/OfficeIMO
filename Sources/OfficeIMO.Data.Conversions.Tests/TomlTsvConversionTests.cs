@@ -54,8 +54,8 @@ public class TomlTsvConversionTests {
         Assert.DoesNotContain(OfficeDiagnosticCodes.CommentsOmitted, Convert.Codes(toYaml));
         (string back, _) = Convert.Run(yaml, DataFormat.Yaml, DataFormat.Toml);
         using TomlDocument document = TomlDocument.Parse(back);
-        Assert.Contains(document.Root["title"].LeadingComments, c => c.Contains("the title"));
-        Assert.Contains(document.Root["owner"].LeadingComments, c => c.Contains("owner section"));
+        Assert.Contains("the title", document.Root["title"].LeadingComment);
+        Assert.Contains("owner section", document.Root["owner"].LeadingComment);
     }
 
     [Fact]
