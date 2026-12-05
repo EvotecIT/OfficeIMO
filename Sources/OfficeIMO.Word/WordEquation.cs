@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Encapsulates an OMML equation or a legacy Word <c>EQ</c> field.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public class WordEquation : WordElement {
         /// <summary>Gets the paragraph handle containing this equation.</summary>
         public WordParagraph Paragraph { get; private set; }

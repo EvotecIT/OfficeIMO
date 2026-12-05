@@ -24,6 +24,7 @@ namespace OfficeIMO.Word {
         /// <param name="level">The zero-based list level for the item.</param>
         /// <param name="wordParagraph">The paragraph after which the item is inserted. When <c>null</c> the item is appended in the default position.</param>
         /// <returns>The <see cref="WordParagraph"/> representing the created list item.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddItem(string? text, int level = 0, WordParagraph? wordParagraph = null) {
             return AddItemCore(text, level, wordParagraph, preferSuppliedReference: false);
         }

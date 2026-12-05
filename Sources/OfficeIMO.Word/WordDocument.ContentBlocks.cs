@@ -2,6 +2,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     /// <summary>Adds a shaded callout title and body, returning its title paragraph.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordParagraph AddCallout(OfficeCalloutKind kind, string title, string body, OfficeTheme? theme = null) {
         ArgumentNullException.ThrowIfNull(title);
         ArgumentNullException.ThrowIfNull(body);
@@ -22,6 +23,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Adds a code paragraph using a named monospace paragraph style. The language is a descriptive hint.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordParagraph AddCodeBlock(string code, string? language = null) {
         ArgumentNullException.ThrowIfNull(code);
         const string styleId = "OfficeIMOCodeBlock";

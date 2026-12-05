@@ -3,7 +3,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
-[PowerForge.Fluent.Fluent]
+[PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
 public partial class WordImage {
     /// <summary>Gets the paragraph containing this image occurrence.</summary>
     public WordParagraph Paragraph {

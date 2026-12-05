@@ -26,6 +26,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Adds an editable table from an existing rectangular matrix.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordTable AddTable(object?[,] values, OfficeTableOptions? options = null) {
         ArgumentNullException.ThrowIfNull(values);
         ObjectDataHelpers.ValidateTableAlignments(options);
@@ -40,6 +41,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Adds existing array rows as table cells. The first row is the header when headers are enabled.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordTable AddTable(IEnumerable<string[]> rows, OfficeTableOptions? options = null) =>
         AddTable((IEnumerable<IReadOnlyList<string>>)rows, options);
 

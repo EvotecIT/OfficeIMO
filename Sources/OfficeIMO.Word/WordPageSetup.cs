@@ -11,7 +11,7 @@ namespace OfficeIMO.Word {
     /// create the requested story when it is missing. Use <see cref="GetHeader"/> and
     /// <see cref="GetFooter"/> to inspect a story without creating it.
     /// </remarks>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed class WordPageSetup {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordSection _section;
@@ -81,12 +81,14 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the default header of the section, creating the default header and footer when missing.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordHeader Header => GetOrCreateHeader(WordHeaderFooterType.Default);
 
         /// <summary>
         /// Gets the first-page header of the section. When it is missing, this enables
         /// <see cref="DifferentFirstPage"/>, which creates the first-page header and footer.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordHeader FirstPageHeader => GetOrCreateHeader(WordHeaderFooterType.First);
 
         /// <summary>
@@ -94,17 +96,20 @@ namespace OfficeIMO.Word {
         /// <see cref="DifferentOddAndEvenPages"/>, which creates the even-page header and footer
         /// and turns on the document-wide odd/even setting.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordHeader EvenPageHeader => GetOrCreateHeader(WordHeaderFooterType.Even);
 
         /// <summary>
         /// Gets the default footer of the section, creating the default header and footer when missing.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordFooter Footer => GetOrCreateFooter(WordHeaderFooterType.Default);
 
         /// <summary>
         /// Gets the first-page footer of the section. When it is missing, this enables
         /// <see cref="DifferentFirstPage"/>, which creates the first-page header and footer.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordFooter FirstPageFooter => GetOrCreateFooter(WordHeaderFooterType.First);
 
         /// <summary>
@@ -112,6 +117,7 @@ namespace OfficeIMO.Word {
         /// <see cref="DifferentOddAndEvenPages"/>, which creates the even-page header and footer
         /// and turns on the document-wide odd/even setting.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordFooter EvenPageFooter => GetOrCreateFooter(WordHeaderFooterType.Even);
 
         /// <summary>

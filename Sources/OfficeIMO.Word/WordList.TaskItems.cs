@@ -2,6 +2,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordList {
     /// <summary>Adds a task item containing an editable checkbox and text.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordParagraph AddTaskItem(string text, bool done = false, int level = 0) {
         ArgumentNullException.ThrowIfNull(text);
         var paragraph = AddItem(string.Empty, level);
@@ -11,6 +12,7 @@ public partial class WordList {
     }
 
     /// <summary>Adds an item whose text links to the supplied destination.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordParagraph AddLinkItem(string text, Uri destination, bool addStyle = false, int level = 0) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(destination);

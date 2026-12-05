@@ -5,6 +5,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
     /// <summary>Adds an editable native chart with the format's default title, size and placement.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordChart AddChart(OfficeChartType chartKind, OfficeChartData data) =>
         AddChart(chartKind, data, null);
 
@@ -13,6 +14,7 @@ public partial class WordParagraph {
     /// <param name="data">Shared chart categories, series, and appearance.</param>
     /// <param name="options">Optional title, physical size and Word frame options. The default size is 600 by 600 pixels.</param>
     /// <returns>The created chart.</returns>
+    [PowerForge.Fluent.FluentScope]
     public WordChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options) {
         OfficeLength? width = options?.Width;
         OfficeLength? height = options?.Height;

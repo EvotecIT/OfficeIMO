@@ -61,6 +61,7 @@ namespace OfficeIMO.Word {
         /// <param name="alignment">The optional alignment for the tabs.</param>
         /// <param name="leader">The optional rune to use before the tabs.</param>
         /// <returns>The added tabs.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordTabStop AddTabStop(OfficeLength position, WordTabAlignment? alignment = null, WordTabLeader? leader = null) {
             alignment ??= WordTabAlignment.Left;
             leader ??= WordTabLeader.None;
@@ -73,6 +74,7 @@ namespace OfficeIMO.Word {
         /// Adds a Tab to a paragraph
         /// </summary>
         /// <returns>The paragraph this is called on.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddTab() => AppendInlineRun("tab", type: null, inheritParent: false);
 
         /// <summary>
@@ -80,6 +82,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">The style of this list.</param>
         /// <returns>The new list.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordList AddList(WordListStyle style) {
             WordList wordList = new WordList(this._document, this);
             wordList.AddList(style);
@@ -105,6 +108,7 @@ namespace OfficeIMO.Word {
         /// <param name="width">The width.</param>
         /// <param name="height">The height.</param>
         /// <returns>WordChart</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordChart AddChart(string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) {
             var paragraph = this.AddParagraph();
             var chartInstance = new WordChart(this._document, paragraph, title, roundedCorners, width, height);
@@ -127,6 +131,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="type">Layout of SmartArt to create.</param>
         /// <returns>The created <see cref="WordSmartArt"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordSmartArt AddSmartArt(WordSmartArtType type) {
             var paragraph = this.AddParagraph();
             return new WordSmartArt(this._document, paragraph, type);
@@ -168,6 +173,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">The text inside the text box.</param>
         /// <param name="wrapTextImage">The text image wrapping settings.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage) {
             WordTextBox wordTextBox = new WordTextBox(this._document, this, text, wrapTextImage);
             return wordTextBox;

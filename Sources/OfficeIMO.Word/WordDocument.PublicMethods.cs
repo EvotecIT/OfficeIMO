@@ -56,6 +56,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">Text for the paragraph.</param>
         /// <returns>The created <see cref="WordParagraph"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddParagraph(string text) {
             text ??= string.Empty;
             if (_ownedModel is { } model) {
@@ -79,6 +80,7 @@ namespace OfficeIMO.Word {
         /// Inserts a page break into the document.
         /// </summary>
         /// <returns>The created <see cref="WordParagraph"/> representing the page break.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddPageBreak() => AddBodyBreak("page");
 
         /// <summary>
@@ -86,6 +88,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="breakType">Type of break to insert.</param>
         /// <returns>The created <see cref="WordParagraph"/> containing the break.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddBreak(WordBreakType? breakType = null) => AddBodyBreak(WordBreak.TokenFor(breakType ?? WordBreakType.Page));
 
         private WordParagraph AddBodyBreak(string token) {
@@ -123,6 +126,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">Tooltip for the hyperlink.</param>
         /// <param name="history">Whether to track link history.</param>
         /// <returns>The created <see cref="WordHyperLink"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
@@ -142,6 +146,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">Tooltip for the hyperlink.</param>
         /// <param name="history">Whether to track link history.</param>
         /// <returns>The created <see cref="WordHyperLink"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
@@ -190,6 +195,7 @@ namespace OfficeIMO.Word {
         /// Creates a list using one of the built-in numbering styles.
         /// For manually configured lists prefer <see cref="AddCustomList"/>.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordList AddList(WordListStyle style) {
             WordList wordList = new WordList(this);
             wordList.AddList(style);
@@ -344,6 +350,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle">Optional table style to apply.</param>
         /// <returns>The inserted <see cref="WordTable"/> instance.</returns>
 #pragma warning disable RS0026 // This existing count-based overload changes only its default style; its required int arguments remain distinct.
+        [PowerForge.Fluent.FluentScope]
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
             WordTable wordTable = new WordTable(this, rows, columns, tableStyle);
             return wordTable;
@@ -440,6 +447,7 @@ namespace OfficeIMO.Word {
         /// <param name="title">Optional title replacing the template title.</param>
         /// <param name="insertAtTop">Places the table of contents before existing body content.</param>
         /// <returns>The created <see cref="WordTableOfContent"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope("TableOfContents")]
         public WordTableOfContent AddTableOfContent(
             WordTableOfContentsStyle tableOfContentStyle = WordTableOfContentsStyle.Template1,
             int minLevel = 1,
@@ -494,6 +502,7 @@ namespace OfficeIMO.Word {
         /// <param name="text">Initial text for the text box.</param>
         /// <param name="wrapTextImage">Text wrapping option.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
             WordTextBox wordTextBox = new WordTextBox(this, text, wrapTextImage);
             return wordTextBox;
@@ -518,6 +527,7 @@ namespace OfficeIMO.Word {
         /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
         /// <param name="arcSize">Corner roundness fraction for rounded rectangles.</param>
         /// <returns>The created <see cref="WordShape"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
             OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
             var paragraph = AddParagraph();
@@ -548,6 +558,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="type">Layout type of the SmartArt.</param>
         /// <returns>The created <see cref="WordSmartArt"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordSmartArt AddSmartArt(WordSmartArtType type) {
             var paragraph = AddParagraph();
             var smartArt = new WordSmartArt(this, paragraph, type);
@@ -563,6 +574,7 @@ namespace OfficeIMO.Word {
         /// <param name="size">Line width in eighths of a point.</param>
         /// <param name="space">Space above and below the line.</param>
         /// <returns>The paragraph containing the line.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
             lineType ??= WordBorderStyle.Single;
             return this.AddParagraph().AddHorizontalLine(lineType.Value, color, size, space);
@@ -573,6 +585,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="breakType">Section break type.</param>
         /// <returns>The created <see cref="WordSection"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordSection AddSection(WordSectionBreakType breakType) {
             return AddSectionCore(breakType);
         }
@@ -581,6 +594,7 @@ namespace OfficeIMO.Word {
         /// Adds a new section using the document default break behavior.
         /// </summary>
         /// <returns>The created <see cref="WordSection"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordSection AddSection() {
             return AddSectionCore(WordSectionBreakType.NextPage);
         }
@@ -618,6 +632,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="bookmarkName">Name of the bookmark.</param>
         /// <returns>The created <see cref="WordBookmark"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordBookmark AddBookmark(string bookmarkName) {
             return this.AddParagraph().AddBookmark(bookmarkName);
         }
@@ -641,6 +656,7 @@ namespace OfficeIMO.Word {
         /// <param name="advanced">Whether to use advanced formatting.</param>
         /// <param name="parameters">Additional switch parameters.</param>
         /// <returns>The created <see cref="WordField"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             return this.AddParagraph().AddField(wordFieldType, wordFieldFormat, customFormat!, advanced, parameters!);
         }
@@ -653,6 +669,7 @@ namespace OfficeIMO.Word {
         /// <param name="customFormat">Custom format string for date or time fields.</param>
         /// <param name="advanced">Whether to use advanced formatting.</param>
         /// <returns>The created <see cref="WordField"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldCode fieldCode, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false) {
             return this.AddParagraph().AddField(fieldCode, wordFieldFormat, customFormat!, advanced);
         }
@@ -663,6 +680,7 @@ namespace OfficeIMO.Word {
         /// <param name="builder">Field builder instance.</param>
         /// <param name="advanced">Whether to use advanced formatting.</param>
         /// <returns>The created <see cref="WordField"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldBuilder builder, bool advanced = false) {
             return this.AddParagraph().AddField(builder, advanced);
         }
@@ -672,6 +690,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="omml">OMML markup for the equation.</param>
         /// <returns>The created <see cref="WordParagraph"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordEquation AddEquation(string omml) {
             WordParagraph paragraph = this.AddParagraph();
             try {

@@ -10,6 +10,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">The text to be added to the paragraph.</param>
         /// <returns>The paragraph containing the new text.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddText(string? text) {
             if (_ownedTree != null && TryAddOwnedText(text ?? string.Empty) is { } ownedRun) return ownedRun;
             throw new ObjectDisposedException(nameof(WordDocument));

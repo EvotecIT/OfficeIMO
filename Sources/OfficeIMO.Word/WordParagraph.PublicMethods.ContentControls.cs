@@ -25,6 +25,7 @@ namespace OfficeIMO.Word {
         /// <param name="alias">Optional alias for the control.</param>
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordCheckBox"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordCheckBox AddCheckBox(bool isChecked = false, string? alias = null, string? tag = null) {
             OfficeXmlNode control = NewInlineControl(alias, tag);
             OfficeXmlNode properties = control.WChild("sdtPr");
@@ -63,6 +64,7 @@ namespace OfficeIMO.Word {
         /// <param name="alias">Optional alias for the control.</param>
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordDatePicker"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordDatePicker AddDatePicker(System.DateTime? date = null, string? alias = null, string? tag = null) {
             OfficeXmlNode control = NewInlineControl(alias, tag);
             OfficeXmlNode property = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "date", create: true);
@@ -79,6 +81,7 @@ namespace OfficeIMO.Word {
         /// <param name="alias">Optional alias for the control.</param>
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordDropDownList"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordDropDownList AddDropDownList(System.Collections.Generic.IEnumerable<string> items, string? alias = null, string? tag = null) {
             OfficeXmlNode control = NewInlineControl(alias, tag);
             OfficeXmlNode list = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "dropDownList", create: true);
@@ -95,6 +98,7 @@ namespace OfficeIMO.Word {
         /// <param name="tag">Optional tag for the control.</param>
         /// <param name="defaultValue">Optional default value to display; must match one of the provided items.</param>
         /// <returns>The created <see cref="WordComboBox"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordComboBox AddComboBox(System.Collections.Generic.IEnumerable<string> items, string? alias = null, string? tag = null, string? defaultValue = null) {
             var itemList = items?.ToList() ?? new List<string>();
             if (defaultValue != null && !itemList.Contains(defaultValue))

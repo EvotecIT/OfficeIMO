@@ -10,6 +10,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="breakType">Optional argument to add a specific type of break.</param>
         /// <returns>The new WordParagraph that this method creates.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddBreak(WordBreakType? breakType = null) {
             string? token = breakType switch {
                 null => null,

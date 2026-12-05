@@ -33,7 +33,7 @@ namespace OfficeIMO.Word {
     /// Represents a footer in a Word document and allows manipulation
     /// of its contents.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordFooter : WordHeaderFooter {
         private readonly WordSection _section;
 
@@ -48,6 +48,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="wordPageNumberStyle">Style of the page number to insert.</param>
         /// <returns>The created <see cref="WordPageNumber"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordPageNumber AddPageNumber(WordPageNumberStyle wordPageNumberStyle) {
             var pageNumber = new WordPageNumber(_document, this, wordPageNumberStyle);
             return pageNumber;
