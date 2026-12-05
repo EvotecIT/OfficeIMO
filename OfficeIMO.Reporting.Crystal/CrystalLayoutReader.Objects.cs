@@ -422,7 +422,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, scope => ReadDataRefreshValue(scope, timeOnly),
                     definition: new ReportExpressionDefinition.DataRefresh(AsTime: timeOnly)),
                     timeOnly ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.Date, timeOnly ? null : "d");
-            case 3 when field is ("Report Title", 3, 6) && bandType == 0x008d:
+            case 3 when field is ("Report Title", 3, 6) && bandType is 0x008d or 0x0091:
                 string title = _resources.ReadTitle();
                 if (title.Length > _remainingCharacters) {
                     throw new OfficeInspectionResourceLimitException("crystal-report-title", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
