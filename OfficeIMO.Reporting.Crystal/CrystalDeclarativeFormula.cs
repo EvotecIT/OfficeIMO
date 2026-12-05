@@ -47,12 +47,19 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
     internal bool TryComparePageNumber(int pageNumber, out bool outcome) {
         outcome = false;
-        if (PrintUsage != PrintFields.PageNumber || Definition is not ReportExpressionDefinition.Comparison {
+        if (PrintUsage != PrintFields.PageNumber) return false;
+        var predicate = Definition;
+        bool negated = false;
+        while (predicate is ReportExpressionDefinition.LogicalNegation negation) {
+            negated = !negated;
+            predicate = negation.Operand;
+        }
+        if (predicate is not ReportExpressionDefinition.Comparison {
             Kind: ReportComparisonKind.Number
         } comparison || Resolve(comparison.Left) is not double left || Resolve(comparison.Right) is not double right) {
             return false;
         }
-        outcome = Compare(left, right, comparison.Operator);
+        outcome = Compare(left, right, comparison.Operator) != negated;
         return true;
 
         double? Resolve(ReportExpressionDefinition value) => value switch {
@@ -100,13 +107,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadAdditive(Operand first, int depth) {
-            if (!TakeAdditiveOperator(out bool subtract)) return first;
+            bool text = first.Type == CrystalSavedFieldType.String;
+            if (!TakeAdditiveOperator(text, out bool subtract)) return first;
             Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             var terms = new List<(Operand Value, bool Subtract)> { (first, false) };
             do {
                 terms.Add((ReadPrimary(depth), subtract));
-            } while (TakeAdditiveOperator(out subtract));
-            bool text = first.Type == CrystalSavedFieldType.String;
+            } while (TakeAdditiveOperator(text, out subtract));
             Require(first.Type == CrystalSavedFieldType.Number || text, "Addition and subtraction require Number operands or text concatenation.");
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
@@ -151,9 +158,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             }
         }
 
-        private bool TakeAdditiveOperator(out bool subtract) {
+        private bool TakeAdditiveOperator(bool text, out bool subtract) {
             subtract = Take(TokenKind.Symbol, "-");
-            return subtract || Take(TokenKind.Symbol, "+");
+            return subtract || Take(TokenKind.Symbol, "+") || (text && Take(TokenKind.Symbol, "&"));
         }
 
         private Operand ReadPrimary(int depth) {
@@ -370,13 +377,24 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Condition ReadConjunction(int depth) {
-            var first = ReadComparison(depth);
+            var first = ReadNegation(depth);
             if (!Take(TokenKind.Word, "And")) return first;
             var terms = new List<Condition> { first };
             do {
-                terms.Add(ReadComparison(depth));
+                terms.Add(ReadNegation(depth));
             } while (Take(TokenKind.Word, "And"));
             return CombineConditions(terms, stopOn: false);
+        }
+
+        private Condition ReadNegation(int depth) {
+            if (!Take(TokenKind.Word, "Not")) return ReadComparison(depth);
+            Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
+            var condition = ReadNegation(depth + 1);
+            return condition with {
+                Evaluate = (scope, token) => !condition.Evaluate(scope, token),
+                Depth = condition.Depth + 1,
+                Definition = condition.Definition is { } predicate ? new ReportExpressionDefinition.LogicalNegation(predicate) : null
+            };
         }
 
         private static Condition CombineConditions(IReadOnlyList<Condition> terms, bool stopOn) {
@@ -406,7 +424,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var left = ReadValue(depth);
             if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or ",")) {
                 var test = left.Definition switch {
-                    ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition => left.Definition,
+                    ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition
+                        or ReportExpressionDefinition.LogicalNegation => left.Definition,
                     { } operand => new ReportExpressionDefinition.Comparison(operand, new ReportExpressionDefinition.BooleanLiteral(true),
                         ReportComparisonOperator.Equal, ReportComparisonKind.Boolean),
                     _ => null
@@ -453,7 +472,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 if (token.Kind == TokenKind.End) return false;
                 if (token is { Kind: TokenKind.Symbol, Text: "(" }) level++;
                 if (token is { Kind: TokenKind.Symbol, Text: ")" } && --level == 0) {
-                    return TokenAt(index + 1) is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" };
+                    return TokenAt(index + 1) is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" or "&" };
                 }
             }
         }

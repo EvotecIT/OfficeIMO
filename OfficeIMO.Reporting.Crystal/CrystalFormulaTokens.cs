@@ -53,7 +53,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '=' or '<' or '>') {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '&' or '=' or '<' or '>') {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");

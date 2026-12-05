@@ -8,7 +8,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
         PositionedScope scope, string location, string? visibilityFallback = null, bool datasetSummand = false,
-        string? currentValue = null) {
+        string? currentValue = null, string? colorFallback = null) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
@@ -52,6 +52,10 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
+                ReportExpressionDefinition.ConditionalColor color when colorFallback is not null =>
+                    WithValue(WriteCondition(color.Condition), "String",
+                        predicate => $"If(CBool({predicate}), {VbString(Color(color.TrueRgb))}, {VbString(Color(color.FalseRgb))})",
+                        VbString(colorFallback)),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
@@ -205,6 +209,8 @@ internal sealed partial class RdlWriter {
                     return literal.Value ? "CObj(True)" : "CObj(False)";
                 case ReportExpressionDefinition.IsNull check:
                     return $"CObj(IsNothing({NullCheckField(check.Operand)}))";
+                case ReportExpressionDefinition.LogicalNegation negation:
+                    return WithValue(WriteCondition(negation.Operand), "Object", value => $"CObj(Not CBool({value}))");
                 case ReportExpressionDefinition.Comparison comparison:
                     return selector is null
                         ? WithValue(WriteOperand(comparison.Left, comparison.Kind), "Object", CompareRight)

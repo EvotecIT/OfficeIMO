@@ -36,6 +36,7 @@ internal sealed partial class RdlWriter {
     private static IEnumerable<ReportExpressionDefinition> PositionedScalarChildren(ReportExpressionDefinition node) => node switch {
         ReportExpressionDefinition.TextConcatenation text => text.Terms,
         ReportExpressionDefinition.ConditionalText text => [text.Test, text.WhenTrue, text.WhenFalse],
+        ReportExpressionDefinition.ConditionalColor color => [color.Condition],
         ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],
@@ -44,6 +45,7 @@ internal sealed partial class RdlWriter {
         ReportExpressionDefinition.NumberArithmetic arithmetic => arithmetic.Terms.Select(term => term.Value),
         ReportExpressionDefinition.Comparison comparison => [comparison.Left, comparison.Right],
         ReportExpressionDefinition.LogicalCondition condition => condition.Terms,
+        ReportExpressionDefinition.LogicalNegation negation => [negation.Operand],
         _ => []
     };
 

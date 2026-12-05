@@ -44,14 +44,14 @@ internal sealed partial class CrystalReportProgram {
                 _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(first.Text)));
                 return true;
             }
-            Require(next is { Kind: TokenKind.Symbol, Text: "+" }, "Constant text formula");
+            Require(next is { Kind: TokenKind.Symbol, Text: "+" or "&" }, "Constant text formula");
         }
 
         bool alias = false;
         if (first.Kind == TokenKind.Field) {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
-            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
+            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "&" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
                 || IsWord(following, "And") || IsWord(following, "Or");
         }
         bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
@@ -60,7 +60,7 @@ internal sealed partial class CrystalReportProgram {
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
             || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
-            || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull");
+            || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull") || IsWord(first, "Not");
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
             bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;

@@ -84,6 +84,7 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData("PageNumber = 1", true)]
     [InlineData("PageNumber <> 1", false)]
+    [InlineData("Not (PageNumber = 1)", false)]
     public void NativeIndependentUnderlaidHeaderEvaluatesItsChildHeadingOnTheFirstPage(string condition, bool suppressTitle) {
         using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, positioned: true,
             footerFurniture: true, firstPageChildCondition: condition, underlaidHeaderLeft: 3200);

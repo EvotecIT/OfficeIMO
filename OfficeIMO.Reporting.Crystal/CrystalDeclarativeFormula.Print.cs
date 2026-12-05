@@ -113,8 +113,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             Expect(TokenKind.Word, "Else");
             int negative = ReadColor();
             return new Operand(CrystalSavedFieldType.Number, test.RequiresDetailRows, Evaluate, 1 + test.Depth, test.PrintUsage,
-                Definition: test.Definition is ReportExpressionDefinition.Comparison comparison
-                    ? new ReportExpressionDefinition.ConditionalColor(comparison, positive, negative) : null);
+                Definition: test.Definition is { } predicate
+                    ? new ReportExpressionDefinition.ConditionalColor(predicate, positive, negative) : null);
 
             object? Evaluate(ReportScope scope, CancellationToken token) => test.Evaluate(scope, token) switch {
                 true => positive,

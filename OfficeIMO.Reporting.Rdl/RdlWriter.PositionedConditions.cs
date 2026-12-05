@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Rdl;
@@ -26,10 +27,16 @@ internal sealed partial class RdlWriter {
             null => band.SectionSuppressedByDefault ? "true" : "false",
             { DependsOnPage: false, Definition: ReportExpressionDefinition.BooleanLiteral value } => value.Value ? "true" : "false",
             { DependsOnPage: true, Definition: { } pageCondition } when scope == PositionedScope.Page &&
-                pageCondition is ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition =>
+                pageCondition is ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition
+                    or ReportExpressionDefinition.LogicalNegation =>
                 "=" + WritePositionedScalarFormula(pageCondition, binding, scope, location, fallback),
             { DependsOnPage: false, Definition: { } condition } when _packageChildren is not null &&
                 scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && band.Items.Any(item => item is ReportSubreportItem) =>
+                "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback),
+            { DependsOnPage: false, Definition: { } condition } when
+                scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord
+                    or PositionedScope.Page or PositionedScope.PageFirstRecord
+                    && HasLogicalNegation(condition, location) =>
                 "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback),
             { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
                 "=" + WritePositionedComparison(comparison, binding, scope, location, fallback,
@@ -47,6 +54,18 @@ internal sealed partial class RdlWriter {
             };
         }
         return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", LimitSectionVisibilityExpression(hidden, location)));
+    }
+
+    private bool HasLogicalNegation(ReportExpressionDefinition condition, string location) {
+        var visited = new HashSet<ReportExpressionDefinition>(OfficeReferenceEqualityComparer<ReportExpressionDefinition>.Instance);
+        return Visit(condition);
+
+        bool Visit(ReportExpressionDefinition node) {
+            _token.ThrowIfCancellationRequested();
+            if (!visited.Add(node)) return false;
+            if (visited.Count > MaxPositionedScalarNodes) throw ConditionLimit(location);
+            return node is ReportExpressionDefinition.LogicalNegation || PositionedScalarChildren(node).Any(Visit);
+        }
     }
 
     private string WriteScopedSectionCondition(ReportExpressionDefinition.LogicalCondition condition, PositionedBinding binding,
@@ -100,7 +119,8 @@ internal sealed partial class RdlWriter {
             : conditions.Suppress switch {
                 null => conditions.SuppressedByDefault ? "true" : null,
                 { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition or
-                    ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral }
+                    ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral
+                    or ReportExpressionDefinition.LogicalNegation }
                     when IsPositionedPageScope(scope) && !conditions.SuppressionUsesCurrentField =>
                     "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
                 { DependsOnPage: false, DependsOnCurrentField: true, Definition: { } condition }
@@ -108,7 +128,8 @@ internal sealed partial class RdlWriter {
                         values[0].Value.StartsWith("=", StringComparison.Ordinal) =>
                     "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback,
                         currentValue: values[0].Value.Substring(1)),
-                { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull }
+                { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull
+                    or ReportExpressionDefinition.LogicalNegation }
                     when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
                     "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
                 { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison {
@@ -175,8 +196,11 @@ internal sealed partial class RdlWriter {
         if (text.CurrencyHighlights is not null || expression.Definition is not ReportExpressionDefinition.ConditionalColor color) {
             throw UnsupportedTextCondition(location);
         }
-        return "=" + WritePositionedComparison(color.Condition, binding, scope, location,
-            VbString(foreground ?? "#000000"), VbString(Color(color.TrueRgb)), VbString(Color(color.FalseRgb)));
+        string fallback = foreground ?? "#000000";
+        return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !HasLogicalNegation(comparison, location)
+            ? WritePositionedComparison(comparison, binding, scope, location,
+                VbString(fallback), VbString(Color(color.TrueRgb)), VbString(Color(color.FalseRgb)))
+            : WritePositionedScalarFormula(color, binding, scope, location, colorFallback: fallback));
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,
