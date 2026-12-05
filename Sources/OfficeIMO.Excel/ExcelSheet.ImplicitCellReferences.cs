@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
 
         private static bool RowHasCells(ExcelGridRow row) => row.CompactCount > 0 || row.MarkupCells.Count > 0;
 
-        private static List<ExcelGridCell> GetDomCells(ExcelGridRow row) => new List<ExcelGridCell>(row.MarkupCells);
+        private static List<ExcelGridCell> GetDomCells(ExcelGridRow row) => row.MarkupCells.ToList();
 
         /// <summary>
         /// Rewrites a row the grid loader flagged for non-canonical DOM cells as Excel's recovery writes it: every cell

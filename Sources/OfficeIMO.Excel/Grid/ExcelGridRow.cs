@@ -350,6 +350,9 @@ namespace OfficeIMO.Excel {
 
         public List<ExcelGridCell>.Enumerator GetEnumerator() => (_cells ?? None).GetEnumerator();
 
+        /// <summary>Copies the cells into a list the caller may change while it walks them.</summary>
+        internal List<ExcelGridCell> ToList() => _cells == null ? new List<ExcelGridCell>(0) : new List<ExcelGridCell>(_cells);
+
         IEnumerator<ExcelGridCell> IEnumerable<ExcelGridCell>.GetEnumerator() => GetEnumerator();
 
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();

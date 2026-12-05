@@ -33,6 +33,7 @@ namespace OfficeIMO.Excel {
                             }
                         }
                     }
+                    if (row.MarkupCells.Count == 0) continue;
                     foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
                         if (cell.StyleIndex >= cellFormatCount) {
                             cell.StyleIndex = 0U;
@@ -99,6 +100,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
+                    if (row.MarkupCells.Count == 0) continue;
                     foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
                         if (!IsSharedStringCell(cell)) {
                             continue;

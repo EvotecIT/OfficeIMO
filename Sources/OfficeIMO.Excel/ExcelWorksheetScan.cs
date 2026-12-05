@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
             foreach (ExcelGridFormula formula in ScanCellFormulas(grid)) yield return formula.Cell!;
         }
 
-        internal static List<ExcelGridCell> DomCells(ExcelGridRow row) => new List<ExcelGridCell>(row.MarkupCells);
+        internal static List<ExcelGridCell> DomCells(ExcelGridRow row) => row.MarkupCells.ToList();
 
         /// <summary>Keeps the formula list for the checks and rewrites within one structural edit.</summary>
         internal static FormulaScope BeginFormulaScope() => new FormulaScope();
