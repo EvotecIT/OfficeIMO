@@ -253,14 +253,14 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] PrinterPageDefinition(int orientation, int paperSize, string formName, int width, int height,
         int scale, int color, byte[] paperExtension, int fontOption, bool shortPaperRecord = false,
         bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200,
-        byte[]? growthExtension = null) {
+        byte[]? growthExtension = null, int labelHeight = 250) {
         var fieldRef = Reference("Items.Label", 0, 0);
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), UnsetTextReferences(14));
         byte[] field = [
-            .. Record(0x009f, NativeTextGeometry(labelWidth, 250), fieldRef, new byte[6], Word(0), [0]),
+            .. Record(0x009f, NativeTextGeometry(labelWidth, labelHeight), fieldRef, new byte[6], Word(0), [0]),
             .. NativeTextProperties(true, unset, left: 0, top: 0, grows: growLabel, growthExtension: growthExtension), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
@@ -287,7 +287,7 @@ public sealed partial class CrystalReportProgramTests {
                 Record(0x018e, Dword(width), Dword(height), UnsetTextReferences(4), Word(1), paperExtension)),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
-            .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
+            .. Record(0x0095, Record(0x008c, Dword(Math.Max(500, labelHeight)), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
             .. field, .. Record(0x0096), .. Record(0x008b),
             .. Record(0x008a, Dword(0), Word(0)), .. Record(0x009c), .. SectionFormat(), .. Record(0x008b), .. Record(0x0087)
         ];

@@ -28,7 +28,7 @@ internal sealed partial class ReportDocxWriter {
     private static void RecordTextLoss(PlacedReportText text, SectionLosses losses) {
         losses.PageFields |= text.DependsOnPage;
         losses.MaskedText |= text.ReadingTextIsMasked && text.Value.Length != 0;
-        losses.FixedText |= text.ClipOverflow && text.ReadingValue.Length != 0;
+        losses.FixedText |= text.HasFixedTextOverflow && text.ReadingValue.Length != 0;
         losses.Geometry |= text.Appearance is { Frame: true } or { Shadow: true }
             || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
     }

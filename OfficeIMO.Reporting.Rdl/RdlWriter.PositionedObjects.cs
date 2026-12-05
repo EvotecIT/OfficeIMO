@@ -44,6 +44,11 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_GROWING_TEXT", name,
                 "Growing Crystal text has no qualified RDL translation that preserves fixed within-section positions.");
         }
+        if (text.TruncateWrappedLines) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_FIXED_TEXT", OfficeDiagnosticSeverity.Information,
+                "The exported textbox has fixed height. Line wrapping and truncation depend on the RDL renderer.",
+                name, lossKind: OfficeConversionLossKind.Approximation));
+        }
         if (!(text.FontSize >= 1 && text.FontSize <= 200) || text.Runs.Count == 0) {
             throw new ReportException("RDL_EXPORT_TEXTBOX", name, "The Crystal textbox size or content is outside the RDL range.");
         }

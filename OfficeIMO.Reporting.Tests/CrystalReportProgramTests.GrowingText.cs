@@ -9,6 +9,28 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void NativeFixedTextWrapsAndTruncatesOnlyThePrintValueWithoutGrowingTheBand() {
+        const string label = "Nor\u200Bth branch desk East accounts\r\nRouting\rSWIFT É";
+        var definition = LoadPrinterTextReport(2000, 720, growLabel: false, growthExtension: null);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add(label);
+        rows.Rows.Add("Next record");
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
+            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+        var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { (18d, 36d), (54d, 36d) }, items.Select(item => (item.Rectangle.Top, item.Rectangle.Height)));
+        Assert.Equal(label, Assert.Single(result.Tables).Rows[0]["Items.Label"]);
+        using var output = new MemoryStream();
+
+        result.SaveAsPdf(output);
+
+        using var pdf = OfficeIMO.Pdf.PdfDocument.Load(output.ToArray());
+        Assert.Equal(new[] { "North branch desk", "East accounts", "Routing", "Next record" },
+            pdf.ExtractText().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -90,9 +112,12 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
     }
 
-    private static ReportDefinition LoadGrowingTextReport(int labelWidth = 2200, byte[]? growthExtension = null) {
+    private static ReportDefinition LoadGrowingTextReport(int labelWidth = 2200, byte[]? growthExtension = null) =>
+        LoadPrinterTextReport(labelWidth, 250, growLabel: true, growthExtension: growthExtension);
+
+    private static ReportDefinition LoadPrinterTextReport(int labelWidth, int labelHeight, bool growLabel, byte[]? growthExtension) {
         byte[] source = PrinterPageDefinition(1, 9, "", 11904, 16836, 100, 2, [], 2,
-            growLabel: true, labelWidth: labelWidth, growthExtension: growthExtension);
+            growLabel: growLabel, labelWidth: labelWidth, growthExtension: growthExtension, labelHeight: labelHeight);
         byte[] contents = [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(source)];
         byte[] container = OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", contents)]);
         using var file = new MemoryStream(container);

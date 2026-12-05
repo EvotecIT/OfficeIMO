@@ -83,7 +83,7 @@ internal sealed partial class ReportRtfWriter {
             OfficeConversionLossKind.Omission);
         if (losses.MaskedText) AddLoss(losses, "MASKED_TEXT", "Text masked by matching foreground and background colors is omitted.",
             OfficeConversionLossKind.Omission);
-        if (losses.FixedText) AddLoss(losses, "FIXED_TEXT", "Fixed-width text fields can display their full evaluated text.",
+        if (losses.FixedText) AddLoss(losses, "FIXED_TEXT", "Fixed text boxes can display their full evaluated text.",
             OfficeConversionLossKind.Approximation);
         if (losses.Bitmap) AddLoss(losses, "BITMAP", "Bitmap pictures are re-encoded as PNG.",
             OfficeConversionLossKind.Approximation);
@@ -124,7 +124,7 @@ internal sealed partial class ReportRtfWriter {
     private static void RecordTextLoss(PlacedReportText text, SectionLosses losses) {
         losses.PageFields |= text.DependsOnPage;
         losses.MaskedText |= text.ReadingTextIsMasked && text.Value.Length != 0;
-        losses.FixedText |= text.ClipOverflow && text.ReadingValue.Length != 0;
+        losses.FixedText |= text.HasFixedTextOverflow && text.ReadingValue.Length != 0;
         losses.Geometry |= text.Appearance is { Frame: true } or { Shadow: true }
             || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
     }

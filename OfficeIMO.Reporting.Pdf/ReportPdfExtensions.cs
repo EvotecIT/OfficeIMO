@@ -126,6 +126,7 @@ public static partial class ReportPdfExtensions {
                                 FontSize = OfficeLength.Points(item.FontSize),
                                 TextLeftInset = textLeftInset,
                                 FitRightAlignedInk = useSubstituteMetrics && item.Appearance.Italic,
+                                TruncateWrappedLines = item.TruncateWrappedLines,
                                 LineHeight = page.UseStandardFontMetrics
                                     ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
@@ -235,7 +236,8 @@ public static partial class ReportPdfExtensions {
     private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style) {
         var bounds = item.Rectangle;
         var face = FontFace(item);
-        double inset = PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
+        // Fixed wrapped text computes glyph clearance once its first line has been composed.
+        double inset = item.TruncateWrappedLines ? 0D : PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
         if (item.Decoration.Top != ReportLineStyle.None) {
             inset += (int)item.Decoration.Top - .25;
         }

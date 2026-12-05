@@ -58,7 +58,7 @@ internal sealed class ReportFlowHtmlProjection {
                     changes.MaskedText |= text.ReadingTextIsMasked && text.Value.Length != 0;
                     ValidateText(text.ReadingValue, location);
                     if (text.IsFlowVisible && text.FlowLabel is { } label) ValidateText(label, location);
-                    changes.FixedText |= text.ClipOverflow && text.ReadingValue.Length != 0;
+                    changes.FixedText |= text.HasFixedTextOverflow && text.ReadingValue.Length != 0;
                     changes.DecorativeGeometry |= text.Appearance is { Frame: true } or { Shadow: true }
                         || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
                     break;
@@ -100,7 +100,7 @@ internal sealed class ReportFlowHtmlProjection {
         }
         if (changes.FixedText) {
             _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_FIXED_TEXT", OfficeDiagnosticSeverity.Information,
-                "Fixed-width text fields can display their full evaluated text in the reading view.", location,
+                "Fixed text boxes can display their full evaluated text in the reading view.", location,
                 lossKind: OfficeConversionLossKind.Approximation));
         }
         if (changes.DecorativeGeometry) {

@@ -64,6 +64,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool AppendTwelveHourClock { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
+    internal bool TruncateWrappedLines { get; init; }
     internal ReportExpression? DisplayText { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
@@ -77,7 +78,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
-        || CurrencyHighlights is not null || _clipOverflow || DisplayText is not null;
+        || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null;
 
     internal ReportTextRunFormat FormatForRun(int index) =>
         _runFormats?[index] ?? new ReportTextRunFormat(_numberFormat, NumberCulture, GregorianDate, AppendTwelveHourClock);
@@ -153,6 +154,7 @@ internal sealed partial class ReportTextItem : ReportItem {
                 Appearance = appearance,
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
+                TruncateWrappedLines = TruncateWrappedLines,
                 DependsOnPage = _dependsOnPage,
                 FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,

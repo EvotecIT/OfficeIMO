@@ -31,6 +31,7 @@ internal sealed partial class CrystalLayoutReader {
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
+        bool truncateWrappedLines = false;
         int flowRunCount = 0;
         string? flowLabel = null;
         ReportCurrencyHighlights? highlights = null;
@@ -108,8 +109,11 @@ internal sealed partial class CrystalLayoutReader {
             }
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
-            clipOverflow = !canGrow && field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
-                && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
+            if (!canGrow && field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
+                && alignment == ReportTextAlignment.Left) {
+                clipOverflow = height < 2 * font.Size;
+                truncateWrappedLines = !clipOverflow;
+            }
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
                 && alignmentCode == 0) {
                 alignment = ReportTextAlignment.NumericRight;
@@ -133,7 +137,8 @@ internal sealed partial class CrystalLayoutReader {
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
-                Grows = tag == 0x009f && canGrow
+                Grows = tag == 0x009f && canGrow,
+                TruncateWrappedLines = truncateWrappedLines
             };
     }
 

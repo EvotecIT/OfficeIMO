@@ -103,7 +103,7 @@ internal sealed partial class ReportDocxWriter {
         if (losses.Geometry) Add("DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", omission);
         if (losses.PageFields) Add("PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.", omission);
         if (losses.MaskedText) Add("MASKED_TEXT", "Text masked by matching foreground and background colors is omitted.", omission);
-        if (losses.FixedText) Add("FIXED_TEXT", "Fixed-width text fields can display their full evaluated text.", approximation);
+        if (losses.FixedText) Add("FIXED_TEXT", "Fixed text boxes can display their full evaluated text.", approximation);
         if (losses.Bitmap) Add("BITMAP", "Bitmap pictures are re-encoded as PNG.", approximation);
         if (losses.DetailTable) Add("DETAIL_TABLE", "Aligned detail fields are written as editable tables with labelled columns.", approximation);
 
