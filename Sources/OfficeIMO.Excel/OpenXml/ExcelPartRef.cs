@@ -334,8 +334,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>The first related part of one kind, or none.</summary>
         internal ExcelPartRef FirstPartOfKind(ExcelPartKind kind) {
-            foreach (ExcelPartRef part in PartsOfKind(kind)) return part;
-            return default;
+            if (_part == null) return default;
+            ExcelPackagePart? part = _part.Package.FirstRelatedPart(_part.Name, Kind, kind);
+            return part == null ? default : new ExcelPartRef(part);
         }
 
         /// <summary>The drawing part of a worksheet or chartsheet, or none.</summary>

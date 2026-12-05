@@ -63,6 +63,10 @@ internal sealed partial class ExcelStylesheet {
         return result;
     }
 
+    /// <summary>The style an operation already derived from <paramref name="baseStyle"/>, without changing the stylesheet.</summary>
+    internal bool TryGetAppliedCellStyle(uint baseStyle, ExcelStyleOperation operation, out uint style) =>
+        _cellStyleOperations.TryGetValue((baseStyle, operation.DerivationKey), out style);
+
     /// <summary>Defers borders with compatibility or unknown children to the worksheet model.</summary>
     internal uint? TryApplyDeferredCellStyle(uint baseStyle, ExcelStyleOperation operation) {
         if (_cellStyleOperations.TryGetValue((baseStyle, operation.DerivationKey), out uint known)) return known;

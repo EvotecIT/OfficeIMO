@@ -948,6 +948,12 @@ internal sealed partial class OfficeXmlTree {
         }
     }
 
+    /// <summary>Makes room for nodes and attributes about to be added, so a large batch of edits grows storage once.</summary>
+    internal void EnsureCapacity(int additionalNodes, int additionalAttributes) {
+        if (additionalNodes > 0 && _nodeCount + additionalNodes > _nodes.Length) Grow(ref _nodes, _nodeCount + additionalNodes);
+        if (additionalAttributes > 0 && _attrCount + additionalAttributes > _attrs.Length) Grow(ref _attrs, _attrCount + additionalAttributes);
+    }
+
     private int NewNode(OfficeXmlTreeNodeKind kind) {
         if (_nodeCount == _nodes.Length) Grow(ref _nodes, _nodes.Length * 2);
         int node = _nodeCount++;

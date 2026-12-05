@@ -41,6 +41,20 @@ namespace OfficeIMO.Excel {
         internal T EditCellStyles<T>(Func<ExcelStylesheet, T> edit) =>
             Locking.ExecuteWrite(EnsureLock(), () => EditCellStyles(ExcelPartRef.Workbook(this), edit));
 
+        /// <summary>Applies one style operation to a base style, reusing a derivation the stylesheet already made.</summary>
+        internal uint ApplyCellStyle(uint baseStyle, ExcelStyleOperation operation) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            WorkbookStylesState state = StylesState(workbook);
+            lock (state) {
+                if (state.Loaded && state.Styles is { } styles && state.Part == workbook.WorkbookStyles
+                    && styles.TryGetAppliedCellStyle(baseStyle, operation, out uint known)) {
+                    return known;
+                }
+            }
+
+            return EditCellStyles(styles => styles.ApplyCellStyle(baseStyle, operation));
+        }
+
         internal uint DeclarePivotNumberFormat(string code) =>
             EditCellStyles(ExcelPartRef.Workbook(this), styles => styles.DeclareCustomNumberFormat(code, 164U));
 

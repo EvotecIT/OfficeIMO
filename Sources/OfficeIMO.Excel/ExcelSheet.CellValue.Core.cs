@@ -349,8 +349,9 @@ namespace OfficeIMO.Excel {
             bool retainsCachedValue = cell.ValueText != null;
             ClearCellValueMetadata(cell);
             // Excel formulas in XML should not start with '=' and must not include illegal control characters
-            var cellFormula = new ExcelGridFormula(safe);
-            cell.CellFormula = cellFormula;
+            // Build the formula element in the cell's own markup rather than importing a separately built one.
+            cell.CellFormula?.Remove();
+            var cellFormula = new ExcelGridFormula(cell.GetOrCreateFormula()) { Cell = cell, Text = safe };
             if (retainsCachedValue) {
                 cellFormula.CalculateCell = true;
             }

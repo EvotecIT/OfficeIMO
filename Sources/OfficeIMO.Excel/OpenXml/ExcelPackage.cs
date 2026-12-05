@@ -322,9 +322,11 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         /// <summary>The relationships of a part (null for the package) in their stored order.</summary>
-        internal IReadOnlyList<ExcelRelationship> Relationships(string? sourcePart) {
-            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePart);
-            if (!_package.PartExists(relationshipsPart)) return Array.Empty<ExcelRelationship>();
+        internal IReadOnlyList<ExcelRelationship> Relationships(string? sourcePart) => RelationshipList(sourcePart);
+
+        private List<ExcelRelationship> RelationshipList(string? sourcePart) {
+            string relationshipsPart = RelationshipsPartName(sourcePart);
+            if (!_package.PartExists(relationshipsPart)) return NoRelationships;
             OfficeXmlTree tree = _package.GetXml(relationshipsPart);
             if (_relationships.TryGetValue(relationshipsPart, out RelationshipCache? cache) && cache.Tree == tree && cache.Version == tree.Version) {
                 return cache.Items;
@@ -348,6 +350,36 @@ namespace OfficeIMO.Excel.OpenXml {
         internal ExcelRelationship? FindRelationship(string? sourcePart, string id) {
             foreach (ExcelRelationship relationship in Relationships(sourcePart)) {
                 if (string.Equals(relationship.Id, id, StringComparison.Ordinal)) return relationship;
+            }
+            return null;
+        }
+
+        private static readonly List<ExcelRelationship> NoRelationships = new();
+        private readonly Dictionary<string, string> _relationshipsPartNames = new(StringComparer.Ordinal);
+
+        private string RelationshipsPartName(string? sourcePart) {
+            if (sourcePart == null) return OfficeOpcPartNames.GetRelationshipsPartName(null);
+            if (!_relationshipsPartNames.TryGetValue(sourcePart, out string? name)) {
+                name = OfficeOpcPartNames.GetRelationshipsPartName(sourcePart);
+                _relationshipsPartNames[sourcePart] = name;
+            }
+            return name;
+        }
+
+        /// <summary>The first part <paramref name="sourcePart"/> relates to whose kind is <paramref name="kind"/>, without enumerator allocations.</summary>
+        internal ExcelPackagePart? FirstRelatedPart(string? sourcePart, ExcelPartKind sourceKind, ExcelPartKind kind) {
+            List<ExcelRelationship> relationships = RelationshipList(sourcePart);
+            for (int i = 0; i < relationships.Count; i++) {
+                ExcelRelationship relationship = relationships[i];
+                if (relationship.IsExternal || IsReferenceRelationship(relationship) || IsDataPartReference(relationship)
+                    || relationship.TargetPart == null) continue;
+                ExcelPackagePart? part = Part(relationship.TargetPart);
+                if (part == null) continue;
+                if (part.RelationshipType == null) {
+                    part.RelationshipType = relationship.Type;
+                    part.ParentKind = sourceKind;
+                }
+                if (KindOf(part) == kind) return part;
             }
             return null;
         }

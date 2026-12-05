@@ -307,6 +307,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Applies the recorded changes through the model, as the methods they came from would have.</summary>
         internal void ReplayDeferredCells(ExcelDeferredCellStore store) {
+            if (store.Tabular is { } tabular) {
+                ReplayTabularCells(tabular);
+                return;
+            }
             for (int index = 0; index < store.Count; index++) {
                 ref ExcelDeferredCellEdit edit = ref store[index];
                 int row = edit.Row, column = edit.Column;
@@ -319,6 +323,26 @@ namespace OfficeIMO.Excel {
                     case ExcelDeferredCellKind.Date: CellValue(row, column, edit.Date); break;
                     case ExcelDeferredCellKind.FormulaResult: ReplayFormulaResult(edit); break;
                     default: edit.Style.Replay(this, row, column); break;
+                }
+            }
+        }
+
+        /// <summary>Applies plain values still held as the tabular buffer, without turning them into recorded changes first.</summary>
+        private void ReplayTabularCells(ExcelCellValueBuffer buffer) {
+            for (int written = 0; written < buffer.WrittenRowCount; written++) {
+                int row = buffer.GetRowNumber(written);
+                for (int index = buffer.GetFirstCellIndex(written); index < buffer.GetEndCellIndex(written); index++) {
+                    int column = buffer.GetColumn(index);
+                    ExcelBufferedCell cell = buffer.GetCell(index);
+                    switch (cell.Kind) {
+                        case ExcelBufferedCellKind.Text: CellValue(row, column, (string)cell.Reference!); break;
+                        case ExcelBufferedCellKind.Number: CellValue(row, column, cell.NumberValue); break;
+                        case ExcelBufferedCellKind.Int32:
+                        case ExcelBufferedCellKind.Int64: CellValue(row, column, cell.Bits); break;
+                        case ExcelBufferedCellKind.Boolean: CellValue(row, column, cell.Bits != 0L); break;
+                        case ExcelBufferedCellKind.DateTime: CellValue(row, column, cell.DateTimeValue); break;
+                        default: CellValue(row, column, (decimal)cell.Reference!); break;
+                    }
                 }
             }
         }

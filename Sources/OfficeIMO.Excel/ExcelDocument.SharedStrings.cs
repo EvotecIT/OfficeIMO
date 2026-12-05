@@ -13,8 +13,43 @@ namespace OfficeIMO.Excel {
         // The workbook's shared string part once a value has needed it.
         private ExcelPartRef _sharedStringPart;
 
+        // The last shared string table read from an editable workbook, with the tree and edit count it was read at.
+        private EditableSharedStrings? _editableSharedStrings;
+
+        private sealed class EditableSharedStrings {
+            internal EditableSharedStrings(ExcelPartRef workbook, OfficeXmlTree? tree, int version, SharedStringCache cache) {
+                Workbook = workbook;
+                Tree = tree;
+                Version = version;
+                Cache = cache;
+            }
+
+            internal ExcelPartRef Workbook { get; }
+            internal OfficeXmlTree? Tree { get; }
+            internal int Version { get; }
+            internal SharedStringCache Cache { get; }
+        }
+
+        /// <summary>
+        /// The shared strings of an editable workbook, reused while the table's tree has not been edited.
+        /// Building the table reads every item, so building it per cell made reading a sheet quadratic.
+        /// </summary>
+        internal SharedStringCache EditableSharedStringSnapshot(ExcelPartRef workbook) {
+            ExcelPartRef part = workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
+            OfficeXmlTree? tree = part.IsNone ? null : part.Root.Tree;
+            EditableSharedStrings? current = Volatile.Read(ref _editableSharedStrings);
+            if (current != null && current.Tree == tree && current.Workbook == workbook && (tree == null || current.Version == tree.Version)) {
+                return current.Cache;
+            }
+
+            SharedStringCache cache = SharedStringCache.Build(workbook, new ExcelReaderOptions());
+            Volatile.Write(ref _editableSharedStrings, new EditableSharedStrings(workbook, tree, tree?.Version ?? 0, cache));
+            return cache;
+        }
+
         internal void ResetMutationCachesAfterRollback(IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot>? drawingHandles) {
             _sharedStringPart = default;
+            _editableSharedStrings = null;
             _sharedStringCache.Clear();
             _sharedStringTableCount = -1;
             _sharedStringTableDirty = false;

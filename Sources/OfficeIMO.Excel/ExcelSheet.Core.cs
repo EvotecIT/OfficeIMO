@@ -463,7 +463,7 @@ namespace OfficeIMO.Excel {
             }
             _excelDocument.FlushPendingPackageEditsIfAny();
             if (!WorkbookBinding.IsReadOnly) {
-                return SharedStringCache.Build(WorkbookBinding, new ExcelReaderOptions());
+                return _excelDocument.EditableSharedStringSnapshot(WorkbookBinding);
             }
 
             var cache = Volatile.Read(ref _cellTextSharedStringCache);

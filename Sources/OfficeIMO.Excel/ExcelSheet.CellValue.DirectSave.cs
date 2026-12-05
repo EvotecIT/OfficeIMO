@@ -408,6 +408,11 @@ namespace OfficeIMO.Excel {
         }
 
         internal void ApplyCellValueBufferToWorksheet(ExcelCellValueBuffer buffer, int firstCellIndex, CancellationToken cancellationToken) {
+            int cells = buffer.CellCount - firstCellIndex;
+            if (cells > 0) {
+                // A cell is an element, a value element and its text, with a reference, type and style; rows add one of each.
+                GetOrCreateSheetData().Root.Tree?.EnsureCapacity(cells * 3 + buffer.WrittenRowCount, cells * 3 + buffer.WrittenRowCount);
+            }
             for (int rowIndex = 0; rowIndex < buffer.WrittenRowCount; rowIndex++) {
                 int row = buffer.GetRowNumber(rowIndex);
                 int end = buffer.GetEndCellIndex(rowIndex);

@@ -456,8 +456,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.EditCellStyles(styles => styles.DeriveNumberFormat(baseStyleIndex, builtInFormatId));
 
         private uint GetOrCreateWrapTextStyleIndex(uint baseStyleIndex) =>
-            _excelDocument.EditCellStyles(styles => styles.ApplyCellStyle(baseStyleIndex,
-                ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, true)));
+            _excelDocument.ApplyCellStyle(baseStyleIndex, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, true));
 
         private void ApplyWrapText(ExcelGridCell cell, bool wrapText = true) {
             ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
@@ -650,7 +649,7 @@ namespace OfficeIMO.Excel {
 
         private void ApplyOwnedStyle(ExcelGridCell cell, ExcelStyleOperation operation) {
             uint baseStyle = cell.StyleIndex ?? 0U;
-            cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.ApplyCellStyle(baseStyle, operation));
+            cell.StyleIndex = _excelDocument.ApplyCellStyle(baseStyle, operation);
         }
 
         private void ApplyStyleToRange(int firstRow, int firstColumn, int lastRow, int lastColumn,
