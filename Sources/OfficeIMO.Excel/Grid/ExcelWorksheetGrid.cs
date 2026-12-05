@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel {
         private int _virtualRows;
         // Set once the grid's rows have needed markup; rows created after that get markup straight away.
         private bool _rowsNeedMarkup;
+        private readonly object _lazyMarkupGate = new object();
 
         internal ExcelWorksheetGrid(OfficeXmlNamespaces.Table namespaces) {
             OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, Spreadsheet, "sheetData");
@@ -29,7 +30,7 @@ namespace OfficeIMO.Excel {
         /// <summary>The <c>sheetData</c> markup, after every row created without markup has been given it.</summary>
         internal OfficeXmlNode Root {
             get {
-                if (_virtualRows != 0) MaterializeRows();
+                if (Volatile.Read(ref _virtualRows) != 0) MaterializeRows();
                 return _root;
             }
         }
@@ -43,18 +44,55 @@ namespace OfficeIMO.Excel {
         /// <summary>The number of rows that have no markup yet.</summary>
         internal int VirtualRowCount => _virtualRows;
 
+        /// <summary>The workbook lock that cell writes take; lazy markup changes take it too.</summary>
+        internal ReaderWriterLockSlim? DocumentLock { get; set; }
+
+        /// <summary>
+        /// Enters the scope for a markup change a read can trigger: a row created without markup getting it, or a stored
+        /// formula becoming a markup cell. Reads take no lock, so the change takes the workbook write lock, as cell writes
+        /// do, unless the caller already holds it or a read lock that keeps writers out (or has opted out of locking);
+        /// the grid's gate then keeps two such changes apart. Callers check again inside the scope.
+        /// </summary>
+        internal LazyMarkupScope EnterLazyMarkupChange() {
+            ReaderWriterLockSlim? taken = null;
+            ReaderWriterLockSlim? documentLock = DocumentLock;
+            if (documentLock != null && !Locking.IsNoLock && !documentLock.IsWriteLockHeld && !documentLock.IsReadLockHeld) {
+                documentLock.EnterWriteLock();
+                taken = documentLock;
+            }
+            Monitor.Enter(_lazyMarkupGate);
+            return new LazyMarkupScope(taken, _lazyMarkupGate);
+        }
+
+        internal readonly struct LazyMarkupScope : IDisposable {
+            private readonly ReaderWriterLockSlim? _writeLock;
+            private readonly object? _gate;
+
+            internal LazyMarkupScope(ReaderWriterLockSlim? writeLock, object gate) {
+                _writeLock = writeLock;
+                _gate = gate;
+            }
+
+            public void Dispose() {
+                if (_gate != null) Monitor.Exit(_gate);
+                _writeLock?.ExitWriteLock();
+            }
+        }
+
         /// <summary>
         /// Gives every row created without markup its markup, in row order, and from then on creates rows with markup:
         /// code that has reached for the markup once is likely to again, and each pass walks every row.
         /// </summary>
         internal void MaterializeRows() {
+            using LazyMarkupScope scope = EnterLazyMarkupChange();
             _rowsNeedMarkup = true;
             if (_virtualRows == 0) return;
-            _virtualRows = 0;
             OfficeXmlNode next = ExcelGridMarkup.TerminalExtension(_root);
             for (int index = _rows.Count - 1; index >= 0; index--) {
                 next = _rows[index].MaterializeMarkup(_root, next);
             }
+            // Published last: a reader that sees no rows without markup sees all of their markup.
+            Volatile.Write(ref _virtualRows, 0);
         }
 
         /// <summary>
@@ -62,6 +100,7 @@ namespace OfficeIMO.Excel {
         /// row gives every row its markup instead, so finding the place never walks the grid row by row.
         /// </summary>
         internal void MaterializeRow(ExcelGridRow row) {
+            using LazyMarkupScope scope = EnterLazyMarkupChange();
             if (!row.IsVirtual) return;
             int position = IndexOfRow(row);
             if (position < 0) {
@@ -81,7 +120,7 @@ namespace OfficeIMO.Excel {
                 }
             }
             row.MaterializeMarkup(_root, before);
-            _virtualRows--;
+            Volatile.Write(ref _virtualRows, _virtualRows - 1);
         }
 
         private int IndexOfRow(ExcelGridRow row) {

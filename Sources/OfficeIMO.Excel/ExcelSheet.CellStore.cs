@@ -4,10 +4,13 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool UsesCellStore => _sheetDataCache?.UsesCompactRows == true;
 
-        /// <summary>Finds cell markup or a compact value without expanding the row.</summary>
+        /// <summary>
+        /// Finds cell markup or a compact value, a stored formula included, without expanding the row: reads take no
+        /// lock, so they leave stored formulas as they are.
+        /// </summary>
         private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out int storedIndex) {
             storedRow = TryGetRowElement(row, column);
-            storedIndex = storedRow?.FindCompactCell(column) ?? -1;
+            storedIndex = storedRow?.FindStoredCell(column) ?? -1;
             if (storedIndex >= 0) return null;
 
             ExcelGridRow? rowElement = storedRow;
@@ -25,7 +28,7 @@ namespace OfficeIMO.Excel {
             if (typeof(T) != typeof(double) && typeof(T) != typeof(string)) return false;
             MaterializeDeferredDataSetImportIfNeeded();
             ExcelGridRow? storedRow = TryGetRowElement(row, column);
-            int index = storedRow?.FindCompactCell(column) ?? -1;
+            int index = storedRow?.FindStoredCell(column) ?? -1;
             if (index < 0) return false;
             ExcelStoredCell cell = storedRow!.CompactCellAt(index);
             if (!cell.HasValue) return false;
@@ -54,6 +57,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Reads a stored cell as <see cref="GetCellValueSnapshot(ExcelGridCell?)"/> reads its DOM form.</summary>
         private ExcelCellData GetStoredCellValueSnapshot(in ExcelStoredCell cell) {
+            // A stored formula has no cached value, calculate flag or metadata, as its markup form would not.
+            if (cell.FormulaText is string formula) return new ExcelCellData(ExcelCellDataKind.Formula, null, formula, null);
             if (!cell.HasValue) return new ExcelCellData(ExcelCellDataKind.Blank, null);
             string cached = cell.Value!;
             switch (cell.Type) {

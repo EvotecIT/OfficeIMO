@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal OfficeXmlNode Markup {
             get {
-                if (_virtualIndex != 0) {
+                if (Volatile.Read(ref _virtualIndex) != 0) {
                     if (Grid != null) Grid.MaterializeRow(this);
                     else {
                         _markup = CreateDetachedMarkup();
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>True while the row has no markup: it has a row number and nothing else.</summary>
-        internal bool IsVirtual => _virtualIndex != 0;
+        internal bool IsVirtual => Volatile.Read(ref _virtualIndex) != 0;
 
         /// <summary>Gives a row without markup its markup, inserted before <paramref name="before"/>, and returns the row's node.</summary>
         internal OfficeXmlNode MaterializeMarkup(OfficeXmlNode root, OfficeXmlNode before) {
@@ -61,7 +61,8 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode node = root.InsertBefore(root.CreateElement(Spreadsheet, "row"), before);
             node.SetUInt32Attribute("r", (uint)_virtualIndex);
             _markup = node;
-            _virtualIndex = 0;
+            // Published last: a reader that sees the row as having markup sees the whole node.
+            Volatile.Write(ref _virtualIndex, 0);
             return node;
         }
 
@@ -78,6 +79,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>True when the row's markup carries an <c>r</c> attribute; a row without markup always has one.</summary>
         internal bool HasRowIndexAttribute => _virtualIndex != 0 || _markup.HasAttribute("r");
+
+        // A detached row is no one else's to read.
+        private ExcelWorksheetGrid.LazyMarkupScope EnterLazyMarkupChange() =>
+            Grid?.EnterLazyMarkupChange() ?? default;
 
         private static OfficeXmlNode CreateDetachedMarkup() {
             OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
@@ -222,6 +227,9 @@ namespace OfficeIMO.Excel {
         internal int FindCompactCell(int column) {
             int index = FindStoredCell(column);
             if (index < 0 || !_compact[index].HasFormula) return index;
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            index = FindStoredCell(column);
+            if (index < 0 || !_compact[index].HasFormula) return index;
             PromoteCompactCell(index, CurrentRowIndex);
             return ~index;
         }
@@ -277,9 +285,13 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelGridCell? FindMarkupCell(int column) {
-            if (_storedFormulas != 0) {
+            if (Volatile.Read(ref _storedFormulas) != 0) {
                 int stored = FindStoredCell(column);
-                if (stored >= 0 && _compact[stored].HasFormula) return PromoteCompactCell(stored, CurrentRowIndex);
+                if (stored >= 0 && _compact[stored].HasFormula) {
+                    using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+                    stored = FindStoredCell(column);
+                    if (stored >= 0 && _compact[stored].HasFormula) return PromoteCompactCell(stored, CurrentRowIndex);
+                }
             }
             return FindMarkupCell(column, following: false);
         }
@@ -367,6 +379,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Turns the row's stored formulas into markup cells, in place.</summary>
         internal void PromoteStoredFormulas() {
+            if (Volatile.Read(ref _storedFormulas) == 0) return;
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
             if (_storedFormulas == 0) return;
             int rowIndex = CurrentRowIndex;
             for (int index = CompactCount - 1; index >= 0 && _storedFormulas != 0; index--) {
@@ -434,7 +448,8 @@ namespace OfficeIMO.Excel {
             CompactCount--;
             if (index < CompactCount) Array.Copy(_compact, index + 1, _compact, index, CompactCount - index);
             _compact[CompactCount] = default;
-            if (value.HasFormula) _storedFormulas--;
+            // Published last: a reader that sees no stored formulas sees the markup cells they became.
+            if (value.HasFormula) Volatile.Write(ref _storedFormulas, _storedFormulas - 1);
             return attached;
         }
 
