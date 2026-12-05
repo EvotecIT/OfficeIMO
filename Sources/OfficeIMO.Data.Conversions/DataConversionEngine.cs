@@ -150,7 +150,7 @@ internal static class DataConversionEngine {
 
     // TOML tables can be defined in any order and must be checked as a whole, so the source is loaded as a document.
     private static OfficeIMO.Toml.TomlDocument LoadToml(Stream input, DataConversionContext context) =>
-        OfficeIMO.Toml.TomlDocument.Load(input, context.Options.TomlLoad);
+        OfficeIMO.Toml.TomlDocument.Load(input, context.Options.TomlReader is { } reader ? new OfficeIMO.Toml.TomlLoadOptions(reader) : null);
 
     /// <summary>Writes through a temporary file next to the target and replaces the target only when the conversion succeeds.</summary>
     internal static OfficeConversionReport SaveToPath(string path, Func<Stream, OfficeConversionReport> write) {

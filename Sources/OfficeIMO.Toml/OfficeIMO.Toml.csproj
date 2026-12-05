@@ -86,6 +86,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Toml.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
