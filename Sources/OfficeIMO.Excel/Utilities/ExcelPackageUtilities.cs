@@ -50,15 +50,31 @@ namespace OfficeIMO.Excel.Utilities {
         /// Normalizes a package held in memory by replacing only its content-types entry. Returns false when the
         /// package is outside the plain ZIP shape the splicer handles; the stream route then applies.
         /// </summary>
-        internal static bool TryNormalizeContentTypes(byte[] package, long maxCharactersInPart, out byte[] normalized, out bool changed) {
+        internal static bool TryNormalizeContentTypes(byte[] package, long maxCharactersInPart, out byte[] normalized, out bool changed) =>
+            TryNormalizeContentTypes(package, maxCharactersInPart, deferReadNeutralCorrection: false,
+                out normalized, out changed, out _);
+
+        /// <summary>
+        /// Normalizes as above. With <paramref name="deferReadNeutralCorrection"/>, a correction that leaves every part's
+        /// content type as it was is not applied: <paramref name="normalized"/> stays <paramref name="package"/>, which
+        /// reads the same, and <paramref name="deferredContentTypes"/> holds the corrected part for
+        /// <see cref="TryBuildWithContentTypes"/> to apply when the package is needed as it will be saved.
+        /// </summary>
+        internal static bool TryNormalizeContentTypes(byte[] package, long maxCharactersInPart, bool deferReadNeutralCorrection,
+            out byte[] normalized, out bool changed, out byte[]? deferredContentTypes) {
             normalized = package;
             changed = false;
-            switch (TryNormalizePlainContentTypes(package, maxCharactersInPart, out byte[]? plain)) {
+            deferredContentTypes = null;
+            switch (TryNormalizePlainContentTypes(package, maxCharactersInPart, out byte[]? plainContentTypes, out bool keepsContentTypes)) {
                 case PlainOutcome.Unchanged:
                     return true;
-                case PlainOutcome.Normalized:
-                    normalized = plain!;
+                case PlainOutcome.Normalized when deferReadNeutralCorrection && keepsContentTypes:
                     changed = true;
+                    deferredContentTypes = plainContentTypes;
+                    return true;
+                case PlainOutcome.Normalized when TryBuildWithContentTypes(package, plainContentTypes!) is { } rebuilt:
+                    changed = true;
+                    normalized = rebuilt;
                     return true;
             }
 
