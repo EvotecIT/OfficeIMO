@@ -53,6 +53,60 @@ public sealed partial class PdfUnderstandingPipelineTests {
                 global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(16D));
     }
 
+    [Fact]
+    public void FastRead_TakesTaggedTablesLikeStructuredAndAllocatesLess() {
+        using var created = PdfDocument.Create(
+            new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers());
+        string[][] rows = {
+            new[] { "Region", "Units", "Revenue" },
+            new[] { "North", "120", "4,800" },
+            new[] { "South", "95", "3,610" },
+            new[] { "East", "143", "5,720" },
+            new[] { "West", "88", "3,344" }
+        };
+        created.Canvas(canvas => {
+            canvas.Structure(PdfCanvasStructureRole.Paragraph, paragraph => Place(paragraph, "Quarterly sales by region", 40, 40, 300));
+            canvas.Structure(PdfCanvasStructureRole.Table, table => {
+                for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+                    string[] row = rows[rowIndex];
+                    double y = 80 + rowIndex * 20;
+                    PdfCanvasStructureRole cellRole = rowIndex == 0 ? PdfCanvasStructureRole.TableHeaderCell : PdfCanvasStructureRole.TableCell;
+                    table.Structure(PdfCanvasStructureRole.TableRow, tableRow => {
+                        for (int column = 0; column < row.Length; column++) {
+                            string text = row[column];
+                            double x = 40 + column * 120;
+                            tableRow.Structure(cellRole, cell => Place(cell, text, x, y));
+                        }
+                    });
+                }
+            });
+        });
+        using var document = PdfDocument.Load(created.ToBytes());
+        var fastOptions = new PdfLoadOptions { Profile = PdfReadProfile.Fast };
+        var structuredOptions = new PdfLoadOptions { Profile = PdfReadProfile.Structured };
+        document.Read(fastOptions);
+        document.Read(structuredOptions);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        PdfDocumentReadResult fast = document.Read(fastOptions);
+        long fastBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        before = GC.GetAllocatedBytesForCurrentThread();
+        PdfDocumentReadResult structured = document.Read(structuredOptions);
+        long structuredBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        PdfLogicalTable fastTable = Assert.Single(fast.Pages[0].Tables);
+        PdfLogicalTable structuredTable = Assert.Single(structured.Pages[0].Tables);
+        Assert.Equal("tagged-structure", fastTable.DetectionKind);
+        Assert.Equal(structuredTable.DetectionKind, fastTable.DetectionKind);
+        Assert.Equal(rows, fastTable.Rows.Select(static row => row.ToArray()));
+        Assert.Equal(structuredTable.Rows, fastTable.Rows);
+        Assert.True(fastBytes < structuredBytes, $"Fast allocated {fastBytes} bytes, Structured {structuredBytes}.");
+
+        static void Place(PdfPageCanvas canvas, string text, double x, double y, double width = 100D) =>
+            canvas.Text(text, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y),
+                global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(16D));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -59,24 +59,25 @@ internal static partial class PdfDocumentReadEngine {
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages);
         bool structured = options.Profile == PdfReadProfile.Structured;
-        // The structured read takes a page's tables from its tagged structure when that structure passes its checks,
-        // so painted borders there would be read only to be discarded. Those pages skip the border pass; any whose
-        // tagged tables then fall back, or that also hold a table found in their geometry, are analysed again with it.
-        PdfDocumentSemanticEnricher.TaggedTableReads? taggedTables = structured
-            ? PdfDocumentSemanticEnricher.PrepareTaggedTables(document, pipelineOptions.MaxDocumentWorkUnits, cancellationToken)
-            : null;
+        // Both profiles take a page's tables from its tagged structure when that structure passes its checks: tags are
+        // better evidence than geometry, and detection on those pages would be done only to be discarded. Those pages
+        // hold detection and the border pass back; any whose tagged tables then fall back, or (structured) that also
+        // hold a table found in their geometry, are analysed again with them. The fast read uses no other document-wide
+        // evidence.
+        PdfDocumentSemanticEnricher.TaggedTableReads? taggedTables =
+            PdfDocumentSemanticEnricher.PrepareTaggedTables(document, pipelineOptions.MaxDocumentWorkUnits, cancellationToken);
         pageAnalyses = pipeline.RunPages(document, pageNumbers, taggedTables?.Pages,
             sharePageOperations: structured && !document.HasTaggedContent, cancellationToken);
+        if (taggedTables is not null) {
+            // Pages whose tagged tables fail, or that none supplies, are known before enrichment: the reads
+            // depend only on the pages' text, which the second analysis keeps, so enrichment reuses them.
+            bool[] fallBack = PdfDocumentSemanticEnricher.ReadTaggedTables(
+                document, pageNumbers, pageAnalyses, taggedTables, pipelineOptions.MaxDocumentWorkUnits, cancellationToken);
+            pageAnalyses = TakeTablesFromTags(pageAnalyses, fallBack) ?? pageAnalyses;
+            pageAnalyses = Redo(pageAnalyses, pageIndex => fallBack[pageIndex]) ?? pageAnalyses;
+        }
         IReadOnlyList<PdfUnderstandingPageResult> analyses = pageAnalyses;
         if (structured) {
-            if (taggedTables is not null) {
-                // Pages whose tagged tables fail, or that none supplies, are known before enrichment: the reads
-                // depend only on the pages' text, which the second analysis keeps, so enrichment reuses them.
-                bool[] fallBack = PdfDocumentSemanticEnricher.ReadTaggedTables(
-                    document, pageNumbers, pageAnalyses, taggedTables, pipelineOptions.MaxDocumentWorkUnits, cancellationToken);
-                pageAnalyses = TakeTablesFromTags(pageAnalyses, fallBack) ?? pageAnalyses;
-                pageAnalyses = Redo(pageAnalyses, pageIndex => fallBack[pageIndex]) ?? pageAnalyses;
-            }
             analyses = Enrich(pageAnalyses);
             if (taggedTables is not null) {
                 // A page keeps the skip only when every table on it came from tags; a table found in the geometry
