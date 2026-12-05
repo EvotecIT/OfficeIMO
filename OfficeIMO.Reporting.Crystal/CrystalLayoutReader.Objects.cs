@@ -8,7 +8,7 @@ internal sealed partial class CrystalLayoutReader {
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
         Require(schema == Schema && tag is 0x00a3 or 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or CrystalCrossTabRecords.OpeningTag,
             "Unsupported band object");
-        if (tag == 0x00a3) return ReadFooterSubreport(records, source, start, bandType);
+        if (tag == 0x00a3) return ReadPositionedSubreport(records, source, start, bandType);
         if (tag == CrystalCrossTabRecords.OpeningTag) {
             Require(bandType == 0x008d, "Cross-tab section");
             return ReadCrossTabItem(records, source);

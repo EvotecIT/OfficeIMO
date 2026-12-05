@@ -17,13 +17,13 @@ public sealed class PreparedReport {
     private readonly int _maxPages;
     private readonly int _maxWork;
     private readonly RecordEvaluation? _linkedEvaluation;
-    private readonly IReadOnlyDictionary<ReportSubreportSite, ReportBand?>? _childBands;
+    private readonly ReportPreparedSubreports? _childBands;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
         CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportRunOptions options,
-        ReportFooterSubreports? footers, (long Rows, long Cells) footprint, CancellationToken token) {
+        ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, CancellationToken token) {
         _outputs = outputs;
         _sections = sections;
         _datasets = datasets;
@@ -34,12 +34,12 @@ public sealed class PreparedReport {
         _dataRefreshedAt = dataRefreshedAt;
         _maxPages = options.MaxPages;
         _maxWork = options.MaxWork;
-        if (footers is null) return;
+        if (subreports is null) return;
 
         var evaluated = Evaluate(token);
         try {
             var scope = CreateScope(evaluated);
-            _childBands = footers.Prepare(options, scope, footprint, token);
+            _childBands = subreports.Prepare(options, scope, footprint, token);
             _linkedEvaluation = evaluated with { RemainingWork = scope.RemainingWork };
         } catch {
             evaluated.Dispose();

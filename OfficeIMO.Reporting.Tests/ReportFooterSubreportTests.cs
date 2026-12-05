@@ -168,7 +168,7 @@ public sealed class ReportFooterSubreportTests {
             suppressedByDefault: suppressParent, lastRecordDataset: parentDataset.Name);
         return new ReportDefinition("Linked footer", [parentDataset],
             [new ReportSection(140, 64, 5, 5, 5, 5, 30, [details, footer])], culture) {
-            FooterSubreports = new ReportFooterSubreports(links, [(childItem, childDefinition)], [footer])
+            PositionedSubreports = new ReportPositionedSubreports(links, [(childItem, childDefinition)], [footer])
         };
     }
 

@@ -68,7 +68,7 @@ internal sealed class ReportLinkedDataPlan {
     internal IReadOnlyList<ReportParameter> ParentParameters { get; }
     internal IReadOnlyList<ReportLinkedChild> Children { get; }
     internal ReportDataset? ParentDataset { get; }
-    private ReportBandKind Band { get; }
+    internal ReportBandKind Band { get; }
 
     internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportRunOptions options, int pageNumber,
         Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
@@ -99,17 +99,26 @@ internal sealed class ReportLinkedDataPlan {
         return Resolve(options, resolver, token, null, ParentInput(options));
     }
 
-    internal IReadOnlyList<ReportSubreportData> ResolveEvaluatedFooters(ReportRunOptions options, ReportScope scope,
+    internal IReadOnlyList<ReportSubreportData> ResolveEvaluated(ReportRunOptions options, ReportScope scope,
         IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> placements,
         Action<ReportSubreportSite> validateLayout, long rowCount, long cellCount,
         CancellationToken token) {
-        if (Band != ReportBandKind.ReportFooter || ParentDataset is not { } dataset) throw ScopeMismatch("Report");
-        var row = scope.Dataset(dataset.Name).LastOrDefault();
+        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter) || ParentDataset is not { } dataset) throw ScopeMismatch("Report");
+        var rows = scope.Dataset(dataset.Name);
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
-        CollectRequests(scope.WithRecord(row), null, null, row, requests, token, placements);
+        if (Band == ReportBandKind.ReportFooter) {
+            var row = rows.LastOrDefault();
+            CollectRequests(scope.WithRecord(row), null, null, row, requests, token, placements);
+        } else {
+            for (int index = 0; index < rows.Count; index++) {
+                var row = rows[index];
+                CollectRequests(scope.WithRecord(row), null, index, row, requests, token, placements);
+            }
+        }
+        var validated = new HashSet<ReportSubreportSite>();
         foreach (var request in requests) {
             token.ThrowIfCancellationRequested();
-            validateLayout(request.Request.Site);
+            if (validated.Add(request.Request.Site)) validateLayout(request.Request.Site);
         }
         return ResolveRequests(requests, options.SubreportResolver, token, scope, options.MaxRows, options.MaxDataCells,
             rowCount, cellCount);

@@ -28,7 +28,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { 18, 25 }, Assert.Single(data.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Lines.LineNum"])));
         var print = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", print.Code);
-        Assert.Contains("DetailSerials", print.Message);
+        Assert.Contains("Expected Crystal record 009b", print.Message);
     }
 
     [Theory]
@@ -153,12 +153,9 @@ public sealed partial class CrystalReportProgramTests {
                 .. (localize ? Field("Locale", CrystalSavedFieldType.Int32) : [])]),
             .. (conflict == "Embedded text" ? Record(0x00c4, Reference("Different.LineNum", 0, 2), new byte[10], Word(2), [0]) : []),
             .. Record(0x0086),
-            .. Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
-                0, 1, .. new byte[9], 1, .. new byte[14]]), FooterUnsetReferences(14)),
+            .. LinkedDetailAreaFormat(),
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
-            .. Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
-                255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]),
-                Reference("@Section_Visibility", 1, 7), FooterUnsetReferences(13)),
+            .. LinkedDetailSectionFormat(),
             .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference("Lines.LineNum", 0, ordinal), detail: true,
                 extraLink: localize ? Record(0x0106, Word(22), Reference("@LineLanguage", 1, 8), Word(1)) : null),
             .. Record(0x0096), .. Record(0x0087)];
@@ -173,4 +170,13 @@ public sealed partial class CrystalReportProgramTests {
             .. (childSelection is null ? [] : new[] { new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16]) })
         ])), root.Length + child.Length);
     }
+
+    private static byte[] LinkedDetailAreaFormat() =>
+        Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
+            0, 1, .. new byte[9], 1, .. new byte[14]]), FooterUnsetReferences(14));
+
+    private static byte[] LinkedDetailSectionFormat() =>
+        Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
+            255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]),
+            Reference("@Section_Visibility", 1, 7), FooterUnsetReferences(13));
 }

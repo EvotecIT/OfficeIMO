@@ -156,17 +156,17 @@ public static partial class CrystalReportImport {
         var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix);
         int childPrintBytes = 0;
         try {
-            CrystalFooterSubreports? linkedFooters = null;
+            CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 } && linkedData is not null) {
                 var location = rootInvocations[0].Site;
-                if (location.Band != ReportBandKind.ReportFooter) {
+                if (location.Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }
-                linkedFooters = new CrystalFooterSubreports(linkedData, rootInvocations, CompileFooterChild);
+                positionedSubreports = new CrystalPositionedSubreports(linkedData, rootInvocations, CompilePositionedChild);
             }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
-                usePortablePrinterFonts, subreport: invocation is not null, footerSubreports: linkedFooters);
+                usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
             || (hasLinkedChildren && exception is OfficeInspectionResourceLimitException)) {
@@ -202,7 +202,7 @@ public static partial class CrystalReportImport {
             }
         }
 
-        ReportDefinition CompileFooterChild(CrystalSubreportInvocation child, ReportDataset input) {
+        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset input) {
             CrystalReportCompilation result;
             try {
                 result = CompileReport(compound, childDefinitions[child.Subdocument], catalog: null,

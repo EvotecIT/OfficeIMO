@@ -85,7 +85,8 @@ public sealed partial class CrystalReportProgramTests {
         int detailHeight = 500, byte[]? detailObject = null, byte[]? reportFooterObject = null,
         byte[]? nativeReportFooter = null, bool includePageHeader = true, byte[]? paperOptions = null,
         (string Name, int Ordinal, bool Numeric, byte[]? Conditions)? displayedDetail = null,
-        (string Name, byte Pool, int Ordinal, int Height, bool Conditional)? secondDetail = null, bool keepDetailsTogether = false) {
+        (string Name, byte Pool, int Ordinal, int Height, bool Conditional)? secondDetail = null, bool keepDetailsTogether = false,
+        (byte[] Format, byte[] Section)? linkedDetail = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false) => Record(0x00ff,
@@ -101,10 +102,11 @@ public sealed partial class CrystalReportProgramTests {
                 .. extraObjects?.SelectMany(item => item) ?? [], .. field, .. Record((ushort)(tag + 1))];
         }
         byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
-            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, byte[]? nextBand = null) {
+            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, byte[]? nextBand = null,
+            byte[]? areaFormat = null) {
             int bands = (field is null ? 0 : 1) + (nextBand is null ? 0 : 1);
             return [.. Record(0x008a, Dword(0), Word(bands)), .. Record(0x009c),
-                .. Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether),
+                .. areaFormat ?? Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether),
                 .. (field is null ? [] : Band(area, tag, height, field, conditional, background, extraObjects, suppressed)),
                 .. nextBand ?? [], .. Record(0x008b)];
         }
@@ -151,8 +153,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
                 : Text("Items.Label", 0, 1)), conditionalDetail, extraObjects: detailExtras,
-                nextBand: secondDetail is { } next ? Band(4, 0x0095, next.Height,
-                    Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional) : null),
+                nextBand: linkedDetail?.Section ?? (secondDetail is { } next ? Band(4, 0x0095, next.Height,
+                    Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional) : null), areaFormat: linkedDetail?.Format),
             .. Area(4), .. Record(0x0087)
         ];
     }

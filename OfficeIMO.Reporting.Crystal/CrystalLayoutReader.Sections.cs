@@ -84,7 +84,7 @@ internal sealed partial class CrystalLayoutReader {
                         Require(item is not ReportHorizontalRule rule || rule.FitsBandHeight(height - item.Rectangle.Top),
                             "In-band line section height");
                         Require(item is not ReportSubreportItem || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
-                            "Linked footer object section height");
+                            "Linked object section height");
                         objects.Add(item);
                     }
                 }

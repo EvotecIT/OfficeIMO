@@ -2,32 +2,31 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-/// <summary>Prepares each visible positioned child once in the final parent record scope.</summary>
-internal sealed class ReportFooterSubreports {
+/// <summary>Prepares each visible positioned child in the corresponding evaluated parent record scope.</summary>
+internal sealed class ReportPositionedSubreports {
     private readonly ReportLinkedDataPlan _links;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDefinition Definition)> _children;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> _placements;
 
-    internal ReportFooterSubreports(ReportLinkedDataPlan links,
+    internal ReportPositionedSubreports(ReportLinkedDataPlan links,
         IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
         IEnumerable<ReportPositionedBandItem> parentBands) {
         _links = links;
         _children = children.ToDictionary(child => child.Item.Site);
         if (_children.Count != links.Children.Count || links.Children.Any(child => !_children.ContainsKey(child.Site))) {
-            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report Footer", "Linked child definitions and layouts do not match.");
+            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "Linked child definitions and layouts do not match.");
         }
         var placements = new Dictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)>();
         foreach (var band in parentBands) {
             foreach (var item in band.Items.OfType<ReportSubreportItem>()) {
                 if (!_children.TryGetValue(item.Site, out var child) || !ReferenceEquals(child.Item, item)
-                    || child.Definition.Datasets.Count != 1 || band.DetailDataset is not null
-                    || band.LastRecordDataset != links.ParentDataset?.Name || band.VisibilityDependsOnPage
+                    || child.Definition.Datasets.Count != 1 || !MatchesParentBand(band, links) || band.VisibilityDependsOnPage
                     || placements.ContainsKey(item.Site)) throw Unsupported(item);
                 placements.Add(item.Site, (child.Definition.Datasets[0], band));
             }
         }
         if (placements.Count != _children.Count) {
-            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report Footer", "A linked child is missing its positioned parent band.");
+            throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "A linked child is missing its positioned parent band.");
         }
         foreach (var link in links.Children) {
             if (link.SuppressCondition?.DependsOnPage == true || link.Links.Any(value => value.Formula?.DependsOnPage == true)) {
@@ -46,10 +45,18 @@ internal sealed class ReportFooterSubreports {
         _placements = placements;
     }
 
-    internal IReadOnlyDictionary<ReportSubreportSite, ReportBand?> Prepare(ReportRunOptions options, ReportScope scope,
+    private static bool MatchesParentBand(ReportPositionedBandItem band, ReportLinkedDataPlan links) =>
+        links.ParentDataset is { } parent && (links.Band switch {
+            ReportBandKind.Detail => band.DetailDataset == parent.Name && band.LastRecordDataset is null,
+            ReportBandKind.ReportFooter => band.DetailDataset is null && band.LastRecordDataset == parent.Name,
+            _ => false
+        });
+
+    internal ReportPreparedSubreports Prepare(ReportRunOptions options, ReportScope scope,
         (long Rows, long Cells) footprint, CancellationToken token) {
-        var bands = _children.Keys.ToDictionary(site => site, _ => (ReportBand?)null);
-        var inputs = _links.ResolveEvaluatedFooters(options, scope, _placements, site => {
+        var rows = _links.Band == ReportBandKind.Detail ? scope.Dataset(_links.ParentDataset!.Name) : Array.Empty<DataRow>();
+        var bands = new Dictionary<(ReportSubreportSite, DataRow?), ReportBand>();
+        var inputs = _links.ResolveEvaluated(options, scope, _placements, site => {
             var (item, definition) = _children[site];
             ValidateLayout(item, definition, scope);
         }, footprint.Rows, footprint.Cells, token);
@@ -57,9 +64,10 @@ internal sealed class ReportFooterSubreports {
             foreach (var input in inputs) {
                 token.ThrowIfCancellationRequested();
                 var (item, definition) = _children[input.Request.Site];
-                bands[item.Site] = MeasureChild(item, definition, _placements[item.Site].Dataset, input, scope, token);
+                var row = input.Request.DetailRowIndex is int index ? rows[index] : null;
+                bands.Add((item.Site, row), MeasureChild(item, definition, _placements[item.Site].Dataset, input, scope, token));
             }
-            return bands;
+            return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands);
         } finally {
             foreach (var input in inputs) input.Dispose();
         }
@@ -69,7 +77,7 @@ internal sealed class ReportFooterSubreports {
         if (definition.PrintDiagnostic is { } diagnostic) {
             throw new ReportException(diagnostic.Code, item.Site.ObjectName, diagnostic.Message, diagnostic);
         }
-        if (definition.Sections.Count != 1 || definition.FooterSubreports is not null) throw Unsupported(item);
+        if (definition.Sections.Count != 1 || definition.PositionedSubreports is not null) throw Unsupported(item);
         var section = definition.Sections[0];
         var pageBands = section.PageBands;
         if (section.HasAnchoredDrawings || pageBands is { Header.Count: > 0 } or { Footer.Count: > 0 }
@@ -172,7 +180,7 @@ internal sealed class ReportFooterSubreports {
     }
 
     private static ReportException Unsupported(ReportSubreportItem item) => new("REPORT_SUBREPORT_LAYOUT_UNSUPPORTED",
-        item.Site.ObjectName, "The linked child layout is outside the supported inline report-footer profile.");
+        item.Site.ObjectName, "The linked child layout is outside the supported inline profile.");
 
     private static ReportException WidthOverflow(ReportSubreportItem item, Exception? inner = null) =>
         new("REPORT_SUBREPORT_OVERFLOW", item.Site.ObjectName, "Child content exceeds the authored subreport width.", inner);
