@@ -11,10 +11,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to modify.</param>
         /// <param name="bold">Whether the font should be bold (true) or regular (false).</param>
         internal void CellBold(int row, int column, bool bold = true) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontBold(cell, bold);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -24,10 +22,8 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to modify.</param>
         /// <param name="italic">Whether the font should be italic (true) or regular (false).</param>
         internal void CellItalic(int row, int column, bool italic = true) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontItalic(cell, italic);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -37,36 +33,28 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to modify.</param>
         /// <param name="underline">Whether the font should be underlined (true) or not (false).</param>
         internal void CellUnderline(int row, int column, bool underline = true) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Underline(underline))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontUnderline(cell, underline);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Underline(underline);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>Applies a native Excel underline style to a single cell.</summary>
         internal void CellUnderline(int row, int column, ExcelUnderlineStyle underlineStyle) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Underline(underlineStyle))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontUnderline(cell, underlineStyle);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Underline(underlineStyle);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
         /// Applies strikethrough font styling to a single cell.
         /// </summary>
         internal void CellStrikethrough(int row, int column, bool strikethrough = true) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontStrikethrough(cell, strikethrough);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>Applies baseline, superscript, or subscript alignment to a single cell.</summary>
         internal void CellVerticalTextAlignment(int row, int column, ExcelVerticalTextAlignment alignment) {
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.VerticalTextAlignment(alignment))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontVerticalTextAlignment(cell, alignment);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.VerticalTextAlignment(alignment);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -107,10 +95,8 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
             }
 
-            if (TryDeferCellStyle(row, column, ExcelStyleOperation.FontSize(fontSize))) return;
-            WriteCellStyle(row, column, cell => {
-                ApplyFontSize(cell, fontSize);
-            });
+            ExcelStyleOperation operation = ExcelStyleOperation.FontSize(fontSize);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -135,7 +121,7 @@ namespace OfficeIMO.Excel {
         /// <param name="color">Background color. Native theme roles remain linked to the workbook theme.</param>
         internal void CellBackground(int row, int column, OfficeIMO.OfficeColor color) {
             ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -503,7 +489,7 @@ namespace OfficeIMO.Excel {
         /// <param name="alignment">The horizontal alignment value to apply.</param>
         internal void CellAlign(int row, int column, ExcelHorizontalAlignment alignment) {
             ExcelStyleOperation operation = ExcelStyleOperation.HorizontalAlignment(alignment);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         internal void CellLayout(int row, int column, ExcelHorizontalAlignment? horizontal,
@@ -534,7 +520,7 @@ namespace OfficeIMO.Excel {
         /// <param name="shrinkToFit">Whether cell text should shrink horizontally to fit.</param>
         internal void CellShrinkToFit(int row, int column, bool shrinkToFit = true) {
             ExcelStyleOperation operation = ExcelStyleOperation.Flagged(ExcelStyleOperationKind.ShrinkToFit, shrinkToFit);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -549,7 +535,7 @@ namespace OfficeIMO.Excel {
             }
 
             ExcelStyleOperation operation = ExcelStyleOperation.TextRotation(rotation);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -560,7 +546,7 @@ namespace OfficeIMO.Excel {
         /// <param name="alignment">The vertical alignment value to apply.</param>
         internal void CellVerticalAlign(int row, int column, ExcelVerticalAlignment alignment) {
             ExcelStyleOperation operation = ExcelStyleOperation.VerticalAlignment(alignment);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
 
         /// <summary>
@@ -602,32 +588,11 @@ namespace OfficeIMO.Excel {
         /// <param name="color">The text color; native theme roles remain linked to the workbook theme.</param>
         internal void CellFontColor(int row, int column, OfficeColor color) {
             ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
         }
-
-        private void ApplyFontBold(ExcelGridCell cell, bool bold) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold));
-
-        private void ApplyFontItalic(ExcelGridCell cell, bool italic) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic));
-
-        private void ApplyFontUnderline(ExcelGridCell cell, bool underline) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.Underline(underline));
-
-        private void ApplyFontUnderline(ExcelGridCell cell, ExcelUnderlineStyle underlineStyle) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.Underline(underlineStyle));
-
-        private void ApplyFontStrikethrough(ExcelGridCell cell, bool strikethrough) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough));
-
-        private void ApplyFontVerticalTextAlignment(ExcelGridCell cell, ExcelVerticalTextAlignment alignment) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.VerticalTextAlignment(alignment));
 
         private void ApplyFontName(ExcelGridCell cell, string fontName) =>
             ApplyOwnedStyle(cell, ExcelStyleOperation.FontName(fontName));
-
-        private void ApplyFontSize(ExcelGridCell cell, OfficeLength fontSize) =>
-            ApplyOwnedStyle(cell, ExcelStyleOperation.FontSize(fontSize));
 
         private static string NormalizeHexColor(string hex) {
             hex = hex.Trim();

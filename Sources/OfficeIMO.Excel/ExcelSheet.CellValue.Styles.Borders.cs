@@ -13,6 +13,6 @@ public partial class ExcelSheet {
         if (borders == ExcelCellBorders.None) return;
         ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
         ExcelStyleOperation operation = ExcelStyleOperation.Border(borders, style, nativeColor, color);
-        if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, cell => ApplyOwnedStyle(cell, operation));
+        if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
     }
 }

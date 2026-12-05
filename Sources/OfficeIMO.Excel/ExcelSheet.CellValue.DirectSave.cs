@@ -258,30 +258,71 @@ namespace OfficeIMO.Excel {
             return scratch;
         }
 
-        private void WriteCellStyle(int row, int column, Action<ExcelGridCell> apply) {
+        private static readonly Action<ExcelSheet, ExcelGridCell, Action<ExcelGridCell>> InvokeCellStyle = static (_, cell, apply) => apply(cell);
+        private static readonly Action<ExcelSheet, ExcelGridCell, ExcelStyleOperation> ApplyCellStyleOperation =
+            static (sheet, cell, operation) => sheet.ApplyOwnedStyle(cell, operation);
+
+        private void WriteCellStyle(int row, int column, Action<ExcelGridCell> apply) => WriteCellStyle(row, column, InvokeCellStyle, apply);
+
+        /// <summary>Applies a style operation to one cell without allocating a delegate for it.</summary>
+        private void WriteCellStyle(int row, int column, ExcelStyleOperation operation) =>
+            WriteCellStyle(row, column, ApplyCellStyleOperation, operation);
+
+        // The style change travels as a static delegate and its state, so styling a cell allocates no closure.
+        private void WriteCellStyle<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
             bool buffered;
             if (HasCellValueWriteAccess) {
-                buffered = TryWritePendingCellStyle(row, column, apply);
+                buffered = TryWritePendingCellStyle(row, column, apply, state);
             } else {
                 var lck = _excelDocument.EnsureLock();
                 lck.EnterWriteLock();
                 try {
-                    buffered = TryWritePendingCellStyle(row, column, apply);
+                    buffered = TryWritePendingCellStyle(row, column, apply, state);
                 } finally {
                     lck.ExitWriteLock();
                 }
             }
 
             if (!buffered) {
-                WriteCellStyleThroughModel(row, column, apply);
+                WriteCellStyleThroughModel(row, column, apply, state);
             }
         }
 
-        // Kept apart so the lambda's captured state is allocated only for cells the buffer does not take.
-        private void WriteCellStyleThroughModel(int row, int column, Action<ExcelGridCell> apply) =>
-            WriteLockConditional(() => apply(GetCell(row, column)));
+        private void WriteCellStyleThroughModel<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
+            if (_isBatchOperation || Locking.IsNoLock || _excelDocument.EnsureLock().IsWriteLockHeld) {
+                // The caller holds the lock, as a range edit does, so the cell is styled in place.
+                MaterializeDeferredDataSetImportIfNeeded();
+                WriteCellStyleCore(row, column, apply, state);
+                MarkRequiresSavePreparation();
+                return;
+            }
 
-        private bool TryWritePendingCellStyle(int row, int column, Action<ExcelGridCell> apply) {
+            WriteLockConditional(() => WriteCellStyleCore(row, column, apply, state));
+        }
+
+        private void WriteCellStyleCore<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
+            if (!TryWriteStoredCellStyle(row, column, apply, state)) apply(this, GetCell(row, column), state);
+        }
+
+        // A stored cell takes its new format in place; only its style changes, so it keeps no markup.
+        private bool TryWriteStoredCellStyle<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
+            if (!UsesCellStore || !TryGetStoredCell(row, column, out ExcelGridRow storedRow, out int index)
+                || !storedRow.HasOrderedCells) {
+                return false;
+            }
+
+            ref ExcelStoredCell stored = ref storedRow.CompactCellAt(index);
+            ExcelGridCell scratch = StyleScratchCell(stored.Style);
+            if (!stored.HasStyle) scratch.StyleIndex = null;
+            apply(this, scratch, state);
+            stored = new ExcelStoredCell(stored.Column, scratch.StyleIndex ?? 0U, scratch.StyleIndex != null, stored.Type, stored.Value);
+            return true;
+        }
+
+        private bool TryWritePendingCellStyle(int row, int column, Action<ExcelGridCell> apply) =>
+            TryWritePendingCellStyle(row, column, InvokeCellStyle, apply);
+
+        private bool TryWritePendingCellStyle<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
             if (!CanAcceptPendingDirectCell()) {
                 return false;
             }
@@ -299,13 +340,13 @@ namespace OfficeIMO.Excel {
 
             if (IsMirroredBufferedCell(cellIndex)) {
                 ExcelGridCell cell = GetCell(row, column);
-                apply(cell);
+                apply(this, cell, state);
                 buffer!.SetStyle(cellIndex, cell.StyleIndex ?? 0U);
                 return true;
             }
 
             ExcelGridCell scratch = StyleScratchCell(GetEffectiveBufferedStyle(buffer!, cellIndex));
-            apply(scratch);
+            apply(this, scratch, state);
             buffer!.SetStyle(cellIndex, scratch.StyleIndex ?? 0U);
             return true;
         }
