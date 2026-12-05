@@ -46,14 +46,5 @@ namespace OfficeIMO.Excel {
             using var reader = _excelDocument.CreateTabularReader(null, effectiveOptions.WithCancellationToken(token));
             return reader.ReadTableAsDataTable(tableName, headersInFirstRow, mode, token);
         }
-
-        private static string BuildInsertedRange(DataTable table, int startRow, int startColumn, bool includeHeaders) {
-            int rowCount = table.Rows.Count + (includeHeaders ? 1 : 0);
-            if (table.Columns.Count == 0 || rowCount == 0) {
-                return string.Empty;
-            }
-
-            return ExcelA1.CellReference(startRow, startColumn) + ":" + ExcelA1.CellReference(startRow + rowCount - 1, startColumn + table.Columns.Count - 1);
-        }
     }
 }

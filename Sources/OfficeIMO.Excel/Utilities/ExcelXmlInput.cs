@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Excel.Utilities;
 
-/// <summary>Shared bounded, nonresolving XML admission for the workbook and table adapters.</summary>
+/// <summary>Shared bounded, nonresolving XML admission for XML Spreadsheet workbooks.</summary>
 internal static class ExcelXmlInput {
     internal static XElement Read(Stream input, int maxBytes, int maxDepth, int maxElements, CancellationToken cancellation,
         XName? guardedElement = null, int maximumGuardedElements = int.MaxValue) {
@@ -20,13 +20,6 @@ internal static class ExcelXmlInput {
         using var xml = XmlReader.Create(bytes, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null,
             MaxCharactersInDocument = maxBytes, IgnoreComments = true, IgnoreProcessingInstructions = true });
         return Load(xml, maxDepth, maxElements, cancellation, guardedElement, maximumGuardedElements);
-    }
-
-    internal static XElement ReadText(string input, int maxBytes, int maxDepth, int maxElements, CancellationToken cancellation) {
-        if (new UTF8Encoding(false, true).GetByteCount(input) > maxBytes) throw new InvalidDataException("XML input exceeds MaxInputBytes.");
-        using var text = new StringReader(input);
-        using var xml = XmlReader.Create(text, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maxBytes, IgnoreComments = true, IgnoreProcessingInstructions = true });
-        return Load(xml, maxDepth, maxElements, cancellation, null, int.MaxValue);
     }
 
     private static XElement Load(XmlReader xml, int maxDepth, int maxElements, CancellationToken cancellation, XName? guardedElement, int maximumGuardedElements) {
