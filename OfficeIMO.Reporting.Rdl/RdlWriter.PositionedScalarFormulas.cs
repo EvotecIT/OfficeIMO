@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Rdl;
@@ -7,18 +8,38 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
         PositionedScope scope, string location, string? visibilityFallback = null, bool numericResult = false) {
-        int remaining = 256;
+        int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
-        if (visibilityFallback is not null) {
-            return WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback);
+        var sharedText = FindSharedPositionedText(expression);
+        var textVariables = new Dictionary<ReportExpressionDefinition, string>(OfficeReferenceEqualityComparer<ReportExpressionDefinition>.Instance);
+        var textDeclarations = new List<(string Name, string Value)>();
+        string formula = visibilityFallback is not null
+            ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
+            : numericResult || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+                ? WriteNumber(expression) : WriteText(expression);
+        // Declarations are collected after their dependencies so each initializer can capture the earlier values.
+        const string lazyText = "System.Lazy(Of String)";
+        for (int i = textDeclarations.Count - 1; i >= 0; i--) {
+            var (name, value) = textDeclarations[i];
+            formula = CheckLength($"(Function({name} As {lazyText}) {formula})(New {lazyText}(Function() {value}))");
         }
-        return numericResult || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-            ? WriteNumber(expression) : WriteText(expression);
+        return formula;
 
         string WriteText(ReportExpressionDefinition value) {
+            if (!sharedText.Contains(value)) return WriteTextValue(value);
+            if (!textVariables.TryGetValue(value, out string? variable)) {
+                string text = WriteTextValue(value);
+                variable = "sharedText" + (textDeclarations.Count + 1).ToString(CultureInfo.InvariantCulture);
+                textVariables.Add(value, variable);
+                textDeclarations.Add((variable, text));
+            }
+            return variable + ".Value";
+        }
+
+        string WriteTextValue(ReportExpressionDefinition value) {
             SpendNode();
             return CheckLength(value switch {
-                ReportExpressionDefinition.Literal text => VbString(text.Text),
+                ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
                 ReportExpressionDefinition.FormulaField field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.Field field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
@@ -28,8 +49,9 @@ internal sealed partial class RdlWriter {
             });
         }
 
+        // All captured values are text. The object-array overload avoids a typed array copy in the renderer.
         string WriteConcat(ReportExpressionDefinition.TextConcatenation text) =>
-            CaptureArguments(text.Terms.Select(WriteText), "System.String.Concat(DirectCast(captured.ToArray(GetType(String)), String()))");
+            CaptureArguments(text.Terms.Select(WriteText), "System.String.Concat(captured.ToArray())");
 
         string WriteNumberText(ReportExpressionDefinition.DefaultNumberText number) {
             _positionedCalculatesNumbers = true;

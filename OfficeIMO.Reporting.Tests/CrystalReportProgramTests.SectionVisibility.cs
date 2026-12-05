@@ -160,7 +160,7 @@ public sealed partial class CrystalReportProgramTests {
                         conditional: false, printAtBottom: printReportFooterAtBottom && !another.BottomFirst),
                     printAtBottom: printReportFooterAtBottom && another.BottomFirst)
                 : includeReportFooter ? Area(2, 0x008f, reportFooterHeight,
-                    reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture),
+                    reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture, height: firstReportFooterTextHeight),
                     printAtBottom: printReportFooterAtBottom) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
