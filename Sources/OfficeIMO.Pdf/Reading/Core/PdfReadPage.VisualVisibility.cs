@@ -37,7 +37,8 @@ public sealed partial class PdfReadPage {
         double pageWidth,
         double pageHeight,
         VisualGeometryBudget budget,
-        Dictionary<PdfPageTilingPatternResource, bool> patternPaintCache) {
+        Dictionary<PdfPageTilingPatternResource, bool> patternPaintCache,
+        VisualPath[]? sharedPageClip = null) {
         if (!HasFinitePrimitiveGeometry(primitive, budget) ||
             !IsFinite(pageWidth) ||
             !IsFinite(pageHeight) ||
@@ -66,18 +67,27 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        VisualPath? pageClip = VisualPath.Rectangle(
-            0D,
-            0D,
-            pageWidth,
-            pageHeight,
-            OfficeTransform.Identity,
-            budget);
-        if (pageClip == null) {
-            return true;
-        }
+        IReadOnlyList<VisualPath> visibleClips;
+        if (sharedPageClip is not null) {
+            // The same page rectangle for every primitive, charged to the budget as if it were built again.
+            if (!budget.TryAddPoints(4)) {
+                return true;
+            }
+            visibleClips = sharedPageClip;
+        } else {
+            VisualPath? pageClip = VisualPath.Rectangle(
+                0D,
+                0D,
+                pageWidth,
+                pageHeight,
+                OfficeTransform.Identity,
+                budget);
+            if (pageClip == null) {
+                return true;
+            }
 
-        IReadOnlyList<VisualPath> visibleClips = new[] { pageClip };
+            visibleClips = new[] { pageClip };
+        }
         if (primitive.ClipPath.HasValue) {
             PdfPageClipPath authoredClip = primitive.ClipPath.Value;
             if (!HasFiniteClipGeometry(authoredClip, budget) ||

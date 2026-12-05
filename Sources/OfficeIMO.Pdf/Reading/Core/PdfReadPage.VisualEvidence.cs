@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
@@ -18,6 +20,11 @@ public sealed partial class PdfReadPage {
         var textOutputBudget = CreateTextOutputBudget();
         var visibilityBudget = new VisualGeometryBudget();
         var patternPaintCache = new Dictionary<PdfPageTilingPatternResource, bool>();
+        // Every primitive is clipped to the same page rectangle; build it once, outside the budget.
+        VisualPath[]? pageClip = IsFinite(size.Width) && IsFinite(size.Height) && size.Width > 0D && size.Height > 0D &&
+            VisualPath.Rectangle(0D, 0D, size.Width, size.Height, OfficeTransform.Identity, new VisualGeometryBudget()) is { } pageRectangle
+            ? new[] { pageRectangle }
+            : null;
         // Table boundaries depend only on the table and the page mapping; read them once per table, not per primitive.
         var tableBoundaries = new (double[] Vertical, double[] Horizontal)?[detectedTables.Count];
         var tilingPatternResourceCache = new TilingPatternResourceCache();
@@ -54,7 +61,7 @@ public sealed partial class PdfReadPage {
         return (totalCount, unrepresentedCount);
 
         void Visit(PdfPageVisualPrimitive primitive) {
-            if (!IsVisibleVisualPrimitive(primitive, size.Width, size.Height, visibilityBudget, patternPaintCache)) return;
+            if (!IsVisibleVisualPrimitive(primitive, size.Width, size.Height, visibilityBudget, patternPaintCache, pageClip)) return;
             totalCount++;
             bool inferredBorder = IsRepresentedByDetectedTableBorder(primitive, detectedTables, tableBoundaries);
             if (!inferredBorder) {
