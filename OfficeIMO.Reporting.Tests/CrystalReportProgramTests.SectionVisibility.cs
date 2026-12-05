@@ -179,7 +179,8 @@ public sealed partial class CrystalReportProgramTests {
         bool pageHeaderObjectsLast = false, bool conditionalFirstReportFooter = false, bool growFirstReportFooter = false,
         int? firstReportFooterTextHeight = null, byte[]? pageFooterBackground = null,
         (int Height, byte[] Objects, bool Suppressed)[]? reportHeaderBands = null, bool growReportHeader = false,
-        int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false) {
+        int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
+        int detailSpacer = 0) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -280,7 +281,8 @@ public sealed partial class CrystalReportProgramTests {
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
                 : Text("Items.Label", 0, 1, border: detailBorder)), conditionalDetail, extraObjects: detailExtras,
                 nextBand: linkedDetail?.Section ?? (secondDetail is { } next ? Band(4, 0x0095, next.Height,
-                    Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional) : null), areaFormat: linkedDetail?.Format),
+                    Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional)
+                    : detailSpacer > 0 ? Band(4, 0x0095, detailSpacer, [], false) : null), areaFormat: linkedDetail?.Format),
             .. Area(4), .. Record(0x0087)
         ];
     }

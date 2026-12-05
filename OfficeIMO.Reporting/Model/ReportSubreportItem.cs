@@ -6,14 +6,19 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
     internal ReportSubreportSite Site { get; } = site;
     internal int? TopRuleRgb { get; init; }
     internal int? BottomRuleRgb { get; init; }
+    internal bool CanContinue => Site.Band == ReportBandKind.ReportFooter && TopRuleRgb is null && BottomRuleRgb is null;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken) => Measure(scope, availableWidth, availableBandHeight, cancellationToken, allowContinuation: false);
+
+    internal IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
+        CancellationToken cancellationToken, bool allowContinuation) {
         cancellationToken.ThrowIfCancellationRequested();
         var band = scope.ChildBand(Site);
         if (band is null) yield break;
         int ruleCount = (TopRuleRgb.HasValue ? 1 : 0) + (BottomRuleRgb.HasValue ? 1 : 0);
-        if (Rectangle.Left + Rectangle.Width > availableWidth + 0.001 || band.Height > availableBandHeight + 0.001
+        var continuation = allowContinuation && Rectangle.Height <= availableBandHeight + .001 ? band.Continuation : null;
+        if (Rectangle.Left + Rectangle.Width > availableWidth + 0.001 || (continuation is null && band.Height > availableBandHeight + 0.001)
             || band.Height < RuleThickness * ruleCount) {
             throw new ReportException("REPORT_SUBREPORT_OVERFLOW", Site.ObjectName,
                 "The positioned child exceeds the available report band.");
@@ -28,7 +33,7 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
         scope.SpendWork(ruleCount);
         if (TopRuleRgb is int topRgb) placed[band.Items.Count] = PlaceRule(RuleThickness / 2, topRgb);
         if (BottomRuleRgb is int bottomRgb) placed[placed.Length - 1] = PlaceRule(band.Height - RuleThickness / 2, bottomRgb);
-        yield return new ReportBand(band.Height, placed);
+        yield return new ReportBand(band.Height, placed) { Continuation = continuation };
     }
 
     private PlacedReportRule PlaceRule(double top, int color) =>

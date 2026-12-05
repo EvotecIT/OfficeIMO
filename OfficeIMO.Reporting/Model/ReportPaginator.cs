@@ -152,7 +152,18 @@ internal static partial class ReportPaginator {
         void Place(ReportBand band, bool printAtPageBottom = false) {
             scope.SpendWork(1);
             if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
-                StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
+                double remaining = bodyBottom - used;
+                bool firstPageMayHaveLessSpace = firstLogicalPage && (measureHeaderPerPage || bodyCapacity > remaining + .001);
+                bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && band.PageBreak == ReportPageBreak.None
+                    && used <= headerBottom + .001 && band.Height > bodyCapacity + .001
+                    && (!firstPageMayHaveLessSpace || parts.Cuts[0].Height + parts.TopOffset <= remaining + .001);
+                if (!alreadyOnEmptyPage) {
+                    StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
+                }
+                if (band.Continuation is { } continuation && used + band.Height > bodyBottom + .001) {
+                    PlaceContinuation(band, continuation);
+                    return;
+                }
                 EnsureBandFitsBody(band.Height);
             }
             if (printAtPageBottom && band.Height > 0) {
@@ -163,12 +174,53 @@ internal static partial class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Horizontal rule", "The rule exceeds the physical page.");
                 }
             }
+            PaintBand(band);
+        }
+
+        void PaintBand(ReportBand band) {
             boxes?.Record(band, used, pages.Count);
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
             used += band.Height;
             restartOnNextPage |= band.RestartPageNumberAfter;
             if ((headerUsesRecord || footerUsesRecord) && band.Record is { } placedRecord) lastRecord = placedRecord;
+        }
+
+        void PlaceContinuation(ReportBand band, ReportBandContinuation continuation) {
+            if (pageLines is not null || section.SpanningBoxes?.Any(box => box is not ReportHeaderSpanningBox) == true) {
+                throw new ReportException("REPORT_SUBREPORT_OVERFLOW", continuation.Location,
+                    "A continuing child cannot share a report section with drawings that span the page body.");
+            }
+            int cutIndex = 0;
+            int firstItem = 0;
+            double top = 0;
+            while (used + band.Height - top > bodyBottom + .001) {
+                cancellationToken.ThrowIfCancellationRequested();
+                double limit = top + bodyBottom - used + .001 - continuation.TopOffset;
+                int firstCut = cutIndex;
+                while (cutIndex < continuation.Cuts.Count && continuation.Cuts[cutIndex].Height <= limit) cutIndex++;
+                if (cutIndex == firstCut) {
+                    throw new ReportException("REPORT_SUBREPORT_OVERFLOW", continuation.Location,
+                        "An indivisible portion of the child exceeds the available report page area.");
+                }
+                var cut = continuation.Cuts[cutIndex - 1];
+                PaintPortion(cut.Height + continuation.TopOffset, cut.ItemCount);
+                StartPage(record: band.Record);
+            }
+            PaintPortion(band.Height, band.Items.Count);
+
+            void PaintPortion(double bottom, int endItem) {
+                var portion = new PlacedReportItem[endItem - firstItem];
+                for (int i = firstItem; i < endItem; i++) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var item = band.Items[i];
+                    portion[i - firstItem] = item with { Rectangle = item.Rectangle with { Top = item.Rectangle.Top - top } };
+                }
+                scope.SpendWork(portion.Length + 1L);
+                PaintBand(new ReportBand(bottom - top, portion) { Record = band.Record });
+                top = bottom;
+                firstItem = endItem;
+            }
         }
 
         void EnsureBandFitsBody(double bandHeight) {

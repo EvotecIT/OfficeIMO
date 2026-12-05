@@ -154,9 +154,11 @@ internal sealed class ReportPositionedSubreports {
     private static ReportBand MeasureSection(ReportSubreportItem item, ReportSection section, ReportScope scope,
         CancellationToken token) {
         var items = new List<PlacedReportItem>();
+        List<ReportBandCut>? cuts = item.CanContinue ? new() : null;
         double width = item.Rectangle.Width;
         double height = 0;
         double designBottom = 0;
+        bool hasBodyContent = false;
         var headerScope = section.PageBands?.HeaderRecordDataset is { } dataset
             ? scope.WithRecord(scope.Dataset(dataset).FirstOrDefault()) : scope;
         foreach (var header in section.PageBands?.FirstPageHeader ?? Array.Empty<ReportItem>()) {
@@ -164,22 +166,31 @@ internal sealed class ReportPositionedSubreports {
         }
         foreach (var (body, gap) in ReportPaginator.BodyItems(section, token)) {
             height += Math.Max(0, gap);
-            Measure(body, scope);
+            Measure(body, scope, isBody: true);
             designBottom = body.Rectangle.Top + body.Rectangle.Height;
         }
         height += Math.Max(0, section.BodyHeight - designBottom);
-        return new ReportBand(Math.Max(item.Rectangle.Height, height), items.ToArray());
+        return new ReportBand(Math.Max(item.Rectangle.Height, height), items.ToArray()) {
+            Continuation = cuts is { Count: > 0 } ? new ReportBandContinuation(item.Site.ObjectName, cuts.ToArray()) : null
+        };
 
-        void Measure(ReportItem child, ReportScope childScope) {
+        void Measure(ReportItem child, ReportScope childScope, bool isBody = false) {
             foreach (var band in child.Measure(childScope, width, double.PositiveInfinity, token)) {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
+                if (isBody && band.Height > 0) {
+                    // Keep the entire one-time heading with the first printable body band.
+                    if (hasBodyContent) cuts?.Add(new ReportBandCut(height, items.Count));
+                    hasBodyContent |= band.Items.Count != 0;
+                }
                 foreach (var placed in band.Items) {
                     token.ThrowIfCancellationRequested();
                     var box = placed.Rectangle;
                     if (box.Left < -0.001 || box.Left + box.Width > width + 0.001) {
                         throw WidthOverflow(item);
                     }
+                    // A positioned object that crosses its own band's bounds cannot safely be split this way.
+                    if (box.Top < -.001 || box.Top + box.Height > band.Height + .001) cuts = null;
                     var positioned = placed with { Rectangle = box with { Top = box.Top + height } };
                     items.Add(positioned is PlacedReportFilledBox { IsSectionBackground: true } background
                         ? background with { IsInlineSectionBackground = true } : positioned);

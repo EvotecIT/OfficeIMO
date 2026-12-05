@@ -83,11 +83,17 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         var items = new List<PlacedReportItem>();
         double height = Rectangle.Height;
         double growingHeightLimit = Math.Max(availableBandHeight, Rectangle.Height);
+        ReportBandContinuation? continuation = null;
         foreach (var item in _items) {
             bool grows = Grows(item);
             double itemHeightLimit = (grows ? growingHeightLimit : Rectangle.Height) - item.Rectangle.Top;
-            foreach (var band in item.Measure(scope, width, itemHeightLimit, token)) {
+            var measured = item is ReportSubreportItem { CanContinue: true } child && _items.Count == 1
+                && !PrintAtPageBottom && !RestartPageNumberAfter && BackgroundRgb is null && Background is null
+                ? child.Measure(scope, width, itemHeightLimit, token, allowContinuation: true)
+                : item.Measure(scope, width, itemHeightLimit, token);
+            foreach (var band in measured) {
                 if (grows) height = Math.Max(height, item.Rectangle.Top + band.Height);
+                if (band.Continuation is { } cuts) continuation = cuts with { TopOffset = item.Rectangle.Top };
                 foreach (var placed in band.Items) {
                     items.Add(placed with { Rectangle = placed.Rectangle with { Top = placed.Rectangle.Top + item.Rectangle.Top } });
                 }
@@ -108,7 +114,8 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         }
         var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, height) } : null;
         return new ReportBand(height, items, PageBreakBefore, anchors) {
-            RestartPageNumberAfter = RestartPageNumberAfter
+            RestartPageNumberAfter = RestartPageNumberAfter,
+            Continuation = continuation
         };
     }
 

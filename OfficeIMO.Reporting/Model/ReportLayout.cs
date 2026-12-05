@@ -92,15 +92,23 @@ internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering 
 
 internal readonly record struct ReportBandAnchor(int Id, double Top, double Height);
 
+internal readonly record struct ReportBandCut(double Height, int ItemCount);
+
+/// <summary>Safe boundaries between measured child bands, relative to the child's top.</summary>
+internal sealed record ReportBandContinuation(string Location, IReadOnlyList<ReportBandCut> Cuts, double TopOffset = 0);
+
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
+    internal ReportBandContinuation? Continuation { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 
     // A logical table row already owns its content through its cells.
-    internal ReportBand ForFlow() => FlowRow is null ? this : this with { Items = Array.Empty<PlacedReportItem>() };
+    internal ReportBand ForFlow() => FlowRow is null && Continuation is null ? this : this with {
+        Items = FlowRow is null ? Items : Array.Empty<PlacedReportItem>(), Continuation = null
+    };
 }
 
 internal abstract class ReportItem {

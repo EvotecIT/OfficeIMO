@@ -205,14 +205,118 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("uniquely named, typed input columns", issue.Message);
     }
 
+    [Fact]
+    public void NativeIndependentFooterContinuesBetweenChildBandsAndCountsEveryParentPage() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        parent.Rows.Add((short)101);
+        using var child = parent.Clone();
+        for (short i = 1; i <= 20; i++) child.Rows.Add(i);
+        int requests = 0;
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 4,
+            SubreportResolver = (_, _) => { requests++; return child; }
+        });
+        child.Clear();
+        var result = prepared.Run();
+        string[] labels = Enumerable.Range(1, 20).Reverse().Select(value => value.ToString("0.00", CultureInfo.InvariantCulture)).ToArray();
+        Assert.Collection(result.Pages,
+            page => Assert.Equal(new[] { "1/4", "101.00" }, Text(page)),
+            page => {
+                Assert.Equal(new[] { "2/4", "Independent details" }.Concat(labels.Take(6)), Text(page));
+                Assert.Equal(33d, page.Items.OfType<PlacedReportText>().Single(item => item.Value == "Independent details").Rectangle.Top);
+            },
+            page => {
+                Assert.Equal(new[] { "3/4" }.Concat(labels.Skip(6).Take(7)), Text(page));
+                Assert.Equal(30d, page.Items.OfType<PlacedReportText>().Single(item => item.Value == "14.00").Rectangle.Top);
+            },
+            page => Assert.Equal(new[] { "4/4" }.Concat(labels.Skip(13)), Text(page)));
+        var body = Assert.Single(result.FlowSections).Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value);
+        Assert.Equal(new[] { "101.00", "Independent details" }.Concat(labels), body);
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var document = PdfDocument.Load(pdf.ToArray());
+        Assert.Contains("4/4", document.ExtractText());
+        Assert.Equal(4, prepared.Run().PageCount);
+        Assert.Equal(1, requests);
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    [Fact]
+    public void NativeIndependentFooterRejectsAnIndivisibleChildBandThatCannotFit() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true, childDetailHeight: 4200);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        using var child = parent.Clone();
+        child.Rows.Add((short)7);
+        child.Rows.Add((short)8);
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent }, MaxPages = 2, SubreportResolver = (_, _) => child
+        });
+        var issue = Assert.Throws<ReportException>(() => prepared.Run());
+        Assert.Equal("REPORT_SUBREPORT_OVERFLOW", issue.Code);
+        Assert.Equal("ChildPlacement", issue.Location);
+    }
+
+    [Fact]
+    public void NativeIndependentFooterCanContinueAfterAFirstPageWithOnlyATitle() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true, firstPageOnlyParentTitle: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        using var child = parent.Clone();
+        for (short i = 1; i <= 10; i++) child.Rows.Add(i);
+        var prepared = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+            SubreportResolver = (_, _) => child
+        });
+        Assert.Collection(prepared.Run().Pages,
+            page => Assert.Equal(new[] { "Parent title" }, Text(page)),
+            page => Assert.Equal(new[] { "Independent details", "10.00", "9.00", "8.00", "7.00", "6.00", "5.00", "4.00" }, Text(page)),
+            page => Assert.Equal(new[] { "3.00", "2.00", "1.00" }, Text(page)));
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    [Fact]
+    public void NativeIndependentFooterCanBreakBeforeAnAuthoredEmptyChildBand() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true, childDetailHeight: 2900, childDetailSpacer: 800);
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        using var child = parent.Clone();
+        child.Rows.Add((short)7);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent }, Culture = CultureInfo.InvariantCulture, MaxPages = 3,
+            SubreportResolver = (_, _) => child
+        }).Run();
+        Assert.Equal(3, result.PageCount);
+        Assert.Equal(new[] { "2/3", "Independent details", "7.00" }, result.Pages[1].Items.OfType<PlacedReportText>().Select(item => item.Value));
+        var footer = result.Pages[2].Items.OfType<PlacedReportText>().Single(item => item.Value == "Child end");
+        Assert.Equal(70d, footer.Rectangle.Top);
+    }
+
     private static MemoryStream IndependentChildContainer(bool onDemand, bool includeSavedChild, out int definitionBytes,
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
-        bool caseDistinctChildField = false) {
+        bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
+        bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Record(0x016d, new byte[32]), .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
             .. (positioned ? Calculated("DisplayedCode", "ToText({Items.Code})", CrystalSavedFieldType.String,
                 false, true, [Reference("Items.Code", 0, 0)]) : []),
+            .. (footerFurniture ? Calculated("Page", "ToText(PageNumber,'#') + '/' + ToText(TotalPageCount,'#')",
+                CrystalSavedFieldType.String, true, true, [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)],
+                printPhase: true) : []),
+            .. (footerFurniture ? TextFormula("ChildTitle", "'Independent details'", "Independent details".Length) : []),
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
@@ -256,9 +360,17 @@ public sealed partial class CrystalReportProgramTests {
         }
         return new MemoryStream(container);
 
-        static byte[] PrintLayout(byte[]? footer = null) => RecordScopedPageLayout(includePageHeader: false,
-            includeReportFooter: false, nativeReportFooter: footer, reportFooterAreaBreak: footer is not null,
-            displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500);
+        byte[] PrintLayout(byte[]? footer = null) => RecordScopedPageLayout(
+            includePageHeader: footerFurniture && footer is not null && !firstPageOnlyParentTitle,
+            includeReportHeader: footerFurniture && footer is null, headerName: footer is null ? "@ChildTitle" : "@Page",
+            headerIndex: footer is null ? 2 : 1, conditionalPageHeader: false,
+            includeReportFooter: footer is null && childDetailSpacer > 0, nativeReportFooter: footer,
+            reportFooterAreaBreak: footer is not null && !firstPageOnlyParentTitle,
+            reportFooterObject: footer is null && childDetailSpacer > 0 ? InlineCalculatedTextObject(InlineLiteralRun("Child end")) : null,
+            detailSpacer: footer is null ? childDetailSpacer : 0,
+            reportHeaderBands: footer is not null && firstPageOnlyParentTitle
+                ? [(3400, InlineCalculatedTextObject(InlineLiteralRun("Parent title")), false)] : null,
+            displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500, detailHeight: footer is null ? childDetailHeight : 500);
 
         static OfficeCompoundStream[] CachedRows(string prefix, string batch) {
             byte[] records = Convert.FromBase64String(batch);
