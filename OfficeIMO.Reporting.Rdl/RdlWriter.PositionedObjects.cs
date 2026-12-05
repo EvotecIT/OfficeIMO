@@ -311,7 +311,7 @@ internal sealed partial class RdlWriter {
         return new XElement(_ns + "Rectangle", new XAttribute("Name", name), WriteRectangle(rectangle, name),
             new XElement(_ns + "Style", box.Stroke is { } stroke
                 ? Border("Border", ReportLineStyle.Single, stroke.Thickness, Color(stroke.Rgb)) : null,
-                new XElement(_ns + "BackgroundColor", Color(box.FillRgb))));
+                box.FillRgb is int fill ? new XElement(_ns + "BackgroundColor", Color(fill)) : null));
     }
 
     private static bool IsRdlBorderWidth(double width) => width is >= .25 and <= 20;

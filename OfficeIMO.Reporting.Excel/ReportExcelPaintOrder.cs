@@ -10,21 +10,26 @@ internal static class ReportExcelPaintOrder {
             token.ThrowIfCancellationRequested();
             if (page.Items[index] is not PlacedReportFilledBox box) continue;
             ReportExcelExtensions.SpendLayoutWork(ref remainingWork, page.Items.Count, location);
+            bool filled = box.FillRgb.HasValue;
             var sourceFill = PaintBounds.From(box.Rectangle);
             var cellFill = PaintBounds.FromGrid(box.Rectangle);
             double strokeRadius = (box.Stroke?.Thickness ?? 0) / 2;
             var sourceOutline = sourceFill.Expand(strokeRadius);
-            var snappedOutline = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle)).Expand(box.Stroke is null ? 0 : .5);
+            var snappedFill = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle));
+            var snappedOutline = snappedFill.Expand(box.Stroke is null ? 0 : .5);
             for (int peerIndex = 0; peerIndex < page.Items.Count; peerIndex++) {
                 token.ThrowIfCancellationRequested();
                 var peer = page.Items[peerIndex];
                 if (peer is PlacedReportText text) {
                     var sourceText = PaintBounds.From(text.Rectangle);
                     var cellText = PaintBounds.FromGrid(text.Rectangle);
-                    if ((sourceOutline.Intersects(sourceText, GeometryTolerance) || cellFill.Intersects(cellText))
+                    if (filled && (sourceOutline.Intersects(sourceText, GeometryTolerance) || cellFill.Intersects(cellText))
                         && (peerIndex < index || !sourceFill.Contains(sourceText, GeometryTolerance) || !cellFill.Contains(cellText))) {
                         throw ReportExcelExtensions.LayoutError(location,
                             "A positioned fill covers previously painted text or crosses an editable cell range.");
+                    }
+                    if (!filled && strokeRadius > 0 && TouchesOutline(sourceText, cellText, gridTolerance: 0)) {
+                        throw ReportExcelExtensions.LayoutError(location, "A positioned outline crosses an editable cell range.");
                     }
                     if (strokeRadius > 0 && peerIndex > index && (text.Appearance is { BackgroundRgb: not null } or { Frame: true }
                         || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None)
@@ -33,20 +38,38 @@ internal static class ReportExcelPaintOrder {
                     }
                 } else if (peerIndex < index && peer is (PlacedReportImage or PlacedReportRule)) {
                     var drawing = PaintBounds.From(peer.Rectangle, peer is PlacedReportRule rule ? rule.Thickness / 2 : 0);
-                    if (sourceOutline.Intersects(drawing, GeometryTolerance) || snappedOutline.Intersects(drawing, GeometryTolerance)) {
+                    if (filled && (sourceOutline.Intersects(drawing, GeometryTolerance) || snappedOutline.Intersects(drawing, GeometryTolerance))) {
                         throw ReportExcelExtensions.LayoutError(location, "A positioned fill would move behind a drawing it covers.");
                     }
-                } else if (strokeRadius > 0 && peerIndex > index && peer is PlacedReportFilledBox later
-                    && TouchesOutline(PaintBounds.From(later.Rectangle).Expand((later.Stroke?.Thickness ?? 0) / 2),
-                        PaintBounds.FromGrid(later.Rectangle))) {
-                    throw ReportExcelExtensions.LayoutError(location, "A later box would cover or replace part of the box outline.");
+                    if (!filled && strokeRadius > 0 && (TouchesPerimeter(sourceOutline, sourceFill.Expand(-strokeRadius), drawing, null, GeometryTolerance)
+                        || TouchesPerimeter(snappedOutline, snappedFill.Expand(-.5), drawing, null, GeometryTolerance))) {
+                        throw ReportExcelExtensions.LayoutError(location, "A positioned outline would move behind a drawing it crosses.");
+                    }
+                } else if (strokeRadius > 0 && peerIndex > index && peer is PlacedReportFilledBox later) {
+                    var laterSource = PaintBounds.From(later.Rectangle);
+                    var laterCells = PaintBounds.FromGrid(later.Rectangle);
+                    double laterRadius = (later.Stroke?.Thickness ?? 0) / 2;
+                    if (TouchesOutline(laterSource.Expand(laterRadius), laterCells,
+                        later.FillRgb.HasValue ? null : laterSource.Expand(-laterRadius),
+                        later.FillRgb.HasValue ? null : laterCells.Expand(-1))) {
+                        throw ReportExcelExtensions.LayoutError(location, "A later box would cover or replace part of the box outline.");
+                    }
                 }
             }
 
-            bool TouchesOutline(PaintBounds source, PaintBounds cell) =>
-                (sourceOutline.Intersects(source, GeometryTolerance) && !sourceFill.Expand(-strokeRadius).Contains(source))
-                || (cellFill.Intersects(cell, -GeometryTolerance) && !cellFill.Expand(-1).Contains(cell));
+            bool TouchesOutline(PaintBounds source, PaintBounds cell, PaintBounds? sourceInterior = null, PaintBounds? cellInterior = null,
+                double gridTolerance = -GeometryTolerance) =>
+                TouchesPerimeter(sourceOutline, sourceFill.Expand(-strokeRadius), source, sourceInterior, GeometryTolerance)
+                || TouchesPerimeter(cellFill, cellFill.Expand(-1), cell, cellInterior, gridTolerance);
         }
+    }
+
+    private static bool TouchesPerimeter(PaintBounds outside, PaintBounds inside, PaintBounds peer,
+        PaintBounds? peerInterior, double tolerance) {
+        if (!outside.Intersects(peer, tolerance)) return false;
+        var overlap = new PaintBounds(Math.Max(outside.Left, peer.Left), Math.Max(outside.Top, peer.Top),
+            Math.Min(outside.Right, peer.Right), Math.Min(outside.Bottom, peer.Bottom));
+        return !inside.Contains(overlap) && peerInterior?.Contains(overlap) != true;
     }
 
     internal static void Validate(ReportPage page, string location, CancellationToken token) {

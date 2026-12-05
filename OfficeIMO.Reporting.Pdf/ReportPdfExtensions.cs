@@ -299,7 +299,7 @@ public static partial class ReportPdfExtensions {
         var shape = item.CornerRadius == 0
             ? OfficeShape.Rectangle(bounds.Width, bounds.Height)
             : OfficeShape.RoundedRectangle(bounds.Width, bounds.Height, item.CornerRadius);
-        shape.FillColor = Color(item.FillRgb);
+        shape.FillColor = item.FillRgb is int fill ? Color(fill) : null;
         if (item.Stroke is { } stroke) {
             shape.StrokeColor = Color(stroke.Rgb);
             shape.StrokeWidth = stroke.Thickness;

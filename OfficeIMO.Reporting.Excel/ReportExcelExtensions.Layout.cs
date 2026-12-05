@@ -94,10 +94,13 @@ public static partial class ReportExcelExtensions {
             string location = pageName + " item " + (index + 1).ToString(CultureInfo.InvariantCulture);
             if (box.CornerRadius > 0) {
                 if (lossPolicy == OfficeConversionLossPolicy.Block) {
-                    throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill with rounded corners.");
+                    throw LayoutError(location, box.FillRgb.HasValue
+                        ? "The worksheet layout cannot represent a positioned box fill with rounded corners."
+                        : "The worksheet layout cannot represent a positioned box outline with rounded corners.");
                 }
                 diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
-                    "The worksheet uses a rectangular cell fill with square corners for the rounded box.",
+                    box.FillRgb.HasValue ? "The worksheet uses a rectangular cell fill with square corners for the rounded box."
+                        : "The worksheet uses a rectangular border with square corners for the rounded outline.",
                     location, lossKind: OfficeConversionLossKind.Omission));
             }
             if (box.Stroke is { } stroke) {
@@ -220,7 +223,7 @@ public static partial class ReportExcelExtensions {
 
     private static void WriteBox(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportFilledBox box,
         string location, ref long remainingWork, CancellationToken token) {
-        WriteFill(sheet, cells, box.FillRgb, location, ref remainingWork, token);
+        if (box.FillRgb is int fill) WriteFill(sheet, cells, fill, location, ref remainingWork, token);
         if (box.Stroke is not { } stroke) return;
         SpendLayoutWork(ref remainingWork, 2L * (cells.Bottom - cells.Top + cells.Right - cells.Left + 2), location);
         var color = Rgb(stroke.Rgb);

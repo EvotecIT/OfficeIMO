@@ -208,6 +208,42 @@ public sealed class ReportExcelLayoutTests {
         Assert.Empty(output.ToArray());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PositionedOutlineAllowsInteriorTextAndOnlyRejectsAnEarlierDrawingAcrossItsEdge(bool crossesStroke) {
+        var line = new ReportHorizontalRule(new ReportRectangle(12, 26, crossesStroke ? 90 : 48, 0), 1);
+        var outline = new ReportFilledBox(new ReportRectangle(0, 0, 96, 34), null, 3) { Stroke = new ReportBoxStroke(0x004080, 1) };
+        var inner = new ReportFilledBox(new ReportRectangle(8, 22, 68, 10), null, 0) { Stroke = new ReportBoxStroke(0x123456, 1) };
+        var text = Text(12, 8, 48, 12, 27.5m, "F2");
+        var result = Prepare(crossesStroke ? Section(text, line, outline) : Section(text, line, inner, outline));
+        using var output = new MemoryStream();
+        if (crossesStroke) {
+            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Contains("outline would move behind a drawing", error.Message);
+            Assert.Equal(0, output.Length);
+            return;
+        }
+
+        result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        Assert.Equal(27.5m, (decimal)Assert.Single(sheet.Descendants(Xlsx + "v")));
+        Assert.Single(sheet.Elements(Xlsx + "drawing"));
+    }
+
+    [Fact]
+    public void PositionedOutlineKeepsPlainTextInAnAdjoiningSnappedCell() {
+        var outline = new ReportFilledBox(new ReportRectangle(0, 0, 59.65, 34), null, 3) { Stroke = new ReportBoxStroke(0x004080, 1) };
+        var result = Prepare(Section(outline, Text(60.2, 8, 36, 12, 27.5m, "F2")));
+        using var output = new MemoryStream();
+        result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        Assert.Equal(27.5m, (decimal)Assert.Single(Read(workbook, "xl/worksheets/sheet1.xml").Descendants(Xlsx + "v")));
+    }
+
     [Fact]
     public void SectionColorCannotMoveBehindAnEarlierDrawingItCovers() {
         var line = new PlacedReportRule(new ReportRectangle(4, 6, 60, 0), .75);

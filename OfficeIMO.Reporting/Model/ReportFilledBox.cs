@@ -2,9 +2,9 @@ namespace OfficeIMO.Reporting.Model;
 
 internal readonly record struct ReportBoxStroke(int Rgb, double Thickness);
 
-/// <summary>A filled box positioned within one report band.</summary>
-internal sealed class ReportFilledBox(ReportRectangle rectangle, int fillRgb, double cornerRadius) : ReportItem(rectangle) {
-    internal int FillRgb { get; } = fillRgb;
+/// <summary>A box with optional fill positioned within one report band.</summary>
+internal sealed class ReportFilledBox(ReportRectangle rectangle, int? fillRgb, double cornerRadius) : ReportItem(rectangle) {
+    internal int? FillRgb { get; } = fillRgb;
     internal double CornerRadius { get; } = cornerRadius;
     internal ReportBoxStroke? Stroke { get; init; }
 
@@ -23,7 +23,7 @@ internal sealed class ReportFilledBox(ReportRectangle rectangle, int fillRgb, do
     }
 }
 
-internal sealed record PlacedReportFilledBox(ReportRectangle Rectangle, int FillRgb, double CornerRadius) : PlacedReportItem(Rectangle) {
+internal sealed record PlacedReportFilledBox(ReportRectangle Rectangle, int? FillRgb, double CornerRadius) : PlacedReportItem(Rectangle) {
     internal ReportBoxStroke? Stroke { get; init; }
     internal bool IsSectionBackground { get; init; }
     internal bool IsInlineSectionBackground { get; init; }
