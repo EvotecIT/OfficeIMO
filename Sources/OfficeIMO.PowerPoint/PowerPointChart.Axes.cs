@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
         //     Represents a chart on a slide.
-        [PowerForge.Fluent.Fluent]
+        [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
         public partial class PowerPointChart : PowerPointShape {
         /// <summary>
         ///     Sets the category axis title.

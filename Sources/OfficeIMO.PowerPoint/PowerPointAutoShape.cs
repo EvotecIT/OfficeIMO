@@ -4,7 +4,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an auto shape without a text body.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class PowerPointAutoShape : PowerPointShape {
         internal PowerPointAutoShape(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }

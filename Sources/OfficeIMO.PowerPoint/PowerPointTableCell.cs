@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a cell within a PowerPoint table.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class PowerPointTableCell {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private const int EmusPerPoint = 12700;
@@ -194,6 +194,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Appends text as a new run in the first cell paragraph and returns that run.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextRun AddText(string text) => ParagraphFor(EnsureParagraph()).InsertRun(text);
 
         /// <summary>

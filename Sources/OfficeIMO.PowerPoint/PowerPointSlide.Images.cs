@@ -4,6 +4,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds an image from the given file path.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload shape; only the return type was renamed to PowerPointImage.
+        [PowerForge.Fluent.FluentScope]
         public PowerPointImage AddImage(string imagePath, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null) {
 #pragma warning restore RS0026
@@ -42,6 +43,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="width">Width as a physical length.</param>
         /// <param name="height">Height as a physical length.</param>
 #pragma warning disable RS0026 // Existing overload shape; only the return type was renamed to PowerPointImage.
+        [PowerForge.Fluent.FluentScope]
         public PowerPointImage AddImage(Stream image,OfficeIMO.Drawing.OfficeImageFormat imageType, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null) {
 #pragma warning restore RS0026
@@ -72,6 +74,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an image using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointImage AddImage(string imagePath, PowerPointLayoutBox layout) {
             return AddImage(imagePath, layout.Left, layout.Top, layout.Width, layout.Height);
         }
@@ -79,6 +82,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an image from a stream using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointImage AddImage(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType, PowerPointLayoutBox layout) {
             return AddImage(image, imageType, layout.Left, layout.Top, layout.Width, layout.Height);
         }

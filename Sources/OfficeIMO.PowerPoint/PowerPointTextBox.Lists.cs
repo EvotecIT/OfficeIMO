@@ -116,6 +116,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a new bulleted paragraph to the textbox.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointParagraph AddBullet(string text) {
             PowerPointParagraph paragraph = AddParagraph(text);
             paragraph.SetBullet();
@@ -126,6 +127,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered item to the textbox.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int startAt = 1) {
             PowerPointParagraph paragraph = AddParagraph(text);
             paragraph.SetNumbered(style, startAt);
@@ -136,6 +138,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered item to the textbox using the default numbering style.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointParagraph AddNumberedItem(string text, int startAt = 1) {
             PowerPointParagraph paragraph = AddParagraph(text);
             paragraph.SetNumbered(startAt);

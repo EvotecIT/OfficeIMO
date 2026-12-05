@@ -73,6 +73,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a slide using a layout type.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointSlide AddSlide(PowerPointSlideLayoutType layoutType, int masterIndex = 0) {
             int layoutIndex = GetLayoutIndex(layoutType, masterIndex);
             return AddSlide(masterIndex, layoutIndex);
@@ -81,6 +82,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a slide using a layout name.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointSlide AddSlide(string layoutName, int masterIndex = 0, bool ignoreCase = true) {
             int layoutIndex = GetLayoutIndex(layoutName, masterIndex, ignoreCase);
             return AddSlide(masterIndex, layoutIndex);

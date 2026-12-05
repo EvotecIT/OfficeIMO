@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class PowerPointImage {
         private const int Drawing = OfficeXmlNamespaces.DrawingML;
 
