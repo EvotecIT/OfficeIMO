@@ -182,15 +182,28 @@ internal static partial class TableDetector {
     }
 
     private static double[] DistinctRulingCoordinates(List<double> coordinates, PdfUnderstandingPageContext context) {
-        double[] ordered = PdfAdvancedUnderstandingStages.CopyAndSort(context, coordinates,
-            static (first, second) => first.CompareTo(second));
-        var distinct = new List<double>();
-        foreach (double coordinate in ordered) {
-            context.ConsumeWork();
-            if (distinct.Count == 0 || !Near(coordinate, distinct[distinct.Count - 1])) distinct.Add(coordinate);
+        int count = coordinates.Count;
+        if (count == 0) return Array.Empty<double>();
+        double[] ordered = System.Buffers.ArrayPool<double>.Shared.Rent(count);
+        try {
+            coordinates.CopyTo(ordered);
+            // Charges the copy a separate sorted array would make.
+            context.ConsumeWork(count);
+            PdfAdvancedUnderstandingStages.SortInPlace(context, ordered, 0, count, s_coordinateOrder);
+            int distinct = 0;
+            for (int index = 0; index < count; index++) {
+                context.ConsumeWork();
+                if (distinct == 0 || !Near(ordered[index], ordered[distinct - 1])) ordered[distinct++] = ordered[index];
+            }
+            var result = new double[distinct];
+            Array.Copy(ordered, result, distinct);
+            return result;
+        } finally {
+            System.Buffers.ArrayPool<double>.Shared.Return(ordered);
         }
-        return distinct.ToArray();
     }
+
+    private static readonly Comparison<double> s_coordinateOrder = static (first, second) => first.CompareTo(second);
 
     private static bool HasOnlyGridRulings(IReadOnlyList<PdfTableRuling> rulings,
         double[] x, double[] y, PdfUnderstandingPageContext context) {
