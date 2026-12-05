@@ -103,7 +103,7 @@ public class PdfPageAttributeIncrementalTests {
     [InlineData(2)]
     [InlineData(3)]
     public void Certification_BlocksRotationAndBoxesAtEveryPermissionLevel(int permissionLevel) {
-        byte[] source = PdfITextInspiredCoverageTests.BuildDocMdpFormPdf(permissionLevel);
+        byte[] source = PdfFormAndIncrementalUpdateCoverageTests.BuildDocMdpFormPdf(permissionLevel);
         PdfDocument document = PdfDocument.Load(source);
         PdfMutationPlan plan = document.PlanMutation(PdfMutationOperation.ModifyPageAttributes);
         Assert.Equal(PdfMutationExecutionMode.Blocked, plan.ExecutionMode);
