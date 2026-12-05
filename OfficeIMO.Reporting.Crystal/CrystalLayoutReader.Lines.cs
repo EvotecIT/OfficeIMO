@@ -7,7 +7,8 @@ internal sealed partial class CrystalLayoutReader {
     private ReportHorizontalRule? ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType,
         int bandIndex, bool printAtPageBottom) {
         var drawing = source.ReadRecord(0x00a9, Schema);
-        var (width, height) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema));
+        bool legacyLine = _isVersionTen && !_subreport;
+        var (width, height) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema), allowLegacyHorizontal: legacyLine);
         bool vertical = width == 0 && height > 0;
         Require(height == 0 || vertical, "Non-horizontal drawing line");
         int endSection = drawing.ReadUInt16();
@@ -23,7 +24,7 @@ internal sealed partial class CrystalLayoutReader {
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         }
         Require(ReadObjectFormat(records, out bool canGrow, vertical ? AnchoredObjectFormatTail : null,
-            conditionCount: vertical ? 11 : 14) == 0 && !canGrow, "Drawing line options");
+            conditionCount: vertical ? 11 : 14, allowLegacyProperties: !vertical) == 0 && !canGrow, "Drawing line options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         byte[] edges = border.ReadBytes(4);
@@ -44,7 +45,7 @@ internal sealed partial class CrystalLayoutReader {
             return null;
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
-        bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0);
+        bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0) || (legacyLine && bandType == 0x0095);
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle) {
             CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
         };

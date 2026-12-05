@@ -77,7 +77,7 @@ internal sealed partial class RdlWriter {
                 "Growing Crystal report-header text uses the RDL renderer's line measurement. The body can start at a different position.",
                 name, lossKind: OfficeConversionLossKind.Approximation));
         }
-        if (text.TruncateWrappedLines) {
+        if (text.TruncateWrappedLines || text.HasNumericClipping) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_FIXED_TEXT", OfficeDiagnosticSeverity.Information,
                 "The exported textbox has fixed height. Line wrapping and truncation depend on the RDL renderer.",
                 name, lossKind: OfficeConversionLossKind.Approximation));

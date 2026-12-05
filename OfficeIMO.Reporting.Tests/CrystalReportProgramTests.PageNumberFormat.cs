@@ -46,8 +46,15 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
+    [Fact]
+    public void NativeCrystalTenCannotSilentlyIgnoreClippingOnAnEmbeddedPageNumber() {
+        var failure = Assert.Throws<ReportException>(() => ReadPageNumberFormat(true, ",", ".", legacyClippedEmbedded: true));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Clipped, signed, or custom zero values", failure.Message, StringComparison.Ordinal);
+    }
+
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageNumberFormat(
-        bool grouped, string groupSeparator, string decimalSeparator) {
+        bool grouped, string groupSeparator, string decimalSeparator, bool legacyClippedEmbedded = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat(byte area) => Record(0x00ff,
             Record(0x00fe, [area], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
@@ -55,17 +62,18 @@ public sealed partial class CrystalReportProgramTests {
         byte[] OpenArea(byte area, bool hasBand) => [
             .. Record(0x008a, Dword(0), Word(hasBand ? 1 : 0)), .. Record(0x009c), .. SectionFormat(area)
         ];
-        byte[] formats = [
+        byte[] Formats(bool allowClipping = false) => [
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset), .. Record(0x00f9),
             .. Record(0x00f9, Record(0x00f8, Word(0), [1], Word(grouped ? 1 : 0), Word(1), Word(0),
                 [11, 0], Word(0), [0], Name(groupSeparator), Name(decimalSeparator), Name(string.Empty),
-                new byte[6], Name("<Default Format>"), [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), UnsetTextReferences(14)),
+                Word(allowClipping ? 1 : 0), new byte[4], Name("<Default Format>"),
+                [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), UnsetTextReferences(14)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5), .. Record(0x00fb), .. Record(0x00eb)
         ];
         byte[] page = Reference("Page Number", 3, 17);
         byte[] standalone = [
             .. Record(0x009f, NativeTextGeometry(1200, 250), page, new byte[6], Word(17), [3]),
-            .. NativeTextProperties(true, unset, left: 0, top: 0), .. NativeTextFont(), .. formats,
+            .. NativeTextProperties(true, unset, left: 0, top: 0), .. NativeTextFont(), .. Formats(),
             .. Record(0x00a0)
         ];
         byte[] embedded = [
@@ -73,7 +81,7 @@ public sealed partial class CrystalReportProgramTests {
             .. NativeTextProperties(true, unset, left: 1400, top: 0, grows: !grouped),
             .. Record(0x00c0, new byte[12], [1], Word(0), Word(2), [0], Dword(65536), [0]),
             .. Record(0x00c2, Name("Page "), Dword(0)), .. NativeTextFont(), .. Record(0x00c3),
-            .. Record(0x00c4, page, new byte[11], [17, 3]), .. NativeTextFont(), .. formats, .. Record(0x00c5),
+            .. Record(0x00c4, page, new byte[11], [17, 3]), .. NativeTextFont(), .. Formats(legacyClippedEmbedded), .. Record(0x00c5),
             .. Record(0x00c1), .. Record(0x00a6)
         ];
         byte[] detail = [
@@ -92,7 +100,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0095, Record(0x008c, Dword(600), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(4),
             .. detail, .. Record(0x0096), .. Record(0x008b), .. OpenArea(4, false), .. Record(0x008b), .. Record(0x0087)
         ];
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32), .. layout];
+        byte[] source = [.. (legacyClippedEmbedded ? Record(0x0064, Word(10), Word(2), new byte[3], Name("Legacy report")) : []),
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);

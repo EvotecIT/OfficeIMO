@@ -24,7 +24,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new short[] { 1, 2 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
 
         using var output = new MemoryStream();
-        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT");
         var report = XDocument.Load(output);
         XNamespace ns = report.Root!.Name.Namespace;
         Assert.Contains(report.Descendants(ns + "Value"), value => value.Value == "Labels");

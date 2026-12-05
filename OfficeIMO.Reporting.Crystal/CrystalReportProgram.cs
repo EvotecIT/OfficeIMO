@@ -195,7 +195,9 @@ internal sealed partial class CrystalReportProgram {
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
-            BindCrossTabs()) { VariableCount = _declaredVariables?.Count ?? 0, IsVersionEleven = isVersionEleven };
+            BindCrossTabs()) {
+                VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen, IsVersionEleven = isVersionEleven
+            };
     }
 
     private void ReadSort(CrystalRecordReader record) {

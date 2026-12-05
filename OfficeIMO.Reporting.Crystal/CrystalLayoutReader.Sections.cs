@@ -233,7 +233,7 @@ internal sealed partial class CrystalLayoutReader {
             && (underlay == 0 || underlayReportHeader), "Conditional band layout");
         int backgroundRgb = format.ReadSignedInt32();
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
-        bool legacyFormat = _isVersionEleven && !group && format.Remaining == 19;
+        bool legacyFormat = (_isVersionTen || _isVersionEleven) && !group && format.Remaining == 19;
         if (group) {
             Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Extended group band properties");

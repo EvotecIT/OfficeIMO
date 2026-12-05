@@ -183,7 +183,7 @@ public sealed partial class CrystalReportProgramTests {
         int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false, int? underlayReportHeader = null,
         (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
         (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false,
-        byte[]? pageRecords = null) {
+        byte[]? pageRecords = null, bool legacyClippedFields = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -235,7 +235,8 @@ public sealed partial class CrystalReportProgramTests {
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty), grows ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []), conditions ?? Unset(14)),
+                Word(0), Name(string.Empty), grows || legacyClippedFields ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
+                conditions ?? Unset(legacyClippedFields ? 11 : 14)),
             .. Record(0x00ed, Record(0x00ec, border?.Sides ?? new byte[4], new byte[6], Dword(border?.Color ?? 0), Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
             .. Record(0x0101, Record(0x0100, Dword(0)), Unset(6)),
@@ -244,7 +245,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00f9),
             .. (numeric ? Record(0x00f9, Record(0x00f8, Word(0), [1], Word(separators.HasValue ? 1 : 0), Word(1), Word(2),
                 [9, 0], Word(0), [0], Name(separators?.Group ?? ","), Name(separators?.Decimal ?? "."),
-                Name(string.Empty), new byte[6], Name("<Default Format>")), Unset(14)) : Record(0x00f9)),
+                Name(string.Empty), Word(legacyClippedFields ? 1 : 0), new byte[4], Name("<Default Format>"),
+                legacyClippedFields ? [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] : []), Unset(14)) : Record(0x00f9)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
             .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), Unset(7)),
             .. Record(0x00eb), .. Record(0x00a0)

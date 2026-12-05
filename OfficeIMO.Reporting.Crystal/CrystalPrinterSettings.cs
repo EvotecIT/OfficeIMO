@@ -103,10 +103,22 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     }
 
     internal static bool MatchesMailingLabelSetup(CrystalRecordReader setup) =>
-        setup.Consume(MailingLabelPrefix) && setup.ReadRecord(0x0151, Schema).Remaining == 0
-        && setup.Consume([0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
-        && setup.ReadRecord(0x0165, Schema).Remaining == 0
+        setup.Consume(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
         && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+
+    internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup) {
+        if (setup.Remaining != 80) return false;
+        byte[] prefix = setup.ReadBytes(MailingLabelPrefix.Length);
+        if (prefix[13] is not (0 or 1)) return false;
+        prefix[13] = 1;
+        return prefix.SequenceEqual(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
+            && setup.Matches([0, 0, 0, 0, 0, 0]);
+    }
+
+    private static bool ConsumeCompactSetupMarkers(CrystalRecordReader setup) =>
+        setup.ReadRecord(0x0151, Schema).Remaining == 0
+        && setup.Consume([0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
+        && setup.ReadRecord(0x0165, Schema).Remaining == 0;
 
     // The known extended PageSetup payload follows the four margins.
     private static readonly byte[] PageSetupTail = [

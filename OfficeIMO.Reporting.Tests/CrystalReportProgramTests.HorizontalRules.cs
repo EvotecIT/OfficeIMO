@@ -212,13 +212,15 @@ public sealed partial class CrystalReportProgramTests {
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
     }
 
-    private static byte[] NativeHorizontalRuleRecord(int end, int top, int width, int bgr = 0, byte style = 1) => [
+    private static byte[] NativeHorizontalRuleRecord(int end, int top, int width, int bgr = 0, byte style = 1, bool legacy = false) => [
         .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
-            Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
+            Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0],
+            legacy ? [] : Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
             Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
         .. Record(0x00be, Word(400), Word(top)),
         .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
-            Word(0), Name(string.Empty)), UnsetTextReferences(14)),
+            Word(0), Name(string.Empty), legacy ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
+            UnsetTextReferences(legacy ? 11 : 14)),
         .. Record(0x00ed, Record(0x00ec, [0, 0, style, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
             [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
         .. Record(0x00ab)

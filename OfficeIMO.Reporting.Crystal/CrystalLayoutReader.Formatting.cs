@@ -8,12 +8,13 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
-        int conditionCount = 14, bool allowZeroExtension = false) =>
-        ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount, allowZeroExtension);
+        int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false) =>
+        ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount, allowZeroExtension,
+            allowLegacyProperties: allowLegacyProperties);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
-        bool validateGrowthOptions = false, bool supportsDisplayString = false) {
+        bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
@@ -26,6 +27,12 @@ internal sealed partial class CrystalLayoutReader {
         canGrow = grow == 1;
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        if (allowLegacyProperties && _isVersionTen && !_subreport && wrapper.Remaining == 11 * 8) {
+            Require(visible == 1 && !canGrow && format.Matches(AnchoredObjectFormatTail), "Legacy object formatting");
+            ReadUnsetReferences(wrapper, 11);
+            visibility = default;
+            return alignment;
+        }
         if (canGrow && validateGrowthOptions) {
             Require(format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
                 && (format.Remaining == 0 || format.Matches([0, 0])), "Growing text object options");
@@ -144,15 +151,17 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
-        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false);
+        bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false, bool ClipOverflow = false);
 
     private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None) {
+        EmbeddedFieldKind embedded = EmbeddedFieldKind.None, bool isPageNumber = false, DataRefreshField dataRefresh = DataRefreshField.None,
+        bool allowLegacyClipping = false) {
         bool requiresNonNegativeInteger = false;
         bool suppressZero = false;
+        bool clipOverflow = false;
         var start = records.ReadRecord(0x00ea, Schema);
         var common = records.ReadRecord(0x00f1, Schema);
         var defaultFormat = common.ReadRecord(0x00f0, Schema);
@@ -189,8 +198,8 @@ internal sealed partial class CrystalLayoutReader {
             ReadGroupPercentageFormat(numeric);
             numberCulture = CultureInfo.GetCultureInfo("en-US");
         } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
-            (numberFormat, numberCulture, suppressZero) =
-                ReadNumberFormat(numeric, type, isPageNumber, embedded == EmbeddedFieldKind.Calculated, out requiresNonNegativeInteger);
+            (numberFormat, numberCulture, suppressZero, clipOverflow) = ReadNumberFormat(numeric, type, isPageNumber,
+                embedded == EmbeddedFieldKind.Calculated, allowLegacyClipping, out requiresNonNegativeInteger);
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
@@ -236,7 +245,7 @@ internal sealed partial class CrystalLayoutReader {
         var end = records.ReadRecord(0x00eb, Schema);
         Require(!(strictEmbedded || dataRefresh != DataRefreshField.None) || end.Remaining == 0, "Field format boundary");
         return new FieldPrintFormat(explicitFormat ?? numberFormat, numberCulture, gregorianDate, requiresNonNegativeInteger,
-            suppressZero, appendTwelveHourClock);
+            suppressZero, appendTwelveHourClock, clipOverflow);
     }
 
     private void ReadTwelveHourClock(CrystalRecordReader wrapper) {
@@ -307,8 +316,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Additional group percentage formatting");
     }
 
-    private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper,
-        CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, out bool requiresNonNegativeInteger) {
+    private (string Format, CultureInfo? NumberCulture, bool SuppressZero, bool ClipOverflow) ReadNumberFormat(CrystalRecordReader wrapper,
+        CrystalSavedFieldType type, bool isPageNumber, bool embeddedCalculated, bool allowLegacyClipping, out bool requiresNonNegativeInteger) {
         var format = wrapper.ReadRecord(0x00f8, Schema);
         int zeroStyle = format.ReadUInt16();
         bool suppressZero = zeroStyle == 1 && type == CrystalSavedFieldType.Number && !isPageNumber;
@@ -339,11 +348,13 @@ internal sealed partial class CrystalLayoutReader {
         string inactiveSymbol = ReadString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
         Require(!digitsOnly || inactiveSymbol is "" or "$", "Digits-only currency symbol");
-        Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
+        int clip = format.ReadUInt16();
+        bool clipOverflow = clip == 1 && allowLegacyClipping;
+        Require((clip == 0 || clipOverflow) && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         ReadUnsetReferences(wrapper, 14);
         Require(!integral || inactiveSymbol == "$", "Integral field currency symbol");
-        Require(!(isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
+        Require(!(clipOverflow || isPageNumber || integral || digitsOnly) || (wrapper.Remaining == 0
             && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
         // A separate negative format section controls display while the bound value remains signed.
         string pattern = (digitsOnly, bracketed, grouping) switch {
@@ -358,6 +369,6 @@ internal sealed partial class CrystalLayoutReader {
             if (decimalComma) numberCulture = CultureInfo.GetCultureInfo("de-DE");
             else if (isPageNumber || digitsOnly) numberCulture = CultureInfo.GetCultureInfo("en-US");
         }
-        return (pattern, numberCulture, suppressZero);
+        return (pattern, numberCulture, suppressZero, clipOverflow);
     }
 }

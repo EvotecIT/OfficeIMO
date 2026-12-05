@@ -25,7 +25,7 @@ internal sealed partial class CrystalLayoutReader {
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
-            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095);
+            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095, allowLegacyProperties: true);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -108,8 +108,11 @@ internal sealed partial class CrystalLayoutReader {
             _usesCalibriDetails |= font.Name == "Calibri" && visibility is not { Suppressed: true, Condition: null };
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17),
-                dataRefresh: dataRefresh);
+            bool isPageNumber = field is ("Page Number", 3, 17);
+            formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,
+                allowLegacyClipping: _isVersionTen && !_subreport && (fieldType == CrystalSavedFieldType.Number || isPageNumber));
+            clipOverflow = formatting.ClipOverflow;
+            _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
                 Require(display.DisplayFieldType == fieldType && field.Pool is 0 or 1
                     && !(field.Pool == 1 && field.Index == _printCounterOrdinal) && !expression.DependsOnPage
@@ -151,6 +154,7 @@ internal sealed partial class CrystalLayoutReader {
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,
+                HasNumericClipping = formatting.ClipOverflow,
                 GregorianDate = formatting.GregorianDate,
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
@@ -398,10 +402,11 @@ internal sealed partial class CrystalLayoutReader {
 
     private static readonly byte[] AnchoredObjectFormatTail = [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
 
-    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry) {
+    private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyHorizontal = false) {
         var size = ReadObjectSize(geometry, signedHeight: true);
+        bool shortGeometry = size is (0, > 0) || allowLegacyHorizontal && size is (> 0, 0) && geometry.Remaining == 13;
         Require(geometry.Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]) &&
-            (size is (0, > 0) ? geometry.Remaining == 0
+            (shortGeometry ? geometry.Remaining == 0
                 : geometry.Matches([255, 255, 255, 255, 255, 255, 255, 255])), "Drawing object metadata");
         return size;
     }

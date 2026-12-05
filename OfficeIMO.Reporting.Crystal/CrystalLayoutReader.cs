@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
+    private readonly bool _isVersionTen;
     private readonly bool _isVersionEleven;
     private readonly ReportBandKind? _embeddedBand;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
@@ -32,6 +33,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPageScope;
     private bool _usesImpactTitle;
     private bool _usesCalibriDetails;
+    private bool _usesNumericClipping;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private bool _placedPrintCounter;
@@ -64,6 +66,7 @@ internal sealed partial class CrystalLayoutReader {
         _limits = limits;
         _token = token;
         _subreport = subreport;
+        _isVersionTen = compiled.IsVersionTen;
         _isVersionEleven = compiled.IsVersionEleven;
         _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;
@@ -86,6 +89,7 @@ internal sealed partial class CrystalLayoutReader {
         int pageSetupCount = 0;
         bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
+        bool legacyPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
         int paperWidth = 0;
@@ -116,14 +120,17 @@ internal sealed partial class CrystalLayoutReader {
                     mailingLabelSetup |= mailingLabel;
                     letterPageRectangleSetup |= pageSetupMode == 6;
                     margins = new int[4];
+                    bool allMarginsDefault = true;
                     for (int i = 0; i < margins.Length; i++) {
                         int margin = value.ReadSignedInt32();
+                        allMarginsDefault &= margin == int.MinValue;
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
                     }
                     Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
                         "Letter page-rectangle setup options");
                     Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
+                    legacyPrinterPaper = _isVersionTen && !_subreport && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
@@ -197,6 +204,11 @@ internal sealed partial class CrystalLayoutReader {
             Require(pageSetupCount == 1 && paperRectangleCount <= 1 && printer is null, "Mailing label paper setup");
             if (!hasPaperRectangle && defaultPaperTwips is { } supplied) (paperWidth, paperHeight) = supplied;
         }
+        if (legacyPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
+            && defaultPaperTwips is { } legacyPaper) {
+            Require(CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!), "Legacy default-printer page setup options");
+            (paperWidth, paperHeight) = legacyPaper;
+        }
         double width = Points(paperWidth);
         double height = Points(paperHeight);
         Require(!letterPageRectangleSetup ||
@@ -223,6 +235,7 @@ internal sealed partial class CrystalLayoutReader {
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
             Require(detailColumns is null, "Combined cross-tab and detail columns");
+            Require(!_usesNumericClipping, "Combined cross-tab and numeric clipping");
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
@@ -295,7 +308,10 @@ internal sealed partial class CrystalLayoutReader {
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true,
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
             PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray(),
-            RightMarginOverlap = rightMarginOverlap
+            RightMarginOverlap = rightMarginOverlap,
+            PaginationDiagnostic = _usesNumericClipping ? new OfficeDiagnostic("CRYSTAL_PRINT_NUMERIC_CLIPPING",
+                OfficeDiagnosticSeverity.Warning, "Fixed numeric fields use the output renderer's text metrics and clipping behavior.",
+                "Report", lossKind: OfficeConversionLossKind.Approximation) : null
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
