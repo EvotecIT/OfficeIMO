@@ -15,6 +15,43 @@ namespace OfficeIMO.Excel {
             return rowElement == null ? null : TryGetCellInRow(rowElement, row, column);
         }
 
+        /// <summary>
+        /// Reads a stored number as <see cref="double"/> or stored text as <see cref="string"/> the way
+        /// <see cref="ExcelCell.GetValue{T}"/> would, without building a snapshot. Returns false for every other cell
+        /// and type, which then go through the snapshot.
+        /// </summary>
+        internal bool TryGetStoredValue<T>(int row, int column, out T? value) {
+            value = default;
+            if (typeof(T) != typeof(double) && typeof(T) != typeof(string)) return false;
+            MaterializeDeferredDataSetImportIfNeeded();
+            ExcelGridRow? storedRow = TryGetRowElement(row, column);
+            int index = storedRow?.FindCompactCell(column) ?? -1;
+            if (index < 0) return false;
+            ExcelStoredCell cell = storedRow!.CompactCellAt(index);
+            if (!cell.HasValue) return false;
+            string cached = cell.Value!;
+            if (typeof(T) == typeof(double)) {
+                if ((cell.Type != ExcelStoredCellType.Absent && cell.Type != ExcelStoredCellType.Number)
+                    || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cached, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
+                    return false;
+                }
+                value = (T)(object)number;
+                return true;
+            }
+
+            if (cell.Type == ExcelStoredCellType.SharedString) {
+                value = (T)(object)(TryParseCellTextSharedStringIndex(cached, out int shared)
+                    ? BuildCellTextSharedStringSnapshot().Get(shared) ?? string.Empty
+                    : string.Empty);
+                return true;
+            }
+            if (cell.Type == ExcelStoredCellType.String) {
+                value = (T)(object)Utilities.ExcelSanitizer.DecodeXString(cached);
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Reads a stored cell as <see cref="GetCellValueSnapshot(ExcelGridCell?)"/> reads its DOM form.</summary>
         private ExcelCellData GetStoredCellValueSnapshot(in ExcelStoredCell cell) {
             if (!cell.HasValue) return new ExcelCellData(ExcelCellDataKind.Blank, null);
