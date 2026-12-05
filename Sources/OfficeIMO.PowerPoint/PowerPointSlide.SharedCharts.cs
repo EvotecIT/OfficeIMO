@@ -4,6 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         /// <summary>Adds an editable native chart with the format's default title, size and placement.</summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointChart AddChart(OfficeChartType chartKind, OfficeChartData data) =>
             AddChart(chartKind, data, null);
 
@@ -11,6 +12,7 @@ namespace OfficeIMO.PowerPoint {
         /// Adds a native chart from the shared OfficeIMO chart contract. Supports all shared chart kinds,
         /// per-series combo kinds, and primary or secondary value axes where the selected families are compatible.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options) {
             ArgumentNullException.ThrowIfNull(data);
             var placement = options as PowerPointChartOptions;

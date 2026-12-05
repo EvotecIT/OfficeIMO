@@ -14,6 +14,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a table with the specified rows, columns and physical bounds.
         ///     Omitted geometry uses the canonical content frame below the title.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTable AddTable(int rows, int columns, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null) {
             bool automatic = !left.HasValue && !top.HasValue && !width.HasValue && !height.HasValue;
@@ -108,6 +109,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a table with a style preset applied.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTable AddTable(int rows, int columns, PowerPointTableStylePreset preset, OfficeLength? left = null,
             OfficeLength? top = null, OfficeLength? width = null, OfficeLength? height = null) {
             PowerPointTable table = AddTable(rows, columns, left, top, width, height);
@@ -118,6 +120,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a table with a table style name applied.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTable AddTable(int rows, int columns, string styleName, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null, bool ignoreCase = true, bool? firstRow = null,
             bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null,
@@ -133,6 +136,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a table using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTable AddTable(int rows, int columns, PowerPointLayoutBox layout) {
             return AddTable(rows, columns, layout.Left, layout.Top, layout.Width, layout.Height);
         }

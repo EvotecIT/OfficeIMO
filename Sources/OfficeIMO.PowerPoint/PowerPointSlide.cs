@@ -108,6 +108,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Notes associated with the slide.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointNotes Notes => _notes ??= new PowerPointNotes(this);
 
         private List<PowerPointShape> ShapeList {

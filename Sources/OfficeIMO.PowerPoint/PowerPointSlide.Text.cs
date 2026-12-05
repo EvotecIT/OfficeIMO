@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a title textbox to the slide.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextBox AddTitle(string text, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(text);
@@ -29,6 +30,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a title textbox using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextBox AddTitle(string text, PowerPointLayoutBox layout) {
             return AddTitle(text, layout.Left, layout.Top, layout.Width, layout.Height);
         }
@@ -36,6 +38,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a textbox with the specified text.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextBox AddTextBox(string text, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null) {
             long nativeLeft = (left ?? OfficeLength.Emus(838200L)).ToEmus();
@@ -73,6 +76,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a textbox using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextBox AddTextBox(string text, PowerPointLayoutBox layout) {
             return AddTextBox(text, layout.Left, layout.Top, layout.Width, layout.Height);
         }
@@ -80,6 +84,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an empty textbox using a layout box.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextBox AddTextBox(PowerPointLayoutBox layout) {
             return AddTextBox(string.Empty, layout.Left, layout.Top, layout.Width, layout.Height);
         }

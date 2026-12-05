@@ -1675,3 +1675,511 @@ static OfficeIMO.PowerPoint.PowerPointTextSearchOptionsFluent.WholeWords(this Of
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.DelayMilliseconds(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, uint value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.DurationMilliseconds(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, uint value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Start(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointTimelineStart value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.AccessibilityTitle(string? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.AltText(string? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Blur(OfficeIMO.OfficeLength radius, bool grow = false) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Bottom(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Bounds(OfficeIMO.PowerPoint.PowerPointLayoutBox value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.CenterX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.CenterY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Decorative(bool value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.FillTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Glow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? radius = null, int transparencyPercent = 30) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Height(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Model.get -> OfficeIMO.PowerPoint.PowerPointAutoShape!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.OutlineColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.OutlineDash(OfficeIMO.PowerPoint.PowerPointLineDashStyle? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.OutlineTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.OutlineWidth(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Position(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Reflection(OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double directionDegrees = 270, double fadeDirectionDegrees = 90, int startOpacityPercent = 50, int endOpacityPercent = 0, int startPositionPercent = 0, int endPositionPercent = 100, OfficeIMO.PowerPoint.PowerPointRectangleAlignment? alignment = null, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Right(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Rotation(double? value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Shadow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.SoftEdges(OfficeIMO.OfficeLength radius) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Top(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.VerticalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointAutoShapeScope.Width(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointAutoShapeScope!
+OfficeIMO.PowerPoint.PowerPointChartScope
+OfficeIMO.PowerPoint.PowerPointChartScope.Accessibility(string! alternativeText, string? dataSummary = null, bool includeDataSummary = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.AccessibilityTitle(string? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.AltText(string? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Blur(OfficeIMO.OfficeLength radius, bool grow = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Bottom(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Bounds(OfficeIMO.PowerPoint.PowerPointLayoutBox value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.BubbleSizing(uint scalePercent, OfficeIMO.Drawing.OfficeChartBubbleSizeMode sizeMode) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisGridlines(bool showMajor = true, bool showMinor = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisLabelRotation(double rotationDegrees) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisReverseOrder(bool reverseOrder = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisTitle(string! title) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CenterX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.CenterY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ChartAreaStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelCallouts(bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelLeaderLines(bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelPosition(OfficeIMO.Drawing.OfficeChartDataLabelPosition position) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelSeparator(string? separator) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelShapeStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelTemplate(OfficeIMO.PowerPoint.PowerPointChartDataLabelTemplate! template) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.DataLabels(bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Decorative(bool value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.FillTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Glow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? radius = null, int transparencyPercent = 30) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Height(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.LegendTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.LineChartGrouping(OfficeIMO.PowerPoint.PowerPointChartGrouping grouping) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Model.get -> OfficeIMO.PowerPoint.PowerPointChart!
+OfficeIMO.PowerPoint.PowerPointChartScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.OutlineColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.OutlineDash(OfficeIMO.PowerPoint.PowerPointLineDashStyle? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.OutlineTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.OutlineWidth(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.PlotAreaStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Position(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.RadialLayout(OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Reflection(OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double directionDegrees = 270, double fadeDirectionDegrees = 90, int startOpacityPercent = 50, int endOpacityPercent = 0, int startPositionPercent = 0, int endPositionPercent = 100, OfficeIMO.PowerPoint.PowerPointRectangleAlignment? alignment = null, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Right(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Rotation(double? value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisDisplayUnits(double customUnit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisDisplayUnits(double customUnit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisGridlines(bool showMajor = true, bool showMinor = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisLabelRotation(double rotationDegrees) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null, bool? logScale = null, double? logBase = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisTitle(string! title) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterXAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition? crosses = null, double? crossesAt = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisDisplayUnits(double customUnit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisDisplayUnits(double customUnit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisGridlines(bool showMajor = true, bool showMinor = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisLabelRotation(double rotationDegrees) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null, bool? logScale = null, double? logBase = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisTitle(string! title) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ScatterYAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.SecondaryValueAxis(OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Shadow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.SoftEdges(OfficeIMO.OfficeLength radius) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Title(string! title) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.TitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Top(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisCrossBetween(OfficeIMO.Drawing.OfficeChartAxisCrossBetween between) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisDisplayUnits(double customUnit, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisDisplayUnits(double customUnit, string! labelText, bool showLabel = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisGridlines(bool showMajor = true, bool showMinor = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisLabelRotation(double rotationDegrees) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, double? logBase = null, bool? reverseOrder = null, bool? logScale = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisTitle(string! title) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.ValueAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.VerticalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointChartScope.Width(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointChartScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ApplicationProperties(System.Action<OfficeIMO.PowerPoint.PowerPointApplicationProperties!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.DocumentValidationError(OfficeIMO.OfficeOpenXmlValidationError! item) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.DocumentValidationErrors(System.Collections.Generic.IEnumerable<OfficeIMO.OfficeOpenXmlValidationError!>! items) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.GridSpacing(OfficeIMO.OfficeLength horizontal, OfficeIMO.OfficeLength vertical) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.GridSpacingX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.GridSpacingY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Guides(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointGuideInfo>! guides) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Model.get -> OfficeIMO.PowerPoint.PowerPointDocument!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Properties(System.Action<OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Slide(OfficeIMO.PowerPoint.PowerPointSlideLayoutType layoutType, int masterIndex = 0, System.Action<OfficeIMO.PowerPoint.PowerPointSlideScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Slide(System.Action<OfficeIMO.PowerPoint.PowerPointSlideScope!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Slide(int masterIndex = 0, int layoutIndex = 0, System.Action<OfficeIMO.PowerPoint.PowerPointSlideScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.Slide(string! layoutName, int masterIndex = 0, bool ignoreCase = true, System.Action<OfficeIMO.PowerPoint.PowerPointSlideScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.SlideSize(System.Action<OfficeIMO.PowerPoint.PowerPointSlideSize!>! configure) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.SnapToGrid(bool value = true) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColor(OfficeIMO.PowerPoint.PowerPointThemeColor color, string! hexValue, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColorForAllMasters(OfficeIMO.PowerPoint.PowerPointThemeColor color, string! hexValue) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColors(System.Collections.Generic.IDictionary<OfficeIMO.PowerPoint.PowerPointThemeColor, string!>! colors, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColorsForAllMasters(System.Collections.Generic.IDictionary<OfficeIMO.PowerPoint.PowerPointThemeColor, string!>! colors) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeFonts(OfficeIMO.PowerPoint.PowerPointThemeFontSet fonts, int masterIndex = 0, bool keepExistingWhenNull = true) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeFontsForAllMasters(OfficeIMO.PowerPoint.PowerPointThemeFontSet fonts, bool keepExistingWhenNull = true) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeLatinFonts(string! majorLatin, string! minorLatin, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeLatinFontsForAllMasters(string! majorLatin, string! minorLatin) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeName(string! name, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeName(string! value) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeNameForAllMasters(string! name) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(System.IO.Stream! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(byte[]! project, long maximumBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
+OfficeIMO.PowerPoint.PowerPointImageScope
+OfficeIMO.PowerPoint.PowerPointImageScope.AccessibilityTitle(string? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.AltText(string? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.BlackWhiteThreshold(int? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Blur(OfficeIMO.OfficeLength radius, bool grow = false) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Bottom(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Bounds(OfficeIMO.PowerPoint.PowerPointLayoutBox value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.CenterX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.CenterY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Decorative(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.FillTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Glow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? radius = null, int transparencyPercent = 30) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.GrayScale(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Height(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.LuminanceBrightness(int? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.LuminanceContrast(int? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Model.get -> OfficeIMO.PowerPoint.PowerPointImage!
+OfficeIMO.PowerPoint.PowerPointImageScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.OutlineColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.OutlineDash(OfficeIMO.PowerPoint.PowerPointLineDashStyle? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.OutlineTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.OutlineWidth(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Position(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.RecolorColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Reflection(OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double directionDegrees = 270, double fadeDirectionDegrees = 90, int startOpacityPercent = 50, int endOpacityPercent = 0, int startPositionPercent = 0, int endPositionPercent = 100, OfficeIMO.PowerPoint.PowerPointRectangleAlignment? alignment = null, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Right(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Rotation(double? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Shadow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.SoftEdges(OfficeIMO.OfficeLength radius) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Top(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.TransparentColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.VerticalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointImageScope.Width(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointImageScope!
+OfficeIMO.PowerPoint.PowerPointNotesScope
+OfficeIMO.PowerPoint.PowerPointNotesScope.Model.get -> OfficeIMO.PowerPoint.PowerPointNotes!
+OfficeIMO.PowerPoint.PowerPointNotesScope.Text(string! value) -> OfficeIMO.PowerPoint.PowerPointNotesScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Alignment(OfficeIMO.PowerPoint.PowerPointTextAlignment alignment) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Alignment(OfficeIMO.PowerPoint.PowerPointTextAlignment? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BackgroundColor(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Bold(bool isBold = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Bullet(char bulletChar = '•') -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BulletFontFamily(string! fontFamily) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BulletSize(OfficeIMO.OfficeLength size) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BulletSize(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BulletSizePercent(int percent) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.BulletSizePercent(int? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.FontFamily(string! fontFamily) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.FontSize(OfficeIMO.OfficeLength size) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Hanging(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Indent(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Indent(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Italic(bool isItalic = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LeftMargin(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LeftMargin(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Level(int level) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Level(int? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacing(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacing(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacingMultiplier(double multiplier) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.LineSpacingMultiplier(double? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Model.get -> OfficeIMO.PowerPoint.PowerPointParagraph!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(OfficeIMO.PowerPoint.PowerPointNumberingScheme style) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int startAt = 1) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Numbered(int startAt = 1) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.RightToLeft(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.SpaceAfter(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.SpaceAfter(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.SpaceBefore(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.SpaceBefore(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Strikethrough(bool strikethrough = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.TabStops(System.Collections.Generic.IEnumerable<OfficeIMO.PowerPoint.PowerPointTabStop!>! tabStops) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Text(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointTextRunScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.Underline(bool underline = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundColor(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundGradient(OfficeIMO.OfficeColor startColor, OfficeIMO.OfficeColor endColor, double angleDegrees = 135) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundImage(System.IO.Stream! image, OfficeIMO.Drawing.OfficeImageFormat imageType) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundImage(string! imagePath) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.BackgroundNoFill() -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.PowerPoint.PowerPointChartScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.PowerPoint.PowerPointChartScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationSound(OfficeIMO.PowerPoint.PowerPointShape! shape, System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav", bool stopExistingSounds = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationSound(OfficeIMO.PowerPoint.PowerPointShape! shape, string! audioPath, bool stopExistingSounds = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.ClassicAnimationStopsSound(OfficeIMO.PowerPoint.PowerPointShape! shape, bool value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Ellipse(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? name = null, System.Action<OfficeIMO.PowerPoint.PowerPointAutoShapeScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Image(System.IO.Stream! image, OfficeIMO.Drawing.OfficeImageFormat imageType, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointImageScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Image(System.IO.Stream! image, OfficeIMO.Drawing.OfficeImageFormat imageType, OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointImageScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Image(string! imagePath, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointImageScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Image(string! imagePath, OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointImageScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Layout(OfficeIMO.PowerPoint.PowerPointSlideLayout! layout) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Layout(OfficeIMO.PowerPoint.PowerPointSlideLayoutType layoutType, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Layout(System.Action<OfficeIMO.PowerPoint.PowerPointSlideLayout!>! configure) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Layout(int masterIndex, int layoutIndex) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Layout(string! layoutName, int masterIndex = 0, bool ignoreCase = true) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Line(OfficeIMO.OfficeLength startX, OfficeIMO.OfficeLength startY, OfficeIMO.OfficeLength endX, OfficeIMO.OfficeLength endY, string? name = null, System.Action<OfficeIMO.PowerPoint.PowerPointAutoShapeScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Model.get -> OfficeIMO.PowerPoint.PowerPointSlide!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Notes(System.Action<OfficeIMO.PowerPoint.PowerPointNotesScope!>! configure) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Rectangle(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string? name = null, System.Action<OfficeIMO.PowerPoint.PowerPointAutoShapeScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Shape(OfficeIMO.Drawing.OfficePresetShapeType shapeType, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? name = null, System.Action<OfficeIMO.PowerPoint.PowerPointAutoShapeScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table(System.Action<OfficeIMO.PowerPoint.PowerPointTableBuilder!>! compose) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table(int rows, int columns, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table(int rows, int columns, OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table(int rows, int columns, OfficeIMO.PowerPoint.PowerPointTableStylePreset preset, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table(int rows, int columns, string! styleName, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool ignoreCase = true, bool? firstRow = null, bool? lastRow = null, bool? firstColumn = null, bool? lastColumn = null, bool? bandedRows = null, bool? bandedColumns = null, System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Table<T>(System.Collections.Generic.IEnumerable<T>! rows, OfficeIMO.OfficeTableOptions? options = null, System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TextBox(OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TextBox(string! text, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TextBox(string! text, OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Title(string! text, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Title(string! text, OfficeIMO.PowerPoint.PowerPointLayoutBox layout, System.Action<OfficeIMO.PowerPoint.PowerPointTextBoxScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.Transition(OfficeIMO.PowerPoint.PowerPointSlideTransition value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionAdvanceAfterSeconds(double? value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionAdvanceOnClick(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionDurationSeconds(double? value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav", bool loop = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionSound(string! audioPath, bool loop = false) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointSlideScope.TransitionSpeed(OfficeIMO.PowerPoint.PowerPointSlideTransitionSpeed? value) -> OfficeIMO.PowerPoint.PowerPointSlideScope!
+OfficeIMO.PowerPoint.PowerPointTableBuilder
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Columns(int count) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Configure(System.Action<OfficeIMO.PowerPoint.PowerPointTableScope!>! configure) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Header(System.Action<OfficeIMO.PowerPoint.PowerPointTableRowBuilder!>! row) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Header(params string![]! cells) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Row(System.Action<OfficeIMO.PowerPoint.PowerPointTableRowBuilder!>! row) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableBuilder.Row(params string![]! cells) -> OfficeIMO.PowerPoint.PowerPointTableBuilder!
+OfficeIMO.PowerPoint.PowerPointTableCellScope
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Bold(bool bold = true) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.BorderColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Borders(OfficeIMO.PowerPoint.PowerPointTableCellBorders borders, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null, OfficeIMO.PowerPoint.PowerPointLineDashStyle? dash = null) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Color(OfficeIMO.OfficeColor? color) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.FontFamily(string? fontFamily) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.FontSize(OfficeIMO.OfficeLength? fontSize) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.HorizontalAlignment(OfficeIMO.PowerPoint.PowerPointTextAlignment? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Italic(bool italic = true) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Merge((int rows, int columns) value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Model.get -> OfficeIMO.PowerPoint.PowerPointTableCell!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.NoFill(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.PaddingBottom(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.PaddingLeft(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.PaddingRight(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.PaddingTop(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.Text(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointTextRunScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.TextAutoFit(OfficeIMO.PowerPoint.PowerPointTextAutoFit fit, OfficeIMO.PowerPoint.PowerPointTextAutoFitOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.TextAutoFit(OfficeIMO.PowerPoint.PowerPointTextAutoFit? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.TextAutoFitOptions(OfficeIMO.PowerPoint.PowerPointTextAutoFitOptions? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableCellScope.VerticalAlignment(OfficeIMO.PowerPoint.PowerPointTextVerticalAlignment? value) -> OfficeIMO.PowerPoint.PowerPointTableCellScope!
+OfficeIMO.PowerPoint.PowerPointTableRowBuilder
+OfficeIMO.PowerPoint.PowerPointTableRowBuilder.Cell(System.Action<OfficeIMO.PowerPoint.PowerPointTableCellScope!>! configure) -> OfficeIMO.PowerPoint.PowerPointTableRowBuilder!
+OfficeIMO.PowerPoint.PowerPointTableRowBuilder.Cell(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointTableCellScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTableRowBuilder!
+OfficeIMO.PowerPoint.PowerPointTableScope
+OfficeIMO.PowerPoint.PowerPointTableScope.AccessibilityTitle(string? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.AltText(string? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.BandedColumns(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.BandedRows(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Blur(OfficeIMO.OfficeLength radius, bool grow = false) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Bottom(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Bounds(OfficeIMO.PowerPoint.PowerPointLayoutBox value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CellAlignment(OfficeIMO.PowerPoint.PowerPointTextAlignment? horizontal, OfficeIMO.PowerPoint.PowerPointTextVerticalAlignment? vertical) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CellAlignment(OfficeIMO.PowerPoint.PowerPointTextAlignment? horizontal, OfficeIMO.PowerPoint.PowerPointTextVerticalAlignment? vertical, int startRow, int endRow, int startColumn, int endColumn) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CellBorders(OfficeIMO.PowerPoint.PowerPointTableCellBorders borders, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null, OfficeIMO.PowerPoint.PowerPointLineDashStyle? dash = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CellPadding(OfficeIMO.OfficeLength? left, OfficeIMO.OfficeLength? top, OfficeIMO.OfficeLength? right, OfficeIMO.OfficeLength? bottom) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CellPadding(OfficeIMO.OfficeLength? left, OfficeIMO.OfficeLength? top, OfficeIMO.OfficeLength? right, OfficeIMO.OfficeLength? bottom, int startRow, int endRow, int startColumn, int endColumn) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CenterX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.CenterY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.ColumnWidths(params OfficeIMO.OfficeLength[]! widths) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.ColumnWidthsByRatio(params double[]! ratios) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.ColumnWidthsEvenly() -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Decorative(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.FillTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.FirstColumn(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.FirstRow(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Glow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? radius = null, int transparencyPercent = 30) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.HeaderRow(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Height(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.LastColumn(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.LastRow(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Model.get -> OfficeIMO.PowerPoint.PowerPointTable!
+OfficeIMO.PowerPoint.PowerPointTableScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.OutlineColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.OutlineDash(OfficeIMO.PowerPoint.PowerPointLineDashStyle? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.OutlineTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.OutlineWidth(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Position(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Reflection(OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double directionDegrees = 270, double fadeDirectionDegrees = 90, int startOpacityPercent = 50, int endOpacityPercent = 0, int startPositionPercent = 0, int endPositionPercent = 100, OfficeIMO.PowerPoint.PowerPointRectangleAlignment? alignment = null, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Right(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Rotation(double? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.RowHeights(params OfficeIMO.OfficeLength[]! heights) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.RowHeightsByRatio(params double[]! ratios) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.RowHeightsEvenly() -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Shadow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.SoftEdges(OfficeIMO.OfficeLength radius) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.StyleId(string? value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Top(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.VerticalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTableScope.Width(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTableScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.AccessibilityTitle(string? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.AltText(string? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Blur(OfficeIMO.OfficeLength radius, bool grow = false) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Bold(bool bold = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Bottom(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Bounds(OfficeIMO.PowerPoint.PowerPointLayoutBox value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Bullet(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointParagraphScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.CenterX(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.CenterY(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Color(OfficeIMO.OfficeColor? color) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Decorative(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.FillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.FillTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.FontFamily(string? fontFamily) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.FontSize(OfficeIMO.OfficeLength? fontSize) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Glow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? radius = null, int transparencyPercent = 30) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Height(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hidden(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.HorizontalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Italic(bool italic = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Language(string! language) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Left(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.LineEnds(OfficeIMO.Drawing.OfficeLineMarkerKind? startType, OfficeIMO.Drawing.OfficeLineMarkerKind? endType, OfficeIMO.PowerPoint.PowerPointLineEndWidth? width = null, OfficeIMO.PowerPoint.PowerPointLineEndLength? length = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Model.get -> OfficeIMO.PowerPoint.PowerPointTextBox!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Name(string? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.NumberedItem(string! text, OfficeIMO.PowerPoint.PowerPointNumberingScheme style, int startAt = 1, System.Action<OfficeIMO.PowerPoint.PowerPointParagraphScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.NumberedItem(string! text, int startAt = 1, System.Action<OfficeIMO.PowerPoint.PowerPointParagraphScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.OutlineColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.OutlineDash(OfficeIMO.PowerPoint.PowerPointLineDashStyle? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.OutlineTransparency(int? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.OutlineWidth(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Paragraph(System.Action<OfficeIMO.PowerPoint.PowerPointParagraphScope!>! configure) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Paragraph(string! text, System.Action<OfficeIMO.PowerPoint.PowerPointParagraphScope!>? configure = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.PlaceholderIndex(uint? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.PlaceholderOrientation(OfficeIMO.PowerPoint.PowerPointPlaceholderDirection? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.PlaceholderSize(OfficeIMO.PowerPoint.PowerPointPlaceholderSize? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.PlaceholderType(OfficeIMO.PowerPoint.PowerPointPlaceholderType? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Position(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Reflection(OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double directionDegrees = 270, double fadeDirectionDegrees = 90, int startOpacityPercent = 50, int endOpacityPercent = 0, int startPositionPercent = 0, int endPositionPercent = 100, OfficeIMO.PowerPoint.PowerPointRectangleAlignment? alignment = null, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Right(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Rotation(double? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Shadow(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? blur = null, OfficeIMO.OfficeLength? distance = null, double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.SoftEdges(OfficeIMO.OfficeLength radius) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Text(string! value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextAutoFit(OfficeIMO.PowerPoint.PowerPointTextAutoFit fit, OfficeIMO.PowerPoint.PowerPointTextAutoFitOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextAutoFit(OfficeIMO.PowerPoint.PowerPointTextAutoFit? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextAutoFitOptions(OfficeIMO.PowerPoint.PowerPointTextAutoFitOptions? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextDirection(OfficeIMO.PowerPoint.PowerPointTextDirection? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextMarginBottom(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextMarginLeft(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextMarginRight(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextMarginTop(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextMargins(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength right, OfficeIMO.OfficeLength bottom) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.TextVerticalAlignment(OfficeIMO.PowerPoint.PowerPointTextVerticalAlignment? value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Top(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.VerticalFlip(bool? value = true) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextBoxScope.Width(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointTextBoxScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope
+OfficeIMO.PowerPoint.PowerPointTextRunScope.BackgroundColor(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.BackgroundColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Baseline() -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.BaselinePercent(double? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Bold(bool isBold = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Capitalization(OfficeIMO.PowerPoint.PowerPointCapitalization? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.CharacterSpacing(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.ClickSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.ClickStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Color(OfficeIMO.OfficeColor? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.FontFamily(string! fontFamily) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.FontSize(OfficeIMO.OfficeLength size) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.FontSize(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(OfficeIMO.PowerPoint.PowerPointSlide! targetSlide, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(System.Uri! uri, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(System.Uri? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Hyperlink(string! url, string? tooltip = null) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.HyperlinkTooltip(string? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.HyperlinkUsesTextColor(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Italic(bool isItalic = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Language(string? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Model.get -> OfficeIMO.PowerPoint.PowerPointTextRun!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.MouseOverSound(System.IO.Stream! audio, string! name, string! contentType = "audio/wav", string! extension = ".wav") -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.MouseOverStopsSound(bool value = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.StrikeStyle(OfficeIMO.PowerPoint.PowerPointStrikeStyle? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Strikethrough(bool strikethrough = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Subscript(double baselinePercent = 25) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Superscript(double baselinePercent = 30) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Text(string! value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.Underline(bool underline = true) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+OfficeIMO.PowerPoint.PowerPointTextRunScope.UnderlineStyle(OfficeIMO.PowerPoint.PowerPointUnderlineStyle? value) -> OfficeIMO.PowerPoint.PowerPointTextRunScope!
+static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! filePath, System.Action<OfficeIMO.PowerPoint.PowerPointDocumentScope!>! compose, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!

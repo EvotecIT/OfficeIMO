@@ -7,6 +7,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an auto shape with the specified geometry.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointAutoShape AddShape(OfficePresetShapeType shapeType, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null, string? name = null) {
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
@@ -66,6 +67,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a rectangle shape.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointAutoShape AddRectangle(OfficeLength left, OfficeLength top, OfficeLength width,
             OfficeLength height, string? name = null) {
             return AddShape(OfficePresetShapeType.Rectangle, left, top, width, height, name);
@@ -74,6 +76,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds an ellipse shape.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointAutoShape AddEllipse(OfficeLength left, OfficeLength top, OfficeLength width,
             OfficeLength height, string? name = null) {
             return AddShape(OfficePresetShapeType.Ellipse, left, top, width, height, name);
@@ -82,6 +85,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a line shape from the specified start and end points.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointAutoShape AddLine(OfficeLength startX, OfficeLength startY, OfficeLength endX,
             OfficeLength endY, string? name = null) {
             long nativeStartX = startX.ToEmus();

@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="masterIndex">Index of the slide master.</param>
         /// <param name="layoutIndex">Index of the slide layout.</param>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointSlide AddSlide(int masterIndex = 0, int layoutIndex = 0) {
             EnsureWritableForSave();
             return AddPackageSlides(1, masterIndex, layoutIndex, useBatchRelationshipIds: false, CancellationToken.None)[0];

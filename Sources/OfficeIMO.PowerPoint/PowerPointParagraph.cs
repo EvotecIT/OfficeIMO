@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Represents a paragraph within a textbox.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class PowerPointParagraph : IPackageElementLifetime {
         private OfficeXmlNode _element;
         private readonly PowerPointPartRef _initialSlidePart;
@@ -180,6 +180,7 @@ namespace OfficeIMO.PowerPoint {
         /// Appends text as a new run and returns that run. Formatting the returned run formats only that text;
         /// line breaks in <paramref name="text"/> stay part of the same run.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public PowerPointTextRun AddText(string text) => InsertRun(text);
 
         /// <summary>
