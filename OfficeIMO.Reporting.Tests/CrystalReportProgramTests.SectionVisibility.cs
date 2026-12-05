@@ -175,7 +175,7 @@ public sealed partial class CrystalReportProgramTests {
         (byte[] Format, byte[] Section)? linkedDetail = null, byte[]? secondHeaderBackground = null,
         (bool PageHeader, bool Detail) suppressBlank = default, bool printReportFooterAtBottom = false,
         (string Name, int Ordinal, bool BottomFirst)? additionalReportFooter = null,
-        (int Color, byte Top)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null,
+        (int Color, byte[] Sides)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null,
         bool pageHeaderObjectsLast = false, bool conditionalFirstReportFooter = false, bool growFirstReportFooter = false,
         int? firstReportFooterTextHeight = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
@@ -208,13 +208,13 @@ public sealed partial class CrystalReportProgramTests {
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
-            byte[]? conditions = null, (int Color, byte Top)? border = null, bool grows = false, int? height = null) => [
+            byte[]? conditions = null, (int Color, byte[] Sides)? border = null, bool grows = false, int? height = null) => [
             .. Record(0x009f, Record(0x009e, Dword(5000), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty), Name(string.Empty),
                 Word(0), Name(string.Empty), grows ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []), conditions ?? Unset(14)),
-            .. Record(0x00ed, Record(0x00ec, [0, 0, border?.Top ?? 0, 0], new byte[6], Dword(border?.Color ?? 0), Dword(-1),
+            .. Record(0x00ed, Record(0x00ec, border?.Sides ?? new byte[4], new byte[6], Dword(border?.Color ?? 0), Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
             .. Record(0x0101, Record(0x0100, Dword(0)), Unset(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),

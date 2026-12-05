@@ -16,7 +16,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. DeclarativeDefinition(extraFields: Field("Caption", CrystalSavedFieldType.String)),
             .. RecordScopedPageLayout(headerName: "Items.Caption", headerPool: 0, headerIndex: 2, includeReportFooter: false,
                 conditionalPageHeader: false, pageHeight: 2240, suppressBlank: (false, true),
-                detailBorder: detailBorder ? (0, (byte)1) : null)];
+                detailBorder: detailBorder ? (0, [0, 0, 1, 0]) : null)];
         using var source = BlankSectionReport(contents);
         var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();

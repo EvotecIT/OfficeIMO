@@ -133,7 +133,8 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportTextItem(new ReportRectangle(left, top, width, height), expressions, font.Size,
             alignment, font.Bold, formatting.Pattern, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
-                FontFamily = font.Name
+                FontFamily = font.Name,
+                BorderRgb = border.Rgb
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,

@@ -272,12 +272,13 @@ public static partial class ReportPdfExtensions {
             double inset = appearance.Frame && !appearance.HairlineFrame ? .5 : 0;
             var box = OfficeShape.Rectangle(bounds.Width - 2 * inset, bounds.Height - 2 * inset);
             box.FillColor = Color(appearance.BackgroundRgb ?? (appearance.Shadow ? 0xffffff : null));
-            box.StrokeColor = appearance.Frame ? OfficeColor.FromRgb(0, 0, 0) : null;
+            box.StrokeColor = appearance.Frame ? Color(appearance.BorderRgb ?? 0) : null;
             box.StrokeWidth = appearance.FrameWidth;
             canvas.Shape(box, OfficeLength.Points(bounds.Left + inset), OfficeLength.Points(bounds.Top + inset));
         }
-        DrawRule(canvas, bounds, bounds.Top, item.Decoration.Top, 1);
-        DrawRule(canvas, bounds, bounds.Top + bounds.Height, item.Decoration.Bottom, -1);
+        int borderRgb = appearance.BorderRgb ?? 0;
+        DrawRule(canvas, bounds, bounds.Top, item.Decoration.Top, 1, borderRgb);
+        DrawRule(canvas, bounds, bounds.Top + bounds.Height, item.Decoration.Bottom, -1, borderRgb);
     }
 
     private static OfficeColor? Color(int? rgb) =>
@@ -292,10 +293,10 @@ public static partial class ReportPdfExtensions {
         canvas.Shape(shape, OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
     }
 
-    private static void DrawRule(PdfPageCanvas canvas, ReportRectangle bounds, double top, ReportLineStyle rule, int inward) {
+    private static void DrawRule(PdfPageCanvas canvas, ReportRectangle bounds, double top, ReportLineStyle rule, int inward, int rgb) {
         int lines = (int)rule;
         for (int i = 0; i < lines; i++) {
-            PaintRule(canvas, bounds, top + (0.25 + i) * inward, 0.5);
+            PaintRule(canvas, bounds, top + (0.25 + i) * inward, 0.5, strokeRgb: rgb);
         }
     }
 

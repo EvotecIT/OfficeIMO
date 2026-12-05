@@ -46,7 +46,7 @@ internal sealed partial class CrystalLayoutReader {
         return alignment;
     }
 
-    private readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill);
+    private readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill, int? Rgb);
 
     private TextBorder ReadTextBorder(CrystalRecordReader records, bool chartObject = false) {
         var wrapper = records.ReadRecord(0x00ed, Schema);
@@ -63,7 +63,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(shadow == 0 || (frame && shadow == 1), "Object shadow");
         int color = border.ReadInt32();
         bool hasVisibleBorder = frame || top != 0 || bottom != 0;
-        Require(color == 0 || (!hasVisibleBorder && color is > 0 and <= 0xffffff), "Unqualified border color");
+        Require(color <= 0xffffff, "Unqualified border color");
         int background = border.ReadSignedInt32();
         Require(background == -1 || background is >= 0 and <= 0xffffff, "Object background color");
         Require(border.Matches([0, 0, 0, 20, 1, 0, chartObject ? (byte)0 : (byte)1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
@@ -72,7 +72,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Extra conditional border properties");
         return new TextBorder(frame ? ReportLineStyle.None : (ReportLineStyle)top,
             frame ? ReportLineStyle.None : (ReportLineStyle)bottom, frame, shadow == 1,
-            background == -1 ? null : ToRgb(background));
+            background == -1 ? null : ToRgb(background), hasVisibleBorder && color != 0 ? ToRgb(color) : null);
     }
 
     private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
