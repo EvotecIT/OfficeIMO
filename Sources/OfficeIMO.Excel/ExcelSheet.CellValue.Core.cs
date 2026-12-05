@@ -355,11 +355,20 @@ namespace OfficeIMO.Excel {
             if (retainsCachedValue) {
                 cellFormula.CalculateCell = true;
             }
-            _excelDocument.MarkFormulaAuthored(
-                ExcelPartRef.WorksheetForMetadata(this).Uri,
-                ExcelA1.CellReference(row, column),
-                retainedCachedValue: retainsCachedValue);
+            _excelDocument.MarkFormulaAuthored(AuthoredFormulaWorksheetUri(), row, column, retainsCachedValue);
             ClearHeaderCacheForCellMutation(row, column);
+        }
+
+        private Uri? _authoredFormulaWorksheetUri;
+
+        /// <summary>The worksheet part's address, made once for as long as the part keeps its name.</summary>
+        private Uri AuthoredFormulaWorksheetUri() {
+            string name = ExcelPartRef.WorksheetForMetadata(this).Name;
+            Uri? uri = _authoredFormulaWorksheetUri;
+            if (uri == null || !string.Equals(uri.OriginalString, name, StringComparison.Ordinal)) {
+                _authoredFormulaWorksheetUri = uri = ExcelPartRef.WorksheetForMetadata(this).Uri;
+            }
+            return uri;
         }
 
         private void CellTimeSpanValueCore(int row, int column, TimeSpan value) {

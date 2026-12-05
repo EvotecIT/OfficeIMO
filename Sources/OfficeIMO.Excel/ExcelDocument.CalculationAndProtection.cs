@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         private readonly ConcurrentDictionary<Uri, long> _formulaRecalculationVersions = new();
         private readonly ConcurrentDictionary<Uri, long> _formulaAuthoredRecalculationVersions = new();
         // Authoring a formula records both versions at once, so one entry per cell holds them.
-        private readonly FormulaCellVersionMap<FormulaAuthoredVersions> _formulaAuthoredVersions = new();
+        private readonly FormulaAuthoredVersionMap _formulaAuthoredVersions = new();
         private readonly FormulaCellVersionMap<long> _formulaCellRecalculationVersions = new();
         private readonly FormulaCellVersionMap<long> _formulaCellDependencyRecalculationVersions = new();
 
@@ -145,7 +145,15 @@ namespace OfficeIMO.Excel {
             bool retainedCachedValue = false) {
             long inputVersion = Interlocked.Read(ref _formulaInputMutationVersion);
             long dependencyVersion = Interlocked.Increment(ref _formulaAuthoredMutationVersion);
-            _formulaAuthoredVersions[(worksheetUri, cellReference)] = new FormulaAuthoredVersions(inputVersion, dependencyVersion);
+            _formulaAuthoredVersions.Set(worksheetUri, cellReference, new FormulaAuthoredVersions(inputVersion, dependencyVersion));
+            if (retainedCachedValue) MarkFormulaInputMutation();
+        }
+
+        /// <summary>Records an authored formula by its cell coordinates, which needs no address text.</summary>
+        internal void MarkFormulaAuthored(Uri worksheetUri, int row, int column, bool retainedCachedValue) {
+            long inputVersion = Interlocked.Read(ref _formulaInputMutationVersion);
+            long dependencyVersion = Interlocked.Increment(ref _formulaAuthoredMutationVersion);
+            _formulaAuthoredVersions.Set(worksheetUri, row, column, new FormulaAuthoredVersions(inputVersion, dependencyVersion));
             if (retainedCachedValue) MarkFormulaInputMutation();
         }
 
@@ -216,9 +224,7 @@ namespace OfficeIMO.Excel {
             if (cellCount <= 4096L) {
                 for (int row = firstRow; row <= lastRow; row++) {
                     for (int column = firstColumn; column <= lastColumn; column++) {
-                        if (_formulaAuthoredVersions.TryGetValue(
-                                (worksheetUri, ExcelA1.CellReference(row, column)),
-                                out FormulaAuthoredVersions authored)
+                        if (_formulaAuthoredVersions.TryGetValue(worksheetUri, row, column, out FormulaAuthoredVersions authored)
                             && authored.Dependency > baseline) {
                             return true;
                         }
@@ -227,11 +233,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            return _formulaAuthoredVersions.Any((key, version) =>
-                version.Dependency > baseline
-                && key.WorksheetUri == worksheetUri
-                && ExcelA1.TryParseCellReferenceFast(key.CellReference, out int row, out int column)
-                && row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn);
+            return _formulaAuthoredVersions.AnyDependencyAfter(worksheetUri, firstRow, firstColumn, lastRow, lastColumn, baseline);
         }
 
         /// <summary>
