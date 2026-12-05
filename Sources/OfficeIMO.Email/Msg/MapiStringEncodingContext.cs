@@ -24,6 +24,9 @@ internal sealed class MapiStringEncodingContext {
         return new MapiStringEncodingContext(new[] { codePage.GetValueOrDefault(1252), 1252 });
     }
 
+    internal MapiStringEncodingContext WithPreferredCodePage(int codePage) =>
+        codePage == PrimaryCodePage ? this : new MapiStringEncodingContext(new[] { codePage }.Concat(_candidateCodePages));
+
     internal static MapiStringEncodingContext Resolve(
         byte[] propertyStream,
         int headerLength,

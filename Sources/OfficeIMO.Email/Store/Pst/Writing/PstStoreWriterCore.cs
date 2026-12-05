@@ -148,7 +148,19 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     }
 
     internal string AddItem(string folderId, EmailDocument document, bool isAssociated,
+        CancellationToken cancellationToken) =>
+        AddItem(folderId, isAssociated, nid => WriteMessage(document, nid, depth: 0, cancellationToken), cancellationToken);
+
+    internal string AddFastTransferItem(string folderId, FastTransferMessage message,
         CancellationToken cancellationToken) {
+        ThrowIfUnavailable();
+        ValidateFastTransferItem(message, 0, cancellationToken);
+        return AddItem(folderId, message.IsAssociated,
+            nid => WriteFastTransferMessage(message, nid, 0, cancellationToken), cancellationToken);
+    }
+
+    private string AddItem(string folderId, bool isAssociated,
+        Func<uint, WrittenMessage> writeMessage, CancellationToken cancellationToken) {
         ThrowIfUnavailable();
         cancellationToken.ThrowIfCancellationRequested();
         if (_itemCount >= _options.MaxItemCount) {
@@ -156,7 +168,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         }
         uint folderNid = ParseFolderId(folderId);
         uint itemNid = AllocateNid(ref _nextMessageIndex, isAssociated ? 0x08U : 0x04U);
-        WrittenMessage message = WriteMessage(document, itemNid, depth: 0, cancellationToken);
+        WrittenMessage message = writeMessage(itemNid);
         _nodes.Add(new PstWriterNode(itemNid, folderNid, message.Context.DataBid,
             message.Context.SubnodeBid));
         IReadOnlyList<MapiProperty> tableProperties = SelectTableProperties(

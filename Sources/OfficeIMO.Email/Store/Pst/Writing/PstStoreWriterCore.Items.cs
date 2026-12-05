@@ -71,11 +71,7 @@ internal sealed partial class PstStoreWriterCore {
                     string.Concat("message/", FormatId(messageNid), "/recipient/",
                         index.ToString(CultureInfo.InvariantCulture)))));
         }
-        string recipientLocation = string.Concat("message/", FormatId(messageNid), "/recipients");
-        PstWriterContextResult recipientTable = PstTableContextWriter.Write(_file, recipientRows, codePage,
-            GetRecipientColumns(recipientRows, recipientLocation), Report, recipientLocation);
-        messageSubnodes.Add(new PstWriterSubnode(0x692,
-            recipientTable.DataBid, recipientTable.SubnodeBid));
+        messageSubnodes.Add(WriteRecipientTable(messageNid, recipientRows, codePage));
 
         EmailAttachment[] attachments = document.Attachments
             .Where(item => !item.IsProjectedSemanticContent).ToArray();
@@ -90,6 +86,13 @@ internal sealed partial class PstStoreWriterCore {
             attachmentRows.Add(new PstWriterTableRow(attachmentNid,
                 SelectTableProperties(written.TableProperties, AttachmentColumns)));
         }
+        return WriteMessageContext(messageNid, messageProperties, codePage,
+            attachmentRows, messageSubnodes);
+    }
+
+    private WrittenMessage WriteMessageContext(uint messageNid, IReadOnlyList<MapiProperty> messageProperties,
+        int codePage, List<PstWriterTableRow> attachmentRows,
+        List<PstWriterSubnode> messageSubnodes) {
         if (attachmentRows.Count > 0) {
             PstWriterContextResult attachmentTable = PstTableContextWriter.Write(_file,
                 attachmentRows, codePage, AttachmentColumns, Report,
@@ -124,6 +127,13 @@ internal sealed partial class PstStoreWriterCore {
                 conversationId));
         }
         return new WrittenMessage(context, tableProperties);
+    }
+
+    private PstWriterSubnode WriteRecipientTable(uint messageNid, List<PstWriterTableRow> rows, int codePage) {
+        string location = string.Concat("message/", FormatId(messageNid), "/recipients");
+        PstWriterContextResult table = PstTableContextWriter.Write(_file, rows, codePage,
+            GetRecipientColumns(rows, location), Report, location);
+        return new PstWriterSubnode(0x692, table.DataBid, table.SubnodeBid);
     }
 
     private IEnumerable<MapiProperty> GetRecipientColumns(IReadOnlyList<PstWriterTableRow> rows, string location) {
@@ -241,6 +251,14 @@ internal sealed partial class PstStoreWriterCore {
             attachmentNid.ToString("X8", CultureInfo.InvariantCulture));
         IReadOnlyList<MapiProperty> properties = _namedProperties.Map(
             builder.Properties, Report, location);
+        return WriteAttachmentContext(properties, codePage, contentLength, subnodes,
+            valueReferences, objectReferences, location);
+    }
+
+    private WrittenAttachment WriteAttachmentContext(IReadOnlyList<MapiProperty> properties,
+        int codePage, long contentLength, List<PstWriterSubnode> subnodes,
+        Dictionary<ushort, PstWriterValueReference> valueReferences,
+        Dictionary<ushort, PstWriterObjectReference> objectReferences, string location) {
         var finalProperties = new MsgPropertyBuilder(properties);
         finalProperties.Set(MapiKnownProperties.PidTag.AttachSize,
             CalculateAttachmentObjectSize(properties, codePage, contentLength,
@@ -248,7 +266,7 @@ internal sealed partial class PstStoreWriterCore {
         properties = finalProperties.Properties;
         PstWriterContextResult context = PstPropertyContextWriter.Write(_file,
             properties, codePage, subnodes, valueReferences, objectReferences,
-            Report, string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)));
+            Report, location);
         return new WrittenAttachment(context, properties);
     }
 

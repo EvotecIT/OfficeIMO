@@ -25,6 +25,11 @@ public static class EmailMapiProjection {
 
         var diagnostics = new List<EmailDiagnostic>();
         var state = new MsgParserState(options ?? EmailReaderOptions.Default, diagnostics, cancellationToken);
+        Apply(document, state, codePage, location);
+        return new EmailReadResult(document, diagnostics, 0);
+    }
+
+    internal static void Apply(EmailDocument document, MsgParserState state, int? codePage, string? location) {
         var encoding = MapiStringEncodingContext.FromCodePage(codePage);
         string sourceLocation = string.IsNullOrWhiteSpace(location) ? "mapi" : location!;
 
@@ -32,9 +37,8 @@ public static class EmailMapiProjection {
         MsgProjection.Apply(document, state, sourceLocation, encoding);
         MsgProjection.ApplyTransportHeaderRecipients(document, state,
             string.Concat(sourceLocation, "/transport-headers"));
-        EmailProtectionProjection.Apply(document, diagnostics,
+        EmailProtectionProjection.Apply(document, state.Diagnostics,
             string.Concat(sourceLocation, "/protection"));
 
-        return new EmailReadResult(document, diagnostics, 0);
     }
 }
