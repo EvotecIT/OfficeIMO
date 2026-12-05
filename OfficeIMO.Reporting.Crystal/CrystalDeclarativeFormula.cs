@@ -45,6 +45,24 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         return result.Value(scope, cancellationToken);
     }
 
+    internal bool TryComparePageNumber(int pageNumber, out bool outcome) {
+        outcome = false;
+        if (PrintUsage != PrintFields.PageNumber || Definition is not ReportExpressionDefinition.Comparison {
+            Kind: ReportComparisonKind.Number
+        } comparison || Resolve(comparison.Left) is not double left || Resolve(comparison.Right) is not double right) {
+            return false;
+        }
+        outcome = Compare(left, right, comparison.Operator);
+        return true;
+
+        double? Resolve(ReportExpressionDefinition value) => value switch {
+            ReportExpressionDefinition.PageCounter { Total: false } => pageNumber,
+            ReportExpressionDefinition.IntegerLiteral integer => integer.Value,
+            ReportExpressionDefinition.NumberLiteral number => number.Value,
+            _ => null
+        };
+    }
+
     private sealed partial class Parser {
         private const int MaximumSyntaxDepth = 16;
         private readonly string _name;
@@ -536,14 +554,16 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         object? right = rightOperand.Value(scope, token);
         scope.SpendWork(left is string text ? Math.Min(text.Length, (right as string)?.Length ?? 0) + 1L : 1);
         if (right is null) return null;
-        return operation switch {
-            ReportComparisonOperator.Equal => Equals(left, right),
-            ReportComparisonOperator.NotEqual => !Equals(left, right),
-            ReportComparisonOperator.LessThan => ((IComparable)left).CompareTo(right) < 0,
-            ReportComparisonOperator.LessThanOrEqual => ((IComparable)left).CompareTo(right) <= 0,
-            ReportComparisonOperator.GreaterThan => ((IComparable)left).CompareTo(right) > 0,
-            ReportComparisonOperator.GreaterThanOrEqual => ((IComparable)left).CompareTo(right) >= 0,
-            _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
-        };
+        return Compare(left, right, operation);
     }
+
+    private static bool Compare(object left, object right, ReportComparisonOperator operation) => operation switch {
+        ReportComparisonOperator.Equal => Equals(left, right),
+        ReportComparisonOperator.NotEqual => !Equals(left, right),
+        ReportComparisonOperator.LessThan => ((IComparable)left).CompareTo(right) < 0,
+        ReportComparisonOperator.LessThanOrEqual => ((IComparable)left).CompareTo(right) <= 0,
+        ReportComparisonOperator.GreaterThan => ((IComparable)left).CompareTo(right) > 0,
+        ReportComparisonOperator.GreaterThanOrEqual => ((IComparable)left).CompareTo(right) >= 0,
+        _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
+    };
 }

@@ -74,6 +74,11 @@ internal sealed partial class CrystalLayoutReader {
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
                     Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
                 }), "Zero-height detail section formatting");
+                if (!_embeddedPlacement && tag == 0x008d && sectionFormat.Suppression is { DependsOnPage: true } firstPageCondition) {
+                    // This band appears only on the first page when the report runs independently.
+                    Require(firstPageCondition.TryComparePageNumber(1, out bool suppressed), "Report-header page-number comparison");
+                    sectionFormat = sectionFormat with { Suppressed = suppressed, Suppression = null };
+                }
                 if (emptyFurniture || areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)) {
                     for (int j = 0; j < count; j++) ReadSuppressedObject(records, tag, countBefore + i);
                     ReadBandEnd(records, (ushort)(tag + 1));

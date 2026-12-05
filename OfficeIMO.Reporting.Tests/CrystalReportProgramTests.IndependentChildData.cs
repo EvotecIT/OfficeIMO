@@ -304,10 +304,52 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(70d, footer.Rectangle.Top);
     }
 
+    [Theory]
+    [InlineData("PageNumber = 1", true)]
+    [InlineData("PageNumber <> 1", false)]
+    [InlineData("2.0 > PageNumber", true)]
+    public void NativeChildRunIndependentlyResolvesItsOneTimeTitleAtPageOne(string condition, bool suppress) {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true, firstPageChildCondition: condition);
+        var (definition, _) = CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, false, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Rows.Add((short)7);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.InvariantCulture };
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var placed = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(suppress ? new[] { "7.00" } : new[] { "Independent details", "7.00" }, placed.Select(item => item.Value));
+        Assert.Equal(suppress ? 10d : 30d, placed[placed.Length - 1].Rectangle.Top);
+        Assert.Equal(suppress ? 0 : 1, Assert.Single(result.FlowSections).Header.Items.Count);
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        var values = xml.Descendants(xml.Root!.Name.Namespace + "Value").Select(value => value.Value);
+        Assert.Equal(!suppress, values.Contains("Independent details"));
+    }
+
+    [Fact]
+    public void NativeEmbeddedChildDoesNotFoldItsPageConditionAsAnIndependentReport() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: false, out _, positioned: true,
+            footerFurniture: true, firstPageChildCondition: "PageNumber = 1");
+        var (definition, _) = CrystalReportImport.LoadReport(source, new byte[16], false, 240);
+        using var parent = new DataTable();
+        parent.Columns.Add("Items.Code", typeof(short));
+        parent.Rows.Add((short)101);
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        var issue = Assert.Throws<ReportException>(() => plan.Prepare(new ReportRunOptions {
+            Data = { ["Records"] = parent },
+            SubreportResolver = (_, _) => throw new InvalidOperationException("The child resolver must not run.")
+        }));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
+        Assert.Contains("Page-number section suppression", issue.Message);
+    }
+
     private static MemoryStream IndependentChildContainer(bool onDemand, bool includeSavedChild, out int definitionBytes,
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
-        bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0) {
+        bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Record(0x016d, new byte[32]), .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -317,6 +359,8 @@ public sealed partial class CrystalReportProgramTests {
                 CrystalSavedFieldType.String, true, true, [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)],
                 printPhase: true) : []),
             .. (footerFurniture ? TextFormula("ChildTitle", "'Independent details'", "Independent details".Length) : []),
+            .. (firstPageChildCondition is null ? [] : PrintCondition("Section_Visibility", 22, firstPageChildCondition,
+                [Reference("Page Number", 3, 17)], 5)),
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
@@ -370,6 +414,7 @@ public sealed partial class CrystalReportProgramTests {
             detailSpacer: footer is null ? childDetailSpacer : 0,
             reportHeaderBands: footer is not null && firstPageOnlyParentTitle
                 ? [(3400, InlineCalculatedTextObject(InlineLiteralRun("Parent title")), false)] : null,
+            reportHeaderVisibility: footer is null && firstPageChildCondition is not null ? 3 : null,
             displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500, detailHeight: footer is null ? childDetailHeight : 500);
 
         static OfficeCompoundStream[] CachedRows(string prefix, string batch) {

@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
+    private readonly bool _embeddedPlacement;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private readonly Dictionary<ushort, int> _authoredBandCounts = new();
@@ -45,7 +46,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport,
-        CrystalPositionedSubreports? positionedSubreports) {
+        CrystalPositionedSubreports? positionedSubreports, bool embeddedPlacement) {
         _fields = fields;
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
@@ -59,6 +60,7 @@ internal sealed partial class CrystalLayoutReader {
         _limits = limits;
         _token = token;
         _subreport = subreport;
+        _embeddedPlacement = embeddedPlacement;
         _positionedSubreports = positionedSubreports;
         _remainingCharacters = limits.MaxTextCharacters;
     }
@@ -66,8 +68,8 @@ internal sealed partial class CrystalLayoutReader {
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
-        CrystalPositionedSubreports? positionedSubreports = null) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports)
+        CrystalPositionedSubreports? positionedSubreports = null, bool embeddedPlacement = false) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedPlacement)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount) {

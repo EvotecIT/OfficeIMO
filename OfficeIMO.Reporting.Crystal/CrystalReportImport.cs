@@ -123,7 +123,7 @@ public static partial class CrystalReportImport {
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
-        CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null) {
+        CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", prefix + "DataSourceManager", "The report has no saved records.");
@@ -188,7 +188,8 @@ public static partial class CrystalReportImport {
                 positionedSubreports = new CrystalPositionedSubreports(linkedData, rootInvocations, CompilePositionedChild, savedChildren);
             }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
-                usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports);
+                usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports,
+                embeddedPlacement: embeddedPlacement);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
             || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
@@ -261,7 +262,7 @@ public static partial class CrystalReportImport {
                 }
                 var result = CompileReport(compound, childDefinition, childCatalog,
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
-                    defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input);
+                    defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input, embeddedPlacement: true);
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 return result.Definition;
