@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Represents one lexical token from an RTF stream.
 /// </summary>
-public sealed class RtfToken {
+internal sealed class RtfToken {
     private readonly byte[]? _binaryData;
     private readonly bool _binaryFromRawText;
 

@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Writes an RTF syntax tree back to RTF while preserving raw tokens captured by the parser.
 /// </summary>
-public static class RtfSyntaxWriter {
+internal static class RtfSyntaxWriter {
     /// <summary>
     /// Serializes a syntax tree without applying semantic normalization.
     /// </summary>

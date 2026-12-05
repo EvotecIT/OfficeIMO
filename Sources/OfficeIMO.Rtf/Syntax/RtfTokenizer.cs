@@ -5,7 +5,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Tokenizes RTF text into braces, control words, control symbols, text, and binary payloads.
 /// </summary>
-public static class RtfTokenizer {
+internal static class RtfTokenizer {
     /// <summary>
     /// Tokenizes RTF content.
     /// </summary>

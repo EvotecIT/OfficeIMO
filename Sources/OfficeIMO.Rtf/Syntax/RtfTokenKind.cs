@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Token kinds produced by the dependency-free RTF tokenizer.
 /// </summary>
-public enum RtfTokenKind {
+internal enum RtfTokenKind {
     /// <summary>Opening group brace.</summary>
     GroupStart,
     /// <summary>Closing group brace.</summary>
