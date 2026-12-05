@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
     /// Forward-only BIFF8 worksheet reader that retains one primitive row and does not
     /// materialize legacy cells or create an Open XML workbook projection.
     /// </summary>
-    internal sealed partial class LegacyXlsTabularDataReader : DbDataReader {
+    internal sealed partial class LegacyXlsTabularDataReader : DbDataReader, IExcelStoredTextSource {
         private readonly LegacyBiffSource _bytes;
         private readonly byte[]? _bufferedBytes;
         private readonly IReadOnlyList<string> _sharedStrings;

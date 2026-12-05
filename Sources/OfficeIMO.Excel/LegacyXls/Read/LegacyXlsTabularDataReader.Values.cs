@@ -64,6 +64,17 @@ namespace OfficeIMO.Excel.LegacyXls.Read {
             };
         }
 
+        /// <summary>XLS stores numbers and dates as binary values, so they return round-trip invariant text.</summary>
+        public string GetStoredText(int ordinal) {
+            ValidateReadableOrdinal(ordinal);
+            return _kinds[ordinal] switch {
+                ValueKind.Text or ValueKind.Error => _strings[ordinal]!,
+                ValueKind.Number or ValueKind.Date or ValueKind.DatelessSerial => ExcelStoredText.FromNumber(_numbers[ordinal]),
+                ValueKind.Boolean => ExcelStoredText.FromBoolean(_booleans[ordinal]),
+                _ => string.Empty
+            };
+        }
+
         public override bool GetBoolean(int ordinal) {
             ValidateReadableOrdinal(ordinal);
             return _kinds[ordinal] == ValueKind.Boolean

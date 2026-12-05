@@ -79,6 +79,21 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             };
         }
 
+        /// <summary>XLSB stores numbers and dates as binary values, so they return round-trip invariant text.</summary>
+        public string GetStoredText(int ordinal) {
+            ValidateReadableOrdinal(ordinal);
+            return _kinds[ordinal] switch {
+                XlsbTabularValueKind.Text or XlsbTabularValueKind.Error => GetCanonicalText(ordinal),
+                XlsbTabularValueKind.Number or XlsbTabularValueKind.Date or XlsbTabularValueKind.Time =>
+                    ExcelStoredText.FromNumber(_numbers[ordinal]),
+                XlsbTabularValueKind.Boolean => ExcelStoredText.FromBoolean(_booleans[ordinal]),
+                XlsbTabularValueKind.Custom => ExcelStoredText.FromValue(
+                    IsMissingCustomValue(_customValues[ordinal]) ? null : _customValues[ordinal],
+                    _uses1904DateSystem ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred),
+                _ => string.Empty
+            };
+        }
+
         public override bool GetBoolean(int ordinal) {
             ValidateReadableOrdinal(ordinal);
             if (_kinds[ordinal] == XlsbTabularValueKind.Boolean) {

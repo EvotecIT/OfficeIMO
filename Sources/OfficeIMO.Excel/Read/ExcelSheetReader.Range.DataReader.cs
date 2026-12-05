@@ -459,7 +459,16 @@ namespace OfficeIMO.Excel {
             internal object MaterializeValue() => ExcelDateSystemConverter.FromSerialOrNumber(Serial, DateSystem, CalendarStyle);
         }
 
-        private sealed partial class ExcelRangeDataReader : DbDataReader, IExcelStoredCellValues {
+        private sealed partial class ExcelRangeDataReader : DbDataReader, IExcelStoredCellValues, IExcelStoredTextSource {
+            /// <inheritdoc />
+            public string GetStoredText(int ordinal) {
+                EnsureOpenRow();
+                object? value = _currentRow![ordinal];
+                return value is ExcelDataReaderDateSerial dateSerial
+                    ? ExcelStoredText.FromNumber(dateSerial.Serial)
+                    : ExcelStoredText.FromValue(value, _dateSystem);
+            }
+
             bool IExcelStoredCellValues.HasStoredValue(int ordinal) {
                 if (!_trackStoredValues) return !IsDBNull(ordinal);
                 return _currentStoredValues != null && _currentStoredValues[ordinal];
