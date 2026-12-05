@@ -133,7 +133,7 @@ internal static partial class TableDetector {
         // Charges the copy a separate sorted array would make.
         if (count > 0) context.ConsumeWork(count);
         PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, 0, count, horizontal ? s_rulingTopOrder : s_rulingLeftOrder);
-        var result = new List<PdfTableRuling>(count);
+        var result = new PdfTableRulingBuffer(count);
         var group = new List<(double From, double To)>();
         try {
             for (int start = 0; start < count;) {
@@ -167,7 +167,7 @@ internal static partial class TableDetector {
         } finally {
             System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(sorted);
         }
-        return result;
+        return result.ToList();
     }
 
     private static readonly Comparison<PdfTableRuling> s_rulingTopOrder = static (a, b) => a.Top.CompareTo(b.Top);
@@ -478,7 +478,7 @@ internal static partial class TableDetector {
                     baselines.Add((runs[0].Y, column));
                 } else {
                     List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, context.LayoutOptions.ToEngineOptions(),
-                        context.ConsumeWork, context.ThrowIfCancellationRequested);
+                        context.ConsumeWorkCallback, context.CancellationCheck);
                     values[row][column] = string.Join(" ", cellLines.Select(static line => line.Text.Trim()).Where(static text => text.Length > 0));
                     foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                     if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;

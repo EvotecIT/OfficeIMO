@@ -13,6 +13,37 @@ internal readonly struct PdfTableRuling {
     internal bool Horizontal => Top - Bottom <= TableDetector.RulingTolerance;
 }
 
+/// <summary>Rulings gathered in a pooled array and copied once into an exactly sized list.</summary>
+internal struct PdfTableRulingBuffer {
+    private PdfTableRuling[] _items;
+    private int _count;
+
+    internal PdfTableRulingBuffer(int capacity) {
+        _items = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(Math.Max(1, capacity));
+        _count = 0;
+    }
+
+    internal void Add(PdfTableRuling ruling) {
+        if (_count == _items.Length) {
+            PdfTableRuling[] larger = System.Buffers.ArrayPool<PdfTableRuling>.Shared.Rent(_items.Length * 2);
+            Array.Copy(_items, larger, _count);
+            System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(_items);
+            _items = larger;
+        }
+        _items[_count++] = ruling;
+    }
+
+    /// <summary>The gathered rulings; the buffer returns its array and is empty afterwards.</summary>
+    internal List<PdfTableRuling> ToList() {
+        var list = new List<PdfTableRuling>(_count);
+        for (int index = 0; index < _count; index++) list.Add(_items[index]);
+        System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(_items);
+        _items = Array.Empty<PdfTableRuling>();
+        _count = 0;
+        return list;
+    }
+}
+
 internal static partial class TableDetector {
     // Stroke centres, rather than painted outer edges, define the cell intervals.
     // This small tolerance accommodates numeric serialization without bridging gaps.

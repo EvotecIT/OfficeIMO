@@ -82,7 +82,7 @@ internal static partial class TableDetector {
             if (count > 0) context.ConsumeWork(count);
             PdfAdvancedUnderstandingStages.SortInPlace(context, sorted, 0, count,
                 horizontal ? s_horizontalSegmentOrder : s_verticalSegmentOrder);
-            var result = new List<PdfTableRuling>(count);
+            var result = new PdfTableRulingBuffer(count);
             for (int groupStart = 0; groupStart < count;) {
                 double coordinate = horizontal ? sorted[groupStart].Top : sorted[groupStart].Left;
                 int groupEnd = groupStart + 1;
@@ -110,7 +110,7 @@ internal static partial class TableDetector {
                 result.Add(CreateSegment(horizontal, coordinate, start, end));
                 groupStart = groupEnd;
             }
-            return result;
+            return result.ToList();
         } finally {
             System.Buffers.ArrayPool<PdfTableRuling>.Shared.Return(sorted);
         }
@@ -182,8 +182,17 @@ internal static partial class TableDetector {
                 context.ConsumeWork();
                 List<PdfTextSpan>? runs = cells[row * columnCount + column];
                 if (runs == null) { values[column] = string.Empty; continue; }
+                if (runs.Count == 1) {
+                    // A one-run cell is one line of that run, at its layout baseline; line layout charges the run.
+                    context.ConsumeWork();
+                    values[column] = TextLayoutEngine.BuildSingleSpanLineText(runs[0]);
+                    baselines.Add((runs[0].LogicalLayoutY, column));
+                    rowRuns.AddRange(runs);
+                    filled++;
+                    continue;
+                }
                 List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, cellOptions ??= context.LayoutOptions.ToEngineOptions(),
-                    context.ConsumeWork, context.ThrowIfCancellationRequested);
+                    context.ConsumeWorkCallback, context.CancellationCheck);
                 values[column] = JoinLineText(cellLines);
                 foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                 if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;
