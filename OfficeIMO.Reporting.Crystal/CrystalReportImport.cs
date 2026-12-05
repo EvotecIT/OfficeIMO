@@ -139,7 +139,7 @@ public static partial class CrystalReportImport {
         }
         if (useSavedData && compiled.CommandUsesParameters) {
             var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
-                catalog!.StreamId, inspectedRecords, decodedBytes, cancellationToken);
+                catalog!.StreamId, inspectedRecords, decodedBytes, cancellationToken, rootInvocations);
             compiled = compiled with { Parameters = parameters };
             decodedBytes += parameterBytes;
         }
@@ -184,10 +184,11 @@ public static partial class CrystalReportImport {
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token) {
+        OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token,
+        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
-            // Numeric captures use a catalog three slots before the saved rows. The single text command uses two.
+            // The single text command uses a catalog two slots before the saved rows. Other qualified captures use three.
             bool stringCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
             if (!stringCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
@@ -199,8 +200,9 @@ public static partial class CrystalReportImport {
             using Stream source = compound.OpenStream(capture!);
             byte[] values = CrystalDefinitionPayload.Read(source, settings, formatKey, token, ref inspectedRecords,
                 remainingBytes: settings.MaxResourceBytes - decodedBytes);
+            var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
-                stringCommandProfile);
+                stringCommandProfile, emptyChildScopes);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);

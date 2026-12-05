@@ -12,13 +12,25 @@ internal static class CrystalSavedReportParameters {
 
     internal static IReadOnlyList<ReportParameter> Read(byte[] data, IReadOnlyList<ReportParameter> parameters,
         IReadOnlyList<CrystalParameterBinding> bindings, OfficeLegacyImportLimits limits, CancellationToken token,
-        bool stringCommandProfile = false) {
+        bool stringCommandProfile = false, IReadOnlyList<int>? emptyChildScopes = null) {
         if (parameters.Count > limits.MaxItems) {
             throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
         var records = new CrystalRecordReader(data);
         Require(records.ReadRecord(0x012f, 0x0700).Matches([0, 1, 0, 0, 0, 0]), "The saved parameter stream does not declare one root data source.");
-        Require(records.ReadRecord(0x003b, 0x0701).Matches([0, 0, 0, 1, 0, 1, 0, 0]), "The saved parameter data source identity is unsupported.");
+        var source = records.ReadRecord(0x003b, 0x0701);
+        Require(source.ReadUInt16() == 0 && source.ReadUInt16() == 1, "The saved parameter data source identity is unsupported.");
+        int childCount = source.ReadUInt16() - 1;
+        Require(childCount >= 0 && source.Matches([0, 0]), "The saved parameter data source identity is unsupported.");
+        bool linkedProfile = childCount != 0;
+        HashSet<int>? childIds = null;
+        if (linkedProfile) {
+            if (stringCommandProfile || emptyChildScopes is null || emptyChildScopes.Count != childCount) {
+                throw Unsupported("The saved parameter scopes do not match the report definition.");
+            }
+            childIds = new HashSet<int>(emptyChildScopes);
+            Require(childIds.Count == childCount && !childIds.Contains(0), "The expected saved parameter scopes are unsupported.");
+        }
         var header = records.ReadRecord(0x0030, 0x0701);
         Require(header.ReadUInt16() == 1 && header.ReadUInt16() == parameters.Count && bindings.Count == parameters.Count
             && (!stringCommandProfile || (parameters.Count == 1 && bindings[0].IsCommand))
@@ -39,34 +51,47 @@ internal static class CrystalSavedReportParameters {
             Require(bindingOrdinals.TryGetValue(identifier, out int ordinal) && saved[ordinal] is null,
                 "The saved parameter identity is duplicated or cannot be bound to the report definition.");
             var parameter = parameters[ordinal];
-            object scalar = ReadScalar(value, parameter, stringCommandProfile, limits.MaxTextCharacters, ref remainingCharacters);
+            bool readText = stringCommandProfile || (linkedProfile && parameter.ValueType == typeof(string));
+            object scalar = ReadScalar(value, parameter, readText, limits.MaxTextCharacters, ref remainingCharacters);
             Require(parameter.AcceptsValue(scalar) && value.ReadUInt16() == 0 && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
                 "The saved parameter value or its scalar markers are unsupported.");
             int promptingInfo = value.ReadUInt16();
-            Require(promptingInfo == 0 || (promptingInfo == 1 && scalar is double), "The saved parameter has unsupported prompt metadata.");
-            if (promptingInfo == 1) ReadPromptMirror(value, (double)scalar, limits.MaxTextCharacters, ref remainingCharacters);
+            Require(promptingInfo == 0 || (promptingInfo == 1 && (scalar is double || linkedProfile)),
+                "The saved parameter has unsupported prompt metadata.");
+            if (promptingInfo == 1) ReadPromptMirror(value, scalar, limits.MaxTextCharacters, ref remainingCharacters);
             // Some numeric captures end immediately after the validated prompt mirror.
-            int labels = promptingInfo == 1 && value.Remaining == 0 ? 0 : value.ReadUInt16();
+            int labels = promptingInfo == 1 && scalar is double && value.Remaining == 0 ? 0 : value.ReadUInt16();
             Require(labels == 0 || (labels == 1 && scalar is double), "The saved scalar parameter has unsupported value labels.");
             if (labels == 1) value.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Require(value.Remaining == 0, "The saved parameter has additional value data.");
             saved[ordinal] = parameter.WithSavedValue(scalar, bindings[ordinal].IsCommand);
         }
-        Require(records.ReadRecord(0x0077, 0x0701).Matches([0, 0, 0, 0])
-            && records.ReadRecord(0x0033, 0x0701).Remaining == 0 && records.ReadRecord(0x003c, 0x0701).Remaining == 0
+        ReadGroupEnd(records);
+        for (int i = 0; i < childCount; i++) {
+            token.ThrowIfCancellationRequested();
+            var group = records.ReadRecord(0x0030, 0x0701);
+            Require(group.ReadUInt16() == 0 && group.ReadUInt16() == 0 && childIds!.Remove(group.ReadUInt16())
+                && group.Matches(new byte[14]), "The saved child parameter scope is duplicated, populated, or unknown.");
+            ReadGroupEnd(records);
+        }
+        Require(records.ReadRecord(0x003c, 0x0701).Remaining == 0
             && records.ReadRecord(0x0130, 0x0700).Remaining == 0 && records.Remaining == 0,
             "The saved parameter stream does not end at the qualified root boundary.");
         return saved;
     }
 
-    private static object ReadScalar(CrystalRecordReader value, ReportParameter parameter, bool stringCommandProfile,
+    private static void ReadGroupEnd(CrystalRecordReader records) =>
+        Require(records.ReadRecord(0x0077, 0x0701).Matches([0, 0, 0, 0]) && records.ReadRecord(0x0033, 0x0701).Remaining == 0,
+            "The saved parameter group does not end at its declared boundary.");
+
+    private static object ReadScalar(CrystalRecordReader value, ReportParameter parameter, bool readText,
         int characterLimit, ref int remainingCharacters) {
-        var type = stringCommandProfile ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
-        Require(parameter.ValueType == (stringCommandProfile ? typeof(string) : typeof(double))
+        var type = readText ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
+        Require(parameter.ValueType == (readText ? typeof(string) : typeof(double))
             && value.ReadNarrow() == (int)type && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
             "The saved parameter is outside the qualified scalar profile.");
         int length = value.ReadInt32();
-        if (!stringCommandProfile) {
+        if (!readText) {
             Require(length == 8, "The saved numeric parameter has an unsupported width.");
             return value.ReadNumberInHundredths();
         }
@@ -76,7 +101,7 @@ internal static class CrystalSavedReportParameters {
         return value.ReadNameValue(length, characterLimit, ref remainingCharacters);
     }
 
-    private static void ReadPromptMirror(CrystalRecordReader value, double number, int characterLimit, ref int remainingCharacters) {
+    private static void ReadPromptMirror(CrystalRecordReader value, object capturedValue, int characterLimit, ref int remainingCharacters) {
         int length = value.ReadInt32();
         Require(length > 0 && length <= MaxPromptMirrorBytes, "The saved parameter prompt metadata exceeds the supported size.");
         if (length > remainingCharacters) {
@@ -95,14 +120,17 @@ internal static class CrystalSavedReportParameters {
             var objects = OnlyChild(root, "MetaObject");
             var values = OnlyChild(objects, "Object");
             var scalar = OnlyChild(values, "Value");
+            string? mirror = ReadScalarText(scalar, "Value");
+            bool agrees = capturedValue is string text ? string.Equals(mirror, text, StringComparison.Ordinal)
+                : double.TryParse(mirror, NumberStyles.Float, CultureInfo.InvariantCulture, out double mirrored)
+                  && mirrored == (double)capturedValue;
             Require(root?.Name == PromptNamespace + "CRMetaObjects" &&
                 OnlyMetadata(root, "MetaObject") && OnlyMetadata(objects, "Object", "Properties") &&
                 OnlyMetadata(values, "Value") && OnlyMetadata(scalar, "IsNull", "Value", "Description") &&
                 (string?)values?.Attribute(InstanceNamespace + "type") == "Values" &&
                 (string?)scalar?.Attribute(InstanceNamespace + "type") == "DiscreteValue" &&
-                ReadScalarText(scalar, "IsNull") == "false" &&
-                double.TryParse(ReadScalarText(scalar, "Value"), NumberStyles.Float, CultureInfo.InvariantCulture, out double mirrored) &&
-                mirrored == number, "The saved prompt metadata does not confirm the stored numeric value.");
+                ReadScalarText(scalar, "IsNull") == "false" && agrees,
+                "The saved prompt metadata does not confirm the stored value.");
         } catch (XmlException ex) {
             throw Unsupported("The saved parameter prompt metadata is malformed.", ex);
         }
