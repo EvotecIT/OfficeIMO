@@ -189,9 +189,14 @@ internal sealed partial class RdlWriter {
         AddPageRecordBandLosses(binding, usePhysicalHeader, headerCount, section.Items.Count);
 
         var prologueBands = pageBands.FirstPageHeader.Take(headerCount).ToArray();
+        double headerHeight = prologueBands.Sum(BandHeight);
+        if (prologueBands.OfType<ReportPositionedBandItem>().Any(band => band.Items.OfType<ReportGroupedChartItem>().Any())
+            && headerHeight + (usePhysicalHeader ? 0 : pageBands.Header.Sum(BandHeight)) > bodyCapacity + .001) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CHART_SIZE", "Crystal grouped chart",
+                "The chart and its authored header bands exceed the first printable page.");
+        }
         var prologue = WriteBandStack(prologueBands, width, binding, PositionedScope.Report,
             WriteReportHeaderBoxes(prologueBands, section.SpanningBoxes, width));
-        double headerHeight = prologueBands.Sum(BandHeight);
         var bodyBands = hasLastRecordFooters ? section.Items.Take(1).ToArray()
             : terminalFooter is null ? section.Items : section.Items.Take(bodyBandCount).ToArray();
         var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null

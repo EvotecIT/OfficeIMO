@@ -29,6 +29,7 @@ internal sealed partial class RdlWriter {
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
                 ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
+                ReportGroupedChartItem chart when reportHeader => WriteGroupedChart(chart, rectangle, binding),
                 ReportSubreportItem child when _packageChildren is not null => WriteLinkedSubreport(child, band, rectangle, binding, scope),
                 _ => throw new ReportException("RDL_EXPORT_CRYSTAL_ITEM", "Crystal band", "The positioned object has no qualified RDL translation.")
             };

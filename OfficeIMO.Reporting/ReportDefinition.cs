@@ -74,7 +74,7 @@ public sealed class ReportDefinition {
         }
 
         var diagnostics = presentation
-            ? _sections.SelectMany(section => section.Items.OfType<ReportCrossTabChartItem>().Select(chart => chart.Diagnostic)
+            ? _sections.SelectMany(section => SectionCharts(section).Select(chart => chart.Diagnostic)
                 .Concat((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination
                     ? [pagination] : Array.Empty<OfficeDiagnostic>())).ToArray()
             : Array.Empty<OfficeDiagnostic>();
@@ -85,4 +85,10 @@ public sealed class ReportDefinition {
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
             presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
     }
+
+    private static IEnumerable<ReportColumnChartItem> SectionCharts(ReportSection section) =>
+        section.Items.OfType<ReportColumnChartItem>().Concat(
+            section.PageBands?.FirstPageHeader.OfType<ReportPositionedBandItem>()
+                .SelectMany(band => band.Items.OfType<ReportGroupedChartItem>())
+            ?? Enumerable.Empty<ReportGroupedChartItem>());
 }

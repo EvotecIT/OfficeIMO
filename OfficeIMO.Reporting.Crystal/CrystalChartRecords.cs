@@ -1,6 +1,6 @@
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Reads the scope of a classic Crystal chart and its optional cross-tab binding.</summary>
+/// <summary>Reads the scope and source of a classic Crystal chart.</summary>
 internal static class CrystalChartRecords {
     internal const ushort OpeningTag = 0x00b4;
     internal const ushort ClosingTag = 0x00b5;
@@ -36,7 +36,7 @@ internal static class CrystalChartRecords {
         return chart;
     }
 
-    internal static (int? CrossTabKey, CrystalRecordReader Presentation) ReadSource(CrystalRecordReader records) {
+    internal static (int? CrossTabKey, CrystalRecordReader? GroupSummary, CrystalRecordReader Presentation) ReadSource(CrystalRecordReader records) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -44,6 +44,7 @@ internal static class CrystalChartRecords {
         int kind = source.ReadNarrow();
         int options = source.ReadUInt16();
         int? crossTabKey = null;
+        CrystalRecordReader? groupSummary = null;
         switch (kind, options) {
             case (0, 1):
                 // This chart declares its own summary and group, separate from report execution.
@@ -58,7 +59,8 @@ internal static class CrystalChartRecords {
                 ReadEmpty(records, 0x0127);
                 break;
             case (1, 2):
-                ReadNonempty(records, 0x011f);
+                groupSummary = records.ReadRecord(0x011f, Schema);
+                Require(groupSummary.Remaining != 0, "Chart source record 011f");
                 ReadEmpty(records, 0x0120);
                 break;
             case (2, 1):
@@ -80,7 +82,7 @@ internal static class CrystalChartRecords {
             records.ReadRecord(out ushort end, out ushort? schema).Remaining != 0 || end != ClosingTag || schema != Schema) {
             throw MissingEnd();
         }
-        return (crossTabKey, presentation);
+        return (crossTabKey, groupSummary, presentation);
     }
 
     private static void ReadEmpty(CrystalRecordReader records, ushort tag) =>

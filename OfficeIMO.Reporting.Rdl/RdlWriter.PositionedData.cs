@@ -147,6 +147,20 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
         IReadOnlyList<XElement> children, PositionedBinding binding) {
+        var (groupElement, sorting) = WriteGroupAndSorts(group, name, binding, layout.BetweenGroups);
+        if (group.TopGroups is not null) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES", OfficeDiagnosticSeverity.Warning,
+                "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
+                group.Field, lossKind: OfficeConversionLossKind.Omission));
+        }
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
+            "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
+            group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        return new XElement(_ns + "TablixMember", groupElement, sorting, new XElement(_ns + "TablixMembers", children));
+    }
+
+    private (XElement Group, XElement Sorting) WriteGroupAndSorts(ReportRecordGroup group, string name,
+        PositionedBinding binding, ReportPageBreak betweenGroups = ReportPageBreak.None) {
         string field = FieldValue(binding, group.Field);
         if (group.OrderKey is not null && !group.IgnoresSortPunctuation) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The Crystal group sort operation has no qualified RDL translation.");
@@ -156,9 +170,9 @@ internal sealed partial class RdlWriter {
         string primary = group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
         var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
             new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + ordinal)));
-        if (layout.BetweenGroups != ReportPageBreak.None) {
+        if (betweenGroups != ReportPageBreak.None) {
             groupElement.Add(new XElement(_ns + "PageBreak", new XElement(_ns + "BreakLocation", "Between"),
-                layout.BetweenGroups == ReportPageBreak.BeforeBandAndRestartNumbering
+                betweenGroups == ReportPageBreak.BeforeBandAndRestartNumbering
                     ? new XElement(_ns + "ResetPageNumber", true) : null));
         }
         XElement? ranking = null;
@@ -166,23 +180,20 @@ internal sealed partial class RdlWriter {
             if (top.Count <= 0 || binding.Dataset.FieldTypes?.TryGetValue(top.SummaryField, out Type? type) != true || type != typeof(decimal)) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_TOP_GROUPS", group.Field, "The ranked group filter requires a positive count and a Currency sum.");
             }
-            string aggregate = $"Sum(CDec({FieldValue(binding, top.SummaryField)}))";
-            string value = $"=If(IsNothing({aggregate}), CDec(0), {aggregate})";
+            string value = PositionedCurrencySum(binding, top.SummaryField);
             groupElement.Add(new XElement(_ns + "Filters", new XElement(_ns + "Filter",
                 new XElement(_ns + "FilterExpression", value), new XElement(_ns + "Operator", "TopN"),
                 new XElement(_ns + "FilterValues", new XElement(_ns + "FilterValue", new XAttribute("DataType", "Integer"), top.Count)))));
             ranking = new XElement(_ns + "SortExpression", new XElement(_ns + "Value", value), new XElement(_ns + "Direction", "Descending"));
-            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TOP_GROUP_TIES", OfficeDiagnosticSeverity.Warning,
-                "The RDL Top N filter retains all groups tied at the cutoff. The report can contain more groups than the original limit.",
-                group.Field, lossKind: OfficeConversionLossKind.Omission));
         }
-        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
-            "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
-            group.Field, lossKind: OfficeConversionLossKind.Approximation));
-        return new XElement(_ns + "TablixMember", groupElement, new XElement(_ns + "SortExpressions",
+        return (groupElement, new XElement(_ns + "SortExpressions",
             ranking, new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
-            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))),
-            new XElement(_ns + "TablixMembers", children));
+            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))));
+    }
+
+    private static string PositionedCurrencySum(PositionedBinding binding, string field) {
+        string aggregate = $"Sum(CDec({FieldValue(binding, field)}))";
+        return $"=If(IsNothing({aggregate}), CDec(0), {aggregate})";
     }
 
     private string PositionedOrdinalTextKey(string field) {
