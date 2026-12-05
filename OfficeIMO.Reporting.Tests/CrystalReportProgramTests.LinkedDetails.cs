@@ -1,12 +1,45 @@
 using System.Data;
+using System.Globalization;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Exchange;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void RdlUsesTheTypedLanguageAndCountExpressionsFromNativeLinkedData() {
+        using var source = LinkedDetailReport(localize: true, delivery: true, fieldEvaluation: 1).Report;
+        var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
+        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataExchange.Write(native));
+        var dataset = plan.ParentDataset!;
+        var child = Assert.Single(plan.Children);
+        var language = Assert.Single(child.Links, link => link.ChildParameter == "Language").Formula!;
+        var text = new ReportTextItem(new ReportRectangle(0, 0, 120, 12), [language], 10,
+            conditions: new ReportTextConditions(child.SuppressCondition, null, false, false));
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), [text], dataset.Name);
+        var section = new ReportSection(200, 150, 5, 5, 5, 5, 16, [band], new ReportPageBands([], [], []));
+        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section],
+            CultureInfo.GetCultureInfo("en-US"), parameters: plan.ParentParameters);
+
+        using var output = new MemoryStream();
+        RdlReport.Save(report, output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var box = Assert.Single(xml.Descendants(ns + "Textbox"));
+        string value = Assert.Single(box.Descendants(ns + "Value")).Value;
+        string hidden = Assert.Single(box.Descendants(ns + "Hidden")).Value;
+        Assert.Contains("Fields!Lines_Locale.Value", value);
+        Assert.Contains("TypeOf input Is Integer", value);
+        Assert.Contains("Fields!Items_Code.Value", hidden);
+        Assert.Contains("Fields!Lines_DeliveryCount.Value", hidden);
+        Assert.Contains("Double.IsNaN", hidden);
+        Assert.Contains("Double.IsInfinity", hidden);
+    }
+
     [Fact]
     public void NativeDetailLinkBindsAnOtherwiseUnreferencedParentField() {
         var (report, decodedBytes) = LinkedDetailReport();

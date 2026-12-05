@@ -5,11 +5,55 @@ using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Html;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
 using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void RdlReportHeaderUsesTheStringParameterWithAndWithoutDetailRows() {
+        using var source = LocalizedChildCaptionReport();
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)17, "Serial 17");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        options.Parameters.Set("ChildLocale", "DK");
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        Assert.Equal(new[] { "Serienr.", "Serial 17" }, Values());
+        options.Parameters.Set("ChildLocale", "dk");
+        Assert.Equal(new[] { "Lower case", "Serial 17" }, Values());
+        rows.Clear();
+        options.Parameters.Set("ChildLocale", "EN");
+        Assert.Equal(new[] { "Serial No." }, Values());
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var body = Assert.Single(xml.Descendants(ns + "Body").Elements(ns + "ReportItems"));
+        string title = Assert.Single(Assert.Single(body.Elements(ns + "Textbox")).Descendants(ns + "Value")).Value;
+        Assert.Contains("Parameters!ChildLocale.Value", title);
+        Assert.DoesNotContain("Fields!", title);
+        Assert.Single(body.Elements(ns + "Tablix"));
+
+        IEnumerable<string> Values() => Assert.Single(plan.Prepare(options).Run().Pages).Items.OfType<PlacedReportText>()
+            .Select(text => text.Value);
+    }
+
+    private static MemoryStream LocalizedChildCaptionReport() {
+        byte[] heading = Calculated("Linked caption", "Switch({?ChildLocale} = 'DK', 'Serienr.', {?ChildLocale} = 'dk', 'Lower case', True, 'Serial No.')",
+            CrystalSavedFieldType.String, false, false, [Reference("?ChildLocale", 5, 1)]);
+        byte[] contents = [.. DeclarativeDefinition(additionalParameter: TextParameter("ChildLocale", 1, command: false, choices: []),
+                extraFormulas: heading),
+            .. RecordScopedPageLayout(headerName: "@Linked caption", headerIndex: 7, includeReportHeader: true,
+                includePageHeader: false, includeReportFooter: false)];
+        return BlankSectionReport(contents);
+    }
+
     [Theory]
     [InlineData("en-US", "12/4/2026")]
     [InlineData("fr-FR", "04/12/2026")]

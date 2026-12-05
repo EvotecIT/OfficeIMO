@@ -47,6 +47,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
                 ReportExpressionDefinition.FormulaField field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.Field field => $"CStr({ReadField(field.Name, typeof(string))})",
+                ReportExpressionDefinition.TextParameter parameter => ReadTextParameter(parameter.Name),
                 ReportExpressionDefinition.CurrentText when currentValue is not null => ReadCurrentText(),
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
@@ -56,6 +57,11 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
                 _ => throw Unsupported()
             });
+        }
+
+        string ReadTextParameter(string name) {
+            _positionedHasTextLengthLimit = true;
+            return $"CStr({ParameterValue(binding, name)})";
         }
 
         string ReadCurrentText() {
@@ -98,6 +104,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Field field => WithValue(ReadField(field.Name, typeof(short), typeof(int)), "Object",
                     number => $"CObj(CDbl({number}))"),
                 ReportExpressionDefinition.FormulaNumberField field => ReadNumberField(field.Name),
+                ReportExpressionDefinition.RequiredNumberField field => ReadRequiredNumberField(field),
                 ReportExpressionDefinition.CurrentNumber when currentValue is not null => ReadCurrentNumber(),
                 ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
@@ -252,6 +259,18 @@ internal sealed partial class RdlWriter {
             return ReadField(field, typeof(double));
         }
 
+        string ReadRequiredNumberField(ReportExpressionDefinition.RequiredNumberField field) {
+            string value = field.IntegerOnly ? ReadField(field.Name, typeof(int)) : ReadField(field.Name, typeof(int), typeof(double));
+            string accepts = field.IntegerOnly ? "TypeOf input Is Integer" :
+                "TypeOf input Is Integer OrElse (TypeOf input Is Double AndAlso Not System.Double.IsNaN(CDbl(input)) " +
+                "AndAlso Not System.Double.IsInfinity(CDbl(input)))";
+            string message = field.IntegerOnly ? "The Crystal linked expression requires a non-null integer." :
+                "The Crystal linked expression requires a non-null finite number.";
+            string failure = "System.Threading.Tasks.Task.FromException(Of Double)" +
+                $"(New System.InvalidOperationException({VbString(message)})).GetAwaiter().GetResult()";
+            return $"(Function(input As Object) If({accepts}, CDbl(input), {failure}))(CObj({value}))";
+        }
+
         string ReadField(string field, params Type[] accepted) {
             if (binding.Dataset.FieldTypes?.TryGetValue(field, out Type? type) != true || !accepted.Contains(type)) throw Unsupported();
             _positionedHasTextLengthLimit |= type == typeof(string);
@@ -295,6 +314,7 @@ internal sealed partial class RdlWriter {
             (ReportExpressionDefinition.FormulaField first, ReportExpressionDefinition.FormulaField second) => first.Name == second.Name,
             (ReportExpressionDefinition.FormulaNumberField first, ReportExpressionDefinition.FormulaNumberField second) => first.Name == second.Name,
             (ReportExpressionDefinition.NumberParameter first, ReportExpressionDefinition.NumberParameter second) => first.Name == second.Name,
+            (ReportExpressionDefinition.TextParameter first, ReportExpressionDefinition.TextParameter second) => first.Name == second.Name,
             _ => false
         };
 }

@@ -468,7 +468,8 @@ internal sealed partial class CrystalReportProgram {
                 return parameter.ValueType == typeof(double)
                     ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name),
                         Definition: new ReportExpressionDefinition.NumberParameter(parameter.Name))
-                    : new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Parameter<string>(parameter.Name));
+                    : new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Parameter<string>(parameter.Name),
+                        Definition: new ReportExpressionDefinition.TextParameter(parameter.Name));
             default:
                 throw Unsupported("Declarative formula reference pool");
         }

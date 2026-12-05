@@ -75,19 +75,21 @@ public sealed partial class CrystalReportProgramTests {
             (string?)item.Attribute("formatCode") == excelFormat);
 
         using var rdl = new MemoryStream();
-        if (includeClock) {
-            rdl.WriteByte(42);
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DATE_TIME");
-            Assert.Equal(new byte[] { 42 }, rdl.ToArray());
-            return;
-        }
-        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
         var report = XDocument.Load(rdl);
         XNamespace ns = report.Root!.Name.Namespace;
         var box = Assert.Single(report.Descendants(ns + "Textbox"));
+        string value = Assert.Single(box.Descendants(ns + "Value")).Value;
+        Assert.Contains("Fields!Items_RecordDate.Value", value);
+        if (includeClock) {
+            Assert.Empty(box.Descendants(ns + "Format"));
+            Assert.Contains("ToString(\"d\", System.Globalization.CultureInfo.CurrentCulture)", value);
+            Assert.Contains("ToString(\"'  'h':'mm':'ss tt\", System.Globalization.CultureInfo.InvariantCulture)", value);
+            Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DATE_TIME_VALUE" &&
+                item.LossKind == OfficeConversionLossKind.Omission);
+            return;
+        }
         Assert.Equal("d", Assert.Single(box.Descendants(ns + "Format")).Value);
-        Assert.Contains("Fields!Items_RecordDate.Value", Assert.Single(box.Descendants(ns + "Value")).Value);
     }
 
     [Fact]

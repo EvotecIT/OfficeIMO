@@ -6,8 +6,10 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record Field(string Name) : ReportExpressionDefinition;
     internal sealed record FormulaField(string Name) : ReportExpressionDefinition;
     internal sealed record FormulaNumberField(string Name) : ReportExpressionDefinition;
+    internal sealed record RequiredNumberField(string Name, bool IntegerOnly) : ReportExpressionDefinition;
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
     internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
+    internal sealed record TextParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CurrentNumber : ReportExpressionDefinition;
     internal sealed record CurrentText : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;

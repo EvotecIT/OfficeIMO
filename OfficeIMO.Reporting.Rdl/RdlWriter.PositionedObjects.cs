@@ -96,8 +96,8 @@ internal sealed partial class RdlWriter {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
             var runFormat = displayValue is not null || isLiteralRun ? default : text.FormatForRun(index);
             if (runFormat.AppendTwelveHourClock) {
-                throw new ReportException("RDL_EXPORT_CRYSTAL_DATE_TIME", name,
-                    "The Crystal date and authored clock format has no qualified RDL translation.");
+                value = WriteShortDateWithClock(value, runFormat, name);
+                runFormat = default;
             }
             _positionedFormatsNumbers |= runFormat.Pattern is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
             string? pattern = runFormat.Pattern;
@@ -163,6 +163,25 @@ internal sealed partial class RdlWriter {
 
     private static ReportException UnsupportedDisplayString(string location, Exception? inner = null) =>
         new("RDL_EXPORT_CRYSTAL_DISPLAY_STRING", location, "The Crystal display formula has no qualified RDL translation.", inner);
+
+    private XElement WriteShortDateWithClock(XElement value, ReportTextRunFormat format, string location) {
+        if (format is not { Pattern: "d", Culture: null, GregorianDate: false } ||
+            !value.Value.StartsWith("=", StringComparison.Ordinal)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_DATE_TIME", location,
+                "The Crystal date and authored clock format has no qualified RDL translation.");
+        }
+        // The native layout applies the report culture to the short date and an invariant AM/PM clock.
+        string rendered = "=(Function(dateValue As Object) If(IsNothing(dateValue), CType(Nothing, String), " +
+            "CDate(dateValue).ToString(\"d\", System.Globalization.CultureInfo.CurrentCulture) & " +
+            $"CDate(dateValue).ToString(\"'  'h':'mm':'ss tt\", {InvariantCulture})))(CObj({value.Value.Substring(1)}))";
+        if (rendered.Length > MaxPositionedExpressionLength) {
+            throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal date and clock exceeds the RDL expression limit.");
+        }
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DATE_TIME_VALUE", OfficeDiagnosticSeverity.Warning,
+            "The RDL textbox exports the formatted date and clock as text. Exports of this textbox omit its original typed date value.",
+            location, lossKind: OfficeConversionLossKind.Omission));
+        return new XElement(_ns + "Value", rendered);
+    }
 
     private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment, string? expression = null) =>
         new(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs),
@@ -338,9 +357,9 @@ internal sealed partial class RdlWriter {
                 : $"CDate(Parameters!{parameter}.Value).Date",
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
             ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
-                ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or
+                ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText or ReportExpressionDefinition.TextParameter or
                 ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
+                when scope is PositionedScope.Detail or PositionedScope.Report or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")

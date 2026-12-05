@@ -50,10 +50,14 @@ internal static class CrystalLinkedRowExpression {
                 int secondExcluded = ReadTest(secondField);
                 Take(TokenKind.End);
                 return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded) &&
-                    IsExcluded(scope, secondField, secondExcluded));
+                    IsExcluded(scope, secondField, secondExcluded), definition: new ReportExpressionDefinition.LogicalCondition([
+                        DescribeTest(new ReportExpressionDefinition.RequiredNumberField(field, IntegerOnly: false), excluded),
+                        DescribeTest(new ReportExpressionDefinition.RequiredNumberField(secondField, IntegerOnly: false), secondExcluded)
+                    ], StopOn: false));
             }
             Take(TokenKind.End);
-            return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded));
+            return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded),
+                definition: DescribeTest(new ReportExpressionDefinition.RequiredNumberField(field, IntegerOnly: false), excluded));
 
             bool IsExcluded(ReportScope scope, string nameOfField, int excludedValue) {
                 scope.SpendWork(1);
@@ -86,10 +90,16 @@ internal static class CrystalLinkedRowExpression {
         string fallback = Take(TokenKind.String);
         Expect(TokenKind.Symbol, ")");
         Take(TokenKind.End);
+        var selector = new ReportExpressionDefinition.RequiredNumberField(input, IntegerOnly: true);
+        var branches = cases.Select(item => ((ReportExpressionDefinition)DescribeTest(selector, item.Key),
+            (ReportExpressionDefinition)new ReportExpressionDefinition.Literal(item.Value))).ToArray();
         return new CrystalStaticExpression(source, scope => cases.TryGetValue(ReadField(scope, name, input), out var value)
             ? value
-            : fallback);
+            : fallback, definition: new ReportExpressionDefinition.TextSwitch(branches, new ReportExpressionDefinition.Literal(fallback)));
     }
+
+    private static ReportExpressionDefinition.Comparison DescribeTest(ReportExpressionDefinition.RequiredNumberField field, int value) =>
+        new(field, new ReportExpressionDefinition.IntegerLiteral(value), ReportComparisonOperator.Equal, ReportComparisonKind.Number);
 
     private static int ReadField(ReportScope scope, string name, string field) =>
         ReportScope.Field(scope.Rows.SingleOrDefault(), field) is int value ? value
