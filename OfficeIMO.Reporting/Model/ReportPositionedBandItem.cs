@@ -45,6 +45,8 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal bool CanReserveHeaderHeight => HasFixedHeight && _suppress?.DependsOnPageCount != true;
     internal bool UsesPageCount => _itemsUsePageCount || _suppress?.DependsOnPageCount == true || Background?.DependsOnPageCount == true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
+    internal ReportExpression? SectionSuppression => _suppress;
+    internal bool SectionSuppressedByDefault => _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
     internal string? LastRecordDataset => _lastRecordDataset;
     internal bool VisibilityDependsOnPage => _suppress?.DependsOnPage == true;

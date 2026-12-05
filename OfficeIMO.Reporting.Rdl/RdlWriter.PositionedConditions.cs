@@ -5,6 +5,30 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
+    private static bool MaySuppressDetailBand(ReportPositionedBandItem band) => band.SectionSuppression?.Definition switch {
+        ReportExpressionDefinition.BooleanLiteral value => value.Value,
+        ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Boolean, Operator: ReportComparisonOperator.Equal,
+            Left: ReportExpressionDefinition.BooleanLiteral left, Right: ReportExpressionDefinition.BooleanLiteral right } =>
+            left.Value == right.Value,
+        ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Boolean, Operator: ReportComparisonOperator.NotEqual,
+            Left: ReportExpressionDefinition.BooleanLiteral left, Right: ReportExpressionDefinition.BooleanLiteral right } =>
+            left.Value != right.Value,
+        _ => band.HasSectionSuppression
+    };
+
+    private XElement WriteDetailSectionVisibility(ReportPositionedBandItem band, PositionedBinding binding, string location) {
+        string fallback = band.SectionSuppressedByDefault ? "True" : "False";
+        string hidden = band.SectionSuppression switch {
+            null => band.SectionSuppressedByDefault ? "true" : "false",
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.BooleanLiteral value } => value.Value ? "true" : "false",
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
+                "=" + WritePositionedComparison(comparison, binding, PositionedScope.Detail, location, fallback,
+                    "True", "False", sectionVisibility: true),
+            _ => throw UnsupportedSectionVisibility(location)
+        };
+        return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", hidden));
+    }
+
     private XElement? PositionedTextVisibility(ReportTextItem text, XElement[] values, PositionedBinding binding,
         PositionedScope scope, string location) {
         if (text.TextConditions is not { } conditions) return null;
@@ -67,7 +91,7 @@ internal sealed partial class RdlWriter {
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,
-        PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse) {
+        PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse, bool sectionVisibility = false) {
         int remainingComparisons = 128;
         var nullableFields = new List<string>();
         string predicate = WritePredicate(comparison);
@@ -91,14 +115,14 @@ internal sealed partial class RdlWriter {
                 ReportComparisonOperator.LessThanOrEqual => "<=",
                 ReportComparisonOperator.GreaterThan => ">",
                 ReportComparisonOperator.GreaterThanOrEqual => ">=",
-                _ => throw UnsupportedTextCondition(location)
+                _ => throw Unsupported()
             };
             return condition.Kind switch {
                 ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
                 ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
                 ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",
                 ReportComparisonKind.Boolean => $"{left} {operation} {right}",
-                _ => throw UnsupportedTextCondition(location)
+                _ => throw Unsupported()
             };
         }
 
@@ -108,7 +132,7 @@ internal sealed partial class RdlWriter {
                         && kind is ReportComparisonKind.OrdinalText or ReportComparisonKind.Date:
                     Type expected = kind == ReportComparisonKind.OrdinalText ? typeof(string) : typeof(DateTime);
                     if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
-                        throw UnsupportedTextCondition(location);
+                        throw Unsupported();
                     }
                     _positionedHasTextLengthLimit |= kind == ReportComparisonKind.OrdinalText;
                     string value = FieldValue(binding, field.Name);
@@ -129,9 +153,13 @@ internal sealed partial class RdlWriter {
                 case ReportExpressionDefinition.Comparison nested when kind == ReportComparisonKind.Boolean:
                     return "(" + WritePredicate(nested) + ")";
                 default:
-                    throw UnsupportedTextCondition(location);
+                    throw Unsupported();
             }
         }
+
+        ReportException Unsupported() => sectionVisibility
+            ? UnsupportedSectionVisibility(location)
+            : UnsupportedTextCondition(location);
     }
 
     private static string PositionedDateParameter(PositionedBinding binding, string parameter) =>
@@ -142,4 +170,8 @@ internal sealed partial class RdlWriter {
 
     private static ReportException UnsupportedTextCondition(string location) =>
         new("RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS", location, "The Crystal text property condition or its scope has no qualified RDL translation.");
+
+    private static ReportException UnsupportedSectionVisibility(string location) =>
+        new("RDL_EXPORT_CRYSTAL_SECTION_VISIBILITY", location,
+            "The Crystal detail section suppression formula has no qualified RDL translation.");
 }

@@ -37,23 +37,125 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         using var rdl = new MemoryStream();
-        if (suppressSecondSection) {
-            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow));
-            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" &&
-                item.Message.Contains("suppression"));
-            Assert.Equal(0, rdl.Length);
-            return;
-        }
         RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow);
         var document = XDocument.Load(rdl);
         XNamespace ns = document.Root!.Name.Namespace;
         var rowsHierarchy = Assert.Single(document.Descendants(ns + "TablixRowHierarchy"));
         var detail = Assert.Single(rowsHierarchy.Element(ns + "TablixMembers")!.Elements(ns + "TablixMember"));
         Assert.NotNull(detail.Element(ns + "Group"));
-        Assert.Collection(detail.Element(ns + "TablixMembers")!.Elements(ns + "TablixMember"),
-            member => Assert.Null(member.Element(ns + "Group")), member => Assert.Null(member.Element(ns + "Group")));
+        var members = detail.Element(ns + "TablixMembers")!.Elements(ns + "TablixMember").ToArray();
+        Assert.All(members, member => Assert.Null(member.Element(ns + "Group")));
+        Assert.Equal(2, members.Length);
+        Assert.Null(members[0].Element(ns + "Visibility"));
+        var hidden = members[1].Element(ns + "Visibility")?.Element(ns + "Hidden");
+        if (suppressSecondSection) {
+            Assert.NotNull(hidden);
+            Assert.Contains("CompareOrdinal(CStr(Fields!Items_Label.Value), CStr(\"Second\"))", hidden.Value);
+        } else {
+            Assert.Null(hidden);
+        }
         Assert.Equal(new[] { "25pt", "20pt" }, document.Descendants(ns + "TablixRow")
             .Select(row => (string?)row.Element(ns + "Height")));
+    }
+
+    [Fact]
+    public void RdlReportsThePageRecordDifferenceWhenCrystalDetailsAreSuppressed() {
+        using var source = RepeatingDetailsReport(suppressSecondSection: false, singlePageRecord: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Filter", typeof(string));
+        rows.Rows.Add(100d, "Second", "Use");
+        rows.Rows.Add(90d, "Visible A", "Use");
+        rows.Rows.Add(80d, DBNull.Value, "Use");
+        rows.Rows.Add(70d, "Visible B", "Use");
+        rows.Rows.Add(60d, "Visible C", "Use");
+        rows.Rows.Add(50d, "Second", "Use");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Collection(native.Pages,
+            page => Assert.Equal(new[] { "Second", "Visible A", "Visible B", "Visible B" }, Text(page)),
+            page => Assert.Equal(new[] { "Visible C", "Visible C", "Second" }, Text(page)));
+
+        using var output = new MemoryStream();
+        var report = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Single(report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION" &&
+            item.LossKind == OfficeConversionLossKind.Omission);
+        var xml = XDocument.Load(output);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var member = Assert.Single(xml.Descendants(ns + "TablixRowHierarchy").Descendants(ns + "TablixMember"));
+        Assert.Contains("If(IsNothing(Fields!Items_Label.Value), True,", member.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value);
+        var row = Assert.Single(xml.Descendants(ns + "TablixRow"));
+        var carrier = Assert.Single(row.Descendants(ns + "Textbox"), box => box.Element(ns + "Visibility") is not null);
+        string reference = $"ReportItems!{(string?)carrier.Attribute("Name")}.Value";
+        Assert.Equal($"=First({reference})", Assert.Single(xml.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value);
+        Assert.Equal($"=Last({reference})", Assert.Single(xml.Descendants(ns + "PageFooter").Descendants(ns + "Value")).Value);
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public void RdlPageRecordFieldsFollowTheParentAcrossRepeatedDetailBands(bool conditionalSecondSection,
+        bool conditionalFirstSection, bool neverSuppress) {
+        using var source = RepeatingDetailsReport(conditionalSecondSection, recordFooter: conditionalFirstSection,
+            multiplePageRecords: true, neverSuppress: neverSuppress);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Filter", typeof(string));
+        rows.Columns.Add("Items.Tail", typeof(string));
+        rows.Rows.Add(10d, "First", "Use", "West");
+        rows.Rows.Add(5d, "Third", "Use", "North");
+        rows.Rows.Add(20d, "Second", "Use", "South");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        bool suppressSecondSection = conditionalSecondSection && !neverSuppress;
+        bool suppressWholeRecords = conditionalFirstSection && suppressSecondSection;
+        string[] firstPage = suppressWholeRecords ? ["Second", "First", "10.00", "Third", "North"]
+            : suppressSecondSection ? ["Second", "Second", "First", "10.00", "West"]
+            : ["Second", "Second", "20.00", "First", "West"];
+        string[] secondPage = suppressWholeRecords ? ["Third", "5.00", "North"]
+            : suppressSecondSection ? ["Third", "Third", "5.00", "North"]
+            : ["First", "10.00", "Third", "5.00", "North"];
+        Assert.Collection(native.Pages,
+            page => Assert.Equal(firstPage, Text(page)), page => Assert.Equal(secondPage, Text(page)));
+
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Equal(suppressWholeRecords, conversion.Diagnostics.Any(item =>
+            item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION" && item.LossKind == OfficeConversionLossKind.Omission));
+        var xml = XDocument.Load(output);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var hierarchy = Assert.Single(xml.Descendants(ns + "TablixRowHierarchy"));
+        var carriers = hierarchy.Descendants(ns + "TablixHeader").ToArray();
+        Assert.Equal(2, carriers.Length);
+        Assert.All(carriers, header => Assert.Equal("0pt", header.Element(ns + "Size")!.Value));
+        var labels = SourceName("=Fields!Items_Label.Value");
+        var tails = SourceName("=Fields!Items_Tail.Value");
+        Assert.DoesNotContain(xml.Descendants(ns + "TablixRows").Descendants(ns + "Textbox"),
+            box => (string?)box.Attribute("Name") == labels || (string?)box.Attribute("Name") == tails);
+        Assert.Equal($"=First(ReportItems!{labels}.Value)",
+            Assert.Single(xml.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value);
+        Assert.Equal($"=Last(ReportItems!{tails}.Value)",
+            Assert.Single(xml.Descendants(ns + "PageFooter").Descendants(ns + "Value")).Value);
+
+        string SourceName(string expected) {
+            var sourceBox = Assert.Single(carriers.Select(header =>
+                Assert.Single(header.Element(ns + "CellContents")!.Elements(ns + "Textbox"))),
+                box => Assert.Single(box.Descendants(ns + "Value")).Value == expected);
+            Assert.Equal("true", sourceBox.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value);
+            return (string)sourceBox.Attribute("Name")!;
+        }
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
     [Fact]
@@ -85,21 +187,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(ReportOutputs.TabularXlsx, report.Compile(ReportOutputs.TabularXlsx).Outputs);
     }
 
-    private static MemoryStream RepeatingDetailsReport(bool suppressSecondSection, bool recordFooter = false, bool keepDetailsTogether = false) {
+    private static MemoryStream RepeatingDetailsReport(bool suppressSecondSection, bool recordFooter = false,
+        bool keepDetailsTogether = false, bool singlePageRecord = false, bool multiplePageRecords = false, bool neverSuppress = false) {
         byte[] selectionFlags = new byte[19];
         selectionFlags[2] = selectionFlags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 2), flags: selectionFlags);
         byte[] formulas = [
             .. Calculated("Note", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
-            .. PrintCondition("Section_Visibility", 22, "{@Note} = 'Second'", [Reference("@Note", 1, 7)], 1, 9)
+            .. (neverSuppress ? PrintCondition("Section_Visibility", 22, "False", [])
+                : PrintCondition("Section_Visibility", 22, "{@Note} = 'Second'", [Reference("@Note", 1, 7)], 1, 9)),
+            .. (multiplePageRecords ? Calculated("Tail", "{Items.Tail}", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Tail", 0, 3)]) : [])
         ];
         byte[] definition = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
-                extraFields: Field("Filter", CrystalSavedFieldType.String), extraFormulas: formulas, recordSelection: selection),
+                extraFields: [.. Field("Filter", CrystalSavedFieldType.String),
+                    .. (multiplePageRecords ? Field("Tail", CrystalSavedFieldType.String) : [])],
+                extraFormulas: formulas, recordSelection: selection),
             .. Sort("Items.Code", 0, direction: 1),
-            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false, pageHeight: recordFooter ? 1700 : 1800,
-                pageFooterName: recordFooter ? "@Note" : null, pageFooterIndex: 7, conditionalDetail: recordFooter,
-                secondDetail: ("Items.Code", 0, 0, 400, suppressSecondSection), keepDetailsTogether: keepDetailsTogether)];
+            .. RecordScopedPageLayout(headerName: "@Note", headerIndex: 7, includeReportFooter: false,
+                includePageHeader: singlePageRecord || multiplePageRecords, conditionalPageHeader: false,
+                pageHeight: singlePageRecord || multiplePageRecords ? 2600 : recordFooter ? 1700 : 1800,
+                pageFooterName: multiplePageRecords ? "@Tail" : recordFooter || singlePageRecord ? "@Note" : null,
+                pageFooterIndex: multiplePageRecords ? 9 : 7,
+                conditionalDetail: recordFooter || singlePageRecord,
+                secondDetail: singlePageRecord ? null : ("Items.Code", 0, 0, 400, suppressSecondSection),
+                keepDetailsTogether: keepDetailsTogether)];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(definition)), new OfficeCompoundStream("PromptManager", new byte[16])
         ]));

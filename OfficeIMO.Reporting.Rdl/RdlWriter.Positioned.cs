@@ -181,17 +181,25 @@ internal sealed partial class RdlWriter {
 
     private static void RequirePageRecordLayout(ReportSection section, ReportPageBands bands, PositionedBinding binding,
         int titleBandCount, double width, double bodyCapacity) {
+        bool supportsDetails = section.Items[0] switch {
+            ReportPositionedBandItem detail => SupportsPageRecordDetail(detail),
+            ReportPositionedDetails multiple => multiple.Dataset == binding.Dataset.Name &&
+                multiple.Bands.Count != 0 && multiple.Bands.All(SupportsPageRecordDetail),
+            _ => false
+        };
         if ((bands.HeaderRecordDataset is not null && (bands.HeaderRecordDataset != binding.Dataset.Name || bands.Header.Count == 0)) ||
             (bands.FooterRecordDataset is not null && (bands.FooterRecordDataset != binding.Dataset.Name || bands.Footer.Count == 0)) ||
             bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { CanReserveHeight: true, HasSectionSuppression: false }) ||
             titleBandCount != 0 || binding.GroupName is not null || section.Items.Count != 1 ||
-            section.Items[0] is not ReportPositionedBandItem detail || detail.DetailDataset != binding.Dataset.Name ||
-            detail.HasSectionSuppression || detail.SuppressesIfBlank || width < 1 ||
-            detail.Rectangle.Height < 1 || detail.Rectangle.Height > bodyCapacity) {
+            !supportsDetails || width < 1) {
             string scope = bands.HeaderRecordDataset is not null ? "first record" : "last record";
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal page bands",
-                $"A Crystal page band that depends on the {scope} requires fixed page bands and a single fixed detail band with room for a record on each populated page, without report-level bands or groups.");
+                $"A Crystal page band that depends on the {scope} requires fixed page and detail bands that fit on an empty page, without report-level bands, groups or blank detail suppression.");
         }
+
+        bool SupportsPageRecordDetail(ReportPositionedBandItem band) =>
+            band.DetailDataset == binding.Dataset.Name && !band.SuppressesIfBlank &&
+            band.Rectangle.Height >= 1 && band.Rectangle.Height <= bodyCapacity;
     }
 
     private XElement WritePositionedPageBand(string name, IReadOnlyList<ReportItem> bands, double width, double height,
@@ -238,6 +246,16 @@ internal sealed partial class RdlWriter {
             AddRow(body[index], PositionedScope.Report, StaticMember("Before"), members);
         }
 
+        if (binding.PageRecordFields.Count != 0 && (body[0] switch {
+            ReportPositionedBandItem singleBand => MaySuppressDetailBand(singleBand),
+            ReportPositionedDetails repeatedBands => repeatedBands.Bands.All(MaySuppressDetailBand),
+            _ => false
+        })) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION", OfficeDiagnosticSeverity.Warning,
+                "A fully suppressed record supplies no RDL page fields. Crystal can use a suppressed selected row for the first page header and can use a suppressed single detail for the last-record footer.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
+
         string name = AnonymousName("CrystalBands");
         var columns = new XElement(_ns + "TablixColumns", new XElement(_ns + "TablixColumn", Size("Width", width, name, positive: true)));
         var model = new XElement(_ns + "TablixBody", columns, new XElement(_ns + "TablixRows", rows));
@@ -251,25 +269,37 @@ internal sealed partial class RdlWriter {
                 AddRow(bands[0], PositionedScope.Detail, details, hierarchy);
                 return;
             }
-            if (binding.PageRecordFields.Count != 0) {
-                throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                    "Page-scoped fields across multiple Crystal detail sections have no qualified RDL translation.");
+            // A row-group header spans all visible sections of a record and
+            // supplies its value on continuation pages. Give each field its
+            // own zero-width header cell so the renderer can carry it forward.
+            XElement detailMember = details;
+            foreach (var field in binding.PageRecordFields) {
+                if (detailMember.Element(_ns + "TablixHeader") is not null) {
+                    var child = new XElement(_ns + "TablixMember");
+                    detailMember.Add(new XElement(_ns + "TablixMembers", child));
+                    detailMember = child;
+                }
+                detailMember.Add(new XElement(_ns + "TablixHeader", Size("Size", 0, field.Value),
+                    new XElement(_ns + "CellContents", WritePageRecordSource(binding, field.Key, field.Value))));
             }
             var sections = new List<XElement>(bands.Count);
             foreach (var section in bands) {
-                AddRow(section, PositionedScope.Detail, new XElement(_ns + "TablixMember"), sections);
+                AddRow(section, PositionedScope.Detail, new XElement(_ns + "TablixMember"), sections, includePageRecordSources: false);
             }
-            details.Add(new XElement(_ns + "TablixMembers", sections));
+            detailMember.Add(new XElement(_ns + "TablixMembers", sections));
             hierarchy.Add(details);
         }
 
-        void AddRow(ReportItem item, PositionedScope scope, XElement member, List<XElement> hierarchy) {
+        void AddRow(ReportItem item, PositionedScope scope, XElement member, List<XElement> hierarchy, bool includePageRecordSources = true) {
             _token.ThrowIfCancellationRequested();
             var band = RequireBand(item, scope);
             double bandHeight = BandHeight(band);
             string bandName = AnonymousName("Band");
+            if (scope == PositionedScope.Detail && band.HasSectionSuppression) {
+                member.Add(WriteDetailSectionVisibility(band, binding, bandName));
+            }
             var items = WriteBandItems(band, 0, width, binding, scope);
-            if (scope == PositionedScope.Detail && binding.PageRecordFields.Count != 0) {
+            if (scope == PositionedScope.Detail && includePageRecordSources) {
                 foreach (var field in binding.PageRecordFields) items.Add(WritePageRecordSource(binding, field.Key, field.Value));
             }
             var cell = new XElement(_ns + "Rectangle", new XAttribute("Name", bandName), new XElement(_ns + "KeepTogether", true),
@@ -330,7 +360,7 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
                 "A Crystal section-level page break or deferred page number restart has no qualified RDL translation.");
         }
-        if (item is not ReportPositionedBandItem band || band.HasSectionSuppression || band.UsesLastRecord ||
+        if (item is not ReportPositionedBandItem band || (scope != PositionedScope.Detail && band.HasSectionSuppression) || band.UsesLastRecord ||
             (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
                 !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||
