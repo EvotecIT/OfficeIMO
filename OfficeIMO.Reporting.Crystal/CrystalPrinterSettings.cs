@@ -106,6 +106,10 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         setup.Consume(MailingLabelPrefix) && ConsumeCompactSetupMarkers(setup)
         && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
 
+    internal static bool MatchesVersionElevenDefaultPaperSetup(CrystalRecordReader setup) =>
+        setup.Remaining == 93 && setup.Consume(VersionElevenDefaultPaperPrefix) && ConsumeCompactSetupMarkers(setup)
+        && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 1, 0, 0]);
+
     internal static bool MatchesLegacyDefaultPaperSetup(CrystalRecordReader setup, bool embedded) {
         if (setup.Remaining != 80) return false;
         byte[] prefix = setup.ReadBytes(MailingLabelPrefix.Length);
@@ -135,6 +139,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
+    private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
     private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
     private static readonly byte[] CompactPortraitA4PageSetupTail = CreateA4PageSetupTail(landscape: false);
     private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
@@ -157,6 +162,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private static byte[] CreateMailingLabelPrefix() {
         var prefix = PageSetupTail.Take(52).ToArray();
         prefix[19] = 0;
+        return prefix;
+    }
+
+    private static byte[] CreateVersionElevenDefaultPaperPrefix() {
+        var prefix = PageSetupTail.Take(52).ToArray();
+        prefix[23] = 4;
         return prefix;
     }
 

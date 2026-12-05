@@ -91,7 +91,7 @@ internal sealed partial class CrystalLayoutReader {
         int pageSetupCount = 0;
         bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
-        bool legacyPrinterPaper = false;
+        bool defaultPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
         int paperWidth = 0;
@@ -132,7 +132,8 @@ internal sealed partial class CrystalLayoutReader {
                     Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
                         "Letter page-rectangle setup options");
                     Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
-                    legacyPrinterPaper = UsesLegacyPositionedLayout && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
+                    defaultPrinterPaper = (UsesLegacyPositionedLayout || (_isVersionEleven && !_subreport))
+                        && reportKind == 0 && pageSetupMode == 4 && allMarginsDefault;
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
@@ -207,11 +208,12 @@ internal sealed partial class CrystalLayoutReader {
             Require(pageSetupCount == 1 && paperRectangleCount <= 1 && printer is null, "Mailing label paper setup");
             if (!hasPaperRectangle && defaultPaperTwips is { } supplied) (paperWidth, paperHeight) = supplied;
         }
-        if (legacyPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
-            && defaultPaperTwips is { } legacyPaper) {
-            Require(CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!, _embeddedBand == ReportBandKind.PageHeader),
-                "Legacy default-printer page setup options");
-            (paperWidth, paperHeight) = legacyPaper;
+        if (defaultPrinterPaper && pageSetupCount == 1 && !hasPaperRectangle && printer is null
+            && defaultPaperTwips is { } printerPaper) {
+            bool matchesSetup = _isVersionEleven ? CrystalPrinterSettings.MatchesVersionElevenDefaultPaperSetup(pageSetup!)
+                : CrystalPrinterSettings.MatchesLegacyDefaultPaperSetup(pageSetup!, _embeddedBand == ReportBandKind.PageHeader);
+            Require(matchesSetup, "Legacy default-printer page setup options");
+            (paperWidth, paperHeight) = printerPaper;
         }
         double width = Points(paperWidth);
         double height = Points(paperHeight);

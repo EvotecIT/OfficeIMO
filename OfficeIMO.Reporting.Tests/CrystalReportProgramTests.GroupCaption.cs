@@ -10,6 +10,47 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalStandaloneGroupNameFitsThePdfAndRetainsTheCompleteGroupKey() {
+        const string fitted = "$15,000 to $35,000";
+        const string overflow = "Territory with a long descriptive label";
+        var definition = ReadGroupCaption(inHeader: false, footerObject: StandaloneGroupName());
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add(fitted);
+        rows.Rows.Add(overflow);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.DataXml)
+            .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
+
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        string text = rendered.ExtractText();
+        Assert.Contains(fitted, text);
+        Assert.Contains("Territory", text);
+        Assert.DoesNotContain("descriptive label", text);
+
+        using var data = new MemoryStream();
+        result.SaveAsDataXml(data);
+        data.Position = 0;
+        Assert.Equal(new[] { fitted, overflow }, XDocument.Load(data).Descendants("Group")
+            .Select(group => (string?)group.Attribute("key")));
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
+    private static byte[] StandaloneGroupName() => [
+        .. Record(0x009f, NativeTextGeometry(1580, 235), Reference("Group #1 Name", 4, 0), new byte[6], Word(0), [4]),
+        .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 0, top: 0), .. NativeTextFont(),
+        .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), UnsetTextReferences(1)),
+        .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+        .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
+        .. Record(0x00eb), .. Record(0x00a0)
+    ];
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

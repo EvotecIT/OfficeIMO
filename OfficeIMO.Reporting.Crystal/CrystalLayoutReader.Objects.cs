@@ -35,6 +35,7 @@ internal sealed partial class CrystalLayoutReader {
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
+        bool hasFixedScalarClipping = false;
         bool truncateWrappedLines = false;
         int flowRunCount = 0;
         string? flowLabel = null;
@@ -129,11 +130,13 @@ internal sealed partial class CrystalLayoutReader {
             }
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
-            if (!canGrow && field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
-                && alignment == ReportTextAlignment.Left) {
+            bool fixedSpecialField = field is ("Print Date", 3, 0) || IsGroupNameField(field, bandType);
+            if (!canGrow && alignment == ReportTextAlignment.Left
+                && (fixedSpecialField || (field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String))) {
                 clipOverflow = height < 2 * font.Size;
                 truncateWrappedLines = !clipOverflow;
             }
+            hasFixedScalarClipping = formatting.ClipOverflow || (fixedSpecialField && clipOverflow);
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
                 && alignmentCode == 0) {
                 alignment = ReportTextAlignment.NumericRight;
@@ -154,7 +157,7 @@ internal sealed partial class CrystalLayoutReader {
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
             conditions: conditions, runFormats: runFormats) {
                 NumberCulture = formatting.Culture,
-                HasNumericClipping = formatting.ClipOverflow,
+                HasFixedScalarClipping = hasFixedScalarClipping,
                 GregorianDate = formatting.GregorianDate,
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,

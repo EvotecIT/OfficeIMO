@@ -127,10 +127,10 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
-    [InlineData("en-US", "12/4/2026")]
-    [InlineData("fr-FR", "04/12/2026")]
-    public void CrystalReportHeaderPrintDateUsesTheRunShortDateFormat(string cultureName, string expected) {
-        var (definition, fields) = ReadReportHeaderItem(ShortPrintDateField());
+    [InlineData("en-US", "12/4/2026", 880)]
+    [InlineData("fr-FR", "04/12/2026", 990)]
+    public void CrystalReportHeaderPrintDateUsesTheRunShortDateFormat(string cultureName, string expected, int width) {
+        var (definition, fields) = ReadReportHeaderItem(ShortPrintDateField(width: width));
         using var rows = HeaderRows(fields);
         var options = new ReportRunOptions { Culture = new CultureInfo(cultureName, useUserOverride: false), Data = { ["Records"] = rows } };
         options.Parameters.Set("LanguageCode", 11d);
@@ -144,6 +144,19 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new DateTime(2026, 12, 4, 17, 18, 19), date.ScalarValue);
         Assert.Equal(expected, date.Value);
         Assert.Contains(expected, FlowText(result));
+
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        Assert.Contains(expected, rendered.ExtractText());
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_FIXED_TEXT"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        var export = XDocument.Load(rdl);
+        XNamespace ns = export.Root!.Name.Namespace;
+        Assert.Contains(export.Descendants(ns + "Value"), value => value.Value == "=Parameters!PrintDate.Value");
     }
 
     [Fact]
@@ -241,10 +254,10 @@ public sealed partial class CrystalReportProgramTests {
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
     }
 
-    private static byte[] ShortPrintDateField(byte order = 0) {
+    private static byte[] ShortPrintDateField(byte order = 0, int width = 1200) {
         var unset = Reference(string.Empty, 0, 0xffff);
         return [
-            .. Record(0x009f, NativeTextGeometry(1200, 240), Reference("Print Date", 3, 0), new byte[6], Word(0), [3]),
+            .. Record(0x009f, NativeTextGeometry(width, 240), Reference("Print Date", 3, 0), new byte[6], Word(0), [3]),
             .. NativeTextProperties(visible: true, unset, left: 1400, top: 20),
             .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),

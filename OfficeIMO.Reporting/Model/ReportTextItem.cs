@@ -68,7 +68,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
     internal bool TruncateWrappedLines { get; init; }
-    internal bool HasNumericClipping { get; init; }
+    internal bool HasFixedScalarClipping { get; init; }
     internal bool UsesInlineTabs { get; init; }
     internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
