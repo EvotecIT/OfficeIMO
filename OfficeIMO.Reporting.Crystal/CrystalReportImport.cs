@@ -76,8 +76,14 @@ public static partial class CrystalReportImport {
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
             int decodedBytes = definition.Length;
-            return read(definition, subdocument => ReadChildDefinition(compound, subdocument, formatKey, settings,
-                ref inspectedRecords, ref decodedBytes, cancellationToken), settings, cancellationToken);
+            var children = new Dictionary<int, byte[]>();
+            return read(definition, subdocument => {
+                if (!children.TryGetValue(subdocument, out byte[]? child)) {
+                    child = ReadChildDefinition(compound, subdocument, formatKey, settings, ref inspectedRecords, ref decodedBytes, cancellationToken);
+                    children.Add(subdocument, child);
+                }
+                return child;
+            }, settings, cancellationToken);
         });
 
     internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
@@ -152,7 +158,7 @@ public static partial class CrystalReportImport {
         }
 
         ReportDefinition definition;
-        bool hasLinkedChildren = rootInvocations is { Count: > 0 };
+        bool hasLinkedChildren = linkedData is not null;
         // Linked reports had a tabular route before layout support. Reserve the saved records before admitting optional presentation.
         int savedReservation = hasLinkedChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.MaxResourceBytes, cancellationToken) : 0;
@@ -160,6 +166,11 @@ public static partial class CrystalReportImport {
         var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix);
         int childPrintBytes = 0;
         try {
+            if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0) is { } unlinked) {
+                string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
+                    $"The native print profile does not yet support the {kind} '{unlinked.Site.ObjectName}' in section '{unlinked.Site.SectionName}'.");
+            }
             CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 } && linkedData is not null) {
                 var location = rootInvocations[0].Site;
@@ -193,16 +204,20 @@ public static partial class CrystalReportImport {
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
             if (rootInvocations is not null) return rootInvocations;
             try {
-                linkedData = CrystalSubreportReader.ReadLinkedData(data, id => {
-                    byte[] child = ReadChildDefinition(compound, id, formatKey, settings,
-                        ref inspectedRecords, ref decodedBytes, cancellationToken);
-                    childDefinitions.Add(id, child);
+                linkedData = CrystalSubreportReader.ReadRootData(data, id => {
+                    if (!childDefinitions.TryGetValue(id, out byte[]? child)) {
+                        child = ReadChildDefinition(compound, id, formatKey, settings,
+                            ref inspectedRecords, ref decodedBytes, cancellationToken);
+                        childDefinitions.Add(id, child);
+                    }
                     return child;
-                }, settings, cancellationToken, out var linked);
-                rootInvocations = linked;
-                return linked;
+                }, settings, cancellationToken, out var invocations);
+                rootInvocations = invocations;
+                return invocations;
             } catch (ReportException exception) {
                 throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", exception.Location, exception.Message, exception);
+            } catch (NotSupportedException exception) {
+                throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
             }
         }
 
