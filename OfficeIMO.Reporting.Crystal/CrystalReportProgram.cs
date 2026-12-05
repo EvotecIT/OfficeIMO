@@ -13,7 +13,7 @@ internal sealed partial class CrystalReportProgram {
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private HashSet<string>? _sqlCurrencyFields;
-    private readonly long _promptStreamLength;
+    private readonly long? _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
     private readonly ReportBandKind? _childBand;
@@ -43,7 +43,7 @@ internal sealed partial class CrystalReportProgram {
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
-    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
+    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, OfficeLegacyImportLimits limits,
         CrystalSubreportInvocation? invocation) {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
@@ -58,7 +58,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     internal static CrystalCompiledDefinition Read(byte[] definition,
-        IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
+        IReadOnlyList<CrystalDatabaseField> fields, long? promptStreamLength, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null,
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
         try {
@@ -73,6 +73,7 @@ internal sealed partial class CrystalReportProgram {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
+        bool isLegacyTen = false;
         bool isVersionEleven = false;
         bool printerSettings = false;
         bool groupName = false;
@@ -85,9 +86,12 @@ internal sealed partial class CrystalReportProgram {
             Require(schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
             switch (tag) {
-                case 0x0064 when recordOffset == 0:
-                    // Version 11 predates the separate saved-data selection formula.
-                    isVersionEleven = record.Consume([0, 11, 0, 0, 0]);
+                case 0x0064 when recordOffset == 0 && record.Remaining >= 5:
+                    int major = record.ReadUInt16();
+                    int minor = record.ReadUInt16();
+                    bool ordinaryRelease = record.Consume([0]);
+                    isLegacyTen = ordinaryRelease && (major, minor) == (10, 2);
+                    isVersionEleven = ordinaryRelease && (major, minor) == (11, 0);
                     break;
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
@@ -102,7 +106,7 @@ internal sealed partial class CrystalReportProgram {
                     _group = ReadGroup(record);
                     break;
                 case 0x0077:
-                    ReadFormula(record, _formulaOrdinal++);
+                    ReadFormula(record, _formulaOrdinal++, isLegacyTen);
                     break;
                 case 0x007f:
                     ReadSummary(record, summaryOrdinal++);
@@ -126,12 +130,12 @@ internal sealed partial class CrystalReportProgram {
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");
                     break;
                 case 0x0160: // ReportOptions
-                    Require(!reportOptions && ReadReportOptions(record), "Unqualified report options");
+                    Require(!reportOptions && ReadReportOptions(record, isLegacyTen), "Unqualified report options");
                     reportOptions = true;
                     break;
                 case 0x016d:
                     Require(!promptOptions, "Duplicate prompt metadata");
-                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength);
+                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength.GetValueOrDefault());
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
@@ -173,9 +177,10 @@ internal sealed partial class CrystalReportProgram {
             }
         }
 
-        Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
-            && (isVersionEleven || _formulaSlots.Contains(23)), "Missing report options or selection records");
-        Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
+        bool hasNoLegacyPrompts = isLegacyTen && _promptStreamLength is null && _parameters.Count == 0;
+        Require(reportOptions && (promptOptions || hasNoLegacyPrompts) && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
+            && (isLegacyTen || isVersionEleven || _formulaSlots.Contains(23)), "Missing report options or selection records");
+        Require((_parameters.Count != 0) == (_promptStreamLength is > 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
@@ -270,7 +275,7 @@ internal sealed partial class CrystalReportProgram {
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper, int ordinal) {
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal, bool isLegacyTen) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -311,6 +316,10 @@ internal sealed partial class CrystalReportProgram {
         byte hasSource = source.Length == 0 ? (byte)0 : (byte)1;
         bool emptySelection = originalSource.Length == 0 && references == 0 && kind is 1 or 2 or 23;
         int attributeLength = formula.Remaining;
+        if (isLegacyTen && attributeLength == 17 && kind is 1 or 2) {
+            Require(emptySelection && formula.Matches(new byte[17]) && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
+            return;
+        }
         Require(formula.Consume([0, 0]), "Formula attributes");
         int sourceFlag = formula.ReadNarrow();
         if (kind == 2 && emptySelection && sourceFlag == 1) {
@@ -551,14 +560,15 @@ internal sealed partial class CrystalReportProgram {
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
 
-    private static bool ReadReportOptions(CrystalRecordReader record) {
-        if (record.Remaining is not (43 or 45) || !record.Consume([0, 1, 2, 0, 0])) return false;
+    private static bool ReadReportOptions(CrystalRecordReader record, bool isLegacyTen) {
+        bool shortOptions = isLegacyTen && record.Remaining == 35;
+        if ((!shortOptions && record.Remaining is not (43 or 45)) || !record.Consume([0, 1, 2, 0, 0])) return false;
         int saveData = record.ReadUInt16();
         int saveSummaries = record.ReadUInt16();
-        return (saveData, saveSummaries) is (0, 0) or (1, 1)
-            && record.Consume([0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
-                0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0])
-            && (record.Remaining == 0 || record.Matches([0, 0]));
+        if ((saveData, saveSummaries) is not ((0, 0) or (1, 1))
+            || !record.Consume([0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0])) return false;
+        if (shortOptions) return saveData == 1 && record.Remaining == 0;
+        return record.Consume([0, 1, 0, 1, 0, 0, 0, 0]) && (record.Remaining == 0 || record.Matches([0, 0]));
     }
 
     private static void Require(bool accepted, string feature) {

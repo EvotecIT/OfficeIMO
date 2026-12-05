@@ -140,7 +140,7 @@ public static partial class CrystalReportImport {
             : catalog.Fields;
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
-        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken, invocation,
+        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length, settings, cancellationToken, invocation,
             loadRootInvocations);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
