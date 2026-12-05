@@ -301,8 +301,12 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            WriteLockConditional(() => WriteCellStyleCore(row, column, apply, state));
+            WriteCellStyleUnderLock(row, column, apply, state);
         }
+
+        // Kept apart so the lambda's captured state is allocated only when the cell is styled outside a held lock.
+        private void WriteCellStyleUnderLock<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) =>
+            WriteLockConditional(() => WriteCellStyleCore(row, column, apply, state));
 
         private void WriteCellStyleCore<TState>(int row, int column, Action<ExcelSheet, ExcelGridCell, TState> apply, TState state) {
             if (!TryWriteStoredCellStyle(row, column, apply, state)) apply(this, GetCell(row, column), state);
