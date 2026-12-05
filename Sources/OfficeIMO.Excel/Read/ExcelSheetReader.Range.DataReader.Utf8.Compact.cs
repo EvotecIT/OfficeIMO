@@ -261,8 +261,8 @@ namespace OfficeIMO.Excel {
                         cellsUntilCancellationCheck = 256;
                     }
 
-                    // Compact tags also accept r, s and t in any order, as ClosedXML, EPPlus and
-                    // other producers write them; anything richer keeps the general row parser.
+                    // Compact tags also accept r, s and t in any order, as several producers
+                    // write them; anything richer keeps the general row parser.
                     if (!TryReadCompactCellStartTag(
                             ref position,
                             ref nextColumn,
