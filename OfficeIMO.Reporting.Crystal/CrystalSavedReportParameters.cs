@@ -23,15 +23,20 @@ internal static class CrystalSavedReportParameters {
         Require(header.ReadUInt16() == 1 && header.ReadUInt16() == parameters.Count && bindings.Count == parameters.Count
             && (!stringCommandProfile || (parameters.Count == 1 && bindings[0].IsCommand))
             && header.Matches(new byte[12]), "The saved parameter count or scope differs from the report definition.");
+        var bindingOrdinals = new Dictionary<int, int>(bindings.Count);
+        for (int ordinal = 0; ordinal < bindings.Count; ordinal++) {
+            token.ThrowIfCancellationRequested();
+            int identifier = bindings[ordinal].Identifier;
+            Require(!bindingOrdinals.ContainsKey(identifier), "The report parameter identifiers are ambiguous.");
+            bindingOrdinals.Add(identifier, ordinal);
+        }
         int remainingCharacters = limits.MaxTextCharacters;
         var saved = new ReportParameter[parameters.Count];
         for (int i = 0; i < saved.Length; i++) {
             token.ThrowIfCancellationRequested();
             var value = records.ReadRecord(0x0031, 0x0702);
             int identifier = value.ReadInt32();
-            // The single text command stores the declaration identifier, which can differ from its position.
-            int ordinal = stringCommandProfile ? 0 : identifier;
-            Require(ordinal < saved.Length && saved[ordinal] is null && bindings[ordinal].Identifier == identifier,
+            Require(bindingOrdinals.TryGetValue(identifier, out int ordinal) && saved[ordinal] is null,
                 "The saved parameter identity is duplicated or cannot be bound to the report definition.");
             var parameter = parameters[ordinal];
             object scalar = ReadScalar(value, parameter, stringCommandProfile, limits.MaxTextCharacters, ref remainingCharacters);
@@ -40,7 +45,8 @@ internal static class CrystalSavedReportParameters {
             int promptingInfo = value.ReadUInt16();
             Require(promptingInfo == 0 || (promptingInfo == 1 && scalar is double), "The saved parameter has unsupported prompt metadata.");
             if (promptingInfo == 1) ReadPromptMirror(value, (double)scalar, limits.MaxTextCharacters, ref remainingCharacters);
-            int labels = value.ReadUInt16();
+            // Some numeric captures end immediately after the validated prompt mirror.
+            int labels = promptingInfo == 1 && value.Remaining == 0 ? 0 : value.ReadUInt16();
             Require(labels == 0 || (labels == 1 && scalar is double), "The saved scalar parameter has unsupported value labels.");
             if (labels == 1) value.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Require(value.Remaining == 0, "The saved parameter has additional value data.");

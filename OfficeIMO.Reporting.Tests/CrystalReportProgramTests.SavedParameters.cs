@@ -6,9 +6,14 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void SavedReportUsesCapturedValuesAndOnlyTheCommandBindingRequiresFreshRowsToChange() {
-        var parameters = ReadSavedParameters(SavedParameters(SavedNumber(1, 11), SavedNumber(0, 4, Mirror(4))));
+    [Theory]
+    [InlineData(0, 1, true)]
+    [InlineData(1, 22, true)]
+    [InlineData(1, 22, false)]
+    public void SavedReportUsesCapturedValuesAndOnlyTheCommandBindingRequiresFreshRowsToChange(int commandId,
+        int languageId, bool hasLabelMarker) {
+        var source = SavedParameters(SavedNumber(languageId, 11), SavedNumber(commandId, 4, Mirror(4), hasLabelMarker));
+        var parameters = ReadSavedParameters(source, commandId: commandId, languageId: languageId);
         var text = parameters.Select((parameter, index) => new ReportTextItem(new ReportRectangle(80 * index, 0, 72, 15),
             new[] { new CrystalStaticExpression(parameter.Name, scope => scope.Parameter<double>(parameter.Name)) }, 10)).ToArray();
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), text);
@@ -114,10 +119,11 @@ public sealed partial class CrystalReportProgramTests {
     private static object?[] PrintedValues(PreparedReport prepared) => Assert.Single(prepared.Run().Pages).Items
         .OfType<PlacedReportText>().Select(item => item.ScalarValue).ToArray();
 
-    private static IReadOnlyList<ReportParameter> ReadSavedParameters(byte[] source, OfficeLegacyImportLimits? limits = null) =>
+    private static IReadOnlyList<ReportParameter> ReadSavedParameters(byte[] source, OfficeLegacyImportLimits? limits = null,
+        int commandId = 0, int languageId = 1) =>
         CrystalSavedReportParameters.Read(source, new[] {
             new ReportParameter("Document", typeof(double)), new ReportParameter("Language", typeof(double))
-        }, new[] { new CrystalParameterBinding(0, true), new CrystalParameterBinding(1, false) },
+        }, new[] { new CrystalParameterBinding(commandId, true), new CrystalParameterBinding(languageId, false) },
             limits ?? new OfficeLegacyImportLimits(), default);
 
     private static byte[] SavedParameters(params byte[][] values) => [
@@ -128,11 +134,12 @@ public sealed partial class CrystalReportProgramTests {
         .. ParameterRecord(0x0033, 1, []), .. ParameterRecord(0x003c, 1, []), .. Record(0x0130)
     ];
 
-    private static byte[] SavedNumber(int ordinal, double value, string? mirror = null) {
+    private static byte[] SavedNumber(int ordinal, double value, string? mirror = null, bool hasLabelMarker = true) {
         byte[] xml = mirror is null ? [] : Encoding.UTF8.GetBytes(mirror);
         return ParameterRecord(0x0031, 2, [.. Dword(ordinal), 6, .. Word(0), .. Word(1), .. NumberChoice(value),
             .. Word(0), .. Word(0), .. Word(1), .. Word(mirror is null ? 0 : 1),
-            .. (mirror is null ? Array.Empty<byte>() : [.. Dword(xml.Length), .. xml]), .. Word(0)]);
+            .. (mirror is null ? Array.Empty<byte>() : [.. Dword(xml.Length), .. xml]),
+            .. (hasLabelMarker ? Word(0) : Array.Empty<byte>())]);
     }
 
     private static byte[] ParameterRecord(ushort tag, byte schema, byte[] payload) {
