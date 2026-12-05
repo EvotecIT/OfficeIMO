@@ -87,11 +87,17 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Moves the dimension and views as each pending deletion, in the order they were made, would have.</summary>
         private void RemapPendingRowDeletionViewMetadata(ExcelDocument.PendingRowDeletes pending) {
-            OfficeXmlNode dimension = WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "dimension");
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode dimension = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "dimension");
+            // Moving a view only rewrites its attributes, so the views are found once.
+            List<OfficeXmlNode> views = WorksheetViewReferenceNodes(worksheet).ToList();
             foreach ((int firstRow, int count) in pending.Operations) {
                 int lastRow = firstRow + count - 1;
                 RemapShiftedMetadataReference(dimension, "ref", firstRow, -count, lastRow);
-                RemapShiftedSelections(firstRow, -count, lastRow);
+                foreach (OfficeXmlNode view in views) {
+                    if (view.LocalName == "selection") RemapShiftedSelection(view, firstRow, -count, lastRow);
+                    else RemapShiftedViewTopLeftCell(view, firstRow, -count, lastRow);
+                }
             }
         }
 
