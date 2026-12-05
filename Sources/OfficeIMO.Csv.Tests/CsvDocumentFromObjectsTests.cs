@@ -655,7 +655,7 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -681,7 +681,7 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .AddRow("Beta", 2)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
@@ -707,7 +707,7 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -733,7 +733,7 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .AddRow("Beta", 2)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
@@ -763,7 +763,7 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
@@ -789,12 +789,12 @@ public class CsvDocumentFromObjectsTests
         try
         {
             CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Alpha", 1)
                 .Save(path, new CsvSaveOptions { NewLine = "\n" });
 
             Assert.Throws<InvalidDataException>(() =>
-                CsvDocument.Load(path, new CsvLoadOptions { MaxDecompressedBytes = 4 }));
+                CsvDocument.Load(path, new CsvReaderOptions { MaxDecompressedBytes = 4 }));
         }
         finally
         {
@@ -821,7 +821,7 @@ public class CsvDocumentFromObjectsTests
         {
             File.WriteAllText(path, "Name,Value\nAlpha,1\n");
 
-            CsvDocument document = CsvDocument.Load(path, new CsvLoadOptions { MaxDecompressedBytes = 1 });
+            CsvDocument document = CsvDocument.Load(path, new CsvReaderOptions { MaxDecompressedBytes = 1 });
 
             Assert.Equal("Alpha", Assert.Single(document.AsEnumerable()).AsString("Name"));
         }
@@ -845,7 +845,7 @@ public class CsvDocumentFromObjectsTests
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 CsvDocument.Create()
-                    .WithHeader("Name", "Value")
+                    .Header("Name", "Value")
                     .AddRow("Replacement", 2)
                     .Save(path, new CsvSaveOptions
                     {
@@ -877,7 +877,7 @@ public class CsvDocumentFromObjectsTests
 
             Assert.Throws<PlatformNotSupportedException>(() =>
                 CsvDocument.Create()
-                    .WithHeader("Name", "Value")
+                    .Header("Name", "Value")
                     .AddRow("Replacement", 2)
                     .Save(path, new CsvSaveOptions
                     {

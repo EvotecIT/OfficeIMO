@@ -183,13 +183,10 @@ public sealed class CsvAggregateAsyncTests {
     }
 
     [Theory]
-    [InlineData(false, 1)]
-    [InlineData(true, 1)]
-    [InlineData(false, 4096)]
-    [InlineData(true, 4096)]
-    [InlineData(false, 32768)]
-    [InlineData(true, 32768)]
-    public async Task BoundedReadAheadAndCancellationJoinAnAlreadyRunningCallback(bool loadToken, int chunk) {
+    [InlineData(1)]
+    [InlineData(4096)]
+    [InlineData(32768)]
+    public async Task BoundedReadAheadAndCancellationJoinAnAlreadyRunningCallback(int chunk) {
         byte[] bytes = Encoding.UTF8.GetBytes("Id\n" + string.Concat(Enumerable.Repeat("1\n", 20_000)));
         using var input = new AsyncInput(bytes, chunk, blockAtEnd: true);
         using var cancel = new CancellationTokenSource();
@@ -204,9 +201,8 @@ public sealed class CsvAggregateAsyncTests {
                 finally { Interlocked.Decrement(ref active); }
             },
             static (left, right) => left + right,
-            options: new CsvReaderOptions { CancellationToken = loadToken ? cancel.Token : default },
             parallelOptions: Options(2, 2),
-            cancellationToken: loadToken ? default : cancel.Token);
+            cancellationToken: cancel.Token);
         try {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.True(input.BytesRead < bytes.Length);
@@ -339,10 +335,8 @@ public sealed class CsvAggregateAsyncTests {
         Assert.True(input.CanRead);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PreCancellationReadsNothingAndPreservesOriginalToken(bool loadToken) {
+    [Fact]
+    public async Task PreCancellationReadsNothingAndPreservesOriginalToken() {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Id\n1\n"), 1);
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
@@ -352,8 +346,7 @@ public sealed class CsvAggregateAsyncTests {
             () => { factories++; return 0; },
             _ => { builders++; return (ref int sum, CsvRecord row) => sum++; },
             static (left, right) => left + right,
-            options: new CsvReaderOptions { CancellationToken = loadToken ? cancel.Token : default },
-            cancellationToken: loadToken ? default : cancel.Token));
+            cancellationToken: cancel.Token));
         Assert.Equal(cancel.Token, error.CancellationToken);
         Assert.Equal(0, input.AsyncReads);
         Assert.Equal(0, factories);

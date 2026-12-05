@@ -20,7 +20,7 @@ public sealed class ReaderJsonModularTests {
         var chunks = JsonReaderAdapter.Read(
             stream,
             sourceName: "agent.json",
-            jsonOptions: new JsonReadOptions {
+            jsonOptions: new ReaderJsonOptions {
                 ChunkRows = 2,
                 IncludeMarkdown = true
             }).ToList();
@@ -60,7 +60,7 @@ public sealed class ReaderJsonModularTests {
             stream,
             sourceName: "agent.json",
             readerOptions: new ReaderOptions { MaxInputBytes = 16 },
-            jsonOptions: new JsonReadOptions {
+            jsonOptions: new ReaderJsonOptions {
                 ChunkRows = 2,
                 IncludeMarkdown = true
             }).ToList());
@@ -98,7 +98,7 @@ public sealed class ReaderJsonModularTests {
         var chunks = JsonReaderAdapter.Read(
             stream,
             sourceName: "agent.json",
-            jsonOptions: new JsonReadOptions {
+            jsonOptions: new ReaderJsonOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }).ToList();
@@ -119,7 +119,7 @@ public sealed class ReaderJsonModularTests {
     [InlineData("MaxScalarLength", 2, "{\"abc\":1}", true)]
     [InlineData("MaxScalarLength", 2, "[123]", true)]
     public void JsonLimitsThrowTheNamedLimitOnceExceeded(string limit, int value, string json, bool exceeds) {
-        var options = new JsonReadOptions {
+        var options = new ReaderJsonOptions {
             MaxDepth = limit == "MaxDepth" ? value : 32,
             MaxNodes = limit == "MaxNodes" ? value : 200_000,
             MaxScalarLength = limit == "MaxScalarLength" ? value : 1_048_576
@@ -172,7 +172,7 @@ public sealed class ReaderJsonModularTests {
         var chunk = Assert.Single(JsonReaderAdapter.Read(
             stream,
             sourceName: " agent.json ",
-            jsonOptions: new JsonReadOptions {
+            jsonOptions: new ReaderJsonOptions {
                 ChunkRows = 10,
                 IncludeMarkdown = true
             }));

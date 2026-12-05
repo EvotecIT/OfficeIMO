@@ -17,7 +17,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs<T>()) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;
@@ -37,7 +37,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs(configure)) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;
@@ -57,7 +57,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs(factory)) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;
@@ -76,7 +76,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel<T>(parallelOptions, linked.Token)) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;
@@ -97,7 +97,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel(configure, parallelOptions, linked.Token)) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;
@@ -118,7 +118,7 @@ public static class CsvMappingExtensions {
         linked.Token.ThrowIfCancellationRequested();
         var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
         effectiveOptions.CancellationToken = linked.Token;
-        using var reader = document.CreateDataReader(effectiveOptions);
+        using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel(factory, parallelOptions, linked.Token)) {
             linked.Token.ThrowIfCancellationRequested();
             yield return row;

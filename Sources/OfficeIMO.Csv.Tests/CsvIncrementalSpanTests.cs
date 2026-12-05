@@ -51,10 +51,8 @@ public class CsvIncrementalSpanTests
                 Assert.Equal(expectedValue, value);
                 if (rows % 31 == 0) retained.Add((value, expectedValue));
             }
-            var expectedPosition = (ICsvDataReaderPositionMetadata)expected;
-            var actualPosition = (ICsvDataReaderPositionMetadata)actual;
-            Assert.Equal(expectedPosition.PhysicalLineNumber, actualPosition.PhysicalLineNumber);
-            Assert.Equal(expectedPosition.PhysicalEndLineNumber, actualPosition.PhysicalEndLineNumber);
+            Assert.Equal(expected.PhysicalLineNumber, actual.PhysicalLineNumber);
+            Assert.Equal(expected.PhysicalEndLineNumber, actual.PhysicalEndLineNumber);
             rows++;
         }
         Assert.Equal(138, rows);
@@ -81,7 +79,7 @@ public class CsvIncrementalSpanTests
         Assert.Equal(value + "x", reader.GetString(0));
         Assert.True(await reader.ReadAsync());
         Assert.Equal("next", reader.GetString(0));
-        Assert.Equal(3, ((ICsvDataReaderPositionMetadata)reader).PhysicalLineNumber);
+        Assert.Equal(3, reader.PhysicalLineNumber);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("last", reader.GetString(0));
         Assert.False(await reader.ReadAsync());
@@ -112,26 +110,22 @@ public class CsvIncrementalSpanTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    [InlineData(3)]
     public async Task CoveredAndIndependentReadTokensStillObserveEveryCancellationSource(int mode)
     {
         using var opening = new CancellationTokenSource();
-        using var load = new CancellationTokenSource();
         using var operation = new CancellationTokenSource();
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("V\nfirst\n"), 4096, blockAtEnd: true);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { CancellationToken = load.Token },
             cancellationToken: opening.Token);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("first", reader.GetString(0));
-        CancellationToken readToken = mode == 0 ? opening.Token : mode == 1 ? load.Token : operation.Token;
+        CancellationToken readToken = mode == 0 ? opening.Token : operation.Token;
         Task<bool> read = reader.ReadAsync(readToken);
         await input.Blocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        if (mode == 1) opening.Cancel();
-        else if (mode == 2) operation.Cancel();
-        else load.Cancel();
+        if (mode == 2) operation.Cancel();
+        else opening.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetString(0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         Assert.True(input.CanRead);

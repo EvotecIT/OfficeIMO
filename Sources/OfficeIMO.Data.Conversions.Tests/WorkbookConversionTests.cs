@@ -1,0 +1,166 @@
+using System.Data.Common;
+using System.Text;
+using OfficeIMO.Csv;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenDocument;
+using Xunit;
+
+namespace OfficeIMO.Data.Conversions.Tests;
+
+// DataConversion.Convert with workbook providers: XLSX, XLSB and XLS from the Excel provider, ODS from Excel.OpenDocument.
+public class WorkbookConversionTests {
+    private static DataConversionOptions WithProviders(DataConversionOptions? options = null) {
+        options ??= new DataConversionOptions();
+        options.Formats.Add(ExcelDataFormats.Provider);
+        options.Formats.Add(OdsDataFormats.Provider);
+        return options;
+    }
+
+    private static byte[] Run(byte[] input, DataFormat source, DataFormat target, DataConversionOptions? options = null) {
+        using var output = new MemoryStream();
+        DataConversion.Convert(new MemoryStream(input), source, output, target, WithProviders(options));
+        return output.ToArray();
+    }
+
+    private static byte[] Text(string value) => Encoding.UTF8.GetBytes(value);
+
+    private static string Text(byte[] value) => Encoding.UTF8.GetString(value);
+
+    [Theory]
+    [InlineData(DataFormat.Xlsx)]
+    [InlineData(DataFormat.Xlsb)]
+    [InlineData(DataFormat.Xls)]
+    [InlineData(DataFormat.Ods)]
+    public void CsvRoundTripsThroughEachWorkbookFormat(DataFormat workbook) {
+        byte[] book = Run(Text("Name,Qty\r\nAlpha,1\r\n\"Beta, Inc\",2\r\n"), DataFormat.Csv, workbook);
+        Assert.Equal("Name,Qty\r\nAlpha,1\r\n\"Beta, Inc\",2\r\n", Text(Run(book, workbook, DataFormat.Csv)));
+    }
+
+    [Fact]
+    public void ANamedSheetBecomesTsvAndOtherwiseTheFirstSheetIs() {
+        using var stream = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create(stream)) {
+            document.AddSheet("First").Cell(1, 1).Value("A");
+            ExcelSheet second = document.AddSheet("Second");
+            second.Cell(1, 1).Value("Name");
+            second.Cell(2, 1).Value("Beta");
+            document.Save();
+        }
+
+        byte[] book = stream.ToArray();
+        Assert.Equal("Name\nBeta\n", Text(Run(book, DataFormat.Xlsx, DataFormat.Tsv, new DataConversionOptions { Sheet = "second" })));
+        Assert.Equal("A\n", Text(Run(book, DataFormat.Xlsx, DataFormat.Tsv)));
+        var missing = Assert.Throws<OfficeConversionException>(() => Run(book, DataFormat.Xlsx, DataFormat.Csv, new DataConversionOptions { Sheet = "Third" }));
+        Assert.Contains("First, Second", missing.Message);
+    }
+
+    [Fact]
+    public void HeaderlessCsvWritesNoHeaderRowAndHeaderlessCsvOutputReadsTheFirstRowAsData() {
+        var headerless = new DataConversionOptions { CsvReader = new CsvReaderOptions { HasHeaderRow = false } };
+        byte[] book = Run(Text("Alpha,1\r\nBeta,2\r\n"), DataFormat.Csv, DataFormat.Xlsx, headerless);
+        using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(book))) {
+            Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? first));
+            Assert.Equal("Alpha", first);
+        }
+
+        var noHeader = new DataConversionOptions { CsvSave = new CsvSaveOptions { IncludeHeader = false } };
+        Assert.Equal("Alpha,1\r\nBeta,2\r\n", Text(Run(book, DataFormat.Xlsx, DataFormat.Csv, noHeader)));
+    }
+
+    [Fact]
+    public void CsvBecomesTsvWithoutRetypingFields() {
+        string tsv = Text(Run(Text("id,note\r\n007,\"a,b\"\r\n"), DataFormat.Csv, DataFormat.Tsv));
+        Assert.Equal("id\tnote\n007\ta,b\n", tsv);
+    }
+
+    [Fact]
+    public void AWorkbookReadsFromAForwardOnlyStream() {
+        byte[] book = Run(Text("Name\r\nAlpha\r\n"), DataFormat.Csv, DataFormat.Xlsx);
+        using var output = new MemoryStream();
+        DataConversion.Convert(new ForwardOnlyStream(book), DataFormat.Xlsx, output, DataFormat.Json, WithProviders());
+        Assert.Equal("""[{"Name":"Alpha"}]""", Text(output.ToArray()).Replace(" ", "").Replace("\n", "").Replace("\r", ""));
+    }
+
+    [Fact]
+    public void WorkbookToWorkbookKeepsEverySheetAndRejectsASelection() {
+        byte[] book = Run(Text("Name\r\nAlpha\r\n"), DataFormat.Csv, DataFormat.Xlsx);
+        byte[] binary = Run(book, DataFormat.Xlsx, DataFormat.Xlsb);
+        Assert.Equal("Name\r\nAlpha\r\n", Text(Run(binary, DataFormat.Xlsb, DataFormat.Csv)));
+
+        using var ods = new MemoryStream();
+        OfficeConversionReport across = DataConversion.Convert(new MemoryStream(book), DataFormat.Xlsx, ods, DataFormat.Ods, WithProviders());
+        Assert.Contains(across.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Equal("Name\r\nAlpha\r\n", Text(Run(ods.ToArray(), DataFormat.Ods, DataFormat.Csv)));
+        Assert.Throws<OfficeConversionException>(() => Run(book, DataFormat.Xlsx, DataFormat.Xls, new DataConversionOptions { Sheet = "Data" }));
+    }
+
+    [Fact]
+    public void AWorkbookFormatWithoutAProviderNamesThePackageToAdd() {
+        var excel = Assert.Throws<NotSupportedException>(() =>
+            DataConversion.Convert(new MemoryStream(Text("a\r\n1\r\n")), DataFormat.Csv, new MemoryStream(), DataFormat.Xlsx));
+        Assert.Contains("OfficeIMO.Data.Conversions.Excel", excel.Message);
+        var ods = Assert.Throws<NotSupportedException>(() =>
+            DataConversion.Convert(new MemoryStream(Text("a\r\n1\r\n")), DataFormat.Csv, new MemoryStream(), DataFormat.Ods,
+                new DataConversionOptions { Formats = { ExcelDataFormats.Provider } }));
+        Assert.Contains("OfficeIMO.Excel.OpenDocument", ods.Message);
+    }
+
+    [Fact]
+    public void FileConversionTakesFormatsFromExtensions() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string csv = Path.Combine(directory, "in.csv"), xlsb = Path.Combine(directory, "out.xlsb"), tsv = Path.Combine(directory, "back.tsv");
+            File.WriteAllText(csv, "Name,Qty\r\nAlpha,1\r\n");
+            DataConversion.Convert(csv, xlsb, WithProviders());
+            OfficeConversionReport report = DataConversion.Convert(xlsb, tsv, WithProviders());
+            Assert.Equal(Path.GetFullPath(tsv), report.OutputPath);
+            Assert.Equal("Name\tQty\nAlpha\t1\n", File.ReadAllText(tsv));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void SupportedExtensionsFollowTheProvidersAndSheetsOpenThroughThem() {
+        IReadOnlyList<string> textOnly = DataConversion.SupportedExtensions();
+        Assert.Contains(".json", textOnly);
+        Assert.DoesNotContain(".ods", textOnly);
+        Assert.False(DataConversion.IsSupported(DataFormat.Xlsx));
+
+        IReadOnlyList<string> output = DataConversion.SupportedExtensions(WithProviders(), output: true);
+        Assert.Contains(".ods", output);
+        Assert.DoesNotContain(".xlsm", output);
+        Assert.Contains(".xlsm", DataConversion.SupportedExtensions(WithProviders()));
+
+        byte[] book = Run(Text("{\"First\":[{\"Qty\":1}],\"Second\":[{\"Qty\":2}]}"), DataFormat.Json, DataFormat.Ods);
+        Assert.Equal(new[] { "First", "Second" }, DataConversion.ReadSheetNames(new MemoryStream(book), DataFormat.Ods, WithProviders()));
+        using DbDataReader rows = DataConversion.OpenSheet(new MemoryStream(book), DataFormat.Ods,
+            WithProviders(new DataConversionOptions { Sheet = "second", InferTypes = true }));
+        Assert.Equal("Qty", rows.GetName(0));
+        Assert.NotEqual(typeof(object), rows.GetFieldType(0));
+        Assert.True(rows.Read());
+        Assert.Equal(2d, System.Convert.ToDouble(rows.GetValue(0), System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void FileConversionRefusesToWriteAMacroOrTemplateExtension() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-workbook-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string csv = Path.Combine(directory, "in.csv"), xlsm = Path.Combine(directory, "out.xlsm");
+            File.WriteAllText(csv, "Name\r\nAlpha\r\n");
+            Assert.Throws<NotSupportedException>(() => DataConversion.Convert(csv, xlsm, WithProviders()));
+            Assert.False(File.Exists(xlsm));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private sealed class ForwardOnlyStream : MemoryStream {
+        public ForwardOnlyStream(byte[] buffer) : base(buffer) { }
+        public override bool CanSeek => false;
+        public override long Position { get => base.Position; set => throw new NotSupportedException(); }
+        public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
+    }
+}

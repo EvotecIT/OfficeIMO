@@ -14,15 +14,15 @@ public static class OfficeDocumentReaderBuilderJsonExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddJsonHandler(
         this OfficeDocumentReaderBuilder builder,
-        JsonReadOptions? jsonOptions = null,
+        ReaderJsonOptions? jsonOptions = null,
         bool replaceExisting = true) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderHandlerRegistration registration = CreateRegistration(jsonOptions);
         return builder.AddHandler(registration, replaceExisting);
     }
 
-    private static ReaderHandlerRegistration CreateRegistration(JsonReadOptions? jsonOptions) {
-        JsonReadOptions? registered = Clone(jsonOptions);
+    private static ReaderHandlerRegistration CreateRegistration(ReaderJsonOptions? jsonOptions) {
+        ReaderJsonOptions? registered = Clone(jsonOptions);
         return new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             AcceptsOwnedSnapshot = true,
@@ -45,10 +45,10 @@ public static class OfficeDocumentReaderBuilderJsonExtensions {
         };
     }
 
-    private static JsonReadOptions? Clone(JsonReadOptions? options) {
+    private static ReaderJsonOptions? Clone(ReaderJsonOptions? options) {
         if (options == null) return null;
 
-        return new JsonReadOptions {
+        return new ReaderJsonOptions {
             ChunkRows = options.ChunkRows,
             MaxDepth = options.MaxDepth,
             MaxNodes = options.MaxNodes,

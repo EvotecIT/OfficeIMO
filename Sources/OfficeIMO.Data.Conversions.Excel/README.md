@@ -1,6 +1,6 @@
 # OfficeIMO.Data.Conversions.Excel
 
-Worksheets in OfficeIMO structured-data conversions: worksheets and workbooks to JSON, JSON Lines, YAML, TOML and XML, and the rows of JSON, YAML, TOML and XML data to workbooks through the streaming writer.
+Worksheets in OfficeIMO structured-data conversions: worksheets and workbooks to JSON, JSON Lines, YAML, TOML and XML, and the rows of JSON, YAML, TOML and XML data to new workbooks or into existing worksheets.
 
 ## Install
 
@@ -25,7 +25,29 @@ JsonNode.Parse(File.ReadAllText("export.json"))!.SaveAsExcel("export.xlsx");
 
 A worksheet is read with first-row headers; path headers such as `address.city` rebuild nested objects. Formulas contribute their cached values. Writing a workbook reports what a cell cannot hold: numbers beyond 15 significant digits become text, date-times lose their offset, and fractional seconds finer than a millisecond are rounded.
 
-To insert JSON rows into an existing sheet, open them with `StructuredDataReader` and call `ExcelSheet.InsertDataReader`.
+`ImportData` writes data rows into an existing worksheet at a position, with the column names as the first row. Text stays literal, so `00127` and `=SUM(A1)` are written as text. The data is read and converted before the sheet changes, so invalid input, or a loss refused with `FailOnLoss`, leaves it as it was. Workbook formats are not data inputs.
+
+```csharp
+using ExcelDocument report = ExcelDocument.Load("Report.xlsx");
+using FileStream orders = File.OpenRead("orders.json");
+OfficeConversionReport imported = report["Orders"].ImportData(orders, DataFormat.Json, startRow: 3, startColumn: 2);
+
+// XML written by ToXml has rows under root/item; Select picks them.
+XDocument q3 = workbook["Q3"].ToXml(new DataConversionOptions { Range = "A1:F200" });
+report["Q3"].ImportData(q3, options: new DataConversionOptions { Select = "root.item" });
+report.Save();
+```
+
+## Convert files and streams
+
+`ExcelDataFormats.Provider` lets `DataConversion.Convert` read and write XLSX (with XLSM, XLTX, XLTM and XLAM input), XLSB and XLS. CSV and TSV hold one sheet, the first unless `Sheet` names another; JSON, YAML, TOML and XML hold every sheet keyed by name. Between Excel formats the whole workbook is converted.
+
+```csharp
+var options = new DataConversionOptions { Formats = { ExcelDataFormats.Provider } };
+DataConversion.Convert("ledger.xls", "ledger.xlsx", options);
+DataConversion.Convert("export.csv", "export.xlsb", options);
+DataConversion.Convert("ledger.xlsx", "ledger.json", options);
+```
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

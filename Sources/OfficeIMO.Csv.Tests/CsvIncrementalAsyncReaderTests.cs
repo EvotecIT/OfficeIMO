@@ -39,7 +39,7 @@ public class CsvIncrementalAsyncReaderTests
         using var expected = CsvDocument.OpenReader(expectedStream, options: options);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text), chunk);
         using var actual = await CsvDocument.OpenReaderAsync(input, options: options);
-        Assert.Equal(delimiter, ((ICsvDataReaderDialectMetadata)actual).DelimiterText);
+        Assert.Equal(delimiter, actual.DelimiterText);
         while (expected.Read())
         {
             Assert.True(await actual.ReadAsync());
@@ -56,13 +56,13 @@ public class CsvIncrementalAsyncReaderTests
         using var reader = await CsvDocument.OpenReaderAsync(input);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("Alpha", reader.GetString(0));
-        Assert.Equal(1, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(1, reader.RecordNumber);
         using var cancellation = new CancellationTokenSource();
         Task<bool> advance = reader.ReadAsync(cancellation.Token);
         await input.Blocked.Task.WaitAsync(TimeSpan.FromSeconds(5));
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => advance.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         reader.Dispose();
         Assert.True(input.CanRead);
@@ -90,12 +90,11 @@ public class CsvIncrementalAsyncReaderTests
         Assert.Equal(typeof(int), reader.GetFieldType(0));
         Assert.True(await reader.ReadAsync());
         Assert.Equal(1, reader.GetInt32(0));
-        var metadata = (ICsvDataReaderPositionMetadata)reader;
-        Assert.Equal(2, metadata.PhysicalLineNumber);
-        Assert.Equal(3, metadata.PhysicalEndLineNumber);
+        Assert.Equal(2, reader.PhysicalLineNumber);
+        Assert.Equal(3, reader.PhysicalEndLineNumber);
         Assert.True(await reader.ReadAsync());
         Assert.Equal(2, reader.GetInt32(0));
-        Assert.Equal(4, metadata.PhysicalLineNumber);
+        Assert.Equal(4, reader.PhysicalLineNumber);
         Assert.False(input.Blocked.Task.IsCompleted);
     }
 
@@ -191,7 +190,7 @@ public class CsvIncrementalAsyncReaderTests
         Assert.Equal("Beta", reader.GetString(0));
         Assert.True(await reader.ReadAsync());
         Assert.Equal("Gamma \"quoted\"", reader.GetString(0));
-        Assert.Equal(3, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(3, reader.RecordNumber);
         var retainedLiveRow = new object[1];
         Assert.Equal(1, reader.GetValues(retainedLiveRow));
         Assert.True(reader.Read());
@@ -263,19 +262,18 @@ public class CsvIncrementalAsyncReaderTests
             options: new CsvReaderOptions { DetectDelimiter = true, Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 127, MaxDegreeOfParallelism = 3 } });
         int expected = 0;
-        var position = (ICsvDataReaderPositionMetadata)reader;
         while (await reader.ReadAsync())
         {
             expected++;
             Assert.Equal(expected, reader.GetInt32(0));
             Assert.Equal($"row {expected}\r\nend", reader.GetString(1));
-            Assert.Equal(expected, position.RecordNumber);
-            Assert.Equal(expected * 2, position.PhysicalLineNumber);
-            Assert.Equal(expected * 2 + 1, position.PhysicalEndLineNumber);
+            Assert.Equal(expected, reader.RecordNumber);
+            Assert.Equal(expected * 2, reader.PhysicalLineNumber);
+            Assert.Equal(expected * 2 + 1, reader.PhysicalEndLineNumber);
             Assert.True(reader.HasRows);
         }
         Assert.Equal(1030, expected);
-        Assert.Equal(0, position.RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.True(input.CanRead);
     }
 
@@ -294,7 +292,7 @@ public class CsvIncrementalAsyncReaderTests
         await input.Blocked.Task.WaitAsync(TimeSpan.FromSeconds(10));
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetValue(0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         Assert.True(input.CanRead);
@@ -318,7 +316,7 @@ public class CsvIncrementalAsyncReaderTests
         Assert.Equal(2, reader.GetInt32(0));
         if (synchronous) Assert.ThrowsAny<CsvException>(() => reader.Read());
         else await Assert.ThrowsAnyAsync<CsvException>(() => reader.ReadAsync());
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetValue(0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         Assert.Throws<InvalidOperationException>(() => reader.Read());
@@ -336,7 +334,7 @@ public class CsvIncrementalAsyncReaderTests
         using var expected = CsvDocument.OpenReader(expectedInput, options: options);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), chunk);
         using var actual = await CsvDocument.OpenReaderAsync(input, options: options);
-        Assert.Equal(';', ((ICsvDataReaderMetadata)actual).Delimiter);
+        Assert.Equal(';', actual.Delimiter);
         Assert.True(options.DetectDelimiter);
         Assert.Equal(',', options.Delimiter);
         int row = 0;
@@ -344,8 +342,7 @@ public class CsvIncrementalAsyncReaderTests
         {
             Assert.True(await actual.ReadAsync());
             for (int i = 0; i < expected.FieldCount; i++) Assert.Equal(expected.GetValue(i), actual.GetValue(i));
-            var position = (ICsvDataReaderPositionMetadata)actual;
-            Assert.Equal(row++ == 0 ? 4 : 6, position.PhysicalLineNumber);
+            Assert.Equal(row++ == 0 ? 4 : 6, actual.PhysicalLineNumber);
         }
         Assert.False(await actual.ReadAsync());
     }
@@ -436,7 +433,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Name||Value\nAlpha||7\n"), 1);
         using var reader = await CsvDocument.OpenReaderAsync(input,
             options: new CsvReaderOptions { DetectDelimiter = true, DelimiterText = "||" });
-        Assert.Equal("||", ((ICsvDataReaderDialectMetadata)reader).DelimiterText);
+        Assert.Equal("||", reader.DelimiterText);
         Assert.Equal(2, reader.FieldCount);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("Alpha", reader.GetString(0));
@@ -534,7 +531,7 @@ public class CsvIncrementalAsyncReaderTests
         });
         Assert.True(await reader.ReadAsync());
         Assert.ThrowsAny<CsvException>(() => reader.Read());
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetString(0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
     }
@@ -547,11 +544,10 @@ public class CsvIncrementalAsyncReaderTests
         using var reader = await CsvDocument.OpenReaderAsync(input,
             options: new CsvReaderOptions
         {
-            ProgressReportInterval = 1,
-            ProgressCallback = progress => { if (progress.RecordsRead == 2) cancellation.Cancel(); }
-        });
+            ProgressReportInterval = 1
+        }, progress: new SyncProgress<CsvProgress>(progress => { if (progress.RecordsRead == 2) cancellation.Cancel(); }));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadAsync(cancellation.Token));
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
     }
 

@@ -33,12 +33,12 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
 using var book = ExcelDocument.Create();
-ExcelCsvImportResult imported = book.ImportCsvFile("sales.csv", new ExcelCsvImportOptions {
+ExcelCsvReport imported = book.ImportCsvFile("sales.csv", new ExcelCsvOptions {
     SheetName = "Sales",
     TableName = "Sales",
-    ReaderOptions = new CsvReaderOptions { DetectDelimiter = true, InferSchema = true, SchemaSampleRows = 1000 }
+    CsvReader = new CsvReaderOptions { DetectDelimiter = true, InferSchema = true, SchemaSampleRows = 1000 }
 });
-Console.WriteLine($"Delimiter '{imported.Delimiter}', table {imported.TableName}");
+Console.WriteLine($"Delimiter '{imported.DelimiterText}', table {imported.TableName}, {imported.ItemsWritten} rows");
 book.Save("sales.xlsx");
 ```
 

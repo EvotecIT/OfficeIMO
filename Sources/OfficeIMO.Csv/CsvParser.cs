@@ -1008,9 +1008,8 @@ internal static partial class CsvParser
 
     private static bool HandleParseError(CsvParsingSettings options, CsvParseException exception, int lineNumber)
     {
-        if (options.CollectParseErrors)
+        if (options.ParseErrors is { } errors)
         {
-            var errors = options.ParseErrors ??= new List<CsvParseError>();
             errors.Add(new CsvParseError(exception.LineNumber ?? lineNumber, exception.Message, exception));
             if (options.MaxParseErrors >= 0 && errors.Count > options.MaxParseErrors)
             {

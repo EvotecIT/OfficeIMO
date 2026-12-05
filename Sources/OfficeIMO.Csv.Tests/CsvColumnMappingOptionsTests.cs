@@ -39,7 +39,7 @@ public class CsvColumnMappingOptionsTests {
     [InlineData(2)]
     [InlineData(3)]
     public void OptionalAliasesCultureAndFormatsApplyAcrossMappingPaths(int path) {
-        var document = CsvDocument.Parse(Text, new CsvLoadOptions { Delimiter = ';' });
+        var document = CsvDocument.Parse(Text, new CsvReaderOptions { Delimiter = ';' });
         Item[] items;
         if (path == 0) items = document.RowsAs<Item>(Configure).ToArray();
         else if (path == 1) {
@@ -94,7 +94,7 @@ public class CsvColumnMappingOptionsTests {
     [InlineData(true)]
     public void PerColumnConvertersHandleDeclineNullAndRedactedErrors(bool parallel) {
         var document = CsvDocument.Parse("Id,Note\n7,clear\n8,keep\n",
-            CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
+            CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
         Action<RowMapper<Item>> configure = map => {
             map.FromColumn<int>("Id", (row, value) => { row.Id = value; return row; }, new RowMappingColumnOptions {
                 TypeConverter = (raw, type, culture) => raw.Equals("7") ? (true, 70) : (false, null)

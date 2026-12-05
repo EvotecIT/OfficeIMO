@@ -42,7 +42,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     private const string ParameterSetTextDetect = "TextDetect";
     private const string ParameterSetDocument = "Document";
     private readonly CsvPowerShellRowWriter _rowWriter = new();
-    private readonly List<CsvParseError> _parseErrors = new();
     private readonly CancellationTokenSource _cancellation = new();
     private bool _asDataReader;
     private bool _asDataTable;
@@ -363,7 +362,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
     public Encoding? Encoding { get; set; }
 
-    /// <summary>How parse errors are handled.</summary>
+    /// <summary>How malformed records are handled. With <c>SkipRow</c>, each skipped record is written as a non-terminating error; capture them with <c>-ErrorVariable</c>.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
@@ -375,19 +374,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetTextDetect)]
     public CsvParseErrorAction ParseErrorAction { get; set; } = CsvParseErrorAction.Throw;
 
-    /// <summary>Collect parse errors and write them as non-terminating errors after each file.</summary>
-    [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetLiteralPathDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetLiteralPathCulture)]
-    [Parameter(ParameterSetName = ParameterSetLiteralPathDetect)]
-    [Parameter(ParameterSetName = ParameterSetTextDelimiter)]
-    [Parameter(ParameterSetName = ParameterSetTextCulture)]
-    [Parameter(ParameterSetName = ParameterSetTextDetect)]
-    public SwitchParameter CollectParseErrors { get; set; }
-
-    /// <summary>Maximum number of collected parse errors before parsing fails.</summary>
+    /// <summary>Maximum number of records skipped with <c>-ParseErrorAction SkipRow</c> before parsing fails.</summary>
     [Parameter(ParameterSetName = ParameterSetPathDelimiter)]
     [Parameter(ParameterSetName = ParameterSetPathCulture)]
     [Parameter(ParameterSetName = ParameterSetPathDetect)]
@@ -562,7 +549,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                 if (Mode == CsvReadMode.Stream && As != OfficeCsvOutput.Document && !RequiresMaterializedRows())
                 {
                     _rowWriter.Reset();
-                    _parseErrors.Clear();
                     var options = CreateReaderInputOptions();
                     if (_asDataReader)
                     {
@@ -574,20 +560,18 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
                     }
                     else
                     {
-                        using var reader = CsvDocument.OpenReader(resolved, options: options);
+                        using var reader = CsvDocument.OpenReader(resolved, options, Progress, _cancellation.Token);
                         _rowWriter.WriteDataReaderRows(reader, _asHashtable, this);
+                        WriteSkippedRecords(resolved, reader.ParseErrors);
                     }
-
-                    WriteCollectedParseErrors(resolved);
 
                     continue;
                 }
 
-                _parseErrors.Clear();
-                document = CsvDocument.Load(resolved, CreateLoadOptions());
+                document = CsvDocument.Load(resolved, CreateReaderInputOptions(), Progress, _cancellation.Token);
                 _rowWriter.Reset();
                 WriteDocumentRows(document, System.IO.Path.GetFileNameWithoutExtension(resolved));
-                WriteCollectedParseErrors(resolved);
+                WriteSkippedRecords(resolved, document.ParseErrors);
             }
 
             return;
@@ -622,20 +606,21 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
 
     private void WriteDataTable(string path, CsvReaderOptions options, string? tableName)
     {
-        using var reader = CsvDocument.OpenReader(path, ConfigureReaderOptions(options));
+        using var reader = CsvDocument.OpenReader(path, ConfigureReaderOptions(options), Progress, _cancellation.Token);
         var table = new DataTable(tableName ?? string.Empty);
         table.Load(reader);
         WriteObject(PSObject.AsPSObject(table), enumerateCollection: false);
+        WriteSkippedRecords(path, reader.ParseErrors);
     }
 
     private void WriteDataReader(CsvDocument document)
     {
-        WriteObject(PSObject.AsPSObject(document.CreateDataReader(CreateDataReaderOptions())), enumerateCollection: false);
+        WriteObject(PSObject.AsPSObject(document.CreateDataReader(CreateDataReaderOptions(), _cancellation.Token)), enumerateCollection: false);
     }
 
     private void WriteDataReader(string path, CsvReaderOptions options)
     {
-        WriteObject(PSObject.AsPSObject(CsvDocument.OpenReader(path, ConfigureReaderOptions(options))), enumerateCollection: false);
+        WriteObject(PSObject.AsPSObject(CsvDocument.OpenReader(path, ConfigureReaderOptions(options), cancellationToken: _cancellation.Token)), enumerateCollection: false);
     }
 
     /// <inheritdoc />
@@ -647,7 +632,7 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
 
     private bool RequiresMaterializedRows() =>
         _asDataTable ||
-        (_asDataReader && CollectParseErrors.IsPresent) ||
+        (_asDataReader && ParseErrorAction == CsvParseErrorAction.SkipRow) ||
         (_asDataReader && ProgressInterval.HasValue);
 
     private void ApplyCultureDelimiter()
@@ -699,67 +684,6 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         }
     }
 
-    private CsvLoadOptions CreateLoadOptions()
-    {
-        var options = new CsvLoadOptions
-        {
-            HasHeaderRow = Header is null && !NoHeader.IsPresent,
-            Header = Header,
-            SkipInitialRecords = SkipRows,
-            Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
-            DelimiterText = DetectDelimiter ? null : Delimiter,
-            DetectDelimiter = DetectDelimiter.IsPresent,
-            DelimiterCandidates = DelimiterCandidates,
-            TrimWhitespace = TrimWhitespace,
-            AllowEmptyLines = AllowEmptyLines.IsPresent,
-            SkipCommentRowsBeforeHeader = !NoSkipCommentRowsBeforeHeader,
-            SkipCommentRows = SkipCommentRows.IsPresent,
-            CommentCharacter = CommentCharacter,
-            RecognizeW3CFieldsHeader = !NoW3CFieldsHeader,
-            ColumnCountMismatchPolicy = ColumnCountMismatchPolicy,
-            CancellationToken = _cancellation.Token,
-            ProgressReportInterval = ProgressInterval ?? 0,
-            ProgressCallback = ProgressInterval.HasValue ? WriteCsvProgress : null,
-            ParseErrorAction = ParseErrorAction,
-            CollectParseErrors = CollectParseErrors.IsPresent,
-            MaxParseErrors = MaxParseErrors,
-            ParseErrors = _parseErrors,
-            MaxFieldLength = MaxFieldLength,
-            MaxQuotedFieldLength = MaxQuotedFieldLength,
-            NormalizeQuotes = NormalizeQuotes.IsPresent,
-            InternStrings = InternStrings.IsPresent
-        };
-
-        CsvPowerShellOptionBuilder.ApplyLoadOptions(
-            options,
-            DuplicateHeaderBehavior,
-            NullValue,
-            DateTimeFormats,
-            QuoteParsingMode,
-            StaticColumns,
-            CompressionType,
-            MaxDecompressedBytes);
-        options.QuoteCharacter = QuoteCharacter;
-        options.EscapeCharacter = EscapeCharacter;
-
-        if (MaxInputBytes.HasValue)
-        {
-            options.MaxInputBytes = MaxInputBytes.Value;
-        }
-
-        if (Culture != null)
-        {
-            options.Culture = Culture;
-        }
-
-        if (Encoding != null)
-        {
-            options.Encoding = Encoding;
-        }
-
-        return options;
-    }
-
     private CsvReaderOptions CreateReaderInputOptions()
     {
         var options = new CsvReaderOptions
@@ -778,13 +702,9 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
             CommentCharacter = CommentCharacter,
             RecognizeW3CFieldsHeader = !NoW3CFieldsHeader,
             ColumnCountMismatchPolicy = ColumnCountMismatchPolicy,
-            CancellationToken = _cancellation.Token,
             ProgressReportInterval = ProgressInterval ?? 0,
-            ProgressCallback = ProgressInterval.HasValue ? WriteCsvProgress : null,
             ParseErrorAction = ParseErrorAction,
-            CollectParseErrors = CollectParseErrors.IsPresent,
             MaxParseErrors = MaxParseErrors,
-            ParseErrors = _parseErrors,
             MaxFieldLength = MaxFieldLength,
             MaxQuotedFieldLength = MaxQuotedFieldLength,
             NormalizeQuotes = NormalizeQuotes.IsPresent,
@@ -821,6 +741,18 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
         return options;
     }
 
+    /// <summary>Reports parsing progress on the pipeline thread when <c>-ProgressInterval</c> is given.</summary>
+    private IProgress<CsvProgress>? Progress => ProgressInterval.HasValue ? new PipelineProgress(this) : null;
+
+    private sealed class PipelineProgress : IProgress<CsvProgress>
+    {
+        private readonly ImportOfficeCsvCommand _command;
+
+        public PipelineProgress(ImportOfficeCsvCommand command) => _command = command;
+
+        public void Report(CsvProgress value) => _command.WriteCsvProgress(value);
+    }
+
     private void WriteCsvProgress(CsvProgress progress)
     {
         WriteProgress(new ProgressRecord(
@@ -829,9 +761,10 @@ public sealed partial class ImportOfficeCsvCommand : PSCmdlet
             statusDescription: $"{progress.RecordsRead:N0} records parsed"));
     }
 
-    private void WriteCollectedParseErrors(string path)
+    /// <summary>Writes each record skipped with <c>-ParseErrorAction SkipRow</c> as a non-terminating error.</summary>
+    private void WriteSkippedRecords(string path, IReadOnlyList<CsvParseError> errors)
     {
-        foreach (var error in _parseErrors)
+        foreach (var error in errors)
         {
             WriteError(new ErrorRecord(
                 error.Exception,

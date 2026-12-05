@@ -138,12 +138,12 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
 using var workbook = ExcelDocument.Create();
-ExcelCsvImportResult imported = workbook.ImportCsvFile("sales.csv");
+ExcelCsvReport imported = workbook.ImportCsvFile("sales.csv");
 workbook[imported.SheetName].SaveAsCsv("sales-roundtrip.csv");
 workbook.Save("sales.xlsx");
 ```
 
-`imported.Delimiter` reports the delimiter that was actually used, including
+`imported.DelimiterText` reports the delimiter that was actually used, including
 one selected automatically by delimiter detection. `imported.TableName` reports
 the sanitized, unique table name that was actually created.
 

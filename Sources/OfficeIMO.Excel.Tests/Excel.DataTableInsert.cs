@@ -11,6 +11,20 @@ namespace OfficeIMO.Tests {
     /// </summary>
     public partial class Excel {
         [Fact]
+        public void Test_InsertDataTable_CellReadsMaterializeADeferredInsertion() {
+            using var document = ExcelDocument.Create();
+            var sheet = document.AddSheet("Data");
+            using (var table = new DataTable()) {
+                table.Columns.Add("Code", typeof(string));
+                table.Rows.Add("00127");
+                sheet.WriteData(table, includeHeaders: false);
+            }
+
+            Assert.Equal("00127", sheet.Cell(1, 1).GetFormattedText());
+            Assert.Equal("00127", sheet.Cell(1, 1).GetValue<string>());
+        }
+
+        [Fact]
         public void Test_InsertDataTable_BlanksMaintainNumericAndDateTypes() {
             string filePath = Path.Combine(_directoryWithFiles, "DataTableNulls.xlsx");
 

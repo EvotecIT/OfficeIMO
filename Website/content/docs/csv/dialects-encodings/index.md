@@ -28,10 +28,10 @@ using System.Text;
 using OfficeIMO.Csv;
 
 // Detect the delimiter from the first records
-CsvDocument detected = CsvDocument.Load("export.csv", new CsvLoadOptions { DetectDelimiter = true });
+CsvDocument detected = CsvDocument.Load("export.csv", new CsvReaderOptions { DetectDelimiter = true });
 
 // Or set it explicitly
-CsvDocument semicolon = CsvDocument.Load("export-pl.csv", new CsvLoadOptions {
+CsvDocument semicolon = CsvDocument.Load("export-pl.csv", new CsvReaderOptions {
     Delimiter = ';',
     Encoding = Encoding.UTF8,
     HasHeaderRow = true
@@ -89,7 +89,7 @@ Profiles set a consistent group of input and output rules in one call:
 ```csharp
 using OfficeIMO.Csv;
 
-CsvLoadOptions input = CsvProfiles.CreateLoadOptions(CsvProfile.Strict);
+CsvReaderOptions input = CsvProfiles.CreateReaderOptions(CsvProfile.Strict);
 input.Delimiter = ';';
 CsvDocument document = CsvDocument.Load("input.csv", input);
 

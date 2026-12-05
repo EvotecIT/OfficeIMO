@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using OfficeIMO.Data.Conversions;
@@ -54,5 +55,52 @@ public class ExcelConversionTests {
 
         Assert.Equal(new[] { new string('a', 30), collision, new string('b', 26) + " (2)" },
             document.Sheets.Select(sheet => sheet.Name).ToArray());
+    }
+
+    [Fact]
+    public void WorksheetRowsRoundTripThroughXmlIntoAnExistingSheetAtAPosition() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("Data");
+        data.Cell(2, 3).Value("Code"); data.Cell(2, 4).Value("Note"); data.Cell(2, 5).Value("City");
+        data.Cell(3, 3).Value("00127"); data.Cell(3, 4).Value("=SUM(A1)"); data.Cell(3, 5).Value("\u0141\u00f3d\u017a & <data>");
+        data.Cell(4, 3).Value("00002"); data.Cell(4, 4).Value("Ready");
+        var xml = data.ToXml(new DataConversionOptions { Range = "C2:E4" });
+
+        using ExcelDocument target = ExcelDocument.Create();
+        ExcelSheet sheet = target.AddSheet("Import");
+        sheet.Cell(1, 1).Value("Keep");
+        OfficeConversionReport report = sheet.ImportData(xml, startRow: 5, startColumn: 2, new DataConversionOptions { Select = "root.item" });
+
+        Assert.Equal(("XML", "Excel", 2L), (report.Source, report.Target, report.ItemsWritten));
+        Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
+        Assert.Equal(new[] { "Code", "Note", "City" }, new[] { 2, 3, 4 }.Select(c => sheet.Cell(5, c).GetValue<string>()).ToArray());
+        Assert.Equal("00127", sheet.Cell(6, 2).GetValue<string>());
+        Assert.Null(sheet.GetFormulaText(6, 3));
+        Assert.Null(sheet.Cell(7, 4).GetValue<string>());
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(target.ToBytes()));
+        ExcelSheet saved = reopened.Sheets[0];
+        Assert.Equal("=SUM(A1)", saved.Cell(6, 3).GetValue<string>());
+        Assert.Null(saved.GetFormulaText(6, 3));
+        Assert.Equal("\u0141\u00f3d\u017a & <data>", saved.Cell(6, 4).GetValue<string>());
+        Assert.Equal("Ready", saved.Cell(7, 3).GetValue<string>());
+    }
+
+    [Fact]
+    public void ImportedDataIsConvertedBeforeTheWorksheetChanges() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Keep");
+        byte[] json = Encoding.UTF8.GetBytes("[{\"id\":12345678901234567}]");
+
+        Assert.Throws<OfficeConversionException>(() =>
+            sheet.ImportData(new MemoryStream(json), DataFormat.Json, options: new DataConversionOptions { FailOnLoss = true }));
+        Assert.Throws<ArgumentException>(() => sheet.ImportData(new MemoryStream(json), DataFormat.Xlsx));
+        Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
+
+        OfficeConversionReport report = sheet.ImportData(new MemoryStream(json), DataFormat.Json, startRow: 3);
+        Assert.Contains(OfficeDiagnosticCodes.NumberPrecision, report.Diagnostics.Select(d => d.Code));
+        Assert.Equal("id", sheet.Cell(3, 1).GetValue<string>());
+        Assert.Equal("12345678901234567", sheet.Cell(4, 1).GetValue<string>());
     }
 }

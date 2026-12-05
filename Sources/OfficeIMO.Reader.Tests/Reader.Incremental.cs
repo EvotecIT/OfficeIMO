@@ -117,7 +117,7 @@ public sealed class ReaderIncrementalTests {
         string path = Path.Combine(Path.GetTempPath(), "reader-stream-" + Guid.NewGuid().ToString("N") + ".csv");
         File.WriteAllText(path, "Name,Count\nalpha,1\nbeta,2\n");
         try {
-            var reader = new OfficeDocumentReaderBuilder().AddCsvHandler(new CsvReadOptions { ChunkRows = 1 }).Build();
+            var reader = new OfficeDocumentReaderBuilder().AddCsvHandler(new ReaderCsvOptions { ChunkRows = 1 }).Build();
             var capability = Assert.Single(reader.GetCapabilities());
             Assert.True(capability.SupportsIncrementalPath);
             Assert.False(capability.SupportsIncrementalStream);

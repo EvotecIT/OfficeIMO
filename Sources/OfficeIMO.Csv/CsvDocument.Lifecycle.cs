@@ -4,6 +4,12 @@ public sealed partial class CsvDocument {
     /// <summary>Gets the path used by parameterless saves; stream and text loads have no associated path.</summary>
     public string? FilePath { get; private set; }
 
+    /// <summary>
+    /// Gets the malformed records skipped while loading with <see cref="CsvParseErrorAction.SkipRow"/>, in input order.
+    /// Empty when nothing was skipped or errors throw.
+    /// </summary>
+    public IReadOnlyList<CsvParseError> ParseErrors { get; private set; } = Array.Empty<CsvParseError>();
+
     /// <summary>Creates an empty in-memory CSV document.</summary>
     public static CsvDocument Create() => new CsvDocument();
 

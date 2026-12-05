@@ -36,8 +36,8 @@ public sealed class CsvParallelDataReaderTests
                 }
             });
 
-        ICsvDataReaderPositionMetadata position =
-            Assert.IsAssignableFrom<ICsvDataReaderPositionMetadata>(reader);
+        CsvDataReader position =
+            Assert.IsAssignableFrom<CsvDataReader>(reader);
         Assert.True(reader.HasRows);
         Assert.Equal(0, position.RecordNumber);
         Assert.Equal(typeof(int), reader.GetFieldType(0));
@@ -83,8 +83,8 @@ public sealed class CsvParallelDataReaderTests
                     BatchSize = 2
                 }
             });
-        ICsvDataReaderPositionMetadata position =
-            Assert.IsAssignableFrom<ICsvDataReaderPositionMetadata>(reader);
+        CsvDataReader position =
+            Assert.IsAssignableFrom<CsvDataReader>(reader);
 
         Assert.True(reader.Read());
         Assert.Equal(1, reader.GetInt32(0));
@@ -161,12 +161,13 @@ public sealed class CsvParallelDataReaderTests
             .Build();
         using var cancellation = new CancellationTokenSource();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\n3\n"),
-            options: new CsvReaderOptions { CancellationToken = cancellation.Token, Schema = schema,
+            options: new CsvReaderOptions { Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 2
-                } });
+                } },
+            cancellationToken: cancellation.Token);
 
         Assert.True(reader.Read());
         cancellation.Cancel();
@@ -184,13 +185,14 @@ public sealed class CsvParallelDataReaderTests
             WriteGZipCsv(path, "Id\n1\n2\n3\n4\n5\n6\n");
             using DbDataReader reader = CsvDocument.OpenReader(path,
             options: new CsvReaderOptions { CompressionType = CsvCompressionType.GZip,
-                    CancellationToken = cancellation.Token, InferSchema = true,
+                    InferSchema = true,
                     SchemaSampleRows = 1,
                     ParallelProcessing = new CsvDataReaderParallelOptions
                     {
                         MaxDegreeOfParallelism = 2,
                         BatchSize = 2
-                    } });
+                    } },
+                cancellationToken: cancellation.Token);
 
             Assert.True(reader.Read());
             Assert.Equal(1, reader.GetInt32(0));
@@ -214,13 +216,13 @@ public sealed class CsvParallelDataReaderTests
             .Done()
             .Build();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader(csv.ToString()),
-            options: new CsvReaderOptions { ProgressReportInterval = 1,
-                ProgressCallback = progress => recordsReported = checked((int)progress.RecordsRead), Schema = schema,
+            options: new CsvReaderOptions { ProgressReportInterval = 1, Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 8
-                } });
+                } },
+            progress: new SyncProgress<CsvProgress>(progress => recordsReported = checked((int)progress.RecordsRead)));
 
         Assert.True(reader.Read());
         Assert.InRange(recordsReported, 1, 16);

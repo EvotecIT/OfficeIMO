@@ -6,6 +6,37 @@ using System.IO.Compression;
 namespace OfficeIMO.Tool.Tests;
 
 public sealed class TabularCommandTests {
+    [Fact]
+    public async Task TabularCliConvertsOdsAndDataFormatsThroughTheRegisteredProviders() {
+        Assert.Contains("ods", TabularCommand.InputExtensions());
+        Assert.Contains("json", TabularCommand.OutputExtensions());
+        string directory = CreateTestDirectory();
+        string jsonPath = Path.Combine(directory, "input.json");
+        string odsPath = Path.Combine(directory, "book.ods");
+        string tsvPath = Path.Combine(directory, "back.tsv");
+        await File.WriteAllTextAsync(jsonPath, "{\"Orders\":[{\"Id\":1,\"Name\":\"Alpha\"}]}");
+
+        try {
+            (int convertExit, _, string convertError) = await RunAsync("tabular", "convert", jsonPath, odsPath);
+            Assert.Equal(string.Empty, convertError);
+            Assert.Equal((int)OfficeImoToolExitCode.Success, convertExit);
+
+            (int sheetsExit, string sheets, _) = await RunAsync("tabular", "sheets", odsPath);
+            Assert.Equal((int)OfficeImoToolExitCode.Success, sheetsExit);
+            Assert.Equal("Orders", sheets.Trim());
+
+            (int schemaExit, string schema, _) = await RunAsync("tabular", "schema", odsPath, "--sheet-index", "0");
+            Assert.Equal((int)OfficeImoToolExitCode.Success, schemaExit);
+            Assert.Contains("0\tId\t", schema, StringComparison.Ordinal);
+
+            (int backExit, _, _) = await RunAsync("tabular", "convert", odsPath, tsvPath);
+            Assert.Equal((int)OfficeImoToolExitCode.Success, backExit);
+            Assert.Equal("Id\tName\n1\tAlpha\n", await File.ReadAllTextAsync(tsvPath));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(".xlsx")]
     [InlineData(".xlsb")]

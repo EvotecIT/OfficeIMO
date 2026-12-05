@@ -601,31 +601,27 @@ XML elements and depth, and accepts cancellation. DTDs and external XML entity
 resolution are disabled. The [fixture corpus](../Sources/OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
 distinguishes native producer, native consumer and managed round-trip evidence.
 
-### Exchange XML tables
+### Exchange worksheet rows as XML and other data
 
-`ExcelSheet.FromXml` inserts an XML table through the existing DataTable path;
-`ToXml` exports an explicit bounded A1 range using cached cell values. This is
-separate from XML Spreadsheet workbook conversion. The default schema is
-`Table` containing `Row` elements with repeated `Data` children. Text stays
-literal, so leading zeroes and formula-looking strings are retained.
+Worksheet rows to and from JSON, YAML, TOML, XML, CSV and TSV live in
+`OfficeIMO.Data.Conversions.Excel`. `ExcelSheet.ToXml` returns the rows of a
+sheet or of `DataConversionOptions.Range` as an `XDocument`, using cached cell
+values. `ExcelSheet.ImportData` writes data rows into an existing worksheet at a
+given position, with the column names as the first row. Text stays literal, so
+leading zeroes and formula-looking strings are kept as text. The data is read
+and converted before the worksheet changes.
 
 ```csharp
-using var workbook = ExcelDocument.Create();
-var sheet = workbook.AddSheet("Orders");
-sheet.FromXml("<Table><Row><Data>00127</Data><Data>Ready</Data></Row></Table>");
-string xml = sheet.ToXml("A1:B1");
+using OfficeIMO.Data.Conversions;
+
+XDocument xml = source.ToXml(new DataConversionOptions { Range = "A1:B20" });
+target.ImportData(xml, startRow: 3, startColumn: 2, new DataConversionOptions { Select = "root.item" });
+
+using FileStream orders = File.OpenRead("orders.json");
+target.ImportData(orders, DataFormat.Json, startRow: 30);
 ```
 
-For named elements or row attributes, supply ordered `ExcelXmlTableColumn`
-mappings through `ExcelXmlTableOptions.Columns`. Configure the root/row names
-and namespace explicitly. Each column selects text, finite number, XML Boolean
-or date/time conversion. Unmapped fields are outside the selected table;
-repeated matches and nested scalar markup are rejected. Missing named fields
-remain blank. Positional export uses `xsi:nil` to distinguish missing cells from
-empty strings. The complete XML is parsed and converted before insertion;
-existing worksheet insertion cancellation semantics apply while cells are written.
-Caller streams remain open. Byte, row, column, rectangular-cell, element and
-depth limits apply; external schemas, DTDs and XML entities are never resolved.
+This is separate from XML Spreadsheet 2003 workbook conversion above.
 
 ### Import additional legacy spreadsheet formats
 

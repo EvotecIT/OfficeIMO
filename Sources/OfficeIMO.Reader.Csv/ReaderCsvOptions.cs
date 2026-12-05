@@ -3,7 +3,7 @@ namespace OfficeIMO.Reader.Csv;
 /// <summary>
 /// Options for CSV/TSV adapter behavior.
 /// </summary>
-public sealed class CsvReadOptions {
+public sealed class ReaderCsvOptions {
     /// <summary>
     /// Maximum columns accepted from one CSV record. Default: 4,096.
     /// </summary>
