@@ -7,10 +7,10 @@ public sealed class RtfListStoryResourceRegressionTests {
     [Fact]
     public void ImportedStoryListsCannotCaptureImplicitDestinationLists() {
         RtfDocument destination = RtfDocument.Create();
-        RtfParagraph original = destination.AddParagraph("Destination bullet").SetList();
-        destination.AddNote(RtfNoteKind.Footnote).AddParagraph("Destination note").SetList(7);
+        RtfParagraph original = destination.AddParagraph("Destination bullet").List();
+        destination.AddNote(RtfNoteKind.Footnote).AddParagraph("Destination note").List(7);
         RtfDocument source = RtfDocument.Create();
-        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Imported decimal").SetList(3, kind: RtfListKind.Decimal);
+        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Imported decimal").List(3, kind: RtfListKind.Decimal);
 
         destination.AppendDocument(source).Report.ThrowIfLoss();
         Assert.Equal(RtfListKind.Bullet, destination.ResolveListFormatting(original)!.Level.Kind);
@@ -26,9 +26,9 @@ public sealed class RtfListStoryResourceRegressionTests {
     [Fact]
     public void ListsInDetachedAndFieldReferencedNotesHaveIndependentSerializedResources() {
         RtfDocument source = RtfDocument.Create();
-        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Detached").SetList(3);
+        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Detached").List(3);
         var referenced = new RtfNote(RtfNoteKind.Footnote);
-        referenced.AddParagraph("Referenced").SetList(4, kind: RtfListKind.Decimal);
+        referenced.AddParagraph("Referenced").List(4, kind: RtfListKind.Decimal);
         RtfRun run = source.AddParagraph("Anchor").AddField("QUOTE").Result.AddText("Field");
         run.Note = referenced;
         source.AddParagraph("Shared reference").Runs[0].Note = referenced;
@@ -46,9 +46,9 @@ public sealed class RtfListStoryResourceRegressionTests {
         RtfDocument destination = RtfDocument.Create();
         destination.AddListDefinition(100).AddLevel(RtfListKind.Decimal).StartAt = 90;
         destination.AddListOverride(3, 100);
-        destination.AddParagraph("Destination").SetList(3, kind: RtfListKind.Decimal);
+        destination.AddParagraph("Destination").List(3, kind: RtfListKind.Decimal);
         RtfDocument source = RtfDocument.Create();
-        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Imported bullet").SetList(3);
+        source.AddNote(RtfNoteKind.Footnote).AddParagraph("Imported bullet").List(3);
 
         destination.AppendDocument(source).Report.ThrowIfLoss();
         RtfParagraph imported = Assert.Single(destination.Notes).Paragraphs[0];
@@ -65,7 +65,7 @@ public sealed class RtfListStoryResourceRegressionTests {
     public void TextBoxListsAreDiscoveredThroughTableAndFieldContent() {
         RtfDocument source = RtfDocument.Create();
         RtfParagraph field = source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Anchor").AddField("QUOTE").Result;
-        field.AddShape().AddTextBoxParagraph("Text box").SetList(7, kind: RtfListKind.Decimal);
+        field.AddShape().AddTextBoxParagraph("Text box").List(7, kind: RtfListKind.Decimal);
         RtfDocument reopened = RtfDocument.ParseResult(source.ToRtf()).Document;
         Assert.Equal(7, Assert.Single(reopened.ListOverrides).Id);
         Assert.Equal(RtfListKind.Decimal, Assert.Single(reopened.ListDefinitions).Levels[0].Kind);

@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Page border settings for a document or section.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfPageBorders {
     /// <summary>Top page border.</summary>
     public RtfPageBorder Top { get; private set; } = new RtfPageBorder();
@@ -35,7 +36,8 @@ public sealed partial class RtfPageBorders {
     public RtfPageBorderOffset? OffsetFrom { get; set; }
 
     /// <summary>Sets page-border display options encoded by RTF <c>\pgbrdropt</c>.</summary>
-    public RtfPageBorders SetDisplayOptions(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfPageBorders SetDisplayOptions(
         RtfPageBorderScope? scope = null,
         bool? displayBehindText = null,
         RtfPageBorderOffset? offsetFrom = null) {

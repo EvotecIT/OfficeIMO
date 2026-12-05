@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Absolute positioning and frame metadata for an RTF paragraph.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfParagraphFrame {
     /// <summary>Frame width in twips, represented by <c>\absw</c>.</summary>
     public int? WidthTwips { get; set; }
@@ -76,21 +77,24 @@ public sealed partial class RtfParagraphFrame {
         DropCapKind.HasValue;
 
     /// <summary>Sets frame dimensions in twips.</summary>
-    public RtfParagraphFrame SetSize(int? widthTwips = null, int? heightTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraphFrame SetSize(int? widthTwips = null, int? heightTwips = null) {
         WidthTwips = widthTwips;
         HeightTwips = heightTwips;
         return this;
     }
 
     /// <summary>Sets frame reference anchors.</summary>
-    public RtfParagraphFrame SetAnchors(RtfParagraphFrameHorizontalAnchor? horizontalAnchor = null, RtfParagraphFrameVerticalAnchor? verticalAnchor = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraphFrame SetAnchors(RtfParagraphFrameHorizontalAnchor? horizontalAnchor = null, RtfParagraphFrameVerticalAnchor? verticalAnchor = null) {
         HorizontalAnchor = horizontalAnchor;
         VerticalAnchor = verticalAnchor;
         return this;
     }
 
     /// <summary>Sets horizontal and vertical frame positioning.</summary>
-    public RtfParagraphFrame SetPosition(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraphFrame SetPosition(
         RtfParagraphFrameHorizontalPosition? horizontalPosition = null,
         int? horizontalTwips = null,
         RtfParagraphFrameVerticalPosition? verticalPosition = null,
@@ -103,7 +107,8 @@ public sealed partial class RtfParagraphFrame {
     }
 
     /// <summary>Sets frame wrapping and overlay behavior.</summary>
-    public RtfParagraphFrame SetWrapping(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraphFrame SetWrapping(
         bool? noWrap = null,
         int? allDirectionsTwips = null,
         int? horizontalTwips = null,
@@ -126,7 +131,8 @@ public sealed partial class RtfParagraphFrame {
     }
 
     /// <summary>Sets drop-cap metadata for this paragraph frame.</summary>
-    public RtfParagraphFrame SetDropCap(int? lines, RtfDropCapKind? kind) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfParagraphFrame SetDropCap(int? lines, RtfDropCapKind? kind) {
         DropCapLines = lines;
         DropCapKind = kind;
         return this;

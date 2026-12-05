@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root default tab width while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDefaultTabWidth(int? twips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDefaultTabWidth(int? twips) {
         ValidateNonNegative(twips, nameof(twips));
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "deftab", twips, SingleControlName("deftab"));
@@ -16,7 +17,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root default language controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDefaultLanguages(int? defaultLanguageId = null, int? defaultFarEastLanguageId = null, int? defaultAlternateLanguageId = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDefaultLanguages(int? defaultLanguageId = null, int? defaultFarEastLanguageId = null, int? defaultAlternateLanguageId = null) {
         ValidateNonNegative(defaultLanguageId, nameof(defaultLanguageId));
         ValidateNonNegative(defaultFarEastLanguageId, nameof(defaultFarEastLanguageId));
         ValidateNonNegative(defaultAlternateLanguageId, nameof(defaultAlternateLanguageId));
@@ -30,7 +32,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document view controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDocumentView(int? kind = null, int? scale = null, int? zoomKind = null, int? backspaceBehavior = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDocumentView(int? kind = null, int? scale = null, int? zoomKind = null, int? backspaceBehavior = null) {
         ValidateNonNegative(kind, nameof(kind));
         ValidateNonNegative(scale, nameof(scale));
         ValidateNonNegative(zoomKind, nameof(zoomKind));
@@ -46,7 +49,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document layout option controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDocumentLayoutOptions(bool? widowOrphanControl = null, bool? facingPages = null, bool? mirrorMargins = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDocumentLayoutOptions(bool? widowOrphanControl = null, bool? facingPages = null, bool? mirrorMargins = null) {
         RtfGroup root = SetRootOptionalToggleControl(_syntaxTree.Root, "widowctrl", widowOrphanControl);
         root = SetRootOptionalToggleControl(root, "facingp", facingPages);
         root = SetRootOptionalToggleControl(root, "margmirror", mirrorMargins);
@@ -56,7 +60,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document hyphenation controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDocumentHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDocumentHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
         ValidateNonNegative(consecutiveLimit, nameof(consecutiveLimit));
         ValidateNonNegative(zoneTwips, nameof(zoneTwips));
 
@@ -70,7 +75,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root document protection controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDocumentProtection(bool? forms = null, bool? revisions = null, bool? annotations = null, bool? readOnly = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDocumentProtection(bool? forms = null, bool? revisions = null, bool? annotations = null, bool? readOnly = null) {
         RtfGroup root = SetRootOptionalToggleControl(_syntaxTree.Root, "formprot", forms);
         root = SetRootOptionalToggleControl(root, "revprot", revisions);
         root = SetRootOptionalToggleControl(root, "annotprot", annotations);
@@ -81,7 +87,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root revision tracking controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetRevisionTracking(bool? enabled = null, int? displayStyle = null, int? barPlacement = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetRevisionTracking(bool? enabled = null, int? displayStyle = null, int? barPlacement = null) {
         ValidateNonNegative(displayStyle, nameof(displayStyle));
         ValidateNonNegative(barPlacement, nameof(barPlacement));
 
@@ -94,7 +101,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root drawing grid controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDrawingGrid(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDrawingGrid(
         int? horizontalSpacingTwips = null,
         int? verticalSpacingTwips = null,
         int? horizontalOriginTwips = null,
@@ -124,7 +132,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root document direction control while preserving untouched RTF syntax.
     /// </summary>
-    public void SetDocumentDirection(RtfTextDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDocumentDirection(RtfTextDirection? direction) {
         string? controlName = direction switch {
             RtfTextDirection.LeftToRight => "ltrdoc",
             RtfTextDirection.RightToLeft => "rtldoc",

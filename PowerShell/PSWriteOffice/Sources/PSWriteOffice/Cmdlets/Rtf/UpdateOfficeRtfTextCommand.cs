@@ -127,7 +127,7 @@ public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
             }
 
             var field = (RtfDocumentInfoField)Enum.Parse(typeof(RtfDocumentInfoField), fieldName!, ignoreCase: true);
-            editor.SetInfo(field, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture));
+            editor.Info(field, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture));
         }
     }
 
@@ -146,7 +146,7 @@ public sealed class UpdateOfficeRtfTextCommand : PSCmdlet
                 throw new PSArgumentException("RTF user property names cannot be empty.", nameof(UserProperty));
             }
 
-            editor.SetUserProperty(name!, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture) ?? string.Empty);
+            editor.UserProperty(name!, OfficeIMO.OfficeRoundTripNumberText.FormatObject(entry.Value, CultureInfo.InvariantCulture) ?? string.Empty);
         }
     }
 

@@ -71,7 +71,7 @@ public partial class RtfDocumentReadWriteTests {
         int red = document.AddColor(255, 0, 0);
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Hello ");
-        paragraph.AddText("RTF").SetBold().SetUnderline().SetFontSize(14);
+        paragraph.AddText("RTF").Bold().Underline().FontSize(14);
         paragraph.AddText(" ż").ForegroundColorIndex = red;
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });

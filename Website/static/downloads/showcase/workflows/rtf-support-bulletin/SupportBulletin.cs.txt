@@ -18,9 +18,9 @@ internal static class SupportBulletin {
             "Confirm the request identifier and submission time.",
             "Check whether the notification is queued, delivered or rejected.",
             "Record the delivery result and route unresolved cases to the messaging owner."
-        }) document.AddParagraph(step).SetList(kind: RtfListKind.Bullet).SetIndentation(leftTwips: 720, firstLineTwips: -360);
+        }) document.AddParagraph(step).List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
         Heading("Record enough evidence");
-        var table = document.AddTable(4, 2); table.Rows[0].RepeatHeader = true; table.Rows[0].SetBackgroundColor(fill);
+        var table = document.AddTable(4, 2); table.Rows[0].RepeatHeader = true; table.Rows[0].BackgroundColor(fill);
         string[,] rows = {
             { "Field", "Why it matters" },
             { "Request ID", "Finds the original service record" },

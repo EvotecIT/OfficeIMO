@@ -67,7 +67,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or replaces a custom document property in the root <c>userprops</c> destination while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetUserProperty(RtfUserProperty property) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetUserProperty(RtfUserProperty property) {
         ArgumentNullException.ThrowIfNull(property);
 
         RtfGroup root = SetUserPropertyInRoot(_syntaxTree.Root, property);
@@ -77,7 +78,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or replaces a text custom document property in the root <c>userprops</c> destination.
     /// </summary>
-    public void SetUserProperty(string name, string value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetUserProperty(string name, string value) {
         SetUserProperty(RtfUserProperty.Text(name, value));
     }
 

@@ -145,9 +145,9 @@ public partial class WordRtfConverterTests {
     public void Rtf_To_Word_Bridge_Carries_Document_Settings() {
         RtfDocument rtfDocument = RtfDocument.Create();
         rtfDocument.Settings
-            .SetDefaultTabWidth(1440)
-            .SetView(scale: 125)
-            .SetProtection(readOnly: true);
+            .DefaultTabWidth(1440)
+            .View(scale: 125)
+            .Protection(readOnly: true);
         rtfDocument.Settings.FacingPages = true;
         rtfDocument.Settings.MirrorMargins = true;
         rtfDocument.AddParagraph("Body");

@@ -469,13 +469,13 @@ public sealed class ReaderPageLocationTests {
     public void RtfReader_UsesExplicitBreaksAndSavedPageCountWithoutClaimingOverflowLayout() {
         RtfDocument rtf = RtfDocument.Create();
         rtf.Properties.NumberOfPages = 20;
-        rtf.PageSetup.SetPaperSize(12240, 15840);
+        rtf.PageSetup.PaperSize(12240, 15840);
         rtf.AddParagraph("First page body.");
         RtfParagraph paragraph = rtf.AddParagraph("Needle on explicit page two.");
         paragraph.PageBreakBefore = true;
         RtfField field = paragraph.AddField("FORMTEXT");
         field.AddText("Ada");
-        field.SetFormFieldData(data => {
+        field.FormFieldData(data => {
             data.Kind = RtfFormFieldKind.Text;
             data.Name = "Patient";
         });
@@ -556,7 +556,7 @@ public sealed class ReaderPageLocationTests {
     public void RtfReader_UsesFirstSectionPageDimensions() {
         RtfDocument rtf = RtfDocument.Create();
         RtfSection section = rtf.AddSection();
-        section.PageSetup.SetPaperSize(10000, 12000);
+        section.PageSetup.PaperSize(10000, 12000);
         section.AddParagraph("Section body.");
 
         OfficeDocumentReadResult document = RtfReaderAdapter.ReadDocument(

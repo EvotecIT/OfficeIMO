@@ -39,8 +39,8 @@ public class RtfHtmlListTests {
     public void RtfDocument_ToHtml_Renders_List_Metadata_Attributes() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Step")
-            .SetList(listId: 42, level: 2, kind: RtfListKind.Decimal)
-            .SetListText("7.");
+            .List(listId: 42, level: 2, kind: RtfListKind.Decimal)
+            .ListText("7.");
         paragraph.ListDefinitionId = 100;
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());

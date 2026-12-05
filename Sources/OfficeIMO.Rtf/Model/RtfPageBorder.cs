@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Formatting for one side of an RTF page border.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfPageBorder {
     /// <summary>Border line style.</summary>
     public RtfPageBorderStyle Style { get; set; } = RtfPageBorderStyle.None;
@@ -22,18 +23,6 @@ public sealed partial class RtfPageBorder {
     /// <summary>Whether the border is displayed as a frame border.</summary>
     public bool Frame { get; set; }
 
-    /// <summary>Sets the page border line properties.</summary>
-    public RtfPageBorder Set(RtfPageBorderStyle style, int? width = null, int? space = null, int? colorIndex = null) {
-        ValidateNonNegative(width, nameof(width));
-        ValidateNonNegative(space, nameof(space));
-        ValidateNonNegative(colorIndex, nameof(colorIndex));
-        Style = style;
-        Width = width;
-        Space = space;
-        ColorIndex = colorIndex;
-        return this;
-    }
-
     /// <summary>Whether any border formatting is present.</summary>
     public bool HasAnyValue =>
         Style != RtfPageBorderStyle.None ||
@@ -50,11 +39,5 @@ public sealed partial class RtfPageBorder {
         ColorIndex = null;
         Shadow = false;
         Frame = false;
-    }
-
-    private static void ValidateNonNegative(int? value, string parameterName) {
-        if (value.HasValue && value.Value < 0) {
-            throw new ArgumentOutOfRangeException(parameterName, "Page border value cannot be negative.");
-        }
     }
 }

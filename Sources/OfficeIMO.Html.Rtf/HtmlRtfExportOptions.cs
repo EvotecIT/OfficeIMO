@@ -3,6 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Controls semantic HTML to RTF conversion.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class HtmlRtfExportOptions {
     /// <summary>
     /// Creates the default OfficeIMO HTML to RTF import profile.

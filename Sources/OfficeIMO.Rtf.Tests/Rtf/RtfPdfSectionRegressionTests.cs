@@ -89,7 +89,7 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void DocumentPageNumberStartDoesNotRestartEachSubsequentSection() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPageNumbering(start: 7);
+        document.PageSetup.PageNumbering(start: 7);
         document.AddSection().AddParagraph("First body");
         document.AddSection().AddParagraph("Second body");
         PdfCore.PdfReadDocument read = ReadIncludingRunningText((document.ToPdf(new RtfPdfExportOptions {
@@ -113,12 +113,12 @@ public class RtfPdfSectionRegressionTests {
         second.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even B");
         second.AddParagraph("Second body");
         RtfSection third = document.AddSection();
-        third.PageSetup.SetPageNumbering(start: 10, restart: true);
+        third.PageSetup.PageNumbering(start: 10, restart: true);
         third.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd C");
         third.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even C");
         third.AddParagraph("Third body");
         RtfSection fourth = document.AddSection();
-        fourth.PageSetup.SetDifferentFirstPageHeaderFooter();
+        fourth.PageSetup.DifferentFirstPageHeaderFooter();
         fourth.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("Title D");
         fourth.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd D");
         fourth.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even D");
@@ -138,16 +138,16 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void LaterSectionsUseDocumentDefaultsAndExplicitPortraitWithoutChangingCallerOptions() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(12240, 15840);
-        document.PageSetup.SetMargins(1440, 1440, 1440, 1440);
+        document.PageSetup.PaperSize(12240, 15840);
+        document.PageSetup.Margins(1440, 1440, 1440, 1440);
         RtfSection first = document.AddSection();
-        first.PageSetup.SetLandscape();
-        first.PageSetup.SetMargins(720, 720, 720, 720);
+        first.PageSetup.Landscape();
+        first.PageSetup.Margins(720, 720, 720, 720);
         first.AddParagraph("Landscape body");
         RtfSection second = document.AddSection();
         second.AddParagraph("Default portrait body");
         RtfSection third = document.AddSection();
-        third.PageSetup.SetLandscape(false);
+        third.PageSetup.Landscape(false);
         third.AddParagraph("Explicit portrait body");
         var caller = new PdfCore.PdfCreateOptions { PageSetup = {
             Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
@@ -199,13 +199,13 @@ public class RtfPdfSectionRegressionTests {
     [Fact]
     public void FirstPageSelectionIsScopedToEachSectionAndCanBeExplicitlyDisabled() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetDifferentFirstPageHeaderFooter();
+        document.PageSetup.DifferentFirstPageHeaderFooter();
         RtfSection first = document.AddSection();
         first.AddHeader().AddParagraph("First default header");
         first.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First title header");
         first.AddParagraph("First body");
         RtfSection second = document.AddSection();
-        second.PageSetup.SetDifferentFirstPageHeaderFooter(false);
+        second.PageSetup.DifferentFirstPageHeaderFooter(false);
         second.AddHeader().AddParagraph("Second default header");
         second.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("Second inactive title");
         second.AddParagraph("Second body");

@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Document-level RTF settings that are not tied to page setup or body content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfDocumentSettings {
     /// <summary>Document character set declaration represented by <c>\ansi</c>, <c>\mac</c>, <c>\pc</c>, or <c>\pca</c>.</summary>
     public RtfDocumentCharacterSet? CharacterSet { get; set; }
@@ -119,14 +120,16 @@ public sealed partial class RtfDocumentSettings {
     public RtfTextDirection? Direction { get; set; }
 
     /// <summary>Sets the default tab width in twips.</summary>
-    public RtfDocumentSettings SetDefaultTabWidth(int twips) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDefaultTabWidth(int twips) {
         if (twips < 0) throw new ArgumentOutOfRangeException(nameof(twips), "Default tab width cannot be negative.");
         DefaultTabWidthTwips = twips;
         return this;
     }
 
     /// <summary>Sets the document character set declaration and optional ANSI code page.</summary>
-    public RtfDocumentSettings SetCharacterSet(RtfDocumentCharacterSet characterSet, int? ansiCodePage = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetCharacterSet(RtfDocumentCharacterSet characterSet, int? ansiCodePage = null) {
         ValidateNonNegative(ansiCodePage, nameof(ansiCodePage));
         CharacterSet = characterSet;
         AnsiCodePage = ansiCodePage;
@@ -134,14 +137,16 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets the default font id from the document font table.</summary>
-    public RtfDocumentSettings SetDefaultFont(int fontId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDefaultFont(int fontId) {
         if (fontId < 0) throw new ArgumentOutOfRangeException(nameof(fontId), "Default font id cannot be negative.");
         DefaultFontId = fontId;
         return this;
     }
 
     /// <summary>Sets the document default alternate character count after Unicode escapes (0 through 8).</summary>
-    public RtfDocumentSettings SetUnicodeSkipCount(int count) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetUnicodeSkipCount(int count) {
         if (count < 0 || count > RtfTextEncoding.MaxUnicodeFallbackCharacterCount)
             throw new ArgumentOutOfRangeException(nameof(count),
                 $"Unicode skip count must be between 0 and {RtfTextEncoding.MaxUnicodeFallbackCharacterCount}.");
@@ -150,28 +155,32 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets the default document language LCID.</summary>
-    public RtfDocumentSettings SetDefaultLanguage(int languageId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDefaultLanguage(int languageId) {
         if (languageId < 0) throw new ArgumentOutOfRangeException(nameof(languageId), "Language id cannot be negative.");
         DefaultLanguageId = languageId;
         return this;
     }
 
     /// <summary>Sets the default Far East document language LCID.</summary>
-    public RtfDocumentSettings SetDefaultFarEastLanguage(int languageId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDefaultFarEastLanguage(int languageId) {
         if (languageId < 0) throw new ArgumentOutOfRangeException(nameof(languageId), "Language id cannot be negative.");
         DefaultFarEastLanguageId = languageId;
         return this;
     }
 
     /// <summary>Sets the default alternate document language LCID.</summary>
-    public RtfDocumentSettings SetDefaultAlternateLanguage(int languageId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDefaultAlternateLanguage(int languageId) {
         if (languageId < 0) throw new ArgumentOutOfRangeException(nameof(languageId), "Language id cannot be negative.");
         DefaultAlternateLanguageId = languageId;
         return this;
     }
 
     /// <summary>Sets the document view controls.</summary>
-    public RtfDocumentSettings SetView(int? kind = null, int? scale = null, int? zoomKind = null, int? backspaceBehavior = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetView(int? kind = null, int? scale = null, int? zoomKind = null, int? backspaceBehavior = null) {
         ValidateNonNegative(kind, nameof(kind));
         ValidateNonNegative(scale, nameof(scale));
         ValidateNonNegative(zoomKind, nameof(zoomKind));
@@ -184,7 +193,8 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets document-level automatic hyphenation controls.</summary>
-    public RtfDocumentSettings SetHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetHyphenation(bool? automatic = null, bool? caps = null, int? consecutiveLimit = null, int? zoneTwips = null) {
         ValidateNonNegative(consecutiveLimit, nameof(consecutiveLimit));
         ValidateNonNegative(zoneTwips, nameof(zoneTwips));
         AutoHyphenation = automatic;
@@ -195,7 +205,8 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets protection-related flags.</summary>
-    public RtfDocumentSettings SetProtection(bool? forms = null, bool? revisions = null, bool? annotations = null, bool? readOnly = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetProtection(bool? forms = null, bool? revisions = null, bool? annotations = null, bool? readOnly = null) {
         FormProtection = forms;
         RevisionProtection = revisions;
         AnnotationProtection = annotations;
@@ -204,7 +215,8 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets revision-marking display controls.</summary>
-    public RtfDocumentSettings SetRevisionTracking(bool? enabled = null, int? displayStyle = null, int? barPlacement = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetRevisionTracking(bool? enabled = null, int? displayStyle = null, int? barPlacement = null) {
         ValidateNonNegative(displayStyle, nameof(displayStyle));
         ValidateNonNegative(barPlacement, nameof(barPlacement));
         TrackRevisions = enabled;
@@ -214,7 +226,8 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets document-level drawing grid controls.</summary>
-    public RtfDocumentSettings SetDrawingGrid(
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDrawingGrid(
         int? horizontalSpacingTwips = null,
         int? verticalSpacingTwips = null,
         int? horizontalOriginTwips = null,
@@ -241,7 +254,8 @@ public sealed partial class RtfDocumentSettings {
     }
 
     /// <summary>Sets the document default text direction.</summary>
-    public RtfDocumentSettings SetDirection(RtfTextDirection? direction) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfDocumentSettings SetDirection(RtfTextDirection? direction) {
         Direction = direction;
         return this;
     }

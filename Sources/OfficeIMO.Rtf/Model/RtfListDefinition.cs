@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF list definition from the list table.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfListDefinition {
     private List<RtfListLevel> _levels = new List<RtfListLevel>();
 

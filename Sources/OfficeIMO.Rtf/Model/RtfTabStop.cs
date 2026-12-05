@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Paragraph tab stop in twips.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfTabStop {
     private int _positionTwips;
 
@@ -30,13 +31,15 @@ public sealed partial class RtfTabStop {
     public RtfTabLeader Leader { get; set; }
 
     /// <summary>Sets the tab stop alignment.</summary>
-    public RtfTabStop SetAlignment(RtfTabAlignment alignment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTabStop SetAlignment(RtfTabAlignment alignment) {
         Alignment = alignment;
         return this;
     }
 
     /// <summary>Sets the tab leader style.</summary>
-    public RtfTabStop SetLeader(RtfTabLeader leader) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfTabStop SetLeader(RtfTabLeader leader) {
         Leader = leader;
         return this;
     }

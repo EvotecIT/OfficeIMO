@@ -62,7 +62,7 @@ public class RtfParsedParagraphStateTests {
         authoredStyle.SpaceBeforeTwips = 120;
         authoredStyle.SpaceAfterTwips = 240;
         authoredStyle.AddTabStop(4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
-        RtfParagraph authoredParagraph = authored.AddParagraph("Plain").SetStyle(1);
+        RtfParagraph authoredParagraph = authored.AddParagraph("Plain").Style(1);
         RtfDocument parsed = RtfDocument.ParseResult(@"{\rtf1\ansi" + Styles + @"\pard\s1 Plain\par}").Document;
         RtfParagraph parsedParagraph = Assert.Single(parsed.Paragraphs);
 
@@ -174,7 +174,7 @@ public class RtfParsedParagraphStateTests {
             diagnostic => diagnostic.Code == "RtfNormalizationFormattingInheritanceMaterialized");
         RtfDocument authored = RtfDocument.Create();
         authored.AddStyle(1, "Minimum").LineSpacingTwips = 360;
-        authored.AddParagraph("Styled").SetStyle(1);
+        authored.AddParagraph("Styled").Style(1);
 
         var output = authored.ToRtfResult();
 

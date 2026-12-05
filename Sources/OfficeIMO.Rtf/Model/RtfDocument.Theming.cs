@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Rtf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfDocument {
     private Dictionary<RtfRun, AppliedThemeRun>? _appliedThemeRuns;
     private Dictionary<RtfStyle, int>? _appliedThemeStyleFonts;

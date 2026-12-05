@@ -82,9 +82,9 @@ public class WordRtfCharacterFormattingTests {
     public void Rtf_To_Word_Bridge_Carries_Double_Strike_And_Caps_Effects() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Double").SetDoubleStrikethrough();
-        paragraph.AddText("Caps").SetCapsStyle(RtfCapsStyle.Caps);
-        paragraph.AddText("Small").SetCapsStyle(RtfCapsStyle.SmallCaps);
+        paragraph.AddText("Double").DoubleStrikethrough();
+        paragraph.AddText("Caps").CapsStyle(RtfCapsStyle.Caps);
+        paragraph.AddText("Small").CapsStyle(RtfCapsStyle.SmallCaps);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
@@ -128,10 +128,10 @@ public class WordRtfCharacterFormattingTests {
     public void Rtf_To_Word_Bridge_Carries_Outline_Shadow_Emboss_And_Imprint_Effects() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Outline").SetOutline();
-        paragraph.AddText("Shadow").SetShadow();
-        paragraph.AddText("Emboss").SetEmboss();
-        paragraph.AddText("Imprint").SetImprint();
+        paragraph.AddText("Outline").Outline();
+        paragraph.AddText("Shadow").Shadow();
+        paragraph.AddText("Emboss").Emboss();
+        paragraph.AddText("Imprint").Imprint();
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
@@ -167,7 +167,7 @@ public class WordRtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         int yellow = rtfDocument.AddColor(255, 255, 0);
         RtfParagraph paragraph = rtfDocument.AddParagraph("Normal ");
-        paragraph.AddText("Marked").SetHighlightColor(yellow);
+        paragraph.AddText("Marked").HighlightColor(yellow);
         paragraph.AddText(" done");
 
         using WordDocument word = rtfDocument.ToWord();

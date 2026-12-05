@@ -66,8 +66,8 @@ public class RtfHtmlStylesheetTests {
         heading.SnapToLineGrid = false;
         heading.WidowControl = false;
         heading.OutlineLevel = 2;
-        heading.SetBorder(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
-            .SetBorder(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue);
+        heading.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue);
         heading.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
 
         RtfStyle character = document.AddStyle(8, "Clinical Link", RtfStyleKind.Character);
@@ -76,8 +76,8 @@ public class RtfHtmlStylesheetTests {
         character.Italic = true;
 
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetStyle(heading.Id);
-        paragraph.AddText("Clinical heading").SetStyle(character.Id);
+        paragraph.Style(heading.Id);
+        paragraph.AddText("Clinical heading").Style(character.Id);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
@@ -178,17 +178,17 @@ public class RtfHtmlStylesheetTests {
         row.RepeatHeader = true;
         row.KeepTogether = true;
         row.KeepWithNext = true;
-        row.SetAutoFit(false)
-            .SetDirection(RtfTableRowDirection.RightToLeft)
-            .SetCellGap(120)
-            .SetLeftIndent(720)
-            .SetAlignment(RtfTableAlignment.Center)
-            .SetShading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
-            .SetPadding(topTwips: 120, leftTwips: 180, bottomTwips: 60, rightTwips: 90)
-            .SetSpacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50)
-            .SetPositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
-            .SetPosition(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
-            .SetTextWrapDistances(leftTwips: 80, rightTwips: 90, topTwips: 100, bottomTwips: 110);
+        row.AutoFit(false)
+            .Direction(RtfTableRowDirection.RightToLeft)
+            .CellGap(120)
+            .LeftIndent(720)
+            .Alignment(RtfTableAlignment.Center)
+            .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
+            .Padding(topTwips: 120, leftTwips: 180, bottomTwips: 60, rightTwips: 90)
+            .Spacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50)
+            .PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
+            .Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
+            .TextWrapDistances(leftTwips: 80, rightTwips: 90, topTwips: 100, bottomTwips: 110);
         row.HeightTwips = 360;
         row.PreferredWidthUnit = RtfTableWidthUnit.Twips;
         row.PreferredWidth = 5000;
@@ -201,13 +201,13 @@ public class RtfHtmlStylesheetTests {
         row.VerticalBorder.ColorIndex = blue;
 
         RtfTableCell cell = row.AddCell(2400);
-        cell.SetPreferredWidth(2400, RtfTableWidthUnit.Twips)
-            .SetNoWrap()
-            .SetFitText()
-            .SetHideCellMark()
-            .SetShading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
-            .SetTextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
-            .SetPadding(topTwips: 60, leftTwips: 70, bottomTwips: 80, rightTwips: 90);
+        cell.PreferredWidth(2400, RtfTableWidthUnit.Twips)
+            .NoWrap()
+            .FitText()
+            .HideCellMark()
+            .Shading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
+            .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
+            .Padding(topTwips: 60, leftTwips: 70, bottomTwips: 80, rightTwips: 90);
         cell.HorizontalMerge = RtfTableCellMerge.First;
         cell.VerticalMerge = RtfTableCellMerge.Continue;
         cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;

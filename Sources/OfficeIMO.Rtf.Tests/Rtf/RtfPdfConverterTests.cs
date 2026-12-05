@@ -27,7 +27,7 @@ public class RtfPdfConverterTests {
 
         RtfDocument document = RtfDocument.Create();
         int fontId = document.AddFont(installedFamily);
-        document.Settings.SetDefaultFont(fontId);
+        document.Settings.DefaultFont(fontId);
         RtfRun run = document.AddParagraph().AddText("RTF font policy marker");
         run.FontId = fontId;
 
@@ -54,7 +54,7 @@ public class RtfPdfConverterTests {
 
         RtfDocument document = RtfDocument.Create();
         int fontId = document.AddFont(installedFamily);
-        document.Settings.SetDefaultFont(fontId);
+        document.Settings.DefaultFont(fontId);
         document.AddParagraph().AddText("RTF document font boundary").FontId = fontId;
         PdfCore.PdfResourcePolicy policy = PdfCore.PdfResourcePolicy.CreateDefault();
         policy.AllowDocumentFontEmbedding = false;
@@ -77,7 +77,7 @@ public class RtfPdfConverterTests {
 
         RtfDocument document = RtfDocument.Create();
         int missingFontId = document.AddFont("OfficeIMO Definitely Missing Font");
-        document.Settings.SetDefaultFont(missingFontId);
+        document.Settings.DefaultFont(missingFontId);
         int installedFontId = document.AddFont(installedFamily);
         document.AddParagraph().AddText("missing default").FontId = missingFontId;
         document.AddParagraph().AddText("installed run").FontId = installedFontId;
@@ -100,7 +100,7 @@ public class RtfPdfConverterTests {
 
         RtfDocument document = RtfDocument.Create();
         int fontId = document.AddFont(installedFamily);
-        document.Settings.SetDefaultFont(fontId);
+        document.Settings.DefaultFont(fontId);
         document.AddParagraph("RTF configured default marker");
         var callerPdfOptions = new PdfCore.PdfCreateOptions {
             CompressContentStreams = false
@@ -124,7 +124,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_ExplicitPdfDefaultFontOverridesRtfDefaultFont() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(0);
+        document.Settings.DefaultFont(0);
         document.AddParagraph("RTF explicit PDF default marker");
         var callerPdfOptions = new PdfCore.PdfCreateOptions {
             DefaultFont = PdfCore.PdfStandardFont.Courier,
@@ -161,7 +161,7 @@ public class RtfPdfConverterTests {
             entry => new { entry.Value.Data, entry.Value.FontName });
 
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(0);
+        document.Settings.DefaultFont(0);
         int runFontId = document.AddFont("Arial");
         RtfRun run = document.AddParagraph().AddText("AB");
         run.FontId = runFontId;
@@ -203,15 +203,15 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         document.Properties.Title = "RTF PDF";
         document.Properties.Author = "OfficeIMO";
-        document.PageSetup.SetPaperSize(11900, 16840);
-        document.PageSetup.SetMargins(leftTwips: 1440, rightTwips: 1440, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(11900, 16840);
+        document.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 720, bottomTwips: 720);
         int red = document.AddColor(200, 20, 30);
         int mono = document.AddFont("Courier New");
 
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetAlignment(RtfTextAlignment.Center);
+        paragraph.Alignment(RtfTextAlignment.Center);
         paragraph.AddText("Hello ");
-        paragraph.AddText("bold").SetBold().SetForegroundColor(red).SetFontSize(16);
+        paragraph.AddText("bold").Bold().ForegroundColor(red).FontSize(16);
         paragraph.AddLineBreak();
         RtfRun monoRun = paragraph.AddText("mono");
         monoRun.FontId = mono;
@@ -262,7 +262,7 @@ public class RtfPdfConverterTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Visible ");
-        paragraph.AddText("Hidden").SetHidden();
+        paragraph.AddText("Hidden").Hidden();
 
         string defaultText = PdfCore.PdfReadDocument.Open((document.ToPdf()).ToBytes()).ExtractText();
         string includedText = PdfCore.PdfReadDocument.Open((document.ToPdf(new RtfPdfExportOptions {
@@ -280,7 +280,7 @@ public class RtfPdfConverterTests {
         document.AddHeader().AddParagraph("Skipped header");
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Visible ");
-        paragraph.AddText("Hidden").SetHidden();
+        paragraph.AddText("Hidden").Hidden();
         paragraph.AddFootnote("1", "Skipped note");
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Skipped table");
         document.AddImage(RtfImageFormat.Emf, new byte[] { 0x01, 0x02, 0x03 });
@@ -339,7 +339,7 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocumentResult_ReportsIncludedHiddenTextAsVisibilityFlattening() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Hidden").SetHidden();
+        document.AddParagraph().AddText("Hidden").Hidden();
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
             IncludeHiddenText = true
@@ -475,17 +475,17 @@ public class RtfPdfConverterTests {
 
         RtfTableRow header = table.Rows[0];
         header.RepeatHeader = true;
-        header.SetBackgroundColor(rowFill);
-        header.SetPadding(topTwips: 120, leftTwips: 140, bottomTwips: 160, rightTwips: 180);
+        header.BackgroundColor(rowFill);
+        header.Padding(topTwips: 120, leftTwips: 140, bottomTwips: 160, rightTwips: 180);
         header.TopBorder.Style = RtfTableCellBorderStyle.Single;
         header.TopBorder.Width = 8;
         header.TopBorder.ColorIndex = borderBlue;
 
         RtfTableCell styledCell = header.Cells[0];
         styledCell.AddParagraph("Styled");
-        styledCell.SetBackgroundColor(cellFill);
+        styledCell.BackgroundColor(cellFill);
         styledCell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
-        styledCell.SetPadding(topTwips: 200, leftTwips: 220, bottomTwips: 240, rightTwips: 260);
+        styledCell.Padding(topTwips: 200, leftTwips: 220, bottomTwips: 240, rightTwips: 260);
         styledCell.TopBorder.Style = RtfTableCellBorderStyle.Single;
         styledCell.TopBorder.Width = 12;
         styledCell.TopBorder.ColorIndex = borderBlue;
@@ -586,18 +586,18 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Applies_Section_PageSetup_To_Pdf_Pages() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(12240, 15840);
-        document.PageSetup.SetMargins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
+        document.PageSetup.PaperSize(12240, 15840);
+        document.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
 
         RtfSection first = document.AddSection();
-        first.PageSetup.SetPaperSize(4800, 6400);
-        first.PageSetup.SetMargins(leftTwips: 720, topTwips: 720);
+        first.PageSetup.PaperSize(4800, 6400);
+        first.PageSetup.Margins(leftTwips: 720, topTwips: 720);
         first.AddParagraph("Small first section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
-        second.PageSetup.SetPaperSize(4800, 8400);
-        second.PageSetup.SetLandscape();
-        second.PageSetup.SetMargins(leftTwips: 2880, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        second.PageSetup.PaperSize(4800, 8400);
+        second.PageSetup.Landscape();
+        second.PageSetup.Margins(leftTwips: 2880, rightTwips: 720, topTwips: 720, bottomTwips: 720);
         second.AddParagraph("Landscape second section");
 
         RtfSection continuous = document.AddSection(RtfSectionBreakKind.Continuous);
@@ -634,9 +634,9 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Document_Page_Border() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(4800, 6400);
+        document.PageSetup.PaperSize(4800, 6400);
         int red = document.AddColor(255, 0, 0);
-        document.PageSetup.PageBorders.Top.Set(RtfPageBorderStyle.Single, width: 40, space: 24, colorIndex: red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(40).Space(24).ColorIndex(red);
         document.AddParagraph("Bordered document");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -652,17 +652,17 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Section_Page_Border_Override() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(4800, 6400);
+        document.PageSetup.PaperSize(4800, 6400);
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.PageBorders.Top.Set(RtfPageBorderStyle.Single, width: 40, space: 24, colorIndex: red);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(40).Space(24).ColorIndex(red);
 
         RtfSection first = document.AddSection();
         first.AddParagraph("First border section");
 
         RtfSection second = document.AddSection(RtfSectionBreakKind.NextPage);
-        second.PageSetup.SetPaperSize(4800, 6400);
-        second.PageSetup.PageBorders.Left.Set(RtfPageBorderStyle.Dotted, width: 20, space: 12, colorIndex: blue);
+        second.PageSetup.PaperSize(4800, 6400);
+        second.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(20).Space(12).ColorIndex(blue);
         second.AddParagraph("Second border section");
 
         byte[] pdf = (document.ToPdf(new RtfPdfExportOptions {
@@ -726,10 +726,10 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Paragraph_Line_Spacing() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(12240, 15840);
-        document.PageSetup.SetMargins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
+        document.PageSetup.PaperSize(12240, 15840);
+        document.PageSetup.Margins(leftTwips: 720, rightTwips: 720, topTwips: 720, bottomTwips: 720);
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.SetLineSpacing(480, multiple: true);
+        paragraph.LineSpacing(480, multiple: true);
         paragraph.AddText("LineOne");
         paragraph.AddLineBreak();
         paragraph.AddText("LineTwo");
@@ -747,8 +747,8 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Renders_Explicit_ListText_Markers() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Item").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal).SetListText("7.\t");
-        document.AddParagraph("Next").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal).ListText("7.\t");
+        document.AddParagraph("Next").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
         byte[] pdf = (document.ToPdf()).ToBytes();
         string text = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
@@ -762,9 +762,9 @@ public class RtfPdfConverterTests {
     [Fact]
     public void RtfDocument_ToPdfDocument_Generates_Semantic_List_Markers() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("First").SetList(listId: 9, level: 0, kind: RtfListKind.Decimal);
-        document.AddParagraph("Second").SetList(listId: 9, level: 0, kind: RtfListKind.Decimal);
-        document.AddParagraph("Bullet").SetList(listId: 10, level: 0, kind: RtfListKind.Bullet);
+        document.AddParagraph("First").List(listId: 9, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Second").List(listId: 9, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Bullet").List(listId: 10, level: 0, kind: RtfListKind.Bullet);
 
         byte[] pdf = (document.ToPdf()).ToBytes();
         string text = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
@@ -825,7 +825,7 @@ public class RtfPdfConverterTests {
     public void RtfDocument_ToPdfDocument_Renders_First_And_Even_HeaderFooter_Variants() {
         RtfDocument document = RtfDocument.Create();
         document.Settings.FacingPages = true;
-        document.PageSetup.SetDifferentFirstPageHeaderFooter();
+        document.PageSetup.DifferentFirstPageHeaderFooter();
         document.AddHeader(RtfHeaderFooterKind.RightHeader).AddParagraph("Odd header");
         document.AddHeader(RtfHeaderFooterKind.LeftHeader).AddParagraph("Even header");
         document.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("First header");

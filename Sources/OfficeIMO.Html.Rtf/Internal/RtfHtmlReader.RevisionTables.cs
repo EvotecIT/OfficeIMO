@@ -19,7 +19,7 @@ internal static partial class RtfHtmlReader {
                 _document.ReplaceRevisionAuthors(authors);
             }
 
-            _document.SetRevisionRootSaveId(ReadInt(values, "rsid.root"));
+            _document.RevisionRootSaveId(ReadInt(values, "rsid.root"));
             var saveIds = new List<int>();
             for (int index = 0; ; index++) {
                 string key = "rsid." + index.ToString(CultureInfo.InvariantCulture);

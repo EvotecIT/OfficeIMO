@@ -47,10 +47,10 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
     public void ExportUsesSourceCompatibilityAndPreservesLeftAlignedContentOrigin(
         WordCompatibilityMode mode, int expectedRowIndent) {
         RtfDocument source = RtfDocument.Create();
-        source.Settings.SetDefaultFont(source.AddFont("Courier New"));
+        source.Settings.DefaultFont(source.AddFont("Courier New"));
         source.AddParagraph("BODY");
         RtfTableRow row = source.AddTable(1, 1).Rows[0];
-        row.SetCellGap(300).SetLeftIndent(0);
+        row.CellGap(300).LeftIndent(0);
         row.Cells[0].AddParagraph("CELL");
         using WordDocument original = source.ToWord();
         original.CompatibilitySettings.CompatibilityMode = mode;
@@ -80,7 +80,7 @@ public sealed class RtfWordTableCompatibilityGeometryTests {
     public void ModernImportAndExportPreserveSupportedGapAndSourceRowIndent(int gapTwips, int rowIndent) {
         RtfDocument source = RtfDocument.Create();
         RtfTableRow row = source.AddTable(1, 1).Rows[0];
-        row.SetCellGap(gapTwips).SetLeftIndent(rowIndent);
+        row.CellGap(gapTwips).LeftIndent(rowIndent);
         row.Cells[0].AddParagraph("CONTENT");
 
         RtfConversionResult<WordDocument> result = source.ConvertToWordWithEvidence();

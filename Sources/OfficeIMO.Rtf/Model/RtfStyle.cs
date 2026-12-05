@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Minimal semantic representation of an RTF stylesheet entry.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfStyle {
     private List<RtfTabStop> _tabStops = new List<RtfTabStop>();
 
@@ -191,9 +192,11 @@ public sealed partial class RtfStyle {
     public int? OutlineLevel { get; set; }
 
     /// <summary>Word 6/95 legacy paragraph numbering metadata carried by this stylesheet entry.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfLegacyNumbering LegacyNumbering { get; private set; } = new RtfLegacyNumbering();
 
     /// <summary>Absolute positioning, text wrapping, and drop-cap metadata carried by the stylesheet entry.</summary>
+    [PowerForge.Fluent.NoFluent]
     public RtfParagraphFrame Frame { get; private set; } = new RtfParagraphFrame();
 
     /// <summary>Table row and cell formatting carried by a table stylesheet entry.</summary>
@@ -207,7 +210,8 @@ public sealed partial class RtfStyle {
     }
 
     /// <summary>Sets paragraph border formatting for one stylesheet side.</summary>
-    public RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfStyle SetBorder(RtfParagraphBorderSide side, RtfParagraphBorderStyle style, int? width = null, int? colorIndex = null) {
         RtfParagraphBorder border = GetBorder(side);
         border.Style = style;
         border.Width = width;
@@ -216,14 +220,16 @@ public sealed partial class RtfStyle {
     }
 
     /// <summary>Configures absolute positioning frame metadata for this stylesheet entry.</summary>
-    public RtfStyle SetFrame(Action<RtfParagraphFrame> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfStyle SetFrame(Action<RtfParagraphFrame> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         configure(Frame);
         return this;
     }
 
     /// <summary>Configures Word 6/95 legacy paragraph numbering metadata for this style.</summary>
-    public RtfStyle SetLegacyNumbering(Action<RtfLegacyNumbering> configure) {
+    [PowerForge.Fluent.FluentMutator]
+    internal RtfStyle SetLegacyNumbering(Action<RtfLegacyNumbering> configure) {
         ArgumentNullException.ThrowIfNull(configure);
         LegacyNumbering.Enabled = true;
         configure(LegacyNumbering);

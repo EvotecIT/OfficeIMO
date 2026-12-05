@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Dependency-free representation of an RTF drawing shape, including raw instructions, named properties, and optional text-box content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfShape : IRtfInline, IRtfBlock {
     private List<RtfShapeInstruction> _instructions = new List<RtfShapeInstruction>();
     private List<RtfShapeProperty> _properties = new List<RtfShapeProperty>();

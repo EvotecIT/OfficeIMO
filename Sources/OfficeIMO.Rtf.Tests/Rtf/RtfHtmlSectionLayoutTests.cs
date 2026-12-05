@@ -10,25 +10,25 @@ public class RtfHtmlSectionLayoutTests {
         RtfDocument document = RtfDocument.Create();
         int red = document.AddColor(255, 0, 0);
         int blue = document.AddColor(0, 0, 255);
-        document.PageSetup.SetPaperSize(16838, 11906)
-            .SetPrinterPaper(paperSize: 9, firstPageSource: 7, otherPagesSource: 8)
-            .SetMargins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
-            .SetGutter(180, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
-            .SetPageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman, positionXTwips: 720, positionYTwips: 900)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
+        document.PageSetup.PaperSize(16838, 11906)
+            .PrinterPaper(paperSize: 9, firstPageSource: 7, otherPagesSource: 8)
+            .Margins(leftTwips: 1440, rightTwips: 720, topTwips: 1080, bottomTwips: 1080)
+            .Gutter(180, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 360, footerDistanceTwips: 540)
+            .PageNumbering(start: 5, restart: true, format: RtfPageNumberFormat.LowerRoman, positionXTwips: 720, positionYTwips: 900)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
         document.PageSetup.PageBorders.IncludeHeader = true;
         document.PageSetup.PageBorders.IncludeFooter = true;
         document.PageSetup.PageBorders.SnapToPageBorder = true;
-        document.PageSetup.PageBorders.SetDisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
-        document.PageSetup.PageBorders.Top.Set(RtfPageBorderStyle.Single, width: 12, space: 24, colorIndex: red);
-        document.PageSetup.PageBorders.Bottom.Set(RtfPageBorderStyle.Double, width: 18, space: 30, colorIndex: blue);
+        document.PageSetup.PageBorders.DisplayOptions(RtfPageBorderScope.AllExceptFirstPageInSection, displayBehindText: false, RtfPageBorderOffset.PageEdge);
+        document.PageSetup.PageBorders.Top.Style(RtfPageBorderStyle.Single).Width(12).Space(24).ColorIndex(red);
+        document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(18).Space(30).ColorIndex(blue);
         document.NoteSettings
-            .SetFootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
-            .SetFootnotePlacement(RtfFootnotePlacement.BeneathText)
-            .SetEndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
-            .SetEndnotePlacement(RtfEndnotePlacement.DocumentEnd);
+            .FootnoteNumbering(start: 5, restart: RtfNoteNumberRestart.EachSection, format: RtfNoteNumberFormat.LowerRoman)
+            .FootnotePlacement(RtfFootnotePlacement.BeneathText)
+            .EndnoteNumbering(start: 7, restart: RtfNoteNumberRestart.Continuous, format: RtfNoteNumberFormat.Arabic)
+            .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
         document.AddParagraph("Landscape body");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
@@ -88,23 +88,23 @@ public class RtfHtmlSectionLayoutTests {
         RtfDocument document = RtfDocument.Create();
         int green = document.AddColor(0, 128, 0);
         RtfSection first = document.AddSection(RtfSectionBreakKind.OddPage);
-        first.PageSetup.SetPaperSize(10000, 12000)
-            .SetMargins(leftTwips: 720)
-            .SetGutter(240, rtlGutter: true)
-            .SetHeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
-            .SetPageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
-            .SetLandscape()
-            .SetDifferentFirstPageHeaderFooter();
-        first.PageSetup.PageBorders.Left.Set(RtfPageBorderStyle.Dotted, width: 8, space: 12, colorIndex: green);
+        first.PageSetup.PaperSize(10000, 12000)
+            .Margins(leftTwips: 720)
+            .Gutter(240, rtlGutter: true)
+            .HeaderFooterDistance(headerDistanceTwips: 300, footerDistanceTwips: 420)
+            .PageNumbering(start: 3, restart: true, format: RtfPageNumberFormat.UpperRoman)
+            .Landscape()
+            .DifferentFirstPageHeaderFooter();
+        first.PageSetup.PageBorders.Left.Style(RtfPageBorderStyle.Dotted).Width(8).Space(12).ColorIndex(green);
         first.ColumnCount = 2;
         first.ColumnSpaceTwips = 720;
         first.ColumnSeparator = true;
         first.Direction = RtfTextDirection.RightToLeft;
         first.AddColumn(widthTwips: 3000, spaceAfterTwips: 360);
         first.AddColumn(widthTwips: 4000, spaceAfterTwips: 0);
-        first.SetVerticalAlignment(RtfSectionVerticalAlignment.Center);
-        first.LineNumbering.Set(countBy: 2, distanceFromTextTwips: 360, startNumber: 10, restart: RtfLineNumberRestart.EachPage);
-        first.NoteSettings.SetFootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter);
+        first.VerticalAlignment(RtfSectionVerticalAlignment.Center);
+        first.LineNumbering.CountBy(2).DistanceFromTextTwips(360).StartNumber(10).Restart(RtfLineNumberRestart.EachPage);
+        first.NoteSettings.FootnoteNumbering(start: 3, restart: RtfNoteNumberRestart.EachPage, format: RtfNoteNumberFormat.UpperLetter);
         first.AddParagraph("First");
         RtfTable table = first.AddTable(1, 1);
         table.Rows[0].Cells[0].AddParagraph("Section table");
@@ -112,7 +112,7 @@ public class RtfHtmlSectionLayoutTests {
         RtfSection second = document.AddSection(RtfSectionBreakKind.Continuous);
         second.ColumnCount = 1;
         second.VerticalAlignment = RtfSectionVerticalAlignment.Bottom;
-        second.LineNumbering.Set(countBy: 0, restart: RtfLineNumberRestart.Continuous);
+        second.LineNumbering.CountBy(0).Restart(RtfLineNumberRestart.Continuous);
         second.AddParagraph("Second");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {

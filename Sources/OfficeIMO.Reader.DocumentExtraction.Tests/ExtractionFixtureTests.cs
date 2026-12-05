@@ -429,9 +429,9 @@ public sealed class ExtractionFixtureTests {
         RtfListLevel level = rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
         level.StartAt = 3;
         rtf.AddListOverride(1, 100);
-        rtf.AddParagraph("First").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
-        rtf.AddParagraph("Second").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
-        rtf.AddParagraph("Point").SetList(listId: 2, level: 0, kind: RtfListKind.Bullet);
+        rtf.AddParagraph("First").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Second").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Point").List(listId: 2, level: 0, kind: RtfListKind.Bullet);
 
         ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "list.rtf");
 
@@ -444,9 +444,9 @@ public sealed class ExtractionFixtureTests {
         RtfDocument rtf = RtfDocument.Create();
         rtf.AddListDefinition(100, "Steps").AddLevel(RtfListKind.Decimal);
         rtf.AddListOverride(1, 100);
-        rtf.AddParagraph("Before").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
-        rtf.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inside").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
-        rtf.AddParagraph("After").SetList(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("Before").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Inside").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
+        rtf.AddParagraph("After").List(listId: 1, level: 0, kind: RtfListKind.Decimal);
 
         ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(rtf.ToRtf()), "table-list.rtf");
 

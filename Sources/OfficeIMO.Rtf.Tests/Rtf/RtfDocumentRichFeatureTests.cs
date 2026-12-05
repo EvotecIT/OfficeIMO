@@ -14,11 +14,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddStyle(2, "Hyperlink", RtfStyleKind.Character).Additive = true;
 
         RtfParagraph heading = document.AddParagraph("Heading");
-        heading.SetStyle(1).SetAlignment(RtfTextAlignment.Center);
+        heading.Style(1).Alignment(RtfTextAlignment.Center);
         RtfParagraph item = document.AddParagraph();
-        item.SetList(kind: RtfListKind.Bullet).SetIndentation(leftTwips: 720, firstLineTwips: -360);
+        item.List(kind: RtfListKind.Bullet).Indentation(leftTwips: 720, firstLineTwips: -360);
         item.AddText("Docs at ");
-        item.AddText("OfficeIMO").SetStyle(2).SetHyperlink(new Uri("https://github.com/EvotecIT/OfficeIMO"));
+        item.AddText("OfficeIMO").Style(2).Hyperlink(new Uri("https://github.com/EvotecIT/OfficeIMO"));
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -63,7 +63,7 @@ public partial class RtfDocumentRichFeatureTests {
             Data = new byte[] { 1, 2, 3, 255 }
         };
         int monospaceFontId = document.AddFont("Consolas");
-        document.Settings.SetDefaultFont(monospaceFontId);
+        document.Settings.DefaultFont(monospaceFontId);
         RtfFont monospace = document.Fonts.Single(font => font.Id == monospaceFontId);
         monospace.Family = RtfFontFamily.Modern;
         monospace.Charset = 238;
@@ -102,7 +102,7 @@ public partial class RtfDocumentRichFeatureTests {
     [Fact]
     public void Write_And_Read_Unicode_Font_And_Style_Names() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetUnicodeSkipCount(2);
+        document.Settings.UnicodeSkipCount(2);
         int fontId = document.AddFont("Zażółć Font");
         RtfStyle style = document.AddStyle(7, "Styl zażółć");
         RtfParagraph paragraph = document.AddParagraph("Styled");
@@ -231,7 +231,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfStyle character = document.AddStyle(2, "Character Link", RtfStyleKind.Character);
         character.Additive = true;
         character.LinkedStyleId = 1;
-        document.AddParagraph("Heading").SetStyle(1);
+        document.AddParagraph("Heading").Style(1);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -277,7 +277,7 @@ public partial class RtfDocumentRichFeatureTests {
         style.FontId = fontId;
         style.ForegroundColorIndex = red;
         style.HighlightColorIndex = yellow;
-        document.AddParagraph("Styled").SetStyle(style.Id);
+        document.AddParagraph("Styled").Style(style.Id);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -313,12 +313,12 @@ public partial class RtfDocumentRichFeatureTests {
         style.WidowControl = false;
         style.OutlineLevel = 3;
         style.ParagraphDirection = RtfTextDirection.LeftToRight;
-        style.SetFrame(frame => frame
-            .SetSize(widthTwips: 3600, heightTwips: 0)
-            .SetAnchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
-            .SetPosition(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
-            .SetWrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
-            .SetDropCap(2, RtfDropCapKind.InText));
+        style.Frame(frame => frame
+            .Size(widthTwips: 3600, heightTwips: 0)
+            .Anchors(RtfParagraphFrameHorizontalAnchor.Margin, RtfParagraphFrameVerticalAnchor.Paragraph)
+            .Position(RtfParagraphFrameHorizontalPosition.NegativeAbsolute, horizontalTwips: -180, RtfParagraphFrameVerticalPosition.Absolute, verticalTwips: 720)
+            .Wrapping(noWrap: true, allDirectionsTwips: 120, horizontalTwips: 240, verticalTwips: 360, overlayText: true, noOverlap: true)
+            .DropCap(2, RtfDropCapKind.InText));
         style.Frame.AnchorLocked = true;
         style.AddTabStop(2880, RtfTabAlignment.Right, RtfTabLeader.Dots);
         style.LeftIndentTwips = 720;
@@ -334,12 +334,12 @@ public partial class RtfDocumentRichFeatureTests {
         style.ShadingForegroundColorIndex = blue;
         style.ShadingPatternPercent = 5000;
         style.ShadingPattern = RtfShadingPattern.DarkHorizontal;
-        style.SetBorder(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
-            .SetBorder(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue)
-            .SetBorder(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
-            .SetBorder(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
+        style.Border(RtfParagraphBorderSide.Top, RtfParagraphBorderStyle.Single, width: 12, colorIndex: red)
+            .Border(RtfParagraphBorderSide.Left, RtfParagraphBorderStyle.Double, width: 8, colorIndex: blue)
+            .Border(RtfParagraphBorderSide.Bottom, RtfParagraphBorderStyle.Dotted)
+            .Border(RtfParagraphBorderSide.Right, RtfParagraphBorderStyle.Dashed);
         style.ParagraphAlignment = RtfTextAlignment.Justify;
-        document.AddParagraph("Styled").SetStyle(style.Id);
+        document.AddParagraph("Styled").Style(style.Id);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -414,17 +414,17 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTableRow row = style.TableRowFormat;
         row.KeepTogether = true;
         row.KeepWithNext = true;
-        row.SetAutoFit(false)
-            .SetDirection(RtfTableRowDirection.RightToLeft)
-            .SetCellGap(120)
-            .SetLeftIndent(720)
-            .SetAlignment(RtfTableAlignment.Center)
-            .SetShading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
-            .SetPadding(topTwips: 120, leftTwips: 180)
-            .SetSpacing(topTwips: 20)
-            .SetPositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
-            .SetPosition(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
-            .SetTextWrapDistances(leftTwips: 80);
+        row.AutoFit(false)
+            .Direction(RtfTableRowDirection.RightToLeft)
+            .CellGap(120)
+            .LeftIndent(720)
+            .Alignment(RtfTableAlignment.Center)
+            .Shading(red, blue, patternValue: 5, patternPercent: 6250, RtfShadingPattern.DarkHorizontal)
+            .Padding(topTwips: 120, leftTwips: 180)
+            .Spacing(topTwips: 20)
+            .PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Paragraph)
+            .Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 1440, RtfTableVerticalPosition.Bottom)
+            .TextWrapDistances(leftTwips: 80);
         row.HeightTwips = 360;
         row.PreferredWidthUnit = RtfTableWidthUnit.Twips;
         row.PreferredWidth = 5000;
@@ -434,12 +434,12 @@ public partial class RtfDocumentRichFeatureTests {
         row.TopBorder.ColorIndex = red;
 
         RtfTableCell cell = row.AddCell(2400);
-        cell.SetPreferredWidth(2400, RtfTableWidthUnit.Twips)
-            .SetNoWrap()
-            .SetFitText()
-            .SetShading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
-            .SetTextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
-            .SetPadding(topTwips: 60);
+        cell.PreferredWidth(2400, RtfTableWidthUnit.Twips)
+            .NoWrap()
+            .FitText()
+            .Shading(red, blue, patternPercent: 3750, RtfShadingPattern.DarkHorizontal)
+            .TextFlow(RtfTableCellTextFlow.LeftToRightTopToBottomVertical)
+            .Padding(topTwips: 60);
         cell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         cell.TopBorder.Style = RtfTableCellBorderStyle.Double;
         cell.TopBorder.Width = 8;

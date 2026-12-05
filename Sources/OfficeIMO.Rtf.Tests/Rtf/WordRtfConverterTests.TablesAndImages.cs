@@ -101,16 +101,16 @@ public partial class WordRtfConverterTests {
         rtfDocument.AddParagraph("Before");
         RtfTable table = rtfDocument.AddTable(0, 1);
         RtfTableRow row = table.AddRow();
-        row.SetCellGap(300);
-        row.SetLeftIndent(720);
+        row.CellGap(300);
+        row.LeftIndent(720);
         RtfTableCell firstCell = row.AddCell(2400);
-        firstCell.SetPreferredWidth(1800, RtfTableWidthUnit.Twips);
-        firstCell.SetNoWrap();
-        firstCell.SetFitText();
+        firstCell.PreferredWidth(1800, RtfTableWidthUnit.Twips);
+        firstCell.NoWrap();
+        firstCell.FitText();
         RtfParagraph firstParagraph = firstCell.AddParagraph("Left ");
-        firstParagraph.AddText("bold").SetBold();
+        firstParagraph.AddText("bold").Bold();
         RtfTableCell secondCell = row.AddCell(4800);
-        secondCell.SetPreferredWidth(3000, RtfTableWidthUnit.Twips);
+        secondCell.PreferredWidth(3000, RtfTableWidthUnit.Twips);
         secondCell.AddParagraph("Right");
         rtfDocument.AddParagraph("After");
 
