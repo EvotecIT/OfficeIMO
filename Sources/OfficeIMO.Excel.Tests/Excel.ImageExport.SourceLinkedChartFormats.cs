@@ -99,6 +99,8 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
         var cell = sheet.TryGetExistingCell(2, 2)!;
         Assert.NotNull(cell.StyleIndex);
+        // A row read with a cell that has no reference holds its cells as markup.
+        cell.Row!.Cells();
         cell.Reference = null;
 
         var visual = Assert.Single(sheet.Range("A1:J12").CreateVisualSnapshot().Charts).Snapshot;

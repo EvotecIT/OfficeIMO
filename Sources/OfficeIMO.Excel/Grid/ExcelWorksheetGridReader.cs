@@ -26,9 +26,11 @@ namespace OfficeIMO.Excel {
                 }
                 var xml = new ReadOnlySpan<byte>(buffer.Buffer, 0, buffer.ContentLength);
                 if (compatibilityTarget == null
-                    && TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared)
-                    && IsFirstDirectGrid(buffer.Buffer, gridStart, tags.GridStart.Length)) {
+                    && TryFindGrid(xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared, out bool gridIsEmpty)
+                    && IsFirstDirectGrid(buffer.Buffer, gridStart, gridIsEmpty ? tags.EmptyGrid.Length : tags.GridStart.Length)) {
                     var grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table());
+                    // An empty grid, as a new worksheet has, is already the shell's own.
+                    if (gridIsEmpty) return (grid, xml.Slice(rootStart).ToArray(), 0, null);
                     var reader = new GridReader(xml, gridStart + tags.GridStart.Length, tags, dyDescentDeclared);
                     if (reader.TryReadRows(grid)) {
                         byte[] emptyGrid = Encoding.ASCII.GetBytes(tags.EmptyGrid);
@@ -166,10 +168,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TryFindGrid(ReadOnlySpan<byte> xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared) {
+        private static bool TryFindGrid(ReadOnlySpan<byte> xml, out int rootStart, out int gridStart, out Tags tags, out bool dyDescentDeclared,
+            out bool emptyGrid) {
             rootStart = gridStart = 0;
             tags = null!;
             dyDescentDeclared = false;
+            emptyGrid = false;
             int position = xml.Length >= 3 && xml[0] == 0xEF && xml[1] == 0xBB && xml[2] == 0xBF ? 3 : 0;
             if (GridReader.Matches(xml, position, "<?xml ")) {
                 int end = xml.Slice(position).IndexOf((byte)'>');
@@ -195,6 +199,11 @@ namespace OfficeIMO.Excel {
             }
 
             gridStart = xml.Slice(position).IndexOf(tags.GridStart);
+            int empty = xml.Slice(position).IndexOf(tags.EmptyGridBytes);
+            if (empty >= 0 && (gridStart < 0 || empty < gridStart)) {
+                gridStart = empty;
+                emptyGrid = true;
+            }
             if (gridStart < 0) return false;
             ReadOnlySpan<byte> header = xml.Slice(position, gridStart);
             // A comment, CDATA section or processing instruction could hide or fake the grid's start tag.
@@ -213,6 +222,7 @@ namespace OfficeIMO.Excel {
             private Tags(string prefix) {
                 GridStart = Bytes("<" + prefix + "sheetData>");
                 EmptyGrid = "<" + prefix + "sheetData/>";
+                EmptyGridBytes = Bytes(EmptyGrid);
                 GridEnd = Bytes("</" + prefix + "sheetData>");
                 Row = Bytes("<" + prefix + "row");
                 RowEnd = Bytes("</" + prefix + "row>");
@@ -228,6 +238,7 @@ namespace OfficeIMO.Excel {
 
             internal byte[] GridStart { get; }
             internal string EmptyGrid { get; }
+            internal byte[] EmptyGridBytes { get; }
             internal byte[] GridEnd { get; }
             internal byte[] Row { get; }
             internal byte[] RowEnd { get; }

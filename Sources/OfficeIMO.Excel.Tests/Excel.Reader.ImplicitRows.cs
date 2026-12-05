@@ -201,8 +201,10 @@ public partial class Excel {
         sheet.Cell(7, 2).Value("Alpha");
         var grid = sheet.GetOrCreateSheetData();
         foreach (var row in grid.Rows) {
+            // A row read without references holds its cells as markup.
+            var cells = row.Cells();
             row.RowIndex = null;
-            if (omitFirstCellReference) row.Cells()[0].Reference = null;
+            if (omitFirstCellReference) cells[0].Reference = null;
         }
         if (unsorted) {
             grid.InsertBefore(grid.Rows.Last(), grid.Rows[0]);

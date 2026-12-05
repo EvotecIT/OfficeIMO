@@ -72,7 +72,8 @@ namespace OfficeIMO.Excel {
             EnsureCellPayloadWritable(row, column);
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             ExcelGridRow rowElement = GetOrCreateRowForCell(sheetData, row, out _);
-            if (!rowElement.HasOrderedCells) return false;
+            // A row without a reference keeps its cells as markup, as one read without references does.
+            if (!rowElement.HasOrderedCells || !rowElement.Markup.HasAttribute("r")) return false;
 
             int found = rowElement.FindCompactCell(column);
             if (found < 0 && TryGetCellInRow(rowElement, row, column) != null) return false;
