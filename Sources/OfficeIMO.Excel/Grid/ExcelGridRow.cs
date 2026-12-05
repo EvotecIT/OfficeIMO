@@ -3,6 +3,9 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
+    /// <summary>Chooses the compact cells a row promotes, with the state each promoted cell is handed with.</summary>
+    internal delegate bool CompactCellSelector<TState>(in ExcelStoredCell cell, out TState state);
+
     /// <summary>
     /// A row owns its layout and a sorted array of compact value cells. Cells that need formulas, metadata or rich
     /// text have their own nodes in the same row markup and are merged with the compact cells on enumeration or save.
@@ -316,6 +319,71 @@ namespace OfficeIMO.Excel {
             if (index < CompactCount) Array.Copy(_compact, index + 1, _compact, index, CompactCount - index);
             _compact[CompactCount] = default;
             return attached;
+        }
+
+        /// <summary>
+        /// Promotes every compact cell <paramref name="select"/> accepts, in one pass over the row, and hands
+        /// each new cell to <paramref name="promoted"/> as it is placed. The result matches promoting the cells one at a
+        /// time with <see cref="PromoteCompactCell"/>: markup order, positions in the row markup and the compact cells
+        /// left behind are the same.
+        /// </summary>
+        internal void PromoteCompactCells<TState>(int rowIndex, CompactCellSelector<TState> select, Action<ExcelGridCell, TState> promoted) {
+            int count = CompactCount;
+            bool[]? selected = null;
+            TState[]? states = null;
+            int selectedCount = 0;
+            for (int index = 0; index < count; index++) {
+                if (!select(in _compact[index], out TState state)) continue;
+                selected ??= new bool[count];
+                states ??= new TState[count];
+                selected[index] = true;
+                states[index] = state;
+                selectedCount++;
+            }
+            if (selected == null) return;
+
+            List<ExcelGridCell>? existing = _markupCells;
+            int existingCount = existing?.Count ?? 0;
+            // Where each existing cell sits among the compact cells before any of them moves.
+            var compactsBefore = new int[existingCount];
+            for (int index = 0; index < existingCount; index++) compactsBefore[index] = CompactsBefore(existing![index]);
+
+            var cells = new List<ExcelGridCell>(existingCount + selectedCount);
+            int compact = 0, kept = 0;
+            for (int index = 0; index < existingCount; index++) {
+                ExcelGridCell cell = existing![index];
+                for (; compact < compactsBefore[index]; compact++) {
+                    Place(compact, cell.Markup);
+                }
+                cells.Add(cell);
+            }
+            OfficeXmlNode terminal = ExcelGridMarkup.TerminalExtension(Markup);
+            for (; compact < count; compact++) Place(compact, terminal);
+
+            if (!HasOrderedCells && existingCount > 0) {
+                // An existing cell's compact position drops by the promoted cells that stood before it.
+                var promotedBefore = new int[count + 1];
+                for (int index = 0; index < count; index++) promotedBefore[index + 1] = promotedBefore[index] + (selected[index] ? 1 : 0);
+                for (int index = 0; index < existingCount; index++) {
+                    ExcelGridCell cell = existing![index];
+                    if (cell.CompactBefore > 0) cell.CompactBefore -= promotedBefore[Math.Min(cell.CompactBefore, count)];
+                }
+            }
+
+            Array.Clear(_compact, kept, count - kept);
+            CompactCount = kept;
+            _markupCells = cells;
+
+            void Place(int index, OfficeXmlNode before) {
+                if (!selected[index]) {
+                    _compact[kept++] = _compact[index];
+                    return;
+                }
+                ExcelGridCell attached = InsertCompactMarkup(_compact[index], rowIndex, before);
+                if (!HasOrderedCells) attached.CompactBefore = kept;
+                cells.Add(attached);
+                promoted(attached, states![index]);
+            }
         }
 
         private ExcelGridCell InsertCompactMarkup(in ExcelStoredCell value, int rowIndex, OfficeXmlNode before) {

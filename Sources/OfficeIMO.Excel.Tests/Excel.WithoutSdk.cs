@@ -254,6 +254,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void APackageOpeningNamesTheWorksheetMemberThatNeededIt() {
+            using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
+            document.Sheets[0].Cell(6, 6).Formula("=1+1");
+
+            string reason = Assert.Single(document.DeferredPackageOpenings);
+            Assert.StartsWith("ExcelSheet.", reason, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void ModelEditsKeepCellsWrittenByAnIndependentProducer() {
             using var source = new MemoryStream();
             byte[] original = CreateWorkbook();

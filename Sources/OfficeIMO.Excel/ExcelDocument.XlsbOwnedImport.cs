@@ -72,8 +72,8 @@ namespace OfficeIMO.Excel {
 
         // Opening the package needs the same original state as a workbook that was projected through
         // the model. Capture it before the recorded edits replay on a deferred workbook.
-        private void RecordOpenedDeferredPackage(string reason, byte[] bytes) {
-            _deferredPackageOpenings.Add(reason);
+        private void RecordOpenedDeferredPackage(string? reason, byte[] bytes) {
+            if (reason != null) _deferredPackageOpenings.Add(reason);
             if (_xlsbDeferredBaseline is not { } original) return;
             if (ReferenceEquals(original, bytes)) {
                 _xlsbPreservationGuard = XlsbProjectionPreservationGuard.Capture(this);

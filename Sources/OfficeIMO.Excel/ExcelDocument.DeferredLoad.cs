@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Xml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -53,8 +54,8 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// A plain, unsigned Transitional workbook loads without opening its full package. The load reads the workbook's
     /// sheet list with the owned package reader. When something needs the workbook model, the document opens the package
-    /// over the same bytes, exactly as the load would have, and works through it from then on. Every such opening is
-    /// recorded in <see cref="DeferredPackageOpenings"/>.
+    /// over the same bytes, exactly as the load would have, and works through it from then on. When
+    /// <see cref="TrackDeferredPackageOpenings"/> is set, every such opening is recorded in <see cref="DeferredPackageOpenings"/>.
     /// </summary>
     public partial class ExcelDocument {
         private static readonly HashSet<string> WorkbookMainContentTypes = new(StringComparer.OrdinalIgnoreCase) {
@@ -78,36 +79,71 @@ namespace OfficeIMO.Excel {
         internal bool IsPackageDeferred => _deferredWorkbook != null;
 
         /// <summary>
-        /// Why the workbook opened its full package after a load that did not need it: one entry per opening, naming the
-        /// member that needed the workbook model. Empty while the workbook works from the bytes it loaded.
+        /// Records why deferred workbooks open their package. Off by default, so normal use captures nothing; tests and
+        /// benchmarks turn it on to check which members need the workbook model.
         /// </summary>
-        public IReadOnlyList<string> DeferredPackageOpenings => _deferredPackageOpenings;
+        internal static bool TrackDeferredPackageOpenings;
+
+        /// <summary>
+        /// Why the workbook opened its full package after a load that did not need it, while
+        /// <see cref="TrackDeferredPackageOpenings"/> is set: one entry per opening, naming the member that needed the
+        /// workbook model. Empty while the workbook works from the bytes it loaded.
+        /// </summary>
+        internal IReadOnlyList<string> DeferredPackageOpenings => _deferredPackageOpenings;
 
         internal void ThrowIfDisposed() {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelDocument));
         }
 
-        // Diagnostics only: names the first member outside the document's package accessors that needed the package. A
-        // trimmed or NativeAOT image may describe its frames with less detail.
+        // Members that only route a package request: the accessors that open the package and the gate they run under.
+        private static readonly HashSet<string> PackageRoutingMembers = new(StringComparer.Ordinal) {
+            nameof(DescribePackageCaller), nameof(OpenDeferredPackage), nameof(OpenDeferredPackageGated),
+            nameof(OpenDeferredPackageLocked), nameof(WithDeferredOpenGate), "BindDeferredSheet", nameof(BindDeferredSheets),
+        };
+
+        private static readonly string PartAccessorType = typeof(OpenXml.ExcelPartRef).FullName!;
+        private static readonly string ExcelAssemblyPrefix = typeof(ExcelDocument).Assembly.GetName().Name + ",";
+        private static readonly char[] TypeNameArguments = { '`', '[' };
+
+        // Diagnostics only: names the first method of this assembly, past the property and part accessors and the routing
+        // above, that needed the package. Frames are read one at a time and the walk stops at the first match, so no trace text
+        // is built. A trimmed or NativeAOT image may describe its frames with less detail.
         private static string DescribePackageCaller() {
             try {
-                string trace = new StackTrace(2, false).ToString();
-                foreach (string rawLine in trace.Split('\n')) {
-                    string line = rawLine.Trim();
-                    if (line.StartsWith("at ", StringComparison.Ordinal)) line = line.Substring(3);
-                    int arguments = line.IndexOf('(');
-                    if (arguments > 0) line = line.Substring(0, arguments);
-                    if (line.Length == 0 || line.Contains(".get__") || line.Contains(nameof(OpenDeferredPackage)) || line.Contains("BindDeferredSheet")
-                        || line.Contains("<")) {
+                var trace = new StackTrace(1, false);
+                for (int index = 0; index < trace.FrameCount; index++) {
+                    if (trace.GetFrame(index) is not { } frame || !TryReadExcelFrame(frame, out string type, out string method)
+                        || method.StartsWith("get_", StringComparison.Ordinal) || type == PartAccessorType
+                        || method.IndexOf('<') >= 0 || type.IndexOf('<') >= 0 || PackageRoutingMembers.Contains(method)) {
                         continue;
                     }
-                    int dot = line.LastIndexOf('.', line.Length - 1);
-                    int typeDot = dot > 0 ? line.LastIndexOf('.', dot - 1) : -1;
-                    return typeDot >= 0 ? line.Substring(typeDot + 1) : line;
+                    int arity = type.IndexOfAny(TypeNameArguments);
+                    if (arity >= 0) type = type.Substring(0, arity);
+                    return type.Substring(Math.Max(type.LastIndexOf('.'), type.LastIndexOf('+')) + 1) + "." + method;
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
             }
             return "Package needed";
+        }
+
+        // Reads the declaring type and name of a frame's method when it belongs to this assembly.
+        private static bool TryReadExcelFrame(StackFrame frame, out string type, out string method) {
+#if NET9_0_OR_GREATER
+            if (DiagnosticMethodInfo.Create(frame) is { DeclaringTypeName: { } declaringType } info
+                && info.DeclaringAssemblyName is { } assembly && assembly.StartsWith(ExcelAssemblyPrefix, StringComparison.Ordinal)) {
+                type = declaringType;
+                method = info.Name;
+                return true;
+            }
+#else
+            if (frame.GetMethod() is { DeclaringType: { } declaringType } info && declaringType.Assembly == typeof(ExcelDocument).Assembly) {
+                type = declaringType.FullName ?? declaringType.Name;
+                method = info.Name;
+                return true;
+            }
+#endif
+            type = method = string.Empty;
+            return false;
         }
 
         /// <summary>The sheets of a deferred workbook, as the opened package would hand them out: worksheets only.</summary>

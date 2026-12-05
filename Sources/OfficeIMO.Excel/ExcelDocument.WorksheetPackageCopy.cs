@@ -249,20 +249,15 @@ namespace OfficeIMO.Excel {
 
             List<OfficeXmlNode> sharedItems = table.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList();
             ReserveInlineStringCapacity(grid, sharedItems);
+            CompactCellSelector<OfficeXmlNode> selectSharedString = (in ExcelStoredCell stored, out OfficeXmlNode item) => {
+                item = default;
+                return stored.Type == ExcelStoredCellType.SharedString && TryGetSharedStringItem(sharedItems, stored.Value, out item);
+            };
+            Action<ExcelGridCell, OfficeXmlNode> writeInline = WriteSharedStringItemInline;
             foreach (ExcelGridRow row in grid.Rows) {
                 // Only shared-string cells need markup to hold their inline text, so other compact cells stay compact.
-                int rowIndex = 0;
-                for (int compact = 0; compact < row.CompactCount;) {
-                    ref ExcelStoredCell stored = ref row.CompactCellAt(compact);
-                    if (stored.Type != ExcelStoredCellType.SharedString
-                        || !TryGetSharedStringItem(sharedItems, stored.Value, out OfficeXmlNode compactItem)) {
-                        compact++;
-                        continue;
-                    }
-
-                    if (rowIndex == 0) rowIndex = CompactCellRowIndex(row);
-                    WriteSharedStringItemInline(row.PromoteCompactCell(compact, rowIndex), compactItem);
-                }
+                // The row promotes them in one pass: one at a time, a wide row rescans and shifts its cells for each.
+                if (row.CompactCount > 0) row.PromoteCompactCells(CompactCellRowIndex(row), selectSharedString, writeInline);
 
                 foreach (ExcelGridCell cell in row.MarkupCells) {
                     if (cell.ValueType == ExcelCellValueType.SharedString
