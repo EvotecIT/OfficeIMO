@@ -184,8 +184,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static void AppendSimpleCompactCell(System.Text.StringBuilder builder, in ExcelStoredCell cell, ExcelGridRow row) {
-            string reference = ExcelA1.CellReference(row.EffectiveIndex, cell.Column);
-            AppendSimpleCell(builder, reference, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, null, default);
+            // A stored cell's reference is letters and digits, written as they are formed.
+            builder.Append("<c r=\"");
+            ExcelA1.AppendCellReference(builder, row.EffectiveIndex, cell.Column);
+            builder.Append('"');
+            AppendSimpleCellBody(builder, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, null, default);
         }
 
         private static void AppendSimpleCell(
@@ -197,6 +200,12 @@ namespace OfficeIMO.Excel {
                 AppendXmlEscaped(builder, reference);
                 builder.Append('"');
             }
+            AppendSimpleCellBody(builder, style, type, value, formula, inline);
+        }
+
+        private static void AppendSimpleCellBody(
+            System.Text.StringBuilder builder, uint? style, ExcelCellValueType? type,
+            string? value, ExcelGridFormula? formula, OfficeXmlNode inline) {
             if (style is uint index) {
                 builder.Append(" s=\"").Append(InvariantNumberText.Get(index)).Append('"');
             }

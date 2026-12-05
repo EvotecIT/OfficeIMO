@@ -454,6 +454,17 @@ namespace OfficeIMO.Excel {
             return BuildCellReference(row, column, absolute: false);
         }
 
+        /// <summary>Appends an A1 cell reference from positive 1-based indexes without building a string for it.</summary>
+        internal static void AppendCellReference(System.Text.StringBuilder builder, int row, int column) {
+            if (row <= 0) throw new ArgumentOutOfRangeException(nameof(row), "A1 references are 1-based and require a positive row.");
+            if (column <= 0) throw new ArgumentOutOfRangeException(nameof(column), "A1 references are 1-based and require a positive column.");
+            Span<char> buffer = stackalloc char[CellReferenceBufferLength];
+            int position = 0;
+            AppendColumnLetters(column, buffer, ref position);
+            AppendPositiveInt(row, buffer, ref position);
+            for (int index = 0; index < position; index++) builder.Append(buffer[index]);
+        }
+
         internal static string AbsoluteCellReference(int row, int column) {
             return BuildCellReference(row, column, absolute: true);
         }
