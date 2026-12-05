@@ -42,7 +42,7 @@ internal sealed partial class ReportExcelTextLayout {
             if (box.Item.FontSize != original.FontSize) RecordSmallerFont(original.FontSize, box.Item.FontSize, ItemLocation(box.Index));
             items[box.Index] = box.Item;
             Approximation("REPORT_XLSX_TEXT_REGION", ItemLocation(box.Index),
-                "The left-aligned text box was shortened to keep its value and the neighboring value in separate cells.");
+                "The text box uses a smaller cell range to keep neighboring values separately editable.");
         }
 
         var adjusted = new List<PlacedReportItem>(items.Length);
@@ -75,6 +75,9 @@ internal sealed partial class ReportExcelTextLayout {
                 var left = previous.Edges.Left < box.Edges.Left ? previous : box;
                 var right = ReferenceEquals(left, previous) ? box : previous;
                 TryTrimEmptyRightEdge(left, right.Edges.Left, ref remainingWork);
+                if (left.Edges.Right > right.Edges.Left) {
+                    TryTrimEmptyBottomEdge(previous, box.Edges.Top, ref remainingWork);
+                }
             }
             active.Add(box);
         }
@@ -84,9 +87,7 @@ internal sealed partial class ReportExcelTextLayout {
         var edges = box.Edges;
         if (nextLeft <= edges.Left || nextLeft >= edges.Right) return;
         var item = box.Item;
-        if (item.Alignment != ReportTextAlignment.Left ||
-            item.Appearance is { Frame: true } or { Shadow: true } or { BackgroundRgb: not null } ||
-            item.Decoration.Top != ReportLineStyle.None || item.Decoration.Bottom != ReportLineStyle.None) return;
+        if (item.Alignment != ReportTextAlignment.Left || HasPaintedBoundary(item)) return;
 
         var reduced = ReportExcelPageGrid.Snap(item.Rectangle) with { Width = ReportExcelPageGrid.ColumnPoint(nextLeft - edges.Left) };
         if (item.Value.Length != 0) {
@@ -105,11 +106,34 @@ internal sealed partial class ReportExcelTextLayout {
         box.Edges = edges with { Right = nextLeft };
     }
 
-    private TrimFont? MeasureTrimCandidate(PlacedReportText text, string location, ref long remainingWork) {
+    private void TryTrimEmptyBottomEdge(TextBox box, int nextTop, ref long remainingWork) {
+        var edges = box.Edges;
+        var item = box.Item;
+        if (nextTop <= edges.Top || nextTop >= edges.Bottom || HasPaintedBoundary(item)) return;
+
+        double height = ReportExcelPageGrid.RowPoint(nextTop - edges.Top);
+        if (item.Value.Length != 0) {
+            var displayed = item.WrappedText is { } wrapped ? item with { Value = wrapped } : item;
+            if (MeasureTrimCandidate(displayed, ItemLocation(box.Index), ref remainingWork, useWorksheetLineHeight: true) is not { } font ||
+                font.Fit.Height > height + FitTolerance) return;
+            // FitCell validates the unchanged width before writing.
+            item = item with { Appearance = item.Appearance with { FontFamily = font.Family } };
+        }
+
+        box.Item = item with { Rectangle = item.Rectangle with { Height = ReportExcelPageGrid.RowPoint(nextTop) - item.Rectangle.Top } };
+        box.Edges = edges with { Bottom = nextTop };
+    }
+
+    private static bool HasPaintedBoundary(PlacedReportText item) =>
+        item.Appearance is { Frame: true } or { Shadow: true } or { BackgroundRgb: not null } ||
+        item.Decoration.Top != ReportLineStyle.None || item.Decoration.Bottom != ReportLineStyle.None;
+
+    private TrimFont? MeasureTrimCandidate(PlacedReportText text, string location, ref long remainingWork,
+        bool useWorksheetLineHeight = false) {
         if (ResolveAdjustmentFont(text, ref remainingWork) is not { } font) return null;
         text = text with { Appearance = text.Appearance with { FontFamily = font.Family } };
         Spend(ref remainingWork, text.Value.Length);
-        var fit = Measure(text, text.FontSize, location, useStandardWidths: font.Face is null, font.Face);
+        var fit = Measure(text, text.FontSize, location, useStandardWidths: font.Face is null, font.Face, useWorksheetLineHeight);
         return new TrimFont(font.Family, fit, font.Face);
     }
 

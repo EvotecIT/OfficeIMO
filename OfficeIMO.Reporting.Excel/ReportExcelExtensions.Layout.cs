@@ -34,7 +34,7 @@ public static partial class ReportExcelExtensions {
 
     /// <summary>Writes editable worksheets to a caller-owned stream and returns layout diagnostics.</summary>
     /// <remarks>
-    /// Allow permits measured adjustments to textbox widths and font sizes to give overlapping values distinct cells.
+    /// Allow permits measured adjustments to textbox dimensions and font sizes to give overlapping values distinct cells.
     /// The conversion report identifies adjusted boxes and any font substitution.
     /// Allow also permits rectangular cell fills with square corners for rounded boxes whose paint order can be preserved.
     /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or

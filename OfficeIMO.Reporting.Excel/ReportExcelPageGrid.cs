@@ -73,7 +73,7 @@ internal sealed class ReportExcelPageGrid {
         sheet.SetColumnWidths(columnWidths);
         for (int i = 1; i < _rows.Length; i++) {
             token.ThrowIfCancellationRequested();
-            sheet.SetRowHeightExact(i, (_rows[i] - _rows[i - 1]) / (double)HundredthsPerPoint);
+            sheet.SetRowHeightExact(i, RowPoint(_rows[i] - _rows[i - 1]));
         }
     }
 
@@ -81,8 +81,8 @@ internal sealed class ReportExcelPageGrid {
 
     internal static ReportRectangle Snap(ReportRectangle rectangle) {
         var edges = GetEdges(rectangle);
-        return new ReportRectangle(edges.Left / PixelsPerPoint, edges.Top / (double)HundredthsPerPoint,
-            (edges.Right - edges.Left) / PixelsPerPoint, (edges.Bottom - edges.Top) / (double)HundredthsPerPoint);
+        return new ReportRectangle(ColumnPoint(edges.Left), RowPoint(edges.Top),
+            ColumnPoint(edges.Right - edges.Left), RowPoint(edges.Bottom - edges.Top));
     }
 
     internal static bool HasOverlap(IEnumerable<CellRectangle> rectangles, CancellationToken token) {
@@ -134,6 +134,7 @@ internal sealed class ReportExcelPageGrid {
     private static int ToGrid(double points, double scale) => (int)Math.Round(points * scale, MidpointRounding.AwayFromZero);
 
     internal static double ColumnPoint(int coordinate) => coordinate / PixelsPerPoint;
+    internal static double RowPoint(int coordinate) => coordinate / (double)HundredthsPerPoint;
 
     internal readonly record struct CellRectangle(int Left, int Top, int Right, int Bottom);
 }

@@ -126,11 +126,13 @@ internal sealed partial class ReportExcelTextLayout {
     }
 
     private TextFit Measure(PlacedReportText text, double size, string location, bool useStandardWidths,
-        OfficeTrueTypeFont? installedFace = null) {
+        OfficeTrueTypeFont? installedFace = null, bool useWorksheetLineHeight = false) {
         if (text.Value.Length > CoerceValueHelper.SharedStringCharacterLimit) {
             throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the text limit of an Excel cell.");
         }
-        var font = new OfficeFontInfo(text.Appearance.FontFamily ?? _measurer.FallbackFontInfo.FamilyName, size, FontStyle(text));
+        var fontStyle = FontStyle(text);
+        if (useWorksheetLineHeight && text.Decoration.Underline) fontStyle |= OfficeFontStyle.Underline;
+        var font = new OfficeFontInfo(text.Appearance.FontFamily ?? _measurer.FallbackFontInfo.FamilyName, size, fontStyle);
         var style = _measurer.CreateStyle(font, 72d);
         var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(ExcelDisplay(text), size, (line, _) => {
             double estimated = _measurer.MeasureWidth(line, style);
@@ -146,7 +148,9 @@ internal sealed partial class ReportExcelTextLayout {
             return Math.Max(estimated, standard * size / 1000d);
         });
         if (lines.Count > 254) throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the line limit of an Excel cell.");
-        double lineHeight = _page.UseStandardFontMetrics && lines.Count == 1 ? size : _measurer.MeasureLineHeight(style);
+        double lineHeight = _page.UseStandardFontMetrics && lines.Count == 1 && !useWorksheetLineHeight
+            ? size
+            : _measurer.MeasureLineHeight(style);
         return new TextFit(lines.Max(line => line.Width) + CellPadding, lines.Count * lineHeight, lines.Count);
     }
 

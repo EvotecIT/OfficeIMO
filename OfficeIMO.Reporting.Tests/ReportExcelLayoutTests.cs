@@ -311,6 +311,46 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(existing, output.ToArray());
     }
 
+    [Theory]
+    [InlineData(10.9, false, false, true)]
+    [InlineData(6, false, false, false)]
+    [InlineData(10.9, true, false, false)]
+    [InlineData(9.2, false, false, true)]
+    [InlineData(9.2, false, true, false)]
+    public void AllowedLayoutTrimsOnlyUnusedSpaceBelowStackedText(double secondTop, bool frame, bool underline, bool accepted) {
+        var amount = new ReportTextItem(new ReportRectangle(0, 0, 96, 11.05), new[] { new Literal(72.5m) }, 7,
+            numberFormat: "F2", decoration: new ReportTextDecoration(underline, ReportLineStyle.None, ReportLineStyle.None),
+            appearance: new ReportTextAppearance { FontFamily = "Arial", Frame = frame });
+        var address = new ReportTextItem(new ReportRectangle(0, secondTop, 96, 11.05),
+            new[] { new Literal("14 Test Plaza") }, 7, appearance: new ReportTextAppearance { FontFamily = "Arial" });
+        var result = Prepare(Section(amount, address));
+        using var output = new MemoryStream();
+        var strict = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
+        Assert.Contains("Overlapping textboxes", strict.Message);
+        Assert.Empty(output.ToArray());
+        if (!accepted) {
+            var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Contains("Overlapping textboxes", failure.Message);
+            Assert.Empty(output.ToArray());
+            return;
+        }
+
+        var converted = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Single(converted.Diagnostics, item => item.Code == "REPORT_XLSX_TEXT_REGION");
+        Assert.DoesNotContain(converted.Diagnostics, item => item.Code is "REPORT_XLSX_TEXT_SIZE" or "REPORT_XLSX_TEXT_FONT");
+        Assert.Equal(11.05, result.Pages[0].Items[0].Rectangle.Height);
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        XElement sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        AssertNumber(Cell(sheet, "B2"), 72.5m, Read(workbook, "xl/styles.xml"), "0.00");
+        XElement lower = Cell(sheet, "B3");
+        int textIndex = (int)lower.Element(Xlsx + "v")!;
+        Assert.Equal("14 Test Plaza", Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(textIndex).Value);
+        Assert.Equal(secondTop, (double?)Cell(sheet, "B2").Parent!.Attribute("ht"));
+        Assert.Equal(11.05d, (double?)lower.Parent!.Attribute("ht"));
+    }
+
     [Fact]
     public void AdjacentFractionalRowsKeepTheirOriginalTextRegions() {
         var result = Prepare(Section(Text(0, 0, 96, 11.06, "Group A", family: "Arial"),
