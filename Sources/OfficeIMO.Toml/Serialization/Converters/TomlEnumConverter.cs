@@ -7,7 +7,7 @@ namespace OfficeIMO.Toml;
 /// one comma-separated string (<c>"Read, Write"</c>); reading also accepts an array of names. Names are read ignoring
 /// case, and integers are accepted. A value no member names is written as its number.
 /// </summary>
-internal sealed class TomlEnumConverter<TEnum> : TomlConverter<TEnum> where TEnum : struct, Enum {
+internal sealed class TomlEnumConverter<TEnum> : TomlCodec<TEnum> where TEnum : struct, Enum {
     private readonly Dictionary<string, TEnum> _byName;
     private readonly Dictionary<TEnum, string> _names;
     private readonly ulong[] _bits;

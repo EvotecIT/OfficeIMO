@@ -78,11 +78,11 @@ public class TomlReaderInputTests {
             Assert.Equal(nameof(TomlReaderOptions.MaxInputBytes), error.LimitName);
         }
         // An unterminated multi-line string stops growing the buffer once it passes the limit.
-        var shortStrings = new TomlReaderOptions { MaxStringLength = 100 };
+        var shortStrings = new TomlReaderOptions { MaxScalarLength = 100 };
         using (var reader = new TomlReader(new TrickleReader("s = '''\n" + string.Concat(Enumerable.Repeat("text\n", 100_000)), 64), shortStrings)) {
             Assert.True(reader.Read());
             TomlLimitExceededException error = Assert.Throws<TomlLimitExceededException>(() => reader.Read());
-            Assert.Equal(nameof(TomlReaderOptions.MaxStringLength), error.LimitName);
+            Assert.Equal(nameof(TomlReaderOptions.MaxScalarLength), error.LimitName);
             Assert.Equal((1, 5), (error.Line, error.Column));
         }
     }

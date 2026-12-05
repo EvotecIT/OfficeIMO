@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>A dependency-free TOML 1.1 engine for OfficeIMO: a low-allocation pull reader, a lossless document model that saves unchanged input byte for byte and edits with minimal diffs, a writer, and an object serializer with a NativeAOT source generator.</Description>
 
     <VersionPrefix>3.6.2</VersionPrefix>
@@ -84,6 +86,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Toml.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

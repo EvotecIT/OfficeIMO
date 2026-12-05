@@ -131,11 +131,11 @@ A key below a missing table, such as `tool.ruff` above, adds the table's `[heade
 
 ## Merge and check TOML files
 
-`Merge-OfficeDocument` layers TOML files the same way it layers YAML: a shared `pyproject.toml` with local overrides, or a tool's settings per environment. Tables merge key by key whether they are written as `[header]` sections, dotted keys or inline tables, later files win, and the base file keeps its comments and layout. `-Options @{ Arrays = ... }` chooses how arrays combine: `'Replace'` (the default), `'Append'`, or `@{ MergeByKey = 'name' }` to update `[[plugin]]` or `[[package]]` tables that share a name and add the rest:
+`Merge-OfficeDocument` layers TOML files the same way it layers YAML: a shared `pyproject.toml` with local overrides, or a tool's settings per environment. Tables merge key by key whether they are written as `[header]` sections, dotted keys or inline tables, later files win, and the base file keeps its comments and layout. `-Options @{ Lists = ... }` chooses how arrays combine: `'Replace'` (the default), `'Append'`, or `@{ MergeByKey = 'name' }` to update `[[plugin]]` or `[[package]]` tables that share a name and add the rest:
 
 ```powershell
 Merge-OfficeDocument -Path .\pyproject.toml, .\pyproject.local.toml -OutputPath .\pyproject.merged.toml `
-    -Options @{ Arrays = @{ MergeByKey = 'name' } } -PassThruReport |
+    -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport |
     Select-Object -Property Added, Replaced
 ```
 

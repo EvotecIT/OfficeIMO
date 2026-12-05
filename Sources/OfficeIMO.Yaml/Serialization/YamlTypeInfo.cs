@@ -86,7 +86,7 @@ public sealed class YamlTypeInfo<T> : YamlTypeInfo {
     private static readonly bool CanBeNull = default(T) is null;
     private static readonly bool IsReferenceType = !typeof(T).IsValueType;
     private static readonly bool IsString = typeof(T) == typeof(string);
-    private readonly YamlConverter<T> _converter;
+    private readonly YamlCodec<T> _converter;
     private readonly YamlTypeInfo? _nonPolymorphic;
     // Read once: these are asked for every value written.
     private readonly bool _tracksReferences;
@@ -96,7 +96,7 @@ public sealed class YamlTypeInfo<T> : YamlTypeInfo {
     // A container of scalars only can never be its own descendant, so it needs no cycle check; set when configured.
     private bool _holdsOnlyScalars;
 
-    internal YamlTypeInfo(YamlSerializerOptions options, YamlConverter<T> converter, YamlTypeInfo? nonPolymorphic = null)
+    internal YamlTypeInfo(YamlSerializerOptions options, YamlCodec<T> converter, YamlTypeInfo? nonPolymorphic = null)
         : base(typeof(T), options) {
         _converter = converter;
         _nonPolymorphic = nonPolymorphic;
@@ -117,7 +117,7 @@ public sealed class YamlTypeInfo<T> : YamlTypeInfo {
     /// <summary>The built-in converter that reads the values, which a property can do directly, or none.</summary>
     internal YamlBuiltInScalar BuiltInScalar { get; }
 
-    internal YamlConverter<T> Converter => _converter;
+    internal YamlCodec<T> Converter => _converter;
 
     internal override YamlTypeInfo NonPolymorphic => _nonPolymorphic ?? this;
 
@@ -257,7 +257,7 @@ public sealed class YamlTypeInfo<T> : YamlTypeInfo {
 }
 
 /// <summary>Reads and writes one type. Converters are internal; metadata reaches them through <see cref="YamlTypeInfo{T}"/>.</summary>
-internal abstract class YamlConverter<T> {
+internal abstract class YamlCodec<T> {
     /// <summary>Whether <see cref="Read"/> handles null scalars itself instead of the caller mapping them to null.</summary>
     public virtual bool HandlesNull => false;
 

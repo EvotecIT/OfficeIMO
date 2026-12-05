@@ -7,7 +7,7 @@ namespace OfficeIMO.Yaml;
 /// A sequence read into a <see cref="List{T}"/> and turned into the target collection by a finishing function: the list
 /// itself for <see cref="List{T}"/> and the list interfaces, an array, a set, or a collection filled with <c>Add</c>.
 /// </summary>
-internal sealed class YamlCollectionConverter<TCollection, TElement> : YamlConverter<TCollection> where TCollection : IEnumerable<TElement> {
+internal sealed class YamlCollectionConverter<TCollection, TElement> : YamlCodec<TCollection> where TCollection : IEnumerable<TElement> {
     private readonly Func<List<TElement>, TCollection> _finish;
     private readonly bool _listIsResult;
     private readonly bool _stringElements = typeof(TElement) == typeof(string);
@@ -79,7 +79,7 @@ internal sealed class YamlCollectionConverter<TCollection, TElement> : YamlConve
 /// function. Keys are scalars read through their own type's metadata. Merge keys (<c>&lt;&lt;</c>) add the entries of
 /// the merged mappings that the mapping does not set itself.
 /// </summary>
-internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlConverter<TDictionary>
+internal sealed class YamlDictionaryConverter<TDictionary, TKey, TValue> : YamlCodec<TDictionary>
     where TDictionary : IEnumerable<KeyValuePair<TKey, TValue>>
     where TKey : notnull {
     private readonly Func<Dictionary<TKey, TValue>, TDictionary> _finish;

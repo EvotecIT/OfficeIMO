@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace OfficeIMO.Yaml.Configuration;
 
 /// <summary>A YAML stream as an <see cref="IConfigurationSource"/>.</summary>
-public class YamlStreamConfigurationSource : StreamConfigurationSource {
+public sealed class YamlStreamConfigurationSource : StreamConfigurationSource {
     /// <summary>Builds the <see cref="YamlStreamConfigurationProvider"/> for this source.</summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
     /// <returns>A <see cref="YamlStreamConfigurationProvider"/>.</returns>
@@ -11,7 +11,7 @@ public class YamlStreamConfigurationSource : StreamConfigurationSource {
 }
 
 /// <summary>Reads YAML from a stream into configuration keys, with the rules of <see cref="YamlConfigurationProvider"/>.</summary>
-public class YamlStreamConfigurationProvider : StreamConfigurationProvider {
+public sealed class YamlStreamConfigurationProvider : StreamConfigurationProvider {
     /// <summary>Initializes a new instance with the specified source.</summary>
     /// <param name="source">The <see cref="YamlStreamConfigurationSource"/>.</param>
     public YamlStreamConfigurationProvider(YamlStreamConfigurationSource source) : base(source) { }

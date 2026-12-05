@@ -157,7 +157,7 @@ internal static class TomlLargeCorpusRun {
             if (ReferenceEquals(table, setOwner)) continue;
             KeyValuePair<string, TomlNode> last = table.LastOrDefault(e => e.Value is TomlValue);
             if (last.Key is null) continue;
-            commentLines = last.Value.LeadingComments.Count;
+            commentLines = last.Value.LeadingComment?.Split('\n').Length ?? 0;
             removedValueLines = last.Value.End.Line - last.Value.Start.Line + 1;
             table.Remove(last.Key);
             break;

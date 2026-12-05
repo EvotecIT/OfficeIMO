@@ -72,7 +72,7 @@ using OfficeIMO.Yaml;
 using YamlDocument document = YamlDocument.Load("deployment.yaml");
 
 YamlMapping container = document.Select("spec.template.spec.containers[0]")!.AsMapping();
-container.Add("imagePullPolicy", "Always").SetComment("pinned by CI");
+container.Add("imagePullPolicy", "Always").TrailingComment("pinned by CI");
 container.RenameKey("cmd", "command");
 
 YamlSequence ports = container["ports"].AsSequence();
@@ -85,11 +85,11 @@ foreach (YamlNode node in ports) {
 document.Save();
 ```
 
-`CommentBefore` returns the comment lines above an entry and `Comment` the comment at the end of its line. Removing an entry removes the comment lines directly above it; a comment block separated by a blank line, such as a commented-out example, stays.
+`LeadingComment` returns the comment lines above an entry and `TrailingComment` the comment at the end of its line. Removing an entry removes the comment lines directly above it; a comment block separated by a blank line, such as a commented-out example, stays.
 
 ## Merge an overlay into a base file
 
-`Merge` applies an overlay the way Helm applies `values.prod.yaml` over `values.yaml`. Mappings merge key by key; scalars are assigned; sequences are replaced by default. The returned `YamlMergeReport` lists the added, replaced and removed paths.
+`Merge` applies an overlay the way Helm applies `values.prod.yaml` over `values.yaml`. Mappings merge key by key; scalars are assigned; sequences are replaced by default. The returned `OfficeEditReport` lists the added, replaced and removed paths.
 
 ### C#
 
@@ -99,9 +99,9 @@ using OfficeIMO.Yaml;
 using YamlDocument values = YamlDocument.Load("values.yaml");
 using YamlDocument production = YamlDocument.Load("values.prod.yaml");
 
-YamlMergeReport report = values.Merge(production, new YamlMergeOptions {
+OfficeEditReport report = values.Merge(production, new YamlMergeOptions {
     NullRemovesKey = true,                                // an overlay null removes the base key
-    Sequences = YamlSequenceMerge.MergeByKey("name")      // merge list items with the same name
+    Lists = OfficeListMerge.MergeByKey("name")      // merge list items with the same name
 });
 values.Save("values.merged.yaml");
 
@@ -110,7 +110,7 @@ foreach (string path in report.Replaced) Console.WriteLine("changed " + path);
 foreach (string path in report.Removed) Console.WriteLine("removed " + path);
 ```
 
-`YamlSequenceMerge.Replace` (the default) and `Append` are the other sequence modes. A mapping replacing a scalar lets the overlay win and is reported in `report.Diagnostics`. To merge into one subtree, call `YamlMapping.Merge`, for example `values.Select("ingress")!.AsMapping().Merge(overlay)`.
+`OfficeListMerge.Replace` (the default) and `Append` are the other sequence modes. A mapping replacing a scalar lets the overlay win and is reported in `report.Diagnostics`. To merge into one subtree, call `YamlMapping.Merge`, for example `values.Select("ingress")!.AsMapping().Merge(overlay)`.
 
 ### PowerShell
 

@@ -15,6 +15,7 @@ public sealed partial class TomlDocument : IDisposable {
     internal readonly string _source;
     internal readonly bool _byteOrderMark;
     internal readonly TomlTable _root;
+    private List<OfficeDiagnostic>? _diagnostics;
     /// <summary>Tables with a <c>[header]</c> or <c>[[header]]</c> line, in source order.</summary>
     internal readonly List<TomlTable> _headers = new List<TomlTable>();
     private int[]? _lineStarts;
@@ -54,6 +55,15 @@ public sealed partial class TomlDocument : IDisposable {
     public TomlTable Root => _root;
 
     /// <summary>
+    /// Gets the notes editing recorded on this document, oldest first: each value a merge replaced with a different kind
+    /// (<see cref="OfficeDiagnosticCodes.TomlMergeKindConflict"/>). TOML loading accepts no deviations from the
+    /// specification, so a freshly loaded document has none. Each edit's report carries its own notes as well.
+    /// </summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics => (IReadOnlyList<OfficeDiagnostic>?)_diagnostics ?? Array.Empty<OfficeDiagnostic>();
+
+    internal void AddDiagnostic(OfficeDiagnostic diagnostic) => (_diagnostics ??= new List<OfficeDiagnostic>()).Add(diagnostic);
+
+    /// <summary>
     /// Returns the node a path addresses from the root, or <see langword="null"/>. See <see cref="TomlNode.Select"/> for
     /// the grammar; <c>tool.ruff.line-length</c> and <c>package[0].name</c> are typical paths.
     /// </summary>
@@ -90,7 +100,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// <c>pyproject.toml</c> or <c>Cargo.toml</c> with local or environment overrides. Tables merge key by key whatever
     /// their syntax (the root, <c>[header]</c> tables, tables made by dotted keys and inline tables); overlay values are
     /// assigned, so an equal value keeps this document's spelling and a changed one keeps its quoting where it can; arrays
-    /// and arrays of tables follow <see cref="TomlMergeOptions.Arrays"/>. Keys the overlay adds keep its spelling and its
+    /// and arrays of tables follow <see cref="TomlMergeOptions.Lists"/>. Keys the overlay adds keep its spelling and its
     /// comment at the end of the line, and are placed by the editing rules: key/value lines after the table's last pair,
     /// new tables as sections after its last section. The overlay is not changed, and saving writes only what the merge
     /// touched, so this document's comments and layout stay.
@@ -102,7 +112,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// key/value pairs, and other tables become <c>[header]</c> sections.</para>
     /// <para>When a value changes kind where tables merge, such as a table over a string or an array over a table, the
     /// overlay wins and the conflict is reported as a <c>toml-merge-kind-conflict</c> warning. Inside an array that
-    /// <see cref="TomlArrayMerge.Replace"/> replaces, items and their entries take the overlay's value whatever their kind,
+    /// <see cref="OfficeListMerge.Replace"/> replaces, items and their entries take the overlay's value whatever their kind,
     /// without a warning, since the overlay's array replaces the base's. Array values and arrays of tables are both arrays
     /// and merge as such; an array of tables that would receive items other than tables, or no items, is replaced by the
     /// overlay's array value.</para>
@@ -115,14 +125,14 @@ public sealed partial class TomlDocument : IDisposable {
     /// <code>
     /// using var lockFile = TomlDocument.Load("uv.lock");
     /// using var update = TomlDocument.Load("uv.update.lock");
-    /// TomlMergeReport report = lockFile.Merge(update, new TomlMergeOptions { Arrays = TomlArrayMerge.MergeByKey("name") });
+    /// OfficeEditReport report = lockFile.Merge(update, new TomlMergeOptions { Lists = OfficeListMerge.MergeByKey("name") });
     /// lockFile.Save();
     /// </code>
     /// </example>
     /// <returns>The added and replaced paths and the kind conflicts of the merge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="overlay"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="overlay"/> is this document.</exception>
-    public TomlMergeReport Merge(TomlDocument overlay, TomlMergeOptions? options = null) => TomlMerge.Merge(this, overlay, options);
+    public OfficeEditReport Merge(TomlDocument overlay, TomlMergeOptions? options = null) => TomlMerge.Merge(this, overlay, options);
 
     /// <summary>
     /// Applies an RFC 6902 JSON Patch given as JSON text: an array of <c>add</c>, <c>remove</c>, <c>replace</c>,
@@ -136,7 +146,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// null, so a null value fails the patch. <c>move</c> and <c>copy</c> carry the value, date-times included, and
     /// <c>test</c> compares a date-time with a string by its RFC 3339 text.</para>
     /// <para>The patch runs on a copy loaded from the document's saved text first, so a failed <c>test</c>, a pointer to
-    /// nothing or a refused edit throws <see cref="TomlPatchException"/> and leaves the document unchanged.</para>
+    /// nothing or a refused edit throws <see cref="OfficePatchException"/> and leaves the document unchanged.</para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -153,8 +163,8 @@ public sealed partial class TomlDocument : IDisposable {
     /// </example>
     /// <returns>The added, replaced and removed paths.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
-    /// <exception cref="TomlPatchException">The patch is not valid JSON, is malformed, or an operation fails; the document is unchanged.</exception>
-    public TomlPatchReport ApplyJsonPatch(string patch) => TomlPatch.ApplyJsonPatch(this, patch);
+    /// <exception cref="OfficePatchException">The patch is not valid JSON, is malformed, or an operation fails; the document is unchanged.</exception>
+    public OfficeEditReport ApplyJsonPatch(string patch) => TomlPatch.ApplyJsonPatch(this, patch);
 
     /// <summary>
     /// Applies an RFC 7386 JSON Merge Patch given as JSON text: an object whose members merge into the root table, where
@@ -164,13 +174,13 @@ public sealed partial class TomlDocument : IDisposable {
     /// <remarks>
     /// The non-null part merges as <see cref="Merge"/> does: an equal value keeps the document's spelling and a replaced
     /// array changes only the items that differ. The patch is an object, since the root of a TOML document is a table,
-    /// and nulls inside arrays fail, since TOML has no null. A failure throws <see cref="TomlPatchException"/> and leaves
+    /// and nulls inside arrays fail, since TOML has no null. A failure throws <see cref="OfficePatchException"/> and leaves
     /// the document unchanged.
     /// </remarks>
     /// <returns>The added, replaced and removed paths.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
-    /// <exception cref="TomlPatchException">The patch is not a valid JSON object or cannot be applied; the document is unchanged.</exception>
-    public TomlPatchReport ApplyMergePatch(string patch) => TomlPatch.ApplyMergePatch(this, patch);
+    /// <exception cref="OfficePatchException">The patch is not a valid JSON object or cannot be applied; the document is unchanged.</exception>
+    public OfficeEditReport ApplyMergePatch(string patch) => TomlPatch.ApplyMergePatch(this, patch);
 
     /// <summary>
     /// Previews an RFC 6902 JSON Patch against the current document, including pending edits. The preview leaves the
@@ -178,7 +188,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// </summary>
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
-    /// <exception cref="TomlPatchException">The patch is not valid JSON, is malformed, or an operation fails.</exception>
+    /// <exception cref="OfficePatchException">The patch is not valid JSON, is malformed, or an operation fails.</exception>
     public string PreviewJsonPatch(string patch) => TomlPatch.PreviewJsonPatch(this, patch);
 
     /// <summary>
@@ -187,7 +197,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// </summary>
     /// <returns>A unified text diff, or an empty string when the saved text would be identical.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
-    /// <exception cref="TomlPatchException">The patch is not a valid JSON object or cannot be applied.</exception>
+    /// <exception cref="OfficePatchException">The patch is not a valid JSON object or cannot be applied.</exception>
     public string PreviewMergePatch(string patch) => TomlPatch.PreviewMergePatch(this, patch);
 
     /// <summary>Releases nothing; a document holds only managed memory. It exists so <c>using</c> works as for every OfficeIMO document.</summary>
@@ -202,6 +212,9 @@ public sealed partial class TomlDocument : IDisposable {
 
     internal List<TomlNode>? RemovedFrom(TomlNode container) => _removedNodes != null && _removedNodes.TryGetValue(container, out List<TomlNode>? removed) ? removed : null;
 
+    /// <summary>Loaded nodes whose key was renamed, in rename order.</summary>
+    internal List<TomlNode>? _renamedKeys;
+
     internal void AddRemoved(TomlNode container, TomlNode node) {
         _removedNodes ??= new Dictionary<TomlNode, List<TomlNode>>();
         if (!_removedNodes.TryGetValue(container, out List<TomlNode>? removed)) _removedNodes[container] = removed = new List<TomlNode>();
@@ -209,7 +222,7 @@ public sealed partial class TomlDocument : IDisposable {
     }
 
     /// <summary>Converts an offset into the source to a position, building the line table on first use.</summary>
-    internal TomlPosition GetPosition(int offset) {
+    internal OfficeTextPosition GetPosition(int offset) {
         int[] lines = _lineStarts ??= BuildLineStarts(_source);
         int low = 0, high = lines.Length - 1;
         while (low < high) {
@@ -217,7 +230,7 @@ public sealed partial class TomlDocument : IDisposable {
             if (lines[mid] <= offset) low = mid;
             else high = mid - 1;
         }
-        return new TomlPosition(offset, low + 1, offset - lines[low] + 1);
+        return new OfficeTextPosition(offset, low + 1, offset - lines[low] + 1);
     }
 
     private static int[] BuildLineStarts(string text) {

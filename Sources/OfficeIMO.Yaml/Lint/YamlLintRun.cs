@@ -483,13 +483,13 @@ internal sealed class YamlLintRun {
         return 0;
     }
 
-    private int Offset(YamlPosition position) => Math.Max(0, Math.Min((int)position.Offset, _text.Length));
+    private int Offset(OfficeTextPosition position) => Math.Max(0, Math.Min((int)position.Offset, _text.Length));
 
-    private YamlPosition Clamp(YamlPosition position) => Position(Offset(position));
+    private OfficeTextPosition Clamp(OfficeTextPosition position) => Position(Offset(position));
 
-    private YamlPosition Position(int offset) {
+    private OfficeTextPosition Position(int offset) {
         int line = LineOf(offset);
-        return new YamlPosition(offset, line + 1, offset - _lineStarts[line] + 1);
+        return new OfficeTextPosition(offset, line + 1, offset - _lineStarts[line] + 1);
     }
 
     private int LineOf(int offset) {

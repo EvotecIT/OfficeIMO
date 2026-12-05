@@ -26,7 +26,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// <example><summary>Preview the changes a patch would make to the configuration file.</summary>
 /// <code>Update-OfficeYaml -Document $document -MergePatch @{ replicas = 3 } -Preview</code></example>
 [Cmdlet(VerbsData.Update, "OfficeYaml", DefaultParameterSetName = JsonPatchSet)]
-[OutputType(typeof(YamlPatchReport), typeof(string))]
+[OutputType(typeof(OfficeEditReport), typeof(string))]
 public sealed class UpdateOfficeYamlCommand : OfficeDocumentCmdlet<YamlDocument> {
     private const string JsonPatchSet = "JsonPatch";
     private const string MergePatchSet = "MergePatch";
@@ -52,7 +52,7 @@ public sealed class UpdateOfficeYamlCommand : OfficeDocumentCmdlet<YamlDocument>
         YamlDocument document = GetDocument();
         bool merge = ParameterSetName == MergePatchSet;
         object? input = merge ? MergePatch : JsonPatch;
-        YamlPatchReport report;
+        OfficeEditReport report;
         try {
             object? patch = input is PSObject wrapped ? wrapped.BaseObject : input;
             if (patch is string text) {

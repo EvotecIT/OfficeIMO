@@ -6,8 +6,14 @@ namespace OfficeIMO.Toml;
 /// as it is not modified while they run.
 /// </summary>
 public sealed class TomlLoadOptions {
-    private readonly TomlReaderOptions _reader = new TomlReaderOptions();
-    private int _maxNodes = 1_000_000;
+    private readonly TomlReaderOptions _reader;
+
+    /// <summary>Creates options with the default limits.</summary>
+    public TomlLoadOptions() : this(new TomlReaderOptions()) {
+    }
+
+    /// <summary>Wraps reader options, sharing their limits.</summary>
+    internal TomlLoadOptions(TomlReaderOptions reader) => _reader = reader;
 
     /// <summary>Gets the default options. The returned instance is shared and must not be modified.</summary>
     internal static TomlLoadOptions Default { get; } = new TomlLoadOptions();
@@ -20,7 +26,7 @@ public sealed class TomlLoadOptions {
         MaxInputBytes = 16L * 1024 * 1024,
         MaxDepth = 64,
         MaxNodes = 200_000,
-        MaxStringLength = 1024 * 1024
+        MaxScalarLength = 1024 * 1024
     };
 
     internal TomlReaderOptions ReaderOptions => _reader;
@@ -38,8 +44,8 @@ public sealed class TomlLoadOptions {
     /// <summary>Gets or sets the maximum number of tables, arrays and values in the document. Defaults to 1,000,000.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
     public int MaxNodes {
-        get => _maxNodes;
-        set => _maxNodes = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "MaxNodes must be at least 1.");
+        get => _reader.MaxNodes;
+        set => _reader.MaxNodes = value;
     }
 
     /// <summary>
@@ -47,16 +53,16 @@ public sealed class TomlLoadOptions {
     /// Defaults to 16 MiB of characters.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
-    public int MaxStringLength {
-        get => _reader.MaxStringLength;
-        set => _reader.MaxStringLength = value;
+    public int MaxScalarLength {
+        get => _reader.MaxScalarLength;
+        set => _reader.MaxScalarLength = value;
     }
 
     /// <summary>
     /// Gets or sets the maximum input size, or <see langword="null"/> (the default) for no limit. File and stream input
     /// counts bytes; <see cref="TomlDocument.Parse(string, TomlLoadOptions?)"/> counts UTF-16 code units.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
     public long? MaxInputBytes {
         get => _reader.MaxInputBytes;
         set => _reader.MaxInputBytes = value;

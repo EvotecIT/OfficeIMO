@@ -15,7 +15,9 @@ internal enum TomlNodeState : byte {
     /// <summary>The inline table is complete; nothing outside its braces may add to it (load-time rule).</summary>
     Sealed = 16,
     /// <summary>A loaded implicit or dotted table or array of tables: it has no span of its own but its contents have text.</summary>
-    Loaded = 32
+    Loaded = 32,
+    /// <summary>The node's key was renamed; saving rewrites every source spelling of it.</summary>
+    KeyRenamed = 64
 }
 
 /// <summary>
@@ -27,6 +29,7 @@ internal enum TomlNodeState : byte {
 /// A loaded document can be read from several threads at once; lazily built caches are computed idempotently. Editing
 /// is not thread-safe.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public abstract class TomlNode {
     /// <summary>
     /// The parent node, or the document for the root and for a node not yet added to a container. One field serves
@@ -63,16 +66,17 @@ public abstract class TomlNode {
     public abstract TomlNodeKind Kind { get; }
 
     /// <summary>Gets the table, array or array of tables that holds the node, or <see langword="null"/> for the root and removed nodes.</summary>
+    [PowerForge.Fluent.NoFluent]
     public TomlNode? Parent => (_state & TomlNodeState.Detached) != 0 ? null : _parent;
 
     /// <summary>Gets the node's key in its parent table, or <see langword="null"/> for the root, array items and tables of an array of tables.</summary>
     public string? Key => _key;
 
     /// <summary>Gets where the node starts in the loaded text: its value, or the <c>[</c> of a header. Nodes added by editing have the default position.</summary>
-    public TomlPosition Start => _start < 0 ? default : _document.GetPosition(_start);
+    public OfficeTextPosition Start => _start < 0 ? default : _document.GetPosition(_start);
 
     /// <summary>Gets where the node ends (exclusive) in the loaded text. Nodes added by editing have the default position.</summary>
-    public TomlPosition End => _end < 0 ? default : _document.GetPosition(_end);
+    public OfficeTextPosition End => _end < 0 ? default : _document.GetPosition(_end);
 
     /// <summary>
     /// Gets where the node's key starts in the loaded text: its segment of the key/value pair or <c>[header]</c> that
@@ -80,10 +84,10 @@ public abstract class TomlNode {
     /// headers, its segment of the first such key. Quoted keys include their quotes. The root, array items, tables of an
     /// array of tables and nodes added by editing have the default position.
     /// </summary>
-    public TomlPosition KeyStart => TomlKeyLocator.TryFind(this, out int start, out _) ? _document.GetPosition(start) : default;
+    public OfficeTextPosition KeyStart => TomlKeyLocator.TryFind(this, out int start, out _) ? _document.GetPosition(start) : default;
 
     /// <summary>Gets where the node's key ends (exclusive) in the loaded text; see <see cref="KeyStart"/>.</summary>
-    public TomlPosition KeyEnd => TomlKeyLocator.TryFind(this, out _, out int end) ? _document.GetPosition(end) : default;
+    public OfficeTextPosition KeyEnd => TomlKeyLocator.TryFind(this, out _, out int end) ? _document.GetPosition(end) : default;
 
     internal bool IsSource => _start >= 0;
 
@@ -109,7 +113,7 @@ public abstract class TomlNode {
         }
     }
 
-    /// <summary>Gets the trailing comment set with <see cref="SetComment"/>; meaningful with <see cref="TomlNodeState.CommentChanged"/>.</summary>
+    /// <summary>Gets the trailing comment set with <see cref="SetTrailingComment"/>; meaningful with <see cref="TomlNodeState.CommentChanged"/>.</summary>
     internal string? ChangedComment => _document.GetChangedComment(this);
 
     /// <summary>Returns the node as a table.</summary>
@@ -149,7 +153,7 @@ public abstract class TomlNode {
     /// Reads the value as <typeparamref name="T"/>. Supported types are <see cref="string"/> (as <see cref="AsString"/>),
     /// <see cref="bool"/>, <see cref="int"/>, <see cref="long"/>, <see cref="double"/>, <see cref="float"/>,
     /// <see cref="decimal"/>, <see cref="TomlDateTime"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/> and
-    /// <see cref="TimeSpan"/> (time of day), plus <c>DateOnly</c> and <c>TimeOnly</c> on .NET 8 and later. Integers read
+    /// <see cref="TimeSpan"/> (time of day), plus <c>DateOnly</c> and <c>TimeOnly</c> on .NET 6 and later. Integers read
     /// as floating types; a float reads as an integer type only when it is whole and in range.
     /// </summary>
     /// <exception cref="InvalidOperationException">The node is a table or array.</exception>
@@ -215,15 +219,54 @@ public abstract class TomlNode {
     public IReadOnlyList<TomlQueryMatch> Query(string query) => TomlQuery.Query(this, query);
 
     /// <summary>
-    /// Gets the comments on the lines directly above the node (no blank line between), in source order, as the text after
-    /// <c>#</c>. Nodes added by editing have none.
+    /// Returns the path of this node from the document root, in the grammar <see cref="Select"/> reads; the root table
+    /// has the empty path. Keys that are not bare keys use the <c>["key"]</c> form.
     /// </summary>
-    public IReadOnlyList<string> LeadingComments => TomlTrivia.GetLeadingComments(this);
+    public string GetPath() => TomlSerializationErrors.PathOf(this);
+
+    /// <summary>
+    /// Enumerates this node and every node below it, depth first in document order: each table's values in key order,
+    /// each array's items and each array of tables' tables.
+    /// </summary>
+    public IEnumerable<TomlNode> Descendants() {
+        var stack = new Stack<TomlNode>();
+        stack.Push(this);
+        var children = new List<TomlNode>();
+        while (stack.Count > 0) {
+            TomlNode node = stack.Pop();
+            yield return node;
+            children.Clear();
+            switch (node) {
+                case TomlTable table:
+                    foreach (KeyValuePair<string, TomlNode> entry in table) children.Add(entry.Value);
+                    break;
+                case TomlArray array:
+                    foreach (TomlNode item in array) children.Add(item);
+                    break;
+                case TomlTableArray tables:
+                    foreach (TomlTable item in tables) children.Add(item);
+                    break;
+            }
+            for (int i = children.Count - 1; i >= 0; i--) stack.Push(children[i]);
+        }
+    }
+
+    /// <summary>
+    /// Gets whether editing changed this node or anything inside it since load. Nodes created by editing are always
+    /// modified; saving rewrites only modified nodes and copies the rest of the source unchanged.
+    /// </summary>
+    public bool IsModified => !IsLoaded || (_state & (TomlNodeState.Dirty | TomlNodeState.Changed | TomlNodeState.CommentChanged | TomlNodeState.KeyRenamed)) != 0;
+
+    /// <summary>
+    /// Gets the comments on the lines directly above the node (no blank line between), in source order, as the text after
+    /// <c>#</c> joined with line breaks, or <see langword="null"/> when there are none. Nodes added by editing have none.
+    /// </summary>
+    public string? LeadingComment => TomlTrivia.GetLeadingComments(this) is { Count: > 0 } lines ? string.Join("\n", lines) : null;
 
     /// <summary>
     /// Gets the comment at the end of the line where the node ends, as the text after <c>#</c>, or <see langword="null"/>.
     /// For a key/value pair or a table header that is the comment after it; a comment set with
-    /// <see cref="SetComment"/> is returned before the document is saved.
+    /// <c>TrailingComment(text)</c> is returned before the document is saved.
     /// </summary>
     public string? TrailingComment => (_state & TomlNodeState.CommentChanged) != 0 ? ChangedComment : TomlTrivia.GetTrailingComment(this);
 
@@ -234,7 +277,8 @@ public abstract class TomlNode {
     /// <param name="comment">The comment text without <c>#</c>. It cannot contain line breaks.</param>
     /// <exception cref="ArgumentException"><paramref name="comment"/> contains a line break or a control character.</exception>
     /// <exception cref="InvalidOperationException">The node is an array item, the root, an implicit or dotted table, or an array of tables.</exception>
-    public TomlNode SetComment(string? comment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal TomlNode SetTrailingComment(string? comment) {
         if (comment != null) {
             for (int i = 0; i < comment.Length; i++) {
                 if (TomlScalars.IsForbiddenControl(comment[i])) throw new ArgumentException("A comment cannot contain line breaks or control characters.", nameof(comment));

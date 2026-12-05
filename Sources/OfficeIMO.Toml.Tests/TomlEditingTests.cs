@@ -171,11 +171,11 @@ public class TomlEditingTests {
 
     [Fact]
     public void CommentsCanBeSetChangedAndRemoved() {
-        Assert.Equal("a = 1  # one\nb = 2  # two\n", Edit("a = 1  # one\nb = 2\n", doc => doc.Root["b"].SetComment("two")));
-        Assert.Equal("a = 1  # uno\n", Edit("a = 1  # one\n", doc => doc.Root["a"].SetComment("uno")));
-        Assert.Equal("a = 1\n", Edit("a = 1  # one\n", doc => doc.Root["a"].SetComment(null)));
-        Assert.Equal("[t] # table\n", Edit("[t]\n", doc => doc.Root["t"].SetComment("table")));
-        Assert.Throws<InvalidOperationException>(() => TomlDocument.Parse("a = [1]\n").Root["a"].AsArray()[0].SetComment("x"));
+        Assert.Equal("a = 1  # one\nb = 2  # two\n", Edit("a = 1  # one\nb = 2\n", doc => doc.Root["b"].TrailingComment("two")));
+        Assert.Equal("a = 1  # uno\n", Edit("a = 1  # one\n", doc => doc.Root["a"].TrailingComment("uno")));
+        Assert.Equal("a = 1\n", Edit("a = 1  # one\n", doc => doc.Root["a"].TrailingComment(null)));
+        Assert.Equal("[t] # table\n", Edit("[t]\n", doc => doc.Root["t"].TrailingComment("table")));
+        Assert.Throws<InvalidOperationException>(() => TomlDocument.Parse("a = [1]\n").Root["a"].AsArray()[0].TrailingComment("x"));
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class TomlEditingTests {
         doc.Root.Add("title", "Example");
         doc.Root.AddTable("owner").Add("dob", new DateTimeOffset(1979, 5, 27, 7, 32, 0, TimeSpan.FromHours(-8)));
         TomlTableArray products = doc.Root.AddTableArray("products");
-        products.AddTable().Add("name", "Hammer").SetComment("best seller");
+        products.AddTable().Add("name", "Hammer").TrailingComment("best seller");
         products.AddTable().Add("tags", new[] { "a", "b" });
         Assert.Equal(
             "title = \"Example\"\n\n[owner]\ndob = 1979-05-27T07:32:00-08:00\n\n[[products]]\nname = \"Hammer\" # best seller\n\n[[products]]\ntags = [\"a\", \"b\"]\n",
@@ -227,5 +227,52 @@ public class TomlEditingTests {
         Assert.False(doc.Remove("a.missing"));
         Assert.Equal("[a]\nlist = [10, 2, 3]\n\"dotted.key\" = 3\n[[p]]\nn = 2\n[b.c]\nd = \"new\"\n", doc.ToString());
         Assert.Throws<ArgumentException>(() => doc.Select("a..b"));
+    }
+
+    [Theory]
+    [InlineData("a = 1 # c\nb = 2\n", "", "a", "x", "x = 1 # c\nb = 2\n")]
+    [InlineData("srv.host = 'h'\nsrv.port = 1\n", "", "srv", "my srv", "\"my srv\".host = 'h'\n\"my srv\".port = 1\n")]
+    [InlineData("[a]\nx = 1\n[a.b]\ny = 2\n[[a.c]]\nz = 3\n", "", "a", "q", "[q]\nx = 1\n[q.b]\ny = 2\n[[q.c]]\nz = 3\n")]
+    [InlineData("[[p]]\nn = 1\n[[p]]\nn = 2\n[p.s]\nk = 1\n", "", "p", "r", "[[r]]\nn = 1\n[[r]]\nn = 2\n[r.s]\nk = 1\n")]
+    [InlineData("[a.b]\nx = 1\n", "", "a", "c", "[c.b]\nx = 1\n")]
+    [InlineData("t = { a.b = 1, c = 2 }\n", "t", "a", "z", "t = { z.b = 1, c = 2 }\n")]
+    [InlineData("[s]\nk.v = 1 # kept\n", "s.k", "v", "w", "[s]\nk.w = 1 # kept\n")]
+    public void RenamingAKeyRewritesEverySpellingOfIt(string toml, string table, string key, string newKey, string expected) {
+        Assert.Equal(expected, Edit(toml, doc => (table.Length == 0 ? doc.Root : (TomlTable)doc.Select(table)!).RenameKey(key, newKey)));
+    }
+
+    [Fact]
+    public void ARenamedKeyKeepsItsPlaceAndTracksAsModified() {
+        using TomlDocument doc = TomlDocument.Parse("a = 1\nb = 2\n[t]\nx = 1\n");
+        TomlNode renamed = doc.Root.RenameKey("a", "z");
+        Assert.Equal(new[] { "z", "b", "t" }, doc.Root.Keys);
+        Assert.Equal("z", renamed.GetPath());
+        Assert.True(renamed.IsModified);
+        Assert.False(doc.Root["b"].IsModified);
+        Assert.Throws<KeyNotFoundException>(() => doc.Root.RenameKey("a", "y"));
+        Assert.Throws<ArgumentException>(() => doc.Root.RenameKey("b", "z"));
+
+        // A renamed key in a table removed afterwards leaves no text behind.
+        ((TomlTable)doc.Root["t"]).RenameKey("x", "y");
+        doc.Root.Remove("t");
+        Assert.Equal("z = 1\nb = 2\n", doc.ToString());
+    }
+
+    [Fact]
+    public void DescendantsWalkTheTreeInDocumentOrderWithTheirPaths() {
+        using TomlDocument doc = TomlDocument.Parse("a = 1\n[t]\nx = [1, { y = 2 }]\n[[p]]\nq = 'r'\n");
+        Assert.Equal(new[] { "", "a", "t", "t.x", "t.x[0]", "t.x[1]", "t.x[1].y", "p", "p[0]", "p[0].q" },
+            doc.Root.Descendants().Select(node => node.GetPath()));
+        Assert.All(doc.Root.Descendants(), node => Assert.Same(node, doc.Select(node.GetPath()) ?? doc.Root));
+    }
+
+    [Fact]
+    public void MergeConflictsStayOnTheDocument() {
+        using TomlDocument doc = TomlDocument.Parse("log = 'info'\n");
+        Assert.Empty(doc.Diagnostics);
+        using TomlDocument overlay = TomlDocument.Parse("[log]\nlevel = 'debug'\n");
+        OfficeEditReport report = doc.Merge(overlay);
+        Assert.Equal(report.Diagnostics, doc.Diagnostics);
+        Assert.Equal(OfficeDiagnosticCodes.TomlMergeKindConflict, Assert.Single(doc.Diagnostics).Code);
     }
 }

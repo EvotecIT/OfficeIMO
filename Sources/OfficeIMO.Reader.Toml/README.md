@@ -45,7 +45,7 @@ Rows are emitted in document order, `ChunkRows` per chunk, with plain-text and M
 | `IncludeMarkdown` | `true` | Adds a Markdown table projection to each chunk. |
 | `MaxDepth` | `null` (64) | Maximum nesting of tables, arrays and inline tables, counting each key of a dotted key or header. |
 | `MaxNodes` | `null` (200,000) | Maximum tables, arrays and values in the document. |
-| `MaxScalarLength` | `null` (1,048,576) | Maximum source length of one string or key in UTF-16 code units, including its quotes (`TomlLoadOptions.MaxStringLength`). |
+| `MaxScalarLength` | `null` (1,048,576) | Maximum source length of one string or key in UTF-16 code units, including its quotes (`TomlLoadOptions.MaxScalarLength`). |
 | `LoadOptions` | `null` | Engine settings used as the base for the limits above, and the place to set `MaxInputBytes`. |
 
 ## Limits and diagnostics

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace OfficeIMO.Yaml.Configuration;
 
 /// <summary>A YAML file as an <see cref="IConfigurationSource"/>.</summary>
-public class YamlConfigurationSource : FileConfigurationSource {
+public sealed class YamlConfigurationSource : FileConfigurationSource {
     /// <summary>Builds the <see cref="YamlConfigurationProvider"/> for this source.</summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
     /// <returns>A <see cref="YamlConfigurationProvider"/>.</returns>
@@ -17,7 +17,7 @@ public class YamlConfigurationSource : FileConfigurationSource {
 /// Reads a YAML file into configuration keys. Mapping keys and sequence indexes are joined with <c>:</c>, scalars keep their
 /// decoded text, YAML nulls become empty strings, and aliases and <c>&lt;&lt;</c> merge keys are resolved.
 /// </summary>
-public class YamlConfigurationProvider : FileConfigurationProvider {
+public sealed class YamlConfigurationProvider : FileConfigurationProvider {
     /// <summary>Initializes a new instance with the specified source.</summary>
     /// <param name="source">The source settings.</param>
     public YamlConfigurationProvider(YamlConfigurationSource source) : base(source) { }

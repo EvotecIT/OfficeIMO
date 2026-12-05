@@ -24,7 +24,7 @@ public readonly struct YamlMappingEntry {
 /// <code>
 /// YamlMapping spec = document.Select("spec")!.AsMapping();
 /// spec["replicas"] = 3;                                // only the value's text changes
-/// spec.Add("paused", false).SetComment("rollout hold");
+/// spec.Add("paused", false).TrailingComment("rollout hold");
 /// spec.Remove("progressDeadlineSeconds");             // its comments and line go with it
 /// </code>
 /// </example>
@@ -265,7 +265,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// <returns>The added, replaced and removed paths and the findings of the merge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="overlay"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="overlay"/> is this mapping, or is inside or around it.</exception>
-    public YamlMergeReport Merge(YamlMapping overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
+    public OfficeEditReport Merge(YamlMapping overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
 
     /// <summary>Returns the position of the mapping's own entry with the key text, or -1. Merged keys are not counted.</summary>
     public int IndexOf(string key) {

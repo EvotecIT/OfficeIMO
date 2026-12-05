@@ -40,25 +40,25 @@ internal sealed class YamlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static YamlPatchReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) =>
+    public static OfficeEditReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) =>
         Atomically(document, PrepareJsonPatch(document, patch));
 
     public static string PreviewJsonPatch(YamlDocument document, YamlDocument patch) =>
         Preview(document, PrepareJsonPatch(document, patch));
 
-    public static YamlPatchReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
-        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+    public static OfficeEditReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
+        Func<YamlDocument, OfficeEditReport>? apply = PrepareMergePatch(document, patch);
         return apply is null
-            ? new YamlPatchReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>())
+            ? new OfficeEditReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>())
             : Atomically(document, apply);
     }
 
     public static string PreviewMergePatch(YamlDocument document, YamlDocument patch) {
-        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+        Func<YamlDocument, OfficeEditReport>? apply = PrepareMergePatch(document, patch);
         return apply is null ? string.Empty : Preview(document, apply);
     }
 
-    private static Func<YamlDocument, YamlPatchReport> PrepareJsonPatch(YamlDocument document, YamlDocument patch) {
+    private static Func<YamlDocument, OfficeEditReport> PrepareJsonPatch(YamlDocument document, YamlDocument patch) {
         RequireSeparatePatch(document, patch);
         List<Operation> operations = ReadOperations(patch);
         return target => {
@@ -68,9 +68,9 @@ internal sealed class YamlPatch {
         };
     }
 
-    private static Func<YamlDocument, YamlPatchReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
+    private static Func<YamlDocument, OfficeEditReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
         RequireSeparatePatch(document, patch);
-        if (patch.Documents.Count > 1) throw new YamlPatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
+        if (patch.Documents.Count > 1) throw new OfficePatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
         // An empty stream (an empty values file) changes nothing; a document holding null replaces the target with null.
         if (patch.Documents.Count == 0) return null;
         YamlNode value = patch.Documents[0].Root;
@@ -79,7 +79,7 @@ internal sealed class YamlPatch {
             try {
                 run.MergePatch(value);
             } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
-                throw new YamlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
+                throw new OfficePatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
         };
@@ -91,23 +91,23 @@ internal sealed class YamlPatch {
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
-    private static YamlPatchReport Atomically(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
+    private static OfficeEditReport Atomically(YamlDocument document, Func<YamlDocument, OfficeEditReport> apply) {
         using (YamlDocument copy = document.LoadCopy()) apply(copy);
         return apply(document);
     }
 
-    private static string Preview(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
+    private static string Preview(YamlDocument document, Func<YamlDocument, OfficeEditReport> apply) {
         using YamlDocument copy = document.LoadCopy();
         string before = copy.ToString();
         apply(copy);
         return OfficeUnifiedDiff.Create(before, copy.ToString());
     }
 
-    private YamlPatchReport Report() {
+    private OfficeEditReport Report() {
         var diagnostics = new List<OfficeDiagnostic>();
         IReadOnlyList<OfficeDiagnostic> all = _document.Diagnostics;
         for (int i = _diagnosticsBefore; i < all.Count; i++) diagnostics.Add(all[i]);
-        return new YamlPatchReport(_added, _replaced, _removed, diagnostics);
+        return new OfficeEditReport(_added, _replaced, _removed, diagnostics);
     }
 
     // ------------------------------------------------------------------ reading a JSON Patch
@@ -130,15 +130,15 @@ internal sealed class YamlPatch {
 
     private static List<Operation> ReadOperations(YamlDocument patch) {
         if (patch.Documents.Count != 1 || patch.Documents[0].Root.Resolved is not YamlSequence list) {
-            throw new YamlPatchException(-1, null, "A JSON Patch is one document holding an array of operations.", null);
+            throw new OfficePatchException(-1, null, "A JSON Patch is one document holding an array of operations.", null);
         }
         var operations = new List<Operation>(list._count);
         for (int i = 0; i < list._count; i++) {
-            if (list.ItemAt(i).Resolved is not YamlMapping item) throw new YamlPatchException(i, null, "The operation is not an object.", null);
+            if (list.ItemAt(i).Resolved is not YamlMapping item) throw new OfficePatchException(i, null, "The operation is not an object.", null);
             string name = Member(item, "op", i, null);
             string path = Member(item, "path", i, null);
             if (!JsonPatchOperations.TryParse(name, out JsonPatchOperationKind kind)) {
-                throw new YamlPatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
+                throw new OfficePatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
             }
             var operation = new Operation(i, kind, path, Pointer(path, i, path));
             if (JsonPatchOperations.NeedsFrom(kind)) {
@@ -146,7 +146,7 @@ internal sealed class YamlPatch {
                 operation.From = Pointer(from, i, path);
             }
             if (JsonPatchOperations.NeedsValue(kind)) {
-                if (!item.TryGetValue("value", out YamlNode? value)) throw new YamlPatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
+                if (!item.TryGetValue("value", out YamlNode? value)) throw new OfficePatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
                 operation.Value = value;
             }
             operations.Add(operation);
@@ -155,13 +155,13 @@ internal sealed class YamlPatch {
     }
 
     private static string Member(YamlMapping item, string name, int index, string? path) {
-        if (!item.TryGetValue(name, out YamlNode? node)) throw new YamlPatchException(index, path, "The operation has no '" + name + "' member.", null);
+        if (!item.TryGetValue(name, out YamlNode? node)) throw new OfficePatchException(index, path, "The operation has no '" + name + "' member.", null);
         if (node!.Resolved is YamlScalar scalar && scalar.TryGetKind(out YamlScalarKind kind) && kind == YamlScalarKind.String) return scalar.Value;
-        throw new YamlPatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
+        throw new OfficePatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
     }
 
     private static string[] Pointer(string pointer, int index, string path) =>
-        JsonPointer.Parse(pointer, out string? error) ?? throw new YamlPatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
+        JsonPointer.Parse(pointer, out string? error) ?? throw new OfficePatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
 
     // ------------------------------------------------------------------ applying a JSON Patch
 
@@ -353,7 +353,7 @@ internal sealed class YamlPatch {
         // copy is written for this document's schema and held in a document read under it, so the merge reads every key
         // and value (010 or yes under YAML 1.1) as this document will.
         var overlay = (YamlMapping)Copy(patchMapping, flow: false, comments: true, 0);
-        YamlMergeReport merged;
+        OfficeEditReport merged;
         using (YamlDocument holder = YamlDocument.Parse("{}\n", new YamlLoadOptions { Schema = Schema })) {
             holder.Documents[0].Root = overlay;
             merged = YamlMerge.Merge(target, overlay, new YamlMergeOptions { NullRemovesKey = true, MergePatch = true });
@@ -464,6 +464,6 @@ internal sealed class YamlPatch {
         return pointer.ToString();
     }
 
-    private static YamlPatchException Fail(Operation operation, string message, Exception? inner = null) =>
-        inner as YamlPatchException ?? new YamlPatchException(operation.Index, operation.Path, message, inner);
+    private static OfficePatchException Fail(Operation operation, string message, Exception? inner = null) =>
+        inner as OfficePatchException ?? new OfficePatchException(operation.Index, operation.Path, message, inner);
 }

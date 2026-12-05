@@ -15,9 +15,12 @@ public interface ITomlTypeInfoResolver {
 /// </summary>
 public sealed class TomlSerializerOptions {
     private readonly ConcurrentDictionary<Type, TomlTypeInfo> _cache = new ConcurrentDictionary<Type, TomlTypeInfo>();
+    private readonly OfficeIMO.Core.Internal.OfficeOptionList<TomlConverter> _converters;
     private OfficeNamingPolicy? _namingPolicy;
     private OfficeIgnoreCondition _defaultIgnoreCondition;
+    private OfficeUnmappedMemberHandling _unmappedMemberHandling;
     private TomlNullHandling _nullHandling;
+    private TomlReaderOptions? _readerOptions;
     private TomlLoadOptions? _loadOptions;
     private TomlWriterOptions? _writerOptions;
     private ITomlTypeInfoResolver? _resolver;
@@ -26,14 +29,18 @@ public sealed class TomlSerializerOptions {
 
     /// <summary>Creates options with the defaults.</summary>
     public TomlSerializerOptions() {
+        _converters = new OfficeIMO.Core.Internal.OfficeOptionList<TomlConverter>(() => _readOnly, ReadOnlyMessage);
     }
 
     /// <summary>Creates a writable copy of <paramref name="options"/>, including its resolver.</summary>
     public TomlSerializerOptions(TomlSerializerOptions options) {
         if (options is null) throw new ArgumentNullException(nameof(options));
+        _converters = new OfficeIMO.Core.Internal.OfficeOptionList<TomlConverter>(() => _readOnly, ReadOnlyMessage, options._converters);
         _namingPolicy = options._namingPolicy;
         _defaultIgnoreCondition = options._defaultIgnoreCondition;
         _nullHandling = options._nullHandling;
+        _unmappedMemberHandling = options._unmappedMemberHandling;
+        _readerOptions = options._readerOptions;
         _loadOptions = options._loadOptions;
         _writerOptions = options._writerOptions;
         _resolver = options._resolver;
@@ -52,6 +59,32 @@ public sealed class TomlSerializerOptions {
         set {
             CheckWritable();
             _namingPolicy = value;
+        }
+    }
+
+    /// <summary>
+    /// Gets the converters that read and write their types in place of the built-in handling and the
+    /// <see cref="TypeInfoResolver"/>. The first converter for a type wins. The list cannot change once the options are in use.
+    /// </summary>
+    public IList<TomlConverter> Converters => _converters;
+
+    private TomlConverter? FindConverter(Type type) {
+        foreach (TomlConverter converter in _converters) {
+            if (converter.Type == type) return converter;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Gets or sets what reading does with a key no property of the target type reads:
+    /// <see cref="OfficeUnmappedMemberHandling.Skip"/> (the default) or <see cref="OfficeUnmappedMemberHandling.Disallow"/>,
+    /// which fails with <see cref="TomlErrorCodes.UnmappedMember"/>. A polymorphic type's discriminator key is always read.
+    /// </summary>
+    public OfficeUnmappedMemberHandling UnmappedMemberHandling {
+        get => _unmappedMemberHandling;
+        set {
+            CheckWritable();
+            _unmappedMemberHandling = value;
         }
     }
 
@@ -85,13 +118,14 @@ public sealed class TomlSerializerOptions {
 
     /// <summary>
     /// Gets or sets the limits for overloads that read text, streams or text readers, or null for the defaults. Use
-    /// <see cref="TomlLoadOptions.UntrustedDefaults"/> for input from outside.
+    /// <see cref="TomlReaderOptions.UntrustedDefaults"/> for input from outside.
     /// </summary>
-    public TomlLoadOptions? LoadOptions {
-        get => _loadOptions;
+    public TomlReaderOptions? ReaderOptions {
+        get => _readerOptions;
         set {
             CheckWritable();
-            _loadOptions = value;
+            _readerOptions = value;
+            _loadOptions = value is null ? null : new TomlLoadOptions(value);
         }
     }
 
@@ -128,7 +162,7 @@ public sealed class TomlSerializerOptions {
         if (type is null) throw new ArgumentNullException(nameof(type));
         if (_cache.TryGetValue(type, out TomlTypeInfo? info)) return info;
         _readOnly = true;
-        info = TomlMetadataServices.TryCreateBuiltIn(type, this);
+        info = FindConverter(type)?.CreateTypeInfo(this) ?? TomlMetadataServices.TryCreateBuiltIn(type, this);
         if (info is null) {
             ITomlTypeInfoResolver? resolver = _resolver ?? _reflectionResolver;
             info = resolver?.GetTypeInfo(type, this);
@@ -162,7 +196,9 @@ public sealed class TomlSerializerOptions {
         return new NotSupportedException("The metadata resolver does not support " + name + ".");
     }
 
+    private const string ReadOnlyMessage = "The options are read-only because they are in use; create a copy with new TomlSerializerOptions(options) to change them.";
+
     private void CheckWritable() {
-        if (_readOnly) throw new InvalidOperationException("The options are read-only because they are in use; create a copy with new TomlSerializerOptions(options) to change them.");
+        if (_readOnly) throw new InvalidOperationException(ReadOnlyMessage);
     }
 }

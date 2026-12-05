@@ -33,7 +33,7 @@ public sealed class TomlReadOptions {
 
     /// <summary>
     /// Maximum source length of one string or key in UTF-16 code units, including its quotes. Maps to
-    /// <see cref="TomlLoadOptions.MaxStringLength"/>. <see langword="null"/> keeps the base value
+    /// <see cref="TomlLoadOptions.MaxScalarLength"/>. <see langword="null"/> keeps the base value
     /// (1,048,576 with <see cref="TomlLoadOptions.UntrustedDefaults"/>).
     /// </summary>
     public int? MaxScalarLength { get; set; }

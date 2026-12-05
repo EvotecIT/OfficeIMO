@@ -155,7 +155,7 @@ public sealed partial class TomlDocument {
     }
 
     /// <summary>Finds the line and column of an invalid byte, counting the UTF-16 code units decoded before it.</summary>
-    private static TomlPosition BytePosition(byte[] buffer, int start, int index) {
+    private static OfficeTextPosition BytePosition(byte[] buffer, int start, int index) {
         int line = 1, column = 1, offset = 0;
         for (int i = start; i < index && i < buffer.Length; i++) {
             byte b = buffer[i];
@@ -169,7 +169,7 @@ public sealed partial class TomlDocument {
                 column += units;
             }
         }
-        return new TomlPosition(offset, line, column);
+        return new OfficeTextPosition(offset, line, column);
     }
 
     private static TomlDocument Build(string text, bool byteOrderMark, TomlLoadOptions options, CancellationToken cancellationToken) {
@@ -191,7 +191,7 @@ public sealed partial class TomlDocument {
     }
 
     private static byte[] Grow(byte[] buffer, int count) {
-        if (count >= int.MaxValue - 64) throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 64, new TomlPosition(count, 0, 0));
+        if (count >= int.MaxValue - 64) throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 64, new OfficeTextPosition(count, 0, 0));
         byte[] larger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, int.MaxValue - 64));
         Buffer.BlockCopy(buffer, 0, larger, 0, count);
         ArrayPool<byte>.Shared.Return(buffer);
@@ -200,7 +200,7 @@ public sealed partial class TomlDocument {
 
     private static void CheckInputSize(int count, TomlLoadOptions options) {
         if (options.MaxInputBytes is long max && count > max) {
-            throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, new TomlPosition(max, 0, 0));
+            throw new TomlLimitExceededException(nameof(TomlLoadOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 }

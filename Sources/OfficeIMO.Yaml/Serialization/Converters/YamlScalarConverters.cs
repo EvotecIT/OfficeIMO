@@ -47,7 +47,7 @@ internal static class YamlScalarText {
     }
 }
 
-internal sealed class YamlStringConverter : YamlConverter<string> {
+internal sealed class YamlStringConverter : YamlCodec<string> {
     public static YamlStringConverter Instance { get; } = new YamlStringConverter();
 
     public override string Read(YamlEventCursor cursor, YamlReadState state) {
@@ -58,7 +58,7 @@ internal sealed class YamlStringConverter : YamlConverter<string> {
     public override void Write(YamlWriter writer, string value, YamlWriteState state) => writer.WriteScalar(value);
 }
 
-internal sealed class YamlBooleanConverter : YamlConverter<bool> {
+internal sealed class YamlBooleanConverter : YamlCodec<bool> {
     public static YamlBooleanConverter Instance { get; } = new YamlBooleanConverter();
 
     public override bool Read(YamlEventCursor cursor, YamlReadState state) {
@@ -72,49 +72,49 @@ internal sealed class YamlBooleanConverter : YamlConverter<bool> {
     public override void Write(YamlWriter writer, bool value, YamlWriteState state) => writer.WriteScalar(value);
 }
 
-internal sealed class YamlByteConverter : YamlConverter<byte> {
+internal sealed class YamlByteConverter : YamlCodec<byte> {
     public static YamlByteConverter Instance { get; } = new YamlByteConverter();
     public override byte Read(YamlEventCursor cursor, YamlReadState state) => (byte)YamlScalarText.ReadInteger(cursor, state, typeof(byte), byte.MinValue, byte.MaxValue);
     public override void Write(YamlWriter writer, byte value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlSByteConverter : YamlConverter<sbyte> {
+internal sealed class YamlSByteConverter : YamlCodec<sbyte> {
     public static YamlSByteConverter Instance { get; } = new YamlSByteConverter();
     public override sbyte Read(YamlEventCursor cursor, YamlReadState state) => (sbyte)YamlScalarText.ReadInteger(cursor, state, typeof(sbyte), sbyte.MinValue, sbyte.MaxValue);
     public override void Write(YamlWriter writer, sbyte value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlInt16Converter : YamlConverter<short> {
+internal sealed class YamlInt16Converter : YamlCodec<short> {
     public static YamlInt16Converter Instance { get; } = new YamlInt16Converter();
     public override short Read(YamlEventCursor cursor, YamlReadState state) => (short)YamlScalarText.ReadInteger(cursor, state, typeof(short), short.MinValue, short.MaxValue);
     public override void Write(YamlWriter writer, short value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlUInt16Converter : YamlConverter<ushort> {
+internal sealed class YamlUInt16Converter : YamlCodec<ushort> {
     public static YamlUInt16Converter Instance { get; } = new YamlUInt16Converter();
     public override ushort Read(YamlEventCursor cursor, YamlReadState state) => (ushort)YamlScalarText.ReadInteger(cursor, state, typeof(ushort), ushort.MinValue, ushort.MaxValue);
     public override void Write(YamlWriter writer, ushort value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlInt32Converter : YamlConverter<int> {
+internal sealed class YamlInt32Converter : YamlCodec<int> {
     public static YamlInt32Converter Instance { get; } = new YamlInt32Converter();
     public override int Read(YamlEventCursor cursor, YamlReadState state) => (int)YamlScalarText.ReadInteger(cursor, state, typeof(int), int.MinValue, int.MaxValue);
     public override void Write(YamlWriter writer, int value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlUInt32Converter : YamlConverter<uint> {
+internal sealed class YamlUInt32Converter : YamlCodec<uint> {
     public static YamlUInt32Converter Instance { get; } = new YamlUInt32Converter();
     public override uint Read(YamlEventCursor cursor, YamlReadState state) => (uint)YamlScalarText.ReadInteger(cursor, state, typeof(uint), uint.MinValue, uint.MaxValue);
     public override void Write(YamlWriter writer, uint value, YamlWriteState state) => writer.WriteScalar((long)value);
 }
 
-internal sealed class YamlInt64Converter : YamlConverter<long> {
+internal sealed class YamlInt64Converter : YamlCodec<long> {
     public static YamlInt64Converter Instance { get; } = new YamlInt64Converter();
     public override long Read(YamlEventCursor cursor, YamlReadState state) => YamlScalarText.ReadInteger(cursor, state, typeof(long), long.MinValue, long.MaxValue);
     public override void Write(YamlWriter writer, long value, YamlWriteState state) => writer.WriteScalar(value);
 }
 
-internal sealed class YamlUInt64Converter : YamlConverter<ulong> {
+internal sealed class YamlUInt64Converter : YamlCodec<ulong> {
     public static YamlUInt64Converter Instance { get; } = new YamlUInt64Converter();
 
     public override ulong Read(YamlEventCursor cursor, YamlReadState state) {
@@ -133,7 +133,7 @@ internal sealed class YamlUInt64Converter : YamlConverter<ulong> {
     }
 }
 
-internal sealed class YamlBigIntegerConverter : YamlConverter<BigInteger> {
+internal sealed class YamlBigIntegerConverter : YamlCodec<BigInteger> {
     public static YamlBigIntegerConverter Instance { get; } = new YamlBigIntegerConverter();
 
     public override BigInteger Read(YamlEventCursor cursor, YamlReadState state) {
@@ -157,13 +157,13 @@ internal sealed class YamlBigIntegerConverter : YamlConverter<BigInteger> {
     }
 }
 
-internal sealed class YamlDoubleConverter : YamlConverter<double> {
+internal sealed class YamlDoubleConverter : YamlCodec<double> {
     public static YamlDoubleConverter Instance { get; } = new YamlDoubleConverter();
     public override double Read(YamlEventCursor cursor, YamlReadState state) => YamlScalarText.ReadDouble(cursor, state, typeof(double));
     public override void Write(YamlWriter writer, double value, YamlWriteState state) => writer.WriteScalar(value);
 }
 
-internal sealed class YamlSingleConverter : YamlConverter<float> {
+internal sealed class YamlSingleConverter : YamlCodec<float> {
     public static YamlSingleConverter Instance { get; } = new YamlSingleConverter();
 
     public override float Read(YamlEventCursor cursor, YamlReadState state) {
@@ -185,7 +185,7 @@ internal sealed class YamlSingleConverter : YamlConverter<float> {
     }
 }
 
-internal sealed class YamlDecimalConverter : YamlConverter<decimal> {
+internal sealed class YamlDecimalConverter : YamlCodec<decimal> {
     public static YamlDecimalConverter Instance { get; } = new YamlDecimalConverter();
 
     public override decimal Read(YamlEventCursor cursor, YamlReadState state) {
@@ -206,7 +206,7 @@ internal sealed class YamlDecimalConverter : YamlConverter<decimal> {
     }
 }
 
-internal sealed class YamlCharConverter : YamlConverter<char> {
+internal sealed class YamlCharConverter : YamlCodec<char> {
     public static YamlCharConverter Instance { get; } = new YamlCharConverter();
 
     public override char Read(YamlEventCursor cursor, YamlReadState state) {
@@ -222,7 +222,7 @@ internal sealed class YamlCharConverter : YamlConverter<char> {
 /// <see cref="DateTime"/> as an ISO 8601 timestamp, plain like a YAML timestamp: <c>2024-05-01T08:30:00Z</c>. Fractions
 /// are written only when present, and the kind is kept: <c>Z</c> for UTC, an offset for local time, nothing for unspecified.
 /// </summary>
-internal sealed class YamlDateTimeConverter : YamlConverter<DateTime> {
+internal sealed class YamlDateTimeConverter : YamlCodec<DateTime> {
     public const string Format = "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK";
     public static YamlDateTimeConverter Instance { get; } = new YamlDateTimeConverter();
 
@@ -242,7 +242,7 @@ internal sealed class YamlDateTimeConverter : YamlConverter<DateTime> {
 }
 
 /// <summary><see cref="DateTimeOffset"/> as an ISO 8601 timestamp with its offset: <c>2024-05-01T08:30:00+02:00</c>.</summary>
-internal sealed class YamlDateTimeOffsetConverter : YamlConverter<DateTimeOffset> {
+internal sealed class YamlDateTimeOffsetConverter : YamlCodec<DateTimeOffset> {
     public const string Format = "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFzzz";
     public static YamlDateTimeOffsetConverter Instance { get; } = new YamlDateTimeOffsetConverter();
 
@@ -259,7 +259,7 @@ internal sealed class YamlDateTimeOffsetConverter : YamlConverter<DateTimeOffset
 /// <see cref="TimeSpan"/> in the invariant constant format, <c>[-][d.]hh:mm:ss[.fffffff]</c>. It is written as a string,
 /// so it is quoted where YAML 1.1 readers would take it for a sexagesimal number (<c>'12:30:00'</c>, but <c>08:30:00</c>).
 /// </summary>
-internal sealed class YamlTimeSpanConverter : YamlConverter<TimeSpan> {
+internal sealed class YamlTimeSpanConverter : YamlCodec<TimeSpan> {
     public static YamlTimeSpanConverter Instance { get; } = new YamlTimeSpanConverter();
 
     public override TimeSpan Read(YamlEventCursor cursor, YamlReadState state) {
@@ -273,7 +273,7 @@ internal sealed class YamlTimeSpanConverter : YamlConverter<TimeSpan> {
 }
 
 /// <summary><see cref="Guid"/> in the hyphenated <c>D</c> format.</summary>
-internal sealed class YamlGuidConverter : YamlConverter<Guid> {
+internal sealed class YamlGuidConverter : YamlCodec<Guid> {
     public static YamlGuidConverter Instance { get; } = new YamlGuidConverter();
 
     public override Guid Read(YamlEventCursor cursor, YamlReadState state) {
@@ -286,7 +286,7 @@ internal sealed class YamlGuidConverter : YamlConverter<Guid> {
 }
 
 /// <summary><see cref="Uri"/> as its original string; relative URIs are allowed.</summary>
-internal sealed class YamlUriConverter : YamlConverter<Uri> {
+internal sealed class YamlUriConverter : YamlCodec<Uri> {
     public static YamlUriConverter Instance { get; } = new YamlUriConverter();
 
     public override Uri Read(YamlEventCursor cursor, YamlReadState state) {
@@ -299,7 +299,7 @@ internal sealed class YamlUriConverter : YamlConverter<Uri> {
 }
 
 /// <summary>A byte array as a base64 scalar tagged <c>!!binary</c>, the YAML binary type. Reading accepts it with or without the tag.</summary>
-internal sealed class YamlByteArrayConverter : YamlConverter<byte[]> {
+internal sealed class YamlByteArrayConverter : YamlCodec<byte[]> {
     public const string BinaryTag = YamlSchemaResolver.TagPrefix + "binary";
     public static YamlByteArrayConverter Instance { get; } = new YamlByteArrayConverter();
 
@@ -322,10 +322,10 @@ internal sealed class YamlByteArrayConverter : YamlConverter<byte[]> {
 #if !NET6_0_OR_GREATER
 /// <summary>
 /// <c>DateOnly</c> and <c>TimeOnly</c> for the .NET Standard and .NET Framework builds, which cannot name those types
-/// but run on .NET 6 or later when an application targets an older framework than this package's .NET 8 build. The
-/// formats match the .NET 8 converters; the parse method is found by reflection, which those builds do not trim.
+/// but run on .NET 6 or later when an application targets an older framework than this package's .NET 10 build. The
+/// formats match the .NET 10 converters; the parse method is found by reflection, which those builds do not trim.
 /// </summary>
-internal sealed class YamlFormattedValueConverter<T> : YamlConverter<T> where T : IFormattable {
+internal sealed class YamlFormattedValueConverter<T> : YamlCodec<T> where T : IFormattable {
     private readonly string _format;
     private readonly bool _plain;
     private readonly System.Reflection.MethodInfo _parse;
@@ -369,7 +369,7 @@ internal sealed class YamlFormattedValueConverter<T> : YamlConverter<T> where T 
 
 #if NET6_0_OR_GREATER
 /// <summary><see cref="DateOnly"/> as an ISO 8601 date, plain like a YAML timestamp: <c>2024-05-01</c>.</summary>
-internal sealed class YamlDateOnlyConverter : YamlConverter<DateOnly> {
+internal sealed class YamlDateOnlyConverter : YamlCodec<DateOnly> {
     public static YamlDateOnlyConverter Instance { get; } = new YamlDateOnlyConverter();
 
     public override DateOnly Read(YamlEventCursor cursor, YamlReadState state) {
@@ -386,7 +386,7 @@ internal sealed class YamlDateOnlyConverter : YamlConverter<DateOnly> {
 }
 
 /// <summary><see cref="TimeOnly"/> as <c>HH:mm:ss[.fffffff]</c>, written as a string, so it is quoted where YAML 1.1 readers would take it for a number.</summary>
-internal sealed class YamlTimeOnlyConverter : YamlConverter<TimeOnly> {
+internal sealed class YamlTimeOnlyConverter : YamlCodec<TimeOnly> {
     public static YamlTimeOnlyConverter Instance { get; } = new YamlTimeOnlyConverter();
 
     public override TimeOnly Read(YamlEventCursor cursor, YamlReadState state) {
@@ -401,7 +401,7 @@ internal sealed class YamlTimeOnlyConverter : YamlConverter<TimeOnly> {
 #endif
 
 /// <summary>A nullable value type: null when the node is null, otherwise the underlying type's value.</summary>
-internal sealed class YamlNullableConverter<T> : YamlConverter<T?> where T : struct {
+internal sealed class YamlNullableConverter<T> : YamlCodec<T?> where T : struct {
     private YamlTypeInfo<T>? _underlying;
 
     public override void Configure(YamlSerializerOptions options) => _underlying = (YamlTypeInfo<T>)options.GetTypeInfo(typeof(T));
