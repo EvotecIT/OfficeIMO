@@ -371,6 +371,19 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
+            // Numbers and dates go to their writers unboxed; the table-header check they would skip does not run while
+            // buffered cells are replayed.
+            if (_materializingPendingCellValueDirectSaveBuffer || _excelDocument.IsMaterializingDeferredDataSetImport) {
+                if (cell.Kind == ExcelBufferedCellKind.Number) {
+                    CellDoubleValueCore(row, column, cell.NumberValue);
+                    return;
+                }
+                if (cell.Kind == ExcelBufferedCellKind.DateTime) {
+                    CellDateTimeValueCore(row, column, cell.DateTimeValue);
+                    return;
+                }
+            }
+
             ApplyPendingDirectCellValueToDom(row, column, cell.ToValue());
         }
 
