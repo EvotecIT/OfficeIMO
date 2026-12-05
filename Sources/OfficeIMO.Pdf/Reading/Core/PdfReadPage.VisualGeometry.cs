@@ -538,11 +538,14 @@ public sealed partial class PdfReadPage {
                 return false;
             }
 
-            destination.AddRange(OfficeGeometry.CreateQuadraticBezierPoints(
-                transformedStart,
-                control,
-                transformedEnd,
-                24));
+            ReserveCurvePoints(destination);
+            for (int i = 1; i <= CurveSegments; i++) {
+                double t = i / (double)CurveSegments;
+                double inverse = 1D - t;
+                destination.Add(new OfficePoint(
+                    (inverse * inverse * transformedStart.X) + (2D * inverse * t * control.X) + (t * t * transformedEnd.X),
+                    (inverse * inverse * transformedStart.Y) + (2D * inverse * t * control.Y) + (t * t * transformedEnd.Y)));
+            }
             return true;
         }
 
@@ -568,13 +571,33 @@ public sealed partial class PdfReadPage {
                 return false;
             }
 
-            destination.AddRange(OfficeGeometry.CreateCubicBezierPoints(
-                transformedStart,
-                control1,
-                control2,
-                transformedEnd,
-                24));
+            // Same sampling as OfficeGeometry.CreateCubicBezierPoints, written straight into the contour.
+            ReserveCurvePoints(destination);
+            for (int i = 1; i <= CurveSegments; i++) {
+                double t = i / (double)CurveSegments;
+                double inverse = 1D - t;
+                double inverseSquared = inverse * inverse;
+                double tSquared = t * t;
+                destination.Add(new OfficePoint(
+                    (inverseSquared * inverse * transformedStart.X) +
+                    (3D * inverseSquared * t * control1.X) +
+                    (3D * inverse * tSquared * control2.X) +
+                    (tSquared * t * transformedEnd.X),
+                    (inverseSquared * inverse * transformedStart.Y) +
+                    (3D * inverseSquared * t * control1.Y) +
+                    (3D * inverse * tSquared * control2.Y) +
+                    (tSquared * t * transformedEnd.Y)));
+            }
             return true;
+        }
+
+        private const int CurveSegments = 24;
+
+        private static void ReserveCurvePoints(List<OfficePoint> destination) {
+            int required = destination.Count + CurveSegments;
+            if (destination.Capacity < required) {
+                destination.Capacity = Math.Max(required, destination.Capacity * 2);
+            }
         }
 
         private static bool TryTransformAndReserve(

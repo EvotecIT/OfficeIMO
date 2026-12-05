@@ -128,6 +128,8 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfImagePlacement> imagePlacements = !includeImages ? Array.Empty<PdfImagePlacement>() : analysis is not null
             ? pageAnalysis.ImagePlacements
             : page.GetImagePlacements(pageNumber, cancellationToken);
+        Dictionary<PdfImagePlacement, PdfUnderstandingImageRegion>? imageRegionsByPlacement =
+            includeImages ? IndexImageRegions(pageAnalysis.ImageRegions) : null;
         foreach (var image in includeImages
             ? page.GetImages(pageNumber, imagePlacements, indexedSoftMaskMemo, cancellationToken)
             : Array.Empty<PdfExtractedImage>()) {
@@ -135,7 +137,7 @@ public sealed partial class PdfLogicalPage {
             var logicalImage = new PdfLogicalImage(
                 image,
                 matchingPlacements,
-                MatchImageRegions(matchingPlacements, pageAnalysis.ImageRegions));
+                MatchImageRegions(matchingPlacements, imageRegionsByPlacement));
             images.Add(logicalImage);
             elements.Add(logicalImage);
         }
