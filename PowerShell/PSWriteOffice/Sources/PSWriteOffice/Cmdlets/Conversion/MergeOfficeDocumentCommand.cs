@@ -12,10 +12,10 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// document for Document input. PassThruReport returns the native report for PDF file merges and one report per
 /// overlay for YAML and TOML merges. Native merge options determine which content is imported.</para>
 /// <para>YAML inputs (.yaml and .yml mix freely) are overlaid in order onto the first file or the live document, the way
-/// Helm combines values files: mappings merge key by key, sequences follow the Sequences option ('Replace', 'Append',
+/// Helm combines values files: mappings merge key by key, sequences follow the Lists option ('Replace', 'Append',
 /// or @{ MergeByKey = 'name' }), and only the lines the merge changes differ from the base file.</para>
 /// <para>TOML inputs are overlaid the same way, as layered pyproject.toml, Cargo.toml or tool settings combine: tables
-/// merge key by key whatever their syntax, arrays and arrays of tables follow the Arrays option in the same three forms
+/// merge key by key whatever their syntax, arrays and arrays of tables follow the Lists option in the same three forms
 /// (@{ MergeByKey = 'name' } matches [[package]] tables by name), and the base keeps its comments and layout. A value
 /// that changes kind, such as a table over a string, takes the overlay's value and is reported in the merge report.</para>
 /// <example>
@@ -36,14 +36,14 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// </example>
 /// <example>
 ///   <summary>Update [[plugin]] tables by name and add new ones.</summary>
-///   <code>Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Arrays = @{ MergeByKey = 'name' } }</code>
+///   <code>Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Lists = @{ MergeByKey = 'name' } }</code>
 /// </example>
 /// <example>
 ///   <summary>Append files to a caller-owned proposal.</summary>
 ///   <code>Merge-OfficeDocument -Document $proposal -Path ./scope.docx, ./pricing.docx -OutputPath ./proposal.docx</code>
 /// </example>
 [Cmdlet("Merge", "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(FileInfo), typeof(OfficeIMO.Word.WordDocument), typeof(OfficeIMO.Excel.ExcelDocument), typeof(OfficeIMO.Pdf.PdfMergeReport), typeof(OfficeIMO.Yaml.YamlMergeReport), typeof(OfficeIMO.Toml.TomlMergeReport))]
+[OutputType(typeof(FileInfo), typeof(OfficeIMO.Word.WordDocument), typeof(OfficeIMO.Excel.ExcelDocument), typeof(OfficeIMO.Pdf.PdfMergeReport), typeof(OfficeIMO.Yaml.OfficeEditReport), typeof(OfficeIMO.Toml.OfficeEditReport))]
 public sealed class MergeOfficeDocumentCommand : PSCmdlet {
     private readonly List<string> _inputs = new();
     private object? _document;

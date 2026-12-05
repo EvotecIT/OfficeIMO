@@ -49,7 +49,7 @@ PSWriteOffice's YAML commands are built on the same public API, with `Yaml` as t
 | `Import-OfficeYaml -Path` / `Export-OfficeYaml -InputObject -Path` | Objects from and to files through the serializer, with the same parameters as the text commands |
 | `ConvertFrom-OfficeYaml` / `ConvertTo-OfficeYaml` | Text to objects and objects to text, following PowerShell's `ConvertFrom-Json`/`ConvertTo-Json` pattern: `-AsHashtable` (ordered), `-Depth`, `-NoEnumerate`, plus `-AllDocuments` for streams and `-Schema` (`Failsafe` keeps every scalar a string) |
 | `Test-OfficeYaml` | Validate without changing the file. Returns `$true`/`$false` like `Test-Json`; `-Detailed` returns the error code, 1-based line and column, and the load diagnostics |
-| `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `YamlMergeReport` per overlay |
+| `Merge-OfficeDocument` | The shared cross-format command; for YAML (`.yaml` and `.yml`) it overlays files or a live document with the [merge](#merging) rules, and `-PassThruReport` writes one `OfficeEditReport` per overlay |
 
 Typical script:
 
@@ -160,7 +160,7 @@ Layered configuration is a common YAML job: Helm values overlays, per-environmen
 ```csharp
 using var baseDoc = YamlDocument.Load("values.yaml");
 using var prod = YamlDocument.Load("values.prod.yaml");
-YamlMergeReport report = baseDoc.Merge(prod);
+OfficeEditReport report = baseDoc.Merge(prod);
 baseDoc.Save("values.merged.yaml");
 ```
 
@@ -168,7 +168,7 @@ baseDoc.Save("values.merged.yaml");
 - **Mappings** merge key by key, recursively.
 - **Scalars:** overlay scalars replace base scalars through the normal assignment rule, so an equal value keeps the base spelling.
 - **New keys** from the overlay are appended with the overlay's comments and in the base document's inferred style.
-- **Sequences** follow `YamlMergeOptions.Sequences`:
+- **Sequences** follow `YamlMergeOptions.Lists`:
   - `Replace` is the default and matches Helm and `yq`'s `*` operator.
   - `Append` appends the overlay's items.
   - `MergeByKey(keyName)` merges items whose mapping has the same key value (for example containers by `name`) and appends the rest.
@@ -181,7 +181,7 @@ baseDoc.Save("values.merged.yaml");
 - **Merge keys:** the overlay is read through its typed view, so the entries its `<<` keys provide count as its own. In the base, a key only a merge provides gets an entry of its own; merged mappings are never edited or flattened.
 - **Aliases that cannot follow their anchor:** an overlay alias whose anchored node merged into an existing base node, or that would come before its anchor in the base, is written as a copy of the anchored node and reported (`yaml-merge-alias-expanded`), because the merged base node no longer holds the overlay's value.
 - **Empty overlay documents** change nothing. With `NullRemovesKey`, a null for a key the base lacks adds nothing. A key that a null cannot remove (a merge provides it, or aliases refer into it) stays and is reported (`yaml-merge-key-not-removed`).
-- **`YamlMergeReport`** lists every added, replaced and removed path, plus diagnostics for conflicts (`yaml-merge-kind-conflict`), alias edits (`yaml-aliased-node-edited`) and renamed anchors (`yaml-merge-anchor-renamed`). `Merge-OfficeDocument -PassThruReport` writes it to the pipeline.
+- **`OfficeEditReport`** lists every added, replaced and removed path, plus diagnostics for conflicts (`yaml-merge-kind-conflict`), alias edits (`yaml-aliased-node-edited`) and renamed anchors (`yaml-merge-anchor-renamed`). `Merge-OfficeDocument -PassThruReport` writes it to the pipeline.
 - **Qualification:** committed base and overlay pairs (`Sources/OfficeIMO.TestAssets/Yaml/Merge`) must change only the lines the report accounts for, load in YamlDotNet to the result of an independent Helm-rules merge of YamlDotNet-loaded data, load alike in SharpYaml, and merge to the same bytes every time.
 
 ### Patching
@@ -195,7 +195,7 @@ baseDoc.Save("values.merged.yaml");
 - **Aliases and merge keys** keep the editing rules: a patch through an alias edits the anchored node and is reported as `yaml-aliased-node-edited`; setting a key that only a merge provides adds an own entry; removing such a key, or a merge patch null for it, fails, because merged mappings are never edited. Removing or replacing a node that aliases use fails, and a `move` that leaves an alias before its anchor fails.
 - **`test`** compares as JSON: mappings by their typed view regardless of order, sequences item by item, numbers by value (`2` equals `2.0`), other scalars by kind and value, so `"10"` does not equal `10`.
 - **Merge patch** delegates to `YamlMerge` with `NullRemovesKey` and an internal merge-patch mode: copied patch objects drop their null members, kind changes are not reported as conflicts, and an edit the merge would only report fails instead. A patch object over a root that is not a mapping replaces it first; a patch that is not an object replaces the root unless equal.
-- **`YamlPatchReport`** has the shape of `YamlMergeReport`: added, replaced and removed paths in the `Select` grammar, and the diagnostics the edits recorded.
+- **`OfficeEditReport`** has the shape of `OfficeEditReport`: added, replaced and removed paths in the `Select` grammar, and the diagnostics the edits recorded.
 
 ### Writer
 

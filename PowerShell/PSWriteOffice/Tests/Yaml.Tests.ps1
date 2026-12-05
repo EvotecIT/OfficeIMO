@@ -119,18 +119,18 @@ Describe 'YAML document commands' {
         [IO.File]::ReadAllText($output) | Should -BeExactly (Join-YamlLines "`n" @('# defaults', 'image:', "  tag: '1.27'   # overridden per environment", 'ports: [443]'))
     }
 
-    It 'binds the Sequences merge mode from a script form' {
+    It 'binds the Lists merge mode from a script form' {
         $base = Join-Path $TestDrive 'containers.yaml'
         $overlay = Join-Path $TestDrive 'containers.prod.yaml'
         $output = Join-Path $TestDrive 'containers.merged.yaml'
         [IO.File]::WriteAllText($base, (Join-YamlLines "`n" @('containers:', '  - name: web', '    image: web:1', '    port: 80', '  - name: db', '    image: db:1')))
         [IO.File]::WriteAllText($overlay, (Join-YamlLines "`n" @('containers:', '  - name: web', '    image: web:2')))
 
-        Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -Options @{ Sequences = @{ MergeByKey = 'name' } }
+        Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -Options @{ Lists = @{ MergeByKey = 'name' } }
 
         # Replace would drop port and the db container; MergeByKey keeps both.
         [IO.File]::ReadAllText($output) | Should -BeExactly (Join-YamlLines "`n" @('containers:', '  - name: web', '    image: web:2', '    port: 80', '  - name: db', '    image: db:1'))
-        { Merge-OfficeDocument -Path $base, $overlay -OutputPath (Join-Path $TestDrive 'bad.yaml') -Options @{ Sequences = 'Sideways' } } | Should -Throw "*'Replace', 'Append'*"
+        { Merge-OfficeDocument -Path $base, $overlay -OutputPath (Join-Path $TestDrive 'bad.yaml') -Options @{ Lists = 'Sideways' } } | Should -Throw "*'Replace', 'Append'*"
     }
 }
 

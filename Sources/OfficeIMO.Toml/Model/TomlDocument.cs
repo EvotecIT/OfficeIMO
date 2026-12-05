@@ -90,7 +90,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// <c>pyproject.toml</c> or <c>Cargo.toml</c> with local or environment overrides. Tables merge key by key whatever
     /// their syntax (the root, <c>[header]</c> tables, tables made by dotted keys and inline tables); overlay values are
     /// assigned, so an equal value keeps this document's spelling and a changed one keeps its quoting where it can; arrays
-    /// and arrays of tables follow <see cref="TomlMergeOptions.Arrays"/>. Keys the overlay adds keep its spelling and its
+    /// and arrays of tables follow <see cref="TomlMergeOptions.Lists"/>. Keys the overlay adds keep its spelling and its
     /// comment at the end of the line, and are placed by the editing rules: key/value lines after the table's last pair,
     /// new tables as sections after its last section. The overlay is not changed, and saving writes only what the merge
     /// touched, so this document's comments and layout stay.
@@ -102,7 +102,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// key/value pairs, and other tables become <c>[header]</c> sections.</para>
     /// <para>When a value changes kind where tables merge, such as a table over a string or an array over a table, the
     /// overlay wins and the conflict is reported as a <c>toml-merge-kind-conflict</c> warning. Inside an array that
-    /// <see cref="TomlArrayMerge.Replace"/> replaces, items and their entries take the overlay's value whatever their kind,
+    /// <see cref="OfficeListMerge.Replace"/> replaces, items and their entries take the overlay's value whatever their kind,
     /// without a warning, since the overlay's array replaces the base's. Array values and arrays of tables are both arrays
     /// and merge as such; an array of tables that would receive items other than tables, or no items, is replaced by the
     /// overlay's array value.</para>
@@ -115,14 +115,14 @@ public sealed partial class TomlDocument : IDisposable {
     /// <code>
     /// using var lockFile = TomlDocument.Load("uv.lock");
     /// using var update = TomlDocument.Load("uv.update.lock");
-    /// TomlMergeReport report = lockFile.Merge(update, new TomlMergeOptions { Arrays = TomlArrayMerge.MergeByKey("name") });
+    /// OfficeEditReport report = lockFile.Merge(update, new TomlMergeOptions { Lists = OfficeListMerge.MergeByKey("name") });
     /// lockFile.Save();
     /// </code>
     /// </example>
     /// <returns>The added and replaced paths and the kind conflicts of the merge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="overlay"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="overlay"/> is this document.</exception>
-    public TomlMergeReport Merge(TomlDocument overlay, TomlMergeOptions? options = null) => TomlMerge.Merge(this, overlay, options);
+    public OfficeEditReport Merge(TomlDocument overlay, TomlMergeOptions? options = null) => TomlMerge.Merge(this, overlay, options);
 
     /// <summary>
     /// Applies an RFC 6902 JSON Patch given as JSON text: an array of <c>add</c>, <c>remove</c>, <c>replace</c>,
@@ -154,7 +154,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// <returns>The added, replaced and removed paths.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="OfficePatchException">The patch is not valid JSON, is malformed, or an operation fails; the document is unchanged.</exception>
-    public TomlPatchReport ApplyJsonPatch(string patch) => TomlPatch.ApplyJsonPatch(this, patch);
+    public OfficeEditReport ApplyJsonPatch(string patch) => TomlPatch.ApplyJsonPatch(this, patch);
 
     /// <summary>
     /// Applies an RFC 7386 JSON Merge Patch given as JSON text: an object whose members merge into the root table, where
@@ -170,7 +170,7 @@ public sealed partial class TomlDocument : IDisposable {
     /// <returns>The added, replaced and removed paths.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="OfficePatchException">The patch is not a valid JSON object or cannot be applied; the document is unchanged.</exception>
-    public TomlPatchReport ApplyMergePatch(string patch) => TomlPatch.ApplyMergePatch(this, patch);
+    public OfficeEditReport ApplyMergePatch(string patch) => TomlPatch.ApplyMergePatch(this, patch);
 
     /// <summary>
     /// Previews an RFC 6902 JSON Patch against the current document, including pending edits. The preview leaves the

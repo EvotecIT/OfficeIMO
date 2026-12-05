@@ -26,7 +26,7 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// <example><summary>Preview the changes a patch would make to the configuration file.</summary>
 /// <code>Update-OfficeToml -Document $document -MergePatch @{ project = @{ version = '1.5.0' } } -Preview</code></example>
 [Cmdlet(VerbsData.Update, "OfficeToml", DefaultParameterSetName = JsonPatchSet)]
-[OutputType(typeof(TomlPatchReport), typeof(string))]
+[OutputType(typeof(OfficeEditReport), typeof(string))]
 public sealed class UpdateOfficeTomlCommand : OfficeDocumentCmdlet<TomlDocument> {
     private const string JsonPatchSet = "JsonPatch";
     private const string MergePatchSet = "MergePatch";
@@ -52,7 +52,7 @@ public sealed class UpdateOfficeTomlCommand : OfficeDocumentCmdlet<TomlDocument>
         TomlDocument document = GetDocument();
         bool merge = ParameterSetName == MergePatchSet;
         object input = merge ? MergePatch : JsonPatch;
-        TomlPatchReport report;
+        OfficeEditReport report;
         try {
             object patch = input is PSObject wrapped ? wrapped.BaseObject : input;
             string json;

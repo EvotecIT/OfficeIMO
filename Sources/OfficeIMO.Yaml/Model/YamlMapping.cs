@@ -265,7 +265,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// <returns>The added, replaced and removed paths and the findings of the merge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="overlay"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="overlay"/> is this mapping, or is inside or around it.</exception>
-    public YamlMergeReport Merge(YamlMapping overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
+    public OfficeEditReport Merge(YamlMapping overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
 
     /// <summary>Returns the position of the mapping's own entry with the key text, or -1. Merged keys are not counted.</summary>
     public int IndexOf(string key) {

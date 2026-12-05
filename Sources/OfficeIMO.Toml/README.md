@@ -70,12 +70,12 @@ New text uses the document's line endings. Text written by OfficeIMO stays reada
 ```csharp
 using var config = TomlDocument.Load("pyproject.toml");
 using var local = TomlDocument.Load("pyproject.local.toml");
-TomlMergeReport report = config.Merge(local);
+OfficeEditReport report = config.Merge(local);
 config.Save();
 // report.Added, report.Replaced: paths such as tool.ruff.line-length
 ```
 
-`TomlMergeOptions.Arrays` chooses how arrays combine: `TomlArrayMerge.Replace` (the default), `Append`, or `MergeByKey("name")` to match `[[package]]` tables of a lock file by name and append the rest. When a value changes kind, such as a table over a string, the overlay wins and `report.Diagnostics` lists a `toml-merge-kind-conflict` warning. TOML has no null, so where tables merge an overlay cannot remove a key; only a replaced array drops the items, and keys of table items, that the overlay's array lacks.
+`TomlMergeOptions.Lists` chooses how arrays combine: `OfficeListMerge.Replace` (the default), `Append`, or `MergeByKey("name")` to match `[[package]]` tables of a lock file by name and append the rest. When a value changes kind, such as a table over a string, the overlay wins and `report.Diagnostics` lists a `toml-merge-kind-conflict` warning. TOML has no null, so where tables merge an overlay cannot remove a key; only a replaced array drops the items, and keys of table items, that the overlay's array lacks.
 
 `ApplyJsonPatch` applies an [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) JSON Patch and `ApplyMergePatch` an [RFC 7386](https://www.rfc-editor.org/rfc/rfc7386) JSON Merge Patch, both given as JSON text, through the same editing operations, so only the patched lines change:
 
@@ -89,14 +89,14 @@ string patch = """
     ]
     """;
 Console.Write(project.PreviewJsonPatch(patch));
-TomlPatchReport report = project.ApplyJsonPatch(patch);
+OfficeEditReport report = project.ApplyJsonPatch(patch);
 project.ApplyMergePatch("""{ "tool": { "ruff": { "line-length": 100, "exclude": null } } }""");
 project.Save();
 ```
 
 `PreviewJsonPatch` and `PreviewMergePatch` run on a copy of the current document, including pending edits. They return a unified diff, or an empty string when the two versions have identical text.
 
-RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `OfficePatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `TomlPatchReport` lists the added, replaced and removed paths.
+RFC 6901 pointers address tables by key and arrays and arrays of tables by index. A patch is all or nothing: a failed `test`, a pointer to nothing or an edit that cannot be made throws `OfficePatchException` and leaves the document unchanged. Objects become `[header]` tables and arrays of objects `[[header]]` arrays of tables (inline tables inside inline tables and arrays), and an array of tables takes new tables only at its end. TOML has no null, so a null value fails a JSON Patch, while a merge patch null removes the key. `OfficeEditReport` lists the added, replaced and removed paths.
 
 ### Validating with JSON Schema
 

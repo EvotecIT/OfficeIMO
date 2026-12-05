@@ -120,7 +120,7 @@ Get-ChildItem ./deploy -Recurse -Filter *.yaml | Test-OfficeYaml -Detailed |
 | `YamlReaderOptions` | `YamlReader`, the serializer | `Schema`, `Strict`, `IncludeComments`, limits; `UntrustedDefaults` |
 | `YamlSaveOptions` | `Save`, `SaveAsync` | `Reformat`, `WriterOptions` |
 | `YamlWriterOptions` | `YamlWriter`, the serializer | `MappingIndent`, `SequenceIndent`, `SequenceDashOffset`, `NewLine` |
-| `YamlMergeOptions` | `Merge` | `Sequences`, `NullRemovesKey` |
+| `YamlMergeOptions` | `Merge` | `Lists`, `NullRemovesKey` |
 
 The default `Core` schema resolves `null`, `true`/`false`, integers and floats. `Yaml11` adds `yes`/`no`/`on`/`off`, `0`-prefixed octals and sexagesimal numbers, and a `%YAML 1.1` directive selects it for that document. `Json` and `Failsafe` are stricter.
 

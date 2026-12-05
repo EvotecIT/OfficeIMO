@@ -1568,3 +1568,12 @@ override OfficeIMO.OfficeTextPosition.GetHashCode() -> int
 override OfficeIMO.OfficeTextPosition.ToString() -> string!
 static OfficeIMO.OfficeTextPosition.operator !=(OfficeIMO.OfficeTextPosition left, OfficeIMO.OfficeTextPosition right) -> bool
 static OfficeIMO.OfficeTextPosition.operator ==(OfficeIMO.OfficeTextPosition left, OfficeIMO.OfficeTextPosition right) -> bool
+OfficeIMO.OfficeEditReport
+OfficeIMO.OfficeEditReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeEditReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.OfficeEditReport.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeEditReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.OfficeListMerge
+static OfficeIMO.OfficeListMerge.Append.get -> OfficeIMO.OfficeListMerge!
+static OfficeIMO.OfficeListMerge.MergeByKey(string! keyName) -> OfficeIMO.OfficeListMerge!
+static OfficeIMO.OfficeListMerge.Replace.get -> OfficeIMO.OfficeListMerge!

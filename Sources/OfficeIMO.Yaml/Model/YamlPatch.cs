@@ -40,25 +40,25 @@ internal sealed class YamlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static YamlPatchReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) =>
+    public static OfficeEditReport ApplyJsonPatch(YamlDocument document, YamlDocument patch) =>
         Atomically(document, PrepareJsonPatch(document, patch));
 
     public static string PreviewJsonPatch(YamlDocument document, YamlDocument patch) =>
         Preview(document, PrepareJsonPatch(document, patch));
 
-    public static YamlPatchReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
-        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+    public static OfficeEditReport ApplyMergePatch(YamlDocument document, YamlDocument patch) {
+        Func<YamlDocument, OfficeEditReport>? apply = PrepareMergePatch(document, patch);
         return apply is null
-            ? new YamlPatchReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>())
+            ? new OfficeEditReport(new List<string>(), new List<string>(), new List<string>(), Array.Empty<OfficeDiagnostic>())
             : Atomically(document, apply);
     }
 
     public static string PreviewMergePatch(YamlDocument document, YamlDocument patch) {
-        Func<YamlDocument, YamlPatchReport>? apply = PrepareMergePatch(document, patch);
+        Func<YamlDocument, OfficeEditReport>? apply = PrepareMergePatch(document, patch);
         return apply is null ? string.Empty : Preview(document, apply);
     }
 
-    private static Func<YamlDocument, YamlPatchReport> PrepareJsonPatch(YamlDocument document, YamlDocument patch) {
+    private static Func<YamlDocument, OfficeEditReport> PrepareJsonPatch(YamlDocument document, YamlDocument patch) {
         RequireSeparatePatch(document, patch);
         List<Operation> operations = ReadOperations(patch);
         return target => {
@@ -68,7 +68,7 @@ internal sealed class YamlPatch {
         };
     }
 
-    private static Func<YamlDocument, YamlPatchReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
+    private static Func<YamlDocument, OfficeEditReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
         RequireSeparatePatch(document, patch);
         if (patch.Documents.Count > 1) throw new OfficePatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
         // An empty stream (an empty values file) changes nothing; a document holding null replaces the target with null.
@@ -91,23 +91,23 @@ internal sealed class YamlPatch {
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
-    private static YamlPatchReport Atomically(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
+    private static OfficeEditReport Atomically(YamlDocument document, Func<YamlDocument, OfficeEditReport> apply) {
         using (YamlDocument copy = document.LoadCopy()) apply(copy);
         return apply(document);
     }
 
-    private static string Preview(YamlDocument document, Func<YamlDocument, YamlPatchReport> apply) {
+    private static string Preview(YamlDocument document, Func<YamlDocument, OfficeEditReport> apply) {
         using YamlDocument copy = document.LoadCopy();
         string before = copy.ToString();
         apply(copy);
         return OfficeUnifiedDiff.Create(before, copy.ToString());
     }
 
-    private YamlPatchReport Report() {
+    private OfficeEditReport Report() {
         var diagnostics = new List<OfficeDiagnostic>();
         IReadOnlyList<OfficeDiagnostic> all = _document.Diagnostics;
         for (int i = _diagnosticsBefore; i < all.Count; i++) diagnostics.Add(all[i]);
-        return new YamlPatchReport(_added, _replaced, _removed, diagnostics);
+        return new OfficeEditReport(_added, _replaced, _removed, diagnostics);
     }
 
     // ------------------------------------------------------------------ reading a JSON Patch
@@ -353,7 +353,7 @@ internal sealed class YamlPatch {
         // copy is written for this document's schema and held in a document read under it, so the merge reads every key
         // and value (010 or yes under YAML 1.1) as this document will.
         var overlay = (YamlMapping)Copy(patchMapping, flow: false, comments: true, 0);
-        YamlMergeReport merged;
+        OfficeEditReport merged;
         using (YamlDocument holder = YamlDocument.Parse("{}\n", new YamlLoadOptions { Schema = Schema })) {
             holder.Documents[0].Root = overlay;
             merged = YamlMerge.Merge(target, overlay, new YamlMergeOptions { NullRemovesKey = true, MergePatch = true });

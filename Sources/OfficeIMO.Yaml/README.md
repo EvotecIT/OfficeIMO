@@ -109,7 +109,7 @@ The `officeimo yaml lint` and `officeimo yaml format` commands of [OfficeIMO.Too
 ```csharp
 using var values = YamlDocument.Load("values.yaml");
 using var production = YamlDocument.Load("values.prod.yaml");
-YamlMergeReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
+OfficeEditReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
 values.Save("values.merged.yaml");
 
 foreach (string path in report.Replaced) Console.WriteLine("changed " + path);   // image.tag, resources, ...
@@ -130,13 +130,13 @@ the merged file differs from `values.yaml` only in `tag`, in `resources` (a `res
 
 - **Mappings** merge key by key, recursively. Keys the base lacks are appended with the overlay's comments, in the base's indentation and quoting.
 - **Scalars** are assigned, so a value equal under the schema keeps the base text: `TRUE` stays `TRUE` when the overlay says `true`.
-- **Sequences** follow `YamlMergeOptions.Sequences`: `YamlSequenceMerge.Replace` (the default, as in Helm), `Append`, or `MergeByKey("name")`, which merges items with the same `name` and appends the rest. A replaced sequence changes only the items that differ.
+- **Sequences** follow `YamlMergeOptions.Lists`: `OfficeListMerge.Replace` (the default, as in Helm), `Append`, or `MergeByKey("name")`, which merges items with the same `name` and appends the rest. A replaced sequence changes only the items that differ.
 - **Nulls** replace by default. With `NullRemovesKey`, Helm's convention, an overlay null removes the base key.
 - **Kind conflicts**, such as a mapping replacing a scalar, let the overlay win and are reported.
 - **Anchors and aliases**: an overlay value that lands on an alias edits the anchored node, which every alias shares, and is reported. Overlay anchors are copied with their names; a name the base already uses is renamed and reported. `<<` merge keys follow the typed view and are never flattened.
 - `YamlMapping.Merge` merges into a subtree, such as `values.Select("ingress")!.AsMapping().Merge(overlay)`.
 
-`YamlMergeReport` lists the added, replaced and removed paths in the grammar `Select` reads, and its `Diagnostics` hold the conflicts, alias edits and renamed anchors, which are also added to the base document's `Diagnostics`.
+`OfficeEditReport` lists the added, replaced and removed paths in the grammar `Select` reads, and its `Diagnostics` hold the conflicts, alias edits and renamed anchors, which are also added to the base document's `Diagnostics`.
 
 ## JSON Patch and JSON Merge Patch
 
@@ -150,7 +150,7 @@ string patch = """
     ]
     """;
 Console.Write(deployment.PreviewJsonPatch(patch));
-YamlPatchReport report = deployment.ApplyJsonPatch(patch);
+OfficeEditReport report = deployment.ApplyJsonPatch(patch);
 deployment.ApplyMergePatch("""{ "metadata": { "annotations": null } }""");
 deployment.Save();
 ```
@@ -164,7 +164,7 @@ deployment.Save();
 - **Aliases and merge keys**: pointers follow aliases and the keys `<<` merges provide. A patch through an alias edits the anchored node and is reported. Setting a key that only a merge provides adds an entry of its own; removing one (or a merge patch null for one) fails, because merged mappings are never edited. Removing or replacing a node that aliases use fails, and so does a `move` that would put an alias before its anchor.
 - **Merge patch** merges as `Merge` does with `NullRemovesKey`: an equal value keeps its spelling and a replaced sequence changes only the items that differ.
 
-`YamlPatchReport` lists the added, replaced and removed paths in the grammar `Select` reads, with the same `Diagnostics` as a merge.
+`OfficeEditReport` lists the added, replaced and removed paths in the grammar `Select` reads, with the same `Diagnostics` as a merge.
 
 ## Validating with JSON Schema
 
@@ -392,7 +392,7 @@ Set `YamlReaderOptions.IncludeComments` to receive `YamlTokenType.Comment` event
 | `YamlReaderOptions` | `YamlReader`, `YamlSerializerOptions.ReaderOptions` | `Schema`, `Strict`, `IncludeComments` and the limits below; `UntrustedDefaults` |
 | `YamlSaveOptions` | `Save`, `SaveAsync` | `Reformat`, `WriterOptions` |
 | `YamlWriterOptions` | `YamlWriter`, `YamlSerializerOptions.WriterOptions` | `MappingIndent`, `SequenceIndent`, `SequenceDashOffset`, `NewLine` |
-| `YamlMergeOptions` | `YamlDocument.Merge`, `YamlMapping.Merge` | `Sequences`, `NullRemovesKey` |
+| `YamlMergeOptions` | `YamlDocument.Merge`, `YamlMapping.Merge` | `Lists`, `NullRemovesKey` |
 | `YamlSerializerOptions` | `YamlSerializer`, `YamlSerializerContext` | `PropertyNamingPolicy`, `DefaultIgnoreCondition`, `ReferenceHandling`, `ReaderOptions`, `WriterOptions`, `TypeInfoResolver` |
 
 `UntrustedDefaults` returns a new instance with lower limits for files from outside: 16 MiB of input, depth 64, 200,000 nodes, 10,000 alias-expanded nodes and 1 MiB scalars. `Strict` and `DuplicateKeys` are described in [YAML as real files use it](#yaml-as-real-files-use-it) and under [Duplicate keys](#loading-a-document).

@@ -5,7 +5,7 @@ namespace OfficeIMO.Yaml;
 /// <summary>
 /// Deep merge of an overlay into a base document through the editing operations, so the base saves as a minimal diff.
 /// Mappings merge key by key, scalars are assigned (an equal value keeps the base text), sequences follow
-/// <see cref="YamlMergeOptions.Sequences"/>, and new entries are copies of the overlay's nodes with their comments,
+/// <see cref="YamlMergeOptions.Lists"/>, and new entries are copies of the overlay's nodes with their comments,
 /// anchors and aliases. The overlay is only read.
 /// </summary>
 /// <remarks>
@@ -46,7 +46,7 @@ internal sealed class YamlMerge {
         else _diagnosticsBefore = document.Diagnostics.Count;
     }
 
-    public static YamlMergeReport Merge(YamlDocument target, YamlDocument overlay, YamlMergeOptions? options) {
+    public static OfficeEditReport Merge(YamlDocument target, YamlDocument overlay, YamlMergeOptions? options) {
         if (overlay is null) throw new ArgumentNullException(nameof(overlay));
         if (ReferenceEquals(target, overlay)) throw new ArgumentException("A document cannot be merged into itself.", nameof(overlay));
         var merge = new YamlMerge(target, options);
@@ -74,7 +74,7 @@ internal sealed class YamlMerge {
         return merge.Report();
     }
 
-    public static YamlMergeReport Merge(YamlMapping target, YamlMapping overlay, YamlMergeOptions? options) {
+    public static OfficeEditReport Merge(YamlMapping target, YamlMapping overlay, YamlMergeOptions? options) {
         if (overlay is null) throw new ArgumentNullException(nameof(overlay));
         if (Contains(target, overlay) || Contains(overlay, target)) {
             throw new ArgumentException("The overlay and the target overlap; merge a mapping that is neither inside nor around the target.", nameof(overlay));
@@ -114,7 +114,7 @@ internal sealed class YamlMerge {
         _aliases.Clear();
     }
 
-    private YamlMergeReport Report() {
+    private OfficeEditReport Report() {
         IReadOnlyList<OfficeDiagnostic> diagnostics;
         if (_document is null) {
             diagnostics = _local!;
@@ -124,7 +124,7 @@ internal sealed class YamlMerge {
             for (int i = _diagnosticsBefore; i < all.Count; i++) recorded.Add(all[i]);
             diagnostics = recorded;
         }
-        return new YamlMergeReport(_added, _replaced, _removed, diagnostics);
+        return new OfficeEditReport(_added, _replaced, _removed, diagnostics);
     }
 
     // ------------------------------------------------------------------ merging
@@ -212,16 +212,16 @@ internal sealed class YamlMerge {
     }
 
     private void MergeSequences(YamlSequence target, YamlSequence overlay, string path, int depth) {
-        YamlSequenceMerge mode = _options.Sequences;
+        OfficeListMerge mode = _options.Lists;
         switch (mode.Mode) {
-            case YamlSequenceMergeMode.Append:
+            case OfficeListMergeMode.Append:
                 for (int i = 0; i < overlay._count; i++) {
                     int index = target._count;
                     YamlEdit.InsertItem(target, index, Copy(overlay.Items[i], keepAnchor: true, comments: true));
                     Added(YamlPath.AppendIndex(path, index));
                 }
                 break;
-            case YamlSequenceMergeMode.MergeByKey:
+            case OfficeListMergeMode.MergeByKey:
                 for (int i = 0; i < overlay._count; i++) {
                     YamlNode item = overlay.Items[i];
                     string? id = ItemKey(item, mode.Key!);
