@@ -30,11 +30,12 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId,
             _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset) {
             PageBreakBefore = PageBreakBefore, RestartPageNumberAfter = RestartPageNumberAfter,
-            BackgroundRgb = BackgroundRgb, Background = Background
+            PrintAtPageBottom = PrintAtPageBottom, BackgroundRgb = BackgroundRgb, Background = Background
         };
 
     internal ReportPageBreak PageBreakBefore { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
+    internal bool PrintAtPageBottom { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
     internal bool CanReserveHeight => !_hasGrowingItems && _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;

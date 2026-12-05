@@ -1,0 +1,112 @@
+using System.Data;
+using OfficeIMO.Core;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false, 2600, 1, 1, 55d)]
+    [InlineData(true, 2600, 1, 1, 80d)]
+    [InlineData(true, 2600, 2, 1, 80d)]
+    [InlineData(true, 2500, 2, 2, 75d)]
+    public void NativeBottomReportFooterSitsAbovePageFooterAndMovesIntactToNextPage(bool bottom,
+        int pageHeightTwips, int detailCount, int pageCount, double reportFooterTop) {
+        var (definition, options) = BottomReportFooter(bottom, pageHeightTwips, detailCount);
+        using var rows = options.Data["Records"];
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        var output = plan.Prepare(options).Run();
+
+        Assert.Equal(pageCount, output.Pages.Count);
+        double pageFooterTop = pageHeightTwips / 20d - 30d;
+        var texts = output.Pages.Select(page => page.Items.OfType<PlacedReportText>().ToArray()).ToArray();
+        foreach (var page in texts) {
+            Assert.Equal(("Page caption", 10d), (page[0].Value, page[0].Rectangle.Top));
+            var footer = page.Last();
+            Assert.Equal(("Page footer", pageFooterTop), (footer.Value, footer.Rectangle.Top));
+        }
+        var finalPage = texts.Last();
+        var reportFooter = finalPage[finalPage.Length - 2];
+        Assert.Equal(("Report closing", reportFooterTop), (reportFooter.Value, reportFooter.Rectangle.Top));
+        Assert.Equal(Enumerable.Range(1, detailCount).Select(row => $"Row {row}"),
+            texts[0].Skip(1).Take(detailCount).Select(item => item.Value));
+        Assert.Equal(pageCount == 1 ? detailCount + 3 : 3, finalPage.Length);
+        if (pageCount > 1) Assert.Equal(detailCount + 2, texts[0].Length);
+
+        foreach (var result in new[] { output, definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run() }) {
+            var flow = Assert.Single(result.FlowSections);
+            Assert.Equal(Enumerable.Range(1, detailCount).Select(row => $"Row {row}").Append("Report closing"),
+                flow.Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value));
+        }
+    }
+
+    [Fact]
+    public void NativeBottomReportFooterProducesExplicitRdlLossBeforeWriting() {
+        var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2600, detailCount: 1);
+        using var rows = options.Data["Records"];
+        using var destination = new MemoryStream();
+        destination.WriteByte(42);
+
+        var loss = Assert.Throws<OfficeConversionException>(() =>
+            RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(loss.Report.Diagnostics, item =>
+            item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" && item.Message.IndexOf("bottom-aligned", StringComparison.Ordinal) >= 0);
+        Assert.Equal(42, Assert.Single(destination.ToArray()));
+    }
+
+    [Fact]
+    public void NativeSuppressedBottomReportFooterDoesNotForceAPage() {
+        var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2500, detailCount: 2, suppressed: true);
+        using var rows = options.Data["Records"];
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(new[] { "Page caption", "Row 1", "Row 2", "Page footer" },
+            Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
+    }
+
+    [Fact]
+    public void NativeBottomReportFooterMayFollowAnOrdinaryReportFooter() {
+        var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 3100, detailCount: 1, bottomIncludesEarlierFooter: true);
+        using var rows = options.Data["Records"];
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>();
+        Assert.Equal(new[] { ("Page caption", 10d), ("Row 1", 30d), ("Subtotal", 55d), ("Report closing", 105d), ("Page footer", 125d) },
+            items.Select(item => (item.Value, item.Rectangle.Top)));
+
+        var (unsupported, rejectedOptions) = BottomReportFooter(bottom: true, pageHeight: 3100, detailCount: 1,
+            bottomIncludesEarlierFooter: true, bottomFirst: true);
+        using var rejectedRows = rejectedOptions.Data["Records"];
+        var failure = Assert.Throws<ReportException>(() => unsupported.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("before another report footer", failure.Message);
+    }
+
+    private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
+        int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false) {
+        byte[] formulas = [
+            .. Label("Page caption", "Page caption"),
+            .. Label("Page footer", "Page footer"),
+            .. Label("Closing", "Report closing"),
+            .. Label("Subtotal", "Subtotal")
+        ];
+        byte[]? hidden = suppressed ? [.. Record(0x00a5), .. Record(0x00a6)] : null;
+        byte[] contents = [.. DeclarativeDefinition(extraFormulas: formulas),
+            .. RecordScopedPageLayout(headerName: "@Page caption", headerIndex: 7, conditionalPageHeader: false,
+                pageFooterName: "@Page footer", pageFooterIndex: 8, footerName: "@Closing", footerIndex: 9,
+                pageHeight: pageHeight, suppressedReportFooter: hidden, printReportFooterAtBottom: bottom,
+                additionalReportFooter: bottomIncludesEarlierFooter ? ("@Subtotal", 10, bottomFirst) : null)];
+        using var source = BlankSectionReport(contents);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (short row = 1; row <= detailCount; row++) rows.Rows.Add(row, $"Row {row}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        return (definition, options);
+
+        static byte[] Label(string name, string text) => Calculated(name, $"'{text}'", CrystalSavedFieldType.String,
+            false, false, [], textBytes: (text.Length + 1) * 2);
+    }
+}

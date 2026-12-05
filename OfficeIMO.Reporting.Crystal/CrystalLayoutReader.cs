@@ -212,7 +212,12 @@ internal sealed partial class CrystalLayoutReader {
             : details.Count == 1 ? details[0] : new ReportPositionedDetails(DatasetName, details);
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
-        foreach (var band in Bands(0x008f)) {
+        var reportFooters = Bands(0x008f);
+        foreach (var band in reportFooters) {
+            Require(!band.PrintAtPageBottom || ReferenceEquals(band, reportFooters[reportFooters.Count - 1]),
+                "Bottom-aligned report footer before another report footer");
+            Require(!band.PrintAtPageBottom || (_spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
+                "Bottom-aligned report footer with spanning drawings");
             body.Add(band.AtDesignTop(bodyHeight, _requiresReportFooterRecord ? DatasetName : null));
             bodyHeight += band.Rectangle.Height;
         }

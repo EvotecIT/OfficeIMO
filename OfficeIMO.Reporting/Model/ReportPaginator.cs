@@ -158,7 +158,7 @@ internal static partial class ReportPaginator {
             }
         }
 
-        void Place(ReportBand band) {
+        void Place(ReportBand band, bool printAtPageBottom = false) {
             scope.SpendWork(1);
             if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
                 StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
@@ -166,6 +166,7 @@ internal static partial class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
             }
+            if (printAtPageBottom && band.Height > 0) used = Math.Max(used, bodyBottom - band.Height);
             boxes?.Record(band, used, pages.Count);
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
@@ -235,7 +236,7 @@ internal static partial class ReportPaginator {
                 double measuringHeight = headerUsesRecord ? height : Math.Max(bodyCapacity, bodyBottom - firstHeader.Height);
                 foreach (var band in item.Measure(scope, width, measuringHeight, cancellationToken)) {
                     flowSection?.Add(band, scope, cancellationToken);
-                    Place(band);
+                    Place(band, item is ReportPositionedBandItem { PrintAtPageBottom: true });
                 }
             }
 

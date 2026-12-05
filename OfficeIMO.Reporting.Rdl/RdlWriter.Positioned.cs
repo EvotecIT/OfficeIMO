@@ -33,6 +33,10 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
         }
+        if (section.Items.Any(item => item is ReportPositionedBandItem { PrintAtPageBottom: true })) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "A bottom-aligned Crystal report footer has no qualified RDL translation.");
+        }
         var dataset = definition.Datasets[0];
         RegisterName(dataset.Name, "Dataset");
         string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
