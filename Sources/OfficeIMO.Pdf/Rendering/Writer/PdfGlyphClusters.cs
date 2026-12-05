@@ -29,8 +29,11 @@ internal static class PdfGlyphClusters {
             int clusterStart = glyphs[index].LogicalClusterStart;
             if (!clusters.ContainsKey(clusterStart)) clusters[clusterStart] = new List<int>();
         }
-        if (clusters == null) return;
+        if (clusters != null) ReportClusters(glyphs, clusters, record);
+    }
 
+    // Kept apart so the common run without such clusters allocates no ordering closure.
+    private static void ReportClusters(IReadOnlyList<PdfGlyphInfo> glyphs, Dictionary<int, List<int>> clusters, Action<int, string> record) {
         for (int index = 0; index < glyphs.Count; index++) {
             if (clusters.TryGetValue(glyphs[index].LogicalClusterStart, out List<int>? members)) members.Add(index);
         }

@@ -682,14 +682,31 @@ public sealed partial class PdfDocument {
                 continue;
             }
 
-            foreach (PdfTextRun run in PdfMathAlphanumericFallback.Expand(new[] { sourceRun }, options, defaultFont).SelectMany(options.ResolvePlannedNamedFallbackRuns)) {
-                PdfStandardFont runFont = ResolveDiagnosticRunFont(defaultFont, run);
-                AddTextShapingDiagnostics(options,
-                    PdfTextDiagnostics.AnalyzeAdvancedTextLayout(run.Text, source),
-                    run.Text,
-                    ShouldDeferProviderCoveredTextShapingDiagnostics(options, runFont, run.Text, run));
+            if (PdfMathAlphanumericFallback.TrySplit(sourceRun, options, defaultFont) is { } parts) {
+                foreach (PdfTextRun part in parts) AddResolvedRunTextShapingDiagnostics(part, options, defaultFont, source);
+            } else {
+                AddResolvedRunTextShapingDiagnostics(sourceRun, options, defaultFont, source);
             }
         }
+    }
+
+    private static void AddResolvedRunTextShapingDiagnostics(PdfTextRun part, PdfCreateOptions options, PdfStandardFont defaultFont, string source) {
+        // Only a run carrying a planned fallback can resolve to other runs.
+        if (part.PlannedFontFallback == null) {
+            AddRunTextShapingDiagnostic(part, options, defaultFont, source);
+            return;
+        }
+        foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(part)) {
+            AddRunTextShapingDiagnostic(run, options, defaultFont, source);
+        }
+    }
+
+    private static void AddRunTextShapingDiagnostic(PdfTextRun run, PdfCreateOptions options, PdfStandardFont defaultFont, string source) {
+        PdfStandardFont runFont = ResolveDiagnosticRunFont(defaultFont, run);
+        AddTextShapingDiagnostics(options,
+            PdfTextDiagnostics.AnalyzeAdvancedTextLayout(run.Text, source),
+            run.Text,
+            ShouldDeferProviderCoveredTextShapingDiagnostics(options, runFont, run.Text, run));
     }
 
     private static bool ShouldDeferProviderCoveredTextShapingDiagnostics(

@@ -62,17 +62,6 @@ internal static class PdfMathAlphanumericFallback {
         return result;
     }
 
-    /// <summary>Expands <paramref name="runs"/> through <see cref="TrySplit"/>.</summary>
-    internal static IEnumerable<PdfTextRun> Expand(IEnumerable<PdfTextRun> runs, PdfCreateOptions options, PdfStandardFont font) {
-        foreach (PdfTextRun run in runs) {
-            if (run != null && TrySplit(run, options, font) is { } parts) {
-                foreach (PdfTextRun part in parts) yield return part;
-            } else {
-                yield return run!;
-            }
-        }
-    }
-
     private static bool IsCovered(PdfTextRun run, string character, PdfCreateOptions options, PdfStandardFont font) {
         bool previous = t_probing;
         t_probing = true;
