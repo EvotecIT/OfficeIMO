@@ -28,6 +28,7 @@ internal static class XlBenchShapeRunner {
         new("write", () => OfficeWork(XlBenchShapeScenarios.OfficeImoWrite()), () => OfficeWork(XlBenchShapeScenarios.OpenXmlWrite()),
             XlBenchShapeValidation.Write, XlBenchShapeScenarios.OfficeImoWrite, XlBenchShapeScenarios.OpenXmlWrite),
         new("read-all", () => (int)XlBenchShapeScenarios.OfficeImoReadAll(), () => (int)XlBenchShapeScenarios.OpenXmlReadAll(), null, null, null, XlBenchShapeScenarios.ValidateReadAll),
+        new("read-all-text", () => (int)XlBenchShapeScenarios.OfficeImoReadAllText(), () => (int)XlBenchShapeScenarios.OpenXmlReadAllText(), null, null, null, XlBenchShapeScenarios.ValidateReadAllText),
         new("sheets-20", () => (int)XlBenchShapeScenarios.OfficeImoSheets(), () => (int)XlBenchShapeScenarios.OpenXmlSheets(), null, null, null),
         new("read-while-writing", () => (int)XlBenchShapeScenarios.OfficeImoReadWhileWriting(), () => (int)XlBenchShapeScenarios.OpenXmlReadWhileWriting(), null, null, null),
         new("wide-read", () => (int)XlBenchShapeScenarios.OfficeImoWideRead(), () => (int)XlBenchShapeScenarios.OpenXmlWideRead(), null, null, null),
