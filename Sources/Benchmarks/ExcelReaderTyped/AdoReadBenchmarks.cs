@@ -1,3 +1,4 @@
+extern alias ExcelDataReaderPackage;
 using BenchmarkDotNet.Attributes;
 using ExcelReader.Core.Reader;
 using OfficeIMO.Data;
@@ -37,6 +38,8 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
 
         [GlobalSetup]
         public async Task SetupAsync() {
+            // ExcelDataReader resolves the legacy code page table even for .xlsx input.
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             BenchmarkInput.WriteDescription();
             _workbook = await TypedWorkbookFixture.CreateAsync(RowCount, "Original");
             TypedWorkbookFixture.ValidateShape(_workbook, RowCount, "Original");
@@ -56,9 +59,16 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             using (MemoryStream stream = new MemoryStream(_workbook, writable: false))
             using (IDataReader reader = global::Sylvan.Data.Excel.ExcelDataReader.Create(stream, ExcelWorkbookType.ExcelXml))
                 ValidateReader(reader, peerTextBytes: false);
+#if !OFFICEIMO_BENCHMARK_NEW_APIS
+            using (MemoryStream stream = new MemoryStream(_workbook, writable: false))
+            using (IDataReader reader = OpenExcelDataReader(stream)) ValidateReader(reader, peerTextBytes: false);
+#endif
             Check(ExcelReader());
             Check(OfficeIMO());
             Check(Sylvan());
+#if !OFFICEIMO_BENCHMARK_NEW_APIS
+            Check(ExcelDataReader());
+#endif
         }
 
         [Benchmark(Baseline = true)]
@@ -82,6 +92,27 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             return Scan(reader, peerTextBytes: false);
         }
 
+#if !OFFICEIMO_BENCHMARK_NEW_APIS
+        /// <summary>
+        /// ExcelDataReader returns the header as its first record and keeps numbers as doubles, so the
+        /// typed scan reads the integer column with <c>GetDouble</c>; GetValue and the header check match the other lanes.
+        /// </summary>
+        [Benchmark]
+        public long ExcelDataReader() {
+            using MemoryStream stream = new MemoryStream(_workbook, writable: false);
+            using IDataReader reader = OpenExcelDataReader(stream);
+            return Scan(reader, peerTextBytes: false);
+        }
+#endif
+
+        private static IDataReader OpenExcelDataReader(Stream stream) {
+            ExcelDataReaderPackage::ExcelDataReader.IExcelDataReader reader = ExcelDataReaderPackage::ExcelDataReader.ExcelReaderFactory.CreateOpenXmlReader(stream);
+            if (!reader.Read() || reader.FieldCount != 4) throw new InvalidDataException("ExcelDataReader header row is missing.");
+            for (int column = 0; column < 4; column++)
+                if (reader.GetString(column) != TypedWorkbookFixture.Headers[column]) throw new InvalidDataException("ExcelDataReader header differs.");
+            return new HeaderSkippedReader(reader);
+        }
+
         private IExcelWorkbook OpenPeer() => ExcelReaderApi.FromXlsx(new MemoryStream(_workbook, writable: false), leaveOpen: false);
 
         private long Scan(IDataReader reader, bool peerTextBytes) {
@@ -102,7 +133,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                 }
 #endif
                 else {
-                    accumulator = unchecked(accumulator + reader.GetString(0).Length + reader.GetInt32(1)
+                    accumulator = unchecked(accumulator + reader.GetString(0).Length + GetInt32(reader, 1)
                         + reader.GetDateTime(2).Day + (long)reader.GetDouble(3));
                 }
                 count++;
@@ -118,7 +149,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             int index = 0;
             while (reader.Read()) {
                 TypedWorkbookFixture.ValidateRecord(new TypedRecord {
-                    Name = reader.GetString(0), Id = reader.GetInt32(1),
+                    Name = reader.GetString(0), Id = GetInt32(reader, 1),
                     Date = reader.GetDateTime(2), Value = reader.GetDouble(3)
                 }, ++index);
                 TypedRecord expected = TypedWorkbookFixture.ExpectedRecord(index);
@@ -144,7 +175,47 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             if (index != RowCount || reader.NextResult()) throw new InvalidDataException("ADO shape differs.");
         }
 
+        private static int GetInt32(IDataReader reader, int ordinal) =>
+            reader is HeaderSkippedReader ? checked((int)reader.GetDouble(ordinal)) : reader.GetInt32(ordinal);
+
         private static long TypedAccumulator(TypedRecord record) => record.Name!.Length + record.Id + record.Date.Day + (long)record.Value;
         private long Check(long result) => result == _expected ? result : throw new InvalidDataException("ADO accumulator differs.");
+    }
+
+    /// <summary>Presents ExcelDataReader's rows after its header record, with the header as column names.</summary>
+    internal sealed class HeaderSkippedReader(ExcelDataReaderPackage::ExcelDataReader.IExcelDataReader inner) : IDataReader {
+        public object this[int i] => inner[i];
+        public object this[string name] => inner[GetOrdinal(name)];
+        public int Depth => inner.Depth;
+        public bool IsClosed => inner.IsClosed;
+        public int RecordsAffected => inner.RecordsAffected;
+        public int FieldCount => inner.FieldCount;
+        public void Close() => inner.Close();
+        public void Dispose() => inner.Dispose();
+        public bool GetBoolean(int i) => inner.GetBoolean(i);
+        public byte GetByte(int i) => inner.GetByte(i);
+        public long GetBytes(int i, long fieldOffset, byte[]? buffer, int bufferoffset, int length) => inner.GetBytes(i, fieldOffset, buffer, bufferoffset, length);
+        public char GetChar(int i) => inner.GetChar(i);
+        public long GetChars(int i, long fieldoffset, char[]? buffer, int bufferoffset, int length) => inner.GetChars(i, fieldoffset, buffer, bufferoffset, length);
+        public IDataReader GetData(int i) => inner.GetData(i);
+        public string GetDataTypeName(int i) => inner.GetDataTypeName(i);
+        public DateTime GetDateTime(int i) => inner.GetDateTime(i);
+        public decimal GetDecimal(int i) => inner.GetDecimal(i);
+        public double GetDouble(int i) => inner.GetDouble(i);
+        public Type GetFieldType(int i) => inner.GetFieldType(i);
+        public float GetFloat(int i) => inner.GetFloat(i);
+        public Guid GetGuid(int i) => inner.GetGuid(i);
+        public short GetInt16(int i) => inner.GetInt16(i);
+        public int GetInt32(int i) => inner.GetInt32(i);
+        public long GetInt64(int i) => inner.GetInt64(i);
+        public string GetName(int i) => TypedWorkbookFixture.Headers[i];
+        public int GetOrdinal(string name) => Array.IndexOf(TypedWorkbookFixture.Headers, name);
+        public DataTable? GetSchemaTable() => inner.GetSchemaTable();
+        public string GetString(int i) => inner.GetString(i);
+        public object GetValue(int i) => inner.GetValue(i);
+        public int GetValues(object[] values) => inner.GetValues(values);
+        public bool IsDBNull(int i) => inner.IsDBNull(i);
+        public bool NextResult() => inner.NextResult();
+        public bool Read() => inner.Read();
     }
 }

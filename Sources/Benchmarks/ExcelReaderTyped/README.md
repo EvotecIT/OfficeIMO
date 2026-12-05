@@ -200,6 +200,8 @@ for timing and allocation comparisons.
 | ExcelReader.NET | 7.4.1 | MIT |
 | Sylvan.Data | 0.2.17 | MIT (`license.txt`) |
 | Sylvan.Data.Excel | 0.5.8 | MIT (`license.txt`) |
+| ExcelDataReader (ADO lane) | 3.9.0 | MIT |
+| DocumentFormat.OpenXml (written-output validation only) | 3.5.1 | MIT |
 | System.IO.Hashing (setup integrity validation) | 10.0.12 | MIT |
 
 ## XLSX writes
@@ -607,7 +609,10 @@ interface dispatch and consumes every field with `GetValue` or typed getters.
 The current-API build also exposes the UTF-8 text-copy case using the public
 bounded-copy contract. Setup checks the returned fields, types, order, and count
 for each accessor, including the actual copied bytes and count for every text
-field in the UTF-8 case. `DataTableLoadDiagnostics` keeps ordinary `DataTable.Load`
+field in the UTF-8 case. ExcelDataReader joins the `IDataReader` case through
+`ExcelReaderFactory.CreateOpenXmlReader`; its first row is the header, which setup
+checks and the lane skips, and its numeric cells arrive as `double`, so the
+integer columns are read with a checked conversion. `DataTableLoadDiagnostics` keeps ordinary `DataTable.Load`
 visible separately: the reader bridges produce different stored column types,
 including culture-formatted date text. It validates those schemas and all
 normalized values, prints the schema difference, and has no paired baseline ratio.
