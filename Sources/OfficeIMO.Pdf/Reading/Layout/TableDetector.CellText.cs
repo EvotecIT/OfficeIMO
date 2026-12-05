@@ -2,14 +2,19 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class TableDetector {
     internal static string[] SplitBySplits(TextLayoutEngine.TextLine line, List<double> splits) {
-        var fragments = new List<PdfTextSpan>[splits.Count + 1];
-        for (int index = 0; index < fragments.Length; index++) fragments[index] = new List<PdfTextSpan>();
-        foreach (PdfTextSpan span in line.Spans) {
-            int column = 0;
-            while (column < splits.Count && span.X >= splits[column]) column++;
-            fragments[column].Add(span);
+        var cells = new string[splits.Count + 1];
+        // One scratch list holds each column's spans in turn, in line order.
+        var fragment = new List<PdfTextSpan>(line.Spans.Count);
+        for (int cell = 0; cell < cells.Length; cell++) {
+            fragment.Clear();
+            foreach (PdfTextSpan span in line.Spans) {
+                int column = 0;
+                while (column < splits.Count && span.X >= splits[column]) column++;
+                if (column == cell) fragment.Add(span);
+            }
+            cells[cell] = ComposeCell(fragment, line.ReadingDirection);
         }
-        return fragments.Select(fragment => ComposeCell(fragment, line.ReadingDirection)).ToArray();
+        return cells;
     }
 
     private static string[] SplitByGaps(TextLayoutEngine.TextLine line) {

@@ -46,6 +46,25 @@ internal static partial class TextLayoutEngine {
         // spans do not change, so each derivation is kept with the line (a boxed null when it has none).
         internal object? PositionedCells;
         internal object? CompactPositionedCells;
+        private PdfTextSpan[]? _visibleSpansByX;
+
+        /// <summary>The spans with visible text in X order, equal positions in source order; built once per line.</summary>
+        internal PdfTextSpan[] VisibleSpansByX => _visibleSpansByX ??= CreateVisibleSpansByX();
+
+        private PdfTextSpan[] CreateVisibleSpansByX() {
+            int count = 0;
+            for (int index = 0; index < Spans.Count; index++) {
+                if (!string.IsNullOrWhiteSpace(Spans[index].Text)) count++;
+            }
+            if (count == 0) return Array.Empty<PdfTextSpan>();
+            var spans = new PdfTextSpan[count];
+            count = 0;
+            for (int index = 0; index < Spans.Count; index++) {
+                if (!string.IsNullOrWhiteSpace(Spans[index].Text)) spans[count++] = Spans[index];
+            }
+            PdfStableSort.Sort(spans, static (left, right) => left.X.CompareTo(right.X));
+            return spans;
+        }
         public TextLine(double y, double xs, double xe, string text, List<PdfTextSpan> spans, PdfReadingDirection readingDirection = PdfReadingDirection.Auto,
             double? baselineNormal = null) {
             Y = y; XStart = xs; XEnd = xe; Text = text; Spans = spans;
