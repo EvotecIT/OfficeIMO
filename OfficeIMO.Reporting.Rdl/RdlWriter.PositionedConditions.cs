@@ -25,6 +25,9 @@ internal sealed partial class RdlWriter {
         string hidden = band.SectionSuppression switch {
             null => band.SectionSuppressedByDefault ? "true" : "false",
             { DependsOnPage: false, Definition: ReportExpressionDefinition.BooleanLiteral value } => value.Value ? "true" : "false",
+            { DependsOnPage: true, Definition: { } pageCondition } when scope == PositionedScope.Page &&
+                pageCondition is ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition =>
+                "=" + WritePositionedScalarFormula(pageCondition, binding, scope, location, fallback),
             { DependsOnPage: false, Definition: { } condition } when _packageChildren is not null &&
                 scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && band.Items.Any(item => item is ReportSubreportItem) =>
                 "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback),

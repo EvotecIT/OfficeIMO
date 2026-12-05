@@ -78,6 +78,10 @@ internal sealed partial class CrystalLayoutReader {
                 }
                 Require(sectionFormat.Suppression?.RequiresDetailRows != true || (tag != 0x0093 && BindRecordScope(tag)),
                     "Section suppression record scope");
+                if (sectionFormat.Suppression?.DependsOnPage == true) {
+                    Require(tag == 0x0091, "Page-number section suppression outside the page header");
+                    _requiresPageScope = true;
+                }
                 Require(sectionFormat.Background?.RequiresDetailRows != true || tag == 0x0095, "Section background record scope");
                 var objects = new List<ReportItem>();
                 List<ReportItem>? drawings = null;

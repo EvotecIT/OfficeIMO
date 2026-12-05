@@ -40,11 +40,14 @@ internal sealed partial class CrystalReportProgram {
                 break;
             case CrystalPrintProperty.ObjectVisibility:
             case CrystalPrintProperty.SectionVisibility:
+                bool allowsPageNumber = property == CrystalPrintProperty.SectionVisibility
+                    && references.Length == 1 && references[0] is ("Page Number", 3, 17) && IsAttributes(5);
                 Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
-                    (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1) || IsAttributes(1, 3)
-                        || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
-                        || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15))),
+                    (allowsPageNumber || (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1)
+                        || IsAttributes(1, 3) || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
+                        || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15)))),
                     "Conditional object visibility attributes");
+                condition = condition with { AllowsPageNumber = allowsPageNumber };
                 break;
             case CrystalPrintProperty.DisplayString:
                 bool stringField = IsAttributes(1, 9);
@@ -102,6 +105,12 @@ internal sealed partial class CrystalReportProgram {
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
                     (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);
+            }
+            if (condition.AllowsPageNumber && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
+                Require(declared && reference is ("Page Number", 3, 17),
+                    "Unqualified section visibility page number");
+                used.Add(symbol);
+                return DeclarativeOperand(reference, _ => throw Unsupported("Unresolved page number"));
             }
             if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
                 var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;

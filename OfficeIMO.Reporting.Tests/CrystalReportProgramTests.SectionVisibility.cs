@@ -1,4 +1,5 @@
 using System.Data;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -6,6 +7,92 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalPageNumberVisibilityCollapsesTheFirstHeaderAndKeepsSelectedRows() {
+        var limits = new OfficeLegacyImportLimits();
+        var (layout, fields, compiled) = ReadPageNumberVisibility("pagenumber=1\r\n", limits, attributes: 5);
+        var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        for (short i = 1; i <= 7; i++) rows.Rows.Add(i, $"Row {i}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options).Run();
+
+        Assert.Collection(output.Pages,
+            page => Assert.Equal(new[] { ("Row 1", 10d), ("Row 2", 35d), ("Row 3", 60d) }, Text(page)),
+            page => Assert.Equal(new[] { ("Continued", 10d), ("Row 4", 30d), ("Row 5", 55d) }, Text(page)),
+            page => Assert.Equal(new[] { ("Continued", 10d), ("Row 6", 30d), ("Row 7", 55d) }, Text(page)));
+        Assert.Equal(Enumerable.Range(1, 7).Select(value => (short)value), output.EvaluatedRecords["Records"].Table.Rows
+            .Cast<DataRow>().Select(row => Assert.IsType<short>(row["Items.Code"])));
+        Assert.Empty(Assert.Single(output.FlowSections).Header.Items);
+        var reading = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        Assert.Empty(Assert.Single(reading.FlowSections).Header.Items);
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT"
+            && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        rdl.Position = 0;
+        var xml = XDocument.Load(rdl);
+        var ns = xml.Root!.Name.Namespace;
+        var header = Assert.Single(xml.Descendants(ns + "PageHeader"));
+        Assert.Contains("Globals!PageNumber", Assert.Single(header.Descendants(ns + "Hidden")).Value);
+        Assert.Equal("Continued", Assert.Single(header.Descendants(ns + "Value")).Value);
+        Assert.Empty(Assert.Single(xml.Descendants(ns + "Body")).Descendants(ns + "Hidden"));
+
+        static IEnumerable<(string Text, double Top)> Text(ReportPage page) => page.Items.OfType<PlacedReportText>()
+            .Select(item => (item.Value, item.Rectangle.Top));
+    }
+
+    [Fact]
+    public void CrystalPageNumberVisibilityLetsATallDetailFitOnTheNextPage() {
+        var limits = new OfficeLegacyImportLimits();
+        var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber = 2", limits, attributes: 5, pageHeight: 1900,
+            detailHeight: 1300);
+        var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add((short)8, "Tall detail");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+
+        Assert.Collection(output.Pages,
+            page => Assert.Equal("Continued", Assert.Single(page.Items.OfType<PlacedReportText>()).Value),
+            page => {
+                var placed = Assert.Single(page.Items.OfType<PlacedReportText>());
+                Assert.Equal("Tall detail", placed.Value);
+                Assert.Equal(10, placed.Rectangle.Top);
+            });
+    }
+
+    [Fact]
+    public void CrystalPageNumberVisibilityWithoutItsPageAttributeKeepsTheDataDefinition() {
+        var limits = new OfficeLegacyImportLimits();
+        var (layout, fields, compiled) = ReadPageNumberVisibility("PageNumber = 1", limits, attributes: 1);
+
+        Assert.Equal(typeof(short), compiled.Dataset.FieldTypes!["Items.Code"]);
+        var failure = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Section_Visibility", failure.Message);
+    }
+
+    private static (byte[] Layout, IReadOnlyList<CrystalDatabaseField> Fields, CrystalCompiledDefinition Definition) ReadPageNumberVisibility(
+        string predicate, OfficeLegacyImportLimits limits, int attributes, int pageHeight = 2100, int detailHeight = 500) {
+        byte[] formulas = [
+            .. Calculated("Continued", "'Continued'", CrystalSavedFieldType.String, false, false, [], textBytes: 20),
+            .. PrintCondition("Section_Visibility", 22, predicate, [Reference("Page Number", 3, 17)], attributes)
+        ];
+        byte[] layout = RecordScopedPageLayout(headerName: "@Continued", headerIndex: 7, includeReportFooter: false,
+            pageHeight: pageHeight, detailHeight: detailHeight);
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas), .. layout];
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        return (layout, fields, CrystalReportProgram.Read(source, fields, 16, limits, default));
+    }
+
     [Fact]
     public void CrystalHeaderVisibilityUsesEachPagesFirstRecordAndReservesOnlyVisibleHeight() {
         byte[] formulas = [

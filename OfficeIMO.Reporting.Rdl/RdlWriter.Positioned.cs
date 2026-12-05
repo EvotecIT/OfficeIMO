@@ -158,7 +158,7 @@ internal sealed partial class RdlWriter {
         bool firstPageRecord = pageBands.HeaderRecordDataset is not null;
         bool lastPageRecord = pageBands.FooterRecordDataset is not null;
         bool headerUsesPageScope = pageBands.Header.OfType<ReportPositionedBandItem>()
-            .Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope));
+            .Any(band => band.VisibilityDependsOnPage || band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope));
         bool usePhysicalHeader = pageBands.Header.Count != 0 &&
             (firstPageRecord || lastPageRecord || headerUsesPageScope ||
                 ((terminalFooter is not null || hasLastRecordFooters) && headerCount == 0));

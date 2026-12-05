@@ -51,8 +51,9 @@ internal static partial class ReportPaginator {
         DataRow? lastRecord = null;
         bool firstHeaderNeedsPageCount = pageBands?.FirstPageHeaderRequiresPageCount == true;
         bool headerNeedsPageCount = pageBands?.HeaderRequiresPageCount == true;
-        bool measureHeaderPerPage = headerUsesRecord || headerNeedsPageCount;
-        bool pageScopeRequired = pageBands?.RequiresPageScope == true || firstHeaderNeedsPageCount || headerNeedsPageCount;
+        bool headerVisibilityUsesPage = pageBands?.Header.Any(item => item is ReportPositionedBandItem { VisibilityDependsOnPage: true }) == true;
+        bool measureHeaderPerPage = headerUsesRecord || headerNeedsPageCount || headerVisibilityUsesPage;
+        bool pageScopeRequired = pageBands?.RequiresPageScope == true || firstHeaderNeedsPageCount || headerNeedsPageCount || headerVisibilityUsesPage;
         bool footerNeedsPageCount = pageBands?.FooterRequiresPageCount == true;
         int pageNumber = ++logicalPages;
         bool restartOnNextPage = false;

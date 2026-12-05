@@ -11,7 +11,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             _ => null
         };
         var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
-        var result = parser.ReadPrintResult(condition.Property);
+        var result = parser.ReadPrintResult(condition.Property, condition.AllowsPageNumber);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
     }
 
@@ -26,7 +26,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             return _resolve("Sum of " + input, ReferenceKind.ReportSummary);
         }
 
-        internal Operand ReadPrintResult(CrystalPrintProperty property) {
+        internal Operand ReadPrintResult(CrystalPrintProperty property, bool allowsPageNumber) {
             Operand result = property switch {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
                 CrystalPrintProperty.FontColor => ReadTextColor(),
@@ -39,7 +39,8 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
             }
-            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && result.PrintUsage == PrintFields.None,
+            bool usesPageNumber = allowsPageNumber && result.PrintUsage == PrintFields.PageNumber;
+            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && (result.PrintUsage == PrintFields.None || usesPageNumber),
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;

@@ -159,6 +159,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                         ? new ReportExpressionDefinition.CurrentNumber() : new ReportExpressionDefinition.CurrentText());
             }
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
+            if (_printProperty == CrystalPrintProperty.SectionVisibility && _current.Kind == TokenKind.Word
+                && _current.Text.Equals("PageNumber", StringComparison.OrdinalIgnoreCase)) return ReadPageCounter();
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
                 if (Take(TokenKind.Word, "NumberVar")) return ReadNumberCapture();
@@ -286,10 +288,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             string function = Read(TokenKind.Word);
             bool usesTotal = function.Equals("TotalPageCount", StringComparison.OrdinalIgnoreCase);
             Require(usesTotal || function.Equals("PageNumber", StringComparison.OrdinalIgnoreCase),
-                "The special field is outside the qualified ToText binding.");
+                "The special field is outside the qualified page counter binding.");
             var input = _resolve(usesTotal ? "Total Page Count" : "Page Number", ReferenceKind.Counter);
             Require(input.PrintUsage == (usesTotal ? PrintFields.PageCount : PrintFields.PageNumber) && input.Type == CrystalSavedFieldType.Number,
-                "ToText requires the declared Crystal page counter.");
+                "The formula requires the declared Crystal page counter.");
             return input;
         }
 
