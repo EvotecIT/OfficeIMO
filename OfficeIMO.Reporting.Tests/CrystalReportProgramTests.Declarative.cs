@@ -424,7 +424,8 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
-        byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null, string[]? additionalVariables = null) {
+        byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null, string[]? additionalVariables = null,
+        bool includeSavedDataSelection = true) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -457,7 +458,7 @@ public sealed partial class CrystalReportProgramTests {
                 return Calculated("Alias" + index.ToString(CultureInfo.InvariantCulture), "{" + dependency + "}",
                     CrystalSavedFieldType.String, hasFormula: false, hasField: true, [Reference(dependency, 1, index == 0 ? 3 : 8 + index)]);
             }),
-            .. Formula("Saved Data Selection", 23)
+            .. (includeSavedDataSelection ? Formula("Saved Data Selection", 23) : [])
         ];
     }
 

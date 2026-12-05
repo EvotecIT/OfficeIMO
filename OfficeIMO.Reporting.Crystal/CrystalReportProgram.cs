@@ -73,6 +73,7 @@ internal sealed partial class CrystalReportProgram {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
+        bool predatesSavedDataSelection = false;
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
@@ -84,6 +85,10 @@ internal sealed partial class CrystalReportProgram {
             Require(schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
             switch (tag) {
+                case 0x0064 when recordOffset == 0:
+                    // Version 11 predates the separate saved-data selection formula.
+                    predatesSavedDataSelection = record.Consume([0, 11, 0, 0, 0]);
+                    break;
                 case 0x0029 when schema == 0x0701:
                     ReadSort(record);
                     break;
@@ -169,7 +174,7 @@ internal sealed partial class CrystalReportProgram {
         }
 
         Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
-            && _formulaSlots.Contains(23), "Missing report options or selection records");
+            && (predatesSavedDataSelection || _formulaSlots.Contains(23)), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
         Require(_parameterLinks is null || _parameters.Count == _parameterLinks.Count, "Unmatched subreport parameter links");
         Require(!HasReportVariables || _declaredVariables is not null, "Unmatched report variable directory");
