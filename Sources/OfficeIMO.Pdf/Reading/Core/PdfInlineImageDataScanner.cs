@@ -1,7 +1,15 @@
 namespace OfficeIMO.Pdf;
 
 internal static class PdfInlineImageDataScanner {
-    public static int FindLength(string content, int dataStart) {
+    public static int FindLength(string content, int dataStart) =>
+        FindLength(new PdfStringContentText(content), dataStart);
+
+    public static bool IsTerminatorAt(string content, int index) =>
+        IsTerminatorAt(new PdfStringContentText(content), index);
+
+    // Generic over the content text, so a byte-backed content stream is scanned in place
+    // instead of being copied into a string first.
+    public static int FindLength<TText>(TText content, int dataStart) where TText : struct, IPdfContentText {
         int index = dataStart;
         while (index + 2 < content.Length) {
             if (char.IsWhiteSpace(content[index]) &&
@@ -18,14 +26,14 @@ internal static class PdfInlineImageDataScanner {
         return -1;
     }
 
-    public static bool IsTerminatorAt(string content, int index) =>
+    public static bool IsTerminatorAt<TText>(TText content, int index) where TText : struct, IPdfContentText =>
         index + 1 < content.Length &&
         content[index] == 'E' &&
         content[index + 1] == 'I' &&
         (index + 2 >= content.Length || IsDelimiter(content[index + 2])) &&
         IsLikelyContentAfterInlineImage(content, index + 2);
 
-    private static bool IsLikelyContentAfterInlineImage(string content, int index) {
+    private static bool IsLikelyContentAfterInlineImage<TText>(TText content, int index) where TText : struct, IPdfContentText {
         SkipWhitespaceAndComments(content, ref index);
         if (index >= content.Length) {
             return true;
@@ -81,7 +89,7 @@ internal static class PdfInlineImageDataScanner {
         ch == '.' ||
         char.IsDigit(ch);
 
-    private static string ReadToken(string content, int index, out int nextIndex) {
+    private static string ReadToken<TText>(TText content, int index, out int nextIndex) where TText : struct, IPdfContentText {
         nextIndex = index;
         if (index >= content.Length) {
             return string.Empty;
@@ -101,7 +109,7 @@ internal static class PdfInlineImageDataScanner {
         return content.Substring(start, nextIndex - start);
     }
 
-    private static void SkipWhitespaceAndComments(string content, ref int index) {
+    private static void SkipWhitespaceAndComments<TText>(TText content, ref int index) where TText : struct, IPdfContentText {
         while (index < content.Length) {
             while (index < content.Length && char.IsWhiteSpace(content[index])) {
                 index++;

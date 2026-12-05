@@ -61,7 +61,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                         if (_hasInexactDash && (channels & PdfType3PaintChannels.Stroke) != 0) {
                             _unsupportedGraphicsEffectVisitor?.Invoke();
                         }
-                        _invocations.Add(new PdfPageXObjectInvocation(
+                        if (CollectInvocations) _invocations.Add(new PdfPageXObjectInvocation(
                             name,
                             _state.Transform,
                             _state.ClipPath,
@@ -119,9 +119,11 @@ internal static partial class PdfPageXObjectInvocationParser {
                             fill: consumesFillColor,
                             stroke: false);
                         if (channels != PdfType3PaintChannels.None) PublishActiveGraphicsEffectUse(channels);
+                        ++_inlineImageIndex;
+                        if (!CollectInvocations) break;
                         var stream = new PdfStream(_currentInlineImage.Dictionary, _currentInlineImage.Data);
                         var inlineImage = new PdfPageInlineImage(
-                            "__inline" + (++_inlineImageIndex).ToString(CultureInfo.InvariantCulture),
+                            "__inline" + _inlineImageIndex.ToString(CultureInfo.InvariantCulture),
                             stream);
                         _invocations.Add(new PdfPageXObjectInvocation(
                             inlineImage,

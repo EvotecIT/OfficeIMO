@@ -138,7 +138,6 @@ internal static class PdfContentStreamInterpreter {
     private sealed class Reader<TText> where TText : struct, IPdfContentText {
         private const int CacheSlots = 64;
         private readonly TText _content;
-        private string? _contentString;
         private readonly int _maxOperations;
         private readonly int _maxOperands;
         private readonly int _maxNestingDepth;
@@ -720,9 +719,6 @@ internal static class PdfContentStreamInterpreter {
             return true;
         }
 
-        // Rare paths (inline image data scanning) still read a Latin-1 string; byte content builds it once.
-        private string ContentString => _contentString ??= _content.Substring(0, _content.Length);
-
         private void ClearOperands() {
             _operands.Clear();
             for (int index = 0; index < _borrowedArrayCount; index++) {
@@ -916,7 +912,7 @@ internal static class PdfContentStreamInterpreter {
             int dataStart = _index;
             int dataLength = TryGetRawInlineImageLength(dictionary, out int rawLength)
                 ? rawLength
-                : PdfInlineImageDataScanner.FindLength(ContentString, dataStart);
+                : PdfInlineImageDataScanner.FindLength(_content, dataStart);
             if (dataLength < 0 || dataStart + dataLength > _content.Length) {
                 _index = _content.Length;
                 return null;

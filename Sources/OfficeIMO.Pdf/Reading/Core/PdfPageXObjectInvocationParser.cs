@@ -100,7 +100,8 @@ internal static partial class PdfPageXObjectInvocationParser {
         PdfTextStateSnapshot? initialTextState = null,
         Action<string>? operatorVisitor = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
-        Func<bool>? stopRequested = null) {
+        Func<bool>? stopRequested = null,
+        bool collectInvocations = true) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageXObjectInvocation>();
         }
@@ -109,6 +110,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         parser.InitializeTextState(initialTextState ?? PdfTextStateSnapshot.Default);
         parser.OperatorVisitor = operatorVisitor;
         parser.StopRequested = stopRequested;
+        parser.CollectInvocations = collectInvocations;
         return parser.Parse();
     }
 
@@ -117,6 +119,9 @@ internal static partial class PdfPageXObjectInvocationParser {
 
         /// <summary>Checked after each operation; returning true ends the pass for callers that already have their answer.</summary>
         internal Func<bool>? StopRequested { get; set; }
+
+        /// <summary>False for callers that use only the visitors, so no invocation is built.</summary>
+        internal bool CollectInvocations { get; set; } = true;
         private readonly PdfContentSource _content;
         private readonly double _pageHeight;
         private readonly double? _pageWidth;
@@ -2090,7 +2095,16 @@ internal readonly struct PdfPageXObjectPaintState : IEquatable<PdfPageXObjectPai
             StrokeDashPattern);
 }
 
-internal readonly struct PdfPageXObjectInvocation {
+// A class: an invocation carries the whole graphics state (over 1 KB), and pages can invoke
+// thousands of images, so copying it on every list growth and enumeration dominated reads.
+internal sealed class PdfPageXObjectInvocation {
+    /// <summary>The state with every member at its default, used where no invocation applies.</summary>
+    internal static readonly PdfPageXObjectInvocation Unset = new PdfPageXObjectInvocation();
+
+    private PdfPageXObjectInvocation() {
+        Name = null!;
+    }
+
     public PdfPageXObjectInvocation(
         string name,
         Matrix2D transform,
