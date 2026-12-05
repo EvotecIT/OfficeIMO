@@ -244,7 +244,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 string name = _name;
                 return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
                     (scope, token) => input.Value(scope, token) is double value ? FormatDefaultNumber(value, scope.Culture, name) : null,
-                    1 + input.Depth, input.PrintUsage);
+                    1 + input.Depth, input.PrintUsage, Definition: input.Definition is { } operand
+                        ? new ReportExpressionDefinition.DefaultNumberText(operand) : null);
             }
 
             Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");

@@ -23,12 +23,24 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Field field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
+                ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 _ => throw Unsupported()
             });
         }
 
         string WriteConcat(ReportExpressionDefinition.TextConcatenation text) =>
             CaptureArguments(text.Terms.Select(WriteText), "System.String.Concat(DirectCast(captured.ToArray(GetType(String)), String()))");
+
+        string WriteNumberText(ReportExpressionDefinition.DefaultNumberText number) {
+            _positionedCalculatesNumbers = true;
+            _positionedFormatsNumbers = true;
+            // Use a signed sample to retain the culture's negative pattern when Framework formats rounded zero without its sign.
+            return WithValue(WriteNumber(number.Input), "String", value =>
+                "(Function(number As Double, rounded As Double, culture As System.Globalization.CultureInfo) " +
+                "If(number < 0R AndAlso rounded = 0R, (-1R).ToString(\"N2\", culture).Replace((1R).ToString(\"N2\", culture), (0R).ToString(\"N2\", culture)), " +
+                "rounded.ToString(\"N2\", culture)))" +
+                $"(CDbl({value}), System.Math.Round(CDbl({value}), 2, System.MidpointRounding.AwayFromZero), System.Globalization.CultureInfo.CurrentCulture)");
+        }
 
         string WriteNumber(ReportExpressionDefinition value) {
             SpendNode();

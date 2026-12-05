@@ -22,6 +22,7 @@ internal abstract record ReportExpressionDefinition {
         ReportExpressionDefinition WhenFalse) : ReportExpressionDefinition;
     internal sealed record NumberArithmetic(IReadOnlyList<(ReportExpressionDefinition Value, bool Subtract)> Terms)
         : ReportExpressionDefinition;
+    internal sealed record DefaultNumberText(ReportExpressionDefinition Input) : ReportExpressionDefinition;
     internal sealed record TextConcatenation(IReadOnlyList<ReportExpressionDefinition> Terms) : ReportExpressionDefinition;
     internal sealed record TextSwitch(IReadOnlyList<(ReportExpressionDefinition Test, ReportExpressionDefinition Value)> Cases,
         ReportExpressionDefinition Fallback) : ReportExpressionDefinition;
