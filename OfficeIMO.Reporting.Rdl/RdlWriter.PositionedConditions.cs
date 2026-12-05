@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
     // Leave room for the renderer's generated code around a single Visual Basic source line.
-    private const int MaxSectionVisibilityExpressionLength = 60_000;
+    private const int MaxPositionedExpressionLength = 60_000;
 
     private static bool MaySuppressSection(ReportPositionedBandItem band) => band.SectionSuppression?.Definition switch {
         ReportExpressionDefinition.BooleanLiteral value => value.Value,
@@ -72,7 +72,7 @@ internal sealed partial class RdlWriter {
     }
 
     private static string LimitSectionVisibilityExpression(string expression, string location) =>
-        expression.Length <= MaxSectionVisibilityExpressionLength ? expression : throw ConditionLimit(location);
+        expression.Length <= MaxPositionedExpressionLength ? expression : throw ConditionLimit(location);
 
     private static ReportException ConditionLimit(string location) =>
         new("RDL_EXPORT_LIMIT", location, "The Crystal condition exceeds the RDL expression limit.");
@@ -161,22 +161,7 @@ internal sealed partial class RdlWriter {
             else if (remainingComparisons-- == 0) throw ConditionLimit(location);
             string left = WriteOperand(condition.Left, condition.Kind);
             string right = WriteOperand(condition.Right, condition.Kind);
-            string operation = condition.Operator switch {
-                ReportComparisonOperator.Equal => "=",
-                ReportComparisonOperator.NotEqual => "<>",
-                ReportComparisonOperator.LessThan => "<",
-                ReportComparisonOperator.LessThanOrEqual => "<=",
-                ReportComparisonOperator.GreaterThan => ">",
-                ReportComparisonOperator.GreaterThanOrEqual => ">=",
-                _ => throw Unsupported()
-            };
-            return condition.Kind switch {
-                ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
-                ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
-                ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",
-                ReportComparisonKind.Boolean => $"{left} {operation} {right}",
-                _ => throw Unsupported()
-            };
+            return FormatPositionedComparison(condition, left, right) ?? throw Unsupported();
         }
 
         string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
@@ -222,6 +207,25 @@ internal sealed partial class RdlWriter {
         ReportException Unsupported() => sectionVisibility
             ? UnsupportedSectionVisibility(location)
             : UnsupportedTextCondition(location);
+    }
+
+    private static string? FormatPositionedComparison(ReportExpressionDefinition.Comparison comparison, string left, string right) {
+        string? operation = comparison.Operator switch {
+            ReportComparisonOperator.Equal => "=",
+            ReportComparisonOperator.NotEqual => "<>",
+            ReportComparisonOperator.LessThan => "<",
+            ReportComparisonOperator.LessThanOrEqual => "<=",
+            ReportComparisonOperator.GreaterThan => ">",
+            ReportComparisonOperator.GreaterThanOrEqual => ">=",
+            _ => null
+        };
+        return operation is null ? null : comparison.Kind switch {
+            ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
+            ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
+            ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",
+            ReportComparisonKind.Boolean => $"{left} {operation} {right}",
+            _ => null
+        };
     }
 
     private static string PositionedDateParameter(PositionedBinding binding, string parameter) =>

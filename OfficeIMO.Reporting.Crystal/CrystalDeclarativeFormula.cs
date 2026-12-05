@@ -93,8 +93,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(terms.All(term => term.Value.Type == first.Type && (!text || !term.Subtract)),
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
             string name = _name;
+            var definition = text && terms.All(term => term.Value.Definition is not null)
+                ? new ReportExpressionDefinition.TextConcatenation(terms.Select(term => term.Value.Definition!).ToArray())
+                : null;
             return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), text ? Concatenate : AddNumbers,
-                1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage));
+                1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage),
+                Definition: definition);
 
             string? Concatenate(ReportScope scope, CancellationToken token) {
                 var result = new StringBuilder();
@@ -294,10 +298,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ",");
             }
             Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
+            var definition = fallback.Type == CrystalSavedFieldType.String && fallback.Definition is { } otherwiseDefinition
+                && cases.All(item => item.Test.Definition is not null && item.Value.Definition is not null)
+                ? new ReportExpressionDefinition.TextSwitch(cases.Select(item => (item.Test.Definition!, item.Value.Definition!)).ToArray(), otherwiseDefinition)
+                : null;
             return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
                 Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))),
                 cases.Aggregate(fallback.PrintUsage, (usage, item) => usage | item.Test.PrintUsage | item.Value.PrintUsage),
-                IsInteger: fallback.IsInteger && cases.All(item => item.Value.IsInteger));
+                IsInteger: fallback.IsInteger && cases.All(item => item.Value.IsInteger), Definition: definition);
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 object? selected = null;

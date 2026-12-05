@@ -280,6 +280,9 @@ internal sealed partial class RdlWriter {
                 ? $"DateTime.MinValue.Add(CDate(Parameters!{parameter}.Value).TimeOfDay)"
                 : $"CDate(Parameters!{parameter}.Value).Date",
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
+            ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation
+                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord =>
+                WritePositionedTextFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")
         };
