@@ -13,10 +13,12 @@ internal sealed partial class CrystalReportProgram {
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ReportReadPassNumber> _readPassNumbers = new();
     private readonly HashSet<string> _printNumberTemporaries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _basicPrintVariables = new(StringComparer.OrdinalIgnoreCase);
     private string? _printCounterVariable;
     private HashSet<string>? _declaredVariables;
     private bool _hasPrintNumberCapture;
-    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0 || _hasPrintNumberCapture;
+    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0
+        || _hasPrintNumberCapture || _basicPrintVariables.Count != 0;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
@@ -118,6 +120,10 @@ internal sealed partial class CrystalReportProgram {
     private void ReadBasicCalculatedField(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula) {
         var type = ReadDeclarativeType(metadata);
+        if (formula.PeekByte(6) == 1) {
+            ReadBasicPrintCounter(ordinal, name, source, type, references.Length, formula);
+            return;
+        }
         bool usesRunningSum = references.Any(reference => reference.Pool == 9);
         Require((!usesRunningSum || type == CrystalSavedFieldType.Number)
             && ReadDeclarativeAttributes(formula, alias: false, returnsDate: type == CrystalSavedFieldType.Date, usesRunningSum,
@@ -186,13 +192,15 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private string VariableBindingDiagnostic =>
-        _readPassVariables.Count == 0 && !_hasPrintNumberCapture ? "Print-time counter binding" : "Report variable binding";
+        _readPassVariables.Count == 0 && !_hasPrintNumberCapture && _basicPrintVariables.Count == 0
+            ? "Print-time counter binding" : "Report variable binding";
 
     private void ValidateVariableDirectory() {
         if (_declaredVariables is null) return;
         var expected = new HashSet<string>(_readPassVariables, StringComparer.OrdinalIgnoreCase);
         Require(_printCounterVariable is null || expected.Add(_printCounterVariable), VariableBindingDiagnostic);
         foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
+        foreach (string variable in _basicPrintVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
         Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);
     }
 
