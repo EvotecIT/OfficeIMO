@@ -12,8 +12,8 @@ namespace OfficeIMO.Excel.Utilities {
             // Fast path: if nothing suspicious, clamp and return
             bool needsClean = false;
 #if NET8_0_OR_GREATER
-            int controlIndex = s.AsSpan().IndexOfAnyInRange('\0', '\x1F');
-            needsClean = controlIndex >= 0 && s.AsSpan(controlIndex).IndexOfAny(InvalidXmlControls) >= 0;
+            // One set search; the generic range search allocated on every formula in allocation traces.
+            needsClean = s.AsSpan().IndexOfAny(InvalidXmlControls) >= 0;
 #else
             for (int i = 0; i < s.Length; i++) {
                 char c = s[i];
