@@ -25,7 +25,8 @@ namespace OfficeIMO.Excel {
                 if (child.NamespaceId != spreadsheet) return false;
                 switch (child.LocalName) {
                     case "sheetData":
-                        if (GetOrCreateSheetData().Rows.Any(RowHasCells)) return false;
+                        // A formatted row gives its format to the cells written into it, which the buffer does not carry.
+                        if (GetOrCreateSheetData().Rows.Any(row => RowHasCells(row) || HasRowFormat(row))) return false;
                         break;
                     case "cols":
                         foreach (OfficeXmlNode column in child.Children(spreadsheet, "col")) {
@@ -49,6 +50,8 @@ namespace OfficeIMO.Excel {
 
             return true;
         }
+
+        private static bool HasRowFormat(ExcelGridRow row) => row.CustomFormat == true && row.StyleIndex != null;
 
         private bool TrySetPendingDirectCell(int row, int column, in ExcelBufferedCell cell) {
             if (HasCellValueWriteAccess) {
