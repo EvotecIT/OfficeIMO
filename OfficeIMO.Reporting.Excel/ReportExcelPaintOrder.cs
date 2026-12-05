@@ -12,25 +12,40 @@ internal static class ReportExcelPaintOrder {
             ReportExcelExtensions.SpendLayoutWork(ref remainingWork, page.Items.Count, location);
             var sourceFill = PaintBounds.From(box.Rectangle);
             var cellFill = PaintBounds.FromGrid(box.Rectangle);
+            double strokeRadius = (box.Stroke?.Thickness ?? 0) / 2;
+            var sourceOutline = sourceFill.Expand(strokeRadius);
+            var snappedOutline = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle)).Expand(box.Stroke is null ? 0 : .5);
             for (int peerIndex = 0; peerIndex < page.Items.Count; peerIndex++) {
                 token.ThrowIfCancellationRequested();
                 var peer = page.Items[peerIndex];
                 if (peer is PlacedReportText text) {
                     var sourceText = PaintBounds.From(text.Rectangle);
                     var cellText = PaintBounds.FromGrid(text.Rectangle);
-                    if ((sourceFill.Intersects(sourceText, GeometryTolerance) || cellFill.Intersects(cellText))
+                    if ((sourceOutline.Intersects(sourceText, GeometryTolerance) || cellFill.Intersects(cellText))
                         && (peerIndex < index || !sourceFill.Contains(sourceText, GeometryTolerance) || !cellFill.Contains(cellText))) {
                         throw ReportExcelExtensions.LayoutError(location,
                             "A positioned fill covers previously painted text or crosses an editable cell range.");
                     }
+                    if (strokeRadius > 0 && peerIndex > index && (text.Appearance is { BackgroundRgb: not null } or { Frame: true }
+                        || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None)
+                        && TouchesOutline(sourceText, cellText)) {
+                        throw ReportExcelExtensions.LayoutError(location, "An editable text style would cover or replace part of the box outline.");
+                    }
                 } else if (peerIndex < index && peer is (PlacedReportImage or PlacedReportRule)) {
                     var drawing = PaintBounds.From(peer.Rectangle, peer is PlacedReportRule rule ? rule.Thickness / 2 : 0);
-                    var snappedFill = PaintBounds.From(ReportExcelPageGrid.Snap(box.Rectangle));
-                    if (sourceFill.Intersects(drawing, GeometryTolerance) || snappedFill.Intersects(drawing, GeometryTolerance)) {
+                    if (sourceOutline.Intersects(drawing, GeometryTolerance) || snappedOutline.Intersects(drawing, GeometryTolerance)) {
                         throw ReportExcelExtensions.LayoutError(location, "A positioned fill would move behind a drawing it covers.");
                     }
+                } else if (strokeRadius > 0 && peerIndex > index && peer is PlacedReportFilledBox later
+                    && TouchesOutline(PaintBounds.From(later.Rectangle).Expand((later.Stroke?.Thickness ?? 0) / 2),
+                        PaintBounds.FromGrid(later.Rectangle))) {
+                    throw ReportExcelExtensions.LayoutError(location, "A later box would cover or replace part of the box outline.");
                 }
             }
+
+            bool TouchesOutline(PaintBounds source, PaintBounds cell) =>
+                (sourceOutline.Intersects(source, GeometryTolerance) && !sourceFill.Expand(-strokeRadius).Contains(source))
+                || (cellFill.Intersects(cell, -GeometryTolerance) && !cellFill.Expand(-1).Contains(cell));
         }
     }
 
@@ -126,6 +141,8 @@ internal static class ReportExcelPaintOrder {
             var edges = ReportExcelPageGrid.GetEdges(rectangle);
             return new PaintBounds(edges.Left, edges.Top, edges.Right, edges.Bottom);
         }
+
+        internal PaintBounds Expand(double amount) => new(Left - amount, Top - amount, Right + amount, Bottom + amount);
 
         internal bool Intersects(PaintBounds other, double tolerance = 0) =>
             Left + tolerance < other.Right && other.Left + tolerance < Right

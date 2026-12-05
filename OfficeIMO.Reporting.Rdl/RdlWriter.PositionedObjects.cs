@@ -271,7 +271,7 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedRule(ReportHorizontalRule rule, ReportRectangle rectangle) {
         string name = AnonymousName("Line");
-        if (!(rule.Thickness >= 0.25 && rule.Thickness <= 20)) {
+        if (!IsRdlBorderWidth(rule.Thickness)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LINE", name, "The Crystal stroke width is outside the RDL border range.");
         }
         string lineStyle = rule.DashStyle switch {
@@ -292,13 +292,21 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedBox(ReportFilledBox box, ReportRectangle rectangle) {
         string name = AnonymousName("Rectangle");
+        if (box.Stroke is { } outline && !IsRdlBorderWidth(outline.Thickness)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_BOX_OUTLINE", name,
+                "The box outline is outside the RDL border width range of 0.25 to 20 points.");
+        }
         if (box.CornerRadius != 0) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
                 "The Crystal box is exported with square corners.", name, lossKind: OfficeConversionLossKind.Approximation));
         }
         return new XElement(_ns + "Rectangle", new XAttribute("Name", name), WriteRectangle(rectangle, name),
-            new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", Color(box.FillRgb))));
+            new XElement(_ns + "Style", box.Stroke is { } stroke
+                ? Border("Border", ReportLineStyle.Single, stroke.Thickness, Color(stroke.Rgb)) : null,
+                new XElement(_ns + "BackgroundColor", Color(box.FillRgb))));
     }
+
+    private static bool IsRdlBorderWidth(double width) => width is >= .25 and <= 20;
 
     private XElement WritePositionedImage(ReportImageItem picture, ReportRectangle rectangle) {
         string name = AnonymousName("Image");

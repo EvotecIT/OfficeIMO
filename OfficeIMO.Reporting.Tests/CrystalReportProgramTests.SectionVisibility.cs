@@ -177,7 +177,7 @@ public sealed partial class CrystalReportProgramTests {
         (string Name, int Ordinal, bool BottomFirst)? additionalReportFooter = null,
         (int Color, byte[] Sides)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null,
         bool pageHeaderObjectsLast = false, bool conditionalFirstReportFooter = false, bool growFirstReportFooter = false,
-        int? firstReportFooterTextHeight = null) {
+        int? firstReportFooterTextHeight = null, byte[]? pageFooterBackground = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -257,8 +257,9 @@ public sealed partial class CrystalReportProgramTests {
                 nextBand: growingSecondHeader is { } caption
                     ? Band(1, 0x0091, 400, Text(caption.Name, 0, caption.Ordinal, grows: true), false, suppressBlankBand: true)
                     : secondHeaderBackground is not null ? Band(1, 0x0091, 400, secondHeaderBackground, false) : null) : Area(1)),
-            .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
-                conditional: conditionalPageFooter)), .. Record(0x0085),
+            .. (pageFooterName is null && pageFooterBackground is null ? Area(1) : Area(1, 0x0093, 400,
+                pageFooterName is null ? [] : Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
+                conditional: conditionalPageFooter, background: pageFooterBackground)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)

@@ -300,6 +300,10 @@ public static partial class ReportPdfExtensions {
             ? OfficeShape.Rectangle(bounds.Width, bounds.Height)
             : OfficeShape.RoundedRectangle(bounds.Width, bounds.Height, item.CornerRadius);
         shape.FillColor = Color(item.FillRgb);
+        if (item.Stroke is { } stroke) {
+            shape.StrokeColor = Color(stroke.Rgb);
+            shape.StrokeWidth = stroke.Thickness;
+        }
         canvas.Shape(shape, OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
     }
 

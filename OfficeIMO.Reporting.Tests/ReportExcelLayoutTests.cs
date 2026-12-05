@@ -311,6 +311,28 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(existing, output.ToArray());
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(8, true)]
+    public void LayoutProtectsTheOutlineFromAnEditableTextboxStyle(double left, bool fitsInside) {
+        var box = new ReportFilledBox(new ReportRectangle(0, 0, 96, 24), 0xeeeeee, 0) {
+            Stroke = new ReportBoxStroke(0x5a79a5, 1)
+        };
+        var text = new ReportTextItem(new ReportRectangle(left, 4, 56, 16), new[] { new Literal("Order") }, 9,
+            appearance: new ReportTextAppearance(Italic: false, TextRgb: null, BackgroundRgb: 0xffffff, Frame: true, Shadow: false));
+        var result = Prepare(Section(box, text));
+        using var output = new MemoryStream();
+        if (fitsInside) {
+            var report = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Block, default);
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_BOX_OUTLINE");
+        } else {
+            output.WriteByte(42);
+            var error = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+            Assert.Contains("replace part of the box outline", error.Message);
+            Assert.Equal(new byte[] { 42 }, output.ToArray());
+        }
+    }
+
     [Fact]
     public void AllowedLayoutFitsTheEmittedWeightOfEachRichTextRun() {
         const string boldText = "llllllllllllllllllll";

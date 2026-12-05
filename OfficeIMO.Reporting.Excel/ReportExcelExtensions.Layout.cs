@@ -68,7 +68,7 @@ public static partial class ReportExcelExtensions {
             string name = "Page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture);
             ExcelSheet sheet = workbook.AddSheet(name);
             var page = report.Pages[pageIndex];
-            ReportBoxRounding(page, name, lossPolicy, diagnostics, cancellationToken);
+            ReportBoxApproximations(page, name, lossPolicy, diagnostics, cancellationToken);
             if (page.Items.OfType<PlacedReportText>().Any(text => text.UsesInlineTabs)) {
                 if (lossPolicy == OfficeConversionLossPolicy.Block) {
                     throw LayoutError(name, "A worksheet cell cannot reproduce positioned inline tabs.");
@@ -86,18 +86,30 @@ public static partial class ReportExcelExtensions {
         return new OfficeConversionReport("Prepared report", "XLSX layout", path, report.Pages.Count, timer.Elapsed, diagnostics);
     }
 
-    private static void ReportBoxRounding(ReportPage page, string pageName, OfficeConversionLossPolicy lossPolicy,
+    private static void ReportBoxApproximations(ReportPage page, string pageName, OfficeConversionLossPolicy lossPolicy,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         for (int index = 0; index < page.Items.Count; index++) {
             token.ThrowIfCancellationRequested();
-            if (page.Items[index] is not PlacedReportFilledBox { CornerRadius: > 0 }) continue;
+            if (page.Items[index] is not PlacedReportFilledBox box) continue;
             string location = pageName + " item " + (index + 1).ToString(CultureInfo.InvariantCulture);
-            if (lossPolicy == OfficeConversionLossPolicy.Block) {
-                throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill with rounded corners.");
+            if (box.CornerRadius > 0) {
+                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                    throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill with rounded corners.");
+                }
+                diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
+                    "The worksheet uses a rectangular cell fill with square corners for the rounded box.",
+                    location, lossKind: OfficeConversionLossKind.Omission));
             }
-            diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
-                "The worksheet uses a rectangular cell fill with square corners for the rounded box.",
-                location, lossKind: OfficeConversionLossKind.Omission));
+            if (box.Stroke is { } stroke) {
+                bool changesWidth = Math.Abs(stroke.Thickness - 1) > .001;
+                if (changesWidth && lossPolicy == OfficeConversionLossPolicy.Block) {
+                    throw LayoutError(location, "The worksheet layout can only represent a one-point box outline with a thin cell border.");
+                }
+                diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_BOX_OUTLINE",
+                    changesWidth ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
+                    "The worksheet uses thin borders along the snapped cell edges for the box outline.",
+                    location, lossKind: OfficeConversionLossKind.Approximation));
+            }
         }
     }
 
@@ -123,7 +135,7 @@ public static partial class ReportExcelExtensions {
                     WriteRule(sheet, rule, location);
                     break;
                 case PlacedReportFilledBox box:
-                    WriteFill(sheet, grid.GetCells(box.Rectangle), box.FillRgb, location, ref remainingWork, token);
+                    WriteBox(sheet, grid.GetCells(box.Rectangle), box, location, ref remainingWork, token);
                     break;
                 default:
                     throw LayoutError(location, "This page contains a drawing that has no qualified worksheet representation.");
@@ -204,6 +216,18 @@ public static partial class ReportExcelExtensions {
         long cellCount = (long)(cells.Right - cells.Left + 1) * (cells.Bottom - cells.Top + 1);
         SpendLayoutWork(ref remainingWork, cellCount, location);
         sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).SetFillColor(Rgb(fill), token);
+    }
+
+    private static void WriteBox(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportFilledBox box,
+        string location, ref long remainingWork, CancellationToken token) {
+        WriteFill(sheet, cells, box.FillRgb, location, ref remainingWork, token);
+        if (box.Stroke is not { } stroke) return;
+        SpendLayoutWork(ref remainingWork, 2L * (cells.Bottom - cells.Top + cells.Right - cells.Left + 2), location);
+        var color = Rgb(stroke.Rgb);
+        sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Left).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Top, cells.Right, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Top, cells.Left, cells.Top, cells.Right).SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin, color);
+        sheet.Range(cells.Bottom, cells.Left, cells.Bottom, cells.Right).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, color);
     }
 
     private static void WriteHorizontalBorder(ExcelSheet sheet, int row, ReportExcelPageGrid.CellRectangle cells,
