@@ -423,7 +423,7 @@ public class PdfUtilityAdmissionCancellationTests {
             () => PdfDocument.MergeBytes(options, new[] { pdf }, cancellation.Token),
             () => PdfDocument.MergeToBytes(options, new[] { pdf }, cancellation.Token),
             () => PdfDocument.Merge(options, new[] { document }, cancellation.Token),
-            () => document.MergeWith(document, options, cancellation.Token),
+            () => document.Append(document, options, cancellation.Token),
             () => document.MergeWithResult(document, options, cancellation.Token)
         };
         foreach (var route in cancelled) Assert.Throws<OperationCanceledException>(() => route());

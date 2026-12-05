@@ -1178,7 +1178,7 @@ public class PdfDocumentWorkflowTests {
         byte[] source = BuildThreePagePdf();
         byte[] appendix = BuildPdf("Appendix", "Appendix body");
 
-        PdfDocument merged = PdfDocument.Load(new System.IO.MemoryStream(source)).MergeWith(PdfDocument.Load(new System.IO.MemoryStream(appendix)));
+        PdfDocument merged = PdfDocument.Load(new System.IO.MemoryStream(source)).Append(PdfDocument.Load(new System.IO.MemoryStream(appendix)));
         Assert.Equal(PdfMerger.Merge(source, appendix), merged.ToBytes());
         Assert.Equal(4, merged.Inspect().PageCount);
 

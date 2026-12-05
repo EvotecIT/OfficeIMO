@@ -39,7 +39,7 @@ public class PdfMergeApiScalingBenchmarks {
         using var secondInput = new MemoryStream(_second, writable: false);
         using PdfDocument first = PdfDocument.Load(firstInput);
         using PdfDocument second = PdfDocument.Load(secondInput);
-        using PdfDocument merged = PdfDocument.Merge(new[] { first, second });
+        using PdfDocument merged = first.Append(new[] { second });
         return merged.ToBytes();
     }
 
@@ -47,7 +47,7 @@ public class PdfMergeApiScalingBenchmarks {
     public byte[] MergeWithBytes() {
         using var input = new MemoryStream(_first, writable: false);
         using PdfDocument first = PdfDocument.Load(input);
-        using PdfDocument merged = first.MergeWith(_second);
+        using PdfDocument merged = first.Append(_second);
         return merged.ToBytes();
     }
 
@@ -57,7 +57,7 @@ public class PdfMergeApiScalingBenchmarks {
         using var secondInput = new MemoryStream(_second, writable: false);
         using PdfDocument first = PdfDocument.Load(firstInput);
         using PdfDocument second = PdfDocument.Load(secondInput);
-        using PdfDocument merged = first.MergeWith(second);
+        using PdfDocument merged = first.Append(second);
         return merged.ToBytes();
     }
 }

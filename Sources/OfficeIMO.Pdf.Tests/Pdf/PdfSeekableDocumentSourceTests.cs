@@ -12,7 +12,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         using var input = OpenWindow(pdf, prefixLength);
         PdfArtifactInfo evidence;
         var limits = new PdfReadLimits { MaxInputBytes = pdf.Length };
-        using (PdfDocument document = PdfDocument.LoadSeekable(input, pdf.Length, new PdfLoadOptions { Limits = limits })) {
+        using (PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions { Limits = limits, InputMode = PdfInputMode.Seekable, InputLength = pdf.Length })) {
             Assert.Equal(prefixLength, input.Position);
             long bytesReadForAdmission = input.BytesRead;
             Assert.True(bytesReadForAdmission >= pdf.Length);
@@ -45,7 +45,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         byte[] pdf = PdfExternalDocumentCompatibilityTests.BuildXrefStreamPdfWithTrailingStaleDuplicatePage();
         const int prefixLength = 43;
         using var input = OpenWindow(pdf, prefixLength);
-        using PdfDocument document = PdfDocument.LoadSeekable(input, pdf.Length);
+        using PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = pdf.Length });
         PdfReadPage page = Assert.Single(document.Pages);
         long bytesReadBeforeExtraction = input.BytesRead;
 
@@ -60,7 +60,7 @@ public sealed class PdfSeekableDocumentSourceTests {
             PdfDocumentSourceLifetimeTests.CreateTextPdf(3), title: "Revision title");
         const int prefixLength = 43;
         using var input = OpenWindow(inputPdf, prefixLength);
-        using PdfDocument document = PdfDocument.LoadSeekable(input, inputPdf.Length);
+        using PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = inputPdf.Length });
         Assert.Equal(prefixLength, input.Position);
         using PdfDocument canonical = PdfDocument.Load(inputPdf);
         Assert.Equal(canonical.Inspect().Security.StartXrefOffsets, document.Inspect().Security.StartXrefOffsets);
@@ -80,7 +80,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         PdfReadLimitException expected = Assert.Throws<PdfReadLimitException>(() => canonical.Inspect());
         using var input = OpenWindow(pdf, 43);
         PdfReadLimitException actual = Assert.Throws<PdfReadLimitException>(() =>
-            PdfDocument.LoadSeekable(input, pdf.Length, options));
+            PdfDocument.Load(input, new PdfLoadOptions { Limits = options.Limits, InputMode = PdfInputMode.Seekable, InputLength = pdf.Length }));
 
         Assert.Equal(PdfReadLimitKind.Revisions, actual.Kind);
         Assert.Equal(expected.Limit, actual.Limit);
@@ -97,9 +97,9 @@ public sealed class PdfSeekableDocumentSourceTests {
         try {
             File.WriteAllBytes(path, pdf);
             using var shared = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
-            var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxRevisions = 1 } };
+            var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxRevisions = 1 }, InputMode = PdfInputMode.Seekable };
 
-            PdfReadLimitException actual = Assert.Throws<PdfReadLimitException>(() => PdfDocument.LoadSeekable(path, options));
+            PdfReadLimitException actual = Assert.Throws<PdfReadLimitException>(() => PdfDocument.Load(path, options));
 
             Assert.Equal(PdfReadLimitKind.Revisions, actual.Kind);
             Assert.Equal(1, actual.Limit);
@@ -117,7 +117,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         byte[] original = (byte[])container.Clone();
         using var input = new MemoryStream(container, writable: true) { Position = prefixLength };
 
-        using PdfDocument document = PdfDocument.LoadSeekable(input, pdf.Length);
+        using PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = pdf.Length });
         Assert.Throws<ArgumentException>("stream", () => document.Save(input));
         await Assert.ThrowsAsync<ArgumentException>("stream", () => document.SaveAsync(input));
 
@@ -134,7 +134,7 @@ public sealed class PdfSeekableDocumentSourceTests {
     public void LostSeekableInputReturnsAFailedSaveResultWithoutRecapturingIt() {
         byte[] pdf = PdfDocumentSourceLifetimeTests.CreateTextPdf(2);
         using var input = new MemoryStream(pdf, writable: false);
-        using PdfDocument document = PdfDocument.LoadSeekable(input);
+        using PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable });
         input.Dispose();
         using var output = new MemoryStream();
 
@@ -153,7 +153,7 @@ public sealed class PdfSeekableDocumentSourceTests {
         using var input = OpenWindow(pdf, prefixLength, afterRead: cancellation.Cancel);
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            PdfDocument.LoadSeekable(input, pdf.Length, cancellationToken: cancellation.Token));
+            PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = pdf.Length }, cancellation.Token));
         Assert.True(input.CanRead);
         Assert.Equal(prefixLength, input.Position);
     }
@@ -194,6 +194,33 @@ public sealed class PdfSeekableDocumentSourceTests {
             document.AddParagraph($"Marker page {page}.");
         }
         return document.ToBytes();
+    }
+
+    [Fact]
+    public async Task SeekableAsyncLoadReadsTheStreamWindowInPlace() {
+        byte[] pdf = PdfDocumentSourceLifetimeTests.CreateTextPdf(2);
+        const int prefixLength = 29;
+        using var input = OpenWindow(pdf, prefixLength);
+        var options = new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = pdf.Length };
+
+        using PdfDocument document = await PdfDocument.LoadAsync(input, options);
+
+        Assert.Equal(prefixLength, input.Position);
+        Assert.Equal(2, document.Pages.Count);
+        Assert.Equal(pdf, document.ToBytes());
+        Assert.Equal(PdfInputMode.Seekable, options.Clone().InputMode);
+        Assert.Equal(pdf.Length, options.Clone().InputLength);
+    }
+
+    [Fact]
+    public void InputLengthNeedsASeekableStreamInput() {
+        byte[] pdf = PdfDocumentSourceLifetimeTests.CreateTextPdf(1);
+        var buffered = new PdfLoadOptions { InputLength = pdf.Length };
+        var seekableWindow = new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = pdf.Length };
+
+        Assert.Throws<ArgumentException>("loadOptions", () => PdfDocument.Load(new MemoryStream(pdf), buffered));
+        Assert.Throws<ArgumentException>("loadOptions", () => PdfDocument.Load(pdf, seekableWindow));
+        Assert.Throws<ArgumentException>("loadOptions", () => PdfDocument.Load("unused.pdf", seekableWindow));
     }
 
     private static PartialReadStream OpenWindow(byte[] pdf, int prefixLength, Action? afterRead = null) {

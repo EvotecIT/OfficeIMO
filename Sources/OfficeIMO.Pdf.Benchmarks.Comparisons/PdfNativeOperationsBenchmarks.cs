@@ -69,7 +69,7 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons {
                         using var sourceInput = new MemoryStream(bytes, writable: false);
                         documents.Add(PdfDocument.Load(sourceInput));
                     }
-                    using PdfDocument merged = PdfDocument.Merge(documents);
+                    using PdfDocument merged = documents[0].Append(documents.Skip(1));
                     return merged.ToBytes();
                 } finally {
                     foreach (PdfDocument document in documents) document.Dispose();

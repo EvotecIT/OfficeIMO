@@ -614,13 +614,6 @@ public sealed partial class PdfDocument {
         return LoadOwned(mergeResult.OwnedBytes, mergeResult.ReadOptions, mergeResult.ReadDocument);
     }
 
-    /// <summary>
-    /// Creates a new PDF by merging this PDF with another loaded or generated PDF.
-    /// </summary>
-    public PdfDocument MergeWith(PdfDocument document) {
-        Guard.NotNull(document, nameof(document));
-        return MergeWith(document, ReadOptions);
-    }
 
     private PdfDocument MergeWith(PdfDocument document, PdfLoadOptions targetReadOptions) {
         byte[] input = GetBytesForOperation();
@@ -640,10 +633,10 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF by merging this PDF with another PDF byte payload.
+    /// Creates a new PDF with this PDF followed by another PDF byte payload.
     /// The input is consumed synchronously and is not retained by the returned document.
     /// </summary>
-    public PdfDocument MergeWith(byte[] pdf) {
+    public PdfDocument Append(byte[] pdf) {
         Guard.NotNull(pdf, nameof(pdf));
         return MergeWith(pdf, ReadOptions);
     }
@@ -667,9 +660,9 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF by merging this PDF with another PDF file.
+    /// Creates a new PDF with this PDF followed by another PDF file.
     /// </summary>
-    public PdfDocument MergeWith(string path) {
+    public PdfDocument Append(string path) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
         return MergeWith(path, ReadOptions);
     }
@@ -687,9 +680,9 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Creates a new PDF by merging this PDF with another readable PDF stream.
+    /// Creates a new PDF with this PDF followed by another readable PDF stream.
     /// </summary>
-    public PdfDocument MergeWith(Stream stream) {
+    public PdfDocument Append(Stream stream) {
         Guard.NotNull(stream, nameof(stream));
         return MergeWith(stream, ReadOptions);
     }

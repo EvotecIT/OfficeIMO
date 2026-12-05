@@ -69,6 +69,19 @@ public sealed partial class PdfLoadOptions {
     /// </summary>
     public bool IncludeArtifactText { get; init; }
 
+    /// <summary>
+    /// How a path or stream input is read. <see cref="PdfInputMode.Buffered"/> (the default) reads it into a buffer the
+    /// document owns; <see cref="PdfInputMode.Seekable"/> reads it in place for large files and needs the input kept
+    /// open and unchanged until the document is disposed. Byte array and memory inputs are always read in place.
+    /// </summary>
+    public PdfInputMode InputMode { get; init; } = PdfInputMode.Buffered;
+
+    /// <summary>
+    /// The length in bytes of a PDF embedded in a larger stream, read from the stream's current position. Only valid
+    /// with <see cref="PdfInputMode.Seekable"/> and a stream input; <c>null</c> reads to the end of the stream.
+    /// </summary>
+    public long? InputLength { get; init; }
+
     internal static PdfLoadOptions Resolve(PdfLoadOptions? options) {
         PdfLoadOptions effective = options ?? Default;
         Guard.NotNull(effective.Limits, nameof(Limits));
@@ -76,6 +89,14 @@ public sealed partial class PdfLoadOptions {
         if (effective.Profile < PdfReadProfile.Fast || effective.Profile > PdfReadProfile.Structured)
             throw new ArgumentOutOfRangeException(nameof(options), effective.Profile, "Unknown PDF read profile.");
         Guard.NotNull(effective.LayoutOptions, nameof(LayoutOptions));
+        if (effective.InputMode != PdfInputMode.Buffered && effective.InputMode != PdfInputMode.Seekable)
+            throw new ArgumentOutOfRangeException(nameof(options), effective.InputMode, "Unknown PDF input mode.");
+        if (effective.InputLength.HasValue) {
+            if (effective.InputMode != PdfInputMode.Seekable)
+                throw new ArgumentException("PdfLoadOptions.InputLength requires PdfInputMode.Seekable.", nameof(options));
+            if (effective.InputLength.Value <= 0)
+                throw new ArgumentOutOfRangeException(nameof(options), effective.InputLength.Value, "The PDF input length must be greater than zero.");
+        }
         return effective;
     }
 

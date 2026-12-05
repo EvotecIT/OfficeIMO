@@ -52,7 +52,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .Save(sourceBPath);
 
             PdfDocument merged = PdfDocument.Load(sourceAPath)
-                .MergeWith(sourceBPath);
+                .Append(sourceBPath);
             merged.Save(mergedPath);
             merged.Pages.Extract(PdfPageRange.From(2, 2))
                 .Save(extractedPath);

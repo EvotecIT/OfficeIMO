@@ -92,7 +92,7 @@ public class PdfEncryptedMutationTests {
         byte[] source = CreateEncryptedSource(algorithm);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
         PdfDocument extra = PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("Imported page"))));
-        PdfDocument merged = document.MergeWith(extra);
+        PdfDocument merged = document.Append(extra);
         AssertProtected(source, merged.ToBytes());
         Assert.Equal(2, PdfReadDocument.Open(merged.ToBytes(), new PdfLoadOptions { Password = "owner" }).Pages.Count);
         Assert.Contains("Imported page", merged.Reader.Text());

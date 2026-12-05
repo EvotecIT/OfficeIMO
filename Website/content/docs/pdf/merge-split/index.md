@@ -29,8 +29,8 @@ Page operations never change the loaded document in place: each call returns a n
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("agenda.pdf")
-    .MergeWith("minutes.pdf")
-    .MergeWith("appendix.pdf")
+    .Append("minutes.pdf")
+    .Append("appendix.pdf")
     .Save("board-pack.pdf");
 ```
 
@@ -44,7 +44,7 @@ PdfDocument[] parts = Directory.GetFiles("weekly", "*.pdf")
     .Select(path => PdfDocument.Load(path))
     .ToArray();
 
-using PdfDocument merged = PdfDocument.Merge(parts);
+using PdfDocument merged = parts[0].Append(parts.Skip(1));
 merged.Save("monthly.pdf");
 ```
 

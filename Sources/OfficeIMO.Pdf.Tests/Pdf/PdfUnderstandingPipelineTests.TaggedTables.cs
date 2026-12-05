@@ -86,7 +86,7 @@ public sealed partial class PdfUnderstandingPipelineTests {
 
         PdfDocumentReadResult read;
         using (var source = new MemoryStream(bytes, writable: false))
-        using (PdfDocument document = PdfDocument.LoadSeekable(source)) {
+        using (PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { InputMode = PdfInputMode.Seekable })) {
             read = document.Read();
         }
 

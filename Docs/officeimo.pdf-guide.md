@@ -12,7 +12,7 @@ Mathematical letters and digits (U+1D400–U+1D7FF, such as `𝑎` or `𝐁`) th
 
 ## Read a few pages of a large PDF
 
-For a large, stable PDF when you only need a few pages, use `PdfDocument.LoadSeekable(...)`.
+For a large, stable PDF when you only need a few pages, load it with `new PdfLoadOptions { InputMode = PdfInputMode.Seekable }`. Set `InputLength` as well to read a PDF embedded in a larger stream, starting at the stream's current position.
 Initial admission scans the complete PDF with a bounded read cache. Later page reads fetch the
 encoded ranges they need. Saving, fingerprinting and operations that need the exact source read
 the complete PDF. The library holds a path open until disposal when the operating system can
@@ -1245,7 +1245,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Load("input.pdf")
     .Pages.Extract("1-2,4")
-    .MergeWith("appendix.pdf")
+    .Append("appendix.pdf")
     .UpdateMetadata(title: "Merged report")
     .Stamp.Text("Reviewed")
     .Save("output.pdf");
@@ -1262,7 +1262,7 @@ string text = string.Join('\n', read.Pages.SelectMany(page => page.TextBlocks).S
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("packet.pdf")
-    .MergeWith("appendix.pdf")
+    .Append("appendix.pdf")
     .Pages.Delete("2,5-6")
     .Pages.Duplicate("1")
     .Pages.Move(insertBeforePageNumber: 3, pageRanges: "7-8")
@@ -1278,7 +1278,7 @@ Load each source document, then merge the ordered models:
 ```csharp
 using var first = PdfDocument.Load("first.pdf");
 using var second = PdfDocument.Load("second.pdf");
-using PdfDocument merged = PdfDocument.Merge(new[] { first, second });
+using PdfDocument merged = first.Append(second);
 merged.Save("merged.pdf");
 ```
 
@@ -1286,7 +1286,7 @@ Tagged inputs keep their existing headings, reading order, language and page rel
 
 `Pages.Insert`, `Pages.Append`, and `Pages.Prepend` keep ordinary AcroForm fields live, including when the same source is imported repeatedly. Existing names stay unchanged; incoming collisions receive deterministic suffixes such as `Shared_source2` and `Shared_source2_2`. Hierarchical fields keep their real parent dictionaries; a colliding namespace is renamed once, so siblings remain together (for example, `Parent_source2.First` and `Parent_source2.Second`). Extraction and page organization retain surviving widgets and prune removed pages from field trees and calculation order. Form appearances, default resources and `NeedAppearances` are retained.
 
-General `Merge` keeps its historical `Forms = KeepPrimary` default, which removes incoming fields and widgets. Choose `Forms = PdfMergeStructureMode.Combine` to retain fields from every source. Tagged-form page import, XFA page rewrites, and renaming colliding fields with actions are refused. Signatures, DocMDP and usage rights retain their rewrite restrictions.
+A merge without explicit options keeps its historical `Forms = KeepPrimary` default, which removes incoming fields and widgets. Choose `Forms = PdfMergeStructureMode.Combine` to retain fields from every source. Tagged-form page import, XFA page rewrites, and renaming colliding fields with actions are refused. Signatures, DocMDP and usage rights retain their rewrite restrictions.
 
 When combining tagged forms, choose `Forms = PdfMergeStructureMode.Combine` and `FormFieldCollisions = PdfMergeCollisionMode.RenameIncoming` in `PdfMergePolicy`. Policies that discard tagged widgets are rejected so their accessibility links cannot silently point to removed fields.
 
@@ -1303,12 +1303,12 @@ PdfDocument second = PdfDocument.Load("second.pdf", new PdfLoadOptions {
     PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions
 });
 
-using PdfDocument merged = PdfDocument.Merge(new[] { first, second },
-    new PdfMergeOptions(), out PdfMergeReport report);
+PdfMergeResult result = first.AppendResult(new[] { second }, new PdfMergeOptions());
+using PdfDocument merged = result.RequireValue();
 
 File.WriteAllBytes("merged.pdf", merged.ToBytes());
-Console.WriteLine(report.OutputHasEncryption); // False
-Console.WriteLine(report.Sources[1].PermissionRestrictionsIgnored); // True
+Console.WriteLine(result.Report.OutputHasEncryption); // False
+Console.WriteLine(result.Report.Sources[1].PermissionRestrictionsIgnored); // True
 ```
 
 `IgnoreRestrictions` is an authenticated permission override, not password recovery. The document must still decrypt with the supplied password; an unknown or incorrect password remains an error. Full rewrites of signed PDFs remain blocked because they would invalidate existing signatures.

@@ -29,7 +29,7 @@ Console.WriteLine(result.ExtractMarkdown());
 
 #region Combine
 PdfDocument.Load("Service-review.pdf")
-    .MergeWith("Appendix.pdf")
+    .Append("Appendix.pdf")
     .Pages.Rotate(90, "2")
     .Save("Review-pack.pdf");
 
