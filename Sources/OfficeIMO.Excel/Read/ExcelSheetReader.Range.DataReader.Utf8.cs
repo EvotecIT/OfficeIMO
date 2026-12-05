@@ -25,6 +25,7 @@ namespace OfficeIMO.Excel {
             private int _firstColumn;
             private int _fieldCount;
             private Utf8StringCacheEntry[]? _stringCache;
+            private readonly ExcelValueBoxCache _boxes = new ExcelValueBoxCache();
             private int _stringCacheLookups;
             private int _stringCacheHits;
             private int _stringCacheBypassRemaining;
@@ -439,7 +440,7 @@ namespace OfficeIMO.Excel {
                         objectValue = targetKind == XmlDataReaderTargetKind.String
                             ? dateText
                             : ExcelIsoDateText.TryParse(dateText, _options.Culture, DateTimeStyles.AssumeLocal, out DateTime parsedDate)
-                            ? parsedDate
+                            ? _boxes.Box(parsedDate)
                             : dateText;
                         return;
                     case Utf8CellKind.String:
@@ -470,6 +471,7 @@ namespace OfficeIMO.Excel {
                 StopStreaming();
                 DisposePartWindow();
                 _disposed = true;
+                _boxes.Release();
                 ReleaseSharedMappingStorage();
                 if (_buffer != null) {
                     if (_ownsBuffer) {
@@ -976,7 +978,7 @@ namespace OfficeIMO.Excel {
                                 primitiveKind = XmlDataReaderPrimitiveKind.DateTime;
                                 dateTimeValue = date;
                             } else {
-                                objectValue = date;
+                                objectValue = _boxes.Box(date);
                             }
                         } else {
                             // A serial without a DateTime (Excel shows ####) reads as a double in every reader,
@@ -994,7 +996,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (!_options.NumericAsDecimal) {
-                        objectValue = number;
+                        objectValue = _boxes.Box(number);
                         return;
                     }
 
