@@ -3,7 +3,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private ReportItem? ReadObject(CrystalRecordReader records, ushort bandType, int bandIndex) {
+    private ReportItem? ReadObject(CrystalRecordReader records, ushort bandType, int bandIndex, bool printAtPageBottom) {
         int start = records.Position;
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
         Require(schema == Schema && tag is 0x00a3 or 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or CrystalCrossTabRecords.OpeningTag,
@@ -13,7 +13,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(bandType == 0x008d, "Cross-tab section");
             return ReadCrossTabItem(records, source);
         }
-        if (tag == 0x00aa) return ReadLine(records, source, bandType, bandIndex);
+        if (tag == 0x00aa) return ReadLine(records, source, bandType, bandIndex, printAtPageBottom);
         if (tag == 0x00ac) return ReadBox(records, source, bandType, bandIndex);
         if (tag == 0x00af) return ReadPicture(records, source);
         var geometry = source.ReadRecord(0x009e, Schema);

@@ -80,7 +80,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(sectionFormat.Background?.RequiresDetailRows != true || tag == 0x0095, "Section background record scope");
                 var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) {
-                    if (ReadObject(records, tag, countBefore + i) is { } item) {
+                    if (ReadObject(records, tag, countBefore + i, sectionFormat.PrintAtPageBottom) is { } item) {
                         Require(item is not ReportFilledBox || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "In-band box section height");
                         Require(item is not ReportHorizontalRule rule || rule.FitsBandHeight(height - item.Rectangle.Top),

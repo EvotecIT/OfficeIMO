@@ -4,7 +4,8 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private ReportHorizontalRule? ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, int bandIndex) {
+    private ReportHorizontalRule? ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType,
+        int bandIndex, bool printAtPageBottom) {
         var drawing = source.ReadRecord(0x00a9, Schema);
         var (width, height) = ReadDrawingSize(drawing.ReadRecord(0x009e, Schema));
         bool vertical = width == 0 && height > 0;
@@ -43,6 +44,8 @@ internal sealed partial class CrystalLayoutReader {
             return null;
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
-        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle);
+        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle) {
+            CenteredOnBandTop = printAtPageBottom && top == 0 && edges[2] == 1 && stroke == 20
+        };
     }
 }

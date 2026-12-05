@@ -80,6 +80,34 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void CrystalTerminalFooterBoundaryRuleStaysCenteredAtTheAuthoredFooterTop() {
+        var (definition, fields) = ReadHorizontalRules(false, footerTop: 0, bottomFooter: true);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1d, "Item");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var rules = Assert.Single(result.Pages).Items.OfType<PlacedReportRule>().ToArray();
+        var boundary = Assert.Single(rules, item => item.Rectangle.Width == 80);
+        Assert.Equal(new ReportRectangle(30, 90, 80, 0), boundary.Rectangle);
+        Assert.Equal(1d, boundary.Thickness);
+        Assert.Equal(new ReportRectangle(30, 103, 95, 0), rules.Last().Rectangle);
+
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var savedRule = Assert.Single(rendered.Render.Drawing(1).Shapes, item => item.Shape.Width == 80);
+        Assert.Equal(30d, savedRule.X);
+        Assert.Equal(90d, savedRule.Y);
+        Assert.Equal(1d, savedRule.Shape.StrokeWidth);
+
+        var failure = Assert.Throws<ReportException>(() => ReadHorizontalRules(false, footerTop: 0));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("In-band line section height", failure.Message);
+    }
+
+    [Fact]
     public void CrystalDottedRuleSurvivesPreparedPagesAndExportFormats() {
         var (definition, fields) = ReadHorizontalRules(false, headerStyle: 4);
         using var rows = new DataTable();
@@ -115,15 +143,16 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadHorizontalRules(
         bool suppressFirstHeader, int headerEnd = 2, int headerTop = 180, int headerWidth = 1800, int headerHeight = 280,
-        byte headerStyle = 1) {
+        byte headerStyle = 1, int footerTop = 80, bool bottomFooter = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
-        byte[] Format(byte area, bool visible = true) => Record(0x00ff,
-            Record(0x00fe, [area], Word(0), Word(0), Word(visible ? 1 : 0), Word(1), new byte[14], Dword(-1),
+        byte[] Format(byte area, bool visible = true, bool printAtBottom = false) => Record(0x00ff,
+            Record(0x00fe, [area], Word(0), Word(printAtBottom ? 1 : 0), Word(visible ? 1 : 0), Word(1),
+                new byte[4], Word(printAtBottom ? 1 : 0), new byte[4], Word(printAtBottom ? 1 : 0), Word(0), Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), Unset(14));
-        byte[] Band(ushort tag, byte area, int height, byte[]? line = null, bool visible = true) => [
+        byte[] Band(ushort tag, byte area, int height, byte[]? line = null, bool visible = true, bool printAtBottom = false) => [
             .. Record(tag, Record(0x008c, Dword(height), Word(0), Word(line is null ? 0 : 1))),
-            .. Record(0x009d), .. Format(area, visible), .. line ?? [], .. Record((ushort)(tag + 1))
+            .. Record(0x009d), .. Format(area, visible, printAtBottom), .. line ?? [], .. Record((ushort)(tag + 1))
         ];
         byte[] Area(byte area, params byte[][] bands) => [
             .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
@@ -148,7 +177,8 @@ public sealed partial class CrystalReportProgramTests {
                 Band(0x0091, 1, headerHeight, Line(headerEnd, headerTop, headerWidth, 0x123456, headerStyle))),
             .. Area(1, Band(0x0093, 1, 200, Line(5, 60, 1900))), .. Record(0x0085),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
-            .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, Line(4, 80, 1600))), .. Record(0x0083),
+            .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, Line(4, footerTop, 1600), printAtBottom: bottomFooter)),
+            .. Record(0x0083),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
         ];

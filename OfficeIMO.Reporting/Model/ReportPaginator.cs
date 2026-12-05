@@ -166,7 +166,14 @@ internal static partial class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
             }
-            if (printAtPageBottom && band.Height > 0) used = Math.Max(used, bodyBottom - band.Height);
+            if (printAtPageBottom && band.Height > 0) {
+                used = Math.Max(used, bodyBottom - band.Height);
+                double pageTop = section.TopMargin + used;
+                if (band.Items.Any(item => item is PlacedReportRule rule
+                    && pageTop + rule.Rectangle.Top + 0.001 < rule.Thickness / 2)) {
+                    throw new ReportException("REPORT_BAND_OVERFLOW", "Horizontal rule", "The rule exceeds the physical page.");
+                }
+            }
             boxes?.Record(band, used, pages.Count);
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
