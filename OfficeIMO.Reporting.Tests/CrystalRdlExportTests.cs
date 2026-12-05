@@ -306,12 +306,13 @@ public sealed class CrystalRdlExportTests {
     }
 
     [Theory]
-    [InlineData(true, true, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, false)]
-    [InlineData(true, true, true)]
+    [InlineData(true, true, false, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(true, true, true, true)]
     public void RdlAuthoringKeepsCrystalMatrixTotalsAndAnEditableCompanionChart(bool showRowTotals,
-        bool showColumnTotals, bool includeChart) {
+        bool showColumnTotals, bool includeChart, bool includePrintDate) {
         var dataset = new ReportDataset("Records", new Dictionary<string, string> {
             ["Sales.Region"] = "Source Region", ["Sales.Channel"] = "Source Channel", ["Sales.Amount"] = "Source Amount"
         }, new Dictionary<string, Type> {
@@ -322,10 +323,14 @@ public sealed class CrystalRdlExportTests {
         var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, grid);
         var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, grid, "N2");
         double matrixTop = includeChart ? 110 : 6;
+        var date = new ReportTextItem(new ReportRectangle(4, 2, 49.7, 11.05),
+            [Described("Print Date", new ReportExpressionDefinition.PrintDate(AsText: false))], 10, numberFormat: "d");
+        var dateBand = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), [date]);
+        var following = includePrintDate ? new ReportCrossTabPageHeader([dateBand], 3) : null;
         var matrix = new ReportCrossTabItem(new ReportRectangle(4, matrixTop, 112, 48), "Summary",
             new ReportCrossTab(dataset.Name, "Sales.Region", "Sales.Channel", "Sales.Amount", Floating: false),
             new ReportCrossTabLayout(32, 40, 16, 16, label, label, amount, "All", RepeatRowLabels: true,
-                ShowRowTotals: showRowTotals, ShowColumnTotals: showColumnTotals, CellPadding: 3));
+                ShowRowTotals: showRowTotals, ShowColumnTotals: showColumnTotals, CellPadding: 3), following);
         ReportItem[] items = includeChart
             ? [matrix, new ReportCrossTabChartItem(new ReportRectangle(4, 6, 160, 101),
                 matrix.Definition, "=Sales", "Channels", "Turnover", "Arial")]
@@ -350,6 +355,35 @@ public sealed class CrystalRdlExportTests {
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION"
             && item.LossKind == OfficeConversionLossKind.Approximation);
         var xml = XDocument.Load(exported);
+        if (includePrintDate) {
+            Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER"
+                && item.LossKind == OfficeConversionLossKind.Approximation);
+            Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER"
+                && item.LossKind == OfficeConversionLossKind.Approximation);
+            var body = Assert.Single(xml.Descendants(Rdl + "Body"));
+            var itemsInBody = body.Element(Rdl + "ReportItems")!.Elements().ToArray();
+            Assert.Equal(new[] { "Chart", "Tablix", "Textbox" }, itemsInBody.Select(item => item.Name.LocalName));
+            var exportedDate = itemsInBody[2];
+            Assert.Equal("=Parameters!PrintDate.Value", Assert.Single(exportedDate.Descendants(Rdl + "Value")).Value);
+            Assert.Equal("d", Assert.Single(exportedDate.Descendants(Rdl + "Format")).Value);
+            Assert.Equal("DateTime", Assert.Single(xml.Descendants(Rdl + "ReportParameter"),
+                parameter => (string?)parameter.Attribute("Name") == "PrintDate").Element(Rdl + "DataType")!.Value);
+            Assert.Equal("165pt", exportedDate.Element(Rdl + "Top")!.Value);
+            Assert.Equal("4pt", exportedDate.Element(Rdl + "Left")!.Value);
+            Assert.Equal("572pt", exportedDate.Element(Rdl + "Width")!.Value);
+            Assert.Equal("179pt", body.Element(Rdl + "Height")!.Value);
+
+            var tallDate = new ReportTextItem(date.Rectangle with { Height = 757 }, date.Runs, date.FontSize, numberFormat: "d");
+            var tallBand = new ReportPositionedBandItem(dateBand.Rectangle with { Height = 760 }, [tallDate]);
+            var tallMatrix = new ReportCrossTabItem(matrix.Rectangle, matrix.Name, matrix.Definition, matrix.Layout,
+                new ReportCrossTabPageHeader([tallBand], 3));
+            var oversizedReport = new ReportDefinition(definition.Profile, [dataset], [section with { Items = [tallMatrix] }],
+                definition.DefaultCulture, parameters: definition.Parameters);
+            var oversized = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(oversizedReport, output,
+                OfficeConversionLossPolicy.Allow));
+            Assert.Contains(oversized.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER_SIZE");
+            Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
+        }
         Assert.Equal("true", xml.Root!.Element(Rdl + "ConsumeContainerWhitespace")!.Value);
         var fields = xml.Descendants(Rdl + "Field").ToDictionary(field => field.Element(Rdl + "DataField")!.Value,
             field => (string)field.Attribute("Name")!);

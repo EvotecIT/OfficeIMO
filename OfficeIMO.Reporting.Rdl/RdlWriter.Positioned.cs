@@ -59,10 +59,6 @@ internal sealed partial class RdlWriter {
         var chart = section.Items.OfType<ReportCrossTabChartItem>().FirstOrDefault();
         var matrix = section.Items.Count == (chart is null ? 1 : 2)
             ? section.Items.OfType<ReportCrossTabItem>().FirstOrDefault() : null;
-        if (matrix?.FollowingPageHeader is not null) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER", location,
-                "The page header after the Crystal cross-tab has no qualified RDL translation.");
-        }
         if (chart is not null && (matrix is null || chart.CrossTab != matrix.Definition
             || chart.Rectangle.Top + chart.Rectangle.Height > matrix.Rectangle.Top + .001
             || pageBands.Header.Count != 0 || pageBands.HeaderRecordDataset is not null
@@ -202,6 +198,11 @@ internal sealed partial class RdlWriter {
         var bodyItems = new XElement(_ns + "ReportItems", prologue,
             chart is null ? null : WritePositionedChart(chart, binding, width, headerHeight, bodyCapacity), tablix.Element);
         double bodyHeight = headerHeight + tablix.Height;
+        if (matrix?.FollowingPageHeader is { } following) {
+            var header = WriteCrossTabPageHeader(following, binding, width, bodyHeight, bodyCapacity);
+            bodyItems.Add(header.Element);
+            bodyHeight += header.Height;
+        }
         bool headerIsPartOfTablix = !usePhysicalHeader && pageBands.Header.Count != 0;
         if (hasLastRecordFooters) {
             var reportFooters = WriteLastRecordReportFooters(section.Items.Skip(1), binding, width, bodyHeight);

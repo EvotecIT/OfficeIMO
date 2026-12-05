@@ -53,6 +53,37 @@ internal sealed partial class RdlWriter {
             Math.Max(bodyHeight, matrix.Rectangle.Top + height));
     }
 
+    private (XElement Element, double Height) WriteCrossTabPageHeader(ReportCrossTabPageHeader header,
+        PositionedBinding binding, double width, double top, double bodyCapacity) {
+        const string location = "Crystal cross-tab page header";
+        if (header.Items.Count != 1 || header.Items[0] is not ReportPositionedBandItem { Items.Count: 1 } band ||
+            band.Items[0] is not ReportTextItem { Alignment: ReportTextAlignment.Left, UsesPageScope: false,
+                Runs.Count: 1, HasTextConditions: false, Grows: false } date ||
+            date.Runs[0].Definition is not ReportExpressionDefinition.PrintDate { AsText: false } ||
+            date.Appearance is { Frame: true } or { Shadow: true } or { BackgroundRgb: not null } ||
+            date.Decoration.Top != ReportLineStyle.None || date.Decoration.Bottom != ReportLineStyle.None ||
+            date.Rectangle.Left < 0 || date.Rectangle.Left + date.Rectangle.Width > width + .001 ||
+            date.Rectangle.Top < 0 || date.Rectangle.Top + date.Rectangle.Height > band.Rectangle.Height + .001 ||
+            !band.CanReserveHeight || band.HasSectionSuppression || band.Background is not null || band.BackgroundRgb is not null ||
+            band.PageBreakBefore != ReportPageBreak.None || band.RestartPageNumberAfter || band.PrintAtPageBottom) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER", location,
+                "Only a fixed unframed print date aligned to the left can be placed after the editable matrix.");
+        }
+        double height = header.Gap + BandHeight(band);
+        if (!(header.Gap >= 0 && height <= bodyCapacity + .001)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER_SIZE", location,
+                "The fixed print date band and its offset exceed the usable RDL page body height.");
+        }
+
+        var bounds = date.Rectangle with { Top = top + header.Gap + date.Rectangle.Top, Width = width - date.Rectangle.Left };
+        var textbox = WritePositionedText(date, bounds, binding, PositionedScope.Report, allowGrowth: false, blankObjects: null);
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER", OfficeDiagnosticSeverity.Information,
+            "The print date follows the editable matrix once. Its text box extends to the right margin for font differences. " +
+            "The RDL renderer controls page breaks, and the conversion omits the blank report footer spacing.",
+            location, lossKind: OfficeConversionLossKind.Approximation));
+        return (textbox, height);
+    }
+
     private IReadOnlyList<XElement> MatrixAxis(PositionedBinding binding, string fieldName, ReportCrossTabCellStyle style,
         double size, bool showTotal, string totalLabel, double padding) {
         var (field, group, sort) = CrossTabAxis(binding, fieldName);
