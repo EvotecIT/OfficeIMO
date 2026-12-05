@@ -9,10 +9,13 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeFixedTextWrapsAndTruncatesOnlyThePrintValueWithoutGrowingTheBand() {
-        const string label = "Nor\u200Bth branch desk East accounts\r\nRouting\rSWIFT É";
-        var definition = LoadPrinterTextReport(2000, 720, growLabel: false, growthExtension: null);
+    [Theory]
+    [InlineData("É", 36)]
+    [InlineData("\U0001F600", 36)]
+    [InlineData("\U0001F600", 48)]
+    public void NativeFixedTextAllowsUnencodableParagraphsOnlyBelowThePrintArea(string suffix, int height) {
+        string label = "Nor\u200Bth branch desk East accounts\r\nRouting\rSWIFT " + suffix;
+        var definition = LoadPrinterTextReport(2000, height * 20, growLabel: false, growthExtension: null);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(label);
@@ -20,9 +23,26 @@ public sealed partial class CrystalReportProgramTests {
         var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx)
             .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
         var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
-        Assert.Equal(new[] { (18d, 36d), (54d, 36d) }, items.Select(item => (item.Rectangle.Top, item.Rectangle.Height)));
+        Assert.Equal(new[] { (18d, (double)height), (18d + height, (double)height) },
+            items.Select(item => (item.Rectangle.Top, item.Rectangle.Height)));
         Assert.Equal(label, Assert.Single(result.Tables).Rows[0]["Items.Label"]);
         using var output = new MemoryStream();
+
+        if (height == 48) {
+            string path = Path.GetTempFileName();
+            byte[] original = [0x50, 0x44, 0x46];
+            try {
+                File.WriteAllBytes(path, original);
+                var failure = Assert.ThrowsAny<ArgumentException>(() => result.SaveAsPdf(path));
+                var diagnostics = Assert.IsAssignableFrom<IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic>>(
+                    failure.Data["textEncodingDiagnostics"]);
+                Assert.Contains(diagnostics, diagnostic => diagnostic.Text == suffix);
+                Assert.Equal(original, File.ReadAllBytes(path));
+            } finally {
+                File.Delete(path);
+            }
+            return;
+        }
 
         result.SaveAsPdf(output);
 

@@ -143,7 +143,11 @@ public static partial class ReportPdfExtensions {
                                     run = FitComposedTextWidth(item, style, run, options, cancellationToken, out _);
                                 }
                                 AdjustSubstituteMetrics(item, run.Text, style);
-                            } else if (useNamedFont && page.UseStandardFontMetrics) {
+                            }
+                            if (item.TruncateWrappedLines) {
+                                run = PdfWriter.OmitUnencodableCanvasOverflow(run, bounds.Width, bounds.Height, style, options, cancellationToken);
+                            }
+                            if (useNamedFont && page.UseStandardFontMetrics) {
                                 run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
                             }
                             if (run.Text.Length == 0) continue;
