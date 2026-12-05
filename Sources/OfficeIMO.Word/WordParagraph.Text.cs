@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordParagraph {
         private const string NormalizedLineFeed = "\n";
         internal static readonly char[] SimpleRunUnsupportedCharacters = ['\r', '\n', '\t', NonTextBreakPlaceholder];

@@ -5,6 +5,7 @@ public partial class WordDocument {
     /// <param name="text">Heading text.</param>
     /// <param name="level">Heading level from one through nine.</param>
     /// <returns>The created heading paragraph.</returns>
+    [PowerForge.Fluent.FluentScope]
     public WordParagraph AddHeading(string text, int level = 1) {
         ArgumentNullException.ThrowIfNull(text);
         WordParagraphStyles style = level switch {

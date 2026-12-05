@@ -19,6 +19,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="text">Text to place in the paragraph.</param>
         /// <returns>The created paragraph.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddParagraph(string text = "") {
             WordParagraph paragraph = AddOwnedSectionParagraph(newRun: false);
             if (!string.IsNullOrEmpty(text)) paragraph.Text = text;
@@ -31,6 +32,7 @@ namespace OfficeIMO.Word {
         /// <param name="rows">Number of rows.</param>
         /// <param name="columns">Number of columns.</param>
         /// <param name="tableStyle">Table style to apply.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid) {
             WordPackageModel model = _document.Model;
             WordOwnedEdits.PrepareBodyEdit(model);
@@ -49,6 +51,7 @@ namespace OfficeIMO.Word {
         /// <param name="verticalOffset">Optional signed vertical offset.</param>
         /// <param name="scale">Scale factor for width and height.</param>
         /// <returns>The created <see cref="WordWatermark"/> instance.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordWatermark AddWatermark(WordWatermarkStyle watermarkStyle, string textOrFilePath, global::OfficeIMO.OfficeLength? horizontalOffset = null, global::OfficeIMO.OfficeLength? verticalOffset = null, double scale = 1.0) {
             // return new WordWatermark(this._document, this, this.Header.Default, watermarkStyle, text);
             return new WordWatermark(this._document, this, watermarkStyle, textOrFilePath, horizontalOffset, verticalOffset, scale);
@@ -83,6 +86,7 @@ namespace OfficeIMO.Word {
         /// <param name="size">Line width.</param>
         /// <param name="space">Line spacing.</param>
         /// <returns>The paragraph containing the line.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddHorizontalLine(WordBorderStyle? lineType = null, OfficeIMO.OfficeColor? color = null, uint size = 12, uint space = 1) {
             lineType ??= WordBorderStyle.Single;
             return this.AddParagraph("").AddHorizontalLine(lineType.Value, color, size, space);
@@ -97,6 +101,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">Optional tooltip.</param>
         /// <param name="history">Add to document history.</param>
         /// <returns>The created paragraph.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
             return this.AddParagraph("").AddHyperLink(text, uri, addStyle, tooltip, history);
         }
@@ -110,6 +115,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">Optional tooltip.</param>
         /// <param name="history">Add to document history.</param>
         /// <returns>The created paragraph.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
             return this.AddParagraph("").AddHyperLink(text, anchor, addStyle, tooltip, history);
         }
@@ -120,6 +126,7 @@ namespace OfficeIMO.Word {
         /// <param name="text">Initial text inside the text box.</param>
         /// <param name="wrapTextImage">Wrapping style.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
             return AddParagraph(newRun: true).AddTextBox(text, wrapTextImage);
         }
@@ -139,6 +146,7 @@ namespace OfficeIMO.Word {
         /// <param name="width">Optional displayed image width.</param>
         /// <param name="height">Optional displayed image height.</param>
         /// <param name="options">Image markup, wrapping and metadata options.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, WordImageOptions? options = null) {
             return AddParagraph(newRun: true).AddImage(path, width, height, options);
         }
@@ -153,6 +161,7 @@ namespace OfficeIMO.Word {
         /// <param name="strokeColor">Stroke color; black when omitted.</param>
         /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
         /// <param name="arcSize">Rounded corner size expressed as a fraction between 0 and 1.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
             OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
             return AddParagraph(newRun: true).AddShape(shapeType, width, height, fillColor, strokeColor, strokeWeight, arcSize);
@@ -173,6 +182,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="type">Layout type of the SmartArt.</param>
         /// <returns>The created <see cref="WordSmartArt"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordSmartArt AddSmartArt(WordSmartArtType type) {
             var paragraph = AddParagraph(newRun: true);
             var smartArt = new WordSmartArt(_document, paragraph, type);

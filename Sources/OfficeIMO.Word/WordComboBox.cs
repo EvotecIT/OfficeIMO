@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 /// <summary>Represents a combo box content control within a paragraph.</summary>
-[PowerForge.Fluent.Fluent]
+[PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
 public class WordComboBox : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;

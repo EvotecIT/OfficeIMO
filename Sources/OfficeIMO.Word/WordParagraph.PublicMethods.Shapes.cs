@@ -16,6 +16,7 @@ namespace OfficeIMO.Word {
         /// <param name="strokeColor">Outline color; black when omitted.</param>
         /// <param name="strokeWeight">Outline thickness; one point when omitted.</param>
         /// <param name="arcSize">Dimensionless corner roundness fraction.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
             OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
             WordShape shape;

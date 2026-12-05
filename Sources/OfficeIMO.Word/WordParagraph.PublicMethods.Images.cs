@@ -4,6 +4,7 @@ namespace OfficeIMO.Word;
 
 public partial class WordParagraph {
     /// <summary>Embeds an image file and returns its editable occurrence.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null,
         WordImageOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
@@ -16,6 +17,7 @@ public partial class WordParagraph {
     }
 
     /// <summary>Embeds an image stream without disposing the caller's stream.</summary>
+    [PowerForge.Fluent.FluentScope]
     public WordImage AddImage(Stream stream, string fileName, OfficeLength? width = null, OfficeLength? height = null,
         WordImageOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);

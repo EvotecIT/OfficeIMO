@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a tab stop within a <see cref="WordParagraph"/>.</summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public class WordTabStop : IEquatable<WordTabStop> {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordParagraph _paragraph;

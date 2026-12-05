@@ -175,6 +175,7 @@ namespace OfficeIMO.Word {
         /// <param name="text"></param>
         /// <param name="removeExistingParagraphs"></param>
         /// <returns></returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddParagraph(string text, bool removeExistingParagraphs = false) {
             return AddParagraph(paragraph: null, removeExistingParagraphs).SetText(text);
         }
@@ -391,6 +392,7 @@ namespace OfficeIMO.Word {
         /// <param name="tableStyle"></param>
         /// <param name="removePrecedingParagraph"></param>
         /// <returns></returns>
+        [PowerForge.Fluent.FluentScope]
         public WordTable AddTable(int rows, int columns, WordTableStyle tableStyle = WordTableStyle.TableGrid, bool removePrecedingParagraph = false) {
             OfficeXmlNode cell = CellNode;
             OfficeXmlNode paragraph = cell.ModelChildren("p").LastOrDefault();
@@ -433,6 +435,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="style">List style to apply.</param>
         /// <returns>The created <see cref="WordList"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordList AddList(WordListStyle style) {
             var paragraphs = this.Paragraphs;
             WordParagraph? insertionAnchor = paragraphs.Count > 0 ? paragraphs[paragraphs.Count - 1] : null;

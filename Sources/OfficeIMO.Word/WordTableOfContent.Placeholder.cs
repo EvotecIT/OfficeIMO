@@ -1,7 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordTableOfContent {
         private string? _retainedOwnedPlaceholderText;
         private const string PlaceholderPrefix = "OfficeIMO_TocPlaceholder_";

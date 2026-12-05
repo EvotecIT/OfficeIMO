@@ -8,6 +8,7 @@ namespace OfficeIMO.Word {
         /// When a document contains multiple sections, use
         /// <c>Sections[wantedSection].PageSetup</c> to target a specific section.
         /// </remarks>
+        [PowerForge.Fluent.FluentScope]
         public WordPageSetup PageSetup => this.Sections[0].PageSetup;
     }
 }

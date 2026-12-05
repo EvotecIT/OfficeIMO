@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a single header instance within a section.
     /// </summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordHeader : WordHeaderFooter {
         private readonly WordSection _section;
 
@@ -37,6 +37,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="wordPageNumberStyle">The numbering style to apply.</param>
         /// <returns>The created <see cref="WordPageNumber"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordPageNumber AddPageNumber(WordPageNumberStyle wordPageNumberStyle) {
             var pageNumber = new WordPageNumber(_document, this, wordPageNumberStyle);
             return pageNumber;
@@ -64,6 +65,7 @@ namespace OfficeIMO.Word {
         /// <param name="verticalOffset">Optional signed vertical offset.</param>
         /// <param name="scale">Scale factor for width and height.</param>
         /// <returns>The created <see cref="WordWatermark"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordWatermark AddWatermark(WordWatermarkStyle watermarkStyle, string textOrFilePath, global::OfficeIMO.OfficeLength? horizontalOffset = null, global::OfficeIMO.OfficeLength? verticalOffset = null, double scale = 1.0) {
             return new WordWatermark(this._document, this._section, this, watermarkStyle, textOrFilePath, horizontalOffset, verticalOffset, scale);
         }
@@ -74,6 +76,7 @@ namespace OfficeIMO.Word {
         /// <param name="text">Text contained in the text box.</param>
         /// <param name="wrapTextImage">Wrapping style.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
             WordTextBox wordTextBox = new WordTextBox(this._document, this, text, wrapTextImage);
             return wordTextBox;
@@ -90,6 +93,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds an image to the header.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, WordImageOptions? options = null) {
             return AddParagraph(newRun: true).AddImage(path, width, height, options);
         }
@@ -104,6 +108,7 @@ namespace OfficeIMO.Word {
         /// <param name="strokeColor">Stroke color; black when omitted.</param>
         /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
         /// <param name="arcSize">Corner roundness fraction for rounded rectangles.</param>
+        [PowerForge.Fluent.FluentScope]
         public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
             OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
             return AddParagraph(newRun: true).AddShape(shapeType, width, height, fillColor, strokeColor, strokeWeight, arcSize);

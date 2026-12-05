@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace OfficeIMO.Word {
     // Exposes section-level properties.
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordDocument {
         /// <summary>
         /// Gets or sets the page borders for the first section.

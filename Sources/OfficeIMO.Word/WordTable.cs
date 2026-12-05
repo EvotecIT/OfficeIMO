@@ -394,6 +394,7 @@ namespace OfficeIMO.Word {
         /// Add row to an existing table with the specified number of columns
         /// </summary>
         /// <param name="cellsCount"></param>
+        [PowerForge.Fluent.FluentScope]
         public WordTableRow AddRow(int cellsCount = 0) {
             WordTableRow row = new WordTableRow(_document, this);
             TableNode.InsertBefore(row.RowNode, WordTableXml.TerminalExtension(TableNode));

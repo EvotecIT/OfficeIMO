@@ -42,6 +42,7 @@ record Milestone(string Name, string Owner, string Status);
 ## What it does
 
 - **Create** documents with headings, paragraphs, lists, tables, images, native editable charts, SmartArt, shapes, text boxes, equations, footnotes, endnotes, fields, tables of contents, headers, footers, sections and columns.
+- **Compose in one block** with `WordDocument.Create(path, d => d.Header(h => ...).Heading(...).Paragraph(p => ...).Table(t => t.Header(...).Row(...)))`. Each keyword wraps an `Add...` method and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
 - **Edit** existing documents: `Find` and `ReplaceAll` with literal text or regular expressions, and `WordRange` spans that can be replaced, formatted, bookmarked, commented on or linked across runs and paragraphs.
 - **Styles and themes**: create and change paragraph, character and table styles through `document.Styles`, import styles from a template, embed fonts, and restyle a loaded document with `ApplyTheme`.
 - **Templates and mail merge**: fill placeholders, repeated blocks and conditions from a dictionary or an object with `WordTemplate.Apply`.

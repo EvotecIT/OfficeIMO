@@ -6,7 +6,7 @@ using System.Globalization;
 namespace OfficeIMO.Word {
     // Represents a table in a Word document and provides methods for
     // manipulating its content and formatting.
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordTable {
         /// <summary>
         /// Add comment to a Table

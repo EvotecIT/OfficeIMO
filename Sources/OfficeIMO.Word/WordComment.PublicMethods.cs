@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordComment {
 
         /// <summary>

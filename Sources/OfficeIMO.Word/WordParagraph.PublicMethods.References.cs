@@ -13,6 +13,7 @@ namespace OfficeIMO.Word {
         /// <param name="author">The name of the commenting author</param>
         /// <param name="initials">The initials of the commenting author</param>
         /// <param name="comment">The comment text</param>
+        [PowerForge.Fluent.FluentScope]
         public WordComment AddComment(string author, string initials, string comment) {
             WordComment wordComment = WordComment.Create(_document, author, initials, comment);
 
@@ -57,6 +58,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="bookmarkName">The name of the bookmark.</param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordBookmark AddBookmark(string bookmarkName) {
             var bookmark = WordBookmark.AddBookmark(this, bookmarkName);
             return bookmark;
@@ -93,6 +95,7 @@ namespace OfficeIMO.Word {
         /// Also see available List of switches per field code:
         /// <see>https://support.microsoft.com/en-us/office/list-of-field-codes-in-word-1ad6d91a-55a7-4a8d-b535-cf7888659a51 </see></param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             return WordField.AddField(this, wordFieldType, wordFieldFormat, customFormat!, advanced, parameters!);
         }
@@ -105,6 +108,7 @@ namespace OfficeIMO.Word {
         /// <param name="customFormat">Custom format string for date or time fields.</param>
         /// <param name="advanced">Use advanced field representation.</param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldCode fieldCode, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false) {
             return WordField.AddField(this, fieldCode, wordFieldFormat, customFormat!, advanced);
         }
@@ -115,6 +119,7 @@ namespace OfficeIMO.Word {
         /// <param name="builder">Field builder instance.</param>
         /// <param name="advanced">Use advanced field representation.</param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordField AddField(WordFieldBuilder builder, bool advanced = false) {
             return WordField.AddField(this, builder, advanced);
         }
@@ -127,6 +132,7 @@ namespace OfficeIMO.Word {
         /// <param name="format">Optional field format to apply.</param>
         /// <param name="separator">Text inserted between the current page and total pages fields.</param>
         /// <returns>The paragraph that this was called on.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordParagraph AddPageNumber(bool includeTotalPages = false, WordFieldFormat? format = null, string separator = " of ") {
             OfficeXmlNode source = EditPageNumberSourceRun();
             OfficeXmlNode previous = ParagraphNode.LastChild;
@@ -144,6 +150,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="omml">Office Math Markup Language (OMML) fragment.</param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordEquation AddEquation(string omml) {
             if (string.IsNullOrWhiteSpace(omml)) {
                 throw new ArgumentNullException(nameof(omml));
@@ -165,6 +172,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">The optional tooltip to display over the link.</param>
         /// <param name="history"></param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
             var hyperlink = WordHyperLink.AddHyperLink(this, text, uri, addStyle, tooltip, history);
             return hyperlink;
@@ -179,6 +187,7 @@ namespace OfficeIMO.Word {
         /// <param name="tooltip">The optional tooltip over this link.</param>
         /// <param name="history"></param>
         /// <returns>The created object.</returns>
+        [PowerForge.Fluent.FluentScope]
         public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
             var hyperlink = WordHyperLink.AddHyperLink(this, text, anchor, addStyle, tooltip, history);
             return hyperlink;

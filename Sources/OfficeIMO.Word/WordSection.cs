@@ -519,6 +519,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the page size, margins, orientation and running headers and footers of this section.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public WordPageSetup PageSetup => _pageSetup ??= new WordPageSetup(this);
 
         /// <summary>
