@@ -73,7 +73,7 @@ public sealed class ReaderInstanceAdapterTests {
     [Fact]
     public void JsonAdapter_RoutesThroughInstanceWithoutStaticRegistration() {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddJsonHandler(new JsonReadOptions { IncludeMarkdown = false })
+            .AddJsonHandler(new ReaderJsonOptions { IncludeMarkdown = false })
             .Build();
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{\"name\":\"OfficeIMO\"}"));
 

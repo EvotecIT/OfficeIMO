@@ -5,7 +5,7 @@ using System.Text;
 const string csv = "Name,Score\nAlice,42\nBob,51\n";
 using MemoryStream stream = new(Encoding.UTF8.GetBytes(csv), writable: false);
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddCsvHandler(new CsvReadOptions {
+    .AddCsvHandler(new ReaderCsvOptions {
         ChunkRows = 1,
         IncludeMarkdown = true
     })
