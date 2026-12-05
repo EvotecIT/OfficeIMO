@@ -209,8 +209,9 @@ namespace OfficeIMO.Excel {
 
         private bool IsMirroredBufferedCell(int cellIndex) => cellIndex < MirroredCellCount;
 
-        // Date and time cells without a format take the automatic one when written.
-        private uint GetEffectiveBufferedStyle(ExcelCellValueBuffer buffer, int cellIndex) {
+        // Date and time cells without a format take the automatic one when written, on top of the style a new cell
+        // inherits from its row or column.
+        private uint GetEffectiveBufferedStyle(ExcelCellValueBuffer buffer, int cellIndex, uint inheritedStyle = 0U) {
             uint style = buffer.GetStyle(cellIndex);
             if (style != 0U) {
                 return style;
@@ -218,12 +219,12 @@ namespace OfficeIMO.Excel {
 
             ExcelBufferedCell cell = buffer.GetCell(cellIndex);
             if (cell.Kind == ExcelBufferedCellKind.DateTime || IsBufferedDateValue(cell.Reference)) {
-                return GetAutomaticNumberFormatStyleIndex(0U, duration: false);
+                return GetAutomaticNumberFormatStyleIndex(inheritedStyle, duration: false);
             }
 
             return IsBufferedTimeValue(cell.Reference)
-                ? GetAutomaticNumberFormatStyleIndex(0U, duration: true)
-                : 0U;
+                ? GetAutomaticNumberFormatStyleIndex(inheritedStyle, duration: true)
+                : inheritedStyle;
         }
 
         private static bool IsBufferedDateValue(object? value) {
