@@ -153,9 +153,7 @@ internal static partial class ReportPaginator {
             scope.SpendWork(1);
             if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
                 StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
-                if (band.Height > bodyCapacity + 0.001) {
-                    throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
-                }
+                EnsureBandFitsBody(band.Height);
             }
             if (printAtPageBottom && band.Height > 0) {
                 used = Math.Max(used, bodyBottom - band.Height);
@@ -171,6 +169,12 @@ internal static partial class ReportPaginator {
             used += band.Height;
             restartOnNextPage |= band.RestartPageNumberAfter;
             if ((headerUsesRecord || footerUsesRecord) && band.Record is { } placedRecord) lastRecord = placedRecord;
+        }
+
+        void EnsureBandFitsBody(double bandHeight) {
+            if (bandHeight > bodyCapacity + 0.001) {
+                throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
+            }
         }
 
         void PlaceCrossTab(ReportCrossTabItem matrix) {
@@ -236,6 +240,45 @@ internal static partial class ReportPaginator {
             }
         }
 
+        void PlaceKeptGroups(ReportPositionedGroupItem groups, double measuringHeight) {
+            bool firstPrintableGroup = true;
+            foreach (var group in groups.MeasureGroups(scope, width, measuringHeight, cancellationToken)) {
+                bool firstGroupOnFirstPage = firstPrintableGroup && firstLogicalPage;
+                // Look ahead only until the group fills the remaining space. Keep the measured prefix for placement.
+                List<ReportBand>? pending = horizontalPage == 1 && (firstGroupOnFirstPage || used > headerBottom + .001) ? new() : null;
+                double remaining = bodyBottom - used + .001;
+                foreach (var band in group) {
+                    if (band.Height > 0) firstPrintableGroup = false;
+                    if (pending is null) {
+                        PlaceGroupBand(band);
+                        continue;
+                    }
+                    scope.SpendWork(1);
+                    pending.Add(band);
+                    remaining -= band.Height;
+                    if (band.PageBreak == ReportPageBreak.None && remaining >= 0) continue;
+                    if (band.PageBreak == ReportPageBreak.None) {
+                        if (firstGroupOnFirstPage) {
+                            throw new ReportException("REPORT_GROUP_FIRST_PAGE_UNQUALIFIED", groups.Dataset,
+                                "The first group exceeds the available space and its first-page keep-together option is unqualified.");
+                        }
+                        StartPage(record: pending[0].Record);
+                        EnsureBandFitsBody(pending.FirstOrDefault(measured => measured.Height > 0)?.Height ?? 0);
+                    }
+                    foreach (var measured in pending) PlaceGroupBand(measured);
+                    pending = null;
+                }
+                if (pending is not null) {
+                    foreach (var measured in pending) PlaceGroupBand(measured);
+                }
+            }
+
+            void PlaceGroupBand(ReportBand band) {
+                flowSection?.Add(band, scope, cancellationToken);
+                Place(band);
+            }
+        }
+
         Append(items, firstHeader, section, 0, scope);
         boxes?.Record(firstHeader, 0, pages.Count);
         pageLines?.Record(firstHeader, 0);
@@ -248,9 +291,13 @@ internal static partial class ReportPaginator {
                 PlaceCrossTab(matrix);
             } else {
                 double measuringHeight = measureHeaderPerPage ? height : Math.Max(bodyCapacity, bodyBottom - firstHeader.Height);
-                foreach (var band in item.Measure(scope, width, measuringHeight, cancellationToken)) {
-                    flowSection?.Add(band, scope, cancellationToken);
-                    Place(band, item is ReportPositionedBandItem { PrintAtPageBottom: true });
+                if (item is ReportPositionedGroupItem { KeepTogether: true } grouped) {
+                    PlaceKeptGroups(grouped, measuringHeight);
+                } else {
+                    foreach (var band in item.Measure(scope, width, measuringHeight, cancellationToken)) {
+                        flowSection?.Add(band, scope, cancellationToken);
+                        Place(band, item is ReportPositionedBandItem { PrintAtPageBottom: true });
+                    }
                 }
             }
 

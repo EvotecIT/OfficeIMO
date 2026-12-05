@@ -15,6 +15,7 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal IReadOnlyList<ReportPositionedBandItem> Details => _details;
     internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
     internal ReportPageBreak BetweenGroups => _betweenGroups;
+    internal bool KeepTogether { get; init; }
 
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
         ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers,
@@ -34,11 +35,20 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     }
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
+        double availableBandHeight, CancellationToken cancellationToken) =>
+        MeasureGroups(scope, availableWidth, availableBandHeight, cancellationToken).SelectMany(bands => bands);
+
+    internal IEnumerable<IEnumerable<ReportBand>> MeasureGroups(ReportScope scope, double availableWidth,
         double availableBandHeight, CancellationToken cancellationToken) {
         var pageBreak = ReportPageBreak.None;
         bool skipEmptySections = _details.Count > 1 || _details.Any(detail => detail.SuppressesIfBlank);
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
+            yield return MeasureGroup(group, pageBreak);
+            pageBreak = _betweenGroups;
+        }
+
+        IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak) {
             var groupScope = scope.ForGroup(group);
             foreach (var header in _headers) {
                 var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
@@ -68,7 +78,6 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 };
                 pageBreak = ReportPageBreak.None;
             }
-            pageBreak = _betweenGroups;
         }
     }
 }

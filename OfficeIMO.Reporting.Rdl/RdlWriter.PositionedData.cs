@@ -156,7 +156,13 @@ internal sealed partial class RdlWriter {
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
             "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
             group.Field, lossKind: OfficeConversionLossKind.Approximation));
-        return new XElement(_ns + "TablixMember", groupElement, sorting, new XElement(_ns + "TablixMembers", children));
+        if (layout.KeepTogether) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_KEEP_GROUP_TOGETHER", OfficeDiagnosticSeverity.Warning,
+                "The RDL renderer controls group placement. It may split a group or start it on a different page than the original report.",
+                group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        return new XElement(_ns + "TablixMember", groupElement, sorting,
+            layout.KeepTogether ? new XElement(_ns + "KeepTogether", true) : null, new XElement(_ns + "TablixMembers", children));
     }
 
     private (XElement Group, XElement Sorting) WriteGroupAndSorts(ReportRecordGroup group, string name,

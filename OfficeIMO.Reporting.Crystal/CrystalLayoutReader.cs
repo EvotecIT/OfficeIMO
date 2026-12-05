@@ -40,6 +40,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
     private bool _hasGroupBands;
+    private bool _keepGroupTogether;
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
@@ -135,8 +136,11 @@ internal sealed partial class CrystalLayoutReader {
                     ReadAreaPair(reader, 0x0087, 0x0095, 0x0095, areaKind: 4, emptyFooter: true);
                     break;
                 case 0x0088:
-                    Require(!_hasGroupBands && value.Matches([0, 0, 0, 0, 0, 0, 0, 0, 57, 81, 7, 0,
+                    Require(!_hasGroupBands && value.Remaining == 24 && value.ReadUInt16() == 0, "Multiple or unqualified group areas");
+                    int keepTogether = value.ReadUInt16();
+                    Require(keepTogether is 0 or 1 && value.Matches([0, 0, 0, 0, 57, 81, 7, 0,
                         0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]), "Multiple or unqualified group areas");
+                    _keepGroupTogether = keepTogether == 1;
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);
                     _hasGroupBands = true;
                     break;
@@ -228,8 +232,10 @@ internal sealed partial class CrystalLayoutReader {
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
+        Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
+            "Keep Group Together with a group section page break");
         ReportItem detailBody = _hasGroupBands
-            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), details, Bands(0x0099), _betweenGroups)
+            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), details, Bands(0x0099), _betweenGroups) { KeepTogether = _keepGroupTogether }
             : details.Count == 1 ? details[0] : new ReportPositionedDetails(DatasetName, details);
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
