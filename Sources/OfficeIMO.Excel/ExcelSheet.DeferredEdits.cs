@@ -329,6 +329,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Applies plain values still held as the tabular buffer, without turning them into recorded changes first.</summary>
         private void ReplayTabularCells(ExcelCellValueBuffer buffer) {
+            if (TryAdoptRecordedCellBuffer(buffer)) return;
             for (int written = 0; written < buffer.WrittenRowCount; written++) {
                 int row = buffer.GetRowNumber(written);
                 for (int index = buffer.GetFirstCellIndex(written); index < buffer.GetEndCellIndex(written); index++) {
@@ -345,6 +346,58 @@ namespace OfficeIMO.Excel {
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// The recorded buffer already holds the cells in the order the opened sheet's own cell buffer would take them,
+        /// so it becomes that buffer instead of being written again cell by cell. The first cells are mirrored to the
+        /// worksheet as each write would have mirrored them. Anything the per-cell writes would treat differently replays.
+        /// </summary>
+        private bool TryAdoptRecordedCellBuffer(ExcelCellValueBuffer buffer) {
+            if (HasCellValueWriteAccess) return TryAdoptRecordedCellBufferLocked(buffer);
+            var lck = _excelDocument.EnsureLock();
+            lck.EnterWriteLock();
+            try {
+                return TryAdoptRecordedCellBufferLocked(buffer);
+            } finally {
+                lck.ExitWriteLock();
+            }
+        }
+
+        private bool TryAdoptRecordedCellBufferLocked(ExcelCellValueBuffer buffer) {
+            if (buffer.CellCount < PendingDirectCellValueMinimumCellCount
+                || _pendingCellValueDirectSaveBuffer != null
+                || buffer.HasCellStyles
+                || !CanAcceptPendingDirectCell()) {
+                return false;
+            }
+            EnsureDynamicArrayWriteIndex();
+            if (SpillOwnership.WriteRanges.Count != 0) return false;
+            // The per-cell writes reject a value the cell cannot hold.
+            for (int index = 0; index < buffer.CellCount; index++) {
+                ExcelBufferedCell cell = buffer.GetCell(index);
+                if (!CanBufferDirectCell(cell) || cell.HasLineBreak) return false;
+            }
+            if (!_excelDocument.TryReservePendingDirectCellValueSheet(this)) return false;
+            // The replay writes a recorded integer through the long setter.
+            buffer.WidenInt32Cells();
+
+            using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
+            _pendingCellValueDirectSaveThreadId = Environment.CurrentManagedThreadId;
+            _pendingCellValueDirectSaveBuffer = buffer;
+            int mirrored = MirrorPendingDirectCellValueBufferToWorksheet ? buffer.CellCount : Math.Min(MirroredCellCount, buffer.CellCount);
+            for (int written = 0; written < buffer.WrittenRowCount; written++) {
+                int first = buffer.GetFirstCellIndex(written);
+                if (first >= mirrored) break;
+                int row = buffer.GetRowNumber(written);
+                int end = Math.Min(buffer.GetEndCellIndex(written), mirrored);
+                for (int index = first; index < end; index++) {
+                    ApplyPendingDirectCellValueToDom(row, buffer.GetColumn(index), buffer.GetCell(index));
+                }
+            }
+            _excelDocument.MarkFormulaInputMutation();
+            if (!_excelDocument.IsPackageDirty) _excelDocument.MarkPackageDirty();
+            return true;
         }
 
         private void ReplayFormulaResult(in ExcelDeferredCellEdit edit) {
