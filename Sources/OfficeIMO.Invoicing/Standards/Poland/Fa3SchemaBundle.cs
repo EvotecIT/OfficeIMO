@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Net;
 using System.Security.Cryptography;
 using System.Xml;
@@ -28,7 +29,7 @@ public sealed class Fa3SchemaBundle {
             using var input = new FileStream(Path.Combine(directory, name), FileMode.Open, FileAccess.Read, FileShare.Read);
             if (input.Length is <= 0 or > 4 * 1024 * 1024) throw new InvalidDataException("FA(3) schema file must contain 1 byte to 4 MiB: " + name);
             byte[] bytes = new byte[input.Length]; input.ReadExactly(bytes);
-            if (input.ReadByte() != -1 || Convert.ToHexString(SHA256.HashData(bytes)) != hash)
+            if (input.ReadByte() != -1 || OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes)) != hash)
                 throw new InvalidDataException("FA(3) schema SHA-256 does not match the pinned release: " + name);
             files.Add(name, bytes);
         }

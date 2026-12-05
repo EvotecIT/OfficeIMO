@@ -27,7 +27,7 @@ related:
 verified: 2026-11-14
 ---
 
-`OfficeIMO.Invoicing` has one typed `Invoice` model for writing, reading, editing, and converting electronic invoices. `OfficeIMO.Invoicing.Pdf` renders a visible PDF or a hybrid Factur-X/ZUGFeRD PDF. On .NET 10, `OfficeIMO.Invoicing` also runs XSD and Schematron checks against pinned rule releases. `OfficeIMO.Invoicing.KSeF` submits Polish FA(3) invoices to KSeF. The core package needs no PDF engine and no Java.
+`OfficeIMO.Invoicing` has one typed `Invoice` model for writing, reading, editing, and converting electronic invoices. `OfficeIMO.Invoicing.Pdf` renders a visible PDF or a hybrid Factur-X/ZUGFeRD PDF. `OfficeIMO.Invoicing` also runs XSD and Schematron checks against pinned rule releases. `OfficeIMO.Invoicing.KSeF` submits Polish FA(3) invoices to KSeF. The core package needs no PDF engine and no Java.
 
 | Release | Syntax | Profiles |
 |---|---|---|

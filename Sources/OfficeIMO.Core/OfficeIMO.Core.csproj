@@ -29,6 +29,10 @@
     <InternalsVisibleTo Include="PSWriteOffice" />
     <InternalsVisibleTo Include="PSWriteOffice.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Archives" />
+    <InternalsVisibleTo Include="OfficeIMO.Invoicing" />
+    <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />
+    <InternalsVisibleTo Include="OfficeIMO.Invoicing.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Archives.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Drawing.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Drawing.HarfBuzz.Tests" />

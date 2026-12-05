@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Invoicing.Tests;
@@ -139,13 +140,13 @@ public partial class InvoiceStandardsTests {
         byte[] xml = InvoiceSerializer.Write(invoice, InvoiceTestContracts.For(syntax, profile));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, release);
         Assert.True(report.IsValid, Report(report));
-        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(xml)), report.Sha256);
+        Assert.Equal(OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(xml)), report.Sha256);
         Assert.Equal(Runner().Identity, report.Runner);
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_EVIDENCE");
         if (output != null) {
             Directory.CreateDirectory(output);
-            await File.WriteAllBytesAsync(Path.Combine(output, syntax + "-" + profile + ".xml"), xml);
-            await File.WriteAllTextAsync(Path.Combine(output, syntax + "-" + profile + ".json"), System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllBytes(Path.Combine(output, syntax + "-" + profile + ".xml"), xml);
+            File.WriteAllText(Path.Combine(output, syntax + "-" + profile + ".json"), System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         }
     }
 
@@ -174,8 +175,8 @@ public partial class InvoiceStandardsTests {
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_EVIDENCE");
         if (output != null) {
             Directory.CreateDirectory(output);
-            await File.WriteAllBytesAsync(Path.Combine(output, "FacturX-1.09.2-" + profile + ".xml"), xml);
-            await File.WriteAllTextAsync(Path.Combine(output, "FacturX-1.09.2-" + profile + ".json"),
+            File.WriteAllBytes(Path.Combine(output, "FacturX-1.09.2-" + profile + ".xml"), xml);
+            File.WriteAllText(Path.Combine(output, "FacturX-1.09.2-" + profile + ".json"),
                 System.Text.Json.JsonSerializer.Serialize(report, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
         }
     }
