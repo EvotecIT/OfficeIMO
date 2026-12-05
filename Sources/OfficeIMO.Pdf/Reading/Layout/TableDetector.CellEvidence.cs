@@ -348,25 +348,40 @@ internal static partial class TableDetector {
 
     internal static bool HasDistinctEmphasizedHeader(IReadOnlyList<PdfUnderstandingLine> sourceLines) {
         if (sourceLines.Count < 2) return false;
-        double headerY = sourceLines.Max(static line => line.BaselineY);
-        PdfTextSpan[] headerSpans = sourceLines
-            .Where(line => Math.Abs(line.BaselineY - headerY) <= 2D)
-            .SelectMany(static line => line.Words)
-            .SelectMany(static word => word.SourceRuns)
-            .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-            .Distinct()
-            .ToArray();
-        PdfTextSpan[] bodySpans = sourceLines
-            .Where(line => line.BaselineY < headerY - 2D)
-            .SelectMany(static line => line.Words)
-            .SelectMany(static word => word.SourceRuns)
-            .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-            .Distinct()
-            .ToArray();
-        return headerSpans.Length >= 2 &&
-               bodySpans.Length > 0 &&
-               headerSpans.All(static span => span.IsBold) &&
-               bodySpans.Any(static span => !span.IsBold);
+        var baselines = new PdfDoubleAggregate();
+        for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) baselines.Add(sourceLines[lineIndex].BaselineY);
+        double headerY = baselines.Maximum;
+        // The header needs two different visible runs, all bold; the body needs a visible run that is not bold.
+        PdfTextSpan? firstHeaderSpan = null;
+        bool hasSecondHeaderSpan = false;
+        bool headerAllBold = true;
+        bool hasBodySpan = false;
+        bool bodyHasRegularSpan = false;
+        for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) {
+            PdfUnderstandingLine line = sourceLines[lineIndex];
+            bool header = Math.Abs(line.BaselineY - headerY) <= 2D;
+            bool body = line.BaselineY < headerY - 2D;
+            if (!header && !body) continue;
+            for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
+                IReadOnlyList<PdfTextSpan> runs = line.Words[wordIndex].SourceRuns;
+                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
+                    PdfTextSpan span = runs[runIndex];
+                    if (string.IsNullOrWhiteSpace(span.Text)) continue;
+                    if (header) {
+                        if (firstHeaderSpan is null) firstHeaderSpan = span;
+                        else if (!ReferenceEquals(firstHeaderSpan, span)) hasSecondHeaderSpan = true;
+                        if (!span.IsBold) headerAllBold = false;
+                    } else {
+                        hasBodySpan = true;
+                        if (!span.IsBold) bodyHasRegularSpan = true;
+                    }
+                }
+            }
+        }
+        return hasSecondHeaderSpan &&
+               hasBodySpan &&
+               headerAllBold &&
+               bodyHasRegularSpan;
     }
 
     private static bool IsTabularValue(string value) => HasManyDigits(value);

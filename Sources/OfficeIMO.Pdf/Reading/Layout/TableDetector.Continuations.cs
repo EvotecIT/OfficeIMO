@@ -264,17 +264,30 @@ internal static partial class TableDetector {
 
     /// <summary>Splits a line at the table's column boundaries, or returns null when a span straddles one.</summary>
     private static string[]? SplitIntoTableColumns(PdfStructuredTable table, TextLayoutEngine.TextLine line) {
-        var fragments = new List<PdfTextSpan>[table.Columns.Count];
-        for (int index = 0; index < fragments.Length; index++) fragments[index] = new List<PdfTextSpan>();
-        foreach (PdfTextSpan span in line.Spans) {
-            int column = 0;
-            while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
-            double end = span.X + Math.Max(0D, span.Advance);
-            // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
-            if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
-            fragments[column].Add(span);
+        int[] spanColumns = System.Buffers.ArrayPool<int>.Shared.Rent(Math.Max(1, line.Spans.Count));
+        try {
+            for (int spanIndex = 0; spanIndex < line.Spans.Count; spanIndex++) {
+                PdfTextSpan span = line.Spans[spanIndex];
+                int column = 0;
+                while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
+                double end = span.X + Math.Max(0D, span.Advance);
+                // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
+                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
+                spanColumns[spanIndex] = column;
+            }
+            var cells = new string[table.Columns.Count];
+            var fragment = new List<PdfTextSpan>(line.Spans.Count);
+            for (int column = 0; column < cells.Length; column++) {
+                fragment.Clear();
+                for (int spanIndex = 0; spanIndex < line.Spans.Count; spanIndex++) {
+                    if (spanColumns[spanIndex] == column) fragment.Add(line.Spans[spanIndex]);
+                }
+                cells[column] = ComposeCell(fragment, line.ReadingDirection);
+            }
+            return cells;
+        } finally {
+            System.Buffers.ArrayPool<int>.Shared.Return(spanColumns);
         }
-        return fragments.Select(fragment => ComposeCell(fragment, line.ReadingDirection)).ToArray();
     }
 
     /// <summary>

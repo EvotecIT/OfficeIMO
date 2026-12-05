@@ -518,15 +518,27 @@ internal static partial class TableDetector {
 
     private static TextLayoutEngine.TextLine? TryCombineSameBaselineLines(List<TextLayoutEngine.TextLine> lines) {
         double y = lines[0].Y;
-        if (lines.Any(line => Math.Abs(line.Y - y) > 1.5D)) return null;
-        TextLayoutEngine.TextLine[] ordered = lines.OrderBy(static line => line.XStart).ToArray();
-        var spans = ordered.SelectMany(static line => line.Spans).ToList();
-        if (spans.Count == 0) return null;
+        int spanCount = 0;
+        foreach (TextLayoutEngine.TextLine line in lines) {
+            if (Math.Abs(line.Y - y) > 1.5D) return null;
+            spanCount += line.Spans.Count;
+        }
+        TextLayoutEngine.TextLine[] ordered = lines.ToArray();
+        PdfStableSort.Sort(ordered, static (left, right) => left.XStart.CompareTo(right.XStart));
+        if (spanCount == 0) return null;
+        var spans = new List<PdfTextSpan>(spanCount);
+        var ends = new PdfDoubleAggregate();
+        var texts = new string[ordered.Length];
+        for (int index = 0; index < ordered.Length; index++) {
+            spans.AddRange(ordered[index].Spans);
+            ends.Add(ordered[index].XEnd);
+            texts[index] = ordered[index].Text;
+        }
         return new TextLayoutEngine.TextLine(
             y,
             ordered[0].XStart,
-            ordered.Max(static line => line.XEnd),
-            string.Join(" ", ordered.Select(static line => line.Text)),
+            ends.Maximum,
+            string.Join(" ", texts),
             spans,
             ordered[0].ReadingDirection);
     }
