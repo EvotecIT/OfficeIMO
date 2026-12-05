@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel {
             sheet.SetAttribute("name", name);
             _sheetValue = sheet;
             _worksheetPartValue = part;
-            _sheetDataCache = GridAttachment.Grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) { Metadata = metadata };
+            AttachGrid(new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) { Metadata = metadata });
             _requiresSavePreparation = true;
             excelDocument.RecordBoundWorksheetId(id);
             excelDocument.RegisterSheetWrapper(this);
@@ -213,8 +213,13 @@ namespace OfficeIMO.Excel {
             if (rowElement == null) return null;
             ExcelGridCell? markup = TryGetCellInRow(rowElement, row, column);
             if (markup != null) return markup;
+            if (rowElement.FindCompactCell(column) < 0) return null;
+
+            // Reads share the read lock, so turning a stored cell into markup takes the grid's lazy-change scope; another
+            // reader may have done it meanwhile.
+            using ExcelWorksheetGrid.LazyMarkupScope scope = rowElement.Grid?.EnterLazyMarkupChange() ?? default;
             int index = rowElement.FindCompactCell(column);
-            if (index < 0) return null;
+            if (index < 0) return TryGetCellInRow(rowElement, row, column);
 
             ExcelGridCell promoted = rowElement.PromoteCompactCell(index, row);
             CacheLastAccessedCell(rowElement, row, column, promoted);

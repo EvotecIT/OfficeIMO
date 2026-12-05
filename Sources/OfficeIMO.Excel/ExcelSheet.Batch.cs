@@ -79,6 +79,17 @@ namespace OfficeIMO.Excel {
             public void Dispose() => _scope.Dispose();
         }
 
+        /// <summary>
+        /// Enters the workbook read lock for a read of this worksheet's cells, after applying pending package edits, which
+        /// change the cells. Cell writes hold the write lock, so a read under this one never meets a cell half written, and
+        /// the caches and markup a read fills on first use never race a writer. Bring deferred data in first: that writes.
+        /// Take it once per read, not once per cell.
+        /// </summary>
+        internal Locking.ReadScope EnterCellReadLock() {
+            _excelDocument.FlushPendingPackageEditsIfAny();
+            return Locking.EnterRead(_excelDocument.EnsureLock());
+        }
+
         private void WriteLock(Action action) {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 action();

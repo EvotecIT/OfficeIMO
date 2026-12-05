@@ -179,6 +179,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                using Locking.ReadScope read = EnterCellReadLock();
                 ExcelGridCell? cell = FindSnapshotCell(row, column, out ExcelStoredCell? compact);
                 if (compact is { } stored) return TryReadStoredCellText(stored, sharedStrings, out text);
                 if (cell == null) return false;
@@ -214,6 +215,7 @@ namespace OfficeIMO.Excel {
             snapshot = null;
             try {
                 MaterializeDeferredDataSetImportForReading();
+                using Locking.ReadScope read = EnterCellReadLock();
                 ExcelGridCell? cell = FindSnapshotCell(row, column, out ExcelStoredCell? compact);
                 snapshot = CreateCellValueSnapshot(cell, compact, null, null);
                 return snapshot != null;
@@ -244,6 +246,12 @@ namespace OfficeIMO.Excel {
             var dateStyles = new Dictionary<uint, bool>();
             try {
                 MaterializeDeferredDataSetImportForReading();
+            } catch {
+                return snapshots;
+            }
+
+            using Locking.ReadScope read = EnterCellReadLock();
+            try {
                 sharedStrings = BuildCellTextSharedStringSnapshot();
             } catch {
                 return snapshots;

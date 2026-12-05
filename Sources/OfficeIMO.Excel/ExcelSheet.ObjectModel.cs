@@ -45,8 +45,27 @@ namespace OfficeIMO.Excel {
 
         internal ExcelCellData GetCellValueSnapshot(int row, int column) {
             MaterializeDeferredDataSetImportIfNeeded();
+            using Locking.ReadScope read = EnterCellReadLock();
+            return ReadCellValueSnapshot(row, column);
+        }
+
+        private ExcelCellData ReadCellValueSnapshot(int row, int column) {
             ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
             return storedRow != null ? GetStoredCellValueSnapshot(storedRow.CompactCellAt(storedIndex)) : GetCellValueSnapshot(cell);
+        }
+
+        /// <summary>Reads a cell as <typeparamref name="T"/> under one read lock: a stored number or text directly, anything else through its snapshot.</summary>
+        internal T? GetCellValue<T>(int row, int column) {
+            MaterializeDeferredDataSetImportIfNeeded();
+            object? value;
+            using (EnterCellReadLock()) {
+                if (TryReadStoredValue(row, column, out T? stored)) return stored;
+                value = ReadCellValueSnapshot(row, column).Value;
+            }
+
+            if (value == null) return default;
+            if (value is T typed) return typed;
+            return (T?)OfficeDecimalConversion.ChangeType(value, typeof(T), CultureInfo.InvariantCulture);
         }
 
         private ExcelCellData GetCellValueSnapshot(ExcelGridCell? cell) {
@@ -102,7 +121,9 @@ namespace OfficeIMO.Excel {
         }
 
         internal string GetCellFormattedText(int row, int column, IFormatProvider? provider) {
-            var value = GetCellValueSnapshot(row, column);
+            MaterializeDeferredDataSetImportIfNeeded();
+            using Locking.ReadScope read = EnterCellReadLock();
+            var value = ReadCellValueSnapshot(row, column);
             provider ??= CultureInfo.CurrentCulture;
             ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out int storedIndex);
             uint? explicitStyle = cell?.StyleIndex;

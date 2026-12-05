@@ -193,6 +193,7 @@ namespace OfficeIMO.Excel {
         /// Reads rich text runs from an inline-string or shared-string cell.
         /// </summary>
         internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column) {
+            using Locking.ReadScope read = EnterCellReadLock();
             var cell = TryGetExistingCell(row, column);
             if (cell == null) return Array.Empty<ExcelRichTextRun>();
             if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);

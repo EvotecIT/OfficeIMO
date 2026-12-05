@@ -42,22 +42,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the cell value converted to the requested type.
         /// </summary>
-        public T? GetValue<T>() {
-            if (Sheet.TryGetStoredValue(Row, Column, out T? stored)) {
-                return stored;
-            }
-
-            object? value = GetValue().Value;
-            if (value == null) {
-                return default;
-            }
-
-            if (value is T typed) {
-                return typed;
-            }
-
-            return (T?)OfficeDecimalConversion.ChangeType(value, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
-        }
+        public T? GetValue<T>() => Sheet.GetCellValue<T>(Row, Column);
 
         /// <summary>
         /// Tries to get the cell value converted to the requested type.

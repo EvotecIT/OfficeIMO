@@ -38,12 +38,12 @@ namespace OfficeIMO.Excel {
             InsertWorksheetElement(worksheet, "sheetData");
             ExcelPartRef part = _worksheetPart;
             part.Package!.SetTree(part.PackagePart!, tree);
-            _sheetDataCache = GridAttachment.Grid = new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) { Metadata = worksheet };
+            AttachGrid(new ExcelWorksheetGrid(new OfficeXmlNamespaces.Table()) { Metadata = worksheet });
         }
 
         internal void AttachWorksheetGrid(ExcelWorksheetGrid grid) {
             grid.Metadata = ExcelPartRef.WorksheetForMetadata(this).Root;
-            _sheetDataCache = GridAttachment.Grid = grid;
+            AttachGrid(grid);
         }
 
         // Free stored-cell slots a grid read keeps in each row while a column insertion loads it; see ExcelWorksheetGridReader.Load.
@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
             lock (part.Identity!) {
                 if (_sheetDataCache != null) return;
                 if (TryGetLoadedGrid(part, out ExcelWorksheetGrid loaded)) {
-                    _sheetDataCache = GridAttachment.Grid = loaded;
+                    AttachGrid(loaded);
                     return;
                 }
                 CaptureOriginalDynamicSpillFingerprintIfSafe();
@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
                 }
                 result.Grid.Metadata = shell;
                 if (stored) RememberStoredWorksheetShell(shell);
-                _sheetDataCache = GridAttachment.Grid = result.Grid;
+                AttachGrid(result.Grid);
                 if (result.EmptyCellStyles > 0) RecordEmptyCellStyleRepair(result.EmptyCellStyles, result.FirstEmptyCellStyle);
             }
         }

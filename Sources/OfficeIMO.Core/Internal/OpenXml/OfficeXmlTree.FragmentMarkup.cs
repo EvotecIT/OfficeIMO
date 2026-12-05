@@ -41,9 +41,9 @@ internal sealed partial class OfficeXmlTree {
     /// <see cref="WriteFragment(int)"/> does.
     /// </summary>
     internal void WriteFragment(int element, Stream target) {
-        // A root with nothing parsed under it has no ancestors to inherit from and no source spelling to normalize,
-        // so a copy would write the same markup.
-        OfficeXmlTree tree = element == Root && _sourceNodeCount <= 1 && CarriedBindingsOf(element) == null ? this : CopyFragment(element);
+        // A root built in memory has no ancestors to inherit from and no source spelling to normalize, so a copy would
+        // write the same markup. A parsed root keeps its spelling, such as an empty element's end tag, which a copy drops.
+        OfficeXmlTree tree = element == Root && _sourceNodeCount == 0 && CarriedBindingsOf(element) == null ? this : CopyFragment(element);
         var writer = new OfficeXmlUtf8Writer(4096) { Target = target };
         writer.ResetScope();
         tree.WriteNode(writer, tree.Root);
