@@ -70,6 +70,12 @@ public sealed class PdfUnderstandingPageContext {
     public void ConsumeWork(long units = 1) => _workBudget.Consume(units);
     /// <summary>Throws when semantic reconstruction has been cancelled.</summary>
     public void ThrowIfCancellationRequested() => _workBudget.ThrowIfCancellationRequested();
+    private Action<long>? _consumeWorkCallback;
+    private Action? _cancellationCheck;
+    /// <summary><see cref="ConsumeWork"/> as one delegate for the page, for layout helpers that take a callback.</summary>
+    internal Action<long> ConsumeWorkCallback => _consumeWorkCallback ??= units => ConsumeWork(units);
+    /// <summary><see cref="ThrowIfCancellationRequested"/> as one delegate for the page.</summary>
+    internal Action CancellationCheck => _cancellationCheck ??= ThrowIfCancellationRequested;
     internal void CompleteOperation() => _workBudget.CompleteOperation();
     /// <summary>Set on pages whose tables a tagged structure tree is expected to supply: the painted-border pass is skipped there.</summary>
     internal bool SkipPaintedBorders { get; set; }

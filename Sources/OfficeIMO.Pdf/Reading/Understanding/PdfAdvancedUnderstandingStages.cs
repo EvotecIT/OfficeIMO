@@ -119,7 +119,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         PdfUnderstandingPageContext context,
         PdfUnderstandingLine source,
         IReadOnlyList<PdfUnderstandingWord> words) =>
-        CreateLineSubset(source, words, context.LayoutOptions.ReadingDirection, context.ConsumeWork, context.ThrowIfCancellationRequested);
+        CreateLineSubset(source, words, context.LayoutOptions.ReadingDirection, context.ConsumeWorkCallback, context.CancellationCheck);
 
     // Logical projection also needs subsets after document-level tagged-table enrichment.
     // Reuse the original page budget and spacing rules without creating a second pipeline context.
@@ -162,7 +162,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         PdfUnderstandingWord[] words,
         double angle,
         PdfReadingDirection direction) =>
-        ComposeLineText(words, angle, direction, context.ThrowIfCancellationRequested);
+        ComposeLineText(words, angle, direction, context.CancellationCheck);
 
     private static string ComposeLineText(
         PdfUnderstandingWord[] words,

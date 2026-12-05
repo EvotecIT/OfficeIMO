@@ -38,13 +38,13 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             List<List<TextLayoutEngine.TextLine>> bands = TextLayoutEngine.BandLines(
                 nativeLines,
                 context.LayoutOptions.ToEngineOptions(),
-                context.ConsumeWork,
-                context.ThrowIfCancellationRequested);
+                context.ConsumeWorkCallback,
+                context.CancellationCheck);
             tables = TableDetector.DetectTablesFromBands(
                 bands,
                 context.Height,
-                context.ConsumeWork,
-                context.ThrowIfCancellationRequested);
+                context.ConsumeWorkCallback,
+                context.CancellationCheck);
         }
         IReadOnlyList<PdfTableRuling> rulings;
         IReadOnlyList<PdfTableRuling> latticeRulings;
@@ -163,8 +163,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
                 sourceLines,
                 confidence,
                 evidence,
-                context.ConsumeWork,
-                context.ThrowIfCancellationRequested));
+                context.ConsumeWorkCallback,
+                context.CancellationCheck));
         }
     }
 
@@ -393,8 +393,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         return TextLayoutEngine.BuildLines(
             (IReadOnlyList<PdfTextSpan>?)sourceRuns ?? GetNonArtifactDecodedRuns(context),
             context.LayoutOptions.ToEngineOptions(),
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested);
+            context.ConsumeWorkCallback,
+            context.CancellationCheck);
     }
 
     private static IReadOnlyList<PdfTextSpan> GetNonArtifactDecodedRuns(PdfUnderstandingPageContext context) {

@@ -313,8 +313,8 @@ internal sealed partial class PdfUnderstandingPipeline {
                 runs,
                 context.Page,
                 _layout,
-                context.ConsumeWork,
-                context.ThrowIfCancellationRequested);
+                context.ConsumeWorkCallback,
+                context.CancellationCheck);
             EnsureCount(runs.Count, _limits.MaxRunsPerPage);
             EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage);
             runs = FilterUndecodableRuns(context, runs);
@@ -363,8 +363,8 @@ internal sealed partial class PdfUnderstandingPipeline {
                 Array.Empty<PdfReadingOrderEvidence>(),
                 Array.Empty<PdfUnderstandingSemanticElement>(),
                 trace.AsReadOnly(),
-                context.ConsumeWork,
-                context.ThrowIfCancellationRequested,
+                context.ConsumeWorkCallback,
+                context.CancellationCheck,
                 context.CompleteOperation,
                 logicalProjectionLines: null,
                 restrictLogicalProjectionToReadingOrder: _restrictLogicalProjectionToReadingOrder,
@@ -468,7 +468,7 @@ internal sealed partial class PdfUnderstandingPipeline {
     private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
         context.Page.GetImagePlacements(context.PageNumber, _limits.MaxImageRegionsPerPage,
-            context.ConsumeWork, context.ThrowIfCancellationRequested, cancellationToken, prepareOutputIntent: _includeImages);
+            context.ConsumeWorkCallback, context.CancellationCheck, cancellationToken, prepareOutputIntent: _includeImages);
 
     private IReadOnlyList<PdfImagePlacement> GetResultImagePlacements(
         PdfUnderstandingPageContext context, CancellationToken cancellationToken) =>
@@ -529,8 +529,8 @@ internal sealed partial class PdfUnderstandingPipeline {
             readingOrderEvidence,
             elements,
             trace.AsReadOnly(),
-            context.ConsumeWork,
-            context.ThrowIfCancellationRequested,
+            context.ConsumeWorkCallback,
+            context.CancellationCheck,
             context.CompleteOperation,
             logicalProjectionLines: null,
             restrictLogicalProjectionToReadingOrder: _restrictLogicalProjectionToReadingOrder,

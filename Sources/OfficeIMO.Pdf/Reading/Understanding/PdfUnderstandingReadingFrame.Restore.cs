@@ -94,7 +94,7 @@ internal sealed partial class PdfUnderstandingReadingFrame {
                 columns[index] = new PdfUnderstandingTableColumn(column);
             }
             return table.WithSourceGeometry(visual, columns, table.SourceLines.Select(RestoreLine).ToArray(),
-                table.NativeSourceRuns.Select(RestoreRun).ToArray(), _context.ConsumeWork, _context.ThrowIfCancellationRequested);
+                table.NativeSourceRuns.Select(RestoreRun).ToArray(), _context.ConsumeWorkCallback, _context.CancellationCheck);
         }
     }
 
