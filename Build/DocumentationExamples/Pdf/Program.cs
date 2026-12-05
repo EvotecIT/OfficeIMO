@@ -27,7 +27,18 @@ foreach (PdfLogicalPage page in result.Pages) {
 Console.WriteLine(result.ExtractMarkdown());
 #endregion
 
+// Append replaces MergeWith after the pinned published package, so its consumer run combines with the old name.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Combine
+PdfDocument.Load("Service-review.pdf")
+    .Append("Appendix.pdf")
+    .Pages.Rotate(90, "2")
+    .Save("Review-pack.pdf");
+
+IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
+for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
+#endregion
+#else
 PdfDocument.Load("Service-review.pdf")
     .MergeWith("Appendix.pdf")
     .Pages.Rotate(90, "2")
@@ -35,7 +46,7 @@ PdfDocument.Load("Service-review.pdf")
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
 for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
-#endregion
+#endif
 
 #region FillForm
 PdfDocument.Load("Application.pdf")

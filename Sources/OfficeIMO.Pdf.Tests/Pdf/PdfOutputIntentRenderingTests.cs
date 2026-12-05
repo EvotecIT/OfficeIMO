@@ -414,7 +414,7 @@ public partial class PdfOutputIntentRenderingTests {
         PdfOutputIntentInfo fromDocument;
         PdfOutputIntentInfo fromInspection;
         using var input = new MemoryStream(pdf, writable: false);
-        using (PdfDocument document = useStream ? PdfDocument.LoadSeekable(input) : PdfDocument.Load((ReadOnlyMemory<byte>)pdf)) {
+        using (PdfDocument document = useStream ? PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable }) : PdfDocument.Load((ReadOnlyMemory<byte>)pdf)) {
             fromDocument = document.OutputIntents[1];
             fromInspection = document.Inspect().OutputIntents[1];
             Assert.True(fromInspection.HasDestinationOutputProfile);

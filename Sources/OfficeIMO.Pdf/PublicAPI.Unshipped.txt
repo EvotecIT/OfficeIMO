@@ -1292,13 +1292,6 @@ OfficeIMO.Pdf.PdfListStyle.JustifyExplicitLineBreaks.get -> bool
 OfficeIMO.Pdf.PdfListStyle.JustifyExplicitLineBreaks.set -> void
 OfficeIMO.Pdf.PdfListStyle.JustifyLastLine.get -> bool
 OfficeIMO.Pdf.PdfListStyle.JustifyLastLine.set -> void
-static OfficeIMO.Pdf.PdfDocument.Load(byte[]! pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.Load(byte[]! pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.Load(System.ReadOnlyMemory<byte> pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.Load(System.ReadOnlyMemory<byte> pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.LoadSeekable(System.IO.Stream! stream, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.LoadSeekable(System.IO.Stream! stream, long length, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-static OfficeIMO.Pdf.PdfDocument.LoadSeekable(string! path, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfAssetExtractionOptions
 OfficeIMO.Pdf.PdfAssetExtractionOptions.CompositeSoftMasks.get -> bool
 OfficeIMO.Pdf.PdfAssetExtractionOptions.CompositeSoftMasks.init -> void
@@ -3030,3 +3023,32 @@ static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.Text(this OfficeIMO.Pdf.PdfWaterm
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.Width(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.X(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
 static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.Y(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PdfMergeOptions! options) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PdfMergeOptions! options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Load(System.IO.Stream! stream, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Load(System.IO.Stream! stream, OfficeIMO.Pdf.PdfLoadOptions? loadOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Load(string! path, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Load(string! path, OfficeIMO.Pdf.PdfLoadOptions? loadOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Merge(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Merge(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options, out OfficeIMO.Pdf.PdfMergeReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfInputMode
+OfficeIMO.Pdf.PdfInputMode.Buffered = 0 -> OfficeIMO.Pdf.PdfInputMode
+OfficeIMO.Pdf.PdfInputMode.Seekable = 1 -> OfficeIMO.Pdf.PdfInputMode
+OfficeIMO.Pdf.PdfLoadOptions.InputLength.get -> long?
+OfficeIMO.Pdf.PdfLoadOptions.InputLength.init -> void
+OfficeIMO.Pdf.PdfLoadOptions.InputMode.get -> OfficeIMO.Pdf.PdfInputMode
+OfficeIMO.Pdf.PdfLoadOptions.InputMode.init -> void
+static OfficeIMO.Pdf.PdfDocument.Load(System.IO.Stream! stream, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfDocument.Load(System.ReadOnlyMemory<byte> pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfDocument.Load(byte[]! pdf, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfDocument.Load(string! path, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(OfficeIMO.Pdf.PdfDocument! document) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(byte[]! pdf) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.MergeWith(string! path) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Append(OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Append(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Append(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Append(byte[]! pdf) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Append(string! path) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.AppendResult(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMergeResult!

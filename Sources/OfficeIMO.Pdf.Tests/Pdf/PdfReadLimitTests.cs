@@ -295,8 +295,8 @@ public class PdfReadLimitTests {
         };
 
         PdfDocument mergedDocument = PdfDocument.Load(first, readOptions)
-            .MergeWith(PdfDocument.Load(second, readOptions));
-        PdfDocument mergedBytes = PdfDocument.Load(first, readOptions).MergeWith(second);
+            .Append(PdfDocument.Load(second, readOptions));
+        PdfDocument mergedBytes = PdfDocument.Load(first, readOptions).Append(second);
 
         Assert.Equal(2, mergedDocument.Inspect().PageCount);
         Assert.Equal(2, mergedDocument.Text.Find("owned match", new PdfTextSearchOptions { MatchCase = true }).Count);
@@ -523,7 +523,7 @@ public class PdfReadLimitTests {
     public void MergeWithRejectsOversizedSeekableSourceBeforeReading() {
         using var stream = new LengthOnlyReadStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
         PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(
-            () => PdfDocument.Load(BuildPdf()).MergeWith(stream));
+            () => PdfDocument.Load(BuildPdf()).Append(stream));
 
         Assert.Equal(PdfReadLimitKind.InputBytes, exception.Kind);
         Assert.False(stream.WasRead);

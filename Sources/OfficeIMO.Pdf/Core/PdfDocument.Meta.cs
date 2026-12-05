@@ -104,50 +104,33 @@ public sealed partial class PdfDocument : IDisposable {
         return new PdfDocument(options).Compose(compose);
     }
 
-#pragma warning disable RS0026, RS0027 // Every source has an overload with optional settings and one with cancellation.
+#pragma warning disable RS0026, RS0027 // Each input type has one overload; byte arrays and memory are distinct inputs.
     /// <summary>
     /// Loads a PDF from a byte array without copying it.
     /// </summary>
     /// <param name="pdf">The complete PDF file. The document reads it in place, so keep it unchanged while the document is in use.</param>
     /// <param name="loadOptions">Optional password, parsing mode, and read limits.</param>
+    /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>
     /// Objects and page dictionaries are parsed from <paramref name="pdf"/> when they are first read, and saving writes
     /// from it, so changing the array after loading gives undefined results: reads may return the changed content or
-    /// fail. Use <see cref="Load(Stream, PdfLoadOptions?)"/> or copy the array first when it must be reused.
+    /// fail. Use <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> or copy the array first when it must be reused.
+    /// The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.
     /// </remarks>
-    public static PdfDocument Load(byte[] pdf, PdfLoadOptions? loadOptions = null) {
-        Guard.NotNull(pdf, nameof(pdf));
-        return Load((ReadOnlyMemory<byte>)pdf, loadOptions);
-    }
-
-    /// <summary>Loads a PDF from a byte array without copying it, with cooperative cancellation.</summary>
-    /// <param name="pdf">The complete PDF file. The document reads it in place, so keep it unchanged while the document is in use.</param>
-    /// <param name="loadOptions">Optional password, parsing mode, and read limits.</param>
-    /// <param name="cancellationToken">Cancels the initial parse.</param>
-    /// <remarks>See <see cref="Load(byte[], PdfLoadOptions?)"/> for the lifetime of <paramref name="pdf"/>.</remarks>
-    public static PdfDocument Load(byte[] pdf, PdfLoadOptions? loadOptions, CancellationToken cancellationToken) {
+    public static PdfDocument Load(byte[] pdf, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         return Load((ReadOnlyMemory<byte>)pdf, loadOptions, cancellationToken);
     }
 
-    /// <summary>Loads the supplied PDF memory window without copying it.</summary>
-    /// <param name="pdf">The exact PDF bytes, including when the input is a slice of a larger buffer.</param>
+    /// <summary>Loads a PDF from memory without copying it. Keep the memory unchanged while the document is in use.</summary>
+    /// <param name="pdf">The complete PDF file.</param>
     /// <param name="loadOptions">Optional password, parsing mode, and read limits.</param>
-    /// <remarks>
-    /// Keep the underlying memory available and unchanged until the document is disposed, including memory backed
-    /// by a pool or a map. The caller owns its lifetime. Page views and enumerators can read it later, as can saving.
-    /// Computing pipeline identity reads the entire window during loading.
-    /// </remarks>
-    public static PdfDocument Load(ReadOnlyMemory<byte> pdf, PdfLoadOptions? loadOptions = null) =>
-        new PdfDocument(PdfDocumentSource.FromBorrowedMemory(pdf, loadOptions));
-
-    /// <summary>Loads the supplied PDF memory window without copying it, with cooperative cancellation.</summary>
-    /// <param name="pdf">The exact PDF bytes. Keep the underlying memory available and unchanged while the document is in use.</param>
-    /// <param name="loadOptions">Optional password, parsing mode, and read limits.</param>
-    /// <param name="cancellationToken">Cancels the initial parse.</param>
-    /// <remarks>See <see cref="Load(ReadOnlyMemory{byte}, PdfLoadOptions?)"/> for the memory lifetime.</remarks>
-    public static PdfDocument Load(ReadOnlyMemory<byte> pdf, PdfLoadOptions? loadOptions, CancellationToken cancellationToken) =>
-        new PdfDocument(PdfDocumentSource.FromBorrowedMemory(pdf, loadOptions), cancellationToken);
+    /// <param name="cancellationToken">Cancels the initial read.</param>
+    /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
+    public static PdfDocument Load(ReadOnlyMemory<byte> pdf, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+        RejectInputWindow(loadOptions);
+        return new PdfDocument(PdfDocumentSource.FromBorrowedMemory(pdf, loadOptions), cancellationToken);
+    }
 
     /// <summary>
     /// Loads an existing PDF from bytes and snapshots the caller-owned input once.
@@ -175,51 +158,87 @@ public sealed partial class PdfDocument : IDisposable {
         PdfReadDocument readDocument) =>
         new PdfDocument(PdfDocumentSource.FromOwnedBytes(pdf, loadOptions, readDocument));
 
-    /// <summary>
-    /// Loads an existing PDF from a bounded file snapshot.
-    /// </summary>
-    public static PdfDocument Load(string path, PdfLoadOptions? loadOptions = null) =>
-        new PdfDocument(PdfDocumentSource.FromPath(path, loadOptions)) { _filePath = System.IO.Path.GetFullPath(path) };
-
-    /// <summary>
-    /// Loads a complete PDF from a readable stream. Seekable streams are read from the beginning and restored.
-    /// </summary>
+    /// <summary>Loads a PDF file.</summary>
+    /// <param name="path">The PDF file.</param>
+    /// <param name="loadOptions">Optional password, parsing mode, read limits and input mode.</param>
+    /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>
-    /// The stream is read once into a buffer the document owns, so it can be disposed or reused after this call.
-    /// To avoid that copy when the file is already in a byte array, use <see cref="Load(byte[], PdfLoadOptions?)"/>.
+    /// By default the file is read into a bounded snapshot the document owns. With
+    /// <see cref="PdfInputMode.Seekable"/>, the document keeps the file open until it is disposed and reads objects
+    /// as they are needed; it protects the file against writes where the system allows that, and falls back to a
+    /// bounded snapshot otherwise.
     /// </remarks>
-    public static PdfDocument Load(Stream stream, PdfLoadOptions? loadOptions = null) =>
-        new PdfDocument(PdfDocumentSource.FromStream(stream, loadOptions));
+    public static PdfDocument Load(string path, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+        PdfDocumentSource source = IsSeekable(loadOptions, allowWindow: false)
+            ? PdfDocumentSource.FromSeekablePath(path, loadOptions, cancellationToken)
+            : PdfDocumentSource.FromPath(path, loadOptions, cancellationToken);
+        return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
+    }
 
-    /// <summary>Loads a bounded file snapshot with cooperative cancellation.</summary>
-    public static PdfDocument Load(string path, PdfLoadOptions? loadOptions, CancellationToken cancellationToken) =>
-        new PdfDocument(PdfDocumentSource.FromPath(path, loadOptions, cancellationToken), cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
-
-    /// <summary>Loads a bounded stream snapshot with cooperative cancellation and preserves seekable stream position.</summary>
-    public static PdfDocument Load(Stream stream, PdfLoadOptions? loadOptions, CancellationToken cancellationToken) =>
-        new PdfDocument(PdfDocumentSource.FromStream(stream, loadOptions, cancellationToken), cancellationToken);
+    /// <summary>Loads a PDF from a readable stream.</summary>
+    /// <param name="stream">The stream that holds the PDF.</param>
+    /// <param name="loadOptions">Optional password, parsing mode, read limits and input mode.</param>
+    /// <param name="cancellationToken">Cancels the initial read.</param>
+    /// <remarks>
+    /// By default a seekable stream is read from the beginning into a buffer the document owns and its position is
+    /// restored, so the stream can be disposed or reused after this call. To avoid that copy when the file is already
+    /// in a byte array, use <see cref="Load(byte[], PdfLoadOptions?, CancellationToken)"/>.
+    /// With <see cref="PdfInputMode.Seekable"/>, the PDF starts at the stream's current position and, when
+    /// <see cref="PdfLoadOptions.InputLength"/> is set, spans that many bytes, so a PDF embedded in a larger stream can
+    /// be read in place. The initial admission scans the whole PDF with bounded reads and encoded streams are fetched
+    /// as needed later. Keep the stream open and unchanged until the document is disposed; each operation preserves
+    /// its position, and the caller still owns the stream. Use a separate stream for concurrent caller I/O.
+    /// </remarks>
+    public static PdfDocument Load(Stream stream, PdfLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
+        PdfDocumentSource source = IsSeekable(loadOptions, allowWindow: true)
+            ? PdfDocumentSource.FromSeekableStream(stream, loadOptions!.InputLength, loadOptions, cancellationToken)
+            : PdfDocumentSource.FromStream(stream, loadOptions, cancellationToken);
+        return new PdfDocument(source, cancellationToken);
+    }
 #pragma warning restore RS0026, RS0027
 
-    /// <summary>Asynchronously loads an existing PDF from a bounded file snapshot.</summary>
+    /// <summary>Loads a PDF file asynchronously.</summary>
+    /// <remarks>
+    /// With <see cref="PdfInputMode.Seekable"/> the initial admission reads with bounded synchronous reads, as
+    /// <see cref="Load(string, PdfLoadOptions?, CancellationToken)"/> does, and the returned task is already complete.
+    /// </remarks>
     public static async Task<PdfDocument> LoadAsync(
         string path,
         PdfLoadOptions? loadOptions = null,
         CancellationToken cancellationToken = default) {
+        if (IsSeekable(loadOptions, allowWindow: false)) return Load(path, loadOptions, cancellationToken);
         PdfDocumentSource source = await PdfDocumentSource
             .FromPathAsync(path, loadOptions, cancellationToken)
             .ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken) { _filePath = System.IO.Path.GetFullPath(path) };
     }
 
-    /// <summary>Asynchronously loads a complete PDF from a readable caller-owned stream.</summary>
+    /// <summary>Loads a PDF from a readable stream asynchronously.</summary>
+    /// <remarks>
+    /// With <see cref="PdfInputMode.Seekable"/> the initial admission reads with bounded synchronous reads, as
+    /// <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> does, and the returned task is already complete.
+    /// </remarks>
     public static async Task<PdfDocument> LoadAsync(
         Stream stream,
         PdfLoadOptions? loadOptions = null,
         CancellationToken cancellationToken = default) {
+        if (IsSeekable(loadOptions, allowWindow: true)) return Load(stream, loadOptions, cancellationToken);
         PdfDocumentSource source = await PdfDocumentSource
             .FromStreamAsync(stream, loadOptions, cancellationToken)
             .ConfigureAwait(false);
         return new PdfDocument(source, cancellationToken);
+    }
+
+    private static bool IsSeekable(PdfLoadOptions? loadOptions, bool allowWindow) {
+        bool seekable = loadOptions?.InputMode == PdfInputMode.Seekable;
+        if (!seekable || !allowWindow) RejectInputWindow(loadOptions);
+        return seekable;
+    }
+
+    private static void RejectInputWindow(PdfLoadOptions? loadOptions) {
+        if (loadOptions?.InputLength is not null) {
+            throw new ArgumentException("PdfLoadOptions.InputLength applies only to a stream input with PdfInputMode.Seekable.", nameof(loadOptions));
+        }
     }
 
     /// <summary>

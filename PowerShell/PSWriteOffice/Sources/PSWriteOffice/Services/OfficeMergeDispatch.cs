@@ -94,9 +94,11 @@ internal static partial class OfficeMergeDispatch {
             }
             if (family == OfficeMergeFamily.Pdf) {
                 // Keep each loaded source's native read options and permission enforcement intact.
-                using var merged = PdfDocument.Merge(owned.Cast<PdfDocument>(), (PdfMergeOptions)options, out PdfMergeReport report);
+                PdfDocument[] pdfs = owned.Cast<PdfDocument>().ToArray();
+                PdfMergeResult result = pdfs[0].AppendResult(pdfs.Skip(1), (PdfMergeOptions)options);
+                using PdfDocument merged = result.RequireValue();
                 OfficeOutput.Write(output!, stream => merged.Save(stream), noClobber);
-                return report;
+                return result.Report;
             }
             object target = document ?? owned[0];
             int firstAppend = document == null ? 1 : 0;
