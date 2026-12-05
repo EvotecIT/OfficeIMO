@@ -206,6 +206,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(ExcelFileFormat.Xlsb, ExcelDocumentLoadRouting.DetectFormat(package, "misleading.xlsx"));
         }
 
+        // On Linux and macOS a package-root target such as "/xl/workbook.bin" also parses as an absolute file URI.
+        [Fact]
+        public void Xlsb_PackageDetector_AcceptsPackageRootWorkbookTarget() {
+            byte[] package = CreateMinimalXlsbPackage();
+            string relationships = PackageEntries.ReadText(package, "_rels/.rels");
+            string rooted = relationships.Replace("Target=\"xl/workbook.bin\"", "Target=\"/xl/workbook.bin\"");
+            Assert.NotEqual(relationships, rooted);
+            package = PackageEntries.Replace(package, "_rels/.rels", rooted);
+
+            Assert.True(XlsbPackageDetector.TryFindWorkbookPart(package, out string? workbookPart));
+            Assert.Equal("xl/workbook.bin", workbookPart);
+        }
+
         [Fact]
         public void Xlsb_PackageDetector_DoesNotMisclassifyXmlWorkbookPackages() {
             using ExcelDocument document = ExcelDocument.Create();

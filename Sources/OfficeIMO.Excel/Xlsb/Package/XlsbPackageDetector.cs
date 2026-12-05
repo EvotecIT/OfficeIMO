@@ -213,7 +213,10 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             if (ContainsMalformedPercentEscape(target)) return null;
             if (ContainsEncodedPathSeparator(target)) return null;
             string normalized = target;
-            if (Uri.TryCreate(normalized, UriKind.Absolute, out _)) return null;
+            // On Linux and macOS "/xl/workbook.bin" parses as an absolute file URI, so only a target
+            // without the package-root slash can name a URI scheme.
+            if (normalized.StartsWith("//", StringComparison.Ordinal) ||
+                !normalized.StartsWith("/", StringComparison.Ordinal) && Uri.TryCreate(normalized, UriKind.Absolute, out _)) return null;
             var packageRoot = new Uri("http://package/", UriKind.Absolute);
             Uri resolved = new Uri(packageRoot, normalized);
             if (!string.Equals(resolved.Host, "package", StringComparison.OrdinalIgnoreCase) ||
