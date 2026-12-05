@@ -34,7 +34,7 @@ public static partial class CrystalReportImport {
 
     private static string ChildStreamPrefix(int subdocument) => "Subdocument " + subdocument.ToString(CultureInfo.InvariantCulture) + "/";
 
-    private static byte[] ReadChildDefinition(OfficeCompoundFileReader.ReadSession compound, int subdocument, byte[] formatKey,
+    private static byte[] ReadChildDefinition(OfficeCompoundFileReader.ReadSession compound, int subdocument, byte[]? formatKey,
         OfficeLegacyImportLimits settings, ref int inspectedRecords, ref int decodedBytes, CancellationToken token) {
         string path = ChildStreamPrefix(subdocument) + "Contents";
         var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback

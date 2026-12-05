@@ -19,7 +19,9 @@ internal sealed record CrystalSubreportLink(CrystalLinkSourceKind SourceKind, st
 }
 
 internal sealed record CrystalSubreportInvocation(ReportSubreportSite Site, int Subdocument, string ReportName,
-    IReadOnlyList<CrystalSubreportLink> Links);
+    IReadOnlyList<CrystalSubreportLink> Links) {
+    internal (int Offset, int Length) RecordSpan { get; init; }
+}
 
 /// <summary>Reads native subreport invocation and link metadata without executing either report.</summary>
 internal sealed partial class CrystalSubreportReader {
@@ -103,6 +105,7 @@ internal sealed partial class CrystalSubreportReader {
         var objectNames = new HashSet<string>(StringComparer.Ordinal);
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
+            int recordOffset = definition.Length - records.Remaining;
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             if (tag is >= 0x008d and <= 0x009a) {
                 if ((tag & 1) != 0) {
@@ -191,7 +194,7 @@ internal sealed partial class CrystalSubreportReader {
                     }
                     var invocation = ReadInvocation(record, records, readChild, token, ReadBandKind(band), sectionName, sectionOrdinal);
                     Require(objectNames.Add(invocation.Site.ObjectName), "Duplicate subreport placement");
-                    invocations.Add(invocation);
+                    invocations.Add(invocation with { RecordSpan = (recordOffset, definition.Length - records.Remaining - recordOffset) });
                     break;
                 case 0x00a4: case 0x0103: case 0x0104: case 0x0105: case 0x0106:
                     throw Unsupported("Detached subreport link or object boundary");

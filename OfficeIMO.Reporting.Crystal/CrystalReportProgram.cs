@@ -52,23 +52,27 @@ internal sealed partial class CrystalReportProgram {
 
     internal static CrystalCompiledDefinition Read(byte[] definition,
         IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null) {
+        CancellationToken cancellationToken, CrystalSubreportInvocation? invocation = null,
+        Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
         try {
-            return new CrystalReportProgram(fields, promptStreamLength, limits, invocation).Compile(definition, cancellationToken);
+            return new CrystalReportProgram(fields, promptStreamLength, limits, invocation).Compile(definition, cancellationToken, loadRootInvocations);
         } catch (NotSupportedException exception) {
             throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
         }
     }
 
-    private CrystalCompiledDefinition Compile(byte[] definition, CancellationToken token) {
+    private CrystalCompiledDefinition Compile(byte[] definition, CancellationToken token,
+        Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations) {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
         bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
+        Dictionary<int, CrystalSubreportInvocation>? rootInvocations = null;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
+            int recordOffset = definition.Length - records.Remaining;
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             Require(schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
@@ -124,6 +128,14 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x0116 when _printCounterVariable is not null:
                     ReadPrintCounterDeclaration(record, records);
+                    break;
+                case 0x00a3 when loadRootInvocations is not null:
+                    rootInvocations ??= loadRootInvocations().ToDictionary(item => item.RecordSpan.Offset);
+                    if (!rootInvocations.TryGetValue(recordOffset, out var linked)) throw Unsupported("Unvalidated subreport object");
+                    int openingLength = definition.Length - records.Remaining - recordOffset;
+                    int bodyLength = linked.RecordSpan.Length - openingLength;
+                    Require(bodyLength > 0 && bodyLength <= records.Remaining, "Unvalidated subreport object boundary");
+                    records.Skip(bodyLength);
                     break;
                 // Definition framing, inert database descriptors and saved-data and authoring metadata.
                 case 0x0001: case 0x0002: case 0x0043: case 0x0044: case 0x0061: case 0x0062:

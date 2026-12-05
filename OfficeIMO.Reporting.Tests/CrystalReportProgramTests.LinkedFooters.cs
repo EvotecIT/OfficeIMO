@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 using OfficeIMO.Reporting.Crystal;
@@ -56,6 +57,72 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void LinkedNativeParentLoadsItsTableAndReportsUnsupportedPresentation() {
+        using var report = LinkedParentReport("LanguageCode");
+        var (definition, _) = CrystalReportImport.LoadReport(report, [], false, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add(42.25d, "Parent row");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 9);
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var record = Assert.Single(Assert.Single(result.Tables).Rows.Cast<DataRow>());
+        Assert.Equal(42.25d, Assert.IsType<double>(record["Items.Code"]));
+        Assert.Equal("Parent row", record["Items.Label"]);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("RegisterTotalsChild", failure.Message);
+
+        report.Position = 0;
+        var inspected = CrystalReportImport.InspectReport(report, [], 240);
+        Assert.Null(inspected.DataDiagnostic);
+        Assert.Equal(1, inspected.Features[CrystalReportFeature.SubreportObject]);
+        Assert.Equal(failure.Code, inspected.PrintDiagnostic?.Code);
+    }
+
+    [Fact]
+    public void LinkedNativeParentRejectsUnboundChildAliasInLoadAndInspection() {
+        using var report = LinkedParentReport("UnrelatedLanguage");
+        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadReport(report, [], false, 240));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
+        Assert.Contains("alias", failure.Message);
+
+        report.Position = 0;
+        var inspected = CrystalReportImport.InspectReport(report, [], 240);
+        Assert.Null(inspected.Definition);
+        Assert.Equal(failure.Message, inspected.DataDiagnostic?.Message);
+    }
+
+    [Fact]
+    public void LinkedNativeParentRejectsACompoundNameContainingAStorageSeparator() {
+        using var report = LinkedParentReport("LanguageCode", invalidChildName: true);
+        Assert.Throws<InvalidDataException>(() => CrystalReportImport.LoadReport(report, [], false, 240));
+
+        report.Position = 0;
+        Assert.Throws<InvalidDataException>(() => CrystalReportImport.InspectReport(report, [], 240));
+    }
+
+    private static MemoryStream LinkedParentReport(string childAlias, bool invalidChildName = false) {
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
+            extraFormulas: FooterVisibilityFormula("Code", 0, table: "Items")),
+            .. LinkedFooterSection("RegisterTotals", 1, 21, 7, parentParameter: "LanguageCode")];
+        const string rootName = "Subdocument 1_Contents";
+        byte[] container = OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(source)),
+            new OfficeCompoundStream("PromptManager", new byte[16]),
+            new OfficeCompoundStream(invalidChildName ? rootName : "Subdocument 1/Contents",
+                DefinitionStream(FooterChild("Register", 21, childAlias)))
+        ]);
+        if (invalidChildName) {
+            int nameOffset = container.AsSpan().IndexOf(Encoding.Unicode.GetBytes(rootName));
+            Assert.True(nameOffset >= 0);
+            container[nameOffset + rootName.IndexOf('_') * sizeof(char)] = (byte)'/';
+        }
+        return new MemoryStream(container);
+    }
+
+    [Fact]
     public void ChildDefinitionCompilesWithItsBoundAliasAndMakesTheCanonicalParameterAvailableToFormulas() {
         var expression = Calculated("Bound caption", "Switch({?DisplayLocale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
             false, false, [Reference("?DisplayLocale", 5, 1)]);
@@ -109,10 +176,10 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal((short)-7, Assert.IsType<short>(record["Items.Code"]));
         Assert.Equal("Register entry", record["Items.Label"]);
         Assert.Equal("LanguageCode", Assert.Single(definition.Parameters).Name);
-
-        static byte[] DefinitionStream(byte[] logical) =>
-            [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(logical)];
     }
+
+    private static byte[] DefinitionStream(byte[] logical) =>
+        [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(logical)];
 
     [Theory]
     [InlineData(",\"suppressSource\":\"{Totals.Register}=0\"", "")]
@@ -142,9 +209,9 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] LinkedNumberField(string name) =>
         Record(0x0073, Record(0x0072, Record(0x0071, Name(name), [6])));
 
-    private static byte[] FooterVisibilityFormula(string field, int ordinal) => Record(0x0077,
+    private static byte[] FooterVisibilityFormula(string field, int ordinal, string table = "Totals") => Record(0x0077,
         Record(0x0076, Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
-            Word(1), Reference("Totals." + field, 0, ordinal), FormulaSource($"{{Totals.{field}}}=0"),
+            Word(1), Reference(table + "." + field, 0, ordinal), FormulaSource($"{{{table}.{field}}}=0"),
             [6, 22, 0, 1, .. new byte[16]]), new byte[4]);
 
     private static byte[] FooterChild(string name, int parameterId, string alias) => [
@@ -153,7 +220,8 @@ public sealed partial class CrystalReportProgramTests {
         .. LanguageParameter(name + "Language", parameterId, storedName: alias)
     ];
 
-    private static byte[] LinkedFooterSection(string name, int childId, int parameterId, int conditionOrdinal) => [
+    private static byte[] LinkedFooterSection(string name, int childId, int parameterId, int conditionOrdinal,
+        string parentParameter = "Language") => [
         .. Record(0x008f, Record(0x008c, Dword(240), Word(0), Word(1), Name(name))),
         .. Record(0x00ff,
             Record(0x00fe, [2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8], 255, 255, 255, 255,
@@ -167,7 +235,7 @@ public sealed partial class CrystalReportProgramTests {
         .. Record(0x00ed, Record(0x00ec), FooterUnsetReferences(11)),
         .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
         .. Record(0x0104, Record(0x0103, Word(1))),
-        .. Record(0x0106, Word(parameterId), Reference("?Language", 5, 0), Word(1)),
+        .. Record(0x0106, Word(parameterId), Reference("?" + parentParameter, 5, 0), Word(1)),
         .. Record(0x0105), .. Record(0x00a4), .. Record(0x0090)
     ];
 

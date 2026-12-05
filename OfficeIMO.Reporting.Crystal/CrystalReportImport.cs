@@ -126,7 +126,9 @@ public static partial class CrystalReportImport {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
-        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken, invocation);
+        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
+        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken, invocation,
+            invocation is null ? ReadRootInvocations : null);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
@@ -145,6 +147,11 @@ public static partial class CrystalReportImport {
         ReportDefinition definition;
         var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix);
         try {
+            if (rootInvocations is { Count: > 0 }) {
+                var location = rootInvocations[0].Site;
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
+                    $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
+            }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
                 usePortablePrinterFonts, subreport: invocation is not null);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
@@ -159,6 +166,17 @@ public static partial class CrystalReportImport {
             ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey!, settings, cancellationToken)
             : null;
         return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters);
+
+        IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
+            try {
+                _ = CrystalSubreportReader.ReadLinkedData(data, id => ReadChildDefinition(compound, id, formatKey, settings,
+                    ref inspectedRecords, ref decodedBytes, cancellationToken), settings, cancellationToken, out var linked);
+                rootInvocations = linked;
+                return linked;
+            } catch (ReportException exception) {
+                throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", exception.Location, exception.Message, exception);
+            }
+        }
     }
 
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
@@ -224,6 +242,10 @@ public static partial class CrystalReportImport {
             using var compound = new OfficeCompoundFileReader.ReadSession(container, CompoundOptions(settings),
                 leaveOpen: true, cancellationToken);
             if (compound.HasInvalidDirectoryTree) throw new InvalidDataException("The Crystal report directory tree is invalid.");
+            // A raw slash would make a flat entry indistinguishable from a path through real storages.
+            if (compound.Entries.Any(entry => !entry.IsFallback && entry.Name.IndexOf('/') >= 0)) {
+                throw new InvalidDataException("A Crystal report directory name contains a storage-path separator.");
+            }
             return read(compound, settings);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
