@@ -8,10 +8,12 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void NativeSuppressedDetailsLeaveGroupedSummariesAndTypedRows(bool suppressDetailArea) {
-        var (definition, _) = ReadSummaryReport(grouped: true, suppressDetailArea, boxEndSection: 3);
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void NativeSuppressedDetailsLeaveGroupedSummariesAndTypedRows(bool suppressDetailArea, bool? groupFooterAreaVisible) {
+        var (definition, _) = ReadSummaryReport(grouped: true, suppressDetailArea, boxEndSection: 3, groupFooterAreaVisible);
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Columns.Add("Accounts.Amount", typeof(decimal));
@@ -25,7 +27,8 @@ public sealed partial class CrystalReportProgramTests {
             .Prepare(new ReportRunOptions { Data = { ["Records"] = rows } }).Run();
         var page = Assert.Single(result.Pages);
         Assert.Equal(new[] { "Regional register", "A", "B" }, page.Items.OfType<PlacedReportText>().Select(text => text.Value));
-        Assert.Equal(new[] { 10d, 30d, 50d }, page.Items.OfType<PlacedReportText>().Select(text => text.Rectangle.Top));
+        bool hasFooter = groupFooterAreaVisible == true;
+        Assert.Equal(new[] { 10d, 30d, hasFooter ? 79d : 50d }, page.Items.OfType<PlacedReportText>().Select(text => text.Rectangle.Top));
         Assert.Equal(2, Assert.Single(result.FlowSections).Body.Count);
         using var data = new MemoryStream();
         result.SaveAsDataXml(data);
@@ -39,7 +42,8 @@ public sealed partial class CrystalReportProgramTests {
         var xml = XDocument.Load(rdl);
         var ns = xml.Root!.Name.Namespace;
         Assert.Single(xml.Descendants(ns + "Group"));
-        Assert.Single(xml.Descendants(ns + "TablixRow"));
+        Assert.Equal(hasFooter ? new[] { "20pt", "29pt" } : new[] { "20pt" },
+            xml.Descendants(ns + "TablixRow").Elements(ns + "Height").Select(height => height.Value));
         Assert.DoesNotContain(xml.Descendants(ns + "TablixMember"), member =>
             member.Element(ns + "Group") is null && member.Element(ns + "KeepWithGroup") is not null);
     }
@@ -94,10 +98,10 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (ReportDefinition Definition, ReportRunOptions Options) ReadSummaryReport(bool grouped,
-        bool suppressDetailArea = false, int? boxEndSection = null) {
+        bool suppressDetailArea = false, int? boxEndSection = null, bool? groupFooterAreaVisible = null) {
         byte[] source = grouped ? RankedGroupProgram() : DeclarativeDefinition(extraFormulas:
             Calculated("Title", "'Title only'", CrystalSavedFieldType.String, false, false, [], textBytes: 22));
-        byte[] layout = SuppressedSectionLayout(grouped, suppressDetailArea, boxEndSection);
+        byte[] layout = SuppressedSectionLayout(grouped, suppressDetailArea, boxEndSection, groupFooterAreaVisible: groupFooterAreaVisible);
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields([.. source, .. layout], limits, default);
         var program = CrystalReportProgram.Read([.. source, .. SuppressedSectionChart()], fields, grouped ? 0 : 16, limits, default);
@@ -107,7 +111,8 @@ public sealed partial class CrystalReportProgramTests {
         return (definition, options);
     }
 
-    private static byte[] SuppressedSectionLayout(bool grouped, bool suppressDetailArea, int? boxEndSection, bool blankTitle = false) {
+    private static byte[] SuppressedSectionLayout(bool grouped, bool suppressDetailArea, int? boxEndSection, bool blankTitle = false,
+        bool? groupFooterAreaVisible = null) {
         string field = grouped ? GroupField : "Items.Label";
         int ordinal = grouped ? 0 : 1;
         var unset = Reference(string.Empty, 0, 0xffff);
@@ -125,7 +130,7 @@ public sealed partial class CrystalReportProgramTests {
                 kind == 3 ? [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, .. new byte[14]]
                     : [.. new byte[8], .. Name(string.Empty), .. new byte[11]]), UnsetTextReferences(14));
         byte[] Band(byte kind, bool header, ushort tag, bool suppress, params byte[][] items) => [
-            .. Record(tag, Record(0x008c, Dword(400), Word(0), Word(items.Length))), .. Record(0x009d),
+            .. Record(tag, Record(0x008c, Dword(tag == 0x0099 && groupFooterAreaVisible.HasValue ? 580 : 400), Word(0), Word(items.Length))), .. Record(0x009d),
             .. Format(kind, header, true, suppress), .. items.SelectMany(item => item), .. Record((ushort)(tag + 1))
         ];
         byte[] Area(byte kind, bool header, bool suppress, params byte[][] bands) => [
@@ -134,7 +139,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         return [
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
-            .. Record(0x018e, Dword(9000), Dword(2100), UnsetTextReferences(4), Word(1)),
+            .. Record(0x018e, Dword(9000), Dword(groupFooterAreaVisible.HasValue ? 3000 : 2100), UnsetTextReferences(4), Word(1)),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. Area(2, true, false,
                 Band(2, true, 0x008d, true, FieldObject(field, 0, ordinal), SuppressedSectionChart()),
@@ -143,7 +148,7 @@ public sealed partial class CrystalReportProgramTests {
             .. (grouped ? [
                 .. Record(0x0088, [0, 0, 0, 0, 0, 0, 0, 0, 57, 81, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]),
                 .. Record(0x009b, [3], Word(0)), .. Area(3, true, false, Band(3, true, 0x0097, false, FieldObject(field, 0, ordinal))),
-                .. Area(3, false, false, Band(3, false, 0x0099, true)),
+                .. Area(3, false, groupFooterAreaVisible == false, Band(3, false, 0x0099, groupFooterAreaVisible is null)),
                 .. Group(1, topGroupCount: 2), .. Record(0x00e6), .. Record(0x0089)
             ] : Array.Empty<byte>()),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
