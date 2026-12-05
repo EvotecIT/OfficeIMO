@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Html;
 
 /// <summary>Positioned shared vector drawing emitted by HTML layout.</summary>
-internal sealed class HtmlRenderDrawing : HtmlRenderVisual {
+public sealed class HtmlRenderDrawing : HtmlRenderVisual {
     private readonly OfficeDrawing _drawing;
     private readonly HtmlRenderImageData? _imageData;
     private readonly double? _imageX;

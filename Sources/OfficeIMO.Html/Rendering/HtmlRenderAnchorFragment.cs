@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>A paint-neutral, anchor-owned link rectangle for one laid-out fragment.</summary>
-internal sealed class HtmlRenderAnchorFragment : HtmlRenderVisual {
+public sealed class HtmlRenderAnchorFragment : HtmlRenderVisual {
     internal HtmlRenderAnchorFragment(int anchorNodeId, string linkUri, string? linkContents,
         double x, double y, double width, double height, int paintOrder, string? source,
         double? layoutY = null)

@@ -122,13 +122,19 @@ static void VerifySource(IWorkSourceDocument source, string name) {
     }
 }
 
+static string A1Address(int column, int row) {
+    string letters = string.Empty;
+    for (int remaining = column; remaining > 0; remaining = (remaining - 1) / 26) {
+        letters = (char)('A' + (remaining - 1) % 26) + letters;
+    }
+    return letters + row.ToString(CultureInfo.InvariantCulture);
+}
+
 static void VerifyComments(OfficeDocumentReadResult result) {
     using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "comments.json")));
     Require(result.Blocks.Count(block => block.Kind == "comment") == 3, "Reader lost native root comments.");
     foreach (JsonElement expected in manifest.RootElement.GetProperty("cases").EnumerateArray()) {
-        string address = OfficeIMO.Spreadsheet.SpreadsheetRangeReference.FromCell(
-            column: expected.GetProperty("column").GetInt32(), row: expected.GetProperty("row").GetInt32())
-            .Format(OfficeIMO.Spreadsheet.SpreadsheetAddressDialect.UnboundedA1);
+        string address = A1Address(expected.GetProperty("column").GetInt32(), expected.GetProperty("row").GetInt32());
         OfficeDocumentMetadataEntry metadata = result.Metadata.Single(entry => entry.Category == "table.comment"
             && entry.Location!.Sheet == expected.GetProperty("sheet").GetString()
             && result.Pages.Single(page => page.Location.Sheet == entry.Location.Sheet)
