@@ -66,7 +66,7 @@ document.Save();
 Saving copies every untouched part of the source and writes only what changed, so comments, blank lines, quoting, indentation, key order and spellings such as `TRUE` or `0x1F` survive everywhere else.
 
 - **Values**: `mapping["key"] = value` or `mapping.Set(key, value)`, `sequence[i] = value`, and `scalar.SetValue(...)` take strings, numbers, booleans, `null` or nodes. A value equal to the current one under the document's schema keeps its source text: setting `true` on `TRUE` changes nothing. A changed string keeps its style when that style can represent it, and otherwise takes the most conservative one that can.
-- **Entries and items**: `Add`, `Insert`, `Remove`, `RemoveAt` and `RenameKey` on `YamlMapping`; `Add`, `Insert` and `RemoveAt` on `YamlSequence`. `Add` and `Insert` return the node they placed, so configuration chains: `SetComment`, `SetCommentBefore`, `SetSpaceBefore`, `SetAnchor` and `SetTag` return the node.
+- **Entries and items**: `Add`, `Insert`, `Remove`, `RemoveAt` and `RenameKey` on `YamlMapping`; `Add`, `Insert` and `RemoveAt` on `YamlSequence`. `Add` and `Insert` return the node they placed, so configuration chains: the `TrailingComment`, `LeadingComment`, `SpaceBefore`, `Anchor` and `Tag` verbs return the node.
 - **Paths**: `document.Set(path, value)` creates missing mappings on the way, `document.Add(path, value)` appends to the sequence at a path (creating it), and `document.Remove(path)` returns `false` when nothing is there. A path that goes through a scalar throws.
 - **New nodes** follow their neighbors: the document's mapping indentation, sequence style (`key:\n- item` or `key:\n  - item`), quoting convention and line endings. Strings are quoted when a YAML 1.2 reader or a YAML 1.1 reader in common use (PyYAML, go-yaml v2, Ruby Psych) could read them as anything but a string (`yes`, `on`, `1.5`, `012`, `1:20`); versions such as `1.29.2` stay plain.
 - **Removing** an entry removes the comment lines directly above it, its lines and its trailing comment; the neighbors keep theirs. A comment block that a blank line separates from the entry, such as a commented-out example, belongs to no entry and stays. A collection left empty is written as `[]` or `{}`.
@@ -244,7 +244,7 @@ Serialization reads from `YamlReader` and writes to `YamlWriter` directly, witho
   - Reading sets properties, including `init` ones.
   - It uses the public parameterless constructor, the only public constructor, or the one marked `[OfficeConstructor]`. Constructor parameters bind to properties of the same name and type, ignoring case.
   - C# `required` members and `[OfficeRequired]` properties must be present.
-  - Unknown keys are skipped.
+  - Unknown keys are skipped; set `UnmappedMemberHandling = OfficeUnmappedMemberHandling.Disallow` to fail with `UnmappedMember` instead.
   - Read-only properties are written but not read.
 - **Collections:** arrays, `List<T>`, the list and set interfaces, `HashSet<T>`, and other collections with a parameterless constructor and `Add`, written as sequences.
 - **Dictionaries:** `Dictionary<TKey, TValue>`, `IDictionary<,>`, `IReadOnlyDictionary<,>`, and other dictionaries with a parameterless constructor, written as mappings. Keys are strings, numbers, enums or other scalars.
@@ -282,6 +282,22 @@ Serialization reads from `YamlReader` and writes to `YamlWriter` directly, witho
 
 `[OfficePropertyName]` sets a key and wins over the naming policy. The policies are `CamelCase`, `SnakeCaseLower` and `KebabCaseLower`. `[OfficeIgnore]` leaves a property out. Its `Condition`, or `YamlSerializerOptions.DefaultIgnoreCondition`, skips only null or default values when writing. These attributes, `OfficeNamingPolicy` and `OfficeIgnoreCondition` are in the `OfficeIMO` namespace (`OfficeIMO.Core`), and `TomlSerializer` in `OfficeIMO.Toml` reads the same ones, so one model maps to both formats.
 
+### Custom converters
+
+A type the built-in mapping does not fit gets a converter. `Read` receives the value's node, detached and with aliases expanded, and `Write` writes one node:
+
+```csharp
+sealed class VersionConverter : YamlConverter<Version> {
+    public override Version Read(YamlNode node, YamlSerializerOptions options) => Version.Parse(((YamlScalar)node).Value);
+    public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => writer.WriteScalar(value.ToString());
+}
+
+var options = new YamlSerializerOptions();
+options.Converters.Add(new VersionConverter());
+```
+
+The first converter for a type wins over the built-in mapping and the metadata source. A null scalar reads as the default without asking the converter.
+
 ### Anchors, aliases and merge keys
 
 Reading an alias as `object` returns the dictionary, list or scalar already read for its anchor, as PyYAML does, so changing it changes every place that shares it; set `CopyAliases` for a copy per alias. A typed value is read again from the anchored node for each alias. Either way every alias counts the nodes it stands for against `MaxAliasExpansion` of the reader options, because writing or walking a shared value visits them all. `YamlReaderOptions.UntrustedDefaults` lowers every limit for input from outside. `<<` merge keys fill only the members a mapping does not set itself.
@@ -302,7 +318,7 @@ document.Save();   // only the resources section is rewritten; comments elsewher
 
 ### Errors
 
-Input that does not fit the model throws `YamlException` with code `TypeMismatch`, `MissingRequiredMember`, `DuplicateKey` or `UnknownDiscriminator`. The position points at the node. The message names its path (`at spec.containers[0].ports`), even inside a loaded document.
+Input that does not fit the model throws `YamlException` with code `TypeMismatch`, `MissingRequiredMember`, `UnmappedMember`, `DuplicateKey` or `UnknownDiscriminator`. The position points at the node. The message names its path (`at spec.containers[0].ports`), even inside a loaded document.
 
 ## YAML as real files use it
 

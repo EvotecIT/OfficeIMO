@@ -153,7 +153,7 @@ public abstract class TomlNode {
     /// Reads the value as <typeparamref name="T"/>. Supported types are <see cref="string"/> (as <see cref="AsString"/>),
     /// <see cref="bool"/>, <see cref="int"/>, <see cref="long"/>, <see cref="double"/>, <see cref="float"/>,
     /// <see cref="decimal"/>, <see cref="TomlDateTime"/>, <see cref="DateTime"/>, <see cref="DateTimeOffset"/> and
-    /// <see cref="TimeSpan"/> (time of day), plus <c>DateOnly</c> and <c>TimeOnly</c> on .NET 8 and later. Integers read
+    /// <see cref="TimeSpan"/> (time of day), plus <c>DateOnly</c> and <c>TimeOnly</c> on .NET 6 and later. Integers read
     /// as floating types; a float reads as an integer type only when it is whole and in range.
     /// </summary>
     /// <exception cref="InvalidOperationException">The node is a table or array.</exception>

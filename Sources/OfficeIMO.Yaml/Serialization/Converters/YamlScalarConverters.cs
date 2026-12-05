@@ -322,8 +322,8 @@ internal sealed class YamlByteArrayConverter : YamlCodec<byte[]> {
 #if !NET6_0_OR_GREATER
 /// <summary>
 /// <c>DateOnly</c> and <c>TimeOnly</c> for the .NET Standard and .NET Framework builds, which cannot name those types
-/// but run on .NET 6 or later when an application targets an older framework than this package's .NET 8 build. The
-/// formats match the .NET 8 converters; the parse method is found by reflection, which those builds do not trim.
+/// but run on .NET 6 or later when an application targets an older framework than this package's .NET 10 build. The
+/// formats match the .NET 10 converters; the parse method is found by reflection, which those builds do not trim.
 /// </summary>
 internal sealed class YamlFormattedValueConverter<T> : YamlCodec<T> where T : IFormattable {
     private readonly string _format;

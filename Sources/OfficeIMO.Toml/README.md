@@ -58,8 +58,11 @@ Every editing method returns the node it creates or changes, so calls chain: `ta
 | `TomlArray.Add` / `Insert` / `Set` / `RemoveAt` | In the array's own layout (`Set` at the array's count appends, as does a path `Set` such as `deps[3]` on a three-item array): a new line with the same indentation and comma style in a multi-line array, `, item` on one line otherwise. |
 | `TomlTable.Remove(key)` / `TomlTableArray.RemoveAt(i)` | The key/value line with the comment lines directly above it, or a table's sections, wherever in the file they are. |
 | `TrailingComment(text)` | Only the comment after the node changes. |
+| `TomlTable.RenameKey(key, newKey)` | The key wherever the file spells it: its pair or header, and the dotted keys and headers of everything below it (`[server]` and `[server.tls]` both become `[web...]`). |
 
 Values passed to `Add` and `Set` can be strings, booleans, integers, floating-point numbers, `TomlDateTime`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, sequences (arrays) and dictionaries with string keys (inline tables). TOML has no null; passing `null` throws.
+
+`node.GetPath()` returns a path `Select` reads back, `Descendants()` walks a subtree in document order, and `IsModified` tells whether editing touched a node. `TomlDocument.Diagnostics` keeps the warnings merges recorded, such as a value replaced by a table.
 
 New text uses the document's line endings. Text written by OfficeIMO stays readable by TOML 1.0 parsers: strings never use the 1.1-only `\e` and `\x` escapes, and times always have seconds.
 
@@ -215,7 +218,7 @@ Reading accepts every form for every type: an array of tables or an array of inl
 
 ### Supported types
 
-- **Objects:** classes, structs and records with public properties, as `YamlSerializer` maps them: `init` properties, the parameterless, only or `[OfficeConstructor]` constructor with parameters bound by name, C# `required` and `[OfficeRequired]` members, `[OfficePropertyName]` and `[OfficeIgnore]`. Unknown keys are skipped.
+- **Objects:** classes, structs and records with public properties, as `YamlSerializer` maps them: `init` properties, the parameterless, only or `[OfficeConstructor]` constructor with parameters bound by name, C# `required` and `[OfficeRequired]` members, `[OfficePropertyName]` and `[OfficeIgnore]`. Unknown keys are skipped; set `UnmappedMemberHandling = OfficeUnmappedMemberHandling.Disallow` to fail with `UnmappedMember` instead.
 - **Collections:** arrays, `List<T>`, the list and set interfaces, `HashSet<T>`, and other collections with a parameterless constructor and `Add`.
 - **Dictionaries:** tables. Keys are strings, or numbers, enums and other scalars written as their text (`[ports]` with `8080 = "web"`).
 - **Scalars:**
@@ -239,7 +242,19 @@ Reading accepts every form for every type: an array of tables or an array of inl
 - **`object`:** tables read as `Dictionary<string, object?>`, arrays and arrays of tables as `List<object?>`, and values as `string`, `long`, `double`, `bool` or `TomlDateTime`, which keeps the date-time kind.
 - **Polymorphism** through `[OfficeDerivedType]` registrations on the base type. TOML has no tags, so the discriminator is the first key, `"$type" = "http"`, or the key `[OfficePolymorphic(DiscriminatorPropertyName = "kind")]` names. Reading finds it anywhere in the table; an unknown discriminator fails with `UnknownDiscriminator`.
 
-Reading applies every TOML rule and the limits in `TomlSerializerOptions.LoadOptions`, as `TomlDocument` does. A value that does not fit its type fails with `TomlException` code `TypeMismatch`, its line and column, and its path, such as `tool.ruff.lint.select[1]`. A missing required key fails with `MissingRequiredMember`; an object that contains itself fails with `ReferenceCycle`.
+A type the built-in mapping does not fit gets a converter. `Read` receives the value's node, and `Write` returns a value written in its place on the key's line:
+
+```csharp
+sealed class VersionConverter : TomlConverter<Version> {
+    public override Version Read(TomlNode node, TomlSerializerOptions options) => Version.Parse(node.AsString());
+    public override object Write(Version value, TomlSerializerOptions options) => value.ToString();
+}
+
+var options = new TomlSerializerOptions();
+options.Converters.Add(new VersionConverter());
+```
+
+Reading applies every TOML rule and the limits in `TomlSerializerOptions.ReaderOptions`, as `TomlDocument` does. A value that does not fit its type fails with `TomlException` code `TypeMismatch`, its line and column, and its path, such as `tool.ruff.lint.select[1]`. A missing required key fails with `MissingRequiredMember`, a key no property reads with `UnmappedMember` when those are disallowed, and an object that contains itself fails with `ReferenceCycle`.
 
 ## Safety and errors
 

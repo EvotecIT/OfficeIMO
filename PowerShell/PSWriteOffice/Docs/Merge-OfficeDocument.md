@@ -68,7 +68,7 @@ Merge-OfficeDocument -Path ./pyproject.toml, ./pyproject.local.toml -OutputPath 
 
 ### EXAMPLE 5
 ```powershell
-Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Arrays = @{ MergeByKey = 'name' } }
+Merge-OfficeDocument -Path ./plugins.toml, ./plugins.local.toml -OutputPath ./plugins.merged.toml -Options @{ Lists = @{ MergeByKey = 'name' } }
 ```
 
 

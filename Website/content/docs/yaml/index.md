@@ -20,7 +20,7 @@ search_terms:
   - yaml lint
 ---
 
-`OfficeIMO.Yaml` is OfficeIMO's own YAML 1.2 engine. It depends only on `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+`OfficeIMO.Yaml` is OfficeIMO's own YAML 1.2 engine. It depends only on `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 ```sh
 dotnet add package OfficeIMO.Yaml
