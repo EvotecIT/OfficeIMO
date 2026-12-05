@@ -63,6 +63,7 @@
   - `pdf.MergeWith(other, options[, token])` → `pdf.Append(other, options[, token])`
 
   Each call returns a new document and leaves its inputs unchanged.
+- **PDF `Fast` reads of tagged files.** `PdfReadProfile.Fast` now takes tables from the tagged structure of a tagged PDF, as `Structured` does, instead of detecting them from page geometry. Its tables on tagged files therefore match `Structured`, and can differ from what earlier versions returned. Untagged files read as before.
 - **PST writer checkpoints.** If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version.
 
 ## ChartForgeX 5 in Office visual adapters
