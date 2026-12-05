@@ -30,7 +30,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         var document = PdfDocument.Create(Options()).Paragraph(p => p.AddRuns(new[] {
             new PdfTextRun("\t", fontSize: global::OfficeIMO.OfficeLength.Points(36D), standardFont: PdfStandardFont.Courier,
                 tabLeader: PdfTabLeaderStyle.Dots),
-            PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
+            PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
         }), style: style);
         using var pdf = ReadEvidence("source-leader-picture-frame-" + whitespace, document);
         var page = Assert.Single(pdf.GetPages());

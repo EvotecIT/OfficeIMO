@@ -1,5 +1,6 @@
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfTextRun {
     /// <summary>One descriptor instance identifies all styled runs of the same source control.</summary>
     internal PdfInlineFormField? FormField { get; private set; }

@@ -128,7 +128,7 @@ public sealed class PdfDrawingParagraphOverflowTests {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
         }, CompressContentStreams = false };
-        if (embedded) options.UseRenderingProfile(new OfficeRenderingProfile("overflow", drawing.Fonts));
+        if (embedded) options.RenderingProfile(new OfficeRenderingProfile("overflow", drawing.Fonts));
         return PdfDocument.Create(options).Compose(canvas => canvas.Page(page =>
             page.Content(content => content.Drawing(drawing)))).ToBytes();
     }

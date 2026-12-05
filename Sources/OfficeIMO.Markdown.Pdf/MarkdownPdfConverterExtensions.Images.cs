@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PdfTextRun = OfficeIMO.Pdf.PdfTextRun;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Markdown.Pdf;
 
@@ -174,7 +175,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         MarkdownPdfFigureStyle figureStyle = visualTheme.FigureStyleSnapshot;
         PdfCore.PdfPanelStyle? panelStyle = figureStyle.PanelStyleSnapshot;
-        Action<PdfCore.PdfParagraph> render = builder => builder.AddText("[Image unavailable: " + label + "]").SetItalic().SetColor(figureStyle.PlaceholderColorSnapshot);
+        Action<PdfCore.PdfParagraph> render = builder => builder.AddText("[Image unavailable: " + label + "]").Italic().Color(figureStyle.PlaceholderColorSnapshot);
 
         if (panelStyle != null) {
             pdf.PanelParagraph(render, panelStyle, color: figureStyle.PlaceholderColorSnapshot);
@@ -200,7 +201,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         pdf.Paragraph(builder => {
-            builder.AddText(caption!.Trim()).SetItalic().SetColor(figureStyle.CaptionColorSnapshot).SetFontSize(figureStyle.CaptionFontSizeSnapshot);
+            builder.AddText(caption!.Trim()).Italic().Color(figureStyle.CaptionColorSnapshot).FontSize(figureStyle.CaptionFontSizeSnapshot);
         }, align: figureStyle.CaptionAlignSnapshot, color: figureStyle.CaptionColorSnapshot, style: new PdfCore.PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(2), SpacingAfter = global::OfficeIMO.OfficeLength.Points(2) });
     }
 

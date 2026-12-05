@@ -51,7 +51,7 @@ public class PdfCiiInvoiceDocumentTests {
         stream.Captured![1] ^= 1;
         Assert.Equal(bytes, invoice.ToBytes());
         Assert.Equal("INV-1", invoice.DocumentId);
-        Assert.Equal(bytes, new PdfCreateOptions().UseFacturXDocument(invoice).EmbeddedFiles.Single().Data);
+        Assert.Equal(bytes, new PdfCreateOptions().FacturXDocument(invoice).EmbeddedFiles.Single().Data);
     }
 
     [Fact]
@@ -185,8 +185,8 @@ public class PdfCiiInvoiceDocumentTests {
     [Fact]
     public void PdfBridgeUsesTheSameSnapshotAndGroundworkAsByteAttachment() {
         var invoice = Load(Invoice("INV-1")).WithDocumentId("INV-2");
-        var expected = new PdfCreateOptions().UseFacturX(invoice.ToBytes());
-        var actual = new PdfCreateOptions().UseFacturXDocument(invoice);
+        var expected = new PdfCreateOptions().FacturX(invoice.ToBytes());
+        var actual = new PdfCreateOptions().FacturXDocument(invoice);
         Assert.Equal(expected.EmbeddedFiles.Single().Data, actual.EmbeddedFiles.Single().Data);
         Assert.Equal(expected.FileVersion, actual.FileVersion);
         Assert.Equal(expected.ElectronicInvoiceMetadata!.ConformanceLevel, actual.ElectronicInvoiceMetadata!.ConformanceLevel);

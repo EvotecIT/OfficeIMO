@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable image placement and rhythm style.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private OfficeImageFit _fit = OfficeImageFit.Stretch;

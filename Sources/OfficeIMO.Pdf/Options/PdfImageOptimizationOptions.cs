@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls optional placement-aware image downsampling during PDF generation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageOptimizationOptions {
     private double _targetDpi = 144D;
     private double _downsampleThreshold = 1.1D;

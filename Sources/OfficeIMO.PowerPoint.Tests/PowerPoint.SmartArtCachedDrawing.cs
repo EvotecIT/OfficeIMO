@@ -132,7 +132,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
 
         // Resolve fonts explicitly: neither case depends on fonts installed on the test host.
         var pdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
-        if (embeddedFont) pdfOptions.UseFontFamily(new PdfEmbeddedFontFamily("SmartArtFixture",
+        if (embeddedFont) pdfOptions.FontFamily(new PdfEmbeddedFontFamily("SmartArtFixture",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()));
         PdfDocumentConversionResult result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
             PdfOptions = pdfOptions,

@@ -11,6 +11,7 @@ namespace OfficeIMO.Pdf;
 /// The security provider creates the CMS EnvelopedData that carries the file key seed and permissions to every recipient.
 /// Certificates and the provider are not exposed as public properties, so option snapshots never copy certificate material.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPublicKeyEncryptionOptions {
     private int _permissions = PdfStandardEncryptionOptions.AllowAllPermissions;
 

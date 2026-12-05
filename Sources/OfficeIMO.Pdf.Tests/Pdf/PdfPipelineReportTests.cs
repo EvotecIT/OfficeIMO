@@ -48,7 +48,7 @@ public sealed class PdfPipelineReportTests {
 
     [Fact]
     public void GeneratedEncryptedBytes_ReportReadablePageCountWithWriterCredentials() {
-        PdfBytesResult result = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        PdfBytesResult result = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted pipeline evidence"))
             .SerializeWithEvidence();
 
@@ -61,7 +61,7 @@ public sealed class PdfPipelineReportTests {
 
     [Fact]
     public void ArtifactSnapshot_UsesCanonicalReadForPageCountAndRetainsIdentityOnReadFailure() {
-        byte[] encrypted = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] encrypted = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Snapshot page"))
             .ToBytes();
 

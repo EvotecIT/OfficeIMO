@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures optional behavior for first-party PDF page import operations.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageImportOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

@@ -53,7 +53,7 @@ public sealed class PdfCrossRunKerningTests {
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
-        if (hyphenate) options.SetTextHyphenation(Points); else options.SetTextLineBreaks(Points);
+        if (hyphenate) options.TextHyphenation(Points); else options.TextLineBreaks(Points);
         byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] {
             new PdfTextRun(new string('A', prefixLength), color: global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)),
             new PdfTextRun("BBBBBBBB", color: global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255))

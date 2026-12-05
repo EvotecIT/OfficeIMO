@@ -10,14 +10,14 @@ public sealed class PdfParagraphLineBoxTests {
     public void ParagraphInATallerFaceKeepsTheSpacingToTheNextParagraph() {
         string typography = Path.Combine(AppContext.BaseDirectory, "Typography");
         var options = new PdfCreateOptions()
-            .UseFontFamily("Carlito", Path.Combine(typography, "Carlito-Regular.ttf"))
+            .FontFamily("Carlito", Path.Combine(typography, "Carlito-Regular.ttf"))
             .RegisterNamedFontFamily(PdfEmbeddedFontFamily.FromFiles("Noto Sans Arabic",
                 Path.Combine(typography, "NotoSansArabic-Regular.ttf")));
 
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
             .AddParagraph(paragraph => paragraph.AddText("First paragraph."))
             .AddParagraph(paragraph => paragraph.AddText("Second paragraph."))
-            .AddParagraph(paragraph => paragraph.AddText(Arabic).SetFontFamily("Noto Sans Arabic"))
+            .AddParagraph(paragraph => paragraph.AddText(Arabic).FontFamily("Noto Sans Arabic"))
             .AddParagraph(paragraph => paragraph.AddText("Closing paragraph."))), options).ToBytes();
 
         double[] baselines = PdfDocument.Load(bytes).Pages[0].GetTextSpans()

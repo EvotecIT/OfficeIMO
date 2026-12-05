@@ -3,6 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls culture-sensitive parsing during logical table value analysis.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLogicalTableValueAnalysisOptions {
     /// <summary>
     /// Culture used for numbers and percentages. The default is invariant culture.

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Builder for footer text segments and tokens.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfFooterTextBuilder {
     private readonly System.Collections.Generic.List<PdfFooterSegment> _segments;
     internal PdfFooterTextBuilder(System.Collections.Generic.List<PdfFooterSegment> segs) { _segments = segs; }

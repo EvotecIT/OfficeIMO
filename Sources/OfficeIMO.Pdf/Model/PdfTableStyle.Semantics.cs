@@ -1,5 +1,6 @@
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public partial class PdfTableStyle {
     private System.Collections.Generic.Dictionary<(int Row, int Column), PdfCanvasTableHeaderScope>? _cellHeaderScopes;
 

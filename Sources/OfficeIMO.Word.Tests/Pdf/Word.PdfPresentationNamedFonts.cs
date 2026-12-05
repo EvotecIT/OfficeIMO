@@ -70,7 +70,7 @@ public partial class Word {
 
     private static WordPdfExportOptions CreateNamedPresentationOptions(bool profile) {
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (profile) options.UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+        if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         else options.PdfOptions = new PdfCreateOptions();
         options.PdfOptions!.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));

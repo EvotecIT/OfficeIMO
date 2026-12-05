@@ -171,7 +171,7 @@ public sealed class PdfPrintJobTests {
         var encryption = new PdfStandardEncryptionOptions("print-user") {
             OwnerPassword = "print-owner", AllowedPermissions = PdfStandardPermissions.Print
         };
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(p => p.AddText("Printable without extraction permission")).ToBytes();
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
         PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {

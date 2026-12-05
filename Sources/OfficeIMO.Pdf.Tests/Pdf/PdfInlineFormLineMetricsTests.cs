@@ -61,7 +61,7 @@ public sealed class PdfInlineFormLineMetricsTests {
                 Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         };
-        var source = PdfTextRun.Normal("H", fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Helvetica);
+        var source = PdfTextRun.Create("H", fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Helvetica);
         PdfTextRun content = source;
         if (field) {
             var metrics = Assert.IsType<PdfWriter.PositionedTextBoxMeasurement>(
@@ -69,14 +69,14 @@ public sealed class PdfInlineFormLineMetricsTests {
             var appearance = new PdfFormFieldStyle { BackgroundColor = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0) };
             var descriptor = new PdfInlineFormField(PdfCanvasFormFieldItem.CheckBox("LargerSource", true,
                 "Yes", "Yes", 0, 0, metrics.Width, metrics.Ascent + metrics.Descent, appearance),
-                source, PdfTextRun.Normal("O", fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Helvetica));
+                source, PdfTextRun.Create("O", fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Helvetica));
             var widget = new PdfInlineFormWidget(descriptor, metrics.Width, metrics.Ascent + metrics.Descent,
                 -metrics.Descent, sourceRun: source);
             // This is the adapter's actual construction path; the source font size
             // is inherited by the inline wrapper before layout measures the line.
             content = PdfTextRun.Inline(widget);
         }
-        var runs = new[] { PdfTextRun.Normal("P", fontSize: global::OfficeIMO.OfficeLength.Points(10)), content, PdfTextRun.Normal("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(10)) };
+        var runs = new[] { PdfTextRun.Create("P", fontSize: global::OfficeIMO.OfficeLength.Points(10)), content, PdfTextRun.Create("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(10)) };
         PdfLineSpacing? spacing = exactSpacing ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)) : null;
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = spacing };
         var document = PdfDocument.Create(options);

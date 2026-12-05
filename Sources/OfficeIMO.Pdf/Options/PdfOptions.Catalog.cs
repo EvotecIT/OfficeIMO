@@ -225,7 +225,8 @@ public sealed partial class PdfCreateOptions {
     internal PdfStandardEncryptionOptions? EncryptionSnapshot => _encryption?.Clone();
 
     /// <summary>Sets Standard password security for generated PDFs.</summary>
-    public PdfCreateOptions SetEncryption(string userPassword, string? ownerPassword = null, int permissions = PdfStandardEncryptionOptions.AllowAllPermissions) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetEncryption(string userPassword, string? ownerPassword = null, int permissions = PdfStandardEncryptionOptions.AllowAllPermissions) {
         Encryption = new PdfStandardEncryptionOptions(userPassword) {
             OwnerPassword = ownerPassword,
             Permissions = permissions
@@ -234,7 +235,8 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets or clears Standard password security for generated PDFs.</summary>
-    public PdfCreateOptions SetEncryption(PdfStandardEncryptionOptions? encryption) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetEncryption(PdfStandardEncryptionOptions? encryption) {
         Encryption = encryption;
         return this;
     }
@@ -268,7 +270,8 @@ public sealed partial class PdfCreateOptions {
     internal PdfPortfolioOptions? PortfolioSnapshot => _portfolio?.Clone();
 
     /// <summary>Configures the generated embedded files as a document portfolio.</summary>
-    public PdfCreateOptions SetPortfolio(PdfPortfolioOptions portfolio) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPortfolio(PdfPortfolioOptions portfolio) {
         Guard.NotNull(portfolio, nameof(portfolio));
         Portfolio = portfolio;
         return this;
@@ -370,7 +373,8 @@ public sealed partial class PdfCreateOptions {
     /// watermark layout paths can use the embedded font metrics without requiring callers to know
     /// those internal slots. Missing bold or italic variants fall back to the regular face.
     /// </remarks>
-    public PdfCreateOptions UseFontFamily(
+    [PowerForge.Fluent.FluentMutator("FontFamily")]
+    internal PdfCreateOptions UseFontFamily(
         string familyName,
         byte[] regular,
         byte[]? bold = null,
@@ -382,7 +386,8 @@ public sealed partial class PdfCreateOptions {
     /// <summary>
     /// Uses a reusable caller-supplied TrueType font family as the generated document's default font family.
     /// </summary>
-    public PdfCreateOptions UseFontFamily(PdfEmbeddedFontFamily fontFamily) {
+    [PowerForge.Fluent.FluentMutator("FontFamily")]
+    internal PdfCreateOptions UseFontFamily(PdfEmbeddedFontFamily fontFamily) {
         UseDefaultTextFontFamily(fontFamily);
         HeaderFont = PdfStandardFont.Helvetica;
         HeaderFontFamily = null;
@@ -395,7 +400,8 @@ public sealed partial class PdfCreateOptions {
     /// <summary>
     /// Uses caller-supplied TrueType font files as the generated document's default font family.
     /// </summary>
-    public PdfCreateOptions UseFontFamily(
+    [PowerForge.Fluent.FluentMutator("FontFamily")]
+    internal PdfCreateOptions UseFontFamily(
         string familyName,
         string regularPath,
         string? boldPath = null,
@@ -432,13 +438,15 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets the PDF file header version emitted for generated documents.</summary>
-    public PdfCreateOptions SetFileVersion(PdfFileVersion version) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetFileVersion(PdfFileVersion version) {
         FileVersion = version;
         return this;
     }
 
     /// <summary>Sets PDF/A XMP identification metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetPdfAIdentification(PdfAIdentification? identification) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfAIdentification(PdfAIdentification? identification) {
         PdfAIdentification = identification;
         if (identification != null) {
             IncludeXmpMetadata = true;
@@ -448,12 +456,14 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets PDF/A XMP identification metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetPdfAIdentification(int part, string conformance) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfAIdentification(int part, string conformance) {
         return SetPdfAIdentification(new PdfAIdentification(part, conformance));
     }
 
     /// <summary>Sets PDF/UA XMP identification metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetPdfUaIdentification(PdfUaIdentification? identification) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfUaIdentification(PdfUaIdentification? identification) {
         PdfUaIdentification = identification;
         if (identification != null) {
             IncludeXmpMetadata = true;
@@ -463,12 +473,14 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets PDF/UA XMP identification metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetPdfUaIdentification(int part = 1) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfUaIdentification(int part = 1) {
         return SetPdfUaIdentification(new PdfUaIdentification(part));
     }
 
     /// <summary>Sets Factur-X/ZUGFeRD XMP extension metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata? metadata) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata? metadata) {
         ElectronicInvoiceMetadata = metadata;
         if (metadata != null) {
             IncludeXmpMetadata = true;
@@ -478,45 +490,53 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets Factur-X/ZUGFeRD XMP extension metadata and enables XMP metadata emission.</summary>
-    public PdfCreateOptions SetElectronicInvoiceMetadata(string conformanceLevel, string version = "1.0") {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetElectronicInvoiceMetadata(string conformanceLevel, string version = "1.0") {
         return SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX(conformanceLevel, version));
     }
 
     /// <summary>Sets a generated catalog output intent backed by an ICC profile.</summary>
-    public PdfCreateOptions SetOutputIntent(PdfOutputIntent? outputIntent) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOutputIntent(PdfOutputIntent? outputIntent) {
         OutputIntent = outputIntent;
         return this;
     }
 
     /// <summary>Sets a generated catalog output intent from ICC profile bytes using the default sRGB output condition identifier.</summary>
-    public PdfCreateOptions SetOutputIntent(byte[] iccProfile) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOutputIntent(byte[] iccProfile) {
         return SetOutputIntent(iccProfile, "sRGB IEC61966-2.1", PdfOutputIntentPolicy.Unspecified);
     }
 
     /// <summary>Sets a generated catalog output intent from ICC profile bytes.</summary>
-    public PdfCreateOptions SetOutputIntent(byte[] iccProfile, string outputConditionIdentifier) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOutputIntent(byte[] iccProfile, string outputConditionIdentifier) {
         return SetOutputIntent(iccProfile, outputConditionIdentifier, PdfOutputIntentPolicy.Unspecified);
     }
 
     /// <summary>Sets a generated catalog output intent from ICC profile bytes using the default sRGB output condition identifier.</summary>
-    public PdfCreateOptions SetOutputIntent(byte[] iccProfile, PdfOutputIntentPolicy policy) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOutputIntent(byte[] iccProfile, PdfOutputIntentPolicy policy) {
         return SetOutputIntent(iccProfile, "sRGB IEC61966-2.1", policy);
     }
 
     /// <summary>Sets a generated catalog output intent from ICC profile bytes.</summary>
-    public PdfCreateOptions SetOutputIntent(byte[] iccProfile, string outputConditionIdentifier, PdfOutputIntentPolicy policy) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOutputIntent(byte[] iccProfile, string outputConditionIdentifier, PdfOutputIntentPolicy policy) {
         OutputIntent = new PdfOutputIntent(iccProfile, outputConditionIdentifier, policy);
         return this;
     }
 
     /// <summary>Sets the generated catalog output intent to OfficeIMO's built-in sRGB IEC61966-2.1 ICC profile.</summary>
-    public PdfCreateOptions SetSrgbOutputIntent() {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetSrgbOutputIntent() {
         OutputIntent = PdfOutputIntent.CreateSrgbIec6196621();
         return this;
     }
 
     /// <summary>Sets the generated tagged-PDF groundwork mode.</summary>
-    public PdfCreateOptions SetTaggedStructureMode(PdfTaggedStructureMode mode) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTaggedStructureMode(PdfTaggedStructureMode mode) {
         TaggedStructureMode = mode;
         return this;
     }
@@ -535,25 +555,29 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets or clears the generated catalog document language.</summary>
-    public PdfCreateOptions SetLanguage(string? language) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetLanguage(string? language) {
         Language = language;
         return this;
     }
 
     /// <summary>Sets or clears the generated catalog page mode.</summary>
-    public PdfCreateOptions SetCatalogPageMode(PdfCatalogPageMode? pageMode) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetCatalogPageMode(PdfCatalogPageMode? pageMode) {
         CatalogPageMode = pageMode;
         return this;
     }
 
     /// <summary>Sets or clears the generated catalog page layout.</summary>
-    public PdfCreateOptions SetCatalogPageLayout(PdfCatalogPageLayout? pageLayout) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetCatalogPageLayout(PdfCatalogPageLayout? pageLayout) {
         CatalogPageLayout = pageLayout;
         return this;
     }
 
     /// <summary>Sets generated catalog page mode and page layout viewer hints.</summary>
-    public PdfCreateOptions SetCatalogView(PdfCatalogPageMode? pageMode = null, PdfCatalogPageLayout? pageLayout = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetCatalogView(PdfCatalogPageMode? pageMode = null, PdfCatalogPageLayout? pageLayout = null) {
         CatalogPageMode = pageMode;
         CatalogPageLayout = pageLayout;
         return this;
@@ -567,7 +591,8 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets the generated catalog open action to a page destination.</summary>
-    public PdfCreateOptions SetOpenAction(
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetOpenAction(
         int pageNumber = 1,
         double? destinationTop = null,
         PdfOpenActionDestinationMode destinationMode = PdfOpenActionDestinationMode.Xyz,
@@ -585,7 +610,8 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Enables or disables generated catalog page labels.</summary>
-    public PdfCreateOptions SetPageLabels(bool include = true, string? prefix = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPageLabels(bool include = true, string? prefix = null) {
         IncludePageLabels = include;
         PageLabelPrefix = prefix;
         _pageLabelRanges?.Clear();
@@ -611,13 +637,15 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Enables or disables flattening generated FreeText and Highlight annotations into page content.</summary>
-    public PdfCreateOptions SetFlattenVisualAnnotations(bool flatten = true) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetFlattenVisualAnnotations(bool flatten = true) {
         FlattenVisualAnnotations = flatten;
         return this;
     }
 
     /// <summary>Sets or clears generated catalog viewer preferences.</summary>
-    public PdfCreateOptions SetViewerPreferences(PdfViewerPreferencesOptions? preferences) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetViewerPreferences(PdfViewerPreferencesOptions? preferences) {
         ViewerPreferences = preferences;
         return this;
     }
@@ -632,7 +660,8 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets or clears the generated catalog URI base used by viewers to resolve relative URI actions.</summary>
-    public PdfCreateOptions SetCatalogUriBase(string? uriBase) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetCatalogUriBase(string? uriBase) {
         CatalogUriBase = uriBase;
         return this;
     }
@@ -644,7 +673,8 @@ public sealed partial class PdfCreateOptions {
     }
 
     /// <summary>Sets or clears the generated AcroForm default text alignment emitted through /Q.</summary>
-    public PdfCreateOptions SetAcroFormDefaultTextAlignment(PdfFormFieldTextAlignment? alignment) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetAcroFormDefaultTextAlignment(PdfFormFieldTextAlignment? alignment) {
         AcroFormDefaultTextAlignment = alignment;
         return this;
     }
@@ -666,7 +696,8 @@ public sealed partial class PdfCreateOptions {
     /// Configures PDF/UA generation and enables strict generation and saved-artifact checks.
     /// Call ConfigurePdfUaGroundwork for metadata-only preparation without the strict gate.
     /// </summary>
-    public PdfCreateOptions UsePdfUa(PdfComplianceProfile profile = PdfComplianceProfile.PdfUa1, string language = "en-US") {
+    [PowerForge.Fluent.FluentMutator("PdfUa")]
+    internal PdfCreateOptions UsePdfUa(PdfComplianceProfile profile = PdfComplianceProfile.PdfUa1, string language = "en-US") {
         ConfigurePdfUaGroundwork(profile, language);
         if (ComplianceProfile == PdfComplianceProfile.None) ComplianceProfile = profile;
         return this;
@@ -719,7 +750,8 @@ public sealed partial class PdfCreateOptions {
     /// Configures PDF/A generation and enables strict generation and saved-artifact checks.
     /// Call ConfigurePdfAGroundwork for metadata-only preparation without the strict gate.
     /// </summary>
-    public PdfCreateOptions UsePdfA(PdfComplianceProfile profile = PdfComplianceProfile.PdfA3B, string language = "en-US") {
+    [PowerForge.Fluent.FluentMutator("PdfA")]
+    internal PdfCreateOptions UsePdfA(PdfComplianceProfile profile = PdfComplianceProfile.PdfA3B, string language = "en-US") {
         ConfigurePdfAGroundwork(profile, language);
         ComplianceProfile = profile;
         return this;
@@ -802,7 +834,8 @@ public sealed partial class PdfCreateOptions {
     /// <summary>
     /// Applies Factur-X/ZUGFeRD PDF/A-3 groundwork and attaches the CrossIndustryInvoice XML payload.
     /// </summary>
-    public PdfCreateOptions UseFacturX(
+    [PowerForge.Fluent.FluentMutator("FacturX")]
+    internal PdfCreateOptions UseFacturX(
         byte[] ciiXml,
         string? conformanceLevel = null,
         string version = "1.0",
@@ -829,7 +862,8 @@ public sealed partial class PdfCreateOptions {
     /// <summary>
     /// Applies Factur-X/ZUGFeRD PDF/A-3 groundwork from a CrossIndustryInvoice XML file.
     /// </summary>
-    public PdfCreateOptions UseFacturXFile(
+    [PowerForge.Fluent.FluentMutator("FacturXFile")]
+    internal PdfCreateOptions UseFacturXFile(
         string ciiXmlPath,
         string? conformanceLevel = null,
         string version = "1.0",

@@ -91,9 +91,9 @@ public partial class PdfDocumentVisualQualityTests {
         PdfTableCell[][] rows = {
             new[] {
                 PdfTableCell.RichTextCell(new[] {
-                    PdfTextRun.Normal("VisibleLine"),
+                    PdfTextRun.Create("VisibleLine"),
                     PdfTextRun.LineBreak(),
-                    PdfTextRun.Normal("ClippedSecret")
+                    PdfTextRun.Create("ClippedSecret")
                 })
             }
         };
@@ -179,7 +179,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D);
         style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
-        PdfTextRun[] runs = { PdfTextRun.Normal(new string('M', 80)) };
+        PdfTextRun[] runs = { PdfTextRun.Create(new string('M', 80)) };
         PdfTableCell[][] rows = {
             new[] {
                 new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs) }, noWrap: true),
@@ -229,7 +229,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(200);
         style.PreserveWidth = true;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(125), global::OfficeIMO.OfficeLength.Points(75) };
-        PdfTextRun[] label = { PdfTextRun.Normal("Total Award Percent:") };
+        PdfTextRun[] label = { PdfTextRun.Create("Total Award Percent:") };
         PdfTableCell[][] rows = {
             new[] {
                 new PdfTableCell(label, new[] { new PdfTableCellParagraph(label, align: OfficeAlignment.Right) }, noWrap: true),

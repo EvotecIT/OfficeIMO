@@ -103,7 +103,7 @@ public sealed partial class PdfInvoiceDocument {
         PdfCreateOptions configured = options?.Clone() ?? new PdfCreateOptions();
         configured.MaxGeneratedPages = Math.Min(configured.MaxGeneratedPages ?? int.MaxValue, _layout.MaxGeneratedPages);
         configured.MaxGeneratedOutputBytes = Math.Min(configured.MaxGeneratedOutputBytes ?? long.MaxValue, _layout.MaxOutputBytes);
-        configured.UseTextFallbacks(PdfTextFallbackFeatures.MultilingualFonts);
+        configured.TextFallbacks(PdfTextFallbackFeatures.MultilingualFonts);
         if (configured.TextShapingProvider == null) configured.UseManagedTextShaping();
         if (embedInvoiceXml) {
             const string supportedProfiles = "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1.";
@@ -125,7 +125,7 @@ public sealed partial class PdfInvoiceDocument {
                     throw new NotSupportedException(supportedProfiles + " PDF/A-4, PDF/A-4e and PDF/A-4f are not supported invoice containers. Use ToPresentationPdfBytes for a PDF without invoice XML.");
                 configured.AddFacturXInvoiceXml(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
             } else {
-                configured.UseFacturX(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
+                configured.FacturX(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
             }
             configured.SetEmbeddedFileModificationDate("factur-x.xml", _capturedAt);
         }

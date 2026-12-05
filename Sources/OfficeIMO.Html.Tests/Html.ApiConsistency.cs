@@ -5,6 +5,7 @@ using OfficeIMO.Markdown.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using System.Reflection;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -93,7 +94,7 @@ public sealed class HtmlApiConsistencyTests {
             UrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile(),
             PdfOptions = new PdfCore.PdfCreateOptions {
                 ObjectSerializationMode = PdfCore.PdfObjectSerializationMode.ForwardOnly
-            }.UsePdfUa(PdfCore.PdfComplianceProfile.PdfUa1, "pl-PL")
+            }.PdfUa(PdfCore.PdfComplianceProfile.PdfUa1, "pl-PL")
         };
 
         var copied = new HtmlPdfExportOptions(options);

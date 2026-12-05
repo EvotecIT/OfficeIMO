@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.Pdf {
     /// <summary>
     /// Options controlling first-party OfficeIMO Excel-to-PDF export.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPdfExportOptions {
         /// <summary>Blocks output when conversion reports fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
@@ -293,7 +294,8 @@ namespace OfficeIMO.Excel.Pdf {
         /// Applies shared deterministic typography resources to the first-party PDF engine.
         /// Worksheet selection and page layout remain owned by this converter.
         /// </summary>
-        public ExcelPdfExportOptions UseRenderingProfile(
+        [PowerForge.Fluent.FluentMutator("RenderingProfile")]
+        internal ExcelPdfExportOptions UseRenderingProfile(
             DrawingCore.OfficeRenderingProfile profile,
             DrawingCore.OfficeRenderingProfileApplyMode mode = DrawingCore.OfficeRenderingProfileApplyMode.Replace) {
             ArgumentNullException.ThrowIfNull(profile);
@@ -360,7 +362,8 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>
         /// Applies a high-level export profile by setting the Excel PDF options that correspond to that profile.
         /// </summary>
-        public ExcelPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+        [PowerForge.Fluent.FluentMutator("Profile")]
+        internal ExcelPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
             switch (profile) {
                 case PdfCore.PdfExportProfile.Faithful:
                     WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas;

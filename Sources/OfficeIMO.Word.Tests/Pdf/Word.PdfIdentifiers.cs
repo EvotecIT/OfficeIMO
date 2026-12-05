@@ -54,7 +54,7 @@ public sealed class WordPdfIdentifierTests {
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
             },
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
-        }.UseTextFallbacks()).Paragraph(paragraph => paragraph.AddLink(display, uri)).ToBytes();
+        }.TextFallbacks()).Paragraph(paragraph => paragraph.AddLink(display, uri)).ToBytes();
         Assert.Equal(identifier, PdfReadDocument.Open(pdf).ExtractText().Trim());
         Assert.Contains(uri, PdfInspector.Inspect(pdf).LinkUris);
         string? proof = Environment.GetEnvironmentVariable("OFFICEIMO_IDENTIFIER_PROOF_DIR");

@@ -78,9 +78,9 @@ fonts.Add("Noto JP Common", File.ReadAllBytes("fonts/NotoSansJP-OfficeIMO-Common
 fonts.AddFallbackFamily("Carlito");
 var profile = new OfficeRenderingProfile("portable-iwork", fonts);
 var portablePdfSettings = new IWorkWorkflowSettings();
-portablePdfSettings.PagesPdfOptions.UseRenderingProfile(profile);
-portablePdfSettings.NumbersPdfOptions.UseRenderingProfile(profile);
-portablePdfSettings.KeynotePdfOptions.UseRenderingProfile(profile);
+portablePdfSettings.PagesPdfOptions.RenderingProfile(profile);
+portablePdfSettings.NumbersPdfOptions.RenderingProfile(profile);
+portablePdfSettings.KeynotePdfOptions.RenderingProfile(profile);
 portablePdfSettings.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 portablePdfSettings.NumbersPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
 portablePdfSettings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();

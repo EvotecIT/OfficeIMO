@@ -34,7 +34,7 @@ public partial class Word {
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(18);
         document.AddParagraph("BODY");
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (profile) options.UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+        if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         else options.PdfOptions = new PdfCreateOptions();
         string registeredFamily = sourceFamily.StartsWith("Named Source", StringComparison.Ordinal) ? "Named Source" : sourceFamily;
         options.PdfOptions!.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(registeredFamily,
@@ -66,8 +66,8 @@ public partial class Word {
         document.AddParagraph("BODY");
         var profile = new OfficeRenderingProfile("named-profile", new OfficeFontFaceCollection()
             .Add("Arial", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
-        var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }.UseRenderingProfile(profile);
-        if (overlay) options.UseRenderingProfile(new OfficeRenderingProfile("fontless-overlay"), OfficeRenderingProfileApplyMode.Overlay);
+        var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }.RenderingProfile(profile);
+        if (overlay) options.RenderingProfile(new OfficeRenderingProfile("fontless-overlay"), OfficeRenderingProfileApplyMode.Overlay);
         if (explicitBody) options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
         options.PdfOptions!.PageSetup.Header.FontFamily = "Arial";
         options.PdfOptions.PageSetup.Header.Show = true;

@@ -299,7 +299,7 @@ public class PdfDocumentCanvasTests {
         string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         if (fontPath == null) return;
         var options = new PdfCreateOptions { BackgroundColor = null, CompressContentStreams = false }
-            .UseFontFamily(new PdfEmbeddedFontFamily("ActualText Embedded", File.ReadAllBytes(fontPath)));
+            .FontFamily(new PdfEmbeddedFontFamily("ActualText Embedded", File.ReadAllBytes(fontPath)));
 
         byte[] bytes = PdfDocument.Create(options)
             .TaggedPdfCatalogMarkers()
@@ -395,9 +395,9 @@ public class PdfDocumentCanvasTests {
             .Canvas(canvas => canvas
                 .Structure(PdfCanvasStructureRole.Section, section => section
                     .Structure(PdfCanvasStructureRole.Heading1, heading => heading
-                        .Text(new[] { PdfTextRun.Normal("Heading") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(20D)))
+                        .Text(new[] { PdfTextRun.Create("Heading") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(20D)))
                     .Structure(PdfCanvasStructureRole.Paragraph, paragraph => paragraph
-                        .Text(new[] { PdfTextRun.Normal("Paragraph") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(20D)))))
+                        .Text(new[] { PdfTextRun.Create("Paragraph") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(20D)))))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
@@ -715,7 +715,7 @@ public class PdfDocumentCanvasTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null, CompressContentStreams = false })
             .TaggedPdfCatalogMarkers()
             .Canvas(canvas => canvas.Text(
-                new[] { PdfTextRun.Normal("Canvas semantic heading") },
+                new[] { PdfTextRun.Create("Canvas semantic heading") },
                 PdfCanvasTextStructureRole.Heading2,
                 global::OfficeIMO.OfficeLength.Points(24),
                 global::OfficeIMO.OfficeLength.Points(20),
@@ -729,7 +729,7 @@ public class PdfDocumentCanvasTests {
         Assert.Contains("H2", tagged.StructureTypes);
         Assert.True(tagged.MarkedContentReferenceCount >= 1);
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfPageCanvas().Text(
-            new[] { PdfTextRun.Normal("Invalid") },
+            new[] { PdfTextRun.Create("Invalid") },
             (PdfCanvasTextStructureRole)99,
             global::OfficeIMO.OfficeLength.Points(0),
             global::OfficeIMO.OfficeLength.Points(0),

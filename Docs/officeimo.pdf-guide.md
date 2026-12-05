@@ -92,7 +92,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
             .H1("Service report")
             .AddParagraph(p => {
                 p.AddText("Generated ");
-                p.AddText(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'")).SetBold();
+                p.AddText(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm 'UTC'")).Bold();
                 p.AddText(" with first-party PDF primitives.");
             })
             .AddTable(new[] {
@@ -122,13 +122,13 @@ Generated headers and footers can combine literal text, visually styled runs, an
 PdfDocument.Create(pdf => pdf.Page(page => page
     .Header(header => header
         .Text(text => text
-            .Run(PdfTextRun.Bolded("Confidential ", OfficeColor.FromRgb(180, 0, 0)))
+            .Run(PdfTextRun.Create("Confidential ", OfficeColor.FromRgb(180, 0, 0)).Bold())
             .Text("- page ")
-            .CurrentPage(PdfTextRun.Italicized(string.Empty))
+            .CurrentPage(PdfTextRun.Create(string.Empty).Italic())
             .Text(" of ")
-            .TotalPages(PdfTextRun.Italicized(string.Empty)))
-        .FirstPageText(text => text.Run(PdfTextRun.Bolded("Confidential cover")))
-        .EvenPagesText(text => text.Run(PdfTextRun.Underlined("Confidential even page"))))
+            .TotalPages(PdfTextRun.Create(string.Empty).Italic()))
+        .FirstPageText(text => text.Run(PdfTextRun.Create("Confidential cover").Bold()))
+        .EvenPagesText(text => text.Run(PdfTextRun.Create("Confidential even page").Underline())))
     .Content(layout => layout.Item(content => content
         .AddParagraph(p => p.AddText("Generated report body."))))))
     .Save("styled-header.pdf");
@@ -145,7 +145,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Operational summary")
         .AddParagraph(p => {
             p.AddText("Generated ");
-            p.AddText(DateTime.Today.ToString("yyyy-MM-dd")).SetBold();
+            p.AddText(DateTime.Today.ToString("yyyy-MM-dd")).Bold();
             p.AddText(" with links, lists, panels, and tables.");
         })
         .AddList(new[] {
@@ -380,7 +380,7 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
 PdfDocument.Create(document => document
     .Settings(options => {
         options.PageSetup.Size = PdfPageSizes.A4;
-        options.PageSetup.Margins.Set(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
+        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
     })
     .Content(content => content
         .H1("Work items")
@@ -440,7 +440,7 @@ Percentages are literal in every row. Use relative weights for proportional fill
 
 ### Drawings, gradients and transparency
 
-Drawing text preserves numeric font descriptors when the matching faces are registered in `PdfCreateOptions.UseRenderingProfile(...)`. Measurement and embedded PDF text use the same selected font program. Foreground text and inherited underline/strikethrough paint use `OfficeColor.A`; an explicit decoration color uses its own alpha. Foreground transparency preserves logical text, placement and run backgrounds. Fully transparent glyphs remain searchable in the PDF.
+Drawing text preserves numeric font descriptors when the matching faces are registered in `PdfCreateOptions.RenderingProfile(...)`. Measurement and embedded PDF text use the same selected font program. Foreground text and inherited underline/strikethrough paint use `OfficeColor.A`; an explicit decoration color uses its own alpha. Foreground transparency preserves logical text, placement and run backgrounds. Fully transparent glyphs remain searchable in the PDF.
 
 Drawing strokes support native linear and radial gradient shading through their shared outlines, including caps, joins, dashes, opacity, clipping, and affine transforms. Line and open-path end markers retain their stroke brush, opacity, transform and clip. Triangle, stealth, diamond and oval ends paint filled geometry; open-arrow ends paint an outline. Running headers and footers report `HeaderFooterPageBoundsClipped` when shape or marker paint extends beyond the physical page after applying the actual clip. `HeaderFooterPaintBoundsUnmeasured` records unassessed page clipping when contour inspection exceeds its work limit. Linear-light RGB gradients use calibrated PDF RGB shading, preserving the color field without adding sampled color stops. Explicit print-condition conversion uses the existing bounded CMYK sampling path with the gradient's interpolation mode. Alpha masks remain scalar opacity fields. Radial gradients with an explicit Repeat or Reflect mode use vector function-based shading, including fields with no finite cycle bound. Color and alpha retain the same periodic field, within the existing 1,024-stop PDF gradient bound. Explicit print-condition conversion uses the shared bounded ICC gradient sampler, with up to 4,096 CMYK samples and independent scalar alpha. Component functions retain the periodic geometry without rasterizing the PDF field.
 
@@ -566,12 +566,12 @@ This aligns the period at 180 points from the paragraph frame. A value without t
 Run width and tracking adjust horizontal advances without changing font height:
 
 ```csharp
-var condensed = PdfTextRun.Normal("Condensed text", fontSize: 12)
-    .WithHorizontalTextScaling(75)
-    .WithCharacterSpacing(0.5);
+var condensed = PdfTextRun.Create("Condensed text", fontSize: 12)
+    .HorizontalTextScaling(75)
+    .CharacterSpacing(OfficeLength.Points(0.5));
 
 using var pdf = PdfDocument.Create();
-pdf.Content.AddParagraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Normal(" Natural text") }));
+pdf.Content.AddParagraph(p => p.AddRuns(new[] { condensed, PdfTextRun.Create(" Natural text") }));
 pdf.Save("run-spacing.pdf");
 ```
 
@@ -615,11 +615,11 @@ PdfDocument.Create(pdf => pdf.Content(content => content
 
 Inline elements participate in normal line wrapping. In tagged output, image and box alternative text is carried into the structure tree.
 
-Lines wrap at Unicode line-break opportunities (UAX #14), including after hyphens and slashes and between CJK characters. For pattern-based hyphenation without a word list, use `new PdfCreateOptions().UseAutomaticHyphenation("en-US")`. The embedded patterns cover US English (`en-US`) and reformed German (`de-DE`); other languages are not hyphenated. Automatic hyphenation and `UseTextHyphenationDictionary` share one hyphenation hook, so the last one configured applies.
+Lines wrap at Unicode line-break opportunities (UAX #14), including after hyphens and slashes and between CJK characters. For pattern-based hyphenation without a word list, use `new PdfCreateOptions().AutomaticHyphenation("en-US")`. The embedded patterns cover US English (`en-US`) and reformed German (`de-DE`); other languages are not hyphenated. Automatic hyphenation and `UseTextHyphenationDictionary` share one hyphenation hook, so the last one configured applies.
 
 #### Fonts and embedding
 
-Text set in a standard font slot (`Helvetica`, `Times` or `Courier`) uses an installed font from the default theme's fallback lists and embeds it as a subset: the body font chain (Aptos, Calibri, Carlito, Helvetica Neue, Arial, Liberation Sans) for `Helvetica`, Times-compatible faces (Times New Roman, Liberation Serif, Tinos) for `Times` and the monospace chain (Consolas, Menlo, Courier New, Liberation Mono) for `Courier`. Office converters back a slot they leave unregistered with a metric-compatible face first (Arial, Liberation Sans; Courier New, Liberation Mono), because such a slot stands for a source family like Arial. A family with real bold and italic faces is preferred, so emphasis survives the fallback. When a registered family lacks a bold face, PDF text adds weight to the selected outline; a missing italic face uses a slanted outline. Supplied physical faces take precedence. Fonts you register yourself (`UseFontFamily`, `RegisterFontFamily`, `UseOfficeFontFamily`) are never replaced, and sections that use the same face share one subset.
+Text set in a standard font slot (`Helvetica`, `Times` or `Courier`) uses an installed font from the default theme's fallback lists and embeds it as a subset: the body font chain (Aptos, Calibri, Carlito, Helvetica Neue, Arial, Liberation Sans) for `Helvetica`, Times-compatible faces (Times New Roman, Liberation Serif, Tinos) for `Times` and the monospace chain (Consolas, Menlo, Courier New, Liberation Mono) for `Courier`. Office converters back a slot they leave unregistered with a metric-compatible face first (Arial, Liberation Sans; Courier New, Liberation Mono), because such a slot stands for a source family like Arial. A family with real bold and italic faces is preferred, so emphasis survives the fallback. When a registered family lacks a bold face, PDF text adds weight to the selected outline; a missing italic face uses a slanted outline. Supplied physical faces take precedence. Fonts you register yourself (`FontFamily`, `RegisterFontFamily`, `OfficeFontFamily`) are never replaced, and sections that use the same face share one subset.
 
 Set `PdfCreateOptions.EmbedDefaultFonts = false` to write the non-embedded standard PDF fonts instead. When no font file from the fallback list is installed, the document still saves with the standard font and reports a `font-not-embedded` warning without loss, because only the appearance depends on the viewer. Slots reserved by a text fallback set stay free for the fallback fonts. Office converters follow their `ResourcePolicy`: when installed fonts are not allowed, they write the standard fonts.
 
@@ -990,8 +990,8 @@ using OfficeIMO.Pdf;
 
 byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = 18 })
     .Compose(document => document.Content(content => content
-        .AddParagraph(p => { p.AddText("m"); p.AddText("-1").SetSuperscript(); p.AddText(" tail"); })
-        .AddParagraph(p => { p.AddText("H"); p.AddText("2").SetSubscript(); p.AddText("O"); })))
+        .AddParagraph(p => { p.AddText("m"); p.AddText("-1").Superscript(); p.AddText(" tail"); })
+        .AddParagraph(p => { p.AddText("H"); p.AddText("2").Subscript(); p.AddText("O"); })))
     .ToBytes();
 
 string text = PdfDocument.Load(new MemoryStream(bytes)).Pages[0].ExtractText();
@@ -1549,7 +1549,7 @@ PdfDocument.Load("contract.pdf")
         canvas.Text($"Page {page.PageNumber} of {page.PageCount}", 36, 24, 220, 24)
             .Table(new[] {
                 new[] { PdfTableCell.TextCell("Status"), PdfTableCell.TextCell("Reviewed") },
-                new[] { PdfTableCell.TextCell("Owner"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Bolded("Legal") }) }
+                new[] { PdfTableCell.TextCell("Owner"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Legal").Bold() }) }
             }, 36, 620, page.Width - 72, 90);
     }, new PdfCanvasStampOptions {
         TargetPages = OfficePageSelector.Parse("1,last"),
@@ -1856,7 +1856,7 @@ var encryption = new PdfStandardEncryptionOptions("reader-password") {
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .AddParagraph(p => p.AddText("Protected in the current host."))),
-        new PdfCreateOptions().SetEncryption(encryption))
+        new PdfCreateOptions().Encryption(encryption))
     .Save("protected.pdf");
 
 PdfDocument opened = PdfDocument.Load("protected.pdf", new PdfLoadOptions {
@@ -2247,13 +2247,13 @@ using OfficeIMO.Pdf;
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
         .AddParagraph("Retained for seven years.")),
-        new PdfCreateOptions().UsePdfA(PdfComplianceProfile.PdfA2B))
+        new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA2B))
     .Meta(title: "Archive copy")
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 ```
 
-`UsePdfA`, `UsePdfUa`, `ConfigurePdfX` and `UseFacturX` enable strict generation and saved-artifact checks for their profile. `CreateComplianceArtifact` keeps the exact output bytes with their readiness evidence, so an external validator result can be bound to the same bytes before you claim conformance.
+`PdfA`, `PdfUa`, `ConfigurePdfX` and `FacturX` enable strict generation and saved-artifact checks for their profile. `CreateComplianceArtifact` keeps the exact output bytes with their readiness evidence, so an external validator result can be bound to the same bytes before you claim conformance.
 
 ### Generate and assess validator-backed PDF/A
 
@@ -2261,7 +2261,7 @@ File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 using OfficeIMO.Pdf;
 
 var options = new PdfCreateOptions()
-    .UsePdfA(PdfComplianceProfile.PdfA2B)
+    .PdfA(PdfComplianceProfile.PdfA2B)
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
@@ -2292,7 +2292,7 @@ if (!proof.CanClaimConformance || !declaredClaims.CanClaimAllDeclaredConformance
 }
 ```
 
-Formal generation gates are available for PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-4, Factur-X, and ZUGFeRD. `UsePdfA(...)` and `UsePdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
+Formal generation gates are available for PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-4, Factur-X, and ZUGFeRD. `PdfA(...)` and `PdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
 
 For an opened PDF, `pdf.AssessCompliance(profile, cancellationToken)` checks readback readiness and observes cancellation during inspection. These checks do not independently verify the PDF/A-4f catalog `EmbeddedFiles` name tree or all PDF/A-2 and base PDF/A-4 attachment restrictions. Attachment recovery alone does not prove those requirements; validate the exact saved artifact externally before claiming conformance.
 
@@ -2400,7 +2400,7 @@ document.Content.Canvas(canvas => canvas.Structure(
     PdfCanvasStructureRole.Paragraph,
     paragraph => paragraph.Structure(
         PdfCanvasStructureRole.Span,
-        span => span.Text(new[] { PdfTextRun.Normal("Bonjour") },
+        span => span.Text(new[] { PdfTextRun.Create("Bonjour") },
             PdfCanvasTextStructureRole.Span, 36, 36, 160, 24),
         new PdfCanvasStructureOptions { Language = "fr-FR" })));
 ```
@@ -2423,7 +2423,7 @@ byte[] fontBytes = File.ReadAllBytes("SourceSerif4-Regular.otf");
 PdfDocument.Create(pdf => pdf.Content(content => content
         .AddParagraph(paragraph => paragraph.AddText("Invoice preview"))),
     new PdfCreateOptions()
-        .UseFacturX(
+        .FacturX(
             invoiceXml,
             relationship: PdfAssociatedFileRelationship.Alternative,
             textFallbacks: PdfTextFallbackFeatures.None)
@@ -2449,14 +2449,14 @@ var invoice = PdfCiiInvoiceDocument.Load("invoice.xml")
     .WithIssueDate(new DateTime(2026, 9, 6));
 
 invoice.Save("updated-invoice.xml");
-var options = new PdfCreateOptions().UseFacturXDocument(invoice);
+var options = new PdfCreateOptions().FacturXDocument(invoice);
 ```
 
 `Load` also accepts a byte array or readable stream. `Save` accepts a path or stream; caller-owned streams remain open. `ToBytes()` returns a defensive copy. An unedited document keeps its original bytes. Edits return a new document with UTF-8 XML, preserving XML content but not its original lexical formatting.
 
 The model exposes `DocumentId`, `IssueDate`, `TypeCode`, `GuidelineId`, and `CurrencyCode`. It rejects DTDs, excessive input size or depth, and edits to signed, missing, ambiguous, or structured fields. Loading is not schema or business-rule validation. This API does not create complete invoices, calculate tax, edit PDF pages, or update payment references.
 
-`UseFacturXDocument` snapshots the XML through the existing `UseFacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaximumXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
+`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaximumXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
 
 ### Generate a visible invoice and its XML from one snapshot
 
@@ -2532,7 +2532,7 @@ using var document = WordDocument.Load("proposal.docx");
 var options = new WordPdfExportOptions {
     TextFallbacks = PdfTextFallbackFeatures.Default,
     ResourcePolicy = PdfResourcePolicy.CreateTrustedHost()
-}.UseProfile(PdfExportProfile.PrintReady);
+}.Profile(PdfExportProfile.PrintReady);
 
 OfficeIMO.OfficeConversionReport report = document.SaveAsPdf("proposal.pdf", options);
 report.ThrowIfLoss();

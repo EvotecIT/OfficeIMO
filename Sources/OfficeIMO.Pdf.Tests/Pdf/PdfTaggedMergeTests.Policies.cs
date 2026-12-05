@@ -44,7 +44,7 @@ public sealed partial class PdfTaggedMergeTests {
 
     [Fact]
     public void MergeRejectsUntaggedPagesWhenPrimaryDeclaresPdfUa() {
-        byte[] primary = PdfDocument.Create(new PdfCreateOptions().SetPdfUaIdentification())
+        byte[] primary = PdfDocument.Create(new PdfCreateOptions().PdfUaIdentification())
             .TaggedPdfCatalogMarkers().H1("Service review").ToBytes();
         byte[] plain = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Attachment")).ToBytes();
         var error = Assert.Throws<NotSupportedException>(() => PdfDocument.MergeToBytes(primary, plain));
@@ -128,7 +128,7 @@ public sealed partial class PdfTaggedMergeTests {
 
     private static byte[] AttachmentReport(string title, string variable) => PdfDocument.Create(new PdfCreateOptions {
         Language = "en-US", TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
-    }.SetPdfUaIdentification())
+    }.PdfUaIdentification())
         .H1(title + " report")
         .AttachFile("notes.txt", System.Text.Encoding.UTF8.GetBytes(title), "text/plain")
         .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula,

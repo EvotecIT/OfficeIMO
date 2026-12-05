@@ -9,7 +9,7 @@ public sealed partial class PdfInvoiceDocument {
     private void TableGroup(PdfContentBuilder content, string title, IEnumerable<string[]> rows, InvoicePdfTheme? theme = null) =>
         content.Flow(group => { DetailHeading(group, title, theme); group.AddTable(rows, style: DetailTableStyle(theme)); }, new PdfFlowOptions { OverflowBehavior = PdfFlowOverflowBehavior.MoveToNextPage });
     private void DetailHeading(PdfContentBuilder content, string title, InvoicePdfTheme? theme) {
-        if (_layout.CompactDetails) content.AddParagraph(paragraph => { PdfTextRun run = paragraph.AddText(title).SetBold(); if (theme?.Text is { } color) run.SetColor(color); }, style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(4), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4) });
+        if (_layout.CompactDetails) content.AddParagraph(paragraph => { PdfTextRun run = paragraph.AddText(title).Bold(); if (theme?.Text is { } color) run.Color(color); }, style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(4), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4) });
         else content.H2(title, OfficeAlignment.Left, theme?.Text, style: SectionHeadingStyle());
     }
     private void ComposeDetails(PdfContentBuilder content, InvoicePdfTheme? theme = null) {

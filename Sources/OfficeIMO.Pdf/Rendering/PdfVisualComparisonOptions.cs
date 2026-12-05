@@ -33,6 +33,7 @@ public readonly struct PdfPixelRegion {
 }
 
 /// <summary>Options for dependency-free rendered PDF comparison.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfVisualComparisonOptions {
     private readonly List<PdfPixelRegion> _ignoredRegions = new();
     /// <summary>Render scale.</summary>

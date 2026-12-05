@@ -24,11 +24,11 @@ namespace OfficeIMO.Tests {
             var options = new WordPdfExportOptions();
 
             Assert.Throws<ArgumentNullException>(
-                () => options.UseRenderingProfile(null!));
+                () => options.RenderingProfile(null!));
             Assert.Null(options.PdfOptions);
 
             Assert.Throws<ArgumentOutOfRangeException>(
-                () => options.UseRenderingProfile(
+                () => options.RenderingProfile(
                     new OfficeRenderingProfile("invalid-mode"),
                     (OfficeRenderingProfileApplyMode)999));
             Assert.Null(options.PdfOptions);

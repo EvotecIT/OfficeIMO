@@ -426,7 +426,7 @@ public sealed class ConverterTests {
         image.Payload = OneNoteBinaryPayload.FromBytes(
             OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.CornflowerBlue)));
         var options = new OneNoteVisualPdfExportOptions {
-            PdfOptions = new PdfCreateOptions().SetEncryption("open", "owner")
+            PdfOptions = new PdfCreateOptions().Encryption("open", "owner")
         };
 
         byte[] bytes = section.ToVisualPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

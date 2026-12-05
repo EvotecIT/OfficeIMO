@@ -41,8 +41,8 @@ public sealed class XpsPdfStreamTests {
 
     [Fact]
     public void StreamExportAppliesTheClonedNativePdfSecuritySettings() {
-        var options = new XpsPdfExportOptions { PdfOptions = new PdfCreateOptions().SetEncryption("original") };
-        var snapshot = options.Clone(); options.PdfOptions.SetEncryption("changed");
+        var options = new XpsPdfExportOptions { PdfOptions = new PdfCreateOptions().Encryption("original") };
+        var snapshot = options.Clone(); options.PdfOptions.Encryption("changed");
         using var output = new MemoryStream();
         Create(XpsFormat.Xps, new[] { "Protected" }).SaveAsPdf(output, snapshot);
         var loaded = PdfDocument.Load(new System.IO.MemoryStream(output.ToArray()), new PdfLoadOptions { Password = "original" });

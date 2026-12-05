@@ -159,7 +159,7 @@ flow across pages instead of being truncated.
 
 Hybrid invoices support PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally combined
 with PDF/UA-1. For example, pass options configured with
-`UsePdfA(PdfComplianceProfile.PdfA3B).UsePdfUa(PdfComplianceProfile.PdfUa1)`.
+`PdfA(PdfComplianceProfile.PdfA3B).PdfUa(PdfComplianceProfile.PdfUa1)`.
 Both helpers enable strict checks; embed every font used by the visible invoice.
 When `ToPdfBytes` receives only `RequireCompliance(PdfComplianceProfile.PdfA3A)`,
 `PdfA3B` or `PdfA3U` without PDF/A identification metadata, it configures that

@@ -23,7 +23,7 @@ public sealed class PdfTableTextReuseTests {
             style.FontSize = global::OfficeIMO.OfficeLength.Points(10);
             style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100) };
-            PdfTextRun Plain() => PdfTextRun.Normal("AB", fontSize: explicitSize ? OfficeLength.Points(10) : (OfficeLength?)null);
+            PdfTextRun Plain() => PdfTextRun.Create("AB", fontSize: explicitSize ? OfficeLength.Points(10) : (OfficeLength?)null);
             PdfTextRun styled = horizontalScaling
                 ? Plain().WithHorizontalTextScaling(150)
                 : Plain().WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(10));
@@ -71,7 +71,7 @@ public sealed class PdfTableTextReuseTests {
             // are resolved. Oversized no-wrap text must fit that page frame.
             style.AutoFitWidthUsesContentMinimum = true;
             var rows = Enumerable.Range(0, 3).Select(index => new[] {
-                new PdfTableCell(new[] { PdfTextRun.Normal("Alpha beta gamma delta epsilon",
+                new PdfTableCell(new[] { PdfTextRun.Create("Alpha beta gamma delta epsilon",
                     fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength3 ? global::OfficeIMO.OfficeLength.Points(physicalLength3) : (global::OfficeIMO.OfficeLength?)null)) }).WithNoWrap(),
                 new PdfTableCell("R" + index.ToString("D3"))
             }).ToArray();
@@ -115,8 +115,8 @@ public sealed class PdfTableTextReuseTests {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(35), null };
             var rows = Enumerable.Range(0, 18).Select(index => new[] {
-                new PdfTableCell(new[] { PdfTextRun.Normal("R" + index.ToString("D3"), fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null)) }),
-                new PdfTableCell(new[] { PdfTextRun.Normal("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau",
+                new PdfTableCell(new[] { PdfTextRun.Create("R" + index.ToString("D3"), fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null)) }),
+                new PdfTableCell(new[] { PdfTextRun.Create("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau",
                     fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null)) })
             }).ToArray();
             return PdfDocument.Create(options).Columns(content => content.AddTable(rows, style: style),
@@ -198,7 +198,7 @@ public sealed class PdfTableTextReuseTests {
                 double contentWidth = 70 * (columnIndex + 1);
                 double offset = rowIndex < 2 ? 0 : Math.Min(70, contentWidth - 70);
                 cells[columnIndex] = new PdfTableCell(new[] {
-                    PdfTextRun.Normal("Alpha beta gamma delta epsilon zeta", fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null))
+                    PdfTextRun.Create("Alpha beta gamma delta epsilon zeta", fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null))
                 }).WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(contentWidth), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(120), offsetX: global::OfficeIMO.OfficeLength.Points(offset)));
             }
             rows.Add(cells);
@@ -236,7 +236,7 @@ public sealed class PdfTableTextReuseTests {
             double size = index == 0 ? 12 : index == count - 1 ? 8 : 10;
             string text = lineBreaks == null ? "Alpha beta gamma delta" : "alphaomegabetagamma";
             PdfTableCell Cell(string value, bool noWrap = false) =>
-                new PdfTableCell(new[] { PdfTextRun.Normal(value, fontSize: ((double?)(explicitSize ? size : null) is double physicalLength7 ? global::OfficeIMO.OfficeLength.Points(physicalLength7) : (global::OfficeIMO.OfficeLength?)null)) }).WithNoWrap(noWrap);
+                new PdfTableCell(new[] { PdfTextRun.Create(value, fontSize: ((double?)(explicitSize ? size : null) is double physicalLength7 ? global::OfficeIMO.OfficeLength.Points(physicalLength7) : (global::OfficeIMO.OfficeLength?)null)) }).WithNoWrap(noWrap);
             rows.Add(new[] { Cell(text, index % 3 == 0), Cell(text), Cell("R" + index.ToString("D3")) });
         }
         PdfDocument document = PdfDocument.Create(options);

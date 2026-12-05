@@ -14,12 +14,12 @@ namespace OfficeIMO.Tests.Pdf {
             };
             var doc = PdfDocument.Create(options)
                 .Header(header => header.Text(text => text
-                    .Run(PdfTextRun.Bolded("Rich header ", global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0), fontSize: global::OfficeIMO.OfficeLength.Points(14), backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)))
-                    .CurrentPage(PdfTextRun.Italicized(string.Empty, global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), fontSize: global::OfficeIMO.OfficeLength.Points(11)))
+                    .Run(PdfTextRun.Create("Rich header ", global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0), fontSize: global::OfficeIMO.OfficeLength.Points(14), backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)).Bold())
+                    .CurrentPage(PdfTextRun.Create(string.Empty, global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), fontSize: global::OfficeIMO.OfficeLength.Points(11)).Italic())
                     .Text("/")
-                    .TotalPages(PdfTextRun.Underlined(string.Empty, global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0), fontSize: global::OfficeIMO.OfficeLength.Points(11)))))
+                    .TotalPages(PdfTextRun.Create(string.Empty, global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0), fontSize: global::OfficeIMO.OfficeLength.Points(11)).Underline())))
                 .Footer(footer => footer.Text(text => text
-                    .Run(PdfTextRun.Strikethrough("Rich footer ", global::OfficeIMO.OfficeColor.FromRgb(128, 0, 128), fontSize: global::OfficeIMO.OfficeLength.Points(9)))
+                    .Run(PdfTextRun.Create("Rich footer ", global::OfficeIMO.OfficeColor.FromRgb(128, 0, 128), fontSize: global::OfficeIMO.OfficeLength.Points(9)).Strikethrough())
                     .CurrentPage(PdfTextRun.Superscript(string.Empty, fontSize: global::OfficeIMO.OfficeLength.Points(9)))))
                 .Paragraph(p => p.AddText("Body content."));
 
@@ -46,13 +46,13 @@ namespace OfficeIMO.Tests.Pdf {
         public void HeaderFooterRichText_UsesFirstEvenAndDefaultVariants() {
             byte[] bytes = PdfDocument.Create()
                 .Header(header => header
-                    .Text(text => text.Run(PdfTextRun.Bolded("Odd rich")))
-                    .FirstPageText(text => text.Run(PdfTextRun.Italicized("First rich")))
-                    .EvenPagesText(text => text.Run(PdfTextRun.Underlined("Even rich"))))
+                    .Text(text => text.Run(PdfTextRun.Create("Odd rich").Bold()))
+                    .FirstPageText(text => text.Run(PdfTextRun.Create("First rich").Italic()))
+                    .EvenPagesText(text => text.Run(PdfTextRun.Create("Even rich").Underline())))
                 .Footer(footer => footer
-                    .Text(text => text.Run(PdfTextRun.Bolded("Odd footer")))
-                    .FirstPageText(text => text.Run(PdfTextRun.Italicized("First footer")))
-                    .EvenPagesText(text => text.Run(PdfTextRun.Underlined("Even footer"))))
+                    .Text(text => text.Run(PdfTextRun.Create("Odd footer").Bold()))
+                    .FirstPageText(text => text.Run(PdfTextRun.Create("First footer").Italic()))
+                    .EvenPagesText(text => text.Run(PdfTextRun.Create("Even footer").Underline())))
                 .Paragraph(p => p.AddText("Page one"))
                 .PageBreak()
                 .Paragraph(p => p.AddText("Page two"))
@@ -140,8 +140,8 @@ namespace OfficeIMO.Tests.Pdf {
                 : PdfTextRun.Subscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName);
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header.StyledZones(
-                    left => left.Run(new PdfTextRun("x").SetFontSize(global::OfficeIMO.OfficeLength.Points(10))
-                        .SetFontFamily(ManagedTextShapingTestAssets.FamilyName)).Run(script),
+                    left => left.Run(new PdfTextRun("x").FontSize(global::OfficeIMO.OfficeLength.Points(10))
+                        .FontFamily(ManagedTextShapingTestAssets.FamilyName)).Run(script),
                     null,
                     null))
                 .Paragraph(paragraph => paragraph.AddText("Body"))
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests.Pdf {
             } };
             PdfTextRun Run(string text, bool script = false) => (script
                 ? PdfTextRun.Superscript(text, fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName)
-                : new PdfTextRun(text).SetFontSize(global::OfficeIMO.OfficeLength.Points(10)).SetFontFamily(ManagedTextShapingTestAssets.FamilyName));
+                : new PdfTextRun(text).FontSize(global::OfficeIMO.OfficeLength.Points(10)).FontFamily(ManagedTextShapingTestAssets.FamilyName));
             byte[] bytes = PdfDocument.Create(options).Columns(content => content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
                 Run(string.Join(" ", Enumerable.Repeat("aaaa", 400)) + " x"), Run("2", script: true), Run(" end")
             })), columns).ToBytes();
@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfTextRun script = baseline == PdfTextBaseline.Superscript
                 ? PdfTextRun.Superscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName)
                 : PdfTextRun.Subscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName);
-            PdfTextRun plain = new PdfTextRun("2").SetFontSize(global::OfficeIMO.OfficeLength.Points(6)).SetFontFamily(ManagedTextShapingTestAssets.FamilyName);
+            PdfTextRun plain = new PdfTextRun("2").FontSize(global::OfficeIMO.OfficeLength.Points(6)).FontFamily(ManagedTextShapingTestAssets.FamilyName);
 
             PdfWriter.PositionedTextBoxMeasurement shifted = PdfWriter.MeasurePositionedTextBox(script, options)!;
             PdfWriter.PositionedTextBoxMeasurement level = PdfWriter.MeasurePositionedTextBox(plain, options)!;
@@ -219,7 +219,7 @@ namespace OfficeIMO.Tests.Pdf {
             }
 
             Assert.Equal(6D, Size(), 2);
-            script.SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+            script.FontSize(global::OfficeIMO.OfficeLength.Points(20));
             Assert.Equal(12D, Size(), 2);
         }
 

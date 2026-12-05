@@ -16,11 +16,11 @@ public class PdfTextShapingProviderTests {
             var options = new PdfCreateOptions { CompressContentStreams = false }
                 .ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests")
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-                .SetLanguage(evidence.Language)
-                .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance);
+                .Language(evidence.Language)
+                .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
 
             byte[] bytes = PdfDocument.Create(options)
-                .Paragraph(paragraph => paragraph.AddText(evidence.Text).SetFontFamily(evidence.Family))
+                .Paragraph(paragraph => paragraph.AddText(evidence.Text).FontFamily(evidence.Family))
                 .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
             string extracted = PdfReadDocument.Open(bytes).ExtractText();
@@ -56,8 +56,8 @@ public class PdfTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests")
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetLanguage(evidence.Language)
-            .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance);
+            .Language(evidence.Language)
+            .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
 
         byte[] bytes = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
@@ -86,7 +86,7 @@ public class PdfTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(provider)
+            .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Incomplete vertical advances");
 
         byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -117,7 +117,7 @@ public class PdfTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(provider)
+            .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Partial vertical run");
 
         byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -155,7 +155,7 @@ public class PdfTextShapingProviderTests {
                 }
             }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(provider)
+            .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Baseline-relative vertical glyphs");
 
         byte[] pdf = PdfDocument.Create(options)
@@ -190,7 +190,7 @@ public class PdfTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(new DirectionRecordingTextShapingProvider(evidence.Text, glyphs))
+            .TextShapingProvider(new DirectionRecordingTextShapingProvider(evidence.Text, glyphs))
             .ReportDiagnosticsTo(report, "Vertical alpha");
 
         byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes();
@@ -225,7 +225,7 @@ public class PdfTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, fontData))
-            .SetTextShapingProvider(provider)
+            .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Malformed CFF glyph");
 
         byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -292,7 +292,7 @@ public class PdfTextShapingProviderTests {
         var provider = new DirectionRecordingTextShapingProvider(value, glyphs);
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, fontData))
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options).Drawing(drawing!).ToBytes();
 
@@ -333,8 +333,8 @@ public class PdfTextShapingProviderTests {
                     }
                 }
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-                .SetLanguage(evidence.Language)
-                .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance);
+                .Language(evidence.Language)
+                .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
             byte[] pdf = PdfDocument.Create(pdfOptions)
                 .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(560D), global::OfficeIMO.OfficeLength.Points(100D)))
                 .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -470,7 +470,7 @@ public class PdfTextShapingProviderTests {
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report)
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Noto Arabic Marks", fontData));
         if (explicitManaged) options.UseManagedTextShaping();
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text).SetFontFamily("Noto Arabic Marks")).ToBytes();
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text).FontFamily("Noto Arabic Marks")).ToBytes();
 
         Assert.Contains(text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(report.Warnings, warning => warning.Code is "unsupported-mark-positioning-or-joiner-shaping" or "unsupported-complex-script-shaping");
@@ -498,8 +498,8 @@ public class PdfTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Provider Font")
-            .SetLanguage("ar-SA")
-            .SetTextShapingProvider(provider);
+            .Language("ar-SA")
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
@@ -531,7 +531,7 @@ public class PdfTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Provider Font")
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
@@ -571,7 +571,7 @@ public class PdfTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .RegisterEmbeddedFontFallbacks(fallbackSet)
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
@@ -609,7 +609,7 @@ public class PdfTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .RegisterEmbeddedFontFallbacks(fallbackSet)
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
@@ -649,7 +649,7 @@ public class PdfTextShapingProviderTests {
                 CompressEmbeddedFonts = false
             }
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Source Serif CFF")
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("office"))
@@ -688,8 +688,8 @@ public class PdfTextShapingProviderTests {
                 CompressContentStreams = false
             }
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Positioned Provider Font")
-            .SetLanguage("en-US")
-            .SetTextShapingProvider(provider);
+            .Language("en-US")
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("AB"))
@@ -732,10 +732,10 @@ public class PdfTextShapingProviderTests {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
             }
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Positioned Superscript Font")
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => { paragraph.AddText("AB").SetSuperscript(); paragraph.AddText("C"); })
+            .Paragraph(paragraph => { paragraph.AddText("AB").Superscript(); paragraph.AddText("C"); })
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);

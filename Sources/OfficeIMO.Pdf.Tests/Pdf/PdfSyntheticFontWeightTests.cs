@@ -19,7 +19,7 @@ public sealed class PdfSyntheticFontWeightTests {
             bold: physicalBold ? Font("Bold") : null, italic: italic ? Font("Italic") : null);
         var options = new PdfCreateOptions { EmbedDefaultFonts = false, DefaultTextColor = OfficeColor.Black };
         if (named) options.RegisterNamedFontFamily(family);
-        else options.UseFontFamily(family);
+        else options.FontFamily(family);
         OfficeColor ink = OfficeColor.FromRgb(25, 140, 77);
         using PdfDocument source = PdfDocument.Create(options).Compose(composition => composition.Content(content => content
             .AddParagraph(paragraph => {
@@ -125,9 +125,9 @@ public sealed class PdfSyntheticFontWeightTests {
             TextWatermark = new PdfTextWatermark("WAVE") {
                 FontSize = OfficeLength.Points(54D), RotationAngle = 0D, Color = OfficeColor.FromRgb(25, 140, 77), Opacity = opacity
             }
-        }.UseFontFamily(new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
+        }.FontFamily(new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
         if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-        using PdfDocument document = PdfDocument.Create(options).Compose(c => c.Content(t => t.AddParagraph(p => p.AddText("BODY").SetColor(OfficeColor.White))));
+        using PdfDocument document = PdfDocument.Create(options).Compose(c => c.Content(t => t.AddParagraph(p => p.AddText("BODY").Color(OfficeColor.White))));
         byte[] bytes = document.ToBytes();
         Assert.Contains("WAVE", PdfReadDocument.Open(bytes, new PdfLoadOptions { IncludeArtifactText = true }).ExtractText(), StringComparison.Ordinal);
         if (tagged) Assert.DoesNotContain("WAVE", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);

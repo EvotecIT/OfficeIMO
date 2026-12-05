@@ -24,12 +24,12 @@ namespace OfficeIMO.Examples.Pdf {
                             content.Row(row => {
                                 row.Gap(global::OfficeIMO.OfficeLength.Points(58))
                                     .PercentColumn(50, column => {
-                                        column.AddParagraph(p => p.AddText("From").SetBold(), style: LabelParagraph());
+                                        column.AddParagraph(p => p.AddText("From").Bold(), style: LabelParagraph());
                                         column.HR(OfficeLength.Points(1.2), OfficeColor.FromRgb(15, 23, 42), spacingBefore: OfficeLength.Points(0), spacingAfter: OfficeLength.Points(8));
                                         column.AddParagraph(p => p.AddText("Syllabae Representative\nOvum picem\nPrinceps avem distant, Linteum amicitia\nofficium21@autstatum.com\n881-306-3914"), style: AddressParagraph());
                                     })
                                     .PercentColumn(50, column => {
-                                        column.AddParagraph(p => p.AddText("For").SetBold(), style: LabelParagraph());
+                                        column.AddParagraph(p => p.AddText("For").Bold(), style: LabelParagraph());
                                         column.HR(global::OfficeIMO.OfficeLength.Points(1.2), global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42), spacingBefore: global::OfficeIMO.OfficeLength.Points(0), spacingAfter: global::OfficeIMO.OfficeLength.Points(8));
                                         column.AddParagraph(p => p.AddText("Ceciderit Original\nAurum currunt\nSolis multum platea, Cocus fuge fluvio\nsubsisto93@celeritate.com\n839-621-9110"), style: AddressParagraph());
                                     });
@@ -42,7 +42,7 @@ namespace OfficeIMO.Examples.Pdf {
                                     .Gap(OfficeLength.Points(22))
                                     .PercentColumn(58, column => {
                                         column.AddPanelParagraph(
-                                            p => { p.AddText("Payment note: ").SetBold(); p.AddText("This is a generic document sample. The layout is built from headings, paragraphs, rows, tables, and cell styles rather than an invoice-specific API."); },
+                                            p => { p.AddText("Payment note: ").Bold(); p.AddText("This is a generic document sample. The layout is built from headings, paragraphs, rows, tables, and cell styles rather than an invoice-specific API."); },
                                             new PdfPanelStyle {
                                                 Background = global::OfficeIMO.OfficeColor.FromRgb(247, 250, 252),
                                                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(211, 219, 229),

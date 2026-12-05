@@ -22,7 +22,7 @@ public sealed class PdfTextSpanLifetimeTests {
         string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(fontPath);
         var options = new PdfCreateOptions();
-        options.UseFontFamily(new PdfEmbeddedFontFamily("Span Family", File.ReadAllBytes(fontPath!)));
+        options.FontFamily(new PdfEmbeddedFontFamily("Span Family", File.ReadAllBytes(fontPath!)));
         byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("Embedded")).ToBytes();
 
         PdfReadDocument document = PdfReadDocument.Open(bytes);
@@ -39,7 +39,7 @@ public sealed class PdfTextSpanLifetimeTests {
         string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(fontPath);
         var options = new PdfCreateOptions();
-        options.UseFontFamily(new PdfEmbeddedFontFamily("Span Family", File.ReadAllBytes(fontPath!)));
+        options.FontFamily(new PdfEmbeddedFontFamily("Span Family", File.ReadAllBytes(fontPath!)));
         byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("Embedded")).ToBytes();
 
         PdfReadDocument document = PdfReadDocument.Open(bytes);

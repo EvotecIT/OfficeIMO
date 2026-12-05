@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures a visual and semantic envelope around a sequence of PDF flow content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfElementBuilder {
     private readonly PdfDocument _document;
     private PdfPanelStyle _style = new PdfPanelStyle {

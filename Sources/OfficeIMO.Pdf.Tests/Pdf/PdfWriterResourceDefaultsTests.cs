@@ -27,7 +27,7 @@ public class PdfWriterResourceDefaultsTests {
     public void GeneratedAttachmentsProfilesAndAppearances_AreCompressedWithDecodedPayloadsIntact() {
         byte[] xml = Encoding.UTF8.GetBytes("<invoice>" + new string('a', 4096) + "</invoice>");
         var options = new PdfCreateOptions { IncludeXmpMetadata = true, CompressContentStreams = false };
-        options.SetSrgbOutputIntent();
+        options.SrgbOutputIntent();
         byte[] pdf = PdfDocument.Create(options).AttachFile("factur-x.xml", xml, "application/xml")
             .TextField("Name", value: "Ada Lovelace").CheckBox("Accept", true).ToBytes();
         var (objects, _) = PdfSyntax.ParseObjects(pdf);

@@ -184,7 +184,7 @@ public static partial class MarkdownPdfConverterExtensions {
             options.CancellationToken.ThrowIfCancellationRequested();
             ListItem item = list.Items[i];
             IReadOnlyList<PdfTextRun> runs = CreateListItemRuns(item, includeTaskMarker: true, CreateInlineStyle(visualTheme, options.Anchors));
-            items.Add(PdfCore.PdfListItem.Rich(runs.Count == 0 ? new[] { PdfTextRun.Normal(string.Empty) } : runs));
+            items.Add(PdfCore.PdfListItem.Rich(runs.Count == 0 ? new[] { PdfTextRun.Create(string.Empty) } : runs));
             if (HasListChildren(item)) {
                 PdfCore.PdfListItem introducing = items[items.Count - 1];
                 items.RemoveAt(items.Count - 1);
@@ -257,7 +257,7 @@ public static partial class MarkdownPdfConverterExtensions {
         for (int i = 0; i < sourceItems.Count; i++) {
             ListItem item = sourceItems[i];
             IReadOnlyList<PdfTextRun> runs = CreateListItemRuns(item, includeTaskMarker: true, CreateInlineStyle(visualTheme, options.Anchors));
-            items.Add(PdfCore.PdfListItem.Rich(runs.Count == 0 ? new[] { PdfTextRun.Normal(string.Empty) } : runs));
+            items.Add(PdfCore.PdfListItem.Rich(runs.Count == 0 ? new[] { PdfTextRun.Create(string.Empty) } : runs));
         }
 
         if (items.Count > 0) {

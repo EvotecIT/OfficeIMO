@@ -32,7 +32,7 @@ public sealed partial class OfficeWorkflowRunner {
             options.PdfLoad?.Password ?? request.PdfLoadOptions.Password);
         if (!emitHtmlTaggedStructure) {
             options.Html ??= new HtmlPdfExportOptions();
-            options.Html.PdfOptions.SetTaggedStructureMode(PdfTaggedStructureMode.None);
+            options.Html.PdfOptions.TaggedStructureMode(PdfTaggedStructureMode.None);
         }
         options.ResourceDirectory = Path.GetDirectoryName(Path.GetFullPath(request.InputPath));
         options.ResourceSnapshots = htmlResourceSnapshots ?? (request.InputStream == null ? null : new Dictionary<string, byte[]>());

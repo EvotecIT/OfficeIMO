@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Html.Pdf;
 
@@ -127,7 +128,7 @@ internal static partial class HtmlPdfRenderedConverter {
             && request.Profile == HtmlRenderIntentProfile.PrintPaged;
         PdfCore.PdfCreateOptions measurementOptions = options.PdfOptions.Clone();
         measurementOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
-        measurementOptions.SetTextShapingMode(options.TextShapingMode).SetTextShapingProvider(options.TextShapingProvider);
+        measurementOptions.TextShapingMode(options.TextShapingMode).TextShapingProvider(options.TextShapingProvider);
         if (options.FontFamily is { } fontFamily) {
             measurementOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica, fontFamily);
             RegisterExplicitCssFontFamily(measurementOptions, fontFamily);

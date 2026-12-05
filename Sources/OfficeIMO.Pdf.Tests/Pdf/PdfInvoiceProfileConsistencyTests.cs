@@ -17,7 +17,7 @@ public class PdfInvoiceProfileConsistencyTests {
 #else
         const int attachmentLength = 64;
 #endif
-        var options = new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
+        var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
             .AddEmbeddedFile("support.bin", new byte[attachmentLength], "application/octet-stream", PdfAssociatedFileRelationship.Supplement);
         options.Validate();
 #if PDF_PERFORMANCE_EVIDENCE
@@ -39,7 +39,7 @@ public class PdfInvoiceProfileConsistencyTests {
     [InlineData((int)InvoiceProfile.ExtendedCtcFr, "EXTENDED-CTC-FR")]
     public void AttachmentHelperDerivesCanonicalXmpFromXml(int profile, string expected) {
         byte[] xml = Cii((InvoiceProfile)profile);
-        var options = new PdfCreateOptions().UseFacturX(xml, textFallbacks: PdfTextFallbackFeatures.None);
+        var options = new PdfCreateOptions().FacturX(xml, textFallbacks: PdfTextFallbackFeatures.None);
         Assert.Equal(expected, options.ElectronicInvoiceMetadata!.ConformanceLevel);
         byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("Invoice profile test")).ToBytes();
         Assert.Equal(xml, PdfAttachmentExtractor.ExtractAttachments(pdf).Single().Bytes);
@@ -51,18 +51,18 @@ public class PdfInvoiceProfileConsistencyTests {
     [Fact]
     public void ExplicitMismatchIsRejectedBeforeMutatingOptions() {
         var options = new PdfCreateOptions();
-        Assert.Throws<ArgumentException>(() => options.UseFacturX(Cii(InvoiceProfile.En16931), "BASIC"));
+        Assert.Throws<ArgumentException>(() => options.FacturX(Cii(InvoiceProfile.En16931), "BASIC"));
         Assert.Empty(options.EmbeddedFiles);
         Assert.Null(options.ElectronicInvoiceMetadata);
         var invoice = PdfCiiInvoiceDocument.Load(Cii(InvoiceProfile.Basic));
-        Assert.Throws<ArgumentException>(() => options.UseFacturXDocument(invoice, "EN 16931"));
-        Assert.Equal("BASIC", options.UseFacturXDocument(invoice).ElectronicInvoiceMetadata!.ConformanceLevel);
+        Assert.Throws<ArgumentException>(() => options.FacturXDocument(invoice, "EN 16931"));
+        Assert.Equal("BASIC", options.FacturXDocument(invoice).ElectronicInvoiceMetadata!.ConformanceLevel);
     }
 
     [Fact]
     public void GenericSettersCannotBypassProfileAgreement() {
         var options = new PdfCreateOptions().AddEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.En16931), "application/xml", PdfAssociatedFileRelationship.Data)
-            .SetElectronicInvoiceMetadata("BASIC");
+            .ElectronicInvoiceMetadata("BASIC");
         var report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, options);
         Assert.Equal(PdfComplianceRequirementStatus.Missing,
             report.Requirements.Single(r => r.Id == "einvoice-profile-consistency").Status);
@@ -71,7 +71,7 @@ public class PdfInvoiceProfileConsistencyTests {
 
     [Fact]
     public void SavedArtifactReadbackDetectsMetadataTampering() {
-        byte[] generated = PdfDocument.Create(new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
+        byte[] generated = PdfDocument.Create(new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
             .Paragraph(p => p.AddText("Invoice profile test")).ToBytes();
         string original = PdfEncoding.Latin1GetString(generated);
         // Keep stream and xref offsets unchanged; only change the invoice profile value.
@@ -86,7 +86,7 @@ public class PdfInvoiceProfileConsistencyTests {
 
     [Fact]
     public void DuplicateCanonicalAttachmentsCannotPassReadiness() {
-        var options = new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None);
+        var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None);
         Assert.Throws<ArgumentException>(() => options.AddEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.Basic), "application/xml", PdfAssociatedFileRelationship.Data));
     }
 
@@ -94,7 +94,7 @@ public class PdfInvoiceProfileConsistencyTests {
     [InlineData(false)]
     [InlineData(true)]
     public void UnrelatedAttachmentPayloadAndMimeDoNotChangeInvoiceProfileAgreement(bool emptyPayload) {
-        var options = new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
+        var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
             .AddEmbeddedFile("support.txt", new byte[] { 88 }, "text/plain", PdfAssociatedFileRelationship.Supplement);
         byte[] generated = PdfDocument.Create(options).Paragraph(p => p.AddText("Invoice")).ToBytes();
         string original = PdfEncoding.Latin1GetString(generated);
@@ -130,7 +130,7 @@ public class PdfInvoiceProfileConsistencyTests {
     public void SavedArtifactRejectsNormalizedOrStructuredXmp(string property) {
         const string padding = "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
         const string canonical = "<fx:ConformanceLevel>EN 16931</fx:ConformanceLevel>";
-        byte[] generated = PdfDocument.Create(new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
+        byte[] generated = PdfDocument.Create(new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
             .Meta(title: padding).Paragraph(p => p.AddText("Invoice")).ToBytes();
         string original = PdfEncoding.Latin1GetString(generated);
         string tampered = original.Replace(canonical, property)
@@ -144,7 +144,7 @@ public class PdfInvoiceProfileConsistencyTests {
 
     [Fact]
     public void MetadataChangedAfterDocumentCreationIsCheckedBeforeSerialization() {
-        var document = PdfDocument.Create(new PdfCreateOptions().UseFacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
+        var document = PdfDocument.Create(new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None))
             .ElectronicInvoiceMetadata("BASIC").Paragraph(p => p.AddText("Invoice"));
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }

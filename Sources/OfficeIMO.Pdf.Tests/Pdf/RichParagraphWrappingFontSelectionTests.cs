@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests.Pdf {
             var pdf = PdfDocument.Create()
                 .Paragraph(p => {
                     p.AddText("Default ");
-                    p.AddText("Code").SetStandardFont(PdfStandardFont.Courier);
+                    p.AddText("Code").StandardFont(PdfStandardFont.Courier);
                     p.AddText(" Default");
                 })
                 .ToBytes();

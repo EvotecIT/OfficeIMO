@@ -268,8 +268,8 @@ public partial class PdfDocumentReadResultTests {
     public void LogicalTextBlocks_PreservePositionedRunStyleSpans() {
         byte[] pdf = PdfDocument.Create()
             .Paragraph(paragraph => {
-                paragraph.AddText("Red").SetColor(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)).SetStandardFont(PdfStandardFont.Helvetica);
-                paragraph.AddText("Blue").SetColor(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255)).SetStandardFont(PdfStandardFont.Courier);
+                paragraph.AddText("Red").Color(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)).StandardFont(PdfStandardFont.Helvetica);
+                paragraph.AddText("Blue").Color(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255)).StandardFont(PdfStandardFont.Courier);
             })
             .ToBytes();
 
@@ -505,7 +505,7 @@ public partial class PdfDocumentReadResultTests {
 
     [Fact]
     public void Load_ReadsOutputIntentProfileMetadata() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(p => p.AddText("Logical output intent readback."))
             .PageBreak()
             .Paragraph(p => p.AddText("Second page."))
@@ -539,9 +539,9 @@ public partial class PdfDocumentReadResultTests {
     [Fact]
     public void Load_ReadsGeneratedXmpMetadataFields() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
-                .SetPdfAIdentification(3, "B")
-                .SetPdfUaIdentification()
-                .SetElectronicInvoiceMetadata("EN 16931"))
+                .PdfAIdentification(3, "B")
+                .PdfUaIdentification()
+                .ElectronicInvoiceMetadata("EN 16931"))
             .Meta(title: "Logical XMP readback", author: "OfficeIMO", subject: "Logical metadata", keywords: "delta, epsilon")
             .Paragraph(p => p.AddText("Logical generated XMP readback."))
             .PageBreak()

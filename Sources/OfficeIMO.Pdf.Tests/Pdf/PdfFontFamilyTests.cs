@@ -34,7 +34,7 @@ public partial class PdfFontFamilyTests {
                 if (namedFamily) { paragraph.RunDefaults.FontFamily = "Oblique Proof"; paragraph.RunDefaults.StandardFont = null; }
                 else { paragraph.RunDefaults.StandardFont = PdfStandardFont.Helvetica; paragraph.RunDefaults.FontFamily = null; }
                 paragraph.AddText("Regular ");
-                paragraph.AddText("Italic ").SetItalic().SetBold(false);
+                paragraph.AddText("Italic ").Italic().Bold(false);
                 paragraph.RunDefaults.Bold = true;
                 paragraph.RunDefaults.Italic = true;
                 paragraph.AddText("Bold italic ");
@@ -87,11 +87,11 @@ public partial class PdfFontFamilyTests {
         var options = new PdfCreateOptions {
             CompressContentStreams = false
         }
-            .UseFontFamily(new PdfEmbeddedFontFamily("Configured Default", fontData))
+            .FontFamily(new PdfEmbeddedFontFamily("Configured Default", fontData))
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Visible Named", fontData));
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Only the named family paints text.").SetFontFamily("Visible Named"))
+            .Paragraph(paragraph => paragraph.AddText("Only the named family paints text.").FontFamily("Visible Named"))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -112,7 +112,7 @@ public partial class PdfFontFamilyTests {
         }.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, File.ReadAllBytes(fontPath)));
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Only the registered family is used.").SetFontFamily(familyName))
+            .Paragraph(paragraph => paragraph.AddText("Only the registered family is used.").FontFamily(familyName))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -206,7 +206,7 @@ public partial class PdfFontFamilyTests {
         regular[0] = 255;
         bold[5] = 255;
 
-        PdfCreateOptions options = new PdfCreateOptions().UseFontFamily(family);
+        PdfCreateOptions options = new PdfCreateOptions().FontFamily(family);
         byte[] readback = family.Regular;
         readback[0] = 127;
 
@@ -228,15 +228,15 @@ public partial class PdfFontFamilyTests {
         }
         Assert.NotNull(family);
 
-        PdfCreateOptions options = new PdfCreateOptions().UseFontFamily(family!);
+        PdfCreateOptions options = new PdfCreateOptions().FontFamily(family!);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
             .UseFontFamily(family)
             .Paragraph(paragraph => {
                 paragraph.AddText("System regular ");
-                paragraph.AddText("system bold ").SetBold();
-                paragraph.AddText("system italic ").SetItalic();
+                paragraph.AddText("system bold ").Bold();
+                paragraph.AddText("system italic ").Italic();
                 paragraph.AddText("system done");
             })
             .ToBytes();
@@ -301,7 +301,7 @@ public partial class PdfFontFamilyTests {
     [Fact]
     public void PdfOptions_UseOfficeFontFamilyFallsBackThroughFamilyListToStandardFont() {
         PdfCreateOptions options = new PdfCreateOptions()
-            .UseOfficeFontFamily("OfficeIMO Missing Display, Consolas, monospace", embedSystemFont: false);
+            .OfficeFontFamily("OfficeIMO Missing Display, Consolas, monospace", embedSystemFont: false);
 
         Assert.Equal(PdfStandardFont.Courier, options.DefaultFont);
         Assert.Equal(PdfStandardFont.Courier, options.PageSetup.Header.StandardFont);
@@ -335,7 +335,7 @@ public partial class PdfFontFamilyTests {
         var options = new PdfCreateOptions {
             DefaultFont = PdfStandardFont.TimesRoman,
             PageSetup = { Header = { StandardFont = PdfStandardFont.TimesRoman }, Footer = { StandardFont = PdfStandardFont.TimesRoman } }
-        }.UseTextFallbacks(PdfTextFallbackFeatures.SymbolAndEmojiFonts);
+        }.TextFallbacks(PdfTextFallbackFeatures.SymbolAndEmojiFonts);
 
         PdfEmbeddedFontFallbackSet? fallbackSet = options.EmbeddedFontFallbacks;
         if (fallbackSet == null) {
@@ -354,8 +354,8 @@ public partial class PdfFontFamilyTests {
         }
 
         var options = new PdfCreateOptions()
-            .UseOfficeFontFamily(PdfCreateOptions.DefaultDocumentFontFamilyFallback)
-            .UseTextFallbacks();
+            .OfficeFontFamily(PdfCreateOptions.DefaultDocumentFontFamilyFallback)
+            .TextFallbacks();
 
         PdfEmbeddedFontFallbackSet? fallbackSet = options.EmbeddedFontFallbacks;
         if (fallbackSet == null) {
@@ -363,7 +363,7 @@ public partial class PdfFontFamilyTests {
         }
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("A\u2713B").SetStandardFont(PdfStandardFont.Courier))
+            .Paragraph(paragraph => paragraph.AddText("A\u2713B").StandardFont(PdfStandardFont.Courier))
             .ToBytes();
         Assert.Contains("A\u2713B", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
@@ -376,9 +376,9 @@ public partial class PdfFontFamilyTests {
         Assert.NotNull(fontPath);
         var family = new PdfEmbeddedFontFamily("Chosen Family", File.ReadAllBytes(fontPath!));
         var options = new PdfCreateOptions { CompressContentStreams = false };
-        if (fallbacksFirst) options.UseTextFallbacks();
-        options.UseFontFamily(family);
-        if (!fallbacksFirst) options.UseTextFallbacks();
+        if (fallbacksFirst) options.TextFallbacks();
+        options.FontFamily(family);
+        if (!fallbacksFirst) options.TextFallbacks();
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("Latin body text."))
@@ -398,8 +398,8 @@ public partial class PdfFontFamilyTests {
         byte[] font = File.ReadAllBytes(fontPath!);
         var options = new PdfCreateOptions();
         options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate("Caller Fallback", font) }));
-        options.UseTextFallbacks();
-        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", font));
+        options.TextFallbacks();
+        options.FontFamily(new PdfEmbeddedFontFamily("Chosen Family", font));
 
         PdfEmbeddedFontFallbackSet fallbacks = Assert.IsType<PdfEmbeddedFontFallbackSet>(options.EmbeddedFontFallbacks);
         Assert.Equal(new[] { "Caller Fallback" }, fallbacks.Candidates.Select(static candidate => candidate.FontName));
@@ -412,9 +412,9 @@ public partial class PdfFontFamilyTests {
         }
         byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         var family = new PdfEmbeddedFontFamily("Chosen Family", chosenFont);
-        PdfCreateOptions familyFirst = new PdfCreateOptions().UseFontFamily(family).UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
-        PdfCreateOptions clone = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont).Clone();
-        clone.UseFontFamily(family);
+        PdfCreateOptions familyFirst = new PdfCreateOptions().FontFamily(family).TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        PdfCreateOptions clone = new PdfCreateOptions().TextFallbacks(PdfTextFallbackFeatures.DocumentFont).Clone();
+        clone.FontFamily(family);
 
         PdfEmbeddedFontFallbackSet expected = Assert.IsType<PdfEmbeddedFontFallbackSet>(familyFirst.EmbeddedFontFallbacks);
         PdfEmbeddedFontFallbackSet actual = Assert.IsType<PdfEmbeddedFontFallbackSet>(clone.EmbeddedFontFallbacks);
@@ -434,11 +434,11 @@ public partial class PdfFontFamilyTests {
         byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
         var family = new PdfEmbeddedFontFamily("Chosen Family", chosenFont);
         if (familyFirst) {
-            options.UseFontFamily(family);
-            options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+            options.FontFamily(family);
+            options.TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
         } else {
-            options.UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
-            options.UseFontFamily(family);
+            options.TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+            options.FontFamily(family);
         }
         options.ReportDiagnosticsTo(report);
 
@@ -495,7 +495,7 @@ public partial class PdfFontFamilyTests {
     public void PdfOptions_UseTextFallbacksReturnsOptionsForFluentConfiguration() {
         var options = new PdfCreateOptions();
 
-        PdfCreateOptions returned = options.UseTextFallbacks(PdfTextFallbackFeatures.None);
+        PdfCreateOptions returned = options.TextFallbacks(PdfTextFallbackFeatures.None);
 
         Assert.Same(options, returned);
         Assert.Null(options.EmbeddedFontFallbacks);
@@ -511,7 +511,7 @@ public partial class PdfFontFamilyTests {
             .UseEmbeddedFontFallbacksFromSystem("OfficeIMO Missing Font", maxFallbackFonts: 1)
             .Page(page => {
                 visitedPage = true;
-                Assert.Same(page, page.UseTextFallbacks(PdfTextFallbackFeatures.None));
+                Assert.Same(page, page.TextFallbacks(PdfTextFallbackFeatures.None));
                 Assert.Same(page, page.UseEmbeddedFontFallbacksFromSystem("OfficeIMO Missing Font", maxFallbackFonts: 1));
             });
 
@@ -644,7 +644,7 @@ public partial class PdfFontFamilyTests {
             PdfEmbeddedFontFamily.FromFiles("OfficeIMO Semantic Serif", fontPath));
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Semantic serif Łódź").SetStandardFont(PdfStandardFont.TimesRoman))
+            .Paragraph(paragraph => paragraph.AddText("Semantic serif Łódź").StandardFont(PdfStandardFont.TimesRoman))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -1028,8 +1028,8 @@ public partial class PdfFontFamilyTests {
             .Header(header => header.Text("Object font header"))
             .Paragraph(paragraph => {
                 paragraph.AddText("Object regular ");
-                paragraph.AddText("object bold ").SetBold();
-                paragraph.AddText("object italic").SetItalic();
+                paragraph.AddText("object bold ").Bold();
+                paragraph.AddText("object italic").Italic();
             })
             .Footer(footer => footer.Text("Object font footer {page}/{pages}"))
             .ToBytes();
@@ -1072,7 +1072,7 @@ public partial class PdfFontFamilyTests {
 
         byte[] first = PdfWriter.Write(
             PdfDocument.Create(),
-            new IPdfBlock[] { new RichParagraphBlock(new[] { PdfTextRun.Normal("Łódź") }, OfficeAlignment.Left, defaultColor: null) },
+            new IPdfBlock[] { new RichParagraphBlock(new[] { PdfTextRun.Create("Łódź") }, OfficeAlignment.Left, defaultColor: null) },
             options,
             title: null,
             author: null,
@@ -1086,7 +1086,7 @@ public partial class PdfFontFamilyTests {
 
         byte[] second = PdfWriter.Write(
             PdfDocument.Create(),
-            new IPdfBlock[] { new RichParagraphBlock(new[] { PdfTextRun.Normal("A") }, OfficeAlignment.Left, defaultColor: null) },
+            new IPdfBlock[] { new RichParagraphBlock(new[] { PdfTextRun.Create("A") }, OfficeAlignment.Left, defaultColor: null) },
             options,
             title: null,
             author: null,
@@ -1290,7 +1290,7 @@ public partial class PdfFontFamilyTests {
             })
             .Paragraph(paragraph => paragraph.AddText("Before page font"))
             .Page(page => page
-                .UseFontFamily(family)
+                .FontFamily(family)
                 .Header(header => header.Text("Page font header"))
                 .Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Page font body"))))
                 .Footer(footer => footer.Text("Page font footer {page}/{pages}")))
@@ -1318,7 +1318,7 @@ public partial class PdfFontFamilyTests {
                 CompressContentStreams = false
             })
             .Page(page => page
-                .UseFontFamily(family)
+                .FontFamily(family)
                 .Content(content => content.Item(item => item.TextField("Scoped.Name", value: "Lodz"))))
             .ToBytes();
 
@@ -1373,8 +1373,8 @@ public partial class PdfFontFamilyTests {
             .Header(header => header.Text("Nagłówek Łódź"))
             .Paragraph(paragraph => {
                 paragraph.AddText(polish + " ");
-                paragraph.AddText("Śląsk ").SetBold();
-                paragraph.AddText("źrebak").SetItalic();
+                paragraph.AddText("Śląsk ").Bold();
+                paragraph.AddText("źrebak").Italic();
             })
             .Footer(footer => footer.Text("Stopka Łódź {page}/{pages}"))
             .ToBytes();
@@ -1399,7 +1399,7 @@ public partial class PdfFontFamilyTests {
         }
 
         var options = new PdfCreateOptions()
-            .UseFontFamily("OfficeIMO Diagnostic Font", fontPath);
+            .FontFamily("OfficeIMO Diagnostic Font", fontPath);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeGeneratedText(
             "Zażółć gęślą jaźń",
@@ -1418,7 +1418,7 @@ public partial class PdfFontFamilyTests {
         }
 
         var options = new PdfCreateOptions()
-            .UseFontFamily("OfficeIMO Diagnostic Font", fontPath);
+            .FontFamily("OfficeIMO Diagnostic Font", fontPath);
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeGeneratedText(
             "Snowman \u2603",
             options,
@@ -1478,13 +1478,13 @@ public partial class PdfFontFamilyTests {
         }
 
         var options = new PdfCreateOptions()
-            .UseFontFamily("OfficeIMO Diagnostic Family", fontPath);
+            .FontFamily("OfficeIMO Diagnostic Family", fontPath);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
             new[] {
-                PdfTextRun.Bolded("Bold Łódź"),
-                PdfTextRun.Italicized("Italic Łódź"),
-                PdfTextRun.BoldItalic("Bold italic Łódź")
+                PdfTextRun.Create("Bold Łódź").Bold(),
+                PdfTextRun.Create("Italic Łódź").Italic(),
+                PdfTextRun.Create("Bold italic Łódź").Bold().Italic()
             },
             options,
             PdfStandardFont.Helvetica,
@@ -2444,7 +2444,7 @@ public partial class PdfFontFamilyTests {
         IReadOnlyList<PdfTextRun> runs = fallbackSet.PlanTextRuns(
             "Invoice Cafe",
             "word:paragraph[8]",
-            PdfTextRun.Bolded("template"));
+            PdfTextRun.Create("template").Bold());
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
@@ -2479,7 +2479,7 @@ public partial class PdfFontFamilyTests {
             "Invoice Cafe",
             out IReadOnlyList<PdfTextRun> runs,
             "word:paragraph[11]",
-            PdfTextRun.Italicized("template", fontSize: global::OfficeIMO.OfficeLength.Points(12)),
+            PdfTextRun.Create("template", fontSize: global::OfficeIMO.OfficeLength.Points(12)).Italic(),
             report,
             "OfficeIMO.Word.Pdf");
 
@@ -2616,7 +2616,7 @@ public partial class PdfFontFamilyTests {
                 CompressContentStreams = false
             })
             .RegisterEmbeddedFontFallbacks(fallbackSet)
-            .Paragraph(paragraph => paragraph.AddText("Zażółć gęślą jaźń").SetBold())
+            .Paragraph(paragraph => paragraph.AddText("Zażółć gęślą jaźń").Bold())
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -3158,7 +3158,7 @@ public partial class PdfFontFamilyTests {
                     new PdfEmbeddedFontFamily("OfficeIMO Primary", primary));
 
                 bytes = PdfDocument.Create(options)
-                    .Paragraph(paragraph => paragraph.AddText(text).SetBold())
+                    .Paragraph(paragraph => paragraph.AddText(text).Bold())
                     .ToBytes();
             } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) {
                 continue;

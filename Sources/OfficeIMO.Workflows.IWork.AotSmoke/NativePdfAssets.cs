@@ -2,6 +2,9 @@ using System.Security.Cryptography;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows.IWork;
+using static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent;
+using static OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptionsFluent;
+using static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent;
 
 internal static class NativePdfAssets {
     internal sealed record Source(string Name, string Hash, string Route, int Pages);
@@ -38,9 +41,9 @@ internal static class NativePdfAssets {
         fonts.AddFallbackFamily("Carlito");
         var profile = new OfficeRenderingProfile("iwork-pdf-native-aot", fonts);
         var settings = new IWorkWorkflowSettings();
-        settings.PagesPdfOptions.UseRenderingProfile(profile);
-        settings.NumbersPdfOptions.UseRenderingProfile(profile);
-        settings.KeynotePdfOptions.UseRenderingProfile(profile);
+        settings.PagesPdfOptions.RenderingProfile(profile);
+        settings.NumbersPdfOptions.RenderingProfile(profile);
+        settings.KeynotePdfOptions.RenderingProfile(profile);
         settings.PagesPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         settings.NumbersPdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         settings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();

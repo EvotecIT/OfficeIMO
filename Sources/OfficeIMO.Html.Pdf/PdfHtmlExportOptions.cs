@@ -6,6 +6,7 @@ namespace OfficeIMO.Html.Pdf;
 /// <summary>
 /// Options for exporting parser-supported PDFs to HTML through the first-party OfficeIMO logical PDF model.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfHtmlExportOptions {
     /// <summary>Rejects fidelity loss before returning HTML or writing its destination.</summary>
     public bool FailOnLoss { get; set; }

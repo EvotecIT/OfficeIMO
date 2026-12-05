@@ -79,7 +79,7 @@ var options = new ExcelPdfExportOptions {
     IncludeSheetHeadings = true,
     RespectWorksheetHiddenRowsAndColumns = true,
     UseWorksheetCharts = true
-}.UseProfile(PdfExportProfile.Faithful);
+}.Profile(PdfExportProfile.Faithful);
 
 options.TextFallbacks = PdfTextFallbackFeatures.Default;
 options.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();
@@ -102,7 +102,7 @@ foreach (OfficeDiagnostic finding in report.Diagnostics) {
 - Text cells and text formula caches retain their text and font color, even when the text looks numeric and the cell has a numeric, date, or elapsed-time format.
 - Supported worksheet images and common chart snapshots through shared OfficeIMO drawing primitives. Pictures keep their crop, rotation, mirroring, click link and alternative text.
 - SVG pictures drawn as PDF vector content at their placed size. An SVG part the PDF writer cannot read exports the stored PNG fallback, and SVG paint the vector writer cannot express is rasterized at the placed size; both report `svg-image-raster-fallback`.
-- Deterministic profile presets through `ExcelPdfExportOptions.UseProfile(...)`. Applying a profile always resets the complete profile-owned option set, so reusing an options instance is history-independent.
+- Deterministic profile presets through `ExcelPdfExportOptions.Profile(...)`. Applying a profile always resets the complete profile-owned option set, so reusing an options instance is history-independent.
 - Shared `TextFallbacks` and `ResourcePolicy` controls for Unicode, symbols, emoji, and host-resource trust. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit.
 - Source-faithful zero-options output: worksheet-name headings are opt-in through `IncludeSheetHeadings`.
 - Per-operation conversion findings through `OfficeConversionReport.Diagnostics`. Clipped cells are reported with one diagnostic per clipping code (`table-cell-content-clipped`, `table-cell-paint-clipped`, `table-cell-canvas-clip-paint-clipped`) per contiguous range of a sheet, such as `Sales!C2:C10001`, with the cell count and sample cells; set `DiagnosticsDetail = ExcelPdfDiagnosticsDetail.PerCell` for the earlier report of every occurrence, where a merged cell can produce more than one.

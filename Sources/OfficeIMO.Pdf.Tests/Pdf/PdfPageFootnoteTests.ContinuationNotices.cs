@@ -16,7 +16,7 @@ public partial class PdfPageFootnoteTests {
             Placement = placement,
             ContinuationNotice = body => body.AddParagraph("ContinuedNotice", style: Style())
         });
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         document.Content.AddParagraph("FollowingBody", style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -52,7 +52,7 @@ public partial class PdfPageFootnoteTests {
                 FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(100)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             })
         });
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Single(pdf.GetPages());
         Assert.Contains("CompleteNote8", pdf.GetPage(1).Text);
@@ -75,7 +75,7 @@ public partial class PdfPageFootnoteTests {
         // The retained builder is document-bound. Once capture ends, later calls
         // add ordinary body content rather than extending the frozen notice.
         retained!.AddParagraph("LateBody", style: Style());
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);
             Assert.Equal(2, pdf.NumberOfPages);
@@ -100,8 +100,8 @@ public partial class PdfPageFootnoteTests {
             for (int index = 0; index < 25; index++) body.AddParagraph("SecondNote" + index.ToString("00"), style: Style());
         }, new PdfFootnoteOptions { ContinuationNotice = body => body.AddParagraph("SecondNotice", style: Style()) });
         document.Content.AddParagraph(body => body.AddRuns(new[] {
-            PdfTextRun.Normal("First").WithFootnoteReference(first),
-            PdfTextRun.Normal("Second").WithFootnoteReference(second)
+            PdfTextRun.Create("First").WithFootnoteReference(first),
+            PdfTextRun.Create("Second").WithFootnoteReference(second)
         }), style: Style());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(3, pdf.NumberOfPages);
@@ -127,7 +127,7 @@ public partial class PdfPageFootnoteTests {
         }, new PdfFootnoteOptions {
             ContinuationNotice = body => body.Spacer(global::OfficeIMO.OfficeLength.Points(100))
         });
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
 
@@ -138,7 +138,7 @@ public partial class PdfPageFootnoteTests {
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.AddParagraph("Outer", style: Style()),
             new PdfFootnoteOptions {
                 ContinuationNotice = body => body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                    PdfTextRun.Normal("NestedReference").WithFootnoteReference(nested)
+                    PdfTextRun.Create("NestedReference").WithFootnoteReference(nested)
                 }), style: Style())
             }));
     }

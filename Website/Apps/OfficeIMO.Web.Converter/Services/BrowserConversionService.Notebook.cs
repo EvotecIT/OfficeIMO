@@ -28,7 +28,7 @@ public sealed partial class BrowserConversionService {
         load.MaxInputBytes = MaxPackageBytes;
         using NotebookDocument notebook = NotebookDocument.Load(file.Bytes, load);
         PdfCreateOptions pdf = BrowserPortablePdfProfile.CreateOptions(profile);
-        pdf.UseRenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
+        pdf.RenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
         pdf.EmbedStandardFontSnapshot(PdfStandardFont.Courier, NotebookFontAssets.MonospaceBytes, "LiberationMono");
         pdf.MaxGeneratedOutputBytes = BrowserPdfPolicy.MaxOutputBytes;
         var options = new NotebookPdfExportOptions {

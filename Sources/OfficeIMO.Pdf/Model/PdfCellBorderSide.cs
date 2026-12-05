@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes one side of a table cell border.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCellBorderSide {
     private global::OfficeIMO.OfficeLength _width = global::OfficeIMO.OfficeLength.Points(0.5);
 

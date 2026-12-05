@@ -26,6 +26,7 @@ using PdfCore = OfficeIMO.Pdf;
 using OneNoteSection = global::OfficeIMO.OneNote.OneNoteSection;
 using VisioDocument = global::OfficeIMO.Visio.VisioDocument;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -97,7 +98,7 @@ public class PdfAdapterSecurityComplianceTests {
     [MemberData(nameof(AdvertisedRoutes))]
     public void AdvertisedFormatAdaptersProducePasswordProtectedAes256Artifacts(string route) {
         PdfCore.PdfCreateOptions pdfOptions = new PdfCore.PdfCreateOptions()
-            .SetEncryption("open", "owner");
+            .Encryption("open", "owner");
 
         byte[] pdf = Convert(route, pdfOptions);
         PdfCore.PdfDocumentProbe probe = PdfCore.PdfInspector.Probe(pdf);
@@ -133,7 +134,7 @@ public class PdfAdapterSecurityComplianceTests {
 
     [Fact]
     public void PdfA2BAndPasswordEncryptionRemainAnExplicitlyRejectedCombination() {
-        PdfCore.PdfCreateOptions options = CreatePdfA2BOptions().SetEncryption("open", "owner");
+        PdfCore.PdfCreateOptions options = CreatePdfA2BOptions().Encryption("open", "owner");
         PdfCore.PdfDocument document = PdfCore.PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(Marker("pdfa-encryption")));
 

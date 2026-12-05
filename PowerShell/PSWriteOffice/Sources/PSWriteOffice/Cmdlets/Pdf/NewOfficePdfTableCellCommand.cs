@@ -91,8 +91,8 @@ public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
         } else content.Runs.Add(new PdfTextRun(Text ?? string.Empty, bold: Bold, italic: Italic,
             strike: Strikethrough, color: Color, fontSize: Size, underlineStyle: Underline ?? OfficeTextDecorationStyle.None));
         foreach (var run in content.Runs) {
-            if (run.Color == null && Color.HasValue) run.SetColor(Color.Value);
-            if (run.FontSize == null && Size.HasValue) run.SetFontSize(Size.Value);
+            if (run.Color == null && Color.HasValue) run.Color(Color.Value);
+            if (run.FontSize == null && Size.HasValue) run.FontSize(Size.Value);
         }
         var cell = new PdfTableCell(content.Runs, ColumnSpan, Link, LinkContents, RowSpan,
             content.CheckBoxes, content.Fields, content.Images, LinkBookmark, Bookmark).WithNoWrap(NoWrap);

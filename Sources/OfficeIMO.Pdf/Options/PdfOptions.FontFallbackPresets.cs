@@ -22,7 +22,8 @@ public sealed partial class PdfCreateOptions {
     /// stays the document font; fallbacks then only cover the characters it cannot draw. The result does not
     /// depend on whether this method is called before or after the family is chosen.
     /// </remarks>
-    public PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
+    [PowerForge.Fluent.FluentMutator("TextFallbacks")]
+    internal PdfCreateOptions UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) {
         PdfStandardFont documentSlot = PdfStandardFontMapper.GetFontFamily(DefaultFont);
         bool keepDocumentFamily = HasEmbeddedStandardFontFamily(documentSlot);
         bool callerFallbacks = _embeddedFontFallbacks != null;

@@ -10,7 +10,7 @@ public sealed class ImportedMobiWorkflowTests {
         using var directory = new TemporaryOutputDirectory();
         string output = Path.Combine(directory.Path, "encrypted.pdf");
         var html = new HtmlPdfExportOptions();
-        html.PdfOptions.SetEncryption("reader", "owner");
+        html.PdfOptions.Encryption("reader", "owner");
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,

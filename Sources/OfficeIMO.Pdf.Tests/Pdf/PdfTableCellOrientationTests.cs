@@ -22,7 +22,7 @@ public sealed class PdfTableCellOrientationTests {
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
         var paragraphs = new[] { "ABCD", "EFGH", "IJKL", "MNOP", "QRST" }
-            .Select(text => new PdfTableCellParagraph(new[] { PdfTextRun.Normal(text) },
+            .Select(text => new PdfTableCellParagraph(new[] { PdfTextRun.Create(text) },
                 fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(6)))).ToArray();
         var cell = new PdfTableCell(paragraphs.SelectMany(paragraph => paragraph.Runs), paragraphs,
             textRotation: rotation, linkUri: "https://example.com/turned-clip");
@@ -93,7 +93,7 @@ public sealed class PdfTableCellOrientationTests {
         style.AutoFitUnspecifiedWidthToContent = true;
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
-        var cell = new PdfTableCell(new[] { PdfTextRun.Normal("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
+        var cell = new PdfTableCell(new[] { PdfTextRun.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
             paragraphs: null, textRotation: rotation, linkUri: "https://example.com/turned-width");
         var cells = new[] { new[] { cell } };
         var document = PdfDocument.Create(options);
@@ -124,7 +124,7 @@ public sealed class PdfTableCellOrientationTests {
         style.HeaderRowCount = 0;
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), null };
-        var turned = new PdfTableCell(new[] { PdfTextRun.Normal("TURNED") }, paragraphs: null,
+        var turned = new PdfTableCell(new[] { PdfTextRun.Create("TURNED") }, paragraphs: null,
             linkUri: "https://example.com/turned", textRotation: rotation,
             images: new[] { new PdfTableCellImage(PdfPngTestImages.CreateRgbPng(2, 2), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(12)) });
         var cells = new[] { new[] { turned, new PdfTableCell(string.Join("\n",
@@ -197,7 +197,7 @@ public sealed class PdfTableCellOrientationTests {
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80) };
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
-        var cell = new PdfTableCell(new[] { PdfTextRun.Normal("ABCD") }, paragraphs: null, textRotation: rotation)
+        var cell = new PdfTableCell(new[] { PdfTextRun.Create("ABCD") }, paragraphs: null, textRotation: rotation)
             .WithNoWrap().WithNamedDestination("turned-cell")
             .WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)));
         var cells = new[] { new[] { cell } };

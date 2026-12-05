@@ -31,7 +31,7 @@ public sealed class PdfExplicitLineSpacingTests {
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             LineSpacing = exact ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)) : PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20), 1) };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Paragraph(p =>
-            { p.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); p.AddLineBreak().SetFontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); p.AddLineBreak().SetFontSize(global::OfficeIMO.OfficeLength.Points(32)); p.AddText("B").SetFontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); }, style: style).ToBytes());
+            { p.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); p.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); p.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(32)); p.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); }, style: style).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(expected, Assert.Single(letters, letter => letter.Value == "A").StartBaseLine.Y -
             Assert.Single(letters, letter => letter.Value == "B").StartBaseLine.Y, 3);
@@ -106,7 +106,7 @@ public sealed class PdfExplicitLineSpacingTests {
     }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) };
 
     private static byte[] Render(string frame, PdfParagraphStyle style, bool mixed) {
-        Action<PdfParagraph> text = p => { p.AddText("A\n"); p.AddText("B\n").SetFontSize(global::OfficeIMO.OfficeLength.Inches((mixed ? 32D : 8D) / 72D)); p.AddText("C").SetFontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); };
+        Action<PdfParagraph> text = p => { p.AddText("A\n"); p.AddText("B\n").FontSize(global::OfficeIMO.OfficeLength.Inches((mixed ? 32D : 8D) / 72D)); p.AddText("C").FontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); };
         if (frame == "flow") return PdfDocument.Create(Options()).Paragraph(text, style: style).ToBytes();
         if (frame == "column") return PdfDocument.Create(Options()).Compose(c => c.Page(page => page.Content(content =>
             content.Row(row => row.PercentColumn(100, column => column.AddParagraph(text, style: style)))))).ToBytes();

@@ -39,8 +39,8 @@ public sealed class PdfWhitespaceFlowTests {
         var options = Options(PdfTextWhitespaceMode.Preserve);
         options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(76D), options.PageSetup.Size.Height);
         options.DefaultFont = PdfStandardFont.Courier;
-        var runs = splitRuns ? new[] { PdfTextRun.Normal("ALPHA"), PdfTextRun.Normal(" BETA") }
-            : new[] { PdfTextRun.Normal("ALPHA BETA") };
+        var runs = splitRuns ? new[] { PdfTextRun.Create("ALPHA"), PdfTextRun.Create(" BETA") }
+            : new[] { PdfTextRun.Create("ALPHA BETA") };
         var document = PdfDocument.Create(options);
         if (table) document.Table(new[] { new[] { PdfTableCell.RichTextCell(runs) } },
             style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
@@ -59,7 +59,7 @@ public sealed class PdfWhitespaceFlowTests {
     public void PreservedFlowKeepsLeadingAndRepeatedSpaceAdvances(bool table) {
         PdfCreateOptions options = Options(PdfTextWhitespaceMode.Preserve);
         PdfDocument document = PdfDocument.Create(options);
-        var runs = new[] { PdfTextRun.Normal("  ALPHA "), PdfTextRun.Normal("  BETA") };
+        var runs = new[] { PdfTextRun.Create("  ALPHA "), PdfTextRun.Create("  BETA") };
         if (table) document.Table(new[] { new[] { PdfTableCell.RichTextCell(runs) } },
             style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0) });
         else document.Paragraph(p => p.AddRuns(runs));
@@ -135,8 +135,8 @@ public sealed class PdfWhitespaceFlowTests {
     public void SpacesBeforeInlineVisualKeepTheirAdvanceOrWrapOnce(bool overflow) {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(PdfTextWhitespaceMode.Preserve))
             .Paragraph(p => p.AddRuns(new[] {
-                PdfTextRun.Normal(new string(' ', overflow ? 60 : 2)),
-                PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))), PdfTextRun.Normal("BETA")
+                PdfTextRun.Create(new string(' ', overflow ? 60 : 2)),
+                PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(8))), PdfTextRun.Create("BETA")
             })).ToBytes());
         var beta = pdf.GetPage(1).Letters.First(l => l.Value == "B");
         Assert.InRange(Math.Abs(beta.StartBaseLine.X - 30D - (overflow ? 0D : 6.672D)), 0, .02D);
@@ -164,9 +164,9 @@ public sealed class PdfWhitespaceFlowTests {
         options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(82D));
         if (columns) options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(284D), options.PageSetup.Size.Height);
         var runs = Enumerable.Range(0, 12).SelectMany(_ => new[] {
-            PdfTextRun.Normal("ALPHA ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
+            PdfTextRun.Create("ALPHA ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
             new PdfTextRun(" ", bold: true, fontSize: global::OfficeIMO.OfficeLength.Points(20D)),
-            PdfTextRun.Normal(" BETA\n", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
+            PdfTextRun.Create(" BETA\n", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
         }).ToArray();
         using var pdf = PdfPigDocument.Open(RenderCell(options, runs, columns));
         Assert.True(pdf.NumberOfPages > 1);
@@ -187,8 +187,8 @@ public sealed class PdfWhitespaceFlowTests {
         options.DefaultParagraphStyle = new PdfParagraphStyle();
         using var plain = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddText("ALPHA BETA")).ToBytes());
         using var mixed = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("ALPHA ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)), new PdfTextRun(" ", fontSize: global::OfficeIMO.OfficeLength.Points(20D)),
-            PdfTextRun.Normal(" BETA", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
+            PdfTextRun.Create("ALPHA ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)), new PdfTextRun(" ", fontSize: global::OfficeIMO.OfficeLength.Points(20D)),
+            PdfTextRun.Create(" BETA", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
         })).ToBytes());
         var actual = mixed.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
         var expected = plain.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
@@ -203,7 +203,7 @@ public sealed class PdfWhitespaceFlowTests {
         PdfCreateOptions options = Options(PdfTextWhitespaceMode.Preformatted);
         options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(82D));
         if (columns) options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(376D), options.PageSetup.Size.Height);
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Repeat("ALPHA" + new string(' ', 60) + "BETA", columns ? 1 : 3))) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Repeat("ALPHA" + new string(' ', 60) + "BETA", columns ? 1 : 3))) };
         using var pdf = PdfPigDocument.Open(RenderCell(options, runs, columns, 220D));
         Assert.Equal(columns ? 1 : 6, pdf.NumberOfPages);
         var starts = pdf.GetPages().SelectMany(p => p.Letters).Where(l => l.Value == "B").ToArray();
@@ -214,8 +214,8 @@ public sealed class PdfWhitespaceFlowTests {
     [Fact]
     public void AHighlightedSpaceRunKeepsItsOwnBackgroundBetweenUnhighlightedWords() {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(PdfTextWhitespaceMode.Preserve)).Paragraph(p =>
-            p.AddRuns(new[] { PdfTextRun.Normal("ALPHA"), new PdfTextRun("   ", backgroundColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 1D, 0D)),
-                PdfTextRun.Normal("BETA") })).ToBytes());
+            p.AddRuns(new[] { PdfTextRun.Create("ALPHA"), new PdfTextRun("   ", backgroundColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1D, 1D, 0D)),
+                PdfTextRun.Create("BETA") })).ToBytes());
         Assert.NotEmpty(pdf.GetPage(1).Paths);
     }
 
@@ -247,10 +247,10 @@ public sealed class PdfWhitespaceFlowTests {
     [InlineData(PdfTextWhitespaceMode.Preformatted, -6.672D, true)]
     [InlineData(PdfTextWhitespaceMode.Preformatted, -5D, true)]
     public void MixedSignedSpacesPaintTheirTotalAdvance(PdfTextWhitespaceMode mode, double tracking, bool inline) {
-        var runs = new List<PdfTextRun> { PdfTextRun.Normal("A ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
-            PdfTextRun.Normal(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(tracking)) };
+        var runs = new List<PdfTextRun> { PdfTextRun.Create("A ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
+            PdfTextRun.Create(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(tracking)) };
         if (inline) runs.Add(PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(8D))));
-        runs.Add(PdfTextRun.Normal("B", fontSize: global::OfficeIMO.OfficeLength.Points(12D)));
+        runs.Add(PdfTextRun.Create("B", fontSize: global::OfficeIMO.OfficeLength.Points(12D)));
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options(mode)).Paragraph(p => p.AddRuns(runs)).ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(l => l.Value is "A" or "B").ToArray();
         Assert.Equal("AB", string.Concat(letters.Select(l => l.Value)));
@@ -273,9 +273,9 @@ public sealed class PdfWhitespaceFlowTests {
         PdfParagraphStyle style = options.DefaultParagraphStyle!;
         if (explicitStop) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(60D), leader: PdfTabLeaderStyle.Dots);
         byte[] Render(bool space) {
-            var runs = new List<PdfTextRun> { PdfTextRun.Normal("A\t" + (space ? " " : "")) };
+            var runs = new List<PdfTextRun> { PdfTextRun.Create("A\t" + (space ? " " : "")) };
             if (inline) runs.Add(PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(8D))));
-            runs.Add(PdfTextRun.Normal("B"));
+            runs.Add(PdfTextRun.Create("B"));
             return PdfDocument.Create(options).Paragraph(p => p.AddRuns(runs), style: style).ToBytes();
         }
         using var expected = PdfPigDocument.Open(Render(false));
@@ -298,7 +298,7 @@ public sealed class PdfWhitespaceFlowTests {
     public void TabThenSpaceSurvivesChangedWidthColumnContinuation(PdfTextWhitespaceMode mode) {
         PdfCreateOptions options = Options(mode); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(284D), global::OfficeIMO.OfficeLength.Points(82D));
         byte[] Render(bool space) => RenderCell(options, new[] {
-            PdfTextRun.Normal(string.Join("\n", Enumerable.Repeat("A\t" + (space ? " " : "") + "B", 12)))
+            PdfTextRun.Create(string.Join("\n", Enumerable.Repeat("A\t" + (space ? " " : "") + "B", 12)))
         }, true);
         using var expected = PdfPigDocument.Open(Render(false));
         using var actual = PdfPigDocument.Open(Render(true));
@@ -327,9 +327,9 @@ public sealed class PdfWhitespaceFlowTests {
         PdfCreateOptions options = Options(mode);
         PdfParagraphStyle style = options.DefaultParagraphStyle!; style.AddTabStop(global::OfficeIMO.OfficeLength.Points(60D), align);
         byte[] Render(bool space) {
-            var runs = new List<PdfTextRun> { PdfTextRun.Normal("A\t" + (space ? " " : "")) };
+            var runs = new List<PdfTextRun> { PdfTextRun.Create("A\t" + (space ? " " : "")) };
             if (inline) runs.Add(PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(8D))));
-            runs.Add(PdfTextRun.Normal("B"));
+            runs.Add(PdfTextRun.Create("B"));
             return PdfDocument.Create(options).Paragraph(p => p.AddRuns(runs), style: style).ToBytes();
         }
         using var expected = PdfPigDocument.Open(Render(false));
@@ -351,7 +351,7 @@ public sealed class PdfWhitespaceFlowTests {
     public void MixedSignedSpacesSurviveChangedWidthColumnContinuation(PdfTextWhitespaceMode mode, double tracking) {
         PdfCreateOptions options = Options(mode); options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(284D), global::OfficeIMO.OfficeLength.Points(82D));
         var runs = Enumerable.Range(0, 12).SelectMany(_ => new[] {
-            PdfTextRun.Normal("A "), PdfTextRun.Normal(" ").WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(tracking)), PdfTextRun.Normal("B\n")
+            PdfTextRun.Create("A "), PdfTextRun.Create(" ").WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(tracking)), PdfTextRun.Create("B\n")
         }).ToArray();
         using var pdf = PdfPigDocument.Open(RenderCell(options, runs, true));
         Assert.True(pdf.NumberOfPages > 1);

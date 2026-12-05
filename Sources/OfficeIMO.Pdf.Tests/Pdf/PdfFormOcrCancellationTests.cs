@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void FullRewriteCancellationPrecedesNewAppearanceFontWork() {
             byte[] original = CreatePdfBytes(encrypted: false);
             byte[] source = original.ToArray();
-            var options = new PdfFormFillerOptions().UseAppearanceFont("Unavailable appearance fixture", [0, 1, 2, 3]);
+            var options = new PdfFormFillerOptions().AppearanceFont("Unavailable appearance fixture", [0, 1, 2, 3]);
             var values = new Dictionary<string, PdfFormFieldValue> { ["Name"] = "Reviewed" };
             Assert.Throws<InvalidOperationException>(() => PdfFormFiller.FillFields(source, values, options, readOptions: null));
             using var cancellation = new CancellationTokenSource();
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests.Pdf {
         [InlineData("owner", 2)]
         [InlineData("open", 3)]
         public async Task ModernAuthenticationCancellationStopsFileKeyDecryption(string password, int completedHashes) {
-            byte[] original = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            byte[] original = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes256
             })).TextField("Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24)).ToBytes();
             using var cancellation = new CancellationTokenSource();
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void Aes256GenerationCancellationStopsPermissionsEncryption() {
             using var cancellation = new CancellationTokenSource();
             var provider = new CancellationTrackingAesProvider(cancellation.Token) { CancelOnOwnerFileKeyEncryption = cancellation };
-            var source = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            var source = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes256, AesCryptographyProvider = provider
             })).TextField("Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24));
 
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests.Pdf {
 
         private static byte[] CreatePdfBytes(bool encrypted) {
             var options = new PdfCreateOptions();
-            if (encrypted) options.SetEncryption(new PdfStandardEncryptionOptions("open") {
+            if (encrypted) options.Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes128
             });
             return PdfDocument.Create(options).TextField("Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24)).ToBytes();

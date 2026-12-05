@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Configures the collection dictionary used to present generated embedded files as a portfolio.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPortfolioOptions {
     private readonly List<PdfPortfolioField> _fields = new();
     private string? _initialDocumentFileName;
@@ -43,7 +44,8 @@ public sealed class PdfPortfolioOptions {
         .AsReadOnly();
 
     /// <summary>Adds or replaces a standard portfolio field.</summary>
-    public PdfPortfolioOptions SetField(PdfPortfolioField field) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfPortfolioOptions SetField(PdfPortfolioField field) {
         Guard.NotNull(field, nameof(field));
         _fields.RemoveAll(existing => existing.Kind == field.Kind);
         _fields.Add(field.Clone());

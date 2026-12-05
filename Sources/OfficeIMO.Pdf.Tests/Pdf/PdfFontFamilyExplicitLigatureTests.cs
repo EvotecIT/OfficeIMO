@@ -59,7 +59,7 @@ public class PdfFontFamilyExplicitLigatureTests {
                 CompressContentStreams = false,
                 CompressEmbeddedFonts = false
             }
-            .SetTextShapingMode(PdfTextShapingMode.LatinLigatures)
+            .TextShapingMode(PdfTextShapingMode.LatinLigatures)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "OfficeIMO Source Serif CFF");
 
@@ -116,7 +116,7 @@ public class PdfFontFamilyExplicitLigatureTests {
                 CompressContentStreams = false,
                 CompressEmbeddedFonts = false
             }
-            .SetTextShapingMode(PdfTextShapingMode.LatinLigatures)
+            .TextShapingMode(PdfTextShapingMode.LatinLigatures)
             .EmbedStandardFont(PdfStandardFont.Helvetica, primaryFontBytes, "OfficeIMO Source Serif CFF")
             .RegisterEmbeddedFontFallbacks(fallbackSet);
 
@@ -142,7 +142,7 @@ public class PdfFontFamilyExplicitLigatureTests {
                 CompressContentStreams = false,
                 CompressEmbeddedFonts = false
             }
-            .SetTextShapingMode(PdfTextShapingMode.LatinLigatures)
+            .TextShapingMode(PdfTextShapingMode.LatinLigatures)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "OfficeIMO Source Serif CFF");
 

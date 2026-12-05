@@ -29,7 +29,7 @@ public partial class PdfPageFootnoteTests {
                 body.AddParagraph("CompleteShortNote", style: Style());
             }, options);
             document.Content.AddParagraph(p => p.AddRuns(new[] {
-                PdfTextRun.Normal("ShortReference").WithFootnoteReference(note)
+                PdfTextRun.Create("ShortReference").WithFootnoteReference(note)
             }), style: Style());
             document.Content.Spacer(global::OfficeIMO.OfficeLength.Points(65D)).AddParagraph("FollowingBody", style: Style());
             return document;
@@ -78,7 +78,7 @@ public partial class PdfPageFootnoteTests {
                 ContinuationNotice = body => body.AddParagraph("MeasuredNotice", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(7D))
             });
             document.Content.AddParagraph(p => p.AddRuns(new[] {
-                PdfTextRun.Normal("LongReference").WithFootnoteReference(note)
+                PdfTextRun.Create("LongReference").WithFootnoteReference(note)
             }), style: Style());
             document.Content.AddParagraph("FollowingLongBody", style: Style());
             return document;
@@ -132,7 +132,7 @@ public partial class PdfPageFootnoteTests {
         document.Content.AddTable(new[] {
             new[] {
                 new PdfTableCell(TableReferenceLines(12, 8, "LRef", earlierAuthored), rowSpan: 2),
-                new PdfTableCell(new[] { PdfTextRun.Normal("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Normal("\nRightFirstTail") })
+                new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
         }, style: style);
@@ -140,7 +140,7 @@ public partial class PdfPageFootnoteTests {
         var baselineDocument = PdfDocument.Create(options);
         var baselineNote = baselineDocument.Content.DefineFootnote(body => body.AddParagraph("BaselineNote", style: Style()));
         baselineDocument.Content.AddParagraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("BaselineReference").WithFootnoteReference(baselineNote)
+            PdfTextRun.Create("BaselineReference").WithFootnoteReference(baselineNote)
         }), style: Style());
         using var baseline = PdfPigDocument.Open(baselineDocument.ToBytes());
         double ordinaryBottomNote = TableMarkerBaseline(baseline, 1, "BaselineNote");
@@ -174,7 +174,7 @@ public partial class PdfPageFootnoteTests {
                 ContinuationNotice = body => body.Spacer(global::OfficeIMO.OfficeLength.Points(100D))
             });
         document.Content.AddParagraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("ImpossibleReference").WithFootnoteReference(note)
+            PdfTextRun.Create("ImpossibleReference").WithFootnoteReference(note)
         }), style: Style());
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }

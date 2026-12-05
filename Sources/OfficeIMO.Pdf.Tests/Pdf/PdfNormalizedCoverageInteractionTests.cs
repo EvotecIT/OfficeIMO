@@ -83,7 +83,7 @@ public sealed class PdfNormalizedCoverageInteractionTests {
         PdfCreateOptions options = (named
             ? new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, primary))
             : new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, primary, family))
-            .SetTextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
+            .TextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
             .ReportDiagnosticsTo(report);
         if (unrelatedFallback) {
             byte[] secondary = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, 'B');

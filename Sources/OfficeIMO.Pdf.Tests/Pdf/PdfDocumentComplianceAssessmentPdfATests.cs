@@ -63,7 +63,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         var options = CreatePdfA3GroundworkOptions()
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Named Compliance", fontData));
         PdfDocument document = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Named font coverage is included in generated evidence.").SetFontFamily("Named Compliance"));
+            .Paragraph(paragraph => paragraph.AddText("Named font coverage is included in generated evidence.").FontFamily("Named Compliance"));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfA3B);
 
@@ -83,7 +83,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             "Named Compliance Only",
             File.ReadAllBytes(fontPath)));
         PdfDocument document = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Only the embedded named font paints text.").SetFontFamily("Named Compliance Only"));
+            .Paragraph(paragraph => paragraph.AddText("Only the embedded named font paints text.").FontFamily("Named Compliance Only"));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfA3B);
 
@@ -131,7 +131,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath), "HelveticaAudit")
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Broken Named Compliance", new byte[] { 1 }));
         PdfDocument document = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("Invalid named font coverage.").SetFontFamily("Broken Named Compliance"));
+            .Paragraph(paragraph => paragraph.AddText("Invalid named font coverage.").FontFamily("Broken Named Compliance"));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfA3B);
 

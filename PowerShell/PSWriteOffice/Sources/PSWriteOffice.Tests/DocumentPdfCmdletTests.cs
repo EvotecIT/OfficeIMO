@@ -225,7 +225,7 @@ public sealed class DocumentPdfCmdletTests {
             state.Commands.Add(new SessionStateCmdletEntry("Convert-OfficeDocument", typeof(ConvertOfficeDocumentCommand), null));
             using var runspace = RunspaceFactory.CreateRunspace(state); runspace.Open();
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
-            var settings = new PdfTextImportOptions { PdfOptions = new PdfCreateOptions().SetEncryption("Synthetic output reader", "Synthetic output owner") };
+            var settings = new PdfTextImportOptions { PdfOptions = new PdfCreateOptions().Encryption("Synthetic output reader", "Synthetic output owner") };
             void AddCommand() => shell.AddCommand("Convert-OfficeDocument").AddParameter("To", "Pdf").AddParameter("Path", new[] { input })
                 .AddParameter("OutputDirectory", output).AddParameter("Resume").AddParameter("CheckpointPath", Path.Combine(checkpoint, "batch.json")).AddParameter("Options", settings);
             AddCommand();

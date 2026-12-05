@@ -1765,7 +1765,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void GeneratedEncryptedDocument_UsesItsCredentialsForCanonicalRead() {
         PdfDocument document = PdfDocument.Create(
-            new PdfCreateOptions().SetEncryption("open", "owner"));
+            new PdfCreateOptions().Encryption("open", "owner"));
         document.Paragraph(paragraph => paragraph.AddText("Encrypted semantic content"));
 
         PdfDocumentReadResult result = document.Read();

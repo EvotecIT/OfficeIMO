@@ -53,7 +53,7 @@ using OfficeIMO.Pdf;
 PdfDocument.Create(pdf => pdf.Content(content => content
         .AddParagraph(p => {
             p.AddText("Status: ");
-            p.AddText("Healthy").SetBold();
+            p.AddText("Healthy").Bold();
         })))
     .Save("Status.pdf");
 ```

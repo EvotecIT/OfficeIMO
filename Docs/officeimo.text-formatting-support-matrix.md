@@ -86,11 +86,11 @@ using OfficeIMO.Pdf;
 
 PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
     .AddParagraph(paragraph => {
-        paragraph.AddText("double").SetUnderline(OfficeTextDecorationStyle.Double);
+        paragraph.AddText("double").Underline(OfficeTextDecorationStyle.Double);
         paragraph.AddText(" H");
-        paragraph.AddText("2").SetSubscript();
+        paragraph.AddText("2").Subscript();
         paragraph.AddText("O ");
-        paragraph.AddText("retired").SetStrikethrough(OfficeTextDecorationStyle.Wavy);
+        paragraph.AddText("retired").Strikethrough(OfficeTextDecorationStyle.Wavy);
     })));
 ```
 

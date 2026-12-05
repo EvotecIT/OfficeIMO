@@ -32,7 +32,7 @@ public sealed class PdfDrawingPositionedTextTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
             }
-        }.UseRenderingProfile(new OfficeRenderingProfile("prepared-alias", profileFonts));
+        }.RenderingProfile(new OfficeRenderingProfile("prepared-alias", profileFonts));
         byte[] bytes = PdfDocument.Create(options)
             .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D))).ToBytes();
         PdfReadDocument loaded = PdfReadDocument.Open(bytes);

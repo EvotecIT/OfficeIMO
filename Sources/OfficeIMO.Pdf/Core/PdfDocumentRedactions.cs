@@ -3,6 +3,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Permanent redaction operations for one PDF document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfDocumentRedactions {
     private readonly PdfDocument _document;
 

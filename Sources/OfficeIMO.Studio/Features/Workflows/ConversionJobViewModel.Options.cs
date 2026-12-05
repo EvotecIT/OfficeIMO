@@ -53,9 +53,9 @@ public sealed partial class ConversionJobViewModel {
 
     internal OfficeConversionOptions CreateConversionOptions() {
         var options = new OfficeConversionOptions {
-            Word = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().UseProfile(PdfProfile) : null,
-            Excel = IsWorksheetExport ? new ExcelPdfExportOptions().UseProfile(PdfProfile) : null,
-            PowerPoint = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().UseProfile(PdfProfile) : null,
+            Word = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().Profile(PdfProfile) : null,
+            Excel = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(PdfProfile) : null,
+            PowerPoint = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
             PdfLoad = SupportsPageSelection && !string.IsNullOrWhiteSpace(PageRanges)
                 ? new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) } : null,
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, Dpi = (double)RasterDpi } : null,

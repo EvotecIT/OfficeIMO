@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable horizontal rule appearance and rhythm style.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfHorizontalRuleStyle {
     private global::OfficeIMO.OfficeLength _thickness = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _spacingBefore = global::OfficeIMO.OfficeLength.Points(6);

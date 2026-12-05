@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures the generic preservation checks used after PDF rewrite and manipulation operations.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRewritePreservationOptions {
     private List<string> _requiredTextMarkers = new List<string>();
     private HashSet<string> _allowedMetadataChanges = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

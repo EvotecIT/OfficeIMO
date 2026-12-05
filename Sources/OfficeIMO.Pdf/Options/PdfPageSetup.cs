@@ -7,6 +7,7 @@ namespace OfficeIMO.Pdf;
 /// The setup is a view over its <see cref="PdfCreateOptions"/>; it holds no state of its own, so cloned and
 /// composed-page options expose their own snapshot through their own setup.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageSetup {
     private readonly PdfCreateOptions _options;
 
@@ -28,6 +29,13 @@ public sealed class PdfPageSetup {
 
     /// <summary>Gets the page margins. Sides that were not set follow the document theme.</summary>
     public PdfPageSetupMargins Margins => new PdfPageSetupMargins(_options);
+
+    /// <summary>Sets all four margins from a reusable value, such as <see cref="PdfPageMargins.Moderate"/>.</summary>
+    [PowerForge.Fluent.FluentMutator("Margins")]
+    internal PdfPageSetup SetMargins(PdfPageMargins margins) {
+        _options.Margins = margins;
+        return this;
+    }
 
     /// <summary>Swaps the left and right margins on even visible page numbers. Numbering starts and restarts determine parity.</summary>
     public bool MirrorMargins {
@@ -73,6 +81,7 @@ public sealed class PdfPageSetup {
 /// <summary>
 /// Page margins of a <see cref="PdfPageSetup"/>. Each side either follows the document theme or holds an explicit value.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageSetupMargins {
     private readonly PdfCreateOptions _options;
 
@@ -89,9 +98,6 @@ public sealed class PdfPageSetupMargins {
     /// <summary>Bottom margin. Default comes from the theme (72 points without one).</summary>
     public OfficeLength Bottom { get => _options.MarginBottom; set => _options.MarginBottom = value; }
 
-    /// <summary>Sets all four sides explicitly from a reusable margin value.</summary>
-    public void Set(PdfPageMargins margins) => _options.Margins = margins;
-
     /// <summary>Returns the current effective margins as a reusable value.</summary>
     public PdfPageMargins ToPdfPageMargins() => _options.Margins;
 }
@@ -105,6 +111,7 @@ public sealed class PdfPageSetupMargins {
 /// <see cref="Alignment"/> and <see cref="Offset"/> belong to the header (or footer) as a whole: the first-page and
 /// even-page variants read and write the same values as the running header (or footer).
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfHeaderFooter {
     private readonly PdfCreateOptions _options;
     private readonly bool _isHeader;
@@ -200,23 +207,27 @@ public sealed class PdfHeaderFooter {
     /// Renders <paramref name="format"/> in this slot, replacing segments and zones. Shows the running slot, or turns on the
     /// matching <see cref="PdfPageSetup"/> variant flag for a first-page or even-page slot.
     /// </summary>
-    public void SetText(string format) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetText(string format) {
         Guard.NotNull(format, nameof(format));
         _options.SetRunningText(_isHeader, _variant, format);
     }
 
     /// <summary>Renders styled segments in this slot, replacing its format text and zones.</summary>
-    public void SetText(System.Collections.Generic.IEnumerable<PdfFooterSegment> segments) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetText(System.Collections.Generic.IEnumerable<PdfFooterSegment> segments) {
         Guard.NotNull(segments, nameof(segments));
         _options.SetRunningText(_isHeader, _variant, segments);
     }
 
     /// <summary>Renders left, center and right text zones on one line. Supports <c>{page}</c> and <c>{pages}</c>.</summary>
-    public void SetZones(string? left, string? center, string? right) =>
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetZones(string? left, string? center, string? right) =>
         _options.SetRunningZones(_isHeader, _variant, left, center, right);
 
     /// <summary>Renders independently styled left, center and right zones on one line.</summary>
-    public void SetStyledZones(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetStyledZones(
         System.Collections.Generic.IEnumerable<PdfFooterSegment>? left,
         System.Collections.Generic.IEnumerable<PdfFooterSegment>? center,
         System.Collections.Generic.IEnumerable<PdfFooterSegment>? right) =>

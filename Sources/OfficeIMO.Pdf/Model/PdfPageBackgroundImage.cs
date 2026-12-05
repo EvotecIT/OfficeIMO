@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable page background image rendered behind page content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageBackgroundImage {
     private readonly OfficeImageInfo _info;
     private readonly PdfWriter.PdfImageStream? _preparedStream;

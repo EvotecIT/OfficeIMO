@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable placement and rhythm style for OfficeIMO.Drawing-backed flow objects.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDrawingStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _spacingBefore;

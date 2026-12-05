@@ -4,6 +4,7 @@ using OfficeIMO.Tests.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
+using static OfficeIMO.Pdf.PdfCreateOptionsFluent;
 
 namespace OfficeIMO.Tests;
 
@@ -104,7 +105,7 @@ Console.WriteLine("OfficeIMO");
     public void Markdown_SaveAsPdf_DefaultTextFallbacksCoverCommonSymbolsWhenAvailable() {
         const string symbol = "\u26A0";
         PdfCore.PdfEmbeddedFontFallbackSet? fallbackSet = new PdfCore.PdfCreateOptions()
-            .UseTextFallbacks()
+            .TextFallbacks()
             .EmbeddedFontFallbacks;
         if (fallbackSet == null ||
             !fallbackSet.PlanText(symbol).IsFullyCovered) {
@@ -128,7 +129,7 @@ Console.WriteLine("OfficeIMO");
     public void Markdown_SaveAsPdf_MultilingualTextFallbacksCoverCjkWhenAvailable() {
         const string cjk = "\u300D\u4E00";
         PdfCore.PdfEmbeddedFontFallbackSet? fallbackSet = new PdfCore.PdfCreateOptions()
-            .UseTextFallbacks(
+            .TextFallbacks(
                 PdfCore.PdfTextFallbackFeatures.DocumentFont |
                 PdfCore.PdfTextFallbackFeatures.MultilingualFonts |
                 PdfCore.PdfTextFallbackFeatures.SymbolAndEmojiFonts)

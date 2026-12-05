@@ -70,7 +70,7 @@ public class PdfStructuredExportTests {
 
     [Fact]
     public void FluentReader_UsesStoredCredentialsForStructuredExport() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted structured output"))
             .ToBytes();
         var readOptions = new PdfLoadOptions { Password = "owner" };

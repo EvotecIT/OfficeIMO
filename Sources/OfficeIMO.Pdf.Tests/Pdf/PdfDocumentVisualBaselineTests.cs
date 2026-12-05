@@ -29,7 +29,7 @@ public class PdfDocumentVisualBaselineTests {
             .H1("OfficeIMO.Pdf Visual Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120))
             .Paragraph(p => {
                 p.AddText("This report combines ");
-                p.AddText("rich text").SetBold();
+                p.AddText("rich text").Bold();
                 p.AddText(", proportional Helvetica spacing, wrapped table cells, lists, panels, and footer text.");
             })
             .PanelParagraph(
@@ -86,12 +86,12 @@ public class PdfDocumentVisualBaselineTests {
             .H1("Executive Security Summary", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("A polished first-party PDF report built with ");
-                p.AddText("OfficeIMO.Pdf").SetBold();
+                p.AddText("OfficeIMO.Pdf").Bold();
                 p.AddText(", shared drawing descriptors, wrapped tables, images, and generated bookmarks.");
             })
             .Image(logo, 120, 60, OfficeAlignment.Right, fit: OfficeImageFit.Contain)
             .PanelParagraph(
-                p => { p.AddText("Healthy").SetBold(); p.AddText(" posture with no critical findings."); },
+                p => { p.AddText("Healthy").Bold(); p.AddText(" posture with no critical findings."); },
                 CreateStatusPanelStyle(),
                 color: global::OfficeIMO.OfficeColor.FromRgb(42, 132, 82))
             .Image(alphaBadge, 18, 18, OfficeAlignment.Left)

@@ -27,8 +27,8 @@ public sealed class PdfStandardsProofTests {
         Assert.NotNull(fontPath);
         byte[] font = File.ReadAllBytes(fontPath!);
         var options = new PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true };
-        if (archival != PdfComplianceProfile.None) options.UsePdfA(archival);
-        if (accessible != PdfComplianceProfile.None) options.UsePdfUa(accessible);
+        if (archival != PdfComplianceProfile.None) options.PdfA(archival);
+        if (accessible != PdfComplianceProfile.None) options.PdfUa(accessible);
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
         if (archival == PdfComplianceProfile.PdfA4F) {

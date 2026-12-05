@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Existing-document embedded and associated file editing operations.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDocumentAttachments {
     private readonly PdfDocument _document;
     internal PdfDocumentAttachments(PdfDocument document) { _document = document; }

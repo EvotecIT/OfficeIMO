@@ -61,7 +61,7 @@ internal sealed partial class PdfWorkspace {
         int pageCount = Pages.Count;
         int[] targets = options.ResolvePages(pageCount);
         var stampOptions = new PdfCanvasStampOptions();
-        if (!string.IsNullOrWhiteSpace(options.PageRange)) stampOptions.UseTargetPages(options.PageRange!.Trim());
+        if (!string.IsNullOrWhiteSpace(options.PageRange)) stampOptions.TargetPages(options.PageRange!.Trim());
         return MutateBytesAsync(PdfWorkspaceOperationKind.HeaderFooter, "Added header and footer", targets,
             bytes => LoadDocument(bytes).Stamp.Content((canvas, context) => {
                 string Expand(string template) => template

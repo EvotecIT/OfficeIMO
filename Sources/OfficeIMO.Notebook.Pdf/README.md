@@ -19,7 +19,7 @@ var report = notebook.SaveAsPdf("analysis.pdf", new NotebookPdfExportOptions {
 });
 ```
 
-`ToPdf` and `ToPdfAsync` return the PDF model. `SaveAsPdf` and `SaveAsPdfAsync` write a path or caller-owned stream and report projection and layout findings. Set `FailOnLoss` to reject an artifact before it is written when a completed stage reports fidelity loss. Supply page settings and embedded fonts through `MarkdownOptions`. For portable equation layout, register a compatible OpenType math face under the family name `math` in an `OfficeRenderingProfile`, then apply the profile to `MarkdownOptions.PdfOptions` using `UseRenderingProfile`.
+`ToPdf` and `ToPdfAsync` return the PDF model. `SaveAsPdf` and `SaveAsPdfAsync` write a path or caller-owned stream and report projection and layout findings. Set `FailOnLoss` to reject an artifact before it is written when a completed stage reports fidelity loss. Supply page settings and embedded fonts through `MarkdownOptions`. For portable equation layout, register a compatible OpenType math face under the family name `math` in an `OfficeRenderingProfile`, then apply the profile to `MarkdownOptions.PdfOptions` using `RenderingProfile`.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

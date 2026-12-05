@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes an explicit paragraph tab stop in PDF layout coordinates.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTabStop {
     private global::OfficeIMO.OfficeLength _position;
     private char? _decimalSeparator;

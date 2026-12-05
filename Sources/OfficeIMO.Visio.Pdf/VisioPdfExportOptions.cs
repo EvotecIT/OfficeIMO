@@ -11,6 +11,7 @@ public enum VisioPdfProjectionMode {
 }
 
 /// <summary>Controls the loss-aware Visio-to-PDF projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class VisioPdfExportOptions {
     /// <summary>PDF content contract. Defaults to <see cref="VisioPdfProjectionMode.DiagramPages"/>; select <see cref="VisioPdfProjectionMode.SemanticReport"/> explicitly for the text and topology report.</summary>
     public VisioPdfProjectionMode Mode { get; set; } = VisioPdfProjectionMode.DiagramPages;

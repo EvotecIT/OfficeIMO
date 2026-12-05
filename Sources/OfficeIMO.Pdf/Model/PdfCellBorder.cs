@@ -5,6 +5,7 @@ internal enum PdfCellBorderPriority { Table, Cell, Nil }
 /// <summary>
 /// Describes an override border for a single table cell.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCellBorder {
     private global::OfficeIMO.OfficeLength _width = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeColor? _color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.8, 0.8, 0.8);

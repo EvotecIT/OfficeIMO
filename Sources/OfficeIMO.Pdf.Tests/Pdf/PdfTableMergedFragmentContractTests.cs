@@ -90,8 +90,8 @@ public partial class PdfDocumentVisualQualityTests {
     public void MergedFragmentsRespectParagraphBoundaries(bool inRow, string rule) {
         string firstText = rule == "next" ? "First1\nFirst2" : rule == "widow" ? "First1\nFirst2\nFirst3" : "First1\nFirst2\nFirst3\nFirst4";
         string secondText = string.Join("\n", Enumerable.Range(1, 8 - firstText.Split('\n').Length).Select(n => $"Second{n}"));
-        PdfTextRun[] first = { PdfTextRun.Normal(firstText) };
-        PdfTextRun[] second = { PdfTextRun.Normal(secondText) };
+        PdfTextRun[] first = { PdfTextRun.Create(firstText) };
+        PdfTextRun[] second = { PdfTextRun.Create(secondText) };
         PdfTableCell cell = new(first.Concat(second), new[] {
             new PdfTableCellParagraph(first, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
                 keepTogether: rule == "together", keepWithNext: rule == "next", widowControl: rule == "widow"),
@@ -166,7 +166,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true, 5, 0D)]
     [InlineData(false, 4, 20D)]
     public void MergedParagraphKeepUsesCapacityAfterTheRepeatedHeader(bool inRow, int lineCount, double spacingAfter) {
-        PdfTextRun[] runs = { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, lineCount).Select(n => $"Kept{n}"))) };
+        PdfTextRun[] runs = { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, lineCount).Select(n => $"Kept{n}"))) };
         PdfTableCell anchor = new(runs, new[] {
             new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), keepTogether: true, widowControl: false)
         }, rowSpan: 3);

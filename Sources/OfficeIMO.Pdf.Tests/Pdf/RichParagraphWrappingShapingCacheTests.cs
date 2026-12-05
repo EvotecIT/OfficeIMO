@@ -14,9 +14,9 @@ namespace OfficeIMO.Tests.Pdf {
             var provider = new ControlledAdvanceTextShapingProvider(fontProgram, featureAware: true);
             var options = new PdfCreateOptions()
                 .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Feature Width Font")
-                .SetTextShapingProvider(provider);
+                .TextShapingProvider(provider);
             OfficeTextFeatureSettings features = OfficeTextFeatureSettings.Default.With("kern", 0);
-            PdfTextRun run = PdfTextRun.Normal("AV").WithFeatureSettings(features);
+            PdfTextRun run = PdfTextRun.Create("AV").WithFeatureSettings(features);
 
             object result = InvokeWrapRichRunsWithOptions(new[] { run }, 200D, 12D, PdfStandardFont.Helvetica, options);
             object segment = Assert.Single(Assert.Single(ExtractLines(result)));
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests.Pdf {
             provider.Requests.Clear();
             PdfDocument.Create(options)
                 .Paragraph(paragraph => paragraph.AddRuns(new[] {
-                    PdfTextRun.Normal("AV AV").WithFeatureSettings(features)
+                    PdfTextRun.Create("AV AV").WithFeatureSettings(features)
                 }))
                 .ToBytes();
             List<OfficeTextShapingRequest> spaceRequests = provider.Requests.FindAll(request => request.Text == " ");
@@ -49,10 +49,10 @@ namespace OfficeIMO.Tests.Pdf {
             var provider = new ControlledAdvanceTextShapingProvider(fontProgram, featureAware: false);
             var options = new PdfCreateOptions()
                 .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Chunk Width Font")
-                .SetTextShapingProvider(provider);
+                .TextShapingProvider(provider);
 
             object result = InvokeWrapRichRunsWithOptions(
-                new[] { PdfTextRun.Normal("AAAA") },
+                new[] { PdfTextRun.Create("AAAA") },
                 15D,
                 12D,
                 PdfStandardFont.Helvetica,
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests.Pdf {
             var provider = new ControlledAdvanceTextShapingProvider(fontProgram, featureAware: true);
             var options = new PdfCreateOptions()
                 .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Table Feature Width Font")
-                .SetTextShapingProvider(provider);
+                .TextShapingProvider(provider);
             OfficeTextFeatureSettings features = OfficeTextFeatureSettings.Default.With("kern", 0);
 
             PdfDocument.Create(options)
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests.Pdf {
                     new[] {
                         PdfTableCell.TextCell("Alpha"),
                         PdfTableCell.RichTextCell(new[] {
-                            PdfTextRun.Normal("AVAVAVAV", fontSize: global::OfficeIMO.OfficeLength.Points(24D)).WithFeatureSettings(features)
+                            PdfTextRun.Create("AVAVAVAV", fontSize: global::OfficeIMO.OfficeLength.Points(24D)).WithFeatureSettings(features)
                         }).WithNoWrap()
                     }
                 }, style: new PdfTableStyle {

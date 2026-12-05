@@ -60,7 +60,7 @@ internal static class RealWorldWorkflowShowcase {
 
         document.Save();
         string pdfPath = Path.Combine(output, "customer-delivery-summary.pdf");
-        document.SaveAsPdf(pdfPath, new OfficeIMO.Word.Pdf.WordPdfExportOptions().UseProfile(PdfExportProfile.Faithful));
+        document.SaveAsPdf(pdfPath, new OfficeIMO.Word.Pdf.WordPdfExportOptions().Profile(PdfExportProfile.Faithful));
         Console.WriteLine($"✓ PDF: {pdfPath}");
     }
 
@@ -267,7 +267,7 @@ internal static class RealWorldWorkflowShowcase {
         File.WriteAllText(sourcePath, document.ToMarkdown(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         MarkdownPdfExportOptions options = new MarkdownPdfExportOptions {
             Theme = theme
-        }.UseProfile(PdfExportProfile.Faithful);
+        }.Profile(PdfExportProfile.Faithful);
         string pdfPath = Path.Combine(output, "release-readiness-report.pdf");
         document.SaveAsPdf(pdfPath, options);
         Console.WriteLine($"✓ PDF: {pdfPath}");

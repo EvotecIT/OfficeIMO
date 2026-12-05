@@ -3,12 +3,13 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Represents a table cell with optional Word-like column and row spanning.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfTableCell {
     /// <summary>Creates a table cell with text content, optional column/row spans, optional link metadata, images, and form fields.</summary>
     public PdfTableCell(string? text, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null) {
         Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
         Text = text ?? string.Empty;
-        Runs = System.Array.AsReadOnly(new[] { PdfTextRun.Normal(Text) });
+        Runs = System.Array.AsReadOnly(new[] { PdfTextRun.Create(Text) });
         ColumnSpan = columnSpan;
         RowSpan = rowSpan;
         LinkUri = linkUri;

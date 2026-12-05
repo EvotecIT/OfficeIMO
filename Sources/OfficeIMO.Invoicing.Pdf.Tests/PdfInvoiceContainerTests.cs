@@ -59,7 +59,7 @@ public sealed class PdfInvoiceContainerTests {
     [Fact]
     public void HybridUa2IsRejectedBeforeRenderingAndPresentationUa2RemainsAvailable() {
         PdfInvoiceDocument snapshot = Snapshot();
-        PdfCreateOptions options = Options().UsePdfUa(PdfComplianceProfile.PdfUa2);
+        PdfCreateOptions options = Options().PdfUa(PdfComplianceProfile.PdfUa2);
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => snapshot.ToPdfBytes(options));
         foreach (string supported in new[] { "PDF/A-3a", "PDF/A-3b", "PDF/A-3u", "PDF/UA-1" })
             Assert.Contains(supported, error.Message);
@@ -82,7 +82,7 @@ public sealed class PdfInvoiceContainerTests {
     public void UnsupportedHybridContainerIsRejectedWithoutChangingPresentationOptions(
         PdfComplianceProfile archival, int part, string? conformance) {
         PdfInvoiceDocument snapshot = Snapshot();
-        PdfCreateOptions options = Options().UsePdfA(archival);
+        PdfCreateOptions options = Options().PdfA(archival);
         if (archival == PdfComplianceProfile.PdfA4F) {
             options.AddEmbeddedFile("evidence.txt", new byte[] { 65 }, "text/plain", PdfAssociatedFileRelationship.Data)
                 .SetEmbeddedFileModificationDate("evidence.txt", DateTimeOffset.UtcNow);

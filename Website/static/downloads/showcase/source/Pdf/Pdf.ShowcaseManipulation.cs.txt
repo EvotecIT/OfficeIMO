@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .PageBreak()
                 .H1("Source A \u2013 details", OfficeAlignment.Left)
                 .AddPanelParagraph(
-                    p => { p.AddText("Page two is extracted later. ").SetBold(); p.AddText("This proves the example is not just visual; it also exercises read/rewrite operations."); },
+                    p => { p.AddText("Page two is extracted later. ").Bold(); p.AddText("This proves the example is not just visual; it also exercises read/rewrite operations."); },
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(148, 163, 184),

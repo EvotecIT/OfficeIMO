@@ -42,7 +42,7 @@ public class PdfEmojiSequenceTests {
         PdfCreateOptions options = new PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, ManagedTextShapingTestAssets.CreateEmojiSequenceFont()));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content => {
-            PdfTextRun run = PdfTextRun.Normal(text, fontFamily: Family);
+            PdfTextRun run = PdfTextRun.Create(text, fontFamily: Family);
             if (tableCell) content.Item(item => item.AddTable(new[] { new[] { PdfTableCell.RichTextCell(new[] { run }) } }, OfficeAlignment.Left));
             else content.AddParagraph(paragraph => paragraph.AddRuns(new[] { run }));
         })), options);
@@ -58,7 +58,7 @@ public class PdfEmojiSequenceTests {
         PdfCreateOptions options = new PdfCreateOptions().RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily("Bitmap emoji", ManagedTextShapingTestAssets.CreateBitmapOnlyColorFont(0x1F600)));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal(text, fontFamily: "Bitmap emoji") })))), options);
+            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text, fontFamily: "Bitmap emoji") })))), options);
 
         PdfTextEncodingDiagnostic diagnostic = Assert.Single(document.AnalyzeTextEncoding(), item => item.Index == 2);
         Assert.Equal("U+1F600", diagnostic.CodePoint);
@@ -78,7 +78,7 @@ public class PdfEmojiSequenceTests {
         PdfCreateOptions options = new PdfCreateOptions().RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily(Family, ManagedTextShapingTestAssets.CreateEmojiSequenceFont(bitmapOnly)));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal(LiftingWeightsMale, fontFamily: Family) })))), options);
+            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(LiftingWeightsMale, fontFamily: Family) })))), options);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = document.AnalyzeTextEncoding();
 
@@ -102,7 +102,7 @@ public class PdfEmojiSequenceTests {
         PdfCreateOptions options = new PdfCreateOptions().RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily(Family, ManagedTextShapingTestAssets.CreateEmojiSequenceFont(bitmapOnly)));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal(text, fontFamily: Family) })))), options);
+            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text, fontFamily: Family) })))), options);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = document.AnalyzeTextEncoding();
 
@@ -123,7 +123,7 @@ public class PdfEmojiSequenceTests {
         PdfCreateOptions options = new PdfCreateOptions { TextShapingMode = PdfTextShapingMode.LatinLigatures }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Joiner", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, (int)'A')));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal(text, fontFamily: "Joiner") })))), options);
+            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text, fontFamily: "Joiner") })))), options);
 
         Assert.Empty(document.AnalyzeTextEncoding());
         Assert.Equal(text, PdfReadDocument.Open(document.ToBytes()).ExtractText().Trim());
@@ -136,7 +136,7 @@ public class PdfEmojiSequenceTests {
         if (!options.TryRegisterNamedOfficeFontFamily("Segoe UI Emoji", out string? family)) return;
         const string text = LiftingWeightsMale + " \U0001F468\u200D\U0001F469\u200D\U0001F467\u200D\U0001F466 \u2764\uFE0F #\uFE0F\u20E3";
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal(text, fontFamily: family) })))), options);
+            content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create(text, fontFamily: family) })))), options);
 
         Assert.Equal(text, PdfReadDocument.Open(document.ToBytes()).ExtractText().Trim());
     }

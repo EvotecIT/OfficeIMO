@@ -123,7 +123,7 @@ public class PdfPermissionPolicyTests {
             OwnerPassword = "visual-owner",
             AllowedPermissions = PdfStandardPermissions.None
         };
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Canvas(canvas => canvas.Image(PdfPngTestImages.CreateRgbPng(30, 90, 180), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(40D)))
             .ToBytes();
         var enforced = new PdfLoadOptions { Password = "visual-open" };
@@ -190,7 +190,7 @@ public class PdfPermissionPolicyTests {
             OwnerPassword = "accessible-image-owner",
             AllowedPermissions = PdfStandardPermissions.Accessibility
         };
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(paragraph => paragraph.AddText("Accessible text"))
             .Image(PdfPngTestImages.CreateRgbPng(30, 90, 180), 40D, 40D)
             .ToBytes();
@@ -218,7 +218,7 @@ public class PdfPermissionPolicyTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 CreateOutlineFromHeadings = true,
                 IncludeXmpMetadata = true
-            }.SetSrgbOutputIntent().SetEncryption(encryption))
+            }.SrgbOutputIntent().Encryption(encryption))
             .Meta(title: "Direct title", author: "OfficeIMO")
             .Bookmark("DirectAnchor")
             .H1("Direct logical heading")
@@ -602,7 +602,7 @@ public class PdfPermissionPolicyTests {
             OwnerPassword = ownerPassword,
             AllowedPermissions = PdfStandardPermissions.None
         };
-        return PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        return PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(paragraph => paragraph.AddText("Page one"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Page two"))
@@ -616,7 +616,7 @@ public class PdfPermissionPolicyTests {
             OwnerPassword = ownerPassword,
             AllowedPermissions = PdfStandardPermissions.None
         };
-        return PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        return PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .TextField("Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24), value: value)
             .ToBytes();
     }
@@ -630,7 +630,7 @@ public class PdfPermissionPolicyTests {
             OwnerPassword = ownerPassword,
             AllowedPermissions = permissions
         };
-        return PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        return PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(paragraph => paragraph.AddText(text))
             .ToBytes();
     }

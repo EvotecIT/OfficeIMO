@@ -72,7 +72,7 @@ public partial class PdfFontFamilyTests {
         options.RegisterEmbeddedFontFallbacks(CreateRegistrationEmojiFallbacks());
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("Plain text"))
-            .Paragraph(paragraph => paragraph.AddText("A😀B").SetStandardFont(PdfStandardFont.TimesRoman))
+            .Paragraph(paragraph => paragraph.AddText("A😀B").StandardFont(PdfStandardFont.TimesRoman))
             .ToBytes();
 
         AssertRegistrationFonts(bytes, "OfficeIMODefault", "OfficeIMOPrimary", "EmojiFallback");
@@ -111,7 +111,7 @@ public partial class PdfFontFamilyTests {
             .RegisterEmbeddedFontFallbacks(CreateRegistrationEmojiFallbacks());
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("★").SetStandardFont(PdfStandardFont.TimesRoman))
+            .Paragraph(paragraph => paragraph.AddText("★").StandardFont(PdfStandardFont.TimesRoman))
             .Paragraph(paragraph => paragraph.AddText("A😀B"))
             .ToBytes();
         AssertRegistrationFonts(bytes, "CallerSymbols-Regular", "EmojiFallback-Regular");

@@ -9,12 +9,12 @@ public class PdfPortfolioTests {
         var options = new PdfCreateOptions()
             .AddEmbeddedFile("cover.pdf", new byte[] { 1, 2, 3 }, "application/pdf")
             .AddEmbeddedFile("data.csv", new byte[] { 4, 5 }, "text/csv")
-            .SetPortfolio(new PdfPortfolioOptions {
+            .Portfolio(new PdfPortfolioOptions {
                 View = PdfPortfolioView.Tile,
                 InitialDocumentFileName = "cover.pdf",
                 SortBy = PdfPortfolioFieldKind.Size,
                 SortAscending = false
-            }.SetField(new PdfPortfolioField(PdfPortfolioFieldKind.Size, "Bytes", 1)));
+            }.Field(new PdfPortfolioField(PdfPortfolioFieldKind.Size, "Bytes", 1)));
 
         PdfDocument document = PdfDocument.Create(options);
         document.Paragraph(paragraph => paragraph.AddText("Portfolio"));

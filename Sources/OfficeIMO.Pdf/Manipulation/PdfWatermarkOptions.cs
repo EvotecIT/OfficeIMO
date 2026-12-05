@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Visual text or image watermark placed in a rectangle on existing PDF pages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

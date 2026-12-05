@@ -26,7 +26,7 @@ using OfficeIMO.Pdf;
 
 using var output = File.Create("report.pdf");
 OfficeConversionReport saved = document.SaveAsPdf(output, new XpsPdfExportOptions {
-    PdfOptions = new PdfCreateOptions().SetEncryption("document-password")
+    PdfOptions = new PdfCreateOptions().Encryption("document-password")
 }, cancellationToken);
 ```
 

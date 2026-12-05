@@ -88,7 +88,7 @@ public class PdfContinuedFlowCapacityTests {
             new[] { "PageNote0" }, new[] { "PageNote1" }, new[] { "PageNote2" }
         }, style: tableStyle));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
         document.Content.ContinuedFlow(content => WriteStory(content, 4), separator: null,
             continuationSeparator: content => content.AddParagraph("ContinuationSeparator", style: Style()),

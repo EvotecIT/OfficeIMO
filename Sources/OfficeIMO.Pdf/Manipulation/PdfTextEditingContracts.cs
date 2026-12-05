@@ -57,6 +57,7 @@ public enum PdfTextRegionWidthPolicy {
 
 /// <summary>Style and bounded-layout overrides for existing-page text editing. Null style values preserve detected style when possible.</summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextEditOptions {
     private PdfStandardFont? _font;
     private double? _fontSize;
@@ -172,6 +173,7 @@ public sealed class PdfRegionText {
 }
 
 /// <summary>Controls document text searching. <see cref="global::OfficeIMO.OfficeTextSearchOptions.MatchCase"/> and <see cref="global::OfficeIMO.OfficeTextSearchOptions.WholeWords"/> follow the shared defaults: case-insensitive, partial-word matching.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextSearchOptions : global::OfficeIMO.OfficeTextSearchOptions {
     private int[]? _pageNumbers;
 

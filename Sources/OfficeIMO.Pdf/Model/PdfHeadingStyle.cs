@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable heading style for levels 1 through 9, including typography and vertical rhythm.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfHeadingStyle {
     private global::OfficeIMO.OfficeLength? _fontSize;
     private double? _lineHeight;

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Simple viewer preferences emitted in the generated PDF catalog.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfViewerPreferencesOptions {
     private PdfNonFullScreenPageMode? _nonFullScreenPageMode;
     private PdfViewerDirection? _direction;

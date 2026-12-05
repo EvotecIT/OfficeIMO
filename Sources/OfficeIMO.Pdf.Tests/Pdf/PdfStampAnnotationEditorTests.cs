@@ -202,7 +202,7 @@ public class PdfStampAnnotationEditorTests {
 
     [Fact]
     public void EncryptedStampAnnotationUsesAuthenticatedAppendContext() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted stamp source"))
             .ToBytes();
         var readOptions = new PdfLoadOptions { Password = "owner" };

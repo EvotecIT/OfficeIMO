@@ -26,10 +26,10 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 content.PageBreak();
                 Badge("Leon Brooks", "Participant", "Operations");
                 void Badge(string name, string role, string team) {
-                    content.AddParagraph(p => p.AddText("Northwind · Community workshop").SetFontSize(OfficeLength.Points(8.5)), color: muted)
+                    content.AddParagraph(p => p.AddText("Northwind · Community workshop").FontSize(OfficeLength.Points(8.5)), color: muted)
                         .HR(OfficeLength.Points(2), accent, OfficeLength.Points(8), OfficeLength.Points(14))
                         .Title(name)
-                        .AddParagraph(p => p.AddText(role).SetBold().SetColor(accent).SetFontSize(OfficeLength.Points(13)))
+                        .AddParagraph(p => p.AddText(role).Bold().Color(accent).FontSize(OfficeLength.Points(13)))
                         .AddParagraph(p => p.AddText(team), color: muted)
                         .AddPanelParagraph(p => p.AddText("14 October 2026 · Copenhagen"));
                 }

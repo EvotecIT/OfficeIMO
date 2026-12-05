@@ -11,7 +11,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true)]
     public void OptionalBreaksKeepCharacterJustificationGlyphsAndAdvances(bool embedded) {
         PdfCreateOptions options = JustificationPolicyOptions();
-        if (embedded) options.UseFontFamily(new PdfEmbeddedFontFamily("Identifier Font",
+        if (embedded) options.FontFamily(new PdfEmbeddedFontFamily("Identifier Font",
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 'C', 'D')));
         // A trailing separator keeps these paragraph tests outside the single-identifier
         // ActualText anchors, so the show operators below describe only painted glyphs.
@@ -26,7 +26,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void OptionalBreaksKeepCharacterJustificationCombiningClustersAcrossRuns() {
-        PdfCreateOptions options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Cluster Identifier Font",
+        PdfCreateOptions options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Cluster Identifier Font",
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 'C', 0x0301)));
         PdfTextRun[] Runs(string prefix) => new[] { new PdfTextRun(prefix), new PdfTextRun("\u0301C ", color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 0)) };
         byte[] control = RenderJustificationPolicyRuns(options, Runs("AB"), distributed: true);
@@ -42,7 +42,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true)]
     public void OptionalBreaksKeepDecimalTabAtThePaintedSeparator(bool embedded) {
         PdfCreateOptions options = JustificationPolicyOptions();
-        if (embedded) options.UseFontFamily(new PdfEmbeddedFontFamily("Numeric Identifier Font",
+        if (embedded) options.FontFamily(new PdfEmbeddedFontFamily("Numeric Identifier Font",
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'W', '1', '2', '.', '5', '0')));
         var style = new PdfParagraphStyle();
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(150D), PdfTabAlignment.DecimalSeparator).DecimalSeparator = '.';

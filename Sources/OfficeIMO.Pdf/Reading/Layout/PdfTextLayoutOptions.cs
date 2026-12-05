@@ -13,6 +13,7 @@ public enum PdfReadingDirection {
 /// <summary>
 /// Public options for column-aware text extraction.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextLayoutOptions {
     /// <summary>Left page margin in points used when inferring column bounds. Default: 36.</summary>
     public OfficeLength MarginLeft { get; set; } = OfficeIMO.OfficeLength.Points(36);

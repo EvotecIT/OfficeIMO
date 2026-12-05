@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests.Pdf {
         [InlineData("a\u200Eb\u200E", false)]
         [InlineData("a\u200Eb\u200E", true)]
         public void CharacterJustificationRetainedControlsDoNotCreateExpansionOpportunities(string text, bool wordSpacing) {
-            var options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Control Distribution",
+            var options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Control Distribution",
                 ManagedTextShapingTestAssets.CreateCharacterDistributionControlFont()))
-                .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance);
+                .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
             byte[] Render(string value) => PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(value),
                 OfficeAlignment.Justify, style: new PdfParagraphStyle {
                     JustificationMode = PdfJustificationMode.Characters, JustifyLastLine = true,
@@ -42,9 +42,9 @@ namespace OfficeIMO.Tests.Pdf {
         [InlineData(false)]
         [InlineData(true)]
         public void CharacterJustificationSingleVisibleClusterWithControlsRetainsNaturalWidth(bool wordSpacing) {
-            var options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Control Distribution",
+            var options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Control Distribution",
                 ManagedTextShapingTestAssets.CreateCharacterDistributionControlFont()))
-                .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance);
+                .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
             byte[] actual = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("a\u200E"),
                 OfficeAlignment.Justify, style: new PdfParagraphStyle {
                     JustificationMode = PdfJustificationMode.Characters, JustifyLastLine = true,

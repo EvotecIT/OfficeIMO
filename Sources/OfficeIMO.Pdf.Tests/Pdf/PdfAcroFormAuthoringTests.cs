@@ -758,7 +758,7 @@ public class PdfAcroFormAuthoringTests {
         string? fontPath = PdfComplianceTestFonts.FindLocalTrueTypeFont();
         if (fontPath is null) return;
         byte[] source = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Unicode button caption")).ToBytes();
-        var appearanceOptions = new PdfFormFillerOptions().UseAppearanceFontFile("OfficeIMO Authoring Font", fontPath);
+        var appearanceOptions = new PdfFormFillerOptions().AppearanceFontFile("OfficeIMO Authoring Font", fontPath);
 
         PdfAcroFormEditResult result = PdfDocument.Load(source).Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
             Name = "calculate",
@@ -778,7 +778,7 @@ public class PdfAcroFormAuthoringTests {
         string? fontPath = PdfComplianceTestFonts.FindLocalTrueTypeFont();
         if (fontPath is null) return;
         byte[] source = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Shared radio appearance font")).ToBytes();
-        var appearanceOptions = new PdfFormFillerOptions().UseAppearanceFontFile("OfficeIMO Authoring Font", fontPath);
+        var appearanceOptions = new PdfFormFillerOptions().AppearanceFontFile("OfficeIMO Authoring Font", fontPath);
 
         PdfAcroFormEditResult result = PdfDocument.Load(source).Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
             Name = "shipping.method",
@@ -841,8 +841,8 @@ public class PdfAcroFormAuthoringTests {
             new[] { new PdfEmbeddedFontFallbackCandidate("OfficeIMO Authoring Fallback", File.ReadAllBytes(fontPath)) },
             new[] { PdfStandardFont.Helvetica });
         var appearanceOptions = new PdfFormFillerOptions()
-            .UseAppearanceFont("Broken Authoring Font", new byte[] { 0, 1, 2, 3 })
-            .UseAppearanceFontFallbacks(fallbackSet);
+            .AppearanceFont("Broken Authoring Font", new byte[] { 0, 1, 2, 3 })
+            .AppearanceFontFallbacks(fallbackSet);
 
         PdfAcroFormEditResult result = PdfDocument.Load(source).Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
             Name = "delivery.window",

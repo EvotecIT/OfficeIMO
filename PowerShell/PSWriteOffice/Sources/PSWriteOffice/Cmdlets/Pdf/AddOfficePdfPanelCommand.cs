@@ -49,7 +49,7 @@ public sealed class AddOfficePdfPanelCommand : PSCmdlet
     {
         var runs = new List<PdfTextRun>();
         if (Content != null) { using (OfficeDocumentContext.Push(runs)) Content.InvokeReturnAsIs(); }
-        else runs.Add(PdfTextRun.Normal(Text));
+        else runs.Add(PdfTextRun.Create(Text));
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, ParameterSetDocument,
             content => content.AddPanelParagraph(p => p.AddRuns(runs), align: Alignment));
         if (PassThru.IsPresent && document != null)

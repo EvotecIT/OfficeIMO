@@ -23,7 +23,7 @@ public class PdfMetadataSynchronizationTests {
     [Fact]
     public void SynchronizeMetadata_UpdatesInfoAndXmpWhilePreservingCustomSchema() {
         var options = new PdfCreateOptions { IncludeXmpMetadata = true }
-            .SetElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
+            .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
         byte[] source = PdfDocument.Create(options)
             .Meta(
                 title: "Original title",
@@ -101,7 +101,7 @@ public class PdfMetadataSynchronizationTests {
     [Fact]
     public void IncrementalSynchronizeMetadata_PreservesPrefixAndCustomXmpSchemas() {
         var options = new PdfCreateOptions { IncludeXmpMetadata = true }
-            .SetElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
+            .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"));
         byte[] source = PdfDocument.Create(options)
             .Meta(title: "Original", author: "Existing author")
             .Paragraph(paragraph => paragraph.AddText("Append-only synchronized metadata"))

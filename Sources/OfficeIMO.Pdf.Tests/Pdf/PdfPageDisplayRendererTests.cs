@@ -88,7 +88,7 @@ public sealed class PdfPageDisplayRendererTests {
     [Fact]
     public void DocumentsThatRestrictCopyingRenderAsPixels() {
         var encryption = new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None };
-        byte[] restricted = CreateDocument(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)) } }.SetEncryption(encryption)).ToBytes();
+        byte[] restricted = CreateDocument(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)) } }.Encryption(encryption)).ToBytes();
         PdfDocument document = PdfDocument.Load(restricted, new PdfLoadOptions { Password = "open" });
         var renderer = new PdfPageDisplayRenderer(document, pageCapacity: 1, imageCapacityBytes: 16L * 1024 * 1024);
 

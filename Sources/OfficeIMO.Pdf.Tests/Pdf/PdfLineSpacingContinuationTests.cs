@@ -38,9 +38,9 @@ public sealed class PdfLineSpacingContinuationTests {
         if (atBoundary) options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(60D + 5D * (multiple ? 8D : 20D)));
         var document = PdfDocument.Create(options);
         document.Content.Columns(columns => columns.AddParagraph(p => {
-            p.AddText(atBoundary ? "A\nB\nC\nD\n" : "A\n").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
-            p.AddLineBreak().SetFontSize(global::OfficeIMO.OfficeLength.Points(32));
-            p.AddText(atBoundary ? "E" : "B\nC\nD\nE\nF\nG\nH\nI\nJ").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
+            p.AddText(atBoundary ? "A\nB\nC\nD\n" : "A\n").FontSize(global::OfficeIMO.OfficeLength.Points(8));
+            p.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(32));
+            p.AddText(atBoundary ? "E" : "B\nC\nD\nE\nF\nG\nH\nI\nJ").FontSize(global::OfficeIMO.OfficeLength.Points(8));
         }, style: new PdfParagraphStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(8), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             LineSpacing = multiple ? PdfLineSpacing.Multiple(1) : PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20), 1)

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Standard PDF document properties stored in the Info dictionary. Raw XMP metadata is exposed separately.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDocumentProperties {
     private DateTimeOffset? _creationDate;
     private DateTimeOffset? _modificationDate;

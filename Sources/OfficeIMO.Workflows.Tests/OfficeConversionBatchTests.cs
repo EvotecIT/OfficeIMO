@@ -214,7 +214,7 @@ public sealed class OfficeConversionBatchTests {
         using (var excel = ExcelDocument.Create(Path.Combine(scope.Input, "sheet.xlsx"))) { excel.AddSheet("Data").Cell(1, 1).Value("Encrypted Excel"); excel.Save(); }
         using (var slides = PowerPointDocument.Create(Path.Combine(scope.Input, "slides.pptx"))) { slides.AddSlide().AddTextBox("Encrypted slides",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(500),global::OfficeIMO.OfficeLength.Points(60)); slides.Save(); }
         const string userPassword = "Synthetic output reader", ownerPassword = "Synthetic output owner";
-        PdfCreateOptions Encryption() => new PdfCreateOptions().SetEncryption(userPassword, ownerPassword);
+        PdfCreateOptions Encryption() => new PdfCreateOptions().Encryption(userPassword, ownerPassword);
         var request = new OfficeBatchOptions {
             InputDirectory = scope.Input,
             OutputDirectory = scope.Output,

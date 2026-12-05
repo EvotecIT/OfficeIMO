@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Pdf {
                                         "List markers stay inside the column frame."
                                     }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81))
                                     .AddPanelParagraph(
-                                        p => { p.AddText("Callout: ").SetBold(); p.AddText("column panels can hold emphasis without leaving the row flow."); },
+                                        p => { p.AddText("Callout: ").Bold(); p.AddText("column panels can hold emphasis without leaving the row flow."); },
                                         new PdfPanelStyle {
                                             Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
@@ -39,7 +39,7 @@ namespace OfficeIMO.Examples.Pdf {
                                         })
                                     .RoundedRectangle(global::OfficeIMO.OfficeLength.Points(96), global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(2.5), strokeColor: global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52), strokeWidth: global::OfficeIMO.OfficeLength.Points(0), fillColor: global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74), spacingBefore: global::OfficeIMO.OfficeLength.Points(8), spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
                                     .AddParagraph(p => {
-                                        p.AddText("Ready: ").SetBold();
+                                        p.AddText("Ready: ").Bold();
                                         p.AddText("row gutters are part of the composition model instead of caller-managed whitespace.");
                                     }));
                                 row.AutoColumn(column => column
@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Pdf {
                                     }, style: CreateTableStyle())
                                     .HR(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8))
                                     .AddParagraph(p => {
-                                        p.AddText("Review: ").SetBold();
+                                        p.AddText("Review: ").Bold();
                                         p.AddText("columns keep long notes readable without placing them over neighboring content.");
                                     }));
                             });

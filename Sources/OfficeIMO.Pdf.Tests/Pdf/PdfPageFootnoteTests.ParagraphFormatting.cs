@@ -19,7 +19,7 @@ public partial class PdfPageFootnoteTests {
             .AddParagraph("KeptHeading", style: inherited ? null : kept)
             .AddParagraph(string.Join("\n", Enumerable.Range(0, 6).Select(index => $"Terminal{index:D2}")), style: NoteLineStyle(20)));
         document.Content.Spacer(global::OfficeIMO.OfficeLength.Points(50)).AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -54,7 +54,7 @@ public partial class PdfPageFootnoteTests {
         panelStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(50);
         panelStyle.Background = null;
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -84,14 +84,14 @@ public partial class PdfPageFootnoteTests {
     public void NumberedNoteItemsKeepTheirMarkersOnceAcrossContinuationAndNestedFrames() {
         var document = PdfDocument.Create(Options());
         var note = document.Content.DefineFootnote(body => body.Panel(panel => panel.AddNumberedList(new[] {
-            PdfListItem.Rich(new[] { PdfTextRun.Bolded(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))) }),
+            PdfListItem.Rich(new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(0, 12).Select(index => $"ListLine{index:D2}"))).Bold() }),
             PdfListItem.Plain("SecondItem"), PdfListItem.Plain("ThirdItem")
         }, style: new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), LeftIndent = global::OfficeIMO.OfficeLength.Points(4),
             MarkerWidth = global::OfficeIMO.OfficeLength.Points(12), MarkerGap = global::OfficeIMO.OfficeLength.Points(3), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         }), new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(6), PaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -142,7 +142,7 @@ public partial class PdfPageFootnoteTests {
             body.AddParagraph("KeptCaption", style: NoteLineStyle(20));
         });
         document.Content.Spacer(global::OfficeIMO.OfficeLength.Points(50)).AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -164,7 +164,7 @@ public partial class PdfPageFootnoteTests {
         var document = PdfDocument.Create(Options());
         var original = document.Content.DefineFootnote(body => body.AddParagraph("OriginalNote", style: Style()));
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.AddNumberedList(new[] {
-            PdfListItem.Rich(new[] { PdfTextRun.Normal("Nested").WithFootnoteReference(original) })
+            PdfListItem.Rich(new[] { PdfTextRun.Create("Nested").WithFootnoteReference(original) })
         })));
     }
 
@@ -180,7 +180,7 @@ public partial class PdfPageFootnoteTests {
                 ClipSpacingAfterAtFrameEnd = clip
             }));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());

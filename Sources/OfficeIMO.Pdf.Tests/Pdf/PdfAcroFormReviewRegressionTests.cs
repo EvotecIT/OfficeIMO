@@ -312,7 +312,7 @@ public class PdfAcroFormReviewRegressionTests {
         string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
         if (fontPath is null) return;
         var appearanceOptions = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO CFF", fontPath);
+            .AppearanceFontFile("OfficeIMO CFF", fontPath);
 
         PdfAcroFormEditResult result = PdfDocument.Load(BuildSinglePagePdf("1.4")).Forms.Edit(
             edit => edit.Create(new PdfFormFieldCreateOptions {
@@ -500,7 +500,7 @@ public class PdfAcroFormReviewRegressionTests {
         string? fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont();
         if (fontPath is null) return;
         var appearanceOptions = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO CFF", fontPath);
+            .AppearanceFontFile("OfficeIMO CFF", fontPath);
 
         PdfAcroFormEditResult result = PdfDocument.Load(BuildSinglePagePdf("1.4", "1.4")).Forms.Edit(
             edit => edit.Create(new PdfFormFieldCreateOptions {
@@ -527,7 +527,7 @@ public class PdfAcroFormReviewRegressionTests {
                 Kind = PdfFormFieldCreationKind.PushButton,
                 Caption = "Office"
             }),
-            new PdfFormFillerOptions().UseAppearanceFontFile("OfficeIMO CFF", fontPath));
+            new PdfFormFillerOptions().AppearanceFontFile("OfficeIMO CFF", fontPath));
 
         Assert.Equal("1.4", PdfInspector.Inspect(result.ToBytes()).CatalogVersion);
         Assert.Contains("/Subtype /OpenType", PdfEncoding.Latin1GetString(result.ToBytes()), StringComparison.Ordinal);

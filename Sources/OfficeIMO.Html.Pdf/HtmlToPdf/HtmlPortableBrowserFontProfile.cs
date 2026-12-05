@@ -108,7 +108,7 @@ public sealed class HtmlPortableBrowserFontProfile {
             ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly,
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers,
             TextShapingMode = PdfTextShapingMode.LatinLigatures
-        }.SetTextShapingProvider(textShapingProvider);
+        }.TextShapingProvider(textShapingProvider);
         options.RegisterFontFamily(PdfStandardFont.Helvetica, _defaultPdfFontFamily);
         options.RegisterNamedFontFamily(_defaultPdfFontFamily);
         options.RegisterEmbeddedFontFallbacks(_pdfFontFallbacks);

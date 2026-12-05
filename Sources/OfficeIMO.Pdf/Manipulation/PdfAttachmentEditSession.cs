@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Mutable attachment collection used by one existing-document attachment edit.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAttachmentEditSession {
     private readonly List<PdfEmbeddedFile> _attachments;
     private readonly List<PdfAttachmentSourceIdentity> _sourceIdentities;

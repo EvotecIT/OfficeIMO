@@ -143,7 +143,7 @@ public sealed class PdfProductionPreflightTests {
 
     [Fact]
     public void DisplayProfileDoesNotSatisfyPrintOutputIntent() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(paragraph => paragraph.AddText("Screen profile"))
             .ToBytes();
 
@@ -155,7 +155,7 @@ public sealed class PdfProductionPreflightTests {
 
     [Fact]
     public void PdfX4CandidateRejectsRgbPrintOutputIntent() {
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(paragraph => paragraph.AddText("Output profile")).ToBytes();
         byte[] rgbPrintProfile = IccMabTestProfiles.CreateRgbXyz16OutputDeviceWithDistinctOutputIntents();
         byte[] rewritten = PdfDocumentObjectGraphRewriter.Rewrite(bytes, null, null, (objects, security) => {
@@ -594,7 +594,7 @@ public sealed class PdfProductionPreflightTests {
 
     [Fact]
     public void GeneralPrintRejectsOutputIntentWithoutSubtype() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(paragraph => paragraph.AddText("Print source")).ToBytes();
         byte[] altered = PdfDocumentObjectGraphRewriter.Rewrite(source, null, null, (objects, security) => {
             PdfDictionary catalog = Assert.IsType<PdfDictionary>(Assert.Single(objects.Values,

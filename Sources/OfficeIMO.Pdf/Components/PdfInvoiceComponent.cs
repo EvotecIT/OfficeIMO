@@ -51,6 +51,7 @@ public sealed class PdfInvoiceLine {
 }
 
 /// <summary>A deterministic invoice recipe implemented over flow paragraphs and tables.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfInvoiceComponent : IPdfComponent {
     private static readonly string[] InvoiceHeaders = { "Description", "Quantity", "Unit price", "Tax", "Total" };
     private readonly PdfInvoiceLine[] _lines;

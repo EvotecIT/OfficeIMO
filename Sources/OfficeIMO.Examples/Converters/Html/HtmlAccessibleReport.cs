@@ -12,7 +12,7 @@ internal static partial class Html {
         var options = new HtmlPdfExportOptions {
             DefaultFontFamily = "Helvetica",
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = new PdfCreateOptions().UsePdfUa(profile, "en")
+            PdfOptions = new PdfCreateOptions().PdfUa(profile, "en")
                 .EmbedStandardFont(PdfStandardFont.Helvetica, regularFont, "Carlito")
                 .EmbedStandardFont(PdfStandardFont.HelveticaBold, boldFont, "Carlito Bold")
         };

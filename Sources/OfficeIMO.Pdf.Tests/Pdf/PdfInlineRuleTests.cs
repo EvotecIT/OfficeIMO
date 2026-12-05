@@ -26,7 +26,7 @@ public sealed class PdfInlineRuleTests {
     [Fact]
     public void FillRuleConsumesOnlyTheWidthAfterLeadingTextAndWrapsFollowingText() {
         byte[] bytes = Create(100D).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("LEAD"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Normal("TAIL")
+            PdfTextRun.Create("LEAD"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Create("TAIL")
         }), style: Style()).ToBytes();
         var band = Assert.Single(ReadBands(bytes));
         using var pdf = PdfPigDocument.Open(bytes);
@@ -72,7 +72,7 @@ public sealed class PdfInlineRuleTests {
         var original = new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor, maximumWidth: global::OfficeIMO.OfficeLength.Points(40D), baselineOffset: global::OfficeIMO.OfficeLength.Points(3D));
         var decorated = original.WithAdditionalBand(.75D, AdditionalColor, baselineOffset: -4D);
         PdfDocument Render(PdfInlineRule rule) => Create(60D).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("A"), PdfTextRun.Inline(rule), PdfTextRun.Normal("\nB")
+            PdfTextRun.Create("A"), PdfTextRun.Inline(rule), PdfTextRun.Create("\nB")
         }), style: Style());
 
         byte[] originalBytes = Render(original).ToBytes();
@@ -101,9 +101,9 @@ public sealed class PdfInlineRuleTests {
         var original = new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor, baselineOffset: global::OfficeIMO.OfficeLength.Points(3D));
         var decorated = original.WithAdditionalBand(.75D, AdditionalColor, baselineOffset: -40D);
         byte[] Render(PdfInlineRule rule) => Create(60D).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("0123456789"),
-            PdfTextRun.Inline(rule, PdfTextRun.Normal(string.Empty, fontSize: global::OfficeIMO.OfficeLength.Points(24D))),
-            PdfTextRun.Normal("\nB")
+            PdfTextRun.Create("0123456789"),
+            PdfTextRun.Inline(rule, PdfTextRun.Create(string.Empty, fontSize: global::OfficeIMO.OfficeLength.Points(24D))),
+            PdfTextRun.Create("\nB")
         }), style: Style()).ToBytes();
 
         byte[] bytes = Render(decorated);
@@ -155,11 +155,11 @@ public sealed class PdfInlineRuleTests {
     public void ZeroRemainingWidthRetainsSourceMetricsAndReferenceWithoutPaintingInk() {
         var document = Create(60D);
         var note = document.Content.DefineFootnote(body => body.AddParagraph("Note", style: Style()));
-        var source = PdfTextRun.Normal(string.Empty).WithFootnoteReference(note);
+        var source = PdfTextRun.Create(string.Empty).WithFootnoteReference(note);
         document.Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("0123456789"),
+            PdfTextRun.Create("0123456789"),
             PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor), source),
-            PdfTextRun.Normal("\nB")
+            PdfTextRun.Create("\nB")
         }), style: Style());
         byte[] bytes = document.ToBytes();
         using var actual = PdfPigDocument.Open(bytes);
@@ -180,8 +180,8 @@ public sealed class PdfInlineRuleTests {
         var style = Style();
         style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(60D), alignment));
         byte[] bytes = Create(100D).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("A"), PdfTextRun.Tab(),
-            PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Normal("TAIL")
+            PdfTextRun.Create("A"), PdfTextRun.Tab(),
+            PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Create("TAIL")
         }), style: style).ToBytes();
         var band = Assert.Single(ReadBands(bytes));
         Assert.Equal(expectedX, band.X, 3);
@@ -202,7 +202,7 @@ public sealed class PdfInlineRuleTests {
     [InlineData(true)]
     public void AutomaticTableAndRowWidthsDoNotExpandFlexibleRulesDuringIntrinsicMeasurement(bool importedGrid) {
         PdfTextRun[] tableRuns = {
-            PdfTextRun.Normal("A\t"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Normal("B")
+            PdfTextRun.Create("A\t"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)), PdfTextRun.Create("B")
         };
         var document = Create(100D);
         document.Table(new[] { new[] { PdfTableCell.RichTextCell(tableRuns) } }, style: new PdfTableStyle {
@@ -212,7 +212,7 @@ public sealed class PdfInlineRuleTests {
         });
         document.Content.Row(row => row
             .AutoColumn(column => column.AddParagraph(p => p.AddRuns(new[] {
-                PdfTextRun.Normal("C"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor))
+                PdfTextRun.Create("C"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor))
             }), style: Style()))
             .RelativeColumn(column => column.AddParagraph("D", style: Style())));
         byte[] bytes = document.ToBytes();
@@ -232,7 +232,7 @@ public sealed class PdfInlineRuleTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NoWrapTableCellsStillResolveRulesAgainstTheirPhysicalFrame(bool paragraphCell) {
-        PdfTextRun[] runs = { PdfTextRun.Normal("A"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)) };
+        PdfTextRun[] runs = { PdfTextRun.Create("A"), PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)) };
         var cell = (paragraphCell
             ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(10D)) })
             : PdfTableCell.RichTextCell(runs)).WithNoWrap();
@@ -248,7 +248,7 @@ public sealed class PdfInlineRuleTests {
     [Fact]
     public void PageContinuationRetainsTheFlexibleSourceAndItsLargeFontLineBox() {
         byte[] Render(bool rule) {
-            var source = PdfTextRun.Normal("R", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Helvetica);
+            var source = PdfTextRun.Create("R", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Helvetica);
             var document = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
                     Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(140D), global::OfficeIMO.OfficeLength.Points(80D)),
@@ -257,10 +257,10 @@ public sealed class PdfInlineRuleTests {
                 DefaultFont = PdfStandardFont.Courier, CompressContentStreams = false
             });
             return document.Paragraph(p => p.AddRuns(new[] {
-                PdfTextRun.Normal("A\n", fontSize: global::OfficeIMO.OfficeLength.Points(8D)),
+                PdfTextRun.Create("A\n", fontSize: global::OfficeIMO.OfficeLength.Points(8D)),
                 rule ? PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor)
                     .WithAdditionalBand(.75D, AdditionalColor, baselineOffset: -2D), source) : source,
-                PdfTextRun.Normal("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8D))
+                PdfTextRun.Create("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8D))
             }), style: new PdfParagraphStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Multiple(1.4D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
             }).ToBytes();
@@ -335,10 +335,10 @@ public sealed class PdfInlineRuleTests {
     }
 
     private static byte[] RenderFontMetrics(string frame, bool rule) {
-        var source = PdfTextRun.Normal(rule ? string.Empty : "R", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Helvetica);
+        var source = PdfTextRun.Create(rule ? string.Empty : "R", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Helvetica);
         source.IsLineBoxStrut = rule;
         PdfTextRun[] runs = { rule ? PdfTextRun.Inline(new PdfInlineRule(global::OfficeIMO.OfficeLength.Points(.5D), RuleColor, global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(3D)), source) : source,
-            PdfTextRun.Normal("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8D)) };
+            PdfTextRun.Create("\nB", fontSize: global::OfficeIMO.OfficeLength.Points(8D)) };
         var document = Create(100D);
         var style = new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Multiple(1.4D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) };
         if (frame == "flow") document.Paragraph(p => p.AddRuns(runs), style: style);

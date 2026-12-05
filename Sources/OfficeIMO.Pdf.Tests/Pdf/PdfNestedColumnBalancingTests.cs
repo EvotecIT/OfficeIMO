@@ -133,7 +133,7 @@ public sealed class PdfNestedColumnBalancingTests {
 
     [Fact]
     public void Columns_NestedRowKeepRulesUseTheContentHeightAfterContainerPadding() {
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, 16).Select(index => $"Marker{index:D3}"))) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, 16).Select(index => $"Marker{index:D3}"))) };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false, keepTogether: true) });
         var panel = PanelStyle(); panel.PaddingY = global::OfficeIMO.OfficeLength.Points(20);

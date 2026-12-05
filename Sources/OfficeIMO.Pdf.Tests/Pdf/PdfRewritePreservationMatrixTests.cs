@@ -17,7 +17,7 @@ public class PdfRewritePreservationMatrixTests {
                 _ => throw new InvalidOperationException("Synthetic matrix failure.")) {
                 ExpectedClassification = PdfRewritePreservationMatrixClassification.OperationFailed
             }
-            .WithSourceFeatures("diagnostics");
+            .SourceFeatures("diagnostics");
 
         PdfRewritePreservationMatrixReport report = PdfRewritePreservationMatrix.AssertExpected(
             premiumScenarios.Concat(new[] { operationFailed }));

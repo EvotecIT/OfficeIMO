@@ -28,7 +28,7 @@ public sealed class PdfRunSpacingFontTrackingTests {
         Assert.All(letters, letter => Assert.Equal(letters[0].StartBaseLine.Y, letter.StartBaseLine.Y, 3));
         double chosenSize = letters[0].FontSize;
         using var probe = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p =>
-            p.AddRuns(new[] { Run(chosenSize), PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(chosenSize)) })).ToBytes());
+            p.AddRuns(new[] { Run(chosenSize), PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(chosenSize)) })).ToBytes());
         var painted = probe.GetPage(1).Letters;
         double width = painted.Single(letter => letter.Value == "X").StartBaseLine.X - painted[0].StartBaseLine.X;
         Assert.InRange(width, 99.9D, 100.02D);
@@ -43,7 +43,7 @@ public sealed class PdfRunSpacingFontTrackingTests {
         var options = TrackingOptions(-100, 0);
         var run = new PdfTextRun("AA BB", fontSize: global::OfficeIMO.OfficeLength.Points(12D), underlineStyle: OfficeIMO.Drawing.OfficeTextDecorationStyle.Words)
             .WithHorizontalTextScaling(scale).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
-        var runs = new[] { run, PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) };
+        var runs = new[] { run, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) };
         var document = PdfDocument.Create(options);
         if (positioned) document.Canvas(canvas => canvas.PositionedText(runs, PdfCanvasTextStructureRole.Paragraph,
             40D, 40D, 400D, 40D, fontSize: 12D, fontMetricScale: 0.75D));
@@ -92,7 +92,7 @@ public sealed class PdfRunSpacingFontTrackingTests {
             options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "TrackedSpacing");
             var run = new PdfTextRun("AABB", fontSize: global::OfficeIMO.OfficeLength.Points(12D));
             if (styled) run = run.WithHorizontalTextScaling(scale).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
-            var runs = new[] { run, PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) };
+            var runs = new[] { run, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) };
             PdfDocument document = PdfDocument.Create(options);
             if (positioned) document.Canvas(canvas => canvas.PositionedText(runs, PdfCanvasTextStructureRole.Paragraph,
                 40D, 40D, 400D, 40D, fontSize: 12D, fontMetricScale: 0.75D));

@@ -757,7 +757,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         const string marker = "Scaled user unit text";
         byte[] source = WithUserUnit(
             CreateDocument()
-                .Paragraph(paragraph => paragraph.AddText(marker).SetFontSize(global::OfficeIMO.OfficeLength.Points(10D)))
+                .Paragraph(paragraph => paragraph.AddText(marker).FontSize(global::OfficeIMO.OfficeLength.Points(10D)))
                 .ToBytes(),
             2D);
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
@@ -807,9 +807,9 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         const string secondMarker = "Second page typography";
         byte[] source = WithPageUserUnit(
             CreateDocument()
-                .Paragraph(paragraph => paragraph.AddText(firstMarker).SetFontSize(global::OfficeIMO.OfficeLength.Points(10D)))
+                .Paragraph(paragraph => paragraph.AddText(firstMarker).FontSize(global::OfficeIMO.OfficeLength.Points(10D)))
                 .PageBreak()
-                .Paragraph(paragraph => paragraph.AddText(secondMarker).SetFontSize(global::OfficeIMO.OfficeLength.Points(10D)))
+                .Paragraph(paragraph => paragraph.AddText(secondMarker).FontSize(global::OfficeIMO.OfficeLength.Points(10D)))
                 .ToBytes(),
             pageNumber: 2,
             userUnit: 2D);

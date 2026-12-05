@@ -199,7 +199,7 @@ public sealed class PdfTextFallbackPlan {
 
     private static PdfTextRun CreateStyledRun(string text, PdfStandardFont font, PdfTextRun? styleTemplate) {
         if (styleTemplate == null) {
-            return PdfTextRun.Normal(text, standardFont: font);
+            return PdfTextRun.Create(text, standardFont: font);
         }
 
         bool keepLink = !string.IsNullOrWhiteSpace(text) &&
@@ -230,7 +230,7 @@ public sealed class PdfTextFallbackPlan {
     private static PdfTextRun CreateStyledNamedRun(string text, string fontFamily, PdfTextRun? styleTemplate) {
         fontFamily = OfficeIMO.Drawing.OfficeFontFamilyParser.SerializeLiteral(fontFamily);
         if (styleTemplate == null) {
-            return PdfTextRun.Normal(text, fontFamily: fontFamily);
+            return PdfTextRun.Create(text, fontFamily: fontFamily);
         }
 
         bool keepLink = !string.IsNullOrWhiteSpace(text) &&
@@ -261,7 +261,7 @@ public sealed class PdfTextFallbackPlan {
 
     private static PdfTextRun CreateStyledLayoutRun(string text, PdfTextRun? styleTemplate) {
         if (styleTemplate == null) {
-            return PdfTextRun.Normal(text);
+            return PdfTextRun.Create(text);
         }
 
         return new PdfTextRun(

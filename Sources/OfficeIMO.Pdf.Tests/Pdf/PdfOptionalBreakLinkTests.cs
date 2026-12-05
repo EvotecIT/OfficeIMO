@@ -58,7 +58,7 @@ public sealed class PdfOptionalBreakLinkTests {
         const string uri = "https://example.test/identifier";
         var document = PdfDocument.Create(new PdfCreateOptions {
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
-        }.UseTextFallbacks());
+        }.TextFallbacks());
         document.Paragraph(paragraph => {
             if (namedDestination) {
                 paragraph.AddBookmarkLink("\u200B", "details", contents: "Separator");

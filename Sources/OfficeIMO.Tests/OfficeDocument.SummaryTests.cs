@@ -141,7 +141,7 @@ public sealed class OfficeDocumentSummaryTests {
         try {
             string path = Path.Combine(root, "protected.pdf");
             using (var document = PdfDocument.Create(new PdfCreateOptions()
-                .SetEncryption(new PdfStandardEncryptionOptions("synthetic-open")))) {
+                .Encryption(new PdfStandardEncryptionOptions("synthetic-open")))) {
                 document.Compose(builder => builder.Content(content => content.AddParagraph("Protected inspection")));
                 document.Save(path, new PdfSaveOptions { AllowLoss = true });
             }

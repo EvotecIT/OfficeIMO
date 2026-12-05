@@ -201,9 +201,9 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .TaggedPdfCatalogMarkers()
             .Paragraph(paragraph => {
-                paragraph.AddText("Underlined").SetUnderline();
+                paragraph.AddText("Underlined").Underline();
                 paragraph.AddText(" ");
-                paragraph.AddText("Strike").SetStrikethrough();
+                paragraph.AddText("Strike").Strikethrough();
             })
             .ToBytes();
 
@@ -219,7 +219,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                 CompressContentStreams = false
             })
             .TaggedPdfCatalogMarkers()
-            .Paragraph(paragraph => paragraph.AddText("Highlighted text").SetBackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)))
+            .Paragraph(paragraph => paragraph.AddText("Highlighted text").BackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(pdf);
@@ -236,7 +236,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .Paragraph(paragraph => {
                 paragraph.AddText("Value ");
-                paragraph.AddLink("2", "https://officeimo.net/sup", underline: false).SetSuperscript();
+                paragraph.AddLink("2", "https://officeimo.net/sup", underline: false).Superscript();
                 paragraph.AddText(" normal");
             })
             .ToBytes();

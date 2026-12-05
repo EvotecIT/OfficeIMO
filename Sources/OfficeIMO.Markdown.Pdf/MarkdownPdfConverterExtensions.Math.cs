@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PdfTextRun = OfficeIMO.Pdf.PdfTextRun;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Markdown.Pdf;
 
@@ -46,7 +47,7 @@ public static partial class MarkdownPdfConverterExtensions {
                     (string.IsNullOrWhiteSpace(error) ? "." : ": " + error);
             } else {
                 try {
-                    pdfOptions.UseRenderingProfile(new OfficeRenderingProfile("officeimo-markdown-math", fonts), OfficeRenderingProfileApplyMode.Overlay);
+                    pdfOptions.RenderingProfile(new OfficeRenderingProfile("officeimo-markdown-math", fonts), OfficeRenderingProfileApplyMode.Overlay);
                 } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException) {
                     reason = "The mathematical font could not be registered with the PDF options: " + ex.Message;
                 }

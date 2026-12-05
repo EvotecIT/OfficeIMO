@@ -1,5 +1,6 @@
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfHeaderBuilder {
     /// <summary>Composes bounded header content without an additional gap from the body.</summary>
     public PdfHeaderBuilder Content(Action<PdfContentBuilder> build, global::OfficeIMO.OfficeLength distanceFromEdge) =>

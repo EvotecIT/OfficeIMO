@@ -17,34 +17,34 @@ namespace OfficeIMO.Examples.Pdf {
                     })
                 .AddParagraph(p => {
                     p.AddText("Normal ");
-                    p.AddText("Bold ").SetBold();
-                    p.AddText("Italic ").SetItalic();
-                    p.AddText("Bold").SetBold();
-                    p.AddText(" Italic ").SetItalic();
-                    p.AddText("Underline ").SetUnderline();
+                    p.AddText("Bold ").Bold();
+                    p.AddText("Italic ").Italic();
+                    p.AddText("Bold").Bold();
+                    p.AddText(" Italic ").Italic();
+                    p.AddText("Underline ").Underline();
                 })
                 .AddParagraph(p => {
                     p.AddText("Colors: ");
-                    p.AddText("Red ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(200,0,0));
-                    p.AddText("Blue ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(20,90,180));
-                    p.AddText("Green").SetColor(global::OfficeIMO.OfficeColor.FromRgb(0,128,0));
+                    p.AddText("Red ").Color(global::OfficeIMO.OfficeColor.FromRgb(200,0,0));
+                    p.AddText("Blue ").Color(global::OfficeIMO.OfficeColor.FromRgb(20,90,180));
+                    p.AddText("Green").Color(global::OfficeIMO.OfficeColor.FromRgb(0,128,0));
                 })
                 .AddParagraph(p => {
                     p.AddText("Combinations: ");
-                    p.AddText("Bold ").SetBold();
-                    p.AddText("Italic ").SetItalic();
-                    p.AddText("Underlined ").SetUnderline();
-                    p.AddText("Bold ").SetBold();
-                    p.AddText("Italic ").SetItalic();
-                    p.AddText("Underlined ").SetUnderline();
+                    p.AddText("Bold ").Bold();
+                    p.AddText("Italic ").Italic();
+                    p.AddText("Underlined ").Underline();
+                    p.AddText("Bold ").Bold();
+                    p.AddText("Italic ").Italic();
+                    p.AddText("Underlined ").Underline();
                 })
                 .AddParagraph(p => {
                     p.AddText("Stateful toggles: ");
-                    p.AddText("bold on ").SetBold();
+                    p.AddText("bold on ").Bold();
                     p.AddText("bold off ");
-                    p.AddText("italic on ").SetItalic();
+                    p.AddText("italic on ").Italic();
                     p.AddText("italic off ");
-                    p.AddText("ul on ").SetUnderline();
+                    p.AddText("ul on ").Underline();
                     p.AddText("ul off");
                 })
                 .HR(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))

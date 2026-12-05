@@ -25,10 +25,10 @@ public class PdfTableAutoFitRunFontTests {
             options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
                 new PdfEmbeddedFontFallbackCandidate("Emoji", emojiFont)
             }));
-            run = PdfTextRun.Normal("AB" + ComputerText);
+            run = PdfTextRun.Create("AB" + ComputerText);
         } else {
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji", emojiFont, emojiFont, emojiFont, emojiFont));
-            run = PdfTextRun.Normal(ComputerText, fontFamily: "Emoji");
+            run = PdfTextRun.Create(ComputerText, fontFamily: "Emoji");
         }
 
         PdfTableCell[][] rows = { new[] { PdfTableCell.RichTextCell(new[] { run }) } };
@@ -60,7 +60,7 @@ public class PdfTableAutoFitRunFontTests {
             }));
 
         byte[] pdf = PdfDocument.Create(document => document.Page(page => page.Content(content =>
-            content.Item(item => item.AddTable(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Normal("AZ") }) } },
+            content.Item(item => item.AddTable(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("AZ") }) } },
                 global::OfficeIMO.OfficeAlignment.Left)))), options).ToBytes();
 
         using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);

@@ -13,9 +13,9 @@ public partial class PdfFontFamilyTests {
             .UseFontFamily(new PdfEmbeddedFontFamily("Single Face", regular))
             .Paragraph(paragraph => {
                 paragraph.AddText("Plain ");
-                paragraph.AddText("Slanted ").SetItalic();
-                paragraph.AddText("Heavy ").SetBold();
-                paragraph.AddText("Both").SetBold().SetItalic();
+                paragraph.AddText("Slanted ").Italic();
+                paragraph.AddText("Heavy ").Bold();
+                paragraph.AddText("Both").Bold().Italic();
             })
             .ToBytes();
 

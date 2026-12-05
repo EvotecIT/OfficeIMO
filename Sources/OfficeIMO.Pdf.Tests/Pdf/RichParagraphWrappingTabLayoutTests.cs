@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void WrapRichRuns_PreservesLeadingTabOnEmptyLine() {
             var result = InvokeWrapRichRuns(new[] {
                 PdfTextRun.Tab(),
-                PdfTextRun.Normal("Indented")
+                PdfTextRun.Create("Indented")
             }, 200, 12, PdfStandardFont.Helvetica);
 
             var line = Assert.Single(ExtractLines(result));

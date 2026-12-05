@@ -28,6 +28,7 @@ using OfficeIMO.Word.Pdf;
 using DrawingCore = OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -256,7 +257,7 @@ public sealed class PdfConversionScenarioManifestTests {
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     }
                 }
-                .UseRenderingProfile(renderingProfile);
+                .RenderingProfile(renderingProfile);
             pdf = PdfCore.PdfDocument.Create(pdfOptions)
                 .UseFontFamily("OfficeIMO Multilingual", fontPath)
                 .Header(header => header.Text("Q2 multilingual revenue report"))
@@ -691,12 +692,12 @@ public sealed class PdfConversionScenarioManifestTests {
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
             .EmbedStandardFont(PdfCore.PdfStandardFont.Helvetica, trueTypeBytes, "OfficeIMO Provider TrueType")
             .EmbedStandardFont(PdfCore.PdfStandardFont.TimesRoman, cffBytes, "OfficeIMO Provider CFF")
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
 
         byte[] pdf = PdfCore.PdfDocument.Create(options)
             .H1("Provider Shaped Text Gate")
             .Paragraph(paragraph => paragraph.AddText(complexText))
-            .Paragraph(paragraph => paragraph.AddText("office").SetStandardFont(PdfCore.PdfStandardFont.TimesRoman))
+            .Paragraph(paragraph => paragraph.AddText("office").StandardFont(PdfCore.PdfStandardFont.TimesRoman))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(pdf);
@@ -1726,7 +1727,7 @@ public sealed class PdfConversionScenarioManifestTests {
 
     [Fact]
     public void PdfStandardSecurityRoundtrip_ProducesManifestedReviewProof() {
-        byte[] encrypted = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] encrypted = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions().Encryption("open", "owner"))
             .Meta(title: "PDF Standard Security Gate", author: "OfficeIMO")
             .H1("PDF Standard Security Gate")
             .Paragraph(paragraph => paragraph.AddText("Credential protected marker"))

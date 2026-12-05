@@ -15,7 +15,7 @@ public sealed class OfficeConverterRegistrationTests {
         const string password = "synthetic-rtf-password";
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Rtf, output, OfficeDocumentFormat.Pdf,
             new OfficeConversionOptions { CompressPdfOutput = compress, RegisteredSettings = new OfficeWorkflowRouteSettings {
-                Rtf = new RtfPdfExportOptions { PdfOptions = new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(password)) }
+                Rtf = new RtfPdfExportOptions { PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(password)) }
             } });
         Assert.Equal(1, report.ItemsWritten);
         Assert.Equal(compress, report.Diagnostics.Any(item => item.Code == OfficeDiagnosticCodes.PdfOutputCompressed));

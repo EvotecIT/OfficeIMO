@@ -11,7 +11,7 @@ public partial class PdfComplianceAnalyzerTests {
             FileVersion = PdfFileVersion.Pdf17,
             Language = "en-US",
             IncludeStandardFontToUnicodeMaps = true
-        }.SetPdfUaIdentification();
+        }.PdfUaIdentification();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfUa1, options);
 
@@ -60,7 +60,7 @@ public partial class PdfComplianceAnalyzerTests {
             Language = language,
             IncludeStandardFontToUnicodeMaps = true
         }
-            .SetPdfUaIdentification()
+            .PdfUaIdentification()
             .EnableTaggedPdfCatalogMarkers();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfUa1, options);
@@ -78,7 +78,7 @@ public partial class PdfComplianceAnalyzerTests {
             Language = "en-US",
             IncludeStandardFontToUnicodeMaps = true
         }
-            .SetPdfUaIdentification()
+            .PdfUaIdentification()
             .EnableTaggedPdfCatalogMarkers();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfUa1, options);
@@ -145,7 +145,7 @@ public partial class PdfComplianceAnalyzerTests {
             ViewerPreferences = new PdfViewerPreferencesOptions {
                 DisplayDocTitle = true
             }
-        }.SetPdfUaIdentification();
+        }.PdfUaIdentification();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfUa1, options);
 

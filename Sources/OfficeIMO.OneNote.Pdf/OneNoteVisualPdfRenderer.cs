@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.OneNote.Pdf;
 
@@ -22,7 +23,7 @@ internal static class OneNoteVisualPdfRenderer {
         foreach (PageSnapshot snapshot in snapshots) fonts.AddRange(snapshot.Drawing.Fonts);
 
         cancellationToken.ThrowIfCancellationRequested();
-        effective.PdfOptions.UseRenderingProfile(new OfficeRenderingProfile(
+        effective.PdfOptions.RenderingProfile(new OfficeRenderingProfile(
             "onenote-visual-pages",
             fonts: fonts,
             textShapingProvider: effective.PageRendering.TextShapingProvider,

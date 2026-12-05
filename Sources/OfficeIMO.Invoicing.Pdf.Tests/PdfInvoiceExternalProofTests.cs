@@ -29,10 +29,10 @@ public sealed class PdfInvoiceExternalProofTests {
         Assert.NotNull(fontPath);
         byte[] font = File.ReadAllBytes(fontPath!);
         var options = new PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true };
-        options.UsePdfA(archival)
+        options.PdfA(archival)
             .EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
-        if (accessible) options.UsePdfUa();
+        if (accessible) options.PdfUa();
 
         byte[] pdf = snapshot.ToPdfBytes(options);
         PdfDocumentInfo info = PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect();
@@ -90,9 +90,9 @@ public sealed class PdfInvoiceExternalProofTests {
         else amount.Value = "101.00";
 
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
-        var options = new PdfCreateOptions().UseFacturX(Encoding.UTF8.GetBytes(xml.ToString()),
+        var options = new PdfCreateOptions().FacturX(Encoding.UTF8.GetBytes(xml.ToString()),
                 textFallbacks: PdfTextFallbackFeatures.None)
-            .UsePdfA(PdfComplianceProfile.PdfA3B)
+            .PdfA(PdfComplianceProfile.PdfA3B)
             .SetEmbeddedFileModificationDate("factur-x.xml", DateTimeOffset.UtcNow)
             .EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif");
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => {
@@ -119,9 +119,9 @@ public sealed class PdfInvoiceExternalProofTests {
             Assert.Single(totals.Elements(ram + "DuePayableAmount")).Value);
 
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
-        var options = new PdfCreateOptions().UseFacturX(Encoding.UTF8.GetBytes(xml.ToString()),
+        var options = new PdfCreateOptions().FacturX(Encoding.UTF8.GetBytes(xml.ToString()),
                 textFallbacks: PdfTextFallbackFeatures.None)
-            .UsePdfA(PdfComplianceProfile.PdfA3B)
+            .PdfA(PdfComplianceProfile.PdfA3B)
             .SetEmbeddedFileModificationDate("factur-x.xml", DateTimeOffset.UtcNow)
             .EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif");
         PdfDocument document = PdfDocument.Create(options);
@@ -140,7 +140,7 @@ public sealed class PdfInvoiceExternalProofTests {
         PdfComplianceProfile archival, string expectedProfile, string wrongProfile) {
         var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
             InvoiceSyntax.Cii, InvoiceProfile.En16931);
-        var options = new PdfCreateOptions().UsePdfA(archival);
+        var options = new PdfCreateOptions().PdfA(archival);
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");

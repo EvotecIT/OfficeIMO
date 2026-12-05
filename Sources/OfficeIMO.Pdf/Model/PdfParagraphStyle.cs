@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes layout options for rich paragraph rendering.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public class PdfParagraphStyle {
     /// <summary>Absolute page content bound to the first laid-out line, after pagination.</summary>
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }

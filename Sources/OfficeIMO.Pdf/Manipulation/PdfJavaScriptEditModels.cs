@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Transactional collection editor for named document-level JavaScript actions.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfJavaScriptEditSession {
     private readonly List<EditCommand> _commands = new List<EditCommand>();
     private readonly List<string> _operations = new List<string>();

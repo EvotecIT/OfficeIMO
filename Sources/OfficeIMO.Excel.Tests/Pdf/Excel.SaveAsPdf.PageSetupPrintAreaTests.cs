@@ -299,7 +299,7 @@ public partial class Excel {
 
             var options = new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false
-            }.UseRenderingProfile(OfficeRenderingProfile.Managed);
+            }.RenderingProfile(OfficeRenderingProfile.Managed);
             options.PdfOptions!.PageSetup.Size = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
 
             bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

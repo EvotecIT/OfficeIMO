@@ -79,6 +79,7 @@ public sealed class PdfReviewPageComparison {
 }
 
 /// <summary>Bounded comparison settings that reuse the existing alignment and visual contracts.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfReviewComparisonOptions {
     /// <summary>Rendered-page matching settings. RenderScale and Background must match Visual settings.</summary>
     public PdfPageChangeOptions PageAlignment { get; set; } = new PdfPageChangeOptions();

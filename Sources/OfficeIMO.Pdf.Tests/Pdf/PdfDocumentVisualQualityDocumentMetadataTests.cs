@@ -138,7 +138,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void OutputIntent_CanUseBuiltInSrgbProfileAndRemainRewriteSafe() {
-        var options = new PdfCreateOptions().SetSrgbOutputIntent();
+        var options = new PdfCreateOptions().SrgbOutputIntent();
         byte[] mutableProfileCopy = PdfIccProfiles.SrgbIec6196621;
         mutableProfileCopy[36] = 0;
 
@@ -185,7 +185,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         var gray = new PdfOutputIntent(grayProfile, "Gray profile");
         var cmyk = new PdfOutputIntent(cmykProfile, "CMYK profile");
-        var options = new PdfCreateOptions().SetSrgbOutputIntent();
+        var options = new PdfCreateOptions().SrgbOutputIntent();
         grayProfile[36] = 0;
 
         Assert.Equal(1, gray.ColorComponents);
@@ -199,7 +199,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Throws<ArgumentException>(() => new PdfOutputIntent(CreateMinimalIccProfile(), ""));
         Assert.Throws<ArgumentException>(() => new PdfOutputIntent(CreateMinimalIccProfile()) { Info = "" });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfOutputIntent(CreateMinimalIccProfile(), policy: (PdfOutputIntentPolicy)99));
-        Assert.NotNull(typeof(PdfCreateOptions).GetMethod("SetOutputIntent", new[] { typeof(byte[]), typeof(string) }));
+        Assert.NotNull(typeof(PdfCreateOptionsFluent).GetMethod("OutputIntent", new[] { typeof(PdfCreateOptions), typeof(byte[]), typeof(string) }));
         Assert.Null(typeof(PdfDocument).GetMethod("OutputIntent", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance));
     }
 
@@ -320,7 +320,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void CatalogView_CanBeEmittedClonedInspectedAndPreservedOnExtraction() {
         var options = new PdfCreateOptions()
-            .SetCatalogView(PdfCatalogPageMode.FullScreen, PdfCatalogPageLayout.TwoColumnLeft);
+            .CatalogView(PdfCatalogPageMode.FullScreen, PdfCatalogPageLayout.TwoColumnLeft);
 
         byte[] bytes = PdfDocument.Create(options)
             .CatalogPageMode(PdfCatalogPageMode.UseThumbs)
@@ -355,7 +355,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void OpenAction_CanBeEmittedClonedInspectedAndFilteredOnExtraction() {
-        var options = new PdfCreateOptions().SetOpenAction(pageNumber: 2, destinationTop: 700D);
+        var options = new PdfCreateOptions().OpenAction(pageNumber: 2, destinationTop: 700D);
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(p => p.AddText("First page."))
@@ -405,7 +405,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void OpenAction_CanEmitFitAndFitHorizontalDestinations() {
-        byte[] fitBytes = PdfDocument.Create(new PdfCreateOptions().SetOpenAction(destinationMode: PdfOpenActionDestinationMode.Fit))
+        byte[] fitBytes = PdfDocument.Create(new PdfCreateOptions().OpenAction(destinationMode: PdfOpenActionDestinationMode.Fit))
             .Paragraph(p => p.AddText("Fit page."))
             .ToBytes();
         string fitRaw = Encoding.ASCII.GetString(fitBytes);
@@ -473,7 +473,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(320D, fitRectangleOpenAction.DestinationRight);
         Assert.Equal(640D, fitRectangleOpenAction.DestinationTop);
 
-        byte[] fitBoundingBoxBytes = PdfDocument.Create(new PdfCreateOptions().SetOpenAction(destinationMode: PdfOpenActionDestinationMode.FitBoundingBox))
+        byte[] fitBoundingBoxBytes = PdfDocument.Create(new PdfCreateOptions().OpenAction(destinationMode: PdfOpenActionDestinationMode.FitBoundingBox))
             .Paragraph(p => p.AddText("Fit bounding box page."))
             .ToBytes();
         string fitBoundingBoxRaw = Encoding.ASCII.GetString(fitBoundingBoxBytes);
@@ -697,8 +697,8 @@ public partial class PdfDocumentVisualQualityTests {
             .Header(header => header.Text("Pretty header"))
             .Paragraph(paragraph => {
                 paragraph.AddText("Pretty regular ");
-                paragraph.AddText("pretty bold ").SetBold();
-                paragraph.AddText("pretty italic").SetItalic();
+                paragraph.AddText("pretty bold ").Bold();
+                paragraph.AddText("pretty italic").Italic();
             })
             .Footer(footer => footer.Text("Pretty footer {page}/{pages}"))
             .ToBytes();

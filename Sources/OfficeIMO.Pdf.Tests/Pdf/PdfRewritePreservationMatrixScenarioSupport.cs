@@ -26,7 +26,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                         .AllowMetadataChanges("Title")
                         .RequireTextMarkers("PreservationMarker", "SecondPageMarker")
                 }
-                .WithSourceFeatures("metadata", "xmp", "attachments", "output-intents"),
+                .SourceFeatures("metadata", "xmp", "attachments", "output-intents"),
             new PdfRewritePreservationMatrixScenario(
                     "source-structure-drift-detected",
                     "ByteMutation",
@@ -34,7 +34,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => ReplaceFirstAscii(pdf, "/Type /XRef", "/Type /Xbad")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.PreservationFailed
                 }
-                .WithSourceFeatures("source-structure", "xref-stream", "object-stream", "incremental"),
+                .SourceFeatures("source-structure", "xref-stream", "object-stream", "incremental"),
             new PdfRewritePreservationMatrixScenario(
                     "optional-content-drift-detected",
                     "ByteMutation",
@@ -42,7 +42,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => ReplaceFirstAscii(pdf, "Print layer", "Proof layer")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.PreservationFailed
                 }
-                .WithSourceFeatures("optional-content", "layers", "ocg-order", "visibility-state"),
+                .SourceFeatures("optional-content", "layers", "ocg-order", "visibility-state"),
             new PdfRewritePreservationMatrixScenario(
                     "form-fill-safe",
                     "FormFill",
@@ -51,7 +51,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                         ["Name"] = "Visible Value",
                         ["Country"] = "PL"
                     }))
-                .WithSourceFeatures("forms", "text-field", "choice-field", "appearances"),
+                .SourceFeatures("forms", "text-field", "choice-field", "appearances"),
             new PdfRewritePreservationMatrixScenario(
                     "forms-full-rewrite-blocked",
                     "MetadataUpdate",
@@ -59,7 +59,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => PdfMetadataEditor.UpdateMetadata(pdf, title: "Blocked form rewrite")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.Blocked
                 }
-                .WithSourceFeatures("forms", "acroform", "widget-annotations"),
+                .SourceFeatures("forms", "acroform", "widget-annotations"),
             new PdfRewritePreservationMatrixScenario(
                     "tagged-full-rewrite-blocked",
                     "MetadataUpdate",
@@ -67,7 +67,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => PdfMetadataEditor.UpdateMetadata(pdf, title: "Blocked tagged rewrite")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.Blocked
                 }
-                .WithSourceFeatures("tagged-content", "structure-tree", "accessibility"),
+                .SourceFeatures("tagged-content", "structure-tree", "accessibility"),
             new PdfRewritePreservationMatrixScenario(
                     "active-content-full-rewrite-blocked",
                     "MetadataUpdate",
@@ -75,7 +75,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => PdfMetadataEditor.UpdateMetadata(pdf, title: "Blocked active rewrite")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.Blocked
                 }
-                .WithSourceFeatures("active-content", "page-actions", "javascript"),
+                .SourceFeatures("active-content", "page-actions", "javascript"),
             new PdfRewritePreservationMatrixScenario(
                     "signed-full-rewrite-blocked",
                     "MetadataUpdate",
@@ -83,7 +83,7 @@ internal static class PdfRewritePreservationMatrixScenarioSupport {
                     pdf => PdfMetadataEditor.UpdateMetadata(pdf, title: "Blocked")) {
                     ExpectedClassification = PdfRewritePreservationMatrixClassification.Blocked
                 }
-                .WithSourceFeatures("signature", "doc-mdp", "dss", "incremental")
+                .SourceFeatures("signature", "doc-mdp", "dss", "incremental")
         };
     }
 

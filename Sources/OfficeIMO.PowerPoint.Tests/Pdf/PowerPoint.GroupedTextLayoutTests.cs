@@ -87,7 +87,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
         byte[] svg = slide.ToImage(OfficeImageExportFormat.Svg, imageOptions).Bytes;
         var snapshot = slide.CreateVisualSnapshot(imageOptions);
         var text = Assert.Single(snapshot.TextSpans, span => span.Text == "INK");
-        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().UseRenderingProfile(profile));
+        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().RenderingProfile(profile));
         byte[] bytes = result.ToBytes();
         var canonicalPage = OfficeIMO.Pdf.PdfReadDocument.Open(bytes).Pages[0];
         var expectedText = Assert.Single(canonicalPage.GetTextSpans(), span => span.Text == "INK");
@@ -120,7 +120,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
         box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
         box.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/group");
         var group = slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
-        var options = new PowerPointPdfExportOptions().UseRenderingProfile(profile);
+        var options = new PowerPointPdfExportOptions().RenderingProfile(profile);
         using var before = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var original = before.GetPage(1).Letters[0];
         var transform = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");

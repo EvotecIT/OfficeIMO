@@ -360,7 +360,7 @@ namespace OfficeIMO.Excel.Pdf {
                     fontFamily: fontFamily,
                     underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
                     strikeStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
-                : new[] { PdfCore.PdfTextRun.Normal(text) };
+                : new[] { PdfCore.PdfTextRun.Create(text) };
 
             PdfCore.PdfTableCell cell = new PdfCore.PdfTableCell(
                 runs,

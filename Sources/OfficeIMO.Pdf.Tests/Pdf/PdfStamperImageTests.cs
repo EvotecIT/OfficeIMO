@@ -43,7 +43,7 @@ public partial class PdfStamperTests {
                 Width = global::OfficeIMO.OfficeLength.Points(8),
                 Height = global::OfficeIMO.OfficeLength.Points(8)
             }
-            .UsePageRange(2, 2));
+            .PageRange(2, 2));
 
         Assert.DoesNotContain("/OIMOStampIm1 Do", string.Join("\n", GetPageContentStreams(stamped, 1)));
         Assert.Contains("/OIMOStampIm1 Do", string.Join("\n", GetPageContentStreams(stamped, 2)));
@@ -57,7 +57,7 @@ public partial class PdfStamperTests {
         byte[] stamped = PdfStamper.StampImage(source, image, new PdfImageStampOptions {
             Width = global::OfficeIMO.OfficeLength.Points(12),
             Height = global::OfficeIMO.OfficeLength.Points(12)
-        }.UsePageRanges(PdfPageRange.ParseMany("1-2,2")));
+        }.PageRanges(PdfPageRange.ParseMany("1-2,2")));
 
         string firstPageStreams = string.Join("\n", GetPageContentStreams(stamped, 1));
         string secondPageStreams = string.Join("\n", GetPageContentStreams(stamped, 2));

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable list style for bullet and numbered list typography and rhythm.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfListStyle {
     private global::OfficeIMO.OfficeLength? _fontSize;
     private double? _lineHeight;

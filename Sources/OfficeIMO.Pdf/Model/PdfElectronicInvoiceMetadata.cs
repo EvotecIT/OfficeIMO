@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes Factur-X/ZUGFeRD XMP extension metadata for a generated e-invoice PDF.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfElectronicInvoiceMetadata {
     /// <summary>Factur-X/ZUGFeRD 2.1+ XMP namespace URI.</summary>
     public const string FacturXNamespaceUri = "urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#";

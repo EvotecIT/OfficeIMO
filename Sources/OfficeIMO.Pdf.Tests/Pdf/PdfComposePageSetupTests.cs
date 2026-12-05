@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void PdfOptionsPageSetupProperties_ApplyReusableValuesAndValidate() {
             var options = new PdfCreateOptions();
             options.PageSetup.Size = PdfPageSizes.A4.Landscape();
-            options.PageSetup.Margins.Set(PdfPageMargins.Moderate);
+            options.PageSetup.Margins(PdfPageMargins.Moderate);
 
             Assert.InRange(options.PageSetup.Size.Width.ToPoints(), 841.0, 843.0);
             Assert.InRange(options.PageSetup.Size.Height.ToPoints(), 594.0, 596.0);
@@ -180,13 +180,13 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void ComposePagePageSetup_ChangesOnlyThatPageGroupSnapshot() {
             var options = new PdfCreateOptions();
-            options.PageSetup.Footer.SetText("Document footer");
+            options.PageSetup.Footer.Text("Document footer");
             var doc = PdfDocument.Create(options);
 
             doc.Compose(c => {
                 c.Page(page => {
                     page.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                    page.PageSetup.Footer.SetText("Group footer");
+                    page.PageSetup.Footer.Text("Group footer");
                     page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("First group."))));
                 });
                 c.Page(page => page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Second group.")))));

@@ -17,7 +17,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(p => { p.AddText("Finding").SetBold(); p.AddLineBreak(); p.AddText("No critical issues detected."); })
+            .Paragraph(p => { p.AddText("Finding").Bold(); p.AddLineBreak(); p.AddText("No critical issues detected."); })
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

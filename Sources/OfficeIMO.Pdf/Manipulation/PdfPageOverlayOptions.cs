@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Controls placement of a source PDF page imported as a Form XObject onto target pages.</summary>
 /// <remarks>The overlay rectangle uses physical points (1/72 inch) in the target page's rotated, crop-normalized frame, with a bottom-left origin after /UserUnit scaling.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageOverlayOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }
@@ -104,7 +105,8 @@ public sealed class PdfPageOverlayOptions : IPdfOperationCancellation {
     public PdfLoadOptions? SourceReadOptions { get; set; }
 
     /// <summary>Sets the target pages from a rich page-selector expression.</summary>
-    public PdfPageOverlayOptions UseTargetPages(string selector) {
+    [PowerForge.Fluent.FluentMutator("TargetPages")]
+    internal PdfPageOverlayOptions UseTargetPages(string selector) {
         TargetPages = OfficePageSelector.Parse(selector);
         return this;
     }

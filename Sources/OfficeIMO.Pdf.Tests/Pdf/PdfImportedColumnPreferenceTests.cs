@@ -8,7 +8,7 @@ public class PdfImportedColumnPreferenceTests {
     [Fact]
     public void ImportedContentMinimumHandlesManyBreaksAcrossFormattedRuns() {
         PdfTextRun[] runs = Enumerable.Range(0, 256)
-            .Select(index => index % 2 == 0 ? PdfTextRun.Normal("a-") : PdfTextRun.Bolded("a-"))
+            .Select(index => index % 2 == 0 ? PdfTextRun.Create("a-") : PdfTextRun.Create("a-").Bold())
             .ToArray();
         var style = new PdfTableStyle {
             HeaderRowCount = 0, AutoFitColumns = true, AutoFitWidthUsesContentMinimum = true,
@@ -180,9 +180,9 @@ public class PdfImportedColumnPreferenceTests {
             leftText = "AB";
             minimumContentWidth = 60D;
             leftCell = new PdfTableCell(new[] {
-                PdfTextRun.Normal("A"),
+                PdfTextRun.Create("A"),
                 PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(minimumContentWidth), global::OfficeIMO.OfficeLength.Points(8D), background: global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .5D, .8D))),
-                PdfTextRun.Normal("B")
+                PdfTextRun.Create("B")
             });
         } else {
             leftText = "ABCDEFGHIJ";

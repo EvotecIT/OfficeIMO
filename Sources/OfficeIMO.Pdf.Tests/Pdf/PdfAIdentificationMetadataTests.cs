@@ -11,7 +11,7 @@ public class PdfAIdentificationMetadataTests {
     public void CombinedArchivalAccessibilityMetadataDeclaresOneSchemaBag(bool invoiceMetadata) {
         var options = new PdfCreateOptions().ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B)
             .ConfigurePdfUaGroundwork();
-        if (invoiceMetadata) options.SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("BASIC"));
+        if (invoiceMetadata) options.ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("BASIC"));
         byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddText("Metadata contract")).ToBytes();
         var xml = System.Xml.Linq.XDocument.Parse(PdfInspector.Inspect(bytes).XmpMetadata!.RawXml!);
         System.Xml.Linq.XNamespace extension = "http://www.aiim.org/pdfa/ns/extension/";
@@ -30,7 +30,7 @@ public class PdfAIdentificationMetadataTests {
     [Fact]
     public void PdfAIdentification_CanBeEmittedInXmpWithoutFormalComplianceProfile() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "b");
+            .PdfAIdentification(3, "b");
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfAIdentification(3, "B")
@@ -126,7 +126,7 @@ public class PdfAIdentificationMetadataTests {
 
     [Fact]
     public void PdfAFluentHelper_EnablesStrictArchivalDefaults() {
-        var defaultOptions = new PdfCreateOptions().UsePdfA();
+        var defaultOptions = new PdfCreateOptions().PdfA();
         PdfCreateOptions defaultClone = defaultOptions.Clone();
 
         Assert.Equal(PdfComplianceProfile.PdfA3B, defaultClone.ComplianceProfile);
@@ -135,10 +135,10 @@ public class PdfAIdentificationMetadataTests {
         Assert.Equal("B", defaultClone.PdfAIdentification.Conformance);
         Assert.Equal(PdfOutputIntentPolicy.SrgbIec6196621, defaultClone.OutputIntent!.Policy);
 
-        var options = new PdfCreateOptions().UsePdfA(PdfComplianceProfile.PdfA3A, "pl-PL");
+        var options = new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA3A, "pl-PL");
         PdfCreateOptions clone = options.Clone();
 
-        Assert.Same(options, options.UsePdfA(PdfComplianceProfile.PdfA3A, "pl-PL"));
+        Assert.Same(options, options.PdfA(PdfComplianceProfile.PdfA3A, "pl-PL"));
         Assert.True(clone.IncludeXmpMetadata);
         Assert.True(clone.IncludeStandardFontToUnicodeMaps);
         Assert.Equal(3, clone.PdfAIdentification!.Part);
@@ -178,7 +178,7 @@ public class PdfAIdentificationMetadataTests {
     [Fact]
     public void ElectronicInvoiceMetadata_CanBeEmittedInXmpWithoutFormalComplianceProfile() {
         var options = new PdfCreateOptions()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"));
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"));
 
         byte[] bytes = PdfDocument.Create(options)
             .ElectronicInvoiceMetadata("BASIC")
@@ -289,7 +289,7 @@ public class PdfAIdentificationMetadataTests {
             var options = new PdfCreateOptions();
             Assert.Throws<InvalidDataException>(() => options.AddFacturXInvoiceXmlFile(path));
             Assert.Throws<InvalidDataException>(() => options.ConfigureFacturXGroundworkFile(path));
-            Assert.Throws<InvalidDataException>(() => options.UseFacturXFile(path));
+            Assert.Throws<InvalidDataException>(() => options.FacturXFile(path));
             Assert.Throws<InvalidDataException>(() => options.ConfigureElectronicInvoiceGroundworkFile(PdfComplianceProfile.FacturX, path));
             Assert.Empty(options.EmbeddedFiles);
             Assert.Null(options.ElectronicInvoiceMetadata);
@@ -375,7 +375,7 @@ public class PdfAIdentificationMetadataTests {
     public void FacturXFluentHelper_AcceptsTextFallbackEnum() {
         byte[] invoiceXml = CreateCiiXml();
         var options = new PdfCreateOptions()
-            .UseFacturX(invoiceXml, textFallbacks: PdfTextFallbackFeatures.None);
+            .FacturX(invoiceXml, textFallbacks: PdfTextFallbackFeatures.None);
 
         PdfCreateOptions clone = options.Clone();
 
@@ -392,7 +392,7 @@ public class PdfAIdentificationMetadataTests {
     [Fact]
     public void PdfUaIdentification_CanBeEmittedInXmpWithoutFormalComplianceProfile() {
         var options = new PdfCreateOptions()
-            .SetPdfUaIdentification(PdfUaIdentification.PdfUa1());
+            .PdfUaIdentification(PdfUaIdentification.PdfUa1());
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfUaIdentification()
@@ -415,7 +415,7 @@ public class PdfAIdentificationMetadataTests {
     [Fact]
     public void PdfUa2Identification_CanBeEmittedInXmpWithoutFormalComplianceProfile() {
         var options = new PdfCreateOptions()
-            .SetPdfUaIdentification(PdfUaIdentification.PdfUa2());
+            .PdfUaIdentification(PdfUaIdentification.PdfUa2());
 
         byte[] bytes = PdfDocument.Create(options)
             .PdfUaIdentification(2)
@@ -474,7 +474,7 @@ public class PdfAIdentificationMetadataTests {
 
     [Fact]
     public void PdfUaFluentHelper_EnablesStrictAccessibilityDefaults() {
-        var options = new PdfCreateOptions().UsePdfUa(language: "pl-PL");
+        var options = new PdfCreateOptions().PdfUa(language: "pl-PL");
         PdfCreateOptions clone = options.Clone();
 
         Assert.Equal(PdfComplianceProfile.PdfUa1, clone.ComplianceProfile);
@@ -567,7 +567,7 @@ public class PdfAIdentificationMetadataTests {
     [Fact]
     public void ElectronicInvoiceMetadata_ValidatesAndSnapshotsState() {
         var metadata = PdfElectronicInvoiceMetadata.FacturX("EN 16931");
-        var options = new PdfCreateOptions().SetElectronicInvoiceMetadata(metadata);
+        var options = new PdfCreateOptions().ElectronicInvoiceMetadata(metadata);
 
         metadata.ConformanceLevel = "BASIC";
         PdfElectronicInvoiceMetadata stored = options.ElectronicInvoiceMetadata!;
@@ -585,7 +585,7 @@ public class PdfAIdentificationMetadataTests {
     public void FormalPdfA3BRequiresMoreThanIdentificationMetadata() {
         var exception = Assert.Throws<InvalidOperationException>(() =>
             PdfDocument.Create(new PdfCreateOptions()
-                    .SetPdfAIdentification(3, "B")
+                    .PdfAIdentification(3, "B")
                     .RequireCompliance(PdfComplianceProfile.PdfA3B))
                 .Paragraph(p => p.AddText("Identification alone is not PDF/A-3b support."))
                 .ToBytes());

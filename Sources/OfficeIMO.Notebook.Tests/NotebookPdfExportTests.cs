@@ -66,7 +66,7 @@ public sealed class NotebookPdfExportTests {
             MarkdownOptions = new MarkdownPdfExportOptions {
                 ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
                 TextFallbacks = PdfTextFallbackFeatures.None,
-                PdfOptions = new PdfCreateOptions().UseRenderingProfile(profile)
+                PdfOptions = new PdfCreateOptions().RenderingProfile(profile)
             }
         });
 

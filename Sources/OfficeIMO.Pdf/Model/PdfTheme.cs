@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable bundle of default PDF styles for document or page composition.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfTheme {
     private PdfTextStyle? _textStyle;
     private PdfParagraphStyle? _paragraphStyle;

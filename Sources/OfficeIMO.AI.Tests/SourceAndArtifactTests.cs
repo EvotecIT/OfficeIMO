@@ -135,7 +135,7 @@ public sealed class SourceAndArtifactTests {
     [InlineData(true)]
     public async Task PasswordProtectedPdfCannotBecomeTextOrVisionEvidence(bool images) {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.AddParagraph("Protected source")),
-            new PdfCreateOptions().SetEncryption("open", "owner")).ToBytes();
+            new PdfCreateOptions().Encryption("open", "owner")).ToBytes();
         await Assert.ThrowsAnyAsync<Exception>(() => DocumentInputs.ReadAsync(bytes, "protected.pdf", images,
             Array.Empty<int>(), new OfficeAiLimits(), CancellationToken.None));
     }
@@ -145,7 +145,7 @@ public sealed class SourceAndArtifactTests {
     [InlineData(true)]
     public void DeniedCopyAndPrintCannotBeBypassedWithVision(bool images) {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.AddParagraph("Restricted source")),
-            new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
             })).ToBytes();
         var options = new PdfLoadOptions { Password = "open", PermissionPolicy = PdfPermissionPolicy.Enforce };

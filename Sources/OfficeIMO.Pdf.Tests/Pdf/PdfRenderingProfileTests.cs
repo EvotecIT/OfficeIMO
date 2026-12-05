@@ -2,7 +2,10 @@ using OfficeIMO.Drawing;
 using OfficeIMO.TestAssets;
 using Xunit;
 using OfficeIMO.Excel;
-
+using OfficeIMO.Pdf;
+using static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent;
+using static OfficeIMO.Excel.Pdf.ExcelPdfExportOptionsFluent;
+using static OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptionsFluent;
 namespace OfficeIMO.Pdf.Tests;
 
 public sealed class PdfRenderingProfileTests {
@@ -14,7 +17,7 @@ public sealed class PdfRenderingProfileTests {
             textShapingLanguage: " ar ");
         var options = new PdfCreateOptions();
 
-        PdfCreateOptions returned = options.UseRenderingProfile(profile);
+        PdfCreateOptions returned = options.RenderingProfile(profile);
 
         Assert.Same(options, returned);
         Assert.Same(OfficeManagedTextShapingProvider.Instance, options.TextShapingProvider);
@@ -29,7 +32,7 @@ public sealed class PdfRenderingProfileTests {
             Language = "pl"
         };
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("fonts-only"),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -44,7 +47,7 @@ public sealed class PdfRenderingProfileTests {
             .AddFallbackFamily("Profile Sans");
         var options = new PdfCreateOptions();
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("portable", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("portable", fonts));
 
         Assert.True(options.HasNamedFontFamily("Profile Sans"));
         Assert.Equal(
@@ -58,7 +61,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Named Only", ManagedTextShapingTestAssets.CreateFont('A'));
         var options = new PdfCreateOptions();
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("named-only", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("named-only", fonts));
 
         Assert.True(options.HasNamedFontFamily("Named Only"));
         Assert.Null(options.EmbeddedFontFallbacks);
@@ -80,7 +83,7 @@ public sealed class PdfRenderingProfileTests {
             .AddFallbackFamily("Second");
         var options = new PdfCreateOptions();
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("ranged", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("ranged", fonts));
 
         PdfEmbeddedFontFallbackSet fallbacks = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.EmbeddedFontFallbacks);
@@ -108,7 +111,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Profile Sans", ManagedTextShapingTestAssets.CreateFont('A'))
             .AddFallbackFamily("Profile Sans");
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("overlay", profileFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -139,7 +142,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('A'))
             .AddFallbackFamily("Shared");
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("overlay-collision", profileFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -155,7 +158,7 @@ public sealed class PdfRenderingProfileTests {
         var profileFonts = new OfficeFontFaceCollection()
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('B'));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("named-collision", profileFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -174,7 +177,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Shared", profileData)
             .AddFallbackFamily("Shared");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("profile", profileFonts));
+            .RenderingProfile(new OfficeRenderingProfile("profile", profileFonts));
 
         options.RegisterNamedFontFamily(
             new PdfEmbeddedFontFamily("Shared", callerData));
@@ -193,7 +196,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('A'))
             .AddFallbackFamily("Shared");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "profile-fallback",
                 profileFonts));
 
@@ -220,9 +223,9 @@ public sealed class PdfRenderingProfileTests {
             .Add("Shared", secondData)
             .AddFallbackFamily("Shared");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", firstFonts));
+            .RenderingProfile(new OfficeRenderingProfile("first", firstFonts));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("second", secondFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -243,9 +246,9 @@ public sealed class PdfRenderingProfileTests {
         var secondFonts = new OfficeFontFaceCollection()
             .Add("Shared", secondRegular);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", firstFonts));
+            .RenderingProfile(new OfficeRenderingProfile("first", firstFonts));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("second", secondFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -264,9 +267,9 @@ public sealed class PdfRenderingProfileTests {
         var secondFonts = new OfficeFontFaceCollection()
             .Add("Shared", secondData);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", firstFonts));
+            .RenderingProfile(new OfficeRenderingProfile("first", firstFonts));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("second", secondFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -284,9 +287,9 @@ public sealed class PdfRenderingProfileTests {
             .Add("Second", ManagedTextShapingTestAssets.CreateFont('A'))
             .AddFallbackFamily("Second");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", firstFonts));
+            .RenderingProfile(new OfficeRenderingProfile("first", firstFonts));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("second", secondFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -305,7 +308,7 @@ public sealed class PdfRenderingProfileTests {
             .AddFallbackFamily("Styled");
         var options = new PdfCreateOptions();
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("styled", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("styled", fonts));
 
         PdfEmbeddedFontFamily family = options.NamedFontFamilies["Styled"];
         Assert.Equal(regular, family.Regular);
@@ -324,7 +327,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped", fonts));
 
         Assert.True(options.TryGetRenderingProfileFamilyFallbacks(
             "Scoped",
@@ -355,7 +358,7 @@ public sealed class PdfRenderingProfileTests {
                 onlyA)
             .AddFallbackFamily("Scoped");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-styles", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-styles", fonts));
 
         PdfTextFallbackSegment regular = Assert.Single(
             Assert.IsType<PdfEmbeddedFontFallbackSet>(
@@ -388,7 +391,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-system-name", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-system-name", fonts));
 
         Assert.True(options.HasRenderingProfileFamilyPlanner("Arial"));
         Assert.False(options.HasNamedFontFamily("Arial"));
@@ -414,8 +417,8 @@ public sealed class PdfRenderingProfileTests {
         var second = new OfficeFontFaceCollection()
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyB);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", first))
-            .UseRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile("first", first))
+            .RenderingProfile(
                 new OfficeRenderingProfile("second", second),
                 OfficeRenderingProfileApplyMode.Overlay);
 
@@ -444,7 +447,7 @@ public sealed class PdfRenderingProfileTests {
                 onlyA)
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A', 'B'));
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-catch-all", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-catch-all", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -475,7 +478,7 @@ public sealed class PdfRenderingProfileTests {
                 "Profile",
                 "Target",
                 PdfFontFamilySubstitutionImpact.Compatible)
-            .UseRenderingProfile(
+            .RenderingProfile(
                 new OfficeRenderingProfile("profile-resource", profileFonts),
                 OfficeRenderingProfileApplyMode.Overlay);
 
@@ -502,8 +505,8 @@ public sealed class PdfRenderingProfileTests {
         var second = new OfficeFontFaceCollection()
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", first))
-            .UseRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile("first", first))
+            .RenderingProfile(
                 new OfficeRenderingProfile("second", second),
                 OfficeRenderingProfileApplyMode.Overlay);
 
@@ -533,8 +536,8 @@ public sealed class PdfRenderingProfileTests {
         var second = new OfficeFontFaceCollection()
             .Add("Scoped", newestData, OfficeFontStyle.Regular, aThroughB);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", first))
-            .UseRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile("first", first))
+            .RenderingProfile(
                 new OfficeRenderingProfile("second", second),
                 OfficeRenderingProfileApplyMode.Overlay);
 
@@ -560,7 +563,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("First", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA)
             .Add("Second", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Regular, onlyB);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("multiple-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("multiple-scoped", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "First, Second",
@@ -587,7 +590,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyB);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("mixed-families", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("mixed-families", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Primary, Scoped",
@@ -620,7 +623,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Bold,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("styled-family-list", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("styled-family-list", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "First, Second",
@@ -646,8 +649,8 @@ public sealed class PdfRenderingProfileTests {
         var second = new OfficeFontFaceCollection()
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('C'));
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("first", first))
-            .UseRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile("first", first))
+            .RenderingProfile(
                 new OfficeRenderingProfile("second", second),
                 OfficeRenderingProfileApplyMode.Overlay);
 
@@ -677,7 +680,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'), OfficeFontStyle.Bold)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("bold-only-fallback", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("bold-only-fallback", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Primary",
@@ -697,7 +700,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add("Scoped", ManagedTextShapingTestAssets.CreateFont('A'), OfficeFontStyle.Regular, onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("slot-fallback", fonts))
+            .RenderingProfile(new OfficeRenderingProfile("slot-fallback", fonts))
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(
                 new[] {
                     new PdfEmbeddedFontFallbackCandidate(
@@ -724,7 +727,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('B'));
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "late-slot-collision",
                 fonts))
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(
@@ -765,7 +768,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-whitespace", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-whitespace", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -793,7 +796,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-leading-whitespace", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-leading-whitespace", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -849,11 +852,11 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped-boundary", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped-boundary", fonts));
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
-                new[] { PdfTextRun.Normal("A\n\u2003", fontFamily: "Scoped") },
+                new[] { PdfTextRun.Create("A\n\u2003", fontFamily: "Scoped") },
                 options,
                 PdfStandardFont.Helvetica,
                 "profile boundary preflight");
@@ -878,7 +881,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("styled-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("styled-scoped", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -909,7 +912,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Scoped", bold, OfficeFontStyle.Bold, aThroughB)
             .Add("Scoped", regular, OfficeFontStyle.Regular, aThroughC);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "styled-overlap",
                 fonts));
 
@@ -945,7 +948,7 @@ public sealed class PdfRenderingProfileTests {
                 onlyA)
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('B'));
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("replacement", fonts));
+        options.RenderingProfile(new OfficeRenderingProfile("replacement", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Shared",
@@ -973,7 +976,7 @@ public sealed class PdfRenderingProfileTests {
                 ManagedTextShapingTestAssets.CreateFont('B'),
                 OfficeFontStyle.Bold);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("styled-catch-all", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("styled-catch-all", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -1003,7 +1006,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Scoped", first, OfficeFontStyle.Regular, onlyA)
             .Add("Scoped", newest, OfficeFontStyle.Regular, onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("newest-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("newest-scoped", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -1029,7 +1032,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("family-list", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("family-list", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "\"Missing\", \"Scoped\", \"Backup\"",
@@ -1050,12 +1053,12 @@ public sealed class PdfRenderingProfileTests {
             ManagedTextShapingTestAssets.CreateFont(' ', 'A')));
         var fonts = new OfficeFontFaceCollection()
             .Add("Profile", ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B'));
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("caller-priority", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
         byte[] pdf = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("A").SetFontFamily("Caller, Profile"))
+            .Paragraph(paragraph => paragraph.AddText("A").FontFamily("Caller, Profile"))
             .ToBytes();
         string raw = System.Text.Encoding.ASCII.GetString(pdf);
 
@@ -1071,14 +1074,14 @@ public sealed class PdfRenderingProfileTests {
                 ManagedTextShapingTestAssets.CreateFont('A')));
         var fonts = new OfficeFontFaceCollection()
             .Add("Profile", ManagedTextShapingTestAssets.CreateFont('B'));
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("caller-profile-preflight", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
                 new[] {
-                    PdfTextRun.Normal("AB", fontFamily: "Caller, Profile")
+                    PdfTextRun.Create("AB", fontFamily: "Caller, Profile")
                 },
                 options,
                 PdfStandardFont.Helvetica,
@@ -1103,14 +1106,14 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 markRange)
             .AddFallbackFamily("Marks");
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("mark-fallback", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
                 new[] {
-                    PdfTextRun.Normal("a\u0301", fontFamily: "Caller, Marks")
+                    PdfTextRun.Create("a\u0301", fontFamily: "Caller, Marks")
                 },
                 options,
                 PdfStandardFont.Helvetica,
@@ -1120,7 +1123,7 @@ public sealed class PdfRenderingProfileTests {
 
         PdfTextEncodingPreflightException exception = Assert.Throws<PdfTextEncodingPreflightException>(() =>
             PdfDocument.Create(options)
-                .Paragraph(paragraph => paragraph.AddText("a\u0301").SetFontFamily("Caller"))
+                .Paragraph(paragraph => paragraph.AddText("a\u0301").FontFamily("Caller"))
                 .ToBytes());
 
         PdfTextEncodingDiagnostic writerDiagnostic = Assert.Single(exception.TextEncodingDiagnostics);
@@ -1161,7 +1164,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Secondary", ManagedTextShapingTestAssets.CreateFont('B'))
             .AddFallbackFamily("Secondary");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("mixed-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("mixed-scoped", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Scoped",
@@ -1196,7 +1199,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Bold)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("styled-fallback", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("styled-fallback", fonts));
 
         Assert.True(options.TryGetEffectiveRenderingProfileFallbacks(
             "Primary",
@@ -1220,7 +1223,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Bold)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("global-styled-fallback", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("global-styled-fallback", fonts));
 
         PdfEmbeddedFontFallbackSet planner = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.GetEffectiveRenderingProfileDeclaredFallbacks(
@@ -1249,7 +1252,7 @@ public sealed class PdfRenderingProfileTests {
                 onlyA)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("range-styled-fallback", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("range-styled-fallback", fonts));
 
         PdfEmbeddedFontFallbackSet regularPlanner = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.GetEffectiveRenderingProfileDeclaredFallbacks(
@@ -1279,7 +1282,7 @@ public sealed class PdfRenderingProfileTests {
             .AddFallbackFamily("First")
             .AddFallbackFamily("Second");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("family-priority", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("family-priority", fonts));
 
         PdfEmbeddedFontFallbackSet planner = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.GetEffectiveRenderingProfileDeclaredFallbacks(
@@ -1300,7 +1303,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Bold)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("bold-italic", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("bold-italic", fonts));
 
         PdfEmbeddedFontFallbackSet planner = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.GetEffectiveRenderingProfileDeclaredFallbacks(
@@ -1324,7 +1327,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Italic)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("registration-order", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("registration-order", fonts));
 
         PdfEmbeddedFontFallbackSet planner = Assert.IsType<PdfEmbeddedFontFallbackSet>(
             options.GetEffectiveRenderingProfileDeclaredFallbacks(
@@ -1345,12 +1348,12 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Bold)
             .AddFallbackFamily("Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("diagnostic-style", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("diagnostic-style", fonts));
 
         IReadOnlyList<PdfTextEncodingDiagnostic> covered =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
                 new[] {
-                    PdfTextRun.Bolded("\u0419", fontFamily: "Missing")
+                    PdfTextRun.Create("\u0419", fontFamily: "Missing").Bold()
                 },
                 options,
                 PdfStandardFont.Helvetica,
@@ -1358,7 +1361,7 @@ public sealed class PdfRenderingProfileTests {
         IReadOnlyList<PdfTextEncodingDiagnostic> uncovered =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
                 new[] {
-                    PdfTextRun.Bolded("\u0416", fontFamily: "Missing")
+                    PdfTextRun.Create("\u0416", fontFamily: "Missing").Bold()
                 },
                 options,
                 PdfStandardFont.Helvetica,
@@ -1381,7 +1384,7 @@ public sealed class PdfRenderingProfileTests {
                 onlyA);
         initialFonts.AddFallbackFamily(initialFonts.Faces[0].ResourceFamilyName);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("resource-scoped", initialFonts));
+            .RenderingProfile(new OfficeRenderingProfile("resource-scoped", initialFonts));
         var onlyC = new OfficeFontUnicodeRangeSet(new[] {
             new OfficeFontUnicodeRange('C', 'C')
         });
@@ -1392,7 +1395,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyC);
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("resource-overlay", overlayFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -1418,7 +1421,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add("Shared", ManagedTextShapingTestAssets.CreateFont('B'));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("slot-collision", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -1452,7 +1455,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection()
             .Add("Profile", ManagedTextShapingTestAssets.CreateFont('C'));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("same-name-slot-fallbacks", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
@@ -1479,11 +1482,11 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("preflight-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("preflight-scoped", fonts));
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
-                new[] { PdfTextRun.Normal("A", fontFamily: "Scoped") },
+                new[] { PdfTextRun.Create("A", fontFamily: "Scoped") },
                 options,
                 PdfStandardFont.Helvetica,
                 "profile preflight");
@@ -1504,11 +1507,11 @@ public sealed class PdfRenderingProfileTests {
                 onlyA)
             .AddFallbackFamily("Scoped");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("incomplete-preflight", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("incomplete-preflight", fonts));
 
         IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics =
             PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
-                new[] { PdfTextRun.Normal("B") },
+                new[] { PdfTextRun.Create("B") },
                 options,
                 PdfStandardFont.Helvetica,
                 "profile fallback preflight");
@@ -1528,7 +1531,7 @@ public sealed class PdfRenderingProfileTests {
                 OfficeFontStyle.Regular,
                 onlyA);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("clear-scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("clear-scoped", fonts));
 
         options.ClearNamedFontFamilies();
 
@@ -1644,7 +1647,7 @@ public sealed class PdfRenderingProfileTests {
     [Fact]
     public void ReplaceClearsPreviouslyRegisteredPdfFontState() {
         var options = new PdfCreateOptions()
-            .UseFontFamily(new PdfEmbeddedFontFamily(
+            .FontFamily(new PdfEmbeddedFontFamily(
                 "Existing Standard",
                 ManagedTextShapingTestAssets.CreateFont('C')))
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -1657,7 +1660,7 @@ public sealed class PdfRenderingProfileTests {
                         ManagedTextShapingTestAssets.CreateFont('B'))
                 }));
 
-        options.UseRenderingProfile(new OfficeRenderingProfile("managed-only"));
+        options.RenderingProfile(new OfficeRenderingProfile("managed-only"));
 
         Assert.Empty(options.NamedFontFamilies);
         Assert.Empty(options.EmbeddedFonts);
@@ -1682,7 +1685,7 @@ public sealed class PdfRenderingProfileTests {
         }
 
         Assert.Throws<InvalidOperationException>(() =>
-            options.UseRenderingProfile(new OfficeRenderingProfile(
+            options.RenderingProfile(new OfficeRenderingProfile(
                 "too-many-families",
                 fonts,
                 replacementProvider,
@@ -1708,7 +1711,7 @@ public sealed class PdfRenderingProfileTests {
             textShapingLanguage: "pl\u0001");
 
         Assert.Throws<ArgumentException>(() =>
-            options.UseRenderingProfile(profile));
+            options.RenderingProfile(profile));
 
         Assert.Same(originalProvider, options.TextShapingProvider);
         Assert.Equal("en", options.Language);
@@ -1733,7 +1736,7 @@ public sealed class PdfRenderingProfileTests {
         var fonts = new OfficeFontFaceCollection().Add("Profile", data);
 
         Assert.Throws<InvalidOperationException>(() =>
-            options.UseRenderingProfile(
+            options.RenderingProfile(
                 new OfficeRenderingProfile(
                     "slot-capacity",
                     fonts,
@@ -1762,7 +1765,7 @@ public sealed class PdfRenderingProfileTests {
             new[] { new PdfEmbeddedFontFallbackCandidate("Slot", data) },
             new[] { PdfStandardFont.Helvetica }));
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile(
                 "shaping-only",
                 textShapingProvider: OfficeManagedTextShapingProvider.Instance),
@@ -1793,7 +1796,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Existing 0", data)
             .AddFallbackFamily("Existing 0");
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile(
                 "shadowed",
                 fonts,
@@ -1823,7 +1826,7 @@ public sealed class PdfRenderingProfileTests {
             fonts.Add($"Profile {index}", profileData);
         }
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "full-profile",
                 fonts));
         var callerFallbacks = new PdfEmbeddedFontFallbackSet(new[] {
@@ -1849,7 +1852,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Shared", data)
             .AddFallbackFamily("Shared");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "shared-profile",
                 profileFonts));
 
@@ -1871,7 +1874,7 @@ public sealed class PdfRenderingProfileTests {
         var profileFonts = new OfficeFontFaceCollection()
             .Add("Shared", profileData);
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "shared-profile",
                 profileFonts));
         string? promotedFamilyName = null;
@@ -1944,7 +1947,7 @@ public sealed class PdfRenderingProfileTests {
             .Add("Profile Fallback", ManagedTextShapingTestAssets.CreateFont('A'))
             .AddFallbackFamily("Profile Fallback");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("profile", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("profile", fonts));
 
         options.EmbeddedFontFallbacks = null;
 
@@ -1968,7 +1971,7 @@ public sealed class PdfRenderingProfileTests {
             .AddFallbackFamily("Scoped");
         string resourceFamilyName = fonts.Faces[0].ResourceFamilyName;
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("scoped", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("scoped", fonts));
         Assert.True(options.HasNamedFontFamily(resourceFamilyName));
 
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -1992,10 +1995,10 @@ public sealed class PdfRenderingProfileTests {
             textShapingProvider: OfficeManagedTextShapingProvider.Instance,
             textShapingLanguage: "pl");
 
-        var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions().UseRenderingProfile(profile);
-        var excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().UseRenderingProfile(profile);
+        var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions().RenderingProfile(profile);
+        var excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile);
         var powerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(profile);
+            .RenderingProfile(profile);
 
         Assert.Same(OfficeManagedTextShapingProvider.Instance, word.PdfOptions?.TextShapingProvider);
         Assert.Same(OfficeManagedTextShapingProvider.Instance, excel.PdfOptions?.TextShapingProvider);
@@ -2005,13 +2008,13 @@ public sealed class PdfRenderingProfileTests {
         Assert.Equal("pl", powerPoint.PdfOptions?.Language);
         var explicitlyConfiguredExcel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions {
             PdfOptions = new PdfCreateOptions()
-        }.UseRenderingProfile(profile);
+        }.RenderingProfile(profile);
         Assert.True(ReadExplicitPdfFontConfiguration(explicitlyConfiguredExcel));
 
         var explicitlyConfiguredPowerPoint =
             new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions {
                 PdfOptions = new PdfCreateOptions()
-            }.UseRenderingProfile(profile);
+            }.RenderingProfile(profile);
         Assert.True(
             explicitlyConfiguredPowerPoint.HasExplicitPdfFontConfiguration);
     }
@@ -2023,21 +2026,21 @@ public sealed class PdfRenderingProfileTests {
         var profile = new OfficeRenderingProfile("invalid-mode");
         var invalidMode = (OfficeRenderingProfileApplyMode)int.MaxValue;
 
-        Assert.Throws<ArgumentNullException>(() => excel.UseRenderingProfile(null!));
+        Assert.Throws<ArgumentNullException>(() => excel.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            excel.UseRenderingProfile(profile, invalidMode));
+            excel.RenderingProfile(profile, invalidMode));
         Assert.Null(excel.PdfOptions);
 
-        Assert.Throws<ArgumentNullException>(() => word.UseRenderingProfile(null!));
+        Assert.Throws<ArgumentNullException>(() => word.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            word.UseRenderingProfile(profile, invalidMode));
+            word.RenderingProfile(profile, invalidMode));
         Assert.Null(word.PdfOptions);
     }
 
     [Fact]
     public void ExcelShapingOnlyProfileDoesNotBecomeExplicitFontConfiguration() {
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+            .RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         System.Reflection.PropertyInfo state = typeof(OfficeIMO.Excel.Pdf.ExcelPdfExportOptions)
             .GetProperty(
                 "HasExplicitPdfFontConfiguration",
@@ -2055,10 +2058,10 @@ public sealed class PdfRenderingProfileTests {
     public void RepeatedExcelFontlessReplacementPreservesCallerAssignment() {
         var fontless = new OfficeRenderingProfile("shaping-only");
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-            .UseRenderingProfile(fontless);
+            .RenderingProfile(fontless);
         options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             fontless,
             OfficeRenderingProfileApplyMode.Replace);
 
@@ -2080,7 +2083,7 @@ public sealed class PdfRenderingProfileTests {
         sheet.Cell(1, 1).Value("Profile page size");
         sheet.PageSetup.PaperSize = OfficeIMO.Excel.ExcelPaperSize.A3;
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-            .UseRenderingProfile(OfficeRenderingProfile.Managed);
+            .RenderingProfile(OfficeRenderingProfile.Managed);
         if (cloneOptions) options = options.Clone();
 
         byte[] worksheetSized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
@@ -2119,14 +2122,14 @@ public sealed class PdfRenderingProfileTests {
         var fontless = new OfficeRenderingProfile("fontless");
 
         var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions()
-            .UseRenderingProfile(configured)
-            .UseRenderingProfile(fontless);
+            .RenderingProfile(configured)
+            .RenderingProfile(fontless);
         var excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-            .UseRenderingProfile(configured)
-            .UseRenderingProfile(fontless);
+            .RenderingProfile(configured)
+            .RenderingProfile(fontless);
         var powerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(configured)
-            .UseRenderingProfile(fontless);
+            .RenderingProfile(configured)
+            .RenderingProfile(fontless);
 
         Assert.False(HasExplicitFontConfiguration(word));
         Assert.False(HasExplicitFontConfiguration(excel));
@@ -2146,8 +2149,8 @@ public sealed class PdfRenderingProfileTests {
 
         var fontless = new OfficeRenderingProfile("fontless");
         var adapters = new object[] {
-            new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().UseRenderingProfile(fontless),
-            new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions().UseRenderingProfile(fontless)
+            new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(fontless),
+            new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions().RenderingProfile(fontless)
         };
 
         foreach (object adapter in adapters) {
@@ -2183,7 +2186,7 @@ public sealed class PdfRenderingProfileTests {
         sheet.Cell(1, 1).Value("Explicit Letter page size");
         sheet.PageSetup.PaperSize = OfficeIMO.Excel.ExcelPaperSize.A3;
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-            .UseRenderingProfile(OfficeRenderingProfile.Managed);
+            .RenderingProfile(OfficeRenderingProfile.Managed);
 
         options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
@@ -2205,7 +2208,7 @@ public sealed class PdfRenderingProfileTests {
             word.AddParagraph("Word profile proof");
             wordPdf = (OfficeIMO.Word.Pdf.WordPdfConverterExtensions.ToPdf(
                 word,
-                new OfficeIMO.Word.Pdf.WordPdfExportOptions().UseRenderingProfile(profile))).ToBytes();
+                new OfficeIMO.Word.Pdf.WordPdfExportOptions().RenderingProfile(profile))).ToBytes();
         }
 
         byte[] excelPdf;
@@ -2214,7 +2217,7 @@ public sealed class PdfRenderingProfileTests {
             excel.AddSheet("Profile").Cell(1, 1).Value("Excel profile proof");
             excelPdf = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
                 excel,
-                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().UseRenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         }
 
         byte[] powerPointPdf;
@@ -2225,7 +2228,7 @@ public sealed class PdfRenderingProfileTests {
             powerPointPdf = (OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions.ToPdf(
                 powerPoint,
                 new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-                    .UseRenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                    .RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         }
 
         Assert.Contains("Word profile proof", PdfReadDocument.Open(wordPdf).ExtractText());
@@ -2255,7 +2258,7 @@ public sealed class PdfRenderingProfileTests {
                     "SubstitutionTarget",
                     PdfFontFamilySubstitutionImpact.Compatible)
         };
-        saveOptions.UseRenderingProfile(
+        saveOptions.RenderingProfile(
             new OfficeRenderingProfile("word-scoped", fonts),
             OfficeRenderingProfileApplyMode.Overlay);
         using (var stream = new MemoryStream())
@@ -2279,7 +2282,7 @@ public sealed class PdfRenderingProfileTests {
     [Fact]
     public void PowerPointShapingOnlyProfileDoesNotBecomeExplicitFontConfiguration() {
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+            .RenderingProfile(new OfficeRenderingProfile("shaping-only"));
 
         Assert.False(options.HasExplicitPdfFontConfiguration);
 
@@ -2295,7 +2298,7 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontFaceCollection()
                 .Add("Profile", ManagedTextShapingTestAssets.CreateFont('A')));
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(profile);
+            .RenderingProfile(profile);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
     }
@@ -2304,9 +2307,9 @@ public sealed class PdfRenderingProfileTests {
     public void FreshFontlessOverlayDoesNotBecomeExplicitFontConfiguration() {
         var profile = new OfficeRenderingProfile("fontless-overlay");
         var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions()
-            .UseRenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
+            .RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
         var powerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
+            .RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.False(word.HasExplicitPdfFontConfiguration);
         Assert.False(powerPoint.HasExplicitPdfFontConfiguration);
@@ -2317,11 +2320,11 @@ public sealed class PdfRenderingProfileTests {
         var fontless = new OfficeRenderingProfile("fontless-overlay");
         var adapters = new object[] {
             new OfficeIMO.Word.Pdf.WordPdfExportOptions()
-                .UseRenderingProfile(fontless),
+                .RenderingProfile(fontless),
             new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
-                .UseRenderingProfile(fontless),
+                .RenderingProfile(fontless),
             new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-                .UseRenderingProfile(fontless)
+                .RenderingProfile(fontless)
         };
 
         foreach (object adapter in adapters) {
@@ -2337,17 +2340,17 @@ public sealed class PdfRenderingProfileTests {
             pdfOptions.DefaultFont = PdfStandardFont.Courier;
             switch (adapter) {
                 case OfficeIMO.Word.Pdf.WordPdfExportOptions word:
-                    word.UseRenderingProfile(
+                    word.RenderingProfile(
                         fontless,
                         OfficeRenderingProfileApplyMode.Overlay);
                     break;
                 case OfficeIMO.Excel.Pdf.ExcelPdfExportOptions excel:
-                    excel.UseRenderingProfile(
+                    excel.RenderingProfile(
                         fontless,
                         OfficeRenderingProfileApplyMode.Overlay);
                     break;
                 case OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions powerPoint:
-                    powerPoint.UseRenderingProfile(
+                    powerPoint.RenderingProfile(
                         fontless,
                         OfficeRenderingProfileApplyMode.Overlay);
                     break;
@@ -2378,13 +2381,13 @@ public sealed class PdfRenderingProfileTests {
             Assert.Throws<InvalidOperationException>(() => {
                 switch (adapter) {
                     case OfficeIMO.Word.Pdf.WordPdfExportOptions word:
-                        word.UseRenderingProfile(oversized);
+                        word.RenderingProfile(oversized);
                         break;
                     case OfficeIMO.Excel.Pdf.ExcelPdfExportOptions excel:
-                        excel.UseRenderingProfile(oversized);
+                        excel.RenderingProfile(oversized);
                         break;
                     case OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions powerPoint:
-                        powerPoint.UseRenderingProfile(oversized);
+                        powerPoint.RenderingProfile(oversized);
                         break;
                 }
             });
@@ -2420,7 +2423,7 @@ public sealed class PdfRenderingProfileTests {
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions();
 
         Assert.Throws<InvalidOperationException>(() =>
-            options.UseRenderingProfile(new OfficeRenderingProfile(
+            options.RenderingProfile(new OfficeRenderingProfile(
                 "too-many-families",
                 fonts)));
 
@@ -2435,9 +2438,9 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontFaceCollection()
                 .Add("Profile", ManagedTextShapingTestAssets.CreateFont('A')));
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(fontProfile);
+            .RenderingProfile(fontProfile);
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("shaping-only"),
             OfficeRenderingProfileApplyMode.Replace);
 
@@ -2452,10 +2455,10 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontFaceCollection()
                 .Add("Profile", ManagedTextShapingTestAssets.CreateFont('A')));
         var options = new OfficeIMO.Word.Pdf.WordPdfExportOptions()
-            .UseRenderingProfile(fontProfile);
+            .RenderingProfile(fontProfile);
         options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("shaping-only"),
             OfficeRenderingProfileApplyMode.Replace);
 
@@ -2471,10 +2474,10 @@ public sealed class PdfRenderingProfileTests {
             new OfficeFontFaceCollection()
                 .Add("Profile", ManagedTextShapingTestAssets.CreateFont('A')));
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(fontProfile);
+            .RenderingProfile(fontProfile);
         options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             new OfficeRenderingProfile("shaping-only"),
             OfficeRenderingProfileApplyMode.Replace);
 
@@ -2488,10 +2491,10 @@ public sealed class PdfRenderingProfileTests {
     public void RepeatedPowerPointFontlessReplacementPreservesCallerAssignment() {
         var fontless = new OfficeRenderingProfile("shaping-only");
         var options = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-            .UseRenderingProfile(fontless);
+            .RenderingProfile(fontless);
         options.PdfOptions!.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(13);
 
-        options.UseRenderingProfile(
+        options.RenderingProfile(
             fontless,
             OfficeRenderingProfileApplyMode.Replace);
 
@@ -2516,7 +2519,7 @@ public sealed class PdfRenderingProfileTests {
         }
         fonts.AddFallbackFamily("Scoped");
         var options = new PdfCreateOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "full-scoped-profile",
                 fonts));
 
@@ -2541,7 +2544,7 @@ public sealed class PdfRenderingProfileTests {
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(18);
         document.AddParagraph("A");
         var options = new OfficeIMO.Word.Pdf.WordPdfExportOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile(
+            .RenderingProfile(new OfficeRenderingProfile(
                 "word-font-profile",
                 new OfficeFontFaceCollection()
                     .Add(

@@ -74,7 +74,7 @@ public class PdfAnnotationCreationTests {
             OwnerPassword = "owner",
             AllowedPermissions = PdfStandardPermissions.ModifyAnnotations
         };
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .TextAnnotation("restricted note")
             .Paragraph(paragraph => paragraph.AddText("Restricted annotation source"))
             .ToBytes();
@@ -257,7 +257,7 @@ public class PdfAnnotationCreationTests {
     [Fact]
     public void AddLinkAnnotation_AllowsRelativeUriWithCatalogBase() {
         byte[] source = PdfDocument
-            .Create(new PdfCreateOptions().SetCatalogUriBase("https://officeimo.com/docs/"))
+            .Create(new PdfCreateOptions().CatalogUriBase("https://officeimo.com/docs/"))
             .Paragraph(p => p.AddText("Existing page"))
             .ToBytes();
 
@@ -521,7 +521,7 @@ public class PdfAnnotationCreationTests {
 
     [Fact]
     public void FluentAnnotationEdits_UseStoredOwnerCredentialsForEncryptedPdf() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted annotations"))
             .ToBytes();
         var readOptions = new PdfLoadOptions { Password = "owner" };
@@ -551,7 +551,7 @@ public class PdfAnnotationCreationTests {
 
     [Fact]
     public void StaticAnnotationResult_RetainsExplicitOwnerCredentialsForToDocument() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Static encrypted annotation"))
             .ToBytes();
         var readOptions = new PdfLoadOptions { Password = "owner" };
@@ -573,7 +573,7 @@ public class PdfAnnotationCreationTests {
 
     [Fact]
     public void FluentAnnotationFlatten_UsesStoredOwnerCredentialsDuringPreflight() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .FreeTextAnnotation("Encrypted annotation", 120, 30)
             .Paragraph(paragraph => paragraph.AddText("Encrypted flatten"))
             .ToBytes();

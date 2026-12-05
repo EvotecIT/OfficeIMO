@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures page size normalization for existing PDF pages.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageResizeOptions : IPdfOperationCancellation {
     /// <summary>
     /// Creates resize options for the supplied target page size.

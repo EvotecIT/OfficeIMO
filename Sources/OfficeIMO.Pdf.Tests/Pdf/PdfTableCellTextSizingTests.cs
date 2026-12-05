@@ -11,7 +11,7 @@ public sealed class PdfTableCellTextSizingTests {
     public void ShrinkingReservesFixedInlineWidthInFlowAndCanvasTables(bool canvas) {
         PdfTableCell cell = new PdfTableCell(new[] {
             PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), background: global::OfficeIMO.OfficeColor.FromNormalizedRgb(.2D, .5D, .8D))),
-            PdfTextRun.Normal("ABCDE")
+            PdfTextRun.Create("ABCDE")
         }).WithNoWrap().WithShrinkTextToFit();
         PdfTableStyle style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12), HeaderRowCount = 0, HeaderBold = false,

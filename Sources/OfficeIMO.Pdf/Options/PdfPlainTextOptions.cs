@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Layout and resource bounds for literal text. Text is never interpreted as markup.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextImportOptions {
     /// <summary>PDF settings, including fonts and page geometry. The default is 10-point Courier.</summary>
     public PdfCreateOptions PdfOptions { get; set; } = new() { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = OfficeLength.Points(10) };

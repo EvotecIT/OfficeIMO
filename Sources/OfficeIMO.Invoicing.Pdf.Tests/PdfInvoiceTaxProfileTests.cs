@@ -23,7 +23,7 @@ public sealed class PdfInvoiceTaxProfileTests {
         Assert.Equal("O", Assert.Single(headerTax.Elements(Ram + "CategoryCode")).Value);
         Assert.Empty(headerTax.Elements(Ram + "RateApplicablePercent"));
 
-        byte[] pdf = snapshot.ToPdfBytes(FontOptions().UsePdfA(PdfComplianceProfile.PdfA3B));
+        byte[] pdf = snapshot.ToPdfBytes(FontOptions().PdfA(PdfComplianceProfile.PdfA3B));
         AssertInvoicePair(profile, xml, pdf);
         Export("outside-scope-" + profile.ToString().ToLowerInvariant(), xml, pdf);
     }
@@ -92,9 +92,9 @@ public sealed class PdfInvoiceTaxProfileTests {
 
     private static PdfDocument RawDocument(byte[] xml) {
         PdfCreateOptions options = FontOptions()
-            .UseFacturX(xml, relationship: PdfAssociatedFileRelationship.Alternative,
+            .FacturX(xml, relationship: PdfAssociatedFileRelationship.Alternative,
                 textFallbacks: PdfTextFallbackFeatures.None)
-            .UsePdfA(PdfComplianceProfile.PdfA3B)
+            .PdfA(PdfComplianceProfile.PdfA3B)
             .SetEmbeddedFileModificationDate("factur-x.xml", DateTimeOffset.UtcNow);
         PdfDocument document = PdfDocument.Create(options);
         document.Content.AddParagraph(paragraph => paragraph.AddText("Invoice tax profile regression"));

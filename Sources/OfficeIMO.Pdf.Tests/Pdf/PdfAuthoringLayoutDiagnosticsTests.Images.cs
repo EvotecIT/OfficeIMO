@@ -138,7 +138,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         OfficeClipPath triangle = OfficeClipPath.Path(OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(8, 0),
             OfficePathCommand.LineTo(0, 12), OfficePathCommand.Close());
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), triangle,
-            child => child.Text(new[] { PdfTextRun.Normal("O", standardFont: PdfStandardFont.TimesRoman) }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(18)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            child => child.Text(new[] { PdfTextRun.Create("O", standardFont: PdfStandardFont.TimesRoman) }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(18)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         Assert.NotEmpty(bytes);
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-canvas-clip-paint-clipped");
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "canvas-text-paint-bounds-unmeasured");
@@ -153,7 +153,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         Assert.True(source.TryGetEmbeddedStandardFontProgramForGeneration(PdfStandardFont.Helvetica, out _, out var sourceFont));
         var measurement = source.CreateTextMeasurementSnapshot();
         Assert.Same(Assert.Single(source.EmbeddedFilesForInspection), Assert.Single(measurement.EmbeddedFilesForInspection));
-        Assert.NotNull(PdfWriter.MeasurePositionedText(PdfTextRun.Normal("Z"), measurement));
+        Assert.NotNull(PdfWriter.MeasurePositionedText(PdfTextRun.Create("Z"), measurement));
         Assert.Empty(sourceFont!.GetUsedGlyphIds());
         Assert.True(measurement.TryGetEmbeddedStandardFontProgramForGeneration(PdfStandardFont.Helvetica, out _, out var measuredFont));
         Assert.NotEmpty(measuredFont!.GetUsedGlyphIds());

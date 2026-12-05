@@ -21,9 +21,9 @@ public partial class PdfFontFamilyTests {
             FileVersion = PdfFileVersion.Pdf17,
             ObjectSerializationMode = mode,
             PageSetup = { Header = { Show = regularHeader, Format = "BA", StandardFont = PdfStandardFont.Helvetica } }
-        }.UseFontFamily(new PdfEmbeddedFontFamily("Resource Test", font, bold: font));
+        }.FontFamily(new PdfEmbeddedFontFamily("Resource Test", font, bold: font));
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("AB").SetBold(bodyFont == PdfStandardFont.HelveticaBold).SetStandardFont(bodyFont))
+            .Paragraph(paragraph => paragraph.AddText("AB").Bold(bodyFont == PdfStandardFont.HelveticaBold).StandardFont(bodyFont))
             .ToBytes();
 
         using var independent = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -50,9 +50,9 @@ public partial class PdfFontFamilyTests {
         var options = new PdfCreateOptions {
             FileVersion = PdfFileVersion.Pdf17,
             ObjectSerializationMode = mode
-        }.UseFontFamily(new PdfEmbeddedFontFamily("Later Resource", font, bold: font));
+        }.FontFamily(new PdfEmbeddedFontFamily("Later Resource", font, bold: font));
         byte[] bytes = PdfDocument.Create(options)
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("A").SetBold()))))
+            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("A").Bold()))))
             .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("B")))))
             .ToBytes();
 

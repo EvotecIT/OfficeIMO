@@ -133,7 +133,7 @@ public partial class PdfComplianceAnalyzerTests {
 
     [Fact]
     public void ComplianceArtifactUsesTheSingleEncryptedRenderItCaptured() {
-        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted exact artifact."));
 
         PdfComplianceArtifact artifact = document.CreateComplianceArtifact(PdfComplianceProfile.PdfA3B);
@@ -153,7 +153,7 @@ public partial class PdfComplianceAnalyzerTests {
 
     [Fact]
     public void OpenedEncryptedDocumentProofReusesItsAuthenticatedReadOptions() {
-        byte[] encryptedBytes = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] encryptedBytes = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Authenticated compliance readback."))
             .ToBytes();
         PdfDocument opened = PdfDocument.Load(

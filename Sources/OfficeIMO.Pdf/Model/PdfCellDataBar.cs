@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a proportional visual bar drawn inside a table cell, behind the cell text.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCellDataBar {
     private double _ratio;
     private double _startRatio;

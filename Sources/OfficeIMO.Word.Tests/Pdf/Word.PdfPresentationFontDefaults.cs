@@ -31,7 +31,7 @@ public partial class Word {
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(18);
         document.AddParagraph("Inherited body font and size");
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (profile) options.UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+        if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         else options.PdfOptions = new PdfCreateOptions();
         PdfCreateOptions configured = options.PdfOptions!;
         switch (setting) {
@@ -65,7 +65,7 @@ public partial class Word {
         document.Settings.FontFamily = "Times New Roman";
         document.AddParagraph("Body font override");
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (profile) options.UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+        if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         else options.PdfOptions = new PdfCreateOptions();
         options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
         options.PdfOptions.PageSetup.Header.FontSize = global::OfficeIMO.OfficeLength.Points(24);
@@ -84,7 +84,7 @@ public partial class Word {
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(18);
         document.AddParagraph("BODY");
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (profile) options.UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+        if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
         else options.PdfOptions = new PdfCreateOptions();
         if (footer) {
             options.PdfOptions!.PageSetup.Footer.StandardFont = PdfStandardFont.Courier;
@@ -114,11 +114,11 @@ public partial class Word {
         document.AddParagraph("BODY");
         var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         var fontless = new OfficeRenderingProfile("shaping-only");
-        if (profile) options.UseRenderingProfile(fontless);
+        if (profile) options.RenderingProfile(fontless);
         else options.PdfOptions = new PdfCreateOptions();
         double size = repeatProfile ? 13 : options.PdfOptions!.DefaultFontSize.ToPoints();
         options.PdfOptions!.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(size);
-        if (repeatProfile) options.UseRenderingProfile(fontless, OfficeRenderingProfileApplyMode.Replace);
+        if (repeatProfile) options.RenderingProfile(fontless, OfficeRenderingProfileApplyMode.Replace);
         using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.All(pdf.GetPage(1).Letters, letter => {
             Assert.Equal(size, letter.PointSize, 3);

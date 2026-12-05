@@ -22,6 +22,7 @@ public enum PowerPointPdfImportMode {
 /// <summary>
 /// Options for importing PDF content into a PowerPoint presentation.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPowerPointExportOptions {
     internal PdfPowerPointExportOptions Snapshot() {
         var copy = (PdfPowerPointExportOptions)MemberwiseClone();

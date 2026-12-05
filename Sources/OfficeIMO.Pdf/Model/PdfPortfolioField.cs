@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Describes one standard property column in a generated document portfolio.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPortfolioField {
     private string _displayName;
     private int _order;

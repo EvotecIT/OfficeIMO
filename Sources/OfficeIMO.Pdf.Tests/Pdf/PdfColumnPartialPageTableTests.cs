@@ -122,7 +122,7 @@ public sealed class PdfColumnPartialPageTableTests {
     }
 
     private static byte[] Render(int lines, bool keepTogether, PdfTableStyle style) {
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, lines).Select(index => $"Cell{index:D3}"))) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, lines).Select(index => $"Cell{index:D3}"))) };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false, keepTogether: keepTogether) });
         return RenderTable(new[] { new[] { cell } }, style);

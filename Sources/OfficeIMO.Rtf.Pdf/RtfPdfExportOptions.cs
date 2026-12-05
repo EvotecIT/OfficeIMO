@@ -5,6 +5,7 @@ namespace OfficeIMO.Rtf.Pdf;
 /// <summary>
 /// Controls conversion from an RTF document model to a first-party PDF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class RtfPdfExportOptions {
     /// <summary>Rejects fidelity loss before returning PDF or writing its destination.</summary>
     public bool FailOnLoss { get; set; }

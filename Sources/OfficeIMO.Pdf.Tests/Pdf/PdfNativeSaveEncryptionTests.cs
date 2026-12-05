@@ -48,9 +48,9 @@ public sealed class PdfNativeSaveEncryptionTests {
     [InlineData("invoice")]
     public void OutputEncryptionCannotRetainConformanceIdentification(string kind) {
         var createOptions = new PdfCreateOptions();
-        if (kind == "pdfa") createOptions.SetPdfAIdentification(3, "B");
-        else if (kind == "pdfx") createOptions.SetPdfXIdentification(PdfXIdentification.PdfX4());
-        else createOptions.SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX());
+        if (kind == "pdfa") createOptions.PdfAIdentification(3, "B");
+        else if (kind == "pdfx") createOptions.PdfXIdentification(PdfXIdentification.PdfX4());
+        else createOptions.ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX());
         using PdfDocument document = PdfDocument.Create(builder => builder.Content(content =>
             content.AddParagraph(paragraph => paragraph.AddText("Conformance identification"))), createOptions);
         var save = new PdfSaveOptions { AllowLoss = true,

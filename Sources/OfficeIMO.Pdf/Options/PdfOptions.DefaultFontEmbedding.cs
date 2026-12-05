@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfCreateOptions {
     private static readonly PdfStandardFont[] DefaultFontFamilySlots = {
         PdfStandardFont.Helvetica, PdfStandardFont.TimesRoman, PdfStandardFont.Courier

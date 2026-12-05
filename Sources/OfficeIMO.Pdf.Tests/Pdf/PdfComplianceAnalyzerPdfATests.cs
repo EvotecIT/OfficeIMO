@@ -11,8 +11,8 @@ public partial class PdfComplianceAnalyzerTests {
                 FileVersion = PdfFileVersion.Pdf17,
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3B, options);
 
@@ -35,13 +35,13 @@ public partial class PdfComplianceAnalyzerTests {
         var genericOptions = new PdfCreateOptions {
                 FileVersion = PdfFileVersion.Pdf17
             }
-            .SetPdfAIdentification(3, "B")
-            .SetOutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB");
+            .PdfAIdentification(3, "B")
+            .OutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB");
         var policyOptions = new PdfCreateOptions {
                 FileVersion = PdfFileVersion.Pdf17
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport genericReport = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3B, genericOptions);
         PdfComplianceReadinessReport policyReport = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3B, policyOptions);
@@ -57,11 +57,11 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void PdfA3BReadinessRejectsMismatchedOutputIntentPolicy() {
         var cmykOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetOutputIntent(CreateMinimalIccProfile("CMYK"), policy: PdfOutputIntentPolicy.SrgbIec6196621);
+            .PdfAIdentification(3, "B")
+            .OutputIntent(CreateMinimalIccProfile("CMYK"), policy: PdfOutputIntentPolicy.SrgbIec6196621);
         var identifierOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetOutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB", PdfOutputIntentPolicy.SrgbIec6196621);
+            .PdfAIdentification(3, "B")
+            .OutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB", PdfOutputIntentPolicy.SrgbIec6196621);
 
         PdfComplianceRequirement cmyk = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3B, cmykOptions),
@@ -81,8 +81,8 @@ public partial class PdfComplianceAnalyzerTests {
         var options = new PdfCreateOptions {
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3B, options);
 
@@ -93,8 +93,8 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void PdfA3BReadinessReportsMissingGeneratedStandardFontEmbedding() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(
             PdfComplianceProfile.PdfA3B,
@@ -115,8 +115,8 @@ public partial class PdfComplianceAnalyzerTests {
         }
 
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath), "HelveticaAudit");
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(
@@ -130,8 +130,8 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void PdfA3BReadinessRejectsInvalidEmbeddedMappingsForGeneratedStandardFonts() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .EmbedStandardFont(PdfStandardFont.Helvetica, new byte[] { 1 }, "HelveticaAudit");
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(
@@ -147,8 +147,8 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void PdfA3BReadinessTreatsNoGeneratedStandardFontsAsSatisfied() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(
             PdfComplianceProfile.PdfA3B,
@@ -162,7 +162,7 @@ public partial class PdfComplianceAnalyzerTests {
     public void PdfA3BReadinessRejectsStandardEncryption() {
         var options = new PdfCreateOptions()
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B)
-            .SetEncryption("open", "owner");
+            .Encryption("open", "owner");
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(
             PdfComplianceProfile.PdfA3B,
@@ -177,8 +177,8 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void PdfA3UReadinessReportsWrongIdentificationAndMissingUnicodeMaps() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetOutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB");
+            .PdfAIdentification(3, "B")
+            .OutputIntent(CreateMinimalIccProfile(), "OfficeIMO RGB");
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3U, options);
 
@@ -197,8 +197,8 @@ public partial class PdfComplianceAnalyzerTests {
         }
 
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions()
-                .SetPdfAIdentification(3, "U")
-                .SetSrgbOutputIntent())
+                .PdfAIdentification(3, "U")
+                .SrgbOutputIntent())
             .UseFontFamily("Unicode readiness font", fontPath)
             .Paragraph(paragraph => paragraph.AddText("Embedded Type0 ToUnicode coverage."));
 
@@ -216,8 +216,8 @@ public partial class PdfComplianceAnalyzerTests {
                 Language = "en-US",
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "A")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "A")
+            .SrgbOutputIntent();
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.PdfA3A, options);
 

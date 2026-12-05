@@ -185,7 +185,7 @@ public class PdfDefaultControlAdmissionTests {
         PdfCreateOptions options = (named
             ? new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Custom control", data))
             : new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, data, "Custom control"))
-            .SetTextShapingProvider(provider);
+            .TextShapingProvider(provider);
         PdfTrueTypeFontProgram? tt = cff ? null : PdfTrueTypeFontProgram.Parse(data, "Custom control");
         PdfOpenTypeCffFontProgram? ot = cff ? PdfOpenTypeCffFontProgram.Parse(data, "Custom control") : null;
         PdfTextShapingOptions descriptor = PdfTextDiagnostics.ForEncodingDiagnostics(options, "Custom control");
@@ -221,7 +221,7 @@ public class PdfDefaultControlAdmissionTests {
         PdfCreateOptions options = (named
             ? new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, primary))
             : new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, primary, family))
-            .SetTextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
+            .TextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
                 new PdfEmbeddedFontFallbackCandidate("CFF needed B fallback", secondary)
             }))
@@ -254,8 +254,8 @@ public class PdfDefaultControlAdmissionTests {
             .RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
                 new PdfEmbeddedFontFallbackCandidate("Descriptor B fallback", secondary)
             }))
-            .SetTextShapingMode(customProvider ? PdfTextShapingMode.OpenTypeLigatures : PdfTextShapingMode.UnicodeScalar);
-        if (customProvider) options.SetTextShapingProvider(provider);
+            .TextShapingMode(customProvider ? PdfTextShapingMode.OpenTypeLigatures : PdfTextShapingMode.UnicodeScalar);
+        if (customProvider) options.TextShapingProvider(provider);
         PdfDocument document = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(source));
 
         var diagnostics = document.AnalyzeTextEncoding();

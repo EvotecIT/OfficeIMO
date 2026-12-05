@@ -123,7 +123,7 @@ public sealed class PdfFormOcrReviewTests {
         var encryption = new PdfStandardEncryptionOptions("open") {
             OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.CopyContents
         };
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .TextField("Name", width: global::OfficeIMO.OfficeLength.Points(180), height: global::OfficeIMO.OfficeLength.Points(24)).ToBytes();
         var source = PdfDocument.Load(bytes, new PdfLoadOptions { Password = password });
         var widget = source.Inspect().FormFieldsByName["Name"].Widgets.Single();

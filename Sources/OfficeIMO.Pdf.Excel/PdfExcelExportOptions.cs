@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf.Excel {
     /// <summary>
     /// Options for extracting logical PDF tables into an Excel workbook.
     /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfExcelExportOptions {
     /// <summary>Blocks conversion when fidelity loss is reported.</summary>
     public bool FailOnLoss { get; set; }

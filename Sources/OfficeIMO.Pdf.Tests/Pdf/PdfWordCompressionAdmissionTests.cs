@@ -80,7 +80,7 @@ public sealed class PdfWordCompressionAdmissionTests {
         document.Content.AddParagraph(paragraph => {
             paragraphCalls++;
             paragraph.AddText(CandidateQualityPrefix + " ");
-            paragraph.AddRuns(new[] { PdfTextRun.Normal("it").WithFootnoteReference(note) });
+            paragraph.AddRuns(new[] { PdfTextRun.Create("it").WithFootnoteReference(note) });
             paragraph.AddLineBreak();
             paragraph.AddText("tail");
         }, OfficeAlignment.Justify, style: new PdfParagraphStyle {

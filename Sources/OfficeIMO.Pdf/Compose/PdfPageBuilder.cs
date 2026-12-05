@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Page-level configuration (size, margins, default styles) and content/footers.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageBuilder {
     private readonly PdfDocument _doc;
     private readonly PdfCreateOptions _options;
@@ -301,15 +302,18 @@ public sealed class PdfPageBuilder {
     /// <summary>Applies a shared, page-scoped font, fallback, language, and shaping profile.</summary>
     public PdfPageBuilder Typography(OfficeIMO.Drawing.OfficeRenderingProfile profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) { Options.UseRenderingProfile(profile, mode); return this; }
     /// <summary>Uses a caller-supplied TrueType font family for this composed page or section.</summary>
-    public PdfPageBuilder UseFontFamily(PdfEmbeddedFontFamily fontFamily) { Options.UseFontFamily(fontFamily); return this; }
+    [PowerForge.Fluent.FluentMutator("FontFamily")]
+    internal PdfPageBuilder UseFontFamily(PdfEmbeddedFontFamily fontFamily) { Options.UseFontFamily(fontFamily); return this; }
     /// <summary>Registers a planned embedded-font fallback set for generated rich text runs on this composed page or section.</summary>
     public PdfPageBuilder RegisterEmbeddedFontFallbacks(PdfEmbeddedFontFallbackSet fallbackSet) { Options.RegisterEmbeddedFontFallbacks(fallbackSet); return this; }
     /// <summary>Applies OfficeIMO's built-in generated-text fallback groups for this composed page or section.</summary>
-    public PdfPageBuilder UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) { Options.UseTextFallbacks(features); return this; }
+    [PowerForge.Fluent.FluentMutator("TextFallbacks")]
+    internal PdfPageBuilder UseTextFallbacks(PdfTextFallbackFeatures features = PdfTextFallbackFeatures.Default) { Options.UseTextFallbacks(features); return this; }
     /// <summary>Registers generated-text fallback fonts from installed system font families without requiring callers to choose PDF font slots.</summary>
     public PdfPageBuilder UseEmbeddedFontFallbacksFromSystem(string? familyNames, int maxFallbackFonts = 2) { Options.UseEmbeddedFontFallbacksFromSystem(familyNames, maxFallbackFonts); return this; }
     /// <summary>Uses caller-supplied TrueType font files for this composed page or section.</summary>
-    public PdfPageBuilder UseFontFamily(string familyName, byte[] regular, byte[]? bold = null, byte[]? italic = null, byte[]? boldItalic = null) { Options.UseFontFamily(familyName, regular, bold, italic, boldItalic); return this; }
+    [PowerForge.Fluent.FluentMutator("FontFamily")]
+    internal PdfPageBuilder UseFontFamily(string familyName, byte[] regular, byte[]? bold = null, byte[]? italic = null, byte[]? boldItalic = null) { Options.UseFontFamily(familyName, regular, bold, italic, boldItalic); return this; }
     /// <summary>Uses caller-supplied TrueType font files for this composed page or section.</summary>
     public PdfPageBuilder UseFontFamily(string familyName, string regularPath, string? boldPath = null, string? italicPath = null, string? boldItalicPath = null) { Options.UseFontFamily(familyName, regularPath, boldPath, italicPath, boldItalicPath); return this; }
     /// <summary>Sets or clears the page-scoped generated text line-break callback used for long unspaced tokens.</summary>

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Bounds the immutable raw syntax projection returned by the reader.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRawStructureOptions {
     private int _maxObjects = 10_000;
     private int _maxDepth = 12;

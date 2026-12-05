@@ -27,7 +27,7 @@ public class PdfTextQualityTests {
     public void HardBreaksResolveEachParagraphDirectionIndependently() {
         const string later = "123 - abc";
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs("אבג".Concat(later).Select(character => (int)character).Distinct().ToArray());
-        byte[] Create(string text) => PdfDocument.Create(new PdfCreateOptions().UseFontFamily(new PdfEmbeddedFontFamily("Bidi", font)))
+        byte[] Create(string text) => PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", font)))
             .Paragraph(paragraph => paragraph.AddText(text), OfficeAlignment.Left).ToBytes();
         var combined = PdfReadDocument.Open(Create("אבג\n" + later)).Pages[0].GetTextSpans();
         var standalone = PdfReadDocument.Open(Create(later)).Pages[0].GetTextSpans();
@@ -42,7 +42,7 @@ public class PdfTextQualityTests {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(text.Select(character => (int)character).ToArray());
         byte[] Glyphs(bool fontUnits) {
             byte[] pdf = PdfDocument.Create(new PdfCreateOptions { UseFontUnitTextLayout = fontUnits, TextShapingMode = PdfTextShapingMode.UnicodeScalar }
-                    .UseFontFamily(new PdfEmbeddedFontFamily("RTL", font)))
+                    .FontFamily(new PdfEmbeddedFontFamily("RTL", font)))
                 .Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
             return PdfReadDocument.Open(pdf).Pages[0].GetTextSpans().SelectMany(span => span.GlyphBytes ?? Array.Empty<byte[]>()).SelectMany(bytes => bytes).ToArray();
         }
@@ -79,7 +79,7 @@ public class PdfTextQualityTests {
     [Fact]
     public void EmbeddedParagraphLinesUseOneShowOperatorWithoutPerGlyphTextObjects() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }.UseFontFamily(new PdfEmbeddedFontFamily("Line", font)))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }.FontFamily(new PdfEmbeddedFontFamily("Line", font)))
             .Paragraph(p => p.AddText("Office files fly: affine kerning AVATAR, To, Ty and Wo stay compact."))
             .ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
@@ -94,7 +94,7 @@ public class PdfTextQualityTests {
     [Fact]
     public void EmbeddedTrueTypeSubsetIsRenumberedTaggedAndMappedThroughCidToGidMap() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressEmbeddedFonts = false }.UseFontFamily(new PdfEmbeddedFontFamily("Subset", font)))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressEmbeddedFonts = false }.FontFamily(new PdfEmbeddedFontFamily("Subset", font)))
             .Paragraph(p => p.AddText("Subset tag"))
             .ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
@@ -113,7 +113,7 @@ public class PdfTextQualityTests {
     public void RepeatedSavesProduceIdenticalSubsetTags() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
         string Tag() {
-            byte[] pdf = PdfDocument.Create(new PdfCreateOptions().UseFontFamily(new PdfEmbeddedFontFamily("Stable", font)))
+            byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Stable", font)))
                 .Paragraph(p => p.AddText("Deterministic output")).ToBytes();
             return Regex.Match(Encoding.ASCII.GetString(pdf), @"/BaseFont /([A-Z]{6}\+)").Groups[1].Value;
         }
@@ -128,7 +128,7 @@ public class PdfTextQualityTests {
         Assert.NotNull(fontPath);
         const string text = "مرحبا بالعالم";
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
-                .UseFontFamily(new PdfEmbeddedFontFamily("Arabic", File.ReadAllBytes(fontPath!))))
+                .FontFamily(new PdfEmbeddedFontFamily("Arabic", File.ReadAllBytes(fontPath!))))
             .Paragraph(p => p.AddText(text))
             .ToBytes();
 
@@ -174,7 +174,7 @@ public class PdfTextQualityTests {
         PdfCreateOptions options = new PdfCreateOptions { PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(792)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20) }
-        } }.UseAutomaticHyphenation("en-US");
+        } }.AutomaticHyphenation("en-US");
         byte[] pdf = PdfDocument.Create(options)
             .Paragraph(p => p.AddText("The representation of international communication"))
             .ToBytes();

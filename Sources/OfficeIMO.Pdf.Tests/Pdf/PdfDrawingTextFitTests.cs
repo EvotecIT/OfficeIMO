@@ -52,7 +52,7 @@ public sealed class PdfDrawingTextFitTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
-        }.UseRenderingProfile(new OfficeRenderingProfile("fit", drawing.Fonts))).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();
+        }.RenderingProfile(new OfficeRenderingProfile("fit", drawing.Fonts))).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(value, string.Concat(letters.Select(letter => letter.Value)));

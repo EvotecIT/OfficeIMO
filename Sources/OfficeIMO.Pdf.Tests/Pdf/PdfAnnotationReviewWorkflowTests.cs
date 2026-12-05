@@ -84,7 +84,7 @@ public class PdfAnnotationReviewWorkflowTests {
             OwnerPassword = "owner",
             AllowedPermissions = PdfStandardPermissions.ModifyAnnotations
         };
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .TextAnnotation("Restricted parent")
             .Paragraph(paragraph => paragraph.AddText("Restricted review page"))
             .ToBytes();

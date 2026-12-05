@@ -163,7 +163,7 @@ public sealed class PdfReverseAttachmentLossTests {
     [Fact]
     public void VisualWordAndPowerPointReportDocumentNavigationOmissions() {
         PdfCreateOptions options = new PdfCreateOptions { CreateOutlineFromHeadings = true }
-            .SetOpenAction(1, destinationMode: PdfOpenActionDestinationMode.Fit);
+            .OpenAction(1, destinationMode: PdfOpenActionDestinationMode.Fit);
         byte[] source = PdfDocument.Create(options)
             .H1("Invoice")
             .ToBytes();

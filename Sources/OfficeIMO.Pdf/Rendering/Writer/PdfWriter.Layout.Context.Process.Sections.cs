@@ -84,7 +84,7 @@ internal static partial class PdfWriter {
                     new[] {
                         PdfTextRun.LinkToBookmark(entry.Title, entry.DestinationName, underline: false, contents: entry.LinkContents),
                         PdfTextRun.Tab(options.Leader, PdfTabAlignment.Right),
-                        PdfTextRun.Normal(pageText)
+                        PdfTextRun.Create(pageText)
                     },
                     OfficeAlignment.Left,
                     defaultColor: null,

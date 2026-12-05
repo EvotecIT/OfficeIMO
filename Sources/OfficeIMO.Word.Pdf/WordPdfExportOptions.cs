@@ -5,6 +5,7 @@ namespace OfficeIMO.Word.Pdf {
     /// <summary>
     /// Options controlling first-party OfficeIMO PDF export.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordPdfExportOptions {
         /// <summary>Blocks output when conversion reports fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
@@ -173,7 +174,8 @@ namespace OfficeIMO.Word.Pdf {
         /// Applies shared deterministic typography resources to the first-party PDF engine.
         /// Word pagination and layout settings remain owned by this converter.
         /// </summary>
-        public WordPdfExportOptions UseRenderingProfile(
+        [PowerForge.Fluent.FluentMutator("RenderingProfile")]
+        internal WordPdfExportOptions UseRenderingProfile(
             DrawingCore.OfficeRenderingProfile profile,
             DrawingCore.OfficeRenderingProfileApplyMode mode = DrawingCore.OfficeRenderingProfileApplyMode.Replace) {
             ArgumentNullException.ThrowIfNull(profile);
@@ -235,7 +237,8 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Applies a high-level export profile by setting the Word PDF options that correspond to that profile.
         /// </summary>
-        public WordPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+        [PowerForge.Fluent.FluentMutator("Profile")]
+        internal WordPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
             switch (profile) {
                 case PdfCore.PdfExportProfile.Faithful:
                     IncludePageNumbers = false;

@@ -71,7 +71,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
 
     [Fact]
     public void SaslPrepPasswordsWrittenByOfficeIMOOpenWithEquivalentInput() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("S\u00AASL\u00ADprep\u00A0two")))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("S\u00AASL\u00ADprep\u00A0two")))
             .Paragraph(paragraph => paragraph.AddText("Prepared"))
             .ToBytes();
 

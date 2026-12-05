@@ -8,7 +8,8 @@ public sealed partial class PdfCreateOptions {
     /// The profile is inferred from the XML unless explicitly supplied; conflicting declarations are rejected.
     /// The caller must still validate the resulting PDF and invoice together.
     /// </summary>
-    public PdfCreateOptions UseFacturXDocument(
+    [PowerForge.Fluent.FluentMutator("FacturXDocument")]
+    internal PdfCreateOptions UseFacturXDocument(
         PdfCiiInvoiceDocument invoice,
         string? conformanceLevel = null,
         string version = "1.0",

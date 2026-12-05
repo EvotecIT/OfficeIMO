@@ -2,6 +2,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Transactional existing-document AcroForm edit commands.</summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAcroFormEditSession {
     private readonly List<EditCommand> _commands = new List<EditCommand>();
     private readonly Dictionary<string, JavaScriptContribution> _createdJavaScripts = new Dictionary<string, JavaScriptContribution>(StringComparer.Ordinal);
@@ -38,7 +39,8 @@ public sealed class PdfAcroFormEditSession {
     /// <summary>Replaces raw field flags.</summary>
     public PdfAcroFormEditSession SetFlags(string name, int flags) { Guard.NotNullOrWhiteSpace(name, nameof(name)); _commands.Add(new EditCommand(EditKind.Flags, name, number: flags)); return this; }
     /// <summary>Replaces AcroForm calculation order with exact named fields.</summary>
-    public PdfAcroFormEditSession SetCalculationOrder(params string[] fieldNames) { Guard.NotNull(fieldNames, nameof(fieldNames)); _commands.Add(new EditCommand(EditKind.CalculationOrder, names: fieldNames.ToArray())); return this; }
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfAcroFormEditSession SetCalculationOrder(params string[] fieldNames) { Guard.NotNull(fieldNames, nameof(fieldNames)); _commands.Add(new EditCommand(EditKind.CalculationOrder, names: fieldNames.ToArray())); return this; }
     /// <summary>Sets a page /Tabs order hint.</summary>
     public PdfAcroFormEditSession SetTabOrder(int pageNumber, PdfPageTabOrder order) {
         if (order != PdfPageTabOrder.Row &&

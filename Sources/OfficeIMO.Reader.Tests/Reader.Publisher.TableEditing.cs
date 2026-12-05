@@ -38,7 +38,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.Single(Regex.Matches(semanticText, "Expanded inventory"));
         Assert.Single(Regex.Matches(semanticText, "Second paragraph"));
         var pdfOptions = new PdfCreateOptions();
-        pdfOptions.UseTextFallbacks();
+        pdfOptions.TextFallbacks();
         string pdfText = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false, PdfOptions = pdfOptions
         }).ToBytes()).ExtractText();

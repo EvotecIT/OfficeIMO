@@ -105,7 +105,7 @@ public sealed class PdfSignedGlyphJustificationTests {
     private static (byte[] Pdf, string Content) SaveCommandPdf(PdfTextShowCommand command,
         PdfTextShowCommand probe, double scale, byte[]? fontData) {
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D) };
-        if (fontData != null) options.UseFontFamily(new PdfEmbeddedFontFamily("SignedGlyph", fontData));
+        if (fontData != null) options.FontFamily(new PdfEmbeddedFontFamily("SignedGlyph", fontData));
         byte[] template = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("ABCX")).ToBytes();
         string content = string.Empty;
         byte[] pdf = PdfDocumentObjectGraphRewriter.Rewrite(template, null, null, (objects, security) => {

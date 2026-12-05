@@ -115,7 +115,7 @@ namespace OfficeIMO.Tool.Tests {
                         int pageNumber = number;
                         compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Printable page " + pageNumber)))));
                     }
-                }, new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(UserPassword) {
+                }, new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(UserPassword) {
                     OwnerPassword = OwnerPassword, AllowedPermissions = permissions
                 })).ToBytes();
                 File.WriteAllBytes(Path, Bytes);

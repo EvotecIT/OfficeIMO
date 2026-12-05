@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Optional accessibility attributes for a canvas structure container.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCanvasStructureOptions {
     private string? _alternativeText;
     private string? _language;

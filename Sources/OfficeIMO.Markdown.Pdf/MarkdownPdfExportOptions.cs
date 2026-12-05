@@ -5,6 +5,7 @@ namespace OfficeIMO.Markdown.Pdf;
 /// <summary>
 /// Options for converting OfficeIMO.Markdown documents to first-party PDF documents.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownPdfExportOptions {
     /// <summary>Rejects the converted artifact before publication when completed stages report loss.</summary>
     public bool FailOnLoss { get; set; }
@@ -167,7 +168,8 @@ public sealed class MarkdownPdfExportOptions {
     /// <summary>
     /// Applies a high-level export profile by setting the Markdown PDF options that correspond to that profile.
     /// </summary>
-    public MarkdownPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+    [PowerForge.Fluent.FluentMutator("Profile")]
+    internal MarkdownPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
         switch (profile) {
             case PdfCore.PdfExportProfile.Faithful:
                 IncludeImages = true;

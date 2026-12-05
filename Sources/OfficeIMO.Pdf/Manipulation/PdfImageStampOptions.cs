@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Options used when adding an image stamp or image watermark to parsed PDF pages.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }
@@ -34,7 +35,8 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     /// <summary>
     /// Selects an inclusive one-based page range to stamp.
     /// </summary>
-    public PdfImageStampOptions UsePageRange(int firstPage, int lastPage) {
+    [PowerForge.Fluent.FluentMutator("PageRange")]
+    internal PdfImageStampOptions UsePageRange(int firstPage, int lastPage) {
         PageNumbers = PdfStampPageSelection.BuildInclusivePageRange(firstPage, lastPage);
         return this;
     }
@@ -42,7 +44,8 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     /// <summary>
     /// Selects an inclusive one-based page range to stamp.
     /// </summary>
-    public PdfImageStampOptions UsePageRange(PdfPageRange pageRange) {
+    [PowerForge.Fluent.FluentMutator("PageRange")]
+    internal PdfImageStampOptions UsePageRange(PdfPageRange pageRange) {
         PageNumbers = PdfStampPageSelection.BuildInclusivePageRange(pageRange);
         return this;
     }
@@ -51,7 +54,8 @@ public sealed class PdfImageStampOptions : IPdfOperationCancellation {
     /// Selects inclusive one-based page ranges to stamp.
     /// Overlapping ranges are treated as one page selection set in first-seen order.
     /// </summary>
-    public PdfImageStampOptions UsePageRanges(params PdfPageRange[] pageRanges) {
+    [PowerForge.Fluent.FluentMutator("PageRanges")]
+    internal PdfImageStampOptions UsePageRanges(params PdfPageRange[] pageRanges) {
         PageNumbers = PdfStampPageSelection.BuildInclusivePageRanges(pageRanges);
         return this;
     }

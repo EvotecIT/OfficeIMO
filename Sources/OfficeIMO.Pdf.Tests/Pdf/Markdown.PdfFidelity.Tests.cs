@@ -17,7 +17,7 @@ public sealed class MarkdownPdfFidelityTests {
         Assert.True((new MarkdownPdfExportOptions().TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
         // Installed candidates establish available scalar coverage. Complete shaping
         // is verified separately with a pinned font rather than inferred from coverage.
-        var fallback = new PdfCreateOptions().UseTextFallbacks().EmbeddedFontFallbacks;
+        var fallback = new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks;
         if (fallback == null || !fallback.PlanText(text).IsFullyCovered) return;
         var conversion = MarkdownDocument.Parse(text).ConvertToPdfWithEvidence();
         byte[] bytes = conversion.ToBytes();
@@ -49,7 +49,7 @@ public sealed class MarkdownPdfFidelityTests {
         var options = new RtfPdfExportOptions();
         Assert.True((options.Clone().TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
         const string text = "日本語のテキスト。 中文文本。";
-        var fallback = new PdfCreateOptions().UseTextFallbacks().EmbeddedFontFallbacks;
+        var fallback = new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks;
         if (fallback == null || !fallback.PlanText(text).IsFullyCovered) return;
         var document = RtfDocument.Create();
         document.AddParagraph(text);

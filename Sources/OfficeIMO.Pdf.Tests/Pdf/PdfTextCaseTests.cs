@@ -16,9 +16,9 @@ public class PdfTextCaseTests {
     public void RichParagraphUnderlinesSpacesUsingTheirSourceRun(bool firstUnderlined, bool secondUnderlined, int expectedLineCount) {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Paragraph(paragraph => {
-                if (firstUnderlined) paragraph.AddText("Elite ").SetUnderline();
+                if (firstUnderlined) paragraph.AddText("Elite ").Underline();
                 else paragraph.AddText("Elite ");
-                if (secondUnderlined) paragraph.AddText("Performance").SetUnderline();
+                if (secondUnderlined) paragraph.AddText("Performance").Underline();
                 else paragraph.AddText("Performance");
             })
             .ToBytes();
@@ -41,7 +41,7 @@ public class PdfTextCaseTests {
     [Fact]
     public void RichParagraphWordsUnderlineLeavesSpacesClear() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
-            .Paragraph(paragraph => paragraph.AddText("Elite Performance").SetUnderline(OfficeTextDecorationStyle.Words))
+            .Paragraph(paragraph => paragraph.AddText("Elite Performance").Underline(OfficeTextDecorationStyle.Words))
             .ToBytes();
         MatchCollection strokes = Regex.Matches(Encoding.ASCII.GetString(bytes), @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
         Assert.Equal(2, strokes.Count);
@@ -104,7 +104,7 @@ public class PdfTextCaseTests {
             OfficeTextDecorationStyle.Words, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
                 .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "RTL underline test")
-                .SetTextShapingProvider(OfficeManagedTextShapingProvider.Instance))
+                .TextShapingProvider(OfficeManagedTextShapingProvider.Instance))
             .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(45)))
             .ToBytes();
 
@@ -177,7 +177,7 @@ public class PdfTextCaseTests {
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Header(header => header.Text(text => text.Run(run)))
-            .Paragraph(paragraph => paragraph.AddText("Body").SetUnderline(OfficeTextDecorationStyle.Dashed).SetStrikethrough(OfficeTextDecorationStyle.Double))
+            .Paragraph(paragraph => paragraph.AddText("Body").Underline(OfficeTextDecorationStyle.Dashed).Strikethrough(OfficeTextDecorationStyle.Double))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);

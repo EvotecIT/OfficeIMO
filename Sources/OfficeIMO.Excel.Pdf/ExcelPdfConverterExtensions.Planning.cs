@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
@@ -23,7 +24,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             if (options.Margins.HasValue) {
-                pdfOptions.PageSetup.Margins.Set(options.Margins.Value);
+                pdfOptions.PageSetup.Margins(options.Margins.Value);
             }
 
             return pdfOptions;

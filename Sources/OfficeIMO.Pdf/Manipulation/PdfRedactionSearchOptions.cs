@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Explicit criteria used to derive reviewable redaction rectangles from logical content.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionSearchOptions : IPdfOperationCancellation {
     private readonly List<string> _literalText = new List<string>();
     private readonly List<string> _regularExpressions = new List<string>();

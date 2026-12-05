@@ -13,7 +13,7 @@ public sealed class PdfDrawingRichKerningTests {
         PageWidth = OfficeLength.Points(100), PageHeight = OfficeLength.Points(80),
         MarginLeft = OfficeLength.Zero, MarginRight = OfficeLength.Zero,
         MarginTop = OfficeLength.Zero, MarginBottom = OfficeLength.Zero
-    }.UseRenderingProfile(new OfficeRenderingProfile("Rich kerning", drawing.Fonts)))
+    }.RenderingProfile(new OfficeRenderingProfile("Rich kerning", drawing.Fonts)))
         .Canvas(canvas => canvas.Drawing(drawing, OfficeLength.Zero, OfficeLength.Zero,
             OfficeLength.Points(100), OfficeLength.Points(80))).ToBytes();
 

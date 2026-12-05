@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Visual style for generated simple AcroForm fields.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public class PdfFormFieldStyle {
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(1D);
     private string? _alternateName;

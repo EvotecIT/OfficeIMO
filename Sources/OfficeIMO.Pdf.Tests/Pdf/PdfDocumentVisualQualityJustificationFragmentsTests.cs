@@ -36,7 +36,7 @@ public partial class PdfDocumentVisualQualityTests {
         var document = PdfDocument.Create(options);
         if (owner == "Footnote") {
             PdfFootnoteDefinition note = document.Content.DefineFootnote(addParagraph);
-            document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }),
+            document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }),
                 style: FragmentJustificationStyle());
         } else if (owner == "BodyColumns") {
             document.Content.Columns(addParagraph,

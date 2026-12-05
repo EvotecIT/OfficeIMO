@@ -36,7 +36,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     [InlineData("canvas", 90, false)]
     public void QuarterTurnDiagnosticsUseThePhysicalCellClip(string frame, int rotation, bool overflow) {
         var report = new PdfConversionReport();
-        var cell = new PdfTableCell(new[] { PdfTextRun.Normal(overflow ? new string('W', 100) : "A") },
+        var cell = new PdfTableCell(new[] { PdfTextRun.Create(overflow ? new string('W', 100) : "A") },
             paragraphs: null, textRotation: rotation);
         PdfTableStyle style = CreateTableStyle(18);
         style.ClipTextToCellBounds = true;
@@ -70,7 +70,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     [InlineData(true, true)]
     public void CellParagraphFramesHonorTheEffectiveExpandedClip(bool canvas, bool strict) {
         var report = new PdfConversionReport();
-        var runs = new[] { PdfTextRun.Normal("AAAA") };
+        var runs = new[] { PdfTextRun.Create("AAAA") };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, leftIndent: global::OfficeIMO.OfficeLength.Points(-6)) });
         PdfTableStyle style = CreateTableStyle(18);
         style.ClipTextToCellBounds = strict;
@@ -85,7 +85,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     [InlineData(true)]
     public void StandardGlyphOverhangIsIndependentOfAdvance(bool tight) {
         var report = new PdfConversionReport();
-        var runs = new[] { PdfTextRun.Normal("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
+        var runs = new[] { PdfTextRun.Create("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
         using PdfPigDocument pdf = PdfPigDocument.Open(PdfDocument.Create(CreateOptions(report)).Canvas(canvas =>
             canvas.Text(runs, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(tight ? 5.004D : 8D), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Contains("T", pdf.GetPage(1).Text);
@@ -150,8 +150,8 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                 CompressEmbeddedFonts = false, CompressContentStreams = false
             }.EmbedStandardFont(PdfStandardFont.Helvetica, font, "Diagnostic subset probe");
             if (diagnose) options.ReportDiagnosticsTo(report, "SubsetProbe");
-            var runs = new[] { PdfTextRun.Normal("ABC"), PdfTextRun.Tab(PdfTabLeaderStyle.Dots),
-                PdfTextRun.Normal("Z", backgroundColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)),
+            var runs = new[] { PdfTextRun.Create("ABC"), PdfTextRun.Tab(PdfTabLeaderStyle.Dots),
+                PdfTextRun.Create("Z", backgroundColor: global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)),
                 PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(8), borderColor: global::OfficeIMO.OfficeColor.Black, borderWidth: global::OfficeIMO.OfficeLength.Points(2))) };
             if (frame == "annotation") return PdfDocument.Create(options).Canvas(canvas =>
                 canvas.FreeTextAnnotation("ABC\nZ", global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(10), fontSize: global::OfficeIMO.OfficeLength.Points(9), padding: global::OfficeIMO.OfficeLength.Points(0))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -172,8 +172,8 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var report = new PdfConversionReport();
         PdfDocument document = PdfDocument.Create(CreateOptions(report));
         if (column) document.Row(row => row.PercentColumn(100, content => content.AddParagraph(paragraph =>
-            paragraph.AddText("Preserved").SetBackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)))));
-        else document.Paragraph(paragraph => paragraph.AddText("Preserved").SetBackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)));
+            paragraph.AddText("Preserved").BackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)))));
+        else document.Paragraph(paragraph => paragraph.AddText("Preserved").BackgroundColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D)));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Contains("Preserved", pdf.GetPage(1).Text);
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "paragraph-paint-overflow");
@@ -193,7 +193,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         var document = PdfDocument.Create(CreateOptions(report));
         var runs = inline
             ? new[] { PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(5.004D), global::OfficeIMO.OfficeLength.Points(8), borderColor: global::OfficeIMO.OfficeColor.Black, borderWidth: global::OfficeIMO.OfficeLength.Points(2))) }
-            : new[] { PdfTextRun.Normal("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
+            : new[] { PdfTextRun.Create("T", fontSize: global::OfficeIMO.OfficeLength.Points(9), standardFont: PdfStandardFont.TimesItalic) };
         var style = new PdfParagraphStyle { RightIndent = global::OfficeIMO.OfficeLength.Points(212D - 5.004D) };
         if (column) document.Row(row => row.PercentColumn(100, content =>
             content.AddParagraph(paragraph => paragraph.AddRuns(runs), style: style)));
@@ -209,7 +209,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     public void EmptyInlineBoxAndWhitespaceHaveNoPaintToClip() {
         var report = new PdfConversionReport();
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.TextBox(new[] {
-            PdfTextRun.Normal("   "), PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(40)))
+            PdfTextRun.Create("   "), PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(40)))
         }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(4), new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) })).ToBytes();
         Assert.NotEmpty(bytes);
         Assert.DoesNotContain(report.Warnings, warning => warning.Code == "canvas-text-box-paint-clipped");

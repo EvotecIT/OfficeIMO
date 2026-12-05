@@ -11,7 +11,7 @@ public sealed class PdfTableCellFitTextTests {
     [InlineData("AB​")]
     public void FitTextEndsTheLastPaintedLetterAtTheCellEdge(string text) {
         PdfTableCell Cell(string value, bool fitText, OfficeIMO.OfficeAlignment? align = null) {
-            var runs = new[] { PdfTextRun.Normal(value) };
+            var runs = new[] { PdfTextRun.Create(value) };
             return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, align: align, fitText: fitText) });
         }
 
@@ -44,7 +44,7 @@ public sealed class PdfTableCellFitTextTests {
     [Fact]
     public void FitTextSpreadsOnlyTheDigitsAfterAConnectedScriptRun() {
         // The spacing that widens the line goes to the digits; spacing the Arabic word would pull its joined letters apart.
-        var runs = new[] { PdfTextRun.Normal("\u0633\u0644\u0627\u0645"), PdfTextRun.Normal(" 12") };
+        var runs = new[] { PdfTextRun.Create("\u0633\u0644\u0627\u0645"), PdfTextRun.Create(" 12") };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fitText: true) });
         var table = new PdfTableStyle {
             HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
@@ -74,7 +74,7 @@ public sealed class PdfTableCellFitTextTests {
     [Fact]
     public void FitTextRefitsAuthoredLinesThatContinueIntoAWiderColumn() {
         string text = string.Join("\n", Enumerable.Range(1, 24).Select(index => "Line" + index.ToString("D2")));
-        var runs = new[] { PdfTextRun.Normal(text) };
+        var runs = new[] { PdfTextRun.Create(text) };
         var cell = new PdfTableCell(runs, new[] {
             new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
                 lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), fitText: true)

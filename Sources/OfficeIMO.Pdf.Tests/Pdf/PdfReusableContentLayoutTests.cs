@@ -67,7 +67,7 @@ public sealed class PdfReusableContentLayoutTests {
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, font, font, font, font));
         var document = PdfDocument.Create(options);
         document.Content.Row(row => row.Gap(global::OfficeIMO.OfficeLength.Points(10))
-            .AutoColumn(column => column.AddParagraph(p => p.AddText("WWWW").SetBold(boldItalic).SetItalic(boldItalic).SetFontFamily(familyName)))
+            .AutoColumn(column => column.AddParagraph(p => p.AddText("WWWW").Bold(boldItalic).Italic(boldItalic).FontFamily(familyName)))
             .RelativeColumn(column => column.AddParagraph("Relative")));
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         // The fixture face has a 500-unit advance at 1000 units per em.

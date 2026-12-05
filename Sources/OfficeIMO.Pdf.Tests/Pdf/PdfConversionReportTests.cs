@@ -462,7 +462,7 @@ public sealed class PdfConversionReportTests {
             "NotoSansArabic-Regular.ttf"));
         var options = new PdfCreateOptions()
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
-            .SetTextShapingMode(PdfTextShapingMode.UnicodeScalar)
+            .TextShapingMode(PdfTextShapingMode.UnicodeScalar)
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Strict Arabic");
         return new PdfDocumentConversionResult(
             PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("مرحبا")),

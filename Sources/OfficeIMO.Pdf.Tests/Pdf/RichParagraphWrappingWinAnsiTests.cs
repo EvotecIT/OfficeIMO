@@ -110,10 +110,10 @@ namespace OfficeIMO.Tests.Pdf {
 
             IReadOnlyList<PdfTextEncodingDiagnostic> runDiagnostics = PdfTextDiagnostics.AnalyzeWinAnsiTextRuns(
                 new[] {
-                    PdfTextRun.Normal("Alpha"),
+                    PdfTextRun.Create("Alpha"),
                     PdfTextRun.Tab(PdfTabLeaderStyle.Dots),
                     PdfTextRun.LineBreak(),
-                    PdfTextRun.Normal("Beta")
+                    PdfTextRun.Create("Beta")
                 },
                 "runs");
 
@@ -124,10 +124,10 @@ namespace OfficeIMO.Tests.Pdf {
         public void TextDiagnostics_ReportsRunLocationForRichTextDiagnostics() {
             IReadOnlyList<PdfTextEncodingDiagnostic> diagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(
                 new[] {
-                    PdfTextRun.Normal("Alpha"),
+                    PdfTextRun.Create("Alpha"),
                     PdfTextRun.Tab(PdfTabLeaderStyle.Dots),
                     PdfTextRun.LineBreak(),
-                    PdfTextRun.Normal("Beta \u2603")
+                    PdfTextRun.Create("Beta \u2603")
                 },
                 new PdfCreateOptions(),
                 PdfStandardFont.Helvetica,

@@ -37,7 +37,7 @@ public sealed partial class PdfTableCellViewportTests {
     [InlineData("column", 90)]
     [InlineData("canvas", 90)]
     public void Inside_frame_borders_clip_at_their_paint_interior_and_retain_partial_text(string mode, int rotation) {
-        var cell = new PdfTableCell(new[] { PdfTextRun.Normal("A") }, paragraphs: null, textRotation: rotation);
+        var cell = new PdfTableCell(new[] { PdfTextRun.Create("A") }, paragraphs: null, textRotation: rotation);
         byte[] Create(bool hidden) => Render(mode, cell, PdfCellVerticalAlign.Top, style => {
             style.ClipTextToCellBounds = true;
             style.PreservePartialCellLines = true;

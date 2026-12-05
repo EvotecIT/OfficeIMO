@@ -284,7 +284,7 @@ public class PdfTableOfContentsReadbackTests {
             var style = new PdfParagraphStyle();
             style.AddTabStop(global::OfficeIMO.OfficeLength.Points(1D), PdfTabAlignment.Right, PdfTabLeaderStyle.Dots).IsFrameRightRelative = true;
             document.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal(item), PdfTextRun.Tab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right), PdfTextRun.Normal(price)
+                PdfTextRun.Create(item), PdfTextRun.Tab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right), PdfTextRun.Create(price)
             }), style: style);
         }
         for (int index = 2; index <= 5; index++) document.PageBreak().AddParagraph("Page " + index);
@@ -301,8 +301,8 @@ public class PdfTableOfContentsReadbackTests {
     private static PdfCreateOptions Options(PdfComplianceProfile profile) {
         string? font = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(font);
-        PdfCreateOptions options = new PdfCreateOptions().UseFontFamily("Carlito", font!);
-        return profile == PdfComplianceProfile.None ? options : options.UsePdfUa(profile, "en-US");
+        PdfCreateOptions options = new PdfCreateOptions().FontFamily("Carlito", font!);
+        return profile == PdfComplianceProfile.None ? options : options.PdfUa(profile, "en-US");
     }
 
     private static byte[] BuildSharedRunContentsPdf() {

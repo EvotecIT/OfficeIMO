@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests.Pdf {
                     }
                 };
                 options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Strut grid metrics", font));
-                var ascentOnly = PdfTextRun.Normal(strut ? string.Empty : "X", fontSize: global::OfficeIMO.OfficeLength.Points(40D),
+                var ascentOnly = PdfTextRun.Create(strut ? string.Empty : "X", fontSize: global::OfficeIMO.OfficeLength.Points(40D),
                     fontFamily: "Strut grid metrics");
                 ascentOnly.IsLineBoxStrut = strut;
                 ascentOnly.ContributesLineBoxDescent = false;
@@ -28,10 +28,10 @@ namespace OfficeIMO.Tests.Pdf {
                 };
                 return PdfDocument.Create(options)
                     .Paragraph(paragraph => paragraph.AddRuns(new[] {
-                        PdfTextRun.Normal("A", fontSize: global::OfficeIMO.OfficeLength.Points(11D), fontFamily: "Strut grid metrics"), ascentOnly
+                        PdfTextRun.Create("A", fontSize: global::OfficeIMO.OfficeLength.Points(11D), fontFamily: "Strut grid metrics"), ascentOnly
                     }), style: style)
                     .Paragraph(paragraph => paragraph.AddRuns(new[] {
-                        PdfTextRun.Normal("B", fontSize: global::OfficeIMO.OfficeLength.Points(11D), fontFamily: "Strut grid metrics")
+                        PdfTextRun.Create("B", fontSize: global::OfficeIMO.OfficeLength.Points(11D), fontFamily: "Strut grid metrics")
                     }), style: style).ToBytes();
             }
             using PdfPigDocument actual = PdfPigDocument.Open(Render(strut: true));
@@ -59,11 +59,11 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument document = PdfDocument.Create(options);
             document.Compose(builder => builder.Content(content => content.AddParagraph(paragraph => {
                 paragraph.RunDefaults.FontFamily = "Natural line bounds";
-                paragraph.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
-                paragraph.AddText("B").SetFontSize(global::OfficeIMO.OfficeLength.Points(16));
-                paragraph.AddText("\n").SetFontSize(global::OfficeIMO.OfficeLength.Points(16));
-                paragraph.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
-                paragraph.AddText("B").SetFontSize(global::OfficeIMO.OfficeLength.Points(16));
+                paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
+                paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
+                paragraph.AddText("\n").FontSize(global::OfficeIMO.OfficeLength.Points(16));
+                paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
+                paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
             },
                 style: new PdfParagraphStyle { LineSpacing = spacing })));
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
@@ -92,8 +92,8 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument document = PdfDocument.Create(options);
             document.Paragraph(paragraph => {
                 paragraph.RunDefaults.FontFamily = "Natural device metrics";
-                paragraph.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
-                paragraph.AddText("B").SetFontSize(global::OfficeIMO.OfficeLength.Points(16));
+                paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(8));
+                paragraph.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(16));
             }, style: new PdfParagraphStyle { LineSpacing = spacing });
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
             IReadOnlyList<Letter> letters = pdf.GetPage(1).Letters;

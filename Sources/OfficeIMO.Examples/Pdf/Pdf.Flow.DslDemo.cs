@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                             column.Item().AddParagraph(p => p.AddText("A compact report composed from pages, columns and styled text."));
                             column.Item().AddPanelParagraph(
                                 p => {
-                                    p.AddText("Report structure").SetBold();
+                                    p.AddText("Report structure").Bold();
                                     p.AddLineBreak();
                                     p.AddText("Each page combines text, panels and lists with a shared header and page count.");
                                 },
@@ -40,15 +40,15 @@ namespace OfficeIMO.Examples.Pdf {
                             column.Item().HR(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8));
                             column.Item().AddParagraph(p => {
                                 p.AddText("Status: ");
-                                p.AddText("ready for review. ").SetBold();
-                                p.AddText("All sections are complete.").SetColor(OfficeColor.FromRgb(20, 90, 180));
+                                p.AddText("ready for review. ").Bold();
+                                p.AddText("All sections are complete.").Color(OfficeColor.FromRgb(20, 90, 180));
                             });
                             column.Item().PageBreak();
 
                             column.Item().H2("Color Sections");
-                            column.Item().AddParagraph(p => p.AddText("Critical items should remain readable when colored inline.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
-                            column.Item().AddParagraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
-                            column.Item().AddParagraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
+                            column.Item().AddParagraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
+                            column.Item().AddParagraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
+                            column.Item().AddParagraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
                             column.Item().AddParagraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         }));
 

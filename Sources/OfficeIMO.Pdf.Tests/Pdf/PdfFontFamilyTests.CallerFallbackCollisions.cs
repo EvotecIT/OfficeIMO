@@ -22,7 +22,7 @@ public partial class PdfFontFamilyTests {
         var fallbackOptions = baselineOptions.Clone().RegisterEmbeddedFontFallbacks(fallbacks);
 
         byte[] Render(PdfCreateOptions options) => PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("AB").SetBold(bold).SetItalic(italic).SetFontFamily("Caller Family"))
+            .Paragraph(paragraph => paragraph.AddText("AB").Bold(bold).Italic(italic).FontFamily("Caller Family"))
             .ToBytes();
 
         double baseline = GetCallerCollisionAdvance(Render(baselineOptions), "AB");
@@ -70,7 +70,7 @@ public partial class PdfFontFamilyTests {
             }));
 
         byte[] pdf = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("A\u03a9").SetBold().SetFontFamily("Caller Family"))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily("Caller Family"))
             .ToBytes();
 
         // Covered A uses the authored bold face (8pt); Omega needs the fallback
@@ -117,7 +117,7 @@ public partial class PdfFontFamilyTests {
 
         byte[] pdf = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddRuns(fallbacks.PlanTextRuns("A\u03a9")))
-            .Paragraph(paragraph => paragraph.AddText("A\u03a9").SetBold().SetFontFamily("Caller Family"))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily("Caller Family"))
             .ToBytes();
         IReadOnlyList<PdfTextGlyph> glyphs = ReadCallerCollisionGlyphs(pdf);
         Assert.Equal(new[] { "A", "\u03a9", "A", "\u03a9" }, glyphs.Select(glyph => glyph.Text));
@@ -142,7 +142,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal(64, options.NamedFontFamilies.Count);
         Assert.Null(options.EmbeddedFontFallbacks);
         byte[] pdf = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("AB").SetBold().SetFontFamily("Caller Family"))
+            .Paragraph(paragraph => paragraph.AddText("AB").Bold().FontFamily("Caller Family"))
             .ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "AB"), 15.999D, 16.001D);
     }
@@ -186,7 +186,7 @@ public partial class PdfFontFamilyTests {
         fallbacks.RegisterFonts(options);
 
         byte[] pdf = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("A\u03a9").SetBold().SetFontFamily("Caller Family"))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily("Caller Family"))
             .ToBytes();
         Assert.Single(options.NamedFontFamilies);
         Assert.InRange(GetCallerCollisionAdvance(pdf, "A\u03a9"), 5.999D, 6.001D);
@@ -211,7 +211,7 @@ public partial class PdfFontFamilyTests {
         IReadOnlyList<PdfTextRun> runs = namedMapping
             ? plan.ToNamedTextRuns(new[] { "Caller Family" }, template)
             : plan.ToTextRuns(new[] { PdfStandardFont.TimesRoman }, template);
-        PdfTextRun expected = PdfTextRun.Normal("A",
+        PdfTextRun expected = PdfTextRun.Create("A",
                 standardFont: namedMapping ? null : PdfStandardFont.TimesRoman,
                 fontFamily: namedMapping ? "Caller Family" : null)
             .WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithHorizontalTextScaling(50);
@@ -229,7 +229,7 @@ public partial class PdfFontFamilyTests {
             .Add(originalFamily.FamilyName, originalFamily.Regular)
             .Add(originalFamily.FamilyName, originalFamily.Bold!, OfficeFontStyle.Bold);
         var original = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) }
-            .UseRenderingProfile(new OfficeRenderingProfile("profile-only-family", fonts));
+            .RenderingProfile(new OfficeRenderingProfile("profile-only-family", fonts));
         byte[] callerData = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300, ' ', 'A', 0x03A9);
         var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
             new PdfEmbeddedFontFallbackCandidate(" caller family ", callerData)
@@ -247,15 +247,15 @@ public partial class PdfFontFamilyTests {
             .Add(originalFamily.FamilyName,
                 ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 700, ' ', 'A', 0x03A9))
             .AddFallbackFamily(originalFamily.FamilyName);
-        options.UseRenderingProfile(new OfficeRenderingProfile("later-overlay", overlayFonts),
+        options.RenderingProfile(new OfficeRenderingProfile("later-overlay", overlayFonts),
             OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.Single(options.NamedFontFamilies);
         Assert.Equal(callerData, options.NamedFontFamilies[originalFamily.FamilyName].Regular);
         Assert.Equal(callerData, Assert.Single(options.EmbeddedFontFallbacks!.Candidates).DataSnapshot);
         byte[] pdf = PdfDocument.Create(options).Compose(document => document.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").SetFontFamily(originalFamily.FamilyName))
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").SetBold().SetFontFamily(originalFamily.FamilyName))
+            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(originalFamily.FamilyName))
+            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily(originalFamily.FamilyName))
             .AddParagraph(paragraph => paragraph.AddRuns(fallbacks.PlanTextRuns("A\u03a9")))))
             .ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "A\u03a9A\u03a9A\u03a9"), 17.999D, 18.001D);
@@ -269,7 +269,7 @@ public partial class PdfFontFamilyTests {
             .Add(profileFamily, callerFamily.Regular)
             .AddFallbackFamily(profileFamily);
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) }
-            .UseRenderingProfile(new OfficeRenderingProfile("profile-at-capacity", profileFonts));
+            .RenderingProfile(new OfficeRenderingProfile("profile-at-capacity", profileFonts));
         for (int index = 0; index < 63; index++) {
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Other Family " + index,
                 callerFamily.Regular, callerFamily.Bold));
@@ -286,7 +286,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal(callerFamily.Regular, options.NamedFontFamilies["Other Family 62"].Regular);
         Assert.Equal(profileFamily, Assert.Single(options.EmbeddedFontFallbacks!.Candidates).FontName);
         byte[] pdf = PdfDocument.Create(options).Compose(document => document.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").SetFontFamily(profileFamily))))
+            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(profileFamily))))
             .ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "A\u03a9"), 5.999D, 6.001D);
     }
@@ -308,7 +308,7 @@ public partial class PdfFontFamilyTests {
         var options = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10) };
         IReadOnlyList<PdfTextRun>? runs = null;
         if (route == "profile") {
-            options.UseRenderingProfile(new OfficeRenderingProfile("literal-family", new OfficeFontFaceCollection()
+            options.RenderingProfile(new OfficeRenderingProfile("literal-family", new OfficeFontFaceCollection()
                 .Add(competingFamily, competingData).Add(familyName, familyData)));
         } else {
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(competingFamily, competingData));
@@ -321,14 +321,14 @@ public partial class PdfFontFamilyTests {
             } else {
                 options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, familyData));
                 runs = fallbacks.PlanText("AB").ToNamedTextRuns(new[] { familyName },
-                    PdfTextRun.Normal("template", fontSize: OfficeLength.Points(10)));
+                    PdfTextRun.Create("template", fontSize: OfficeLength.Points(10)));
             }
             // Plain names already represent one literal family and keep their public run value.
             if (familyName == familyReference) Assert.All(runs, run => Assert.Equal(familyName, run.FontFamily));
         }
 
         PdfDocument document = PdfDocument.Create(options.Clone());
-        if (runs == null) document.Paragraph(paragraph => paragraph.AddText("AB").SetFontFamily(familyReference));
+        if (runs == null) document.Paragraph(paragraph => paragraph.AddText("AB").FontFamily(familyReference));
         else document.Paragraph(paragraph => paragraph.AddRuns(runs));
         byte[] pdf = document.ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "AB"), 17.999D, 18.001D);

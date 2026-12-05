@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Represents a physical PDF page size.</summary>
+[PowerForge.Fluent.Fluent]
 public readonly struct PdfPageSize {
     /// <summary>Page width.</summary>
     public OfficeLength Width { get; }

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Options used when updating or flattening parsed AcroForm fields.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     private PdfEmbeddedFontFamily? _appearanceFontFamily;
     private PdfEmbeddedFontFallbackSet? _appearanceFontFallbacks;
@@ -97,7 +98,8 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     /// </summary>
     /// <param name="fontFamily">Font family to embed into synthesized appearance streams.</param>
     /// <returns>The current options instance for fluent configuration.</returns>
-    public PdfFormFillerOptions UseAppearanceFontFamily(PdfEmbeddedFontFamily fontFamily) {
+    [PowerForge.Fluent.FluentMutator("AppearanceFontFamily")]
+    internal PdfFormFillerOptions UseAppearanceFontFamily(PdfEmbeddedFontFamily fontFamily) {
         Guard.NotNull(fontFamily, nameof(fontFamily));
         _appearanceFontFamily = fontFamily.Clone();
         return this;
@@ -108,7 +110,8 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     /// </summary>
     /// <param name="fallbackSet">Fallback set used when the preferred appearance font cannot cover the field value.</param>
     /// <returns>The current options instance for fluent configuration.</returns>
-    public PdfFormFillerOptions UseAppearanceFontFallbacks(PdfEmbeddedFontFallbackSet fallbackSet) {
+    [PowerForge.Fluent.FluentMutator("AppearanceFontFallbacks")]
+    internal PdfFormFillerOptions UseAppearanceFontFallbacks(PdfEmbeddedFontFallbackSet fallbackSet) {
         Guard.NotNull(fallbackSet, nameof(fallbackSet));
         _appearanceFontFallbacks = fallbackSet.Clone();
         return this;
@@ -134,7 +137,8 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     /// <param name="familyName">PDF font family name to expose in synthesized resources.</param>
     /// <param name="regular">Regular TrueType or OpenType/CFF font bytes.</param>
     /// <returns>The current options instance for fluent configuration.</returns>
-    public PdfFormFillerOptions UseAppearanceFont(string familyName, byte[] regular) {
+    [PowerForge.Fluent.FluentMutator("AppearanceFont")]
+    internal PdfFormFillerOptions UseAppearanceFont(string familyName, byte[] regular) {
         _appearanceFontFamily = new PdfEmbeddedFontFamily(familyName, regular);
         return this;
     }
@@ -145,7 +149,8 @@ public sealed class PdfFormFillerOptions : IPdfOperationCancellation {
     /// <param name="familyName">PDF font family name to expose in synthesized resources.</param>
     /// <param name="regularPath">Path to a regular TrueType or OpenType/CFF font file.</param>
     /// <returns>The current options instance for fluent configuration.</returns>
-    public PdfFormFillerOptions UseAppearanceFontFile(string familyName, string regularPath) {
+    [PowerForge.Fluent.FluentMutator("AppearanceFontFile")]
+    internal PdfFormFillerOptions UseAppearanceFontFile(string familyName, string regularPath) {
         Guard.NotNullOrWhiteSpace(regularPath, nameof(regularPath));
         _appearanceFontFamily = PdfEmbeddedFontFamily.FromFiles(familyName, regularPath);
         return this;

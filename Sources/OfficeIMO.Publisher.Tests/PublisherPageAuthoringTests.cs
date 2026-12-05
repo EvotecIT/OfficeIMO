@@ -35,7 +35,7 @@ public sealed class PublisherPageAuthoringTests {
             Assert.Equal("Retained table ownership", Assert.Single(document.Pages.SelectMany(page => page.Tables)).Cells[0].Text);
         }
         var pdfOptions = new PdfCreateOptions();
-        if (caseName == "TableLabel") pdfOptions.UseTextFallbacks();
+        if (caseName == "TableLabel") pdfOptions.TextFallbacks();
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document, pdfOptions);
         Assert.Equal(document.Pages.Count, pdf.Pages.Count);
         Assert.Equal(first.Width, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Width, 4);

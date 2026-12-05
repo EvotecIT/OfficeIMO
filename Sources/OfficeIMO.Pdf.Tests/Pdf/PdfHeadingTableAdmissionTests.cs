@@ -45,7 +45,7 @@ public sealed class PdfHeadingTableAdmissionTests {
             string text = row < headerRows ? "Header" + row : row == headerRows + 4 ? "Footer" : "Body" + (row - headerRows);
             PdfTableCell cell = orderedCells
                 ? new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] {
-                    new RichParagraphBlock(new[] { PdfTextRun.Normal(text) }, OfficeAlignment.Left, null,
+                    new RichParagraphBlock(new[] { PdfTextRun.Create(text) }, OfficeAlignment.Left, null,
                         new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), LineHeight = 1,
                             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
                 })

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable heading styles for the built-in H1/H2/H3 levels.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfHeadingStyles {
     private PdfHeadingStyle? _level1;
     private PdfHeadingStyle? _level2;

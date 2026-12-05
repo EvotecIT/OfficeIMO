@@ -101,7 +101,7 @@ public sealed class PdfPaintedGlyphPreservationTests {
     [InlineData(true, ArabicVisual, true)]
     public void PreflightHonorsPaintedGlyphOwnershipAndRetainsLogicalWarnings(bool named, string text, bool preservesPaintedGlyphs) {
         var report = new PdfConversionReport();
-        var options = new PdfCreateOptions().SetTextShapingMode(PdfTextShapingMode.LatinLigatures)
+        var options = new PdfCreateOptions().TextShapingMode(PdfTextShapingMode.LatinLigatures)
             .ReportDiagnosticsTo(report);
         byte[] data = CreateDirectionalFont();
         if (named) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Painted", data));
@@ -126,7 +126,7 @@ public sealed class PdfPaintedGlyphPreservationTests {
     [InlineData(true)]
     public void PaintedGlyphPreflightStillRejectsMissingFontGlyphs(bool named) {
         var report = new PdfConversionReport();
-        var options = new PdfCreateOptions().SetTextShapingMode(PdfTextShapingMode.LatinLigatures)
+        var options = new PdfCreateOptions().TextShapingMode(PdfTextShapingMode.LatinLigatures)
             .ReportDiagnosticsTo(report);
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A');
         if (named) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Painted", data));

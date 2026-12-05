@@ -8,16 +8,16 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             OfficeColor muted = palette.TextMuted;
             // Status words carry the semantic colour in bold; the word itself keeps the meaning readable without colour.
             PdfTableCell Rating(string rating) => PdfTableCell.RichTextCell(new[] {
-                PdfTextRun.Bolded(rating, rating switch {
+                PdfTextRun.Create(rating, rating switch {
                     "High" => palette.Danger,
                     "Medium" => palette.Warning,
                     _ => palette.Success
-                })
+                }).Bold()
             });
             PdfTableCell Text(string value) => PdfTableCell.TextCell(value);
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Pilot delivery risk review")
-                .AddParagraph(p => p.AddText("Northwind · Request portal · Review 03").SetFontSize(OfficeLength.Points(9)), color: muted)
+                .AddParagraph(p => p.AddText("Northwind · Request portal · Review 03").FontSize(OfficeLength.Points(9)), color: muted)
                 .AddParagraph(p => p.AddText("Use likelihood and impact to prioritise discussion, then record a specific control and an owner. The ratings are illustrative judgments."))
                 .H2("Open risks")
                 .AddTable(new[] {
@@ -28,10 +28,10 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                     new[] { Text("Success measure unclear"), Rating("Medium"), Rating("High"), Text("Agree baseline and metric"), Text("Product") }
                 })
                 .H2("Decision before expansion")
-                .AddPanelParagraph(p => { p.AddText("Hold the next group until access and recovery are verified.").SetBold(); p.AddText("\nThe sponsor records the acceptance decision; a low score alone is not approval."); })
+                .AddPanelParagraph(p => { p.AddText("Hold the next group until access and recovery are verified.").Bold(); p.AddText("\nThe sponsor records the acceptance decision; a low score alone is not approval."); })
                 .H2("Review discipline")
                 .AddList(new[] { "Revisit ratings when evidence changes.", "Keep the control, owner and verification date together.", "Close a risk only after the control is observed." })
-                .AddParagraph(p => p.AddText("Fictional project example. This is not a workplace safety assessment or compliance certification.").SetFontSize(OfficeLength.Points(9)), color: muted)),
+                .AddParagraph(p => p.AddText("Fictional project example. This is not a workplace safety assessment or compliance certification.").FontSize(OfficeLength.Points(9)), color: muted)),
                 new PdfCreateOptions { PageSetup = { Footer = { Show = true } } })
                 .Meta(title: "Pilot delivery risk review", author: "OfficeIMO").Save(Path.Combine(folder, "example.pdf"));
         }

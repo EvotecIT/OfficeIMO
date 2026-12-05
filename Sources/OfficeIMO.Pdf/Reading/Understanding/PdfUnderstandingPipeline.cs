@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Configures independently replaceable PDF understanding stages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfUnderstandingPipelineOptions {
     /// <summary>Default maximum selected pages processed by one semantic read.</summary>
     public const int DefaultMaxPages = 1000;

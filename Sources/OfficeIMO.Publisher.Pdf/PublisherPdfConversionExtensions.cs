@@ -108,7 +108,7 @@ public static class PublisherPdfConversionExtensions {
             fonts.AddRange(drawing.Fonts);
         }
         if (fonts.Faces.Count != 0)
-            operation.UseRenderingProfile(new OfficeRenderingProfile("Publisher", fonts), OfficeRenderingProfileApplyMode.Overlay);
+            operation.RenderingProfile(new OfficeRenderingProfile("Publisher", fonts), OfficeRenderingProfileApplyMode.Overlay);
         operation.ReportDiagnosticsTo(report, "OfficeIMO.Publisher.Pdf");
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(operation);
         foreach (OfficeDrawing drawing in drawings) {

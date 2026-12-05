@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
                     report.RecordArtifact("proof.html", "text/html", Encoding.UTF8.GetBytes(html),
                         htmlResultReport.Diagnostics.Count);
 
-                    var pdfOptions = new PowerPointPdfExportOptions().UseProfile(PdfExportProfile.Faithful);
+                    var pdfOptions = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
                     PdfDocumentConversionResult pdfResult = presentation.ConvertToPdfWithEvidence(pdfOptions);
                     byte[] pdf = pdfResult.ToBytes();
                     Assert.True(pdf.Length > 100);

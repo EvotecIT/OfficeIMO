@@ -16,7 +16,7 @@ public class PdfCanvasStampTests {
             canvas.Text("Canvas page " + context.PageNumber, global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(30D), fontSize: global::OfficeIMO.OfficeLength.Points(14D))
                 .Table(new[] {
                     new[] { PdfTableCell.TextCell("Name"), PdfTableCell.TextCell("Value") },
-                    new[] { PdfTableCell.TextCell("Mode"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Bolded("General visual canvas") }) }
+                    new[] { PdfTableCell.TextCell("Mode"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("General visual canvas").Bold() }) }
                 }, global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(Math.Min(420D, context.Width.ToPoints() - 72D)), global::OfficeIMO.OfficeLength.Points(100D))
                 .Image(PdfPngTestImages.CreateRgbPng(20, 80, 180), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(210D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), alternativeText: "Blue marker");
         });
@@ -138,8 +138,8 @@ public class PdfCanvasStampTests {
     [Fact]
     public void ContentRejectsTaggedStructureThatVisualImportCannotPreserve() {
         PdfDocument target = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Existing page"));
-        var taggedOptions = new PdfCanvasStampOptions().UseRenderingOptions(
-            new PdfCreateOptions().SetTaggedStructureMode(PdfTaggedStructureMode.CatalogMarkers));
+        var taggedOptions = new PdfCanvasStampOptions().RenderingOptions(
+            new PdfCreateOptions().TaggedStructureMode(PdfTaggedStructureMode.CatalogMarkers));
 
         NotSupportedException renderingException = Assert.Throws<NotSupportedException>(() =>
             target.Stamp.Content(canvas => canvas.Text("Tagged text", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(30D)), taggedOptions));
@@ -161,7 +161,7 @@ public class PdfCanvasStampTests {
             PageSetup = { Header = { Show = true, Format = "Rendering-options header" }, Footer = { Show = true, Format = "Rendering-options footer" } },
             BackgroundColor = global::OfficeIMO.OfficeColor.FromRgb(240, 240, 240)
         };
-        var stampOptions = new PdfCanvasStampOptions().UseRenderingOptions(renderingOptions);
+        var stampOptions = new PdfCanvasStampOptions().RenderingOptions(renderingOptions);
         PdfDocument target = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Existing body"));
 
@@ -205,14 +205,14 @@ public class PdfCanvasStampTests {
         var renderingOptions = new PdfCreateOptions()
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, File.ReadAllBytes(fontPath)));
         var stampOptions = new PdfCanvasStampOptions()
-            .UseRenderingOptions(renderingOptions);
+            .RenderingOptions(renderingOptions);
         byte[] target = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Existing body"))
             .ToBytes();
 
         PdfDocument stamped = PdfDocument.Load(target).Stamp.Content(
             canvas => canvas.Text(
-                new[] { PdfTextRun.Normal("Named font stamp", fontFamily: familyName) },
+                new[] { PdfTextRun.Create("Named font stamp", fontFamily: familyName) },
                 global::OfficeIMO.OfficeLength.Points(36D),
                 global::OfficeIMO.OfficeLength.Points(36D),
                 global::OfficeIMO.OfficeLength.Points(220D),
@@ -231,7 +231,7 @@ public class PdfCanvasStampTests {
             OwnerPassword = ownerPassword,
             AllowedPermissions = PdfStandardPermissions.None
         };
-        return PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        return PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(paragraph => paragraph.AddText(text))
             .ToBytes();
     }

@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 /// Formatting that a <see cref="PdfParagraph"/> copies into each run it creates afterwards.
 /// Changing a default never changes runs that already exist; format an existing run through its own setters.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextRunDefaults {
     private OfficeIMO.Drawing.OfficeTextDecorationStyle _underlineStyle;
     private OfficeIMO.Drawing.OfficeTextDecorationStyle _strikeStyle;

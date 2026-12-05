@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Options for generated PDF Standard password security.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfStandardEncryptionOptions {
     /// <summary>PDF permission bit mask allowing all standard operations.</summary>
     public const int AllowAllPermissions = -4;

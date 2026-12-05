@@ -11,7 +11,7 @@ using OfficeIMO.Word.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using WordPdf = OfficeIMO.Word.Pdf;
 using Xunit;
-
+using static OfficeIMO.Pdf.PdfCreateOptionsFluent;
 namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfConversionTypographyTests {
@@ -210,7 +210,7 @@ public sealed class PdfConversionTypographyTests {
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             }
-            .UseFontFamily(FamilyName, fontPath);
+            .FontFamily(FamilyName, fontPath);
 
     private static byte[] CreateWordPdf(string fontPath) {
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Pdf.Typography", Guid.NewGuid().ToString("N"));

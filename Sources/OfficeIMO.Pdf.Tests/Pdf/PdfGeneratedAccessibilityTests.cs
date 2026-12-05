@@ -120,7 +120,7 @@ public sealed class PdfGeneratedAccessibilityTests {
     [Fact]
     public void Ua2OpeningActionPreservesItsPageAndAddsALogicalTarget() {
         PdfCreateOptions options = StrictOptions();
-        options.SetOpenAction(pageNumber: 2, destinationTop: 100);
+        options.OpenAction(pageNumber: 2, destinationTop: 100);
         byte[] bytes = PdfDocument.Create(options).Meta(title: "Opening action")
             .Paragraph(p => p.AddText("First page")).PageBreak()
             .Paragraph(p => p.AddText("Second page")).ToBytes();
@@ -137,7 +137,7 @@ public sealed class PdfGeneratedAccessibilityTests {
     private static PdfCreateOptions StrictOptions() {
         string? font = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(font);
-        return new PdfCreateOptions().UseFontFamily("Carlito", font!).UsePdfUa(PdfComplianceProfile.PdfUa2, "en");
+        return new PdfCreateOptions().FontFamily("Carlito", font!).PdfUa(PdfComplianceProfile.PdfUa2, "en");
     }
 
     [Fact]
@@ -206,8 +206,8 @@ public sealed class PdfGeneratedAccessibilityTests {
     [InlineData(90)]
     public void CanvasCellDestinationsTargetTheirOwnCellIncludingTheFinalCell(int rotation) {
         var cells = new[] { new[] {
-            new PdfTableCell(new[] { PdfTextRun.Normal("First cell") }, paragraphs: null, textRotation: rotation).WithNamedDestination("first"),
-            new PdfTableCell(new[] { PdfTextRun.Normal("Last cell") }, paragraphs: null, textRotation: rotation).WithNamedDestination("last")
+            new PdfTableCell(new[] { PdfTextRun.Create("First cell") }, paragraphs: null, textRotation: rotation).WithNamedDestination("first"),
+            new PdfTableCell(new[] { PdfTextRun.Create("Last cell") }, paragraphs: null, textRotation: rotation).WithNamedDestination("last")
         } };
         PdfCreateOptions options = StrictOptions();
         byte[] bytes = PdfDocument.Create(options).Meta(title: "Cell destinations").Canvas(canvas => canvas

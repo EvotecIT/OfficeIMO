@@ -9,6 +9,7 @@ using System.Text;
 using Xunit;
 using PdfCore = OfficeIMO.Pdf;
 using OfficeWordDocument = OfficeIMO.Word.WordDocument;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -17,8 +18,8 @@ public partial class Word {
     public void PdfSemanticImport_PreservesLogicalRunColorSizeAndFontStyle() {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => {
-                paragraph.AddText("Bold red").SetBold().SetColor(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)).SetFontSize(global::OfficeIMO.OfficeLength.Points(14));
-                paragraph.AddText(" italic blue").SetItalic().SetColor(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255)).SetFontSize(global::OfficeIMO.OfficeLength.Points(9));
+                paragraph.AddText("Bold red").Bold().Color(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)).FontSize(global::OfficeIMO.OfficeLength.Points(14));
+                paragraph.AddText(" italic blue").Italic().Color(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255)).FontSize(global::OfficeIMO.OfficeLength.Points(9));
             })
             .ToBytes();
 
@@ -50,8 +51,8 @@ public partial class Word {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => {
                 paragraph.AddText("\u2022 ");
-                paragraph.AddText("Bold red").SetBold().SetColor(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0));
-                paragraph.AddText(" italic blue").SetItalic().SetColor(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255));
+                paragraph.AddText("Bold red").Bold().Color(global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0));
+                paragraph.AddText(" italic blue").Italic().Color(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255));
             })
             .ToBytes();
         PdfCore.PdfDocumentReadResult logical = LoadSemanticPdf(pdf);

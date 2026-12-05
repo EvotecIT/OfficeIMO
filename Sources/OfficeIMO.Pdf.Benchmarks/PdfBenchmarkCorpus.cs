@@ -126,7 +126,7 @@ internal static class PdfBenchmarkCorpus {
             FileVersion = PdfFileVersion.Pdf17,
             ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly,
             TextShapingMode = PdfTextShapingMode.LatinLigatures
-        }.SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
+        }.TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
         options.RegisterFontFamily(
             PdfStandardFont.Helvetica,
             new PdfEmbeddedFontFamily("Carlito", fontData));

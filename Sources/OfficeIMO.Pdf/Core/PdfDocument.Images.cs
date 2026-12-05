@@ -55,6 +55,7 @@ public sealed class PdfImageDocumentSource {
 }
 
 /// <summary>Options for creating one PDF page per source image.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageImportOptions {
     /// <summary>Rejects fidelity loss before returning PDF or writing its destination.</summary>
     public bool FailOnLoss { get; set; }

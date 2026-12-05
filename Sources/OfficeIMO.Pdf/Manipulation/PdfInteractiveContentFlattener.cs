@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Options for flattening form fields and supported visual annotations in one operation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfInteractiveContentFlattenOptions {
     /// <summary>Appearance policy for AcroForm fields.</summary>
     public PdfFormFillerOptions? FormOptions { get; set; }

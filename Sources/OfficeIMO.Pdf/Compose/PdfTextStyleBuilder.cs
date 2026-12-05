@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Builder for default text styling applied to page content.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextStyleBuilder {
     private readonly PdfCreateOptions _opts;
     internal PdfTextStyleBuilder(PdfCreateOptions opts) { _opts = opts; }

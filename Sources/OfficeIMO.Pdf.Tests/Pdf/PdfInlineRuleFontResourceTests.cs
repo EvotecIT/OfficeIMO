@@ -14,8 +14,8 @@ public sealed class PdfInlineRuleFontResourceTests {
     public void GlyphFreeRulesDoNotSelectTheirMetricOnlyNamedFonts() {
         var options = Options();
         byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] {
-            Rule(PdfTextRun.Normal(string.Empty, fontFamily: Family)),
-            Rule(PdfTextRun.Bolded(string.Empty, fontFamily: Family))
+            Rule(PdfTextRun.Create(string.Empty, fontFamily: Family)),
+            Rule(PdfTextRun.Create(string.Empty, fontFamily: Family).Bold())
         })).ToBytes();
 
         var snapshot = ReadPageFonts(bytes);
@@ -36,10 +36,10 @@ public sealed class PdfInlineRuleFontResourceTests {
         PdfTabLeaderStyle leader, bool artifactCanvas, bool trailingSeparator) {
         var options = Options();
         Assert.True(options.TryResolveNamedFontFace(Family, false, false, out PdfNamedFontFace metricFont));
-        PdfTextRun sourceStyle = PdfTextRun.Normal(string.Empty, fontFamily: Family);
+        PdfTextRun sourceStyle = PdfTextRun.Create(string.Empty, fontFamily: Family);
         PdfTextRun[] runs = trailingSeparator
-            ? new[] { PdfTextRun.Normal("A"), Rule(sourceStyle, maximumWidth: null), PdfTextRun.Normal(" B") }
-            : new[] { PdfTextRun.Normal("A"), new PdfTextRun("\t", fontFamily: Family, tabLeader: leader), Rule(sourceStyle), PdfTextRun.Normal("B") };
+            ? new[] { PdfTextRun.Create("A"), Rule(sourceStyle, maximumWidth: null), PdfTextRun.Create(" B") }
+            : new[] { PdfTextRun.Create("A"), new PdfTextRun("\t", fontFamily: Family, tabLeader: leader), Rule(sourceStyle), PdfTextRun.Create("B") };
         var document = PdfDocument.Create(options);
         if (artifactCanvas) document.Canvas(canvas => canvas.Artifact(artifact => artifact.TextBox(runs, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D))));
         else document.Paragraph(p => p.AddRuns(runs));
@@ -62,8 +62,8 @@ public sealed class PdfInlineRuleFontResourceTests {
         Assert.True(options.TryResolveNamedFontFace(Family, false, false, out PdfNamedFontFace regular));
         Assert.True(options.TryResolveNamedFontFace(Family, true, false, out PdfNamedFontFace bold));
         byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] {
-            Rule(PdfTextRun.Normal(string.Empty, fontFamily: Family)),
-            Rule(PdfTextRun.Bolded(string.Empty, fontFamily: Family)), PdfTextRun.Normal("AB")
+            Rule(PdfTextRun.Create(string.Empty, fontFamily: Family)),
+            Rule(PdfTextRun.Create(string.Empty, fontFamily: Family).Bold()), PdfTextRun.Create("AB")
         })).ToBytes();
 
         var snapshot = ReadPageFonts(bytes);

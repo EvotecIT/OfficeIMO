@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Format-neutral options for dependency-free PDF page image export.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageExportOptions : OfficeImageExportOptions {
     /// <summary>Creates PDF image-export options with a conservative 100-page batch limit.</summary>
     public PdfImageExportOptions() {

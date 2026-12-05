@@ -18,7 +18,7 @@ public partial class PdfPageFootnoteTests {
             for (int index = 0; index < 25; index++) body.AddParagraph("ScopedNote" + index.ToString("00"), style: Style());
         });
         void Before(PdfContentBuilder body) => body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("FirstReference").WithFootnoteReference(note)
+            PdfTextRun.Create("FirstReference").WithFootnoteReference(note)
         }), style: Style());
 
         if (boundary == "PageExit") {
@@ -72,11 +72,11 @@ public partial class PdfPageFootnoteTests {
 
         void AddBody(PdfContentBuilder body) {
             body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("FirstReference").WithFootnoteReference(note)
+                PdfTextRun.Create("FirstReference").WithFootnoteReference(note)
             }), style: Style());
             body.PageBreak(preserveEmptyPage);
             body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("FollowingReference").WithFootnoteReference(followingNote)
+                PdfTextRun.Create("FollowingReference").WithFootnoteReference(followingNote)
             }), style: Style());
         }
         if (insidePanel)

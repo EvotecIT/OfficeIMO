@@ -3,6 +3,7 @@ using OfficeIMO.Data;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Common typed table settings with PDF placement, native styling and bounded object projection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTableOptions : OfficeTableOptions {
     /// <summary>Gets or sets the table placement alignment.</summary>
     public OfficeAlignment Align { get; set; } = OfficeAlignment.Left;

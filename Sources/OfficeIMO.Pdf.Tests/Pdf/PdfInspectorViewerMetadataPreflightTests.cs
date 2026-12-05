@@ -173,9 +173,9 @@ public partial class PdfInspectorTests {
     [Fact]
     public void Inspect_ReadsGeneratedXmpMetadataFields() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
-                .SetPdfAIdentification(3, "B")
-                .SetPdfUaIdentification()
-                .SetElectronicInvoiceMetadata("BASIC"))
+                .PdfAIdentification(3, "B")
+                .PdfUaIdentification()
+                .ElectronicInvoiceMetadata("BASIC"))
             .Meta(title: "XMP readback", author: "OfficeIMO", subject: "Metadata stream", keywords: "alpha, beta;gamma")
             .Paragraph(p => p.AddText("Generated XMP readback."))
             .ToBytes();
@@ -473,7 +473,7 @@ public partial class PdfInspectorTests {
 
     [Fact]
     public void Inspect_ReadsGeneratedOutputIntentProfileMetadata() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(p => p.AddText("Output intent readback."))
             .ToBytes();
 

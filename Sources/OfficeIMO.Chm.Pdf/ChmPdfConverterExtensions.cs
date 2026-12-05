@@ -22,7 +22,7 @@ public static partial class ChmPdfConverterExtensions {
         if (topics.Count > 1 && template.PdfOptions.TaggedStructureMode != PdfTaggedStructureMode.None) {
             // The PDF owner blocks full rewrites of tagged structure. Preserve topic CSS and page
             // boundaries through an explicitly reported untagged merge instead of bypassing that gate.
-            template.PdfOptions.SetTaggedStructureMode(PdfTaggedStructureMode.None);
+            template.PdfOptions.TaggedStructureMode(PdfTaggedStructureMode.None);
             diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_PDF_TAGGED_STRUCTURE_OMITTED", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Multi-topic PDF uses untagged pages because the PDF owner cannot preserve a merged structure tree. Select one topic for tagged output.", null, "OfficeIMO.Chm.Pdf", OfficeConversionLossKind.Omission));
         }
         PdfStandardEncryptionOptions? encryption = template.PdfOptions.Encryption;
