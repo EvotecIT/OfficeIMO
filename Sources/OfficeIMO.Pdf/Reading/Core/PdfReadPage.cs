@@ -233,10 +233,56 @@ public sealed partial class PdfReadPage {
 
     // Only MediaBox and CropBox decide the boundary box, so skip reading the rest of the page geometry.
     private PdfPageBox GetPageBoundaryBox() {
-        TryReadPageBox("MediaBox", out PdfPageBox? mediaBox);
-        TryReadPageBox("CropBox", out PdfPageBox? cropBox);
-        return GetPageBoundaryBox(new PdfPageGeometry(mediaBox, cropBox, null, null, null, null, null, null, null,
+        PdfObject? mediaValue = GetInheritedValue("MediaBox");
+        PdfObject? cropValue = GetInheritedValue("CropBox");
+        // Visual mapping asks for the box once per bound; reuse it while both entries are the same objects.
+        PageBoundaryMemo? memo = Volatile.Read(ref _pageBoundaryMemo);
+        if (memo is not null && memo.Matches(mediaValue, cropValue)) return memo.Box;
+        TryReadPageBox("MediaBox", mediaValue, out PdfPageBox? mediaBox);
+        TryReadPageBox("CropBox", cropValue, out PdfPageBox? cropBox);
+        PdfPageBox box = GetPageBoundaryBox(new PdfPageGeometry(mediaBox, cropBox, null, null, null, null, null, null, null,
             hasMetadata: false, metadataObjectNumber: null, hasPieceInfo: false));
+        Volatile.Write(ref _pageBoundaryMemo, new PageBoundaryMemo(mediaValue, cropValue, box));
+        return box;
+    }
+
+    private PageBoundaryMemo? _pageBoundaryMemo;
+
+    /// <summary>
+    /// The boundary box read from the page's MediaBox and CropBox entries, valid while both entries and their
+    /// array items are still the same objects.
+    /// </summary>
+    private sealed class PageBoundaryMemo {
+        private readonly PdfObject? _media;
+        private readonly PdfObject? _crop;
+        private readonly PdfObject?[] _mediaItems;
+        private readonly PdfObject?[] _cropItems;
+
+        internal PageBoundaryMemo(PdfObject? media, PdfObject? crop, PdfPageBox box) {
+            _media = media;
+            _crop = crop;
+            _mediaItems = Snapshot(media);
+            _cropItems = Snapshot(crop);
+            Box = box;
+        }
+
+        internal PdfPageBox Box { get; }
+
+        internal bool Matches(PdfObject? media, PdfObject? crop) =>
+            ReferenceEquals(media, _media) && ReferenceEquals(crop, _crop) &&
+            SameItems(media, _mediaItems) && SameItems(crop, _cropItems);
+
+        private static PdfObject?[] Snapshot(PdfObject? value) =>
+            value is PdfArray array ? array.Items.ToArray() : Array.Empty<PdfObject?>();
+
+        private static bool SameItems(PdfObject? value, PdfObject?[] items) {
+            if (value is not PdfArray array) return items.Length == 0;
+            if (array.Items.Count != items.Length) return false;
+            for (int index = 0; index < items.Length; index++) {
+                if (!ReferenceEquals(array.Items[index], items[index])) return false;
+            }
+            return true;
+        }
     }
 
     private static PdfPageBox GetPageBoundaryBox(PdfPageGeometry geometry) {
@@ -1966,11 +2012,7 @@ public sealed partial class PdfReadPage {
         string prefix = FormatTransformPrefix(transform);
         const string Suffix = " Q";
         contentOffset = prefix.Length;
-        var wrapped = new byte[checked(prefix.Length + content.Length + Suffix.Length)];
-        for (int index = 0; index < prefix.Length; index++) wrapped[index] = (byte)prefix[index];
-        Buffer.BlockCopy(content.Bytes!, 0, wrapped, prefix.Length, content.Length);
-        for (int index = 0; index < Suffix.Length; index++) wrapped[prefix.Length + content.Length + index] = (byte)Suffix[index];
-        PdfContentSource source = PdfContentSource.FromBytes(wrapped);
+        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix);
         return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
             IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
             ? source.WithOperationReplay(replay, prefix)

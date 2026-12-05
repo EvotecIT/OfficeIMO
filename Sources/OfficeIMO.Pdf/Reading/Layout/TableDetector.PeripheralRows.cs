@@ -22,7 +22,9 @@ internal static partial class TableDetector {
             baseline.Add(line);
         }
         if (baseline.Count > 0 && TryCombineSameBaselineLines(baseline) is { } last) rows.Add(last);
-        var owned = new Dictionary<PdfTextSpan, int>();
+        // How many tables own each run. It always equals the counts over the current tables, so it is built
+        // only when a candidate first needs it; the work is charged as the tables are taken over.
+        Dictionary<PdfTextSpan, int>? owned = null;
         foreach (PdfStructuredTable existing in tables) ChangeOwnership(existing.SourceRuns, 1);
         for (int index = 0; index + 2 < rows.Count; index++) {
             cancellationCheck?.Invoke();
@@ -110,7 +112,7 @@ internal static partial class TableDetector {
             foreach (PdfTextSpan span in table.SourceRuns) {
                 AccountWork();
                 candidateRuns.Add(span);
-                sharesOwnership |= owned.ContainsKey(span);
+                sharesOwnership |= Owned().ContainsKey(span);
             }
             if (sharesOwnership) {
                 var overlaps = new List<PdfStructuredTable>();
@@ -166,14 +168,27 @@ internal static partial class TableDetector {
             consumeWork?.Invoke(units);
         }
 
-        void ChangeOwnership(IEnumerable<PdfTextSpan> spans, int change) {
-            foreach (PdfTextSpan span in spans) {
+        void ChangeOwnership(IReadOnlyList<PdfTextSpan> spans, int change) {
+            for (int index = 0; index < spans.Count; index++) {
                 AccountWork();
-                owned.TryGetValue(span, out int count);
-                int next = count + change;
-                if (next <= 0) owned.Remove(span);
-                else owned[span] = next;
+                if (owned is not null) Count(owned, spans[index], change);
             }
+        }
+
+        Dictionary<PdfTextSpan, int> Owned() {
+            if (owned is not null) return owned;
+            owned = new Dictionary<PdfTextSpan, int>();
+            foreach (PdfStructuredTable existing in tables) {
+                for (int index = 0; index < existing.SourceRuns.Count; index++) Count(owned, existing.SourceRuns[index], 1);
+            }
+            return owned;
+        }
+
+        static void Count(Dictionary<PdfTextSpan, int> counts, PdfTextSpan span, int change) {
+            counts.TryGetValue(span, out int count);
+            int next = count + change;
+            if (next <= 0) counts.Remove(span);
+            else counts[span] = next;
         }
     }
 }

@@ -115,6 +115,14 @@ internal static partial class TableDetector {
         return result;
     }
 
+    // string.Join(" ", lines.Select(line => line.Text)) without the iterator.
+    private static string JoinLineText(List<TextLayoutEngine.TextLine> lines) {
+        if (lines.Count == 1) return lines[0].Text ?? string.Empty;
+        var texts = new string[lines.Count];
+        for (int index = 0; index < lines.Count; index++) texts[index] = lines[index].Text;
+        return string.Join(" ", texts);
+    }
+
     private static PdfStructuredTable? BuildClosedRulingTable(IReadOnlyList<TextLayoutEngine.TextLine> lines,
         double[] x, double[] y, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
@@ -147,6 +155,7 @@ internal static partial class TableDetector {
         var sourceLines = new List<TextLayoutEngine.TextLine>();
         var sourceRuns = new List<PdfTextSpan>();
         var baselines = new List<(double Y, int Column)>();
+        TextLayoutEngine.Options? cellOptions = null;
         int foldedRows = 0, textRows = 0;
         for (int row = 0; row < rowCount; row++) {
             var values = new string[columnCount];
@@ -158,9 +167,9 @@ internal static partial class TableDetector {
                 context.ConsumeWork();
                 List<PdfTextSpan>? runs = cells[row * columnCount + column];
                 if (runs == null) { values[column] = string.Empty; continue; }
-                List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, context.LayoutOptions.ToEngineOptions(),
+                List<TextLayoutEngine.TextLine> cellLines = TextLayoutEngine.BuildLines(runs, cellOptions ??= context.LayoutOptions.ToEngineOptions(),
                     context.ConsumeWork, context.ThrowIfCancellationRequested);
-                values[column] = string.Join(" ", cellLines.Select(static line => line.Text));
+                values[column] = JoinLineText(cellLines);
                 foreach (TextLayoutEngine.TextLine line in cellLines) baselines.Add((line.Y, column));
                 if (cellLines.Count > 1 && !WrapsInCell(cellLines, x[column], x[column + 1])) wrapped = false;
                 rowRuns.AddRange(runs);

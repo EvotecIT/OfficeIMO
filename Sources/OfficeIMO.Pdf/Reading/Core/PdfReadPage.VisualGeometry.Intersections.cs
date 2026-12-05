@@ -113,6 +113,7 @@ public sealed partial class PdfReadPage {
                 return false;
             }
 
+            VisualPath[]? singleFill = null;
             for (int contourIndex = 0; contourIndex < _contours.Count; contourIndex++) {
                 VisualContour contour = _contours[contourIndex];
                 if (!contour.Bounds.Expand(strokeHalfWidth).IntersectsInclusive(fill.Bounds)) {
@@ -126,7 +127,7 @@ public sealed partial class PdfReadPage {
                             start,
                             end,
                             strokeHalfWidth,
-                            new[] { fill },
+                            singleFill ??= new[] { fill },
                             budget)) {
                         return true;
                     }
@@ -358,6 +359,9 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
+        [ThreadStatic]
+        private static List<double>? t_strokeSampleFractions;
+
         private static bool TryStrokeInteriorSamples(
             OfficePoint start,
             OfficePoint end,
@@ -371,7 +375,14 @@ public sealed partial class PdfReadPage {
                 return false;
             }
 
-            var fractions = new List<double> { 0D, 0.25D, 0.5D, 0.75D, 1D };
+            // Sampling is not reentrant, so one list per thread serves every segment.
+            List<double> fractions = t_strokeSampleFractions ??= new List<double>();
+            fractions.Clear();
+            fractions.Add(0D);
+            fractions.Add(0.25D);
+            fractions.Add(0.5D);
+            fractions.Add(0.75D);
+            fractions.Add(1D);
             double lengthSquared = length * length;
             for (int fillIndex = 0; fillIndex < fills.Count; fillIndex++) {
                 VisualPath fill = fills[fillIndex];

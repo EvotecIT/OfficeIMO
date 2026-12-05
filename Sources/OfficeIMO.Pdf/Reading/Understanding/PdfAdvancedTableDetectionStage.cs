@@ -284,13 +284,20 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
 
         // The caller has already proven this is a subset. An equal unique run
         // count therefore proves the two projections own the same visible text.
-        var textRuns = new HashSet<PdfTextSpan>();
-        foreach (PdfTextSpan run in table.SourceRuns) {
-            context.ConsumeWork();
-            if (!run.IsArtifactContent && !string.IsNullOrWhiteSpace(run.Text)) textRuns.Add(run);
+        // The set is not kept past this call, so one per thread serves every comparison.
+        HashSet<PdfTextSpan> textRuns = t_equivalentGridRuns ??= new HashSet<PdfTextSpan>();
+        try {
+            foreach (PdfTextSpan run in table.SourceRuns) {
+                context.ConsumeWork();
+                if (!run.IsArtifactContent && !string.IsNullOrWhiteSpace(run.Text)) textRuns.Add(run);
+            }
+            return textRuns.Count == ruledRunCount;
+        } finally {
+            textRuns.Clear();
         }
-        return textRuns.Count == ruledRunCount;
     }
+
+    [ThreadStatic] private static HashSet<PdfTextSpan>? t_equivalentGridRuns;
 
     private static void AddOcrCandidates(
         PdfUnderstandingPageContext context,

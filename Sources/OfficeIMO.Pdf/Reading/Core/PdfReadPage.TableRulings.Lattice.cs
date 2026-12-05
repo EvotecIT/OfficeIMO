@@ -24,8 +24,7 @@ public sealed partial class PdfReadPage {
         private readonly double _pageWidth;
         private readonly double _pageHeight;
         private readonly Func<double, double, (double X, double Y)> _toReadingPoint;
-        // Pages that reach this pass usually paint dozens of border pieces.
-        private readonly List<Rule> _rules = new(64);
+        private readonly PdfChunkedList<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
         private bool _overflow;
 
@@ -210,7 +209,8 @@ public sealed partial class PdfReadPage {
                 if (!IsFinite(left) || !IsFinite(right) || !IsFinite(top) || !IsFinite(bottom) || right <= left || bottom <= top) continue;
                 (double X, double Y) a = _toReadingPoint(left, top), b = _toReadingPoint(right, bottom);
                 double x0 = Math.Min(a.X, b.X), x1 = Math.Max(a.X, b.X), y0 = Math.Min(a.Y, b.Y), y1 = Math.Max(a.Y, b.Y);
-                foreach (Rule rule in _rules) {
+                for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
+                    Rule rule = _rules[ruleIndex];
                     context.ConsumeWork();
                     bool reaches = rule.Horizontal
                         ? rule.Lo < x1 && rule.Hi > x0 && rule.Position + rule.Half > y0 && rule.Position - rule.Half < y1
@@ -355,7 +355,7 @@ public sealed partial class PdfReadPage {
                 fills.Add(new Fill(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y),
                     image.PaintOrder, FillPhase, null, opaque ? 1D : 0D));
             }
-            var index = new FillIndex(fills, context);
+            using var index = new FillIndex(fills, context);
             // Rules by orientation and whole-point position, so a rule finds the later rules painted over it.
             var byLine = new Dictionary<long, List<int>>();
             for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
@@ -363,13 +363,14 @@ public sealed partial class PdfReadPage {
                 if (!byLine.TryGetValue(key, out List<int>? list)) byLine.Add(key, list = new List<int>());
                 list.Add(ruleIndex);
             }
-            var result = new List<PdfTableRuling>();
+            var result = new List<PdfTableRuling>(Math.Min(_rules.Count, 1024));
             var cuts = new List<(double From, double To)>();
             var candidates = new List<int>();
             var under = new List<(double From, double To, Fill Fill)>();
             var over = new List<(double From, double To, double Alpha)>();
             var breaks = new List<double>();
-            foreach (Rule rule in _rules) {
+            for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
+                Rule rule = _rules[ruleIndex];
                 context.ConsumeWork();
                 cuts.Clear();
                 under.Clear();
@@ -512,16 +513,23 @@ public sealed partial class PdfReadPage {
             internal bool Opaque => Alpha >= 1D;
         }
 
-        /// <summary>A coarse uniform grid over the fills so each border checks only the paint near it.</summary>
-        private sealed class FillIndex {
-            private readonly List<int>?[] _buckets = new List<int>?[BucketsPerAxis * BucketsPerAxis];
+        /// <summary>
+        /// A coarse uniform grid over the fills so each border checks only the paint near it. Every bucket lists its
+        /// fills in ascending order as one slice of a shared array.
+        /// </summary>
+        private sealed class FillIndex : IDisposable {
+            private readonly int[] _bucketStarts = new int[BucketsPerAxis * BucketsPerAxis + 1];
+            private readonly int[] _entries;
             private readonly int[] _stamps;
             private readonly double _left, _bottom, _cellWidth, _cellHeight;
+            private readonly int _fillCount;
             private int _stamp;
 
             internal FillIndex(List<Fill> fills, PdfUnderstandingPageContext context) {
-                _stamps = new int[fills.Count];
-                if (fills.Count == 0) { _cellWidth = _cellHeight = 1D; return; }
+                _fillCount = fills.Count;
+                if (fills.Count == 0) { _cellWidth = _cellHeight = 1D; _entries = _stamps = Array.Empty<int>(); return; }
+                _stamps = System.Buffers.ArrayPool<int>.Shared.Rent(fills.Count);
+                Array.Clear(_stamps, 0, fills.Count);
                 double left = double.MaxValue, bottom = double.MaxValue, right = double.MinValue, top = double.MinValue;
                 foreach (Fill fill in fills) {
                     left = Math.Min(left, fill.Left); bottom = Math.Min(bottom, fill.Bottom);
@@ -530,28 +538,50 @@ public sealed partial class PdfReadPage {
                 _left = left; _bottom = bottom;
                 _cellWidth = Math.Max((right - left) / BucketsPerAxis, 1D);
                 _cellHeight = Math.Max((top - bottom) / BucketsPerAxis, 1D);
+                // Count each bucket's fills, then place them, so every bucket is one slice of a single array.
+                int[] starts = _bucketStarts;
                 for (int fillIndex = 0; fillIndex < fills.Count; fillIndex++) {
                     Fill fill = fills[fillIndex];
                     (int x0, int y0, int x1, int y1) = Cells(fill.Left, fill.Bottom, fill.Right, fill.Top);
                     for (int y = y0; y <= y1; y++) {
                         for (int x = x0; x <= x1; x++) {
                             context.ConsumeWork();
-                            (_buckets[y * BucketsPerAxis + x] ??= new List<int>()).Add(fillIndex);
+                            starts[y * BucketsPerAxis + x + 1]++;
                         }
                     }
                 }
+                for (int bucket = 1; bucket < starts.Length; bucket++) starts[bucket] += starts[bucket - 1];
+                _entries = System.Buffers.ArrayPool<int>.Shared.Rent(Math.Max(1, starts[starts.Length - 1]));
+                int[] next = System.Buffers.ArrayPool<int>.Shared.Rent(BucketsPerAxis * BucketsPerAxis);
+                Array.Copy(starts, next, BucketsPerAxis * BucketsPerAxis);
+                for (int fillIndex = 0; fillIndex < fills.Count; fillIndex++) {
+                    Fill fill = fills[fillIndex];
+                    (int x0, int y0, int x1, int y1) = Cells(fill.Left, fill.Bottom, fill.Right, fill.Top);
+                    for (int y = y0; y <= y1; y++) {
+                        for (int x = x0; x <= x1; x++) {
+                            _entries[next[y * BucketsPerAxis + x]++] = fillIndex;
+                        }
+                    }
+                }
+                System.Buffers.ArrayPool<int>.Shared.Return(next);
+            }
+
+            public void Dispose() {
+                if (_fillCount == 0) return;
+                System.Buffers.ArrayPool<int>.Shared.Return(_entries);
+                System.Buffers.ArrayPool<int>.Shared.Return(_stamps);
             }
 
             internal void Query(double left, double bottom, double right, double top, List<int> found) {
                 found.Clear();
-                if (_stamps.Length == 0) return;
+                if (_fillCount == 0) return;
                 _stamp++;
                 (int x0, int y0, int x1, int y1) = Cells(left, bottom, right, top);
                 for (int y = y0; y <= y1; y++) {
                     for (int x = x0; x <= x1; x++) {
-                        List<int>? bucket = _buckets[y * BucketsPerAxis + x];
-                        if (bucket is null) continue;
-                        foreach (int fill in bucket) {
+                        int bucket = y * BucketsPerAxis + x;
+                        for (int entry = _bucketStarts[bucket]; entry < _bucketStarts[bucket + 1]; entry++) {
+                            int fill = _entries[entry];
                             if (_stamps[fill] == _stamp) continue;
                             _stamps[fill] = _stamp;
                             found.Add(fill);

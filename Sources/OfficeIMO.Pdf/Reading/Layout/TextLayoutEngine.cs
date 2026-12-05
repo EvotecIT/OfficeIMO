@@ -46,6 +46,25 @@ internal static partial class TextLayoutEngine {
         // spans do not change, so each derivation is kept with the line (a boxed null when it has none).
         internal object? PositionedCells;
         internal object? CompactPositionedCells;
+        private PdfTextSpan[]? _visibleSpansByX;
+
+        /// <summary>The spans with visible text in X order, equal positions in source order; built once per line.</summary>
+        internal PdfTextSpan[] VisibleSpansByX => _visibleSpansByX ??= CreateVisibleSpansByX();
+
+        private PdfTextSpan[] CreateVisibleSpansByX() {
+            int count = 0;
+            for (int index = 0; index < Spans.Count; index++) {
+                if (!string.IsNullOrWhiteSpace(Spans[index].Text)) count++;
+            }
+            if (count == 0) return Array.Empty<PdfTextSpan>();
+            var spans = new PdfTextSpan[count];
+            count = 0;
+            for (int index = 0; index < Spans.Count; index++) {
+                if (!string.IsNullOrWhiteSpace(Spans[index].Text)) spans[count++] = Spans[index];
+            }
+            PdfStableSort.Sort(spans, static (left, right) => left.X.CompareTo(right.X));
+            return spans;
+        }
         public TextLine(double y, double xs, double xe, string text, List<PdfTextSpan> spans, PdfReadingDirection readingDirection = PdfReadingDirection.Auto,
             double? baselineNormal = null) {
             Y = y; XStart = xs; XEnd = xe; Text = text; Spans = spans;
@@ -139,17 +158,20 @@ internal static partial class TextLayoutEngine {
         // Drop obvious duplicate lines drawn twice at the same Y (e.g., shadow/overprint)
         lines = DeduplicateLines(lines, consumeWork, cancellationCheck);
         PdfReadingDirection direction = PdfTextDirectionAnalysis.ResolveInSourceOrder(options.ReadingDirection, spans);
-        lines.Sort((left, right) => {
-            int baseline = right.Y.CompareTo(left.Y);
-            return baseline != 0
-                ? baseline
-                : direction == PdfReadingDirection.RightToLeft
-                    ? right.XStart.CompareTo(left.XStart)
-                    : left.XStart.CompareTo(right.XStart);
-        });
+        lines.Sort(direction == PdfReadingDirection.RightToLeft ? s_rightToLeftLineOrder : s_leftToRightLineOrder);
         cancellationCheck?.Invoke();
         return lines;
     }
+
+    private static readonly Comparison<TextLine> s_leftToRightLineOrder = static (left, right) => {
+        int baseline = right.Y.CompareTo(left.Y);
+        return baseline != 0 ? baseline : left.XStart.CompareTo(right.XStart);
+    };
+
+    private static readonly Comparison<TextLine> s_rightToLeftLineOrder = static (left, right) => {
+        int baseline = right.Y.CompareTo(left.Y);
+        return baseline != 0 ? baseline : right.XStart.CompareTo(left.XStart);
+    };
 
     internal static IReadOnlyList<PdfTextSpan> FilterIgnoredPageBands(
         IReadOnlyList<PdfTextSpan> spans,

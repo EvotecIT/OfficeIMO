@@ -47,15 +47,88 @@ internal static class PdfLogicalTableCellStyleAnalysis {
     }
 
     private sealed class CellAccumulator {
-        internal readonly Dictionary<OfficeColor, double> Colors = new Dictionary<OfficeColor, double>();
-        internal readonly Dictionary<string, double> Fonts = new Dictionary<string, double>(StringComparer.Ordinal);
+        // Weights by colour and by font in first-seen order; a cell rarely has more than one of each.
+        private OfficeColor[]? _colors;
+        private double[]? _colorWeights;
+        private int _colorCount;
+        private string[]? _fonts;
+        private double[]? _fontWeights;
+        private int _fontCount;
+        private double[] _fontSizes = new double[4];
+        private int _fontSizeCount;
         internal double BoldWeight;
         internal double ItalicWeight;
         internal double TotalWeight;
-        internal readonly List<double> FontSizes = new List<double>();
         internal double Bottom = double.MaxValue;
         internal double Top = double.MinValue;
         internal bool HasText => TotalWeight > 0D;
+
+        internal void AddFontSize(double size) {
+            if (_fontSizeCount == _fontSizes.Length) Array.Resize(ref _fontSizes, _fontSizes.Length * 2);
+            _fontSizes[_fontSizeCount++] = size;
+        }
+
+        /// <summary>The middle font size; sorts the collected sizes in place.</summary>
+        internal double MedianFontSize() {
+            Array.Sort(_fontSizes, 0, _fontSizeCount);
+            return _fontSizes[_fontSizeCount / 2];
+        }
+
+        internal void AddColor(OfficeColor color, double weight) {
+            for (int index = 0; index < _colorCount; index++) {
+                if (EqualityComparer<OfficeColor>.Default.Equals(_colors![index], color)) {
+                    _colorWeights![index] += weight;
+                    return;
+                }
+            }
+            if (_colors == null) {
+                _colors = new OfficeColor[2];
+                _colorWeights = new double[2];
+            } else if (_colorCount == _colors.Length) {
+                Array.Resize(ref _colors, _colorCount * 2);
+                Array.Resize(ref _colorWeights, _colorCount * 2);
+            }
+            _colors[_colorCount] = color;
+            _colorWeights![_colorCount++] = weight;
+        }
+
+        internal void AddFont(string font, double weight) {
+            for (int index = 0; index < _fontCount; index++) {
+                if (string.Equals(_fonts![index], font, StringComparison.Ordinal)) {
+                    _fontWeights![index] += weight;
+                    return;
+                }
+            }
+            if (_fonts == null) {
+                _fonts = new string[2];
+                _fontWeights = new double[2];
+            } else if (_fontCount == _fonts.Length) {
+                Array.Resize(ref _fonts, _fontCount * 2);
+                Array.Resize(ref _fontWeights, _fontCount * 2);
+            }
+            _fonts[_fontCount] = font;
+            _fontWeights![_fontCount++] = weight;
+        }
+
+        /// <summary>The heaviest colour; the first one seen wins a tie.</summary>
+        internal OfficeColor? DominantColor() {
+            if (_colorCount == 0) return null;
+            return _colors![IndexOfHeaviest(_colorWeights!, _colorCount)];
+        }
+
+        /// <summary>The heaviest font; the first one seen wins a tie.</summary>
+        internal string? DominantFont() {
+            if (_fontCount == 0) return null;
+            return _fonts![IndexOfHeaviest(_fontWeights!, _fontCount)];
+        }
+
+        private static int IndexOfHeaviest(double[] weights, int count) {
+            int best = 0;
+            for (int index = 1; index < count; index++) {
+                if (weights[index].CompareTo(weights[best]) > 0) best = index;
+            }
+            return best;
+        }
     }
 
     internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables,
@@ -103,7 +176,14 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         int rowCount = table.Rows.Count;
         int columnCount = table.Columns.Count;
         var cells = new CellAccumulator?[rowCount, columnCount];
-        PdfUnderstandingLine[] lines = table.SourceLines.OrderByDescending(static line => line.BaselineY).ThenBy(static line => line.XStart).ToArray();
+        var lines = new PdfUnderstandingLine[table.SourceLines.Count];
+        for (int index = 0; index < lines.Length; index++) lines[index] = table.SourceLines[index];
+        PdfStableSort.Sort(lines, static (left, right) => {
+            int order = right.BaselineY.CompareTo(left.BaselineY);
+            return order != 0 ? order : left.XStart.CompareTo(right.XStart);
+        });
+        // The page mapping is read once, on the first cell that needs it.
+        (PdfPageBox Box, int RotationDegrees, double UserUnit)? mapping = null;
         int rowCursor = 0;
         foreach (PdfUnderstandingLine line in lines) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -122,12 +202,12 @@ internal static class PdfLogicalTableCellStyleAnalysis {
                 double weight = Math.Max(1, text.Length);
                 PdfTextSpan? run = runs.Count > 0 ? runs[0] : null;
                 cell.TotalWeight += weight;
-                cell.FontSizes.Add(fontSize);
+                cell.AddFontSize(fontSize);
                 if (run == null) continue;
                 if (run.IsBold) cell.BoldWeight += weight;
                 if (run.IsItalic) cell.ItalicWeight += weight;
-                if (run.Color.HasValue) cell.Colors[run.Color.Value] = cell.Colors.TryGetValue(run.Color.Value, out double existing) ? existing + weight : weight;
-                if (!string.IsNullOrWhiteSpace(run.BaseFont)) cell.Fonts[run.BaseFont!] = cell.Fonts.TryGetValue(run.BaseFont!, out double font) ? font + weight : weight;
+                if (run.Color.HasValue) cell.AddColor(run.Color.Value, weight);
+                if (!string.IsNullOrWhiteSpace(run.BaseFont)) cell.AddFont(run.BaseFont!, weight);
             }
         }
 
@@ -149,23 +229,21 @@ internal static class PdfLogicalTableCellStyleAnalysis {
                 double top = cell?.HasText == true ? cell.Top : rowTop;
                 OfficeColor? fill = null;
                 if (top > bottom && right > left) {
-                    PdfVisualBounds visual = page.TransformBoundsToVisual(left, bottom, right, top);
+                    var (box, rotation, userUnit) = mapping ??= page.GetVisualMapping();
+                    PdfVisualBounds visual = PdfVisualCoordinateMapper.TransformBounds(box, rotation, left, bottom, right, top, userUnit);
                     fill = FindFill(fills, (visual.Left + visual.Right) / 2D, (visual.Top + visual.Bottom) / 2D);
                 }
                 if (cell?.HasText != true) {
                     styles[column] = fill.HasValue ? new PdfLogicalTableCellStyle(fill, null, false, false, null, null) : null;
                     continue;
                 }
-                double[] sizes = cell!.FontSizes.OrderBy(static size => size).ToArray();
-                OfficeColor? textColor = cell.Colors.Count == 0 ? null : cell.Colors.OrderByDescending(static pair => pair.Value).First().Key;
-                string? fontName = cell.Fonts.Count == 0 ? null : cell.Fonts.OrderByDescending(static pair => pair.Value).First().Key;
                 styles[column] = new PdfLogicalTableCellStyle(
                     fill,
-                    textColor,
+                    cell!.DominantColor(),
                     cell.BoldWeight * 2D > cell.TotalWeight,
                     cell.ItalicWeight * 2D > cell.TotalWeight,
-                    sizes[sizes.Length / 2],
-                    fontName);
+                    cell.MedianFontSize(),
+                    cell.DominantFont());
             }
             rows[row] = Array.AsReadOnly(styles);
         }

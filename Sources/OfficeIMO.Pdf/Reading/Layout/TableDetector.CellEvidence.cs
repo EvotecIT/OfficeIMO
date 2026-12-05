@@ -181,26 +181,31 @@ internal static partial class TableDetector {
 
         int separatedLines = 0;
         int inspectedLines = 0;
-        for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) {
-            PdfTextSpan[] spans = sourceLines[lineIndex].Spans
-                .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-                .OrderBy(static span => span.X)
-                .ToArray();
-            if (spans.Length < 2) continue;
+        double[]? occupiedWidths = null;
+        try {
+            for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) {
+                PdfTextSpan[] spans = sourceLines[lineIndex].VisibleSpansByX;
+                if (spans.Length < 2) continue;
 
-            inspectedLines++;
-            double largestGap = 0D;
-            var occupiedWidths = new List<double>(spans.Length);
-            for (int spanIndex = 0; spanIndex < spans.Length; spanIndex++) {
-                occupiedWidths.Add(Math.Max(1D, spans[spanIndex].Advance));
-                if (spanIndex > 0) {
-                    double previousRight = spans[spanIndex - 1].X + Math.Max(0D, spans[spanIndex - 1].Advance);
-                    largestGap = Math.Max(largestGap, spans[spanIndex].X - previousRight);
+                inspectedLines++;
+                double largestGap = 0D;
+                if (occupiedWidths == null || occupiedWidths.Length < spans.Length) {
+                    if (occupiedWidths != null) System.Buffers.ArrayPool<double>.Shared.Return(occupiedWidths);
+                    occupiedWidths = System.Buffers.ArrayPool<double>.Shared.Rent(spans.Length);
                 }
+                for (int spanIndex = 0; spanIndex < spans.Length; spanIndex++) {
+                    occupiedWidths[spanIndex] = Math.Max(1D, spans[spanIndex].Advance);
+                    if (spanIndex > 0) {
+                        double previousRight = spans[spanIndex - 1].X + Math.Max(0D, spans[spanIndex - 1].Advance);
+                        largestGap = Math.Max(largestGap, spans[spanIndex].X - previousRight);
+                    }
+                }
+                Array.Sort(occupiedWidths, 0, spans.Length);
+                double medianOccupiedWidth = occupiedWidths[spans.Length / 2];
+                if (largestGap > Math.Max(72D, medianOccupiedWidth)) separatedLines++;
             }
-            occupiedWidths.Sort();
-            double medianOccupiedWidth = occupiedWidths[occupiedWidths.Count / 2];
-            if (largestGap > Math.Max(72D, medianOccupiedWidth)) separatedLines++;
+        } finally {
+            if (occupiedWidths != null) System.Buffers.ArrayPool<double>.Shared.Return(occupiedWidths);
         }
 
         return inspectedLines >= 3 && separatedLines * 4 >= inspectedLines * 3;
@@ -343,25 +348,40 @@ internal static partial class TableDetector {
 
     internal static bool HasDistinctEmphasizedHeader(IReadOnlyList<PdfUnderstandingLine> sourceLines) {
         if (sourceLines.Count < 2) return false;
-        double headerY = sourceLines.Max(static line => line.BaselineY);
-        PdfTextSpan[] headerSpans = sourceLines
-            .Where(line => Math.Abs(line.BaselineY - headerY) <= 2D)
-            .SelectMany(static line => line.Words)
-            .SelectMany(static word => word.SourceRuns)
-            .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-            .Distinct()
-            .ToArray();
-        PdfTextSpan[] bodySpans = sourceLines
-            .Where(line => line.BaselineY < headerY - 2D)
-            .SelectMany(static line => line.Words)
-            .SelectMany(static word => word.SourceRuns)
-            .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-            .Distinct()
-            .ToArray();
-        return headerSpans.Length >= 2 &&
-               bodySpans.Length > 0 &&
-               headerSpans.All(static span => span.IsBold) &&
-               bodySpans.Any(static span => !span.IsBold);
+        var baselines = new PdfDoubleAggregate();
+        for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) baselines.Add(sourceLines[lineIndex].BaselineY);
+        double headerY = baselines.Maximum;
+        // The header needs two different visible runs, all bold; the body needs a visible run that is not bold.
+        PdfTextSpan? firstHeaderSpan = null;
+        bool hasSecondHeaderSpan = false;
+        bool headerAllBold = true;
+        bool hasBodySpan = false;
+        bool bodyHasRegularSpan = false;
+        for (int lineIndex = 0; lineIndex < sourceLines.Count; lineIndex++) {
+            PdfUnderstandingLine line = sourceLines[lineIndex];
+            bool header = Math.Abs(line.BaselineY - headerY) <= 2D;
+            bool body = line.BaselineY < headerY - 2D;
+            if (!header && !body) continue;
+            for (int wordIndex = 0; wordIndex < line.Words.Count; wordIndex++) {
+                IReadOnlyList<PdfTextSpan> runs = line.Words[wordIndex].SourceRuns;
+                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
+                    PdfTextSpan span = runs[runIndex];
+                    if (string.IsNullOrWhiteSpace(span.Text)) continue;
+                    if (header) {
+                        if (firstHeaderSpan is null) firstHeaderSpan = span;
+                        else if (!ReferenceEquals(firstHeaderSpan, span)) hasSecondHeaderSpan = true;
+                        if (!span.IsBold) headerAllBold = false;
+                    } else {
+                        hasBodySpan = true;
+                        if (!span.IsBold) bodyHasRegularSpan = true;
+                    }
+                }
+            }
+        }
+        return hasSecondHeaderSpan &&
+               hasBodySpan &&
+               headerAllBold &&
+               bodyHasRegularSpan;
     }
 
     private static bool IsTabularValue(string value) => HasManyDigits(value);

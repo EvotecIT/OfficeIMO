@@ -9,10 +9,14 @@ namespace OfficeIMO.Pdf;
 /// Both forms read one character per byte, so offsets and tokens are the same for either.
 /// </summary>
 internal readonly struct PdfContentSource {
+    private readonly byte[]? _bytes;
+    private readonly WrappedBytes? _wrapped;
+
     private PdfContentSource(string? text, byte[]? bytes, int length,
-        PdfContentOperationReplay? replay = null, string? replayPrefix = null) {
+        PdfContentOperationReplay? replay = null, string? replayPrefix = null, WrappedBytes? wrapped = null) {
         Text = text;
-        Bytes = bytes;
+        _bytes = bytes;
+        _wrapped = wrapped;
         Length = length;
         OperationReplay = replay;
         ReplayPrefix = replayPrefix;
@@ -22,11 +26,45 @@ internal readonly struct PdfContentSource {
     internal string? ReplayPrefix { get; }
 
     internal PdfContentSource WithOperationReplay(PdfContentOperationReplay replay, string? prefix = null) =>
-        new(Text, Bytes, Length, replay, prefix);
+        new(Text, _bytes, Length, replay, prefix, _wrapped);
 
     internal string? Text { get; }
-    internal byte[]? Bytes { get; }
+
+    /// <summary>The decoded bytes; content wrapped for replay builds them on first read.</summary>
+    internal byte[]? Bytes => _bytes ?? _wrapped?.Get();
     internal int Length { get; }
+
+    /// <summary>
+    /// Bytes of <paramref name="prefix"/>, the first <paramref name="length"/> bytes of <paramref name="content"/> and
+    /// <paramref name="suffix"/>, built only when something reads them. Replayed content is never read as bytes.
+    /// </summary>
+    internal static PdfContentSource FromWrappedBytes(string prefix, byte[] content, int length, string suffix) =>
+        new(null, null, checked(prefix.Length + length + suffix.Length), wrapped: new WrappedBytes(prefix, content, length, suffix));
+
+    private sealed class WrappedBytes {
+        private readonly string _prefix;
+        private readonly byte[] _content;
+        private readonly int _length;
+        private readonly string _suffix;
+        private byte[]? _bytes;
+
+        internal WrappedBytes(string prefix, byte[] content, int length, string suffix) {
+            _prefix = prefix;
+            _content = content;
+            _length = length;
+            _suffix = suffix;
+        }
+
+        internal byte[] Get() {
+            byte[]? bytes = Volatile.Read(ref _bytes);
+            if (bytes is not null) return bytes;
+            var wrapped = new byte[checked(_prefix.Length + _length + _suffix.Length)];
+            for (int index = 0; index < _prefix.Length; index++) wrapped[index] = (byte)_prefix[index];
+            Buffer.BlockCopy(_content, 0, wrapped, _prefix.Length, _length);
+            for (int index = 0; index < _suffix.Length; index++) wrapped[_prefix.Length + _length + index] = (byte)_suffix[index];
+            return Interlocked.CompareExchange(ref _bytes, wrapped, null) ?? wrapped;
+        }
+    }
     internal bool IsNullOrEmpty => Length == 0;
 
     public static implicit operator PdfContentSource(string? text) => new(text, null, text?.Length ?? 0);
@@ -38,7 +76,7 @@ internal readonly struct PdfContentSource {
     }
 
     internal void ThrowIfNull(string paramName) {
-        if (Text is null && Bytes is null) throw new ArgumentNullException(paramName, $"Parameter '{paramName}' cannot be null.");
+        if (Text is null && _bytes is null && _wrapped is null) throw new ArgumentNullException(paramName, $"Parameter '{paramName}' cannot be null.");
     }
 
     /// <summary>Ordinal search for an ASCII value, matching <see cref="string.IndexOf(string, StringComparison)"/>.</summary>

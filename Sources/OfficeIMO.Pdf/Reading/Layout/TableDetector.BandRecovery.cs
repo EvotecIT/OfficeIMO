@@ -347,20 +347,28 @@ internal static partial class TableDetector {
         return first != null && second != null && PositionedRowsAlign(first, second);
     }
 
+    /// <summary>The highest baseline of a band, with LINQ <c>Max</c> semantics.</summary>
+    private static double MaximumBaseline(List<TextLayoutEngine.TextLine> band) {
+        var baselines = new PdfDoubleAggregate();
+        foreach (TextLayoutEngine.TextLine line in band) baselines.Add(line.Y);
+        return baselines.Maximum;
+    }
+
     private static bool BandsHaveCompatibleVerticalGap(
         List<TextLayoutEngine.TextLine> firstBand,
         List<TextLayoutEngine.TextLine> secondBand,
         List<TextLayoutEngine.TextLine>? followingBand = null) {
         if (firstBand.Count != 1 || secondBand.Count == 0) return false;
-        double secondBandTop = secondBand.Max(static line => line.Y);
+        double secondBandTop = MaximumBaseline(secondBand);
         double gap = firstBand[0].Y - secondBandTop;
         if (gap <= 0D) return false;
 
-        double largestFontSize = firstBand[0].Spans
-            .Concat(secondBand.SelectMany(static line => line.Spans))
-            .Select(static span => span.FontSize)
-            .DefaultIfEmpty(0D)
-            .Max();
+        var fontSizes = new PdfDoubleAggregate();
+        foreach (PdfTextSpan span in firstBand[0].Spans) fontSizes.Add(span.FontSize);
+        foreach (TextLayoutEngine.TextLine line in secondBand) {
+            foreach (PdfTextSpan span in line.Spans) fontSizes.Add(span.FontSize);
+        }
+        double largestFontSize = fontSizes.Count == 0 ? 0D : fontSizes.Maximum;
         if (gap <= Math.Max(36D, largestFontSize * 3D)) return true;
 
         if (followingBand == null ||
@@ -369,7 +377,7 @@ internal static partial class TableDetector {
             return false;
         }
 
-        double followingGap = secondBandTop - followingBand.Max(static line => line.Y);
+        double followingGap = secondBandTop - MaximumBaseline(followingBand);
         if (followingGap <= 0D) return false;
         double smallerGap = Math.Min(gap, followingGap);
         double largerGap = Math.Max(gap, followingGap);
@@ -424,10 +432,14 @@ internal static partial class TableDetector {
     }
 
     private static bool HasEmphasizedText(TextLayoutEngine.TextLine line) {
-        PdfTextSpan[] spans = line.Spans
-            .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
-            .ToArray();
-        return spans.Length > 0 && spans.All(static span => span.IsBold);
+        bool hasVisibleText = false;
+        for (int index = 0; index < line.Spans.Count; index++) {
+            PdfTextSpan span = line.Spans[index];
+            if (string.IsNullOrWhiteSpace(span.Text)) continue;
+            if (!span.IsBold) return false;
+            hasVisibleText = true;
+        }
+        return hasVisibleText;
     }
 
     private static List<TextLayoutEngine.TextLine>? TryGetPrecedingHeaderLines(
@@ -506,15 +518,27 @@ internal static partial class TableDetector {
 
     private static TextLayoutEngine.TextLine? TryCombineSameBaselineLines(List<TextLayoutEngine.TextLine> lines) {
         double y = lines[0].Y;
-        if (lines.Any(line => Math.Abs(line.Y - y) > 1.5D)) return null;
-        TextLayoutEngine.TextLine[] ordered = lines.OrderBy(static line => line.XStart).ToArray();
-        var spans = ordered.SelectMany(static line => line.Spans).ToList();
-        if (spans.Count == 0) return null;
+        int spanCount = 0;
+        foreach (TextLayoutEngine.TextLine line in lines) {
+            if (Math.Abs(line.Y - y) > 1.5D) return null;
+            spanCount += line.Spans.Count;
+        }
+        TextLayoutEngine.TextLine[] ordered = lines.ToArray();
+        PdfStableSort.Sort(ordered, static (left, right) => left.XStart.CompareTo(right.XStart));
+        if (spanCount == 0) return null;
+        var spans = new List<PdfTextSpan>(spanCount);
+        var ends = new PdfDoubleAggregate();
+        var texts = new string[ordered.Length];
+        for (int index = 0; index < ordered.Length; index++) {
+            spans.AddRange(ordered[index].Spans);
+            ends.Add(ordered[index].XEnd);
+            texts[index] = ordered[index].Text;
+        }
         return new TextLayoutEngine.TextLine(
             y,
             ordered[0].XStart,
-            ordered.Max(static line => line.XEnd),
-            string.Join(" ", ordered.Select(static line => line.Text)),
+            ends.Maximum,
+            string.Join(" ", texts),
             spans,
             ordered[0].ReadingDirection);
     }

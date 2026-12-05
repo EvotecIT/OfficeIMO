@@ -264,17 +264,30 @@ internal static partial class TableDetector {
 
     /// <summary>Splits a line at the table's column boundaries, or returns null when a span straddles one.</summary>
     private static string[]? SplitIntoTableColumns(PdfStructuredTable table, TextLayoutEngine.TextLine line) {
-        var fragments = new List<PdfTextSpan>[table.Columns.Count];
-        for (int index = 0; index < fragments.Length; index++) fragments[index] = new List<PdfTextSpan>();
-        foreach (PdfTextSpan span in line.Spans) {
-            int column = 0;
-            while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
-            double end = span.X + Math.Max(0D, span.Advance);
-            // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
-            if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
-            fragments[column].Add(span);
+        int[] spanColumns = System.Buffers.ArrayPool<int>.Shared.Rent(Math.Max(1, line.Spans.Count));
+        try {
+            for (int spanIndex = 0; spanIndex < line.Spans.Count; spanIndex++) {
+                PdfTextSpan span = line.Spans[spanIndex];
+                int column = 0;
+                while (column + 1 < table.Columns.Count && span.X >= table.Columns[column].To) column++;
+                double end = span.X + Math.Max(0D, span.Advance);
+                // Measured advances overshoot slightly; only a clear crossing (a paragraph line) is a straddle.
+                if (column + 1 < table.Columns.Count && end > table.Columns[column + 1].From + Math.Max(12D, span.FontSize * 1.5D)) return null;
+                spanColumns[spanIndex] = column;
+            }
+            var cells = new string[table.Columns.Count];
+            var fragment = new List<PdfTextSpan>(line.Spans.Count);
+            for (int column = 0; column < cells.Length; column++) {
+                fragment.Clear();
+                for (int spanIndex = 0; spanIndex < line.Spans.Count; spanIndex++) {
+                    if (spanColumns[spanIndex] == column) fragment.Add(line.Spans[spanIndex]);
+                }
+                cells[column] = ComposeCell(fragment, line.ReadingDirection);
+            }
+            return cells;
+        } finally {
+            System.Buffers.ArrayPool<int>.Shared.Return(spanColumns);
         }
-        return fragments.Select(fragment => ComposeCell(fragment, line.ReadingDirection)).ToArray();
     }
 
     /// <summary>
@@ -309,37 +322,54 @@ internal static partial class TableDetector {
         return cells.ToArray();
     }
 
+    private static bool HasSpanStartingIn(TextLayoutEngine.TextLine line, double from, double to) {
+        for (int index = 0; index < line.Spans.Count; index++) {
+            double x = line.Spans[index].X;
+            if (x >= from && x < to) return true;
+        }
+        return false;
+    }
+
     private static double? FindAlignedChannel(PdfStructuredTable table, int column) {
         double from = table.Columns[column].From, to = table.Columns[column].To;
         // Start with the whole column as free and remove every span extent row by row.
         var free = new List<(double Start, double End)> { (from, to) };
+        var next = new List<(double Start, double End)>();
         int rowsWithText = 0;
         double fontSize = 10D;
         foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
-            PdfTextSpan[] spans = line.Spans.Where(span => span.X >= from - 0.5D && span.X < to).ToArray();
-            if (spans.Length == 0) continue;
+            var lineFontSize = new PdfDoubleAggregate();
+            for (int index = 0; index < line.Spans.Count; index++) {
+                PdfTextSpan span = line.Spans[index];
+                if (span.X >= from - 0.5D && span.X < to) lineFontSize.Add(span.FontSize);
+            }
+            if (lineFontSize.Count == 0) continue;
             rowsWithText++;
-            fontSize = Math.Max(fontSize, spans.Max(static span => span.FontSize));
-            foreach (PdfTextSpan span in spans) {
+            fontSize = Math.Max(fontSize, lineFontSize.Maximum);
+            for (int index = 0; index < line.Spans.Count; index++) {
+                PdfTextSpan span = line.Spans[index];
+                if (!(span.X >= from - 0.5D && span.X < to)) continue;
                 double start = span.X, end = span.X + Math.Max(0D, span.Advance);
-                var next = new List<(double Start, double End)>();
+                next.Clear();
                 foreach ((double freeStart, double freeEnd) in free) {
                     if (end <= freeStart || start >= freeEnd) { next.Add((freeStart, freeEnd)); continue; }
                     if (start > freeStart) next.Add((freeStart, start));
                     if (end < freeEnd) next.Add((end, freeEnd));
                 }
-                free = next;
+                (free, next) = (next, free);
             }
         }
         if (rowsWithText < 3) return null;
         double minimum = Math.Max(6D, fontSize * 0.6D);
-        foreach ((double start, double end) in free.OrderByDescending(static gap => gap.End - gap.Start)) {
+        // Widest gaps first; equal widths keep their left-to-right order.
+        PdfStableSort.Sort(free, static (first, second) => (second.End - second.Start).CompareTo(first.End - first.Start));
+        foreach ((double start, double end) in free) {
             if (end - start < minimum || start <= from + 0.5D || end >= to - 0.5D) continue;
             double split = (start + end) / 2D;
             int left = 0, right = 0;
             foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
-                if (line.Spans.Any(span => span.X >= from - 0.5D && span.X < split)) left++;
-                if (line.Spans.Any(span => span.X >= split && span.X < to)) right++;
+                if (HasSpanStartingIn(line, from - 0.5D, split)) left++;
+                if (HasSpanStartingIn(line, split, to)) right++;
             }
             // Both sides must carry content on most rows; otherwise this is ragged text, not two columns.
             if (left * 10 >= rowsWithText * 8 && right * 10 >= rowsWithText * 8) return split;
@@ -405,20 +435,42 @@ internal static partial class TableDetector {
     }
 
     private static double EstimateRowPitch(PdfStructuredTable upper, PdfStructuredTable lower) {
-        var gaps = new List<double>();
-        foreach (PdfStructuredTable table in new[] { upper, lower }) {
-            double[] ys = table.SourceLines.Select(static line => line.Y).Distinct().OrderByDescending(static y => y).ToArray();
-            for (int index = 1; index < ys.Length; index++) {
-                double gap = ys[index - 1] - ys[index];
-                if (gap > 0.5D) gaps.Add(gap);
-            }
-        }
+        var gaps = new List<double>(upper.SourceLines.Count + lower.SourceLines.Count);
+        AddBaselineGaps(upper, gaps);
+        AddBaselineGaps(lower, gaps);
         if (gaps.Count == 0) {
-            double fontSize = upper.SourceLines.Concat(lower.SourceLines).SelectMany(static line => line.Spans)
-                .Select(static span => span.FontSize).DefaultIfEmpty(10D).Max();
+            var fontSizes = new PdfDoubleAggregate();
+            AddFontSizes(upper, ref fontSizes);
+            AddFontSizes(lower, ref fontSizes);
+            double fontSize = fontSizes.Count == 0 ? 10D : fontSizes.Maximum;
             return Math.Max(8D, fontSize * 2D);
         }
         gaps.Sort();
         return gaps[gaps.Count / 2];
+
+        static void AddBaselineGaps(PdfStructuredTable table, List<double> gaps) {
+            // Distinct baselines from the top down.
+            var ys = new double[table.SourceLines.Count];
+            for (int index = 0; index < ys.Length; index++) ys[index] = table.SourceLines[index].Y;
+            Array.Sort(ys);
+            double previous = 0D;
+            bool hasPrevious = false;
+            for (int index = ys.Length - 1; index >= 0; index--) {
+                double y = ys[index];
+                if (hasPrevious && y.Equals(previous)) continue;
+                if (hasPrevious) {
+                    double gap = previous - y;
+                    if (gap > 0.5D) gaps.Add(gap);
+                }
+                previous = y;
+                hasPrevious = true;
+            }
+        }
+
+        static void AddFontSizes(PdfStructuredTable table, ref PdfDoubleAggregate fontSizes) {
+            foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
+                for (int index = 0; index < line.Spans.Count; index++) fontSizes.Add(line.Spans[index].FontSize);
+            }
+        }
     }
 }

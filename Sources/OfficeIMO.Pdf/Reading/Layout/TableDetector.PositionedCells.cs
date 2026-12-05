@@ -398,30 +398,44 @@ internal static partial class TableDetector {
         List<TextLayoutEngine.TextLine> lines,
         double[] splits,
         double baselineY) {
-        var builders = new System.Text.StringBuilder[splits.Length + 1];
-        for (int columnIndex = 0; columnIndex < builders.Length; columnIndex++) {
-            builders[columnIndex] = new System.Text.StringBuilder();
-        }
-        List<double> splitPositions = splits.ToList();
-        foreach (TextLayoutEngine.TextLine line in lines) {
-            string[] lineCells = SplitBySplits(line, splitPositions);
+        var splitPositions = new List<double>(splits);
+        string[] cells = new string[splits.Length + 1];
+        int sourceRunCount = 0;
+        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
+            sourceRunCount += lines[lineIndex].Spans.Count;
+            string[] lineCells = SplitBySplits(lines[lineIndex], splitPositions);
             for (int columnIndex = 0; columnIndex < lineCells.Length; columnIndex++) {
                 string value = lineCells[columnIndex];
-                if (value.Length == 0) continue;
-                if (builders[columnIndex].Length > 0) builders[columnIndex].Append(' ');
-                builders[columnIndex].Append(value);
+                string? existing = cells[columnIndex];
+                // Wrapped fragments of one cell join with a single space.
+                cells[columnIndex] = value.Length == 0 ? existing ?? string.Empty
+                    : string.IsNullOrEmpty(existing) ? value
+                    : existing + " " + value;
             }
         }
+        for (int columnIndex = 0; columnIndex < cells.Length; columnIndex++) cells[columnIndex] ??= string.Empty;
 
-        string[] cells = builders
-            .Select(static builder => builder.ToString())
-            .ToArray();
-        List<PdfTextSpan> sourceRuns = lines.SelectMany(static line => line.Spans).ToList();
+        var sourceRuns = new List<PdfTextSpan>(sourceRunCount);
+        var starts = new PdfDoubleAggregate();
+        var ends = new PdfDoubleAggregate();
+        foreach (TextLayoutEngine.TextLine line in lines) {
+            foreach (PdfTextSpan span in line.Spans) {
+                sourceRuns.Add(span);
+                starts.Add(span.X);
+                ends.Add(span.X + Math.Max(0D, span.Advance));
+            }
+        }
+        var text = new System.Text.StringBuilder();
+        foreach (string cell in cells) {
+            if (cell.Length == 0) continue;
+            if (text.Length > 0) text.Append(' ');
+            text.Append(cell);
+        }
         return (cells, new TextLayoutEngine.TextLine(
             baselineY,
-            sourceRuns.Min(static span => span.X),
-            sourceRuns.Max(static span => span.X + Math.Max(0D, span.Advance)),
-            string.Join(" ", cells.Where(static cell => cell.Length > 0)),
+            starts.Minimum,
+            ends.Maximum,
+            text.ToString(),
             sourceRuns));
     }
 

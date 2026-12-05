@@ -221,6 +221,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         private bool _hasInexactDash;
         private bool _hasAuthoredRenderingIntent;
         private OfficeIccRenderingIntent _renderingIntent;
+        private readonly PdfPaintColorSelectionCache _colorSelections = new();
         private PdfPaintColorSelection? _fillColorSelection;
         private PdfPaintColorSelection? _strokeColorSelection;
         private readonly PdfOutputIntentColorTransform? _outputIntentColorTransform;
@@ -1250,6 +1251,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 _args,
                 colorSpace,
                 _renderingIntent,
+                _colorSelections,
                 out _fillColorSelection,
                 out color,
                 _outputIntentColorTransform);
@@ -1259,6 +1261,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 _args,
                 colorSpace,
                 _renderingIntent,
+                _colorSelections,
                 out _strokeColorSelection,
                 out color,
                 _outputIntentColorTransform);

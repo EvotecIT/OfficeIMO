@@ -281,6 +281,7 @@ internal static partial class PdfPageContentVisualParser {
         private readonly Func<PdfArray, int>? _inlineImageArrayComponentCount;
         private readonly Action? _operationCheck;
         private OfficeIccRenderingIntent _renderingIntent;
+        private readonly PdfPaintColorSelectionCache _colorSelections = new();
         private PdfPaintColorSelection? _fillColorSelection;
         private PdfPaintColorSelection? _strokeColorSelection;
 
@@ -1442,10 +1443,16 @@ internal static partial class PdfPageContentVisualParser {
             if (!PdfRectanglePathGeometry.IsRectangle(_pathCommands, allowImplicitClose: false,
                 tolerance: requireExactCoordinates ? 0D : 0.001D)) return false;
 
-            double left = _path.Min(point => point.X);
-            double right = _path.Max(point => point.X);
-            double top = _path.Min(point => ToTop(point.Y));
-            double bottom = _path.Max(point => ToTop(point.Y));
+            var horizontalExtent = new PdfDoubleAggregate();
+            var verticalExtent = new PdfDoubleAggregate();
+            for (int i = 0; i < _path.Count; i++) {
+                horizontalExtent.Add(_path[i].X);
+                verticalExtent.Add(ToTop(_path[i].Y));
+            }
+            double left = horizontalExtent.Minimum;
+            double right = horizontalExtent.Maximum;
+            double top = verticalExtent.Minimum;
+            double bottom = verticalExtent.Maximum;
             width = right - left;
             height = bottom - top;
             if (width <= 0D || height <= 0D) {
@@ -1640,10 +1647,10 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, out _fillColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _fillColorSelection, out color, _outputIntentColorTransform);
 
         private bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, out _strokeColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _strokeColorSelection, out color, _outputIntentColorTransform);
 
         private bool HasHiddenContent() {
             foreach (bool hidden in _hiddenContentStack) {
