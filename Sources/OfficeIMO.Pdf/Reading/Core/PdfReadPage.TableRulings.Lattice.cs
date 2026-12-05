@@ -24,8 +24,7 @@ public sealed partial class PdfReadPage {
         private readonly double _pageWidth;
         private readonly double _pageHeight;
         private readonly Func<double, double, (double X, double Y)> _toReadingPoint;
-        // Pages that reach this pass usually paint dozens of border pieces.
-        private readonly List<Rule> _rules = new(64);
+        private readonly List<Rule> _rules = new();
         private readonly List<Fill> _fills = new();
         private bool _overflow;
 

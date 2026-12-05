@@ -9,7 +9,8 @@ public sealed partial class PdfReadPage {
     /// </summary>
     private sealed class PaintedRowRulings {
         private readonly OfficeColor _backdrop;
-        private readonly List<Paint> _paint = new();
+        // Chunked so a long run of paint never copies what it already holds.
+        private readonly PdfChunkedList<Paint> _paint = new();
         private bool _unsupported;
 
         private PaintedRowRulings(OfficeColor backdrop) => _backdrop = backdrop;
