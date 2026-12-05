@@ -362,7 +362,7 @@ internal sealed partial class RdlWriter {
         if (operation.Dataset != binding.Dataset.Name) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SUM", location, "The calculated summary is outside its RDL dataset scope.");
         }
-        string operand = WritePositionedScalarFormula(operation.Input, binding, PositionedScope.Detail, location, numericResult: true);
+        string operand = WritePositionedScalarFormula(operation.Input, binding, PositionedScope.Detail, location, datasetSummand: true);
         string aggregate = $"Sum({operand}, {VbString(operation.Dataset)})";
         if (aggregate.Length > MaxPositionedExpressionLength) {
             throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal calculated summary exceeds the RDL expression limit.");

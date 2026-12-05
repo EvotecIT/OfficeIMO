@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
@@ -11,7 +12,7 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
-    public void NativeDiscountVisibilityUsesSelectedSummaryAndUnformattedCurrentValue() {
+    public void DiscountVisibilityUsesSelectedSummaryAndUnformattedCurrentValueInCrystalAndRdl() {
         using var source = DiscountVisibilityReport();
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
@@ -40,6 +41,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new object[] { 0d, 0.004d, DBNull.Value }, Assert.Single(printed.Tables).Rows.Cast<DataRow>().Select(row => row["Items.Code"]));
         Assert.Equal(new[] { "Zero", "Nonzero", "Missing" }, delivery.Pages.SelectMany(Values));
         Assert.Equal(new[] { "Zero", "Nonzero", "Missing" }, zero.Pages.SelectMany(Values));
+        rows.Rows[0]["Items.Code"] = DBNull.Value;
+        rows.Rows[1]["Items.Code"] = DBNull.Value;
+        Assert.Equal(new[] { "Zero", "Nonzero", "Missing" }, plan.Prepare(options).Run().Pages.SelectMany(Values));
 
         using var pdf = new MemoryStream();
         printed.SaveAsPdf(pdf);
@@ -49,11 +53,46 @@ public sealed partial class CrystalReportProgramTests {
         Assert.DoesNotContain("Excluded", rendered.ExtractText());
 
         using var rdl = new MemoryStream();
-        var loss = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(loss.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS");
-        Assert.Equal(0, rdl.Length);
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE");
+        var exported = XDocument.Load(rdl);
+        XNamespace ns = exported.Root!.Name.Namespace;
+        var hidden = exported.Descendants(ns + "Textbox").Select(box => box.Element(ns + "Visibility")?.Element(ns + "Hidden")?.Value)
+            .OfType<string>().ToArray();
+        string header = Assert.Single(hidden, value => value.Contains("Sum(", StringComparison.Ordinal));
+        Assert.Contains(", \"Records\")", header);
+        Assert.Contains("Fields!Items_Code.Value", header);
+        Assert.Contains("Parameters!ObjectId_.Value", header);
+        string detail = Assert.Single(hidden, value => !value.Contains("Sum(", StringComparison.Ordinal));
+        Assert.Contains("Fields!Items_Code.Value", detail);
+        Assert.Contains("Parameters!ObjectId_.Value", detail);
+        Assert.Contains("Fields!Items_Filter.Value", Assert.Single(exported.Descendants(ns + "FilterExpression")).Value);
 
         static IEnumerable<string> Values(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    [Fact]
+    public void RdlRawNumberVisibilityReportsItsFiniteValueRequirement() {
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
+                extraFormulas: PrintCondition("Object_Visibility", 22, "0 <> CurrentFieldValue", [])),
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                detailObject: DiscountVisibilityField("Items.Code", 0, 7, numeric: true, left: 0, pool: 0))];
+        using var native = BlankSectionReport(source);
+        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add(0d, "zero");
+        rows.Rows.Add(1d, "nonzero");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(definition.Compile(ReportOutputs.Pdf).Prepare(options).Run().Pages);
+        Assert.Equal(0d, Assert.Single(page.Items.OfType<PlacedReportText>()).ScalarValue);
+
+        using var rdl = new MemoryStream();
+        var conversion = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE" &&
+            item.LossKind == OfficeConversionLossKind.Omission);
     }
 
     [Fact]
@@ -93,8 +132,9 @@ public sealed partial class CrystalReportProgramTests {
         ]));
     }
 
-    private static byte[] DiscountVisibilityField(string name, int ordinal, int condition, bool numeric, int left, int width = 1500) => [
-        .. Record(0x009f, NativeTextGeometry(width, 400), Reference(name, 1, ordinal), new byte[6], Word(ordinal), [1]),
+    private static byte[] DiscountVisibilityField(string name, int ordinal, int condition, bool numeric, int left, int width = 1500,
+        byte pool = 1) => [
+        .. Record(0x009f, NativeTextGeometry(width, 400), Reference(name, pool, ordinal), new byte[6], Word(ordinal), [pool]),
         .. NativeTextProperties(visible: false, Reference("@Object_Visibility", 1, condition), left, top: 0), .. NativeTextFont(),
         .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), Reference(string.Empty, 0, 0xffff)),
         .. Record(0x00f9), .. (numeric

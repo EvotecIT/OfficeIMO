@@ -109,7 +109,8 @@ internal sealed partial class CrystalReportProgram {
                     "Unqualified print visibility summary");
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false,
-                    (scope, _) => scope.RecordSummary(CrystalLayoutReader.DatasetName, reference.Index));
+                    (scope, _) => scope.RecordSummary(CrystalLayoutReader.DatasetName, reference.Index),
+                    Definition: ReportNumericSum.DescribeDatasetSum(CrystalLayoutReader.DatasetName, sum!.Calculation!));
             }
             Require(declared && kind == CrystalDeclarativeFormula.ReferenceKind.Field && reference.Pool is 0 or 1 or 5,
                 "Undeclared or unqualified print condition dependency");

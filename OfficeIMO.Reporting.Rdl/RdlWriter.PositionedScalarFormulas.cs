@@ -7,7 +7,8 @@ namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
-        PositionedScope scope, string location, string? visibilityFallback = null, bool numericResult = false) {
+        PositionedScope scope, string location, string? visibilityFallback = null, bool datasetSummand = false,
+        string? currentNumber = null) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
@@ -16,13 +17,17 @@ internal sealed partial class RdlWriter {
         var textDeclarations = new List<(string Name, string Value)>();
         string formula = visibilityFallback is not null
             ? WithValue(WriteCondition(expression), "Boolean", predicate => $"CBool({predicate})", visibilityFallback)
-            : numericResult || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+            : datasetSummand || expression is ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
                 ? WriteNumber(expression) : WriteText(expression);
         // Declarations are collected after their dependencies so each initializer can capture the earlier values.
         const string lazyText = "System.Lazy(Of String)";
         for (int i = textDeclarations.Count - 1; i >= 0; i--) {
             var (name, value) = textDeclarations[i];
             formula = CheckLength($"(Function({name} As {lazyText}) {formula})(New {lazyText}(Function() {value}))");
+        }
+        if (currentNumber is not null) {
+            _positionedCalculatesNumbers = true;
+            formula = CheckLength($"(Function(currentNumberValue As Object) {formula})(CObj({currentNumber}))");
         }
         return readsPageRecord ? CheckLength(BindPackedPageRecord(formula, binding, scope)) : formula;
 
@@ -83,6 +88,8 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Field field => WithValue(ReadField(field.Name, typeof(short), typeof(int)), "Object",
                     number => $"CObj(CDbl({number}))"),
                 ReportExpressionDefinition.FormulaNumberField field => ReadNumberField(field.Name),
+                ReportExpressionDefinition.CurrentNumber when currentNumber is not null => "currentNumberValue",
+                ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),
                 ReportExpressionDefinition.NumberArithmetic arithmetic => WriteArithmetic(arithmetic),
@@ -247,7 +254,7 @@ internal sealed partial class RdlWriter {
                 readsPageRecord = true;
                 return ReadPackedPageField(binding, field, location);
             }
-            if (scope == PositionedScope.Page) throw Unsupported();
+            if (scope is not PositionedScope.Detail) throw Unsupported();
             return FieldValue(binding, field);
         }
 

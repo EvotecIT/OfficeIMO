@@ -88,17 +88,37 @@ internal sealed partial class RdlWriter {
                 null => conditions.SuppressedByDefault ? "true" : null,
                 { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition or
                     ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral }
-                    when IsPositionedPageScope(scope) =>
+                    when IsPositionedPageScope(scope) && !conditions.SuppressionUsesCurrentField =>
                     "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
-                { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull or
-                    ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Number or ReportComparisonKind.Boolean } }
-                    when scope == PositionedScope.ReportLastRecord =>
+                { DependsOnPage: false, DependsOnCurrentField: true, Definition: { } condition }
+                    when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && values.Length == 1 &&
+                        values[0].Value.StartsWith("=", StringComparison.Ordinal) =>
+                    "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback,
+                        currentNumber: values[0].Value.Substring(1)),
+                { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull }
+                    when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
                     "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
+                { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison {
+                    Kind: ReportComparisonKind.Number or ReportComparisonKind.Boolean } comparison } =>
+                    "=" + WritePositionedNumericTextComparison(comparison, binding, scope, location, fallback),
                 { Definition: ReportExpressionDefinition.Comparison comparison } =>
                     "=" + WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False"),
                 _ => throw UnsupportedTextCondition(location)
             };
         return hidden is null ? null : new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", hidden));
+    }
+
+    private string WritePositionedNumericTextComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,
+        PositionedScope scope, string location, string fallback) {
+        if (scope == PositionedScope.ReportLastRecord) {
+            return WritePositionedScalarFormula(comparison, binding, scope, location, fallback);
+        }
+        try {
+            return WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False");
+        } catch (ReportException exception) when (exception.Code == "RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS" &&
+            scope is PositionedScope.Report or PositionedScope.Detail) {
+            return WritePositionedScalarFormula(comparison, binding, scope, location, fallback);
+        }
     }
 
     private static string PositionedZeroVisibility(ReportTextItem text, XElement[] values, ReportTextConditions conditions,

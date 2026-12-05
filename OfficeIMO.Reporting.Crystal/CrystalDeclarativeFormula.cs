@@ -154,7 +154,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_currentFieldType is { } currentType && Take(TokenKind.Word, "CurrentFieldValue")) {
                 UsesCurrentField = true;
                 string name = _name;
-                return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue, name));
+                return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue, name),
+                    Definition: currentType == CrystalSavedFieldType.Number ? new ReportExpressionDefinition.CurrentNumber() : null);
             }
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
             if (_current.Kind == TokenKind.Field) return ReadReference();
