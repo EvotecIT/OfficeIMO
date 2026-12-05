@@ -13,9 +13,9 @@ namespace OfficeIMO.Excel {
         internal NoLockContext BeginNoLock() => new NoLockContext();
 
         /// <summary>
-        /// Executes multiple worksheet mutations under a single workbook write lock. Cell styling inside the batch
-        /// (bold, fills, fonts, wrapping, number formats and similar) looks formats up through an index and saves the
-        /// stylesheet once when the batch ends, so styling cells row by row stays proportional to the cells styled.
+        /// Executes multiple worksheet mutations under a single workbook write lock, so each edit inside the batch skips
+        /// taking the lock itself. Style changes go to the workbook's stylesheet as they are made and reach the styles
+        /// part when the document is saved. A batch is not a transaction: edits made before the callback throws are kept.
         /// </summary>
         /// <param name="action">The worksheet updates to execute.</param>
         public void Batch(Action<ExcelSheet> action) {
@@ -24,9 +24,8 @@ namespace OfficeIMO.Excel {
             if (Locking.IsNoLock) {
                 MaterializeDeferredDataSetImportIfNeeded();
                 try {
-                    using (TryBeginStyleBatch()) {
-                        action(this);
-                    }
+                    MaterializeWorkbookForEdit();
+                    action(this);
                 } finally {
                     CommitBatchRewrittenCommentVml();
                 }
@@ -47,9 +46,8 @@ namespace OfficeIMO.Excel {
                     MaterializeDeferredDataSetImportIfNeeded();
                     _isBatchOperation = true;
                     _batchHasCellMutations = false;
-                    using (TryBeginStyleBatch()) {
-                        action(this);
-                    }
+                    MaterializeWorkbookForEdit();
+                    action(this);
                 } finally {
                     // Batch is not a transaction: edits made before a callback throws still need to reach Save.
                     try {

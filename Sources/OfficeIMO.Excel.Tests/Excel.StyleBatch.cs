@@ -109,27 +109,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Conversion_style_batch_reuses_distinct_styles_and_saves_valid_workbook() {
+        public void Converter_style_tables_reuse_distinct_styles_and_save_a_valid_workbook() {
             string path = Path.Combine(_directoryWithFiles, "ConversionStyleBatch.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Styled");
                 ExcelSheet second = document.AddSheet("Second");
-                using (sheet.BeginStyleBatch()) {
-                    for (int row = 1; row <= 256; row++) {
-                        string color = row.ToString("X6");
-                        string format = "0.00\"" + row + "\"";
-                        for (int column = 1; column <= 2; column++) {
-                            sheet.Cell(row, column).Value(row);
-                            sheet.Cell(row, column).FillColor(OfficeColor.Parse(color));
-                            sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, OfficeColor.Parse(color));
-                            sheet.Cell(row, column).FontFamily("Bounded Font");
-                            sheet.Cell(row, column).NumberFormat(format);
-                        }
+                sheet.PrepareCellStyleTables();
+                for (int row = 1; row <= 256; row++) {
+                    string color = row.ToString("X6");
+                    string format = "0.00\"" + row + "\"";
+                    for (int column = 1; column <= 2; column++) {
+                        sheet.Cell(row, column).Value(row);
+                        sheet.Cell(row, column).FillColor(OfficeColor.Parse(color));
+                        sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, OfficeColor.Parse(color));
+                        sheet.Cell(row, column).FontFamily("Bounded Font");
+                        sheet.Cell(row, column).NumberFormat(format);
                     }
-                    second.Cell(1, 1).Value(7);
-                    second.Cell(1, 1).FillColor(OfficeColor.Parse("ABCDEF"));
-                    second.Cell(1, 1).NumberFormat("0.00\"other\"");
                 }
+                second.Cell(1, 1).Value(7);
+                second.Cell(1, 1).FillColor(OfficeColor.Parse("ABCDEF"));
+                second.Cell(1, 1).NumberFormat("0.00\"other\"");
                 document.Save();
             }
 

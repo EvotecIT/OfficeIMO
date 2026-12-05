@@ -458,8 +458,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Enables WrapText for every cell in a column within a given row range. The cells are styled in one style
-        /// batch, so the stylesheet is searched through an index and saved once for the whole range.
+        /// Enables WrapText for every cell in a column within a given row range, under one write lock.
         /// </summary>
         /// <param name="fromRow">The first 1-based row index in the range.</param>
         /// <param name="toRow">The last 1-based row index in the range.</param>
@@ -467,10 +466,9 @@ namespace OfficeIMO.Excel {
         internal void WrapCells(int fromRow, int toRow, int column) {
             if (fromRow < 1 || toRow < fromRow || column < 1) return;
             WriteLockConditional(() => {
-                using (BeginStyleBatch()) {
-                    for (int r = fromRow; r <= toRow; r++) {
-                        ApplyWrapText(r, column);
-                    }
+                PrepareCellStyleTables();
+                for (int r = fromRow; r <= toRow; r++) {
+                    ApplyWrapText(r, column);
                 }
             });
         }

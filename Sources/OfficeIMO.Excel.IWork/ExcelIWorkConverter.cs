@@ -164,10 +164,8 @@ public static partial class ExcelIWorkConverter {
                 }
             }
             if (editable) {
-                // All worksheets share one workbook stylesheet; keep its lookup and save scope
-                // across the entire projection instead of repeating work for each source table.
-                using IDisposable? styleBatch = preparedTables!.Count > 0
-                    ? preparedTables.Values.First().BeginStyleBatch() : null;
+                // All worksheets share one workbook stylesheet, so its style tables are completed once for the projection.
+                if (preparedTables!.Count > 0) preparedTables.Values.First().PrepareCellStyleTables();
                 for (int sheetIndex = 0; sheetIndex < projection.Sheets.Count; sheetIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     IWorkNumbersSheet sourceSheet = projection.Sheets[sheetIndex];
