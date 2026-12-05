@@ -20,7 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
-    private readonly bool _embeddedPlacement;
+    private readonly ReportBandKind? _embeddedBand;
     private readonly CrystalPositionedSubreports? _positionedSubreports;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private readonly Dictionary<ushort, int> _authoredBandCounts = new();
@@ -48,7 +48,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport,
-        CrystalPositionedSubreports? positionedSubreports, bool embeddedPlacement) {
+        CrystalPositionedSubreports? positionedSubreports, ReportBandKind? embeddedBand) {
         _fields = fields;
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
@@ -62,7 +62,7 @@ internal sealed partial class CrystalLayoutReader {
         _limits = limits;
         _token = token;
         _subreport = subreport;
-        _embeddedPlacement = embeddedPlacement;
+        _embeddedBand = embeddedBand;
         _positionedSubreports = positionedSubreports;
         _remainingCharacters = limits.MaxTextCharacters;
     }
@@ -70,8 +70,8 @@ internal sealed partial class CrystalLayoutReader {
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
-        CrystalPositionedSubreports? positionedSubreports = null, bool embeddedPlacement = false) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedPlacement)
+        CrystalPositionedSubreports? positionedSubreports = null, ReportBandKind? embeddedBand = null) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedBand)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount) {
@@ -199,8 +199,8 @@ internal sealed partial class CrystalLayoutReader {
         ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
         foreach (var header in reportHeaders) {
             Require(!header.UnderlaysFollowing || (_crossTabs.Count == 0 && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0
-                && header.CanReserveHeight && !header.HasSectionSuppression && !header.UsesPageCount
-                && !header.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope)), "Report header underlay layout");
+                && !header.HasSectionSuppression && !header.UsesPageCount
+                && !header.Items.OfType<ReportTextItem>().Any(item => item.Grows || item.UsesPageScope)), "Report header underlay layout");
         }
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
@@ -247,7 +247,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
             "Keep Group Together with a group section page break");
         var groupHeaders = Bands(0x0097);
-        Require(!_repeatGroupHeaders || (!_embeddedPlacement && groupHeaders.All(band => band.CanReserveHeight
+        Require(!_repeatGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.UsesPageCount
             && !band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope))), "Repeating group header layout");
         ReportItem detailBody = _hasGroupBands

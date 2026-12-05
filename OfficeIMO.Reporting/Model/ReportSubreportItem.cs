@@ -8,6 +8,10 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
     internal int? BottomRuleRgb { get; init; }
     internal bool CanContinue => Site.Band == ReportBandKind.ReportFooter && TopRuleRgb is null && BottomRuleRgb is null;
 
+    // A transparent header placement paints only the visible child content within the parent page.
+    internal double PrintableWidth(double parentWidth) => Site.Band == ReportBandKind.ReportHeader && TopRuleRgb is null && BottomRuleRgb is null
+        ? Math.Min(Rectangle.Width, parentWidth - Rectangle.Left) : Rectangle.Width;
+
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) => Measure(scope, availableWidth, availableBandHeight, cancellationToken, allowContinuation: false);
 
@@ -18,7 +22,8 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
         if (band is null) yield break;
         int ruleCount = (TopRuleRgb.HasValue ? 1 : 0) + (BottomRuleRgb.HasValue ? 1 : 0);
         var continuation = allowContinuation && Rectangle.Height <= availableBandHeight + .001 ? band.Continuation : null;
-        if (Rectangle.Left + Rectangle.Width > availableWidth + 0.001 || (continuation is null && band.Height > availableBandHeight + 0.001)
+        double width = PrintableWidth(availableWidth);
+        if (width <= 0 || Rectangle.Left + width > availableWidth + 0.001 || (continuation is null && band.Height > availableBandHeight + 0.001)
             || band.Height < RuleThickness * ruleCount) {
             throw new ReportException("REPORT_SUBREPORT_OVERFLOW", Site.ObjectName,
                 "The positioned child exceeds the available report band.");

@@ -27,12 +27,13 @@ internal sealed class CrystalPositionedSubreports {
             || parent.FieldTypes is not { } types || required.Any(field => !types.TryGetValue(field.Key, out var type) || type != field.Value))) {
             throw Unsupported("Report", "Linked subreport parent fields differ from the report dataset.");
         }
-        var bands = section.Items.SelectMany(item => item switch {
+        var headers = section.PageBands?.FirstPageHeader.OfType<ReportPositionedBandItem>() ?? Enumerable.Empty<ReportPositionedBandItem>();
+        var bands = headers.Concat(section.Items.SelectMany(item => item switch {
             ReportPositionedBandItem band => new[] { band },
             ReportPositionedDetails details => details.Bands,
             ReportPositionedGroupItem group => group.Details,
             _ => Array.Empty<ReportPositionedBandItem>()
-        }).ToArray();
+        })).ToArray();
         var items = bands.SelectMany(band => band.Items.OfType<ReportSubreportItem>()).ToDictionary(item => item.Site);
         if (items.Count != _invocations.Count || _invocations.Any(invocation => !items.ContainsKey(invocation.Site))) {
             throw Unsupported("Report", "Linked subreport sites differ from the positioned report sections.");
@@ -47,7 +48,8 @@ internal sealed class CrystalPositionedSubreports {
             foreach (var invocation in _invocations) {
                 token.ThrowIfCancellationRequested();
                 var item = items[invocation.Site];
-                if (item.Rectangle.Left + item.Rectangle.Width > section.MeasurementWidth + .001) {
+                double width = item.PrintableWidth(section.MeasurementWidth);
+                if (width <= 0 || item.Rectangle.Left + width > section.MeasurementWidth + .001) {
                     throw Unsupported(invocation.Site.ObjectName, "The subreport object exceeds the printable report width.");
                 }
                 if (!children.TryGetValue(invocation.Subdocument, out var definition)) {
@@ -56,7 +58,7 @@ internal sealed class CrystalPositionedSubreports {
                 }
                 if (knownLinks is null) {
                     if (definition.Datasets.Count != 1 || definition.Parameters.Count != 0) {
-                        throw Unsupported(invocation.Site.ObjectName, "The independent footer child must have one dataset and no parameters.");
+                        throw Unsupported(invocation.Site.ObjectName, "The independent report child must have one dataset and no parameters.");
                     }
                     var id = "Subdocument " + invocation.Subdocument.ToString(CultureInfo.InvariantCulture);
                     var child = new ReportLinkedChildDefinition(id, invocation.ReportName, definition.Datasets[0], definition.Parameters);
@@ -65,7 +67,8 @@ internal sealed class CrystalPositionedSubreports {
                 }
                 placements.Add((item, definition));
             }
-            return new ReportPositionedSubreports(_links ?? new ReportLinkedDataPlan([], independent), placements, bands, saved);
+            return new ReportPositionedSubreports(_links ?? new ReportLinkedDataPlan([], independent), placements, bands, saved,
+                section.MeasurementWidth);
         } catch (ReportException exception) when (exception.Code != "CRYSTAL_PRINT_UNSUPPORTED") {
             throw Unsupported(exception.Location, exception.Message, exception);
         }

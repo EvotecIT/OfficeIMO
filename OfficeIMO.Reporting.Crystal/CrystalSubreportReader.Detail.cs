@@ -54,7 +54,7 @@ internal sealed partial class CrystalSubreportReader {
 
     internal static bool MatchesGrowingChildFormat(CrystalRecordReader properties, ReportBandKind band) =>
         properties.Matches([0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band == ReportBandKind.ReportFooter ? 6 : 8]]);
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band is ReportBandKind.ReportHeader or ReportBandKind.ReportFooter ? 6 : 8]]);
 
     private void RequireUnsetDetailReferences(CrystalRecordReader wrapper, int count) {
         for (int i = 0; i < count; i++) {

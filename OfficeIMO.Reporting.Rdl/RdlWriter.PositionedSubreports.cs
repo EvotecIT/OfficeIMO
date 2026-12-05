@@ -12,7 +12,7 @@ internal sealed partial class RdlWriter {
             throw UnsupportedLinkedSubreport(location);
         }
         var suppress = child.Link.SuppressCondition?.Definition;
-        bool matchesScope = child.Link.IsIndependentFooter ? scope == PositionedScope.Report
+        bool matchesScope = child.Link.IsIndependentReportBand ? scope == PositionedScope.Report
             : suppress is not null && ((scope == PositionedScope.Detail && item.Site.Band == ReportBandKind.Detail && binding.DetailRegion is not null)
                 || (scope == PositionedScope.ReportLastRecord && item.Site.Band == ReportBandKind.ReportFooter));
         if (!matchesScope) {
@@ -58,6 +58,11 @@ internal sealed partial class RdlWriter {
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SUBREPORT_BINDING", OfficeDiagnosticSeverity.Information,
             "Load the named child definition and supply its typed data using the package manifest. Inactive callbacks require a typed empty dataset.",
             location));
+        if (rectangle.Width < item.Rectangle.Width) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SUBREPORT_PRINTABLE_WIDTH", OfficeDiagnosticSeverity.Information,
+                "The transparent child uses the printable width remaining in the parent report.", location,
+                lossKind: OfficeConversionLossKind.Approximation));
+        }
         string name = AnonymousName("LinkedReport");
         var style = new XElement(_ns + "Style",
             item.TopRuleRgb is int top ? Border("TopBorder", ReportLineStyle.Single, .5, Color(top)) : null,

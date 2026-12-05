@@ -181,7 +181,7 @@ public sealed partial class CrystalReportProgramTests {
         (int Height, byte[] Objects, bool Suppressed)[]? reportHeaderBands = null, bool growReportHeader = false,
         int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
         int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false, int? underlayReportHeader = null,
-        (int Ordinal, int ColorRef)? underlayBackground = null) {
+        (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -198,10 +198,10 @@ public sealed partial class CrystalReportProgramTests {
                 : Unset(14));
         byte[] Band(byte area, ushort tag, int height, byte[] field, bool conditional,
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, bool printAtBottom = false,
-            bool suppressBlankBand = false, bool breaksBefore = false, bool underlay = false) {
+            bool suppressBlankBand = false, bool breaksBefore = false, bool underlay = false, string? sectionName = null) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
             bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
-            return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
+            return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount), sectionName is null ? [] : Name(sectionName))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
                     keepTogether: underlay || (tag is 0x008d or 0x0093) && suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
@@ -250,7 +250,8 @@ public sealed partial class CrystalReportProgramTests {
             .. (reportHeaderBands is { } headers
                 ? [.. Record(0x008a, Dword(0), Word(headers.Length)), .. Record(0x009c), .. Format(2),
                     .. headers.SelectMany((header, index) => Band(2, 0x008d, header.Height, header.Objects, false,
-                        suppressed: header.Suppressed, underlay: index == underlayReportHeader)),
+                        suppressed: header.Suppressed, underlay: index == underlayReportHeader,
+                        sectionName: index == underlayReportHeader ? underlaidHeaderName : null)),
                     .. Record(0x008b)]
                 : includeReportHeader ? Area(2, 0x008d, 400,
                     Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators, grows: growReportHeader),

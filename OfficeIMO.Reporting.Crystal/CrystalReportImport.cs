@@ -173,7 +173,7 @@ public static partial class CrystalReportImport {
         int childPrintBytes = 0;
         try {
             if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0 && (linkedData is not null
-                || item.IsOnDemand || item.Site.Band != ReportBandKind.ReportFooter)) is { } unlinked) {
+                || item.IsOnDemand || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.ReportFooter))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                     $"The native print profile does not yet support the {kind} '{unlinked.Site.ObjectName}' in section '{unlinked.Site.SectionName}'.");
@@ -181,7 +181,7 @@ public static partial class CrystalReportImport {
             CrystalPositionedSubreports? positionedSubreports = null;
             if (rootInvocations is { Count: > 0 }) {
                 var location = rootInvocations[0].Site;
-                if (location.Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
+                if (location.Band is not (ReportBandKind.ReportHeader or ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }
@@ -189,7 +189,7 @@ public static partial class CrystalReportImport {
             }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
                 usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports,
-                embeddedPlacement: embeddedPlacement);
+                embeddedBand: embeddedPlacement ? invocation!.Site.Band : null);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
             || (hasChildren && exception is OfficeInspectionResourceLimitException)) {

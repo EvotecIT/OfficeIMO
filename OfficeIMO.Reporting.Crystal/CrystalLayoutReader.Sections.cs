@@ -74,8 +74,9 @@ internal sealed partial class CrystalLayoutReader {
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
                     Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
                 }), "Zero-height detail section formatting");
-                if (!_embeddedPlacement && tag == 0x008d && sectionFormat.Suppression is { DependsOnPage: true } firstPageCondition) {
-                    // This band appears only on the first page when the report runs independently.
+                if ((_embeddedBand is null or ReportBandKind.ReportHeader) && tag == 0x008d
+                    && sectionFormat.Suppression is { DependsOnPage: true } firstPageCondition) {
+                    // This header appears only on page one of the report that owns the physical pages.
                     Require(firstPageCondition.TryComparePageNumber(1, out bool suppressed), "Report-header page-number comparison");
                     sectionFormat = sectionFormat with { Suppressed = suppressed, Suppression = null };
                 }
@@ -226,7 +227,7 @@ internal sealed partial class CrystalLayoutReader {
         int underlay = format.ReadUInt16();
         bool bottomAlignedReportFooter = atBottom == 1 && !areaLevel && !_subreport && band == 0x008f
             && areaKind == 2 && headerFlag == 0 && sectionFlag == 1 && keepTogether == 1;
-        bool underlayReportHeader = underlay == 1 && !areaLevel && !_embeddedPlacement && band == 0x008d
+        bool underlayReportHeader = underlay == 1 && !areaLevel && _embeddedBand is null && band == 0x008d
             && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
             && (underlay == 0 || underlayReportHeader), "Conditional band layout");

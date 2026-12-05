@@ -349,7 +349,8 @@ public sealed partial class CrystalReportProgramTests {
     private static MemoryStream IndependentChildContainer(bool onDemand, bool includeSavedChild, out int definitionBytes,
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
-        bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null) {
+        bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
+        int? underlaidHeaderLeft = null) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Record(0x016d, new byte[32]), .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -365,14 +366,16 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
         ];
-        byte[] parent = positioned ? [.. program, .. PrintLayout(footer: [
+        byte[] parent = positioned ? [.. program, .. (underlaidHeaderLeft is int left
+            ? PrintLayout(header: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (9000, 0), independent: true, left: left))
+            : PrintLayout(footer: [
             .. Record(0x008f, Record(0x008c, Dword(500), Word(0), Word(1), Name("ChildSection"))),
             .. Record(0x009d), .. Record(0x00ff,
                 Record(0x00fe, [2, 0, 0, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
                     .. new byte[8], .. Name(string.Empty), .. new byte[11]]), FooterUnsetReferences(14)),
             .. LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true),
             .. Record(0x0090)
-        ])] : [
+        ]))] : [
             .. program, .. Record(section, Record(0x008c, Dword(240), Word(0), Word(includeUnrelatedPlacement ? 2 : 1), Name("ChildSection"))),
             .. (includeUnrelatedPlacement ? Placement("Unavailable", 20) : []),
             .. Placement("ChildPlacement", 1), .. Record((ushort)(section + 1))
@@ -404,7 +407,7 @@ public sealed partial class CrystalReportProgramTests {
         }
         return new MemoryStream(container);
 
-        byte[] PrintLayout(byte[]? footer = null) => RecordScopedPageLayout(
+        byte[] PrintLayout(byte[]? footer = null, byte[]? header = null) => RecordScopedPageLayout(
             includePageHeader: footerFurniture && footer is not null && !firstPageOnlyParentTitle,
             includeReportHeader: footerFurniture && footer is null, headerName: footer is null ? "@ChildTitle" : "@Page",
             headerIndex: footer is null ? 2 : 1, conditionalPageHeader: false,
@@ -412,8 +415,9 @@ public sealed partial class CrystalReportProgramTests {
             reportFooterAreaBreak: footer is not null && !firstPageOnlyParentTitle,
             reportFooterObject: footer is null && childDetailSpacer > 0 ? InlineCalculatedTextObject(InlineLiteralRun("Child end")) : null,
             detailSpacer: footer is null ? childDetailSpacer : 0,
-            reportHeaderBands: footer is not null && firstPageOnlyParentTitle
+            reportHeaderBands: header is not null ? [(500, header, false)] : footer is not null && firstPageOnlyParentTitle
                 ? [(3400, InlineCalculatedTextObject(InlineLiteralRun("Parent title")), false)] : null,
+            underlayReportHeader: header is not null ? 0 : null, underlaidHeaderName: "ChildSection",
             reportHeaderVisibility: footer is null && firstPageChildCondition is not null ? 3 : null,
             displayedDetail: ("@DisplayedCode", 0, false, null), pageHeight: 4500, detailHeight: footer is null ? childDetailHeight : 500);
 

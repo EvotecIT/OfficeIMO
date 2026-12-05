@@ -68,7 +68,7 @@ internal sealed partial class CrystalLayoutReader {
                 reportDates = bandType is 0x008d or 0x0091 && runCount is 4 or 6;
                 Require(reportDates || (runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow))),
                     "Styled text paragraph runs");
-                bool allowImpactTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && !_embeddedPlacement
+                bool allowImpactTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && _embeddedBand is null
                     && visibility is { Suppressed: false, Condition: null };
                 var firstLiteral = ReadLiteralRun(records, firstRun, out font, allowImpactTitle: allowImpactTitle);
                 expressions.Add(firstLiteral);
@@ -484,7 +484,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (BindReportMetadataText(_resources.ReadTitle(), "crystal-report-title"), CrystalSavedFieldType.String, null);
             case 3 when field is ("Report Comments", 3, 7) && bandType == 0x008d:
                 return (BindReportMetadataText(_resources.ReadComments(), "crystal-report-comments"), CrystalSavedFieldType.String, null);
-            case 3 when field is ("Page Number", 3, 17) && (bandType is 0x0091 or 0x0093 || (bandType == 0x008f && !_embeddedPlacement)):
+            case 3 when field is ("Page Number", 3, 17) && (bandType is 0x0091 or 0x0093 || (bandType == 0x008f && _embeddedBand is null)):
                 _requiresPageScope |= bandType != 0x008f;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);

@@ -17,7 +17,7 @@ internal sealed partial class RdlWriter {
         var items = new List<XElement>(band.Items.Count);
         foreach (var item in band.Items) {
             _token.ThrowIfCancellationRequested();
-            var rectangle = item.Rectangle;
+            var rectangle = item is ReportSubreportItem subreport ? item.Rectangle with { Width = subreport.PrintableWidth(width) } : item.Rectangle;
             if (rectangle.Left < 0 || rectangle.Top < 0 || rectangle.Left + rectangle.Width > width + 0.001 ||
                 rectangle.Top + rectangle.Height > band.Rectangle.Height + 0.001) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal band", "A positioned object lies outside the Crystal band.");

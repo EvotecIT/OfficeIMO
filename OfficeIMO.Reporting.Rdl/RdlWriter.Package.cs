@@ -47,12 +47,17 @@ internal sealed partial class RdlWriter {
         string currentFile = mainFile;
         try {
             if (definition.PositionedSubreports is { } subreports) {
+                if (definition.Sections.Count != 1) {
+                    throw new ReportException("RDL_EXPORT_CRYSTAL_SUBREPORT_LAYOUT", "Report",
+                        "The RDL package requires one positioned parent section.");
+                }
+                double parentWidth = definition.Sections[0].PrintableWidth;
                 foreach (var (link, item, source) in subreports.Invocations()) {
                     token.ThrowIfCancellationRequested();
                     string name = "Subreport" + (children.Count + 1).ToString(CultureInfo.InvariantCulture);
                     var child = new PackagedChild(name, link, item);
                     currentFile = child.File;
-                    var export = Build(InlineDefinition(source, item), lossPolicy, token, null, child);
+                    var export = Build(InlineDefinition(source, item, parentWidth), lossPolicy, token, null, child);
                     AddReport(child.File, export.Bytes);
                     children.Add(link.Site, child);
                     diagnostics.AddRange(PartDiagnostics(child.File, export.Report));
@@ -97,14 +102,14 @@ internal sealed partial class RdlWriter {
         report.Diagnostics.Select(finding => new OfficeDiagnostic(finding.Code, finding.Severity, finding.Message,
             finding.Location is null ? file : file + "/" + finding.Location, finding.Format, finding.LossKind));
 
-    private static ReportDefinition InlineDefinition(ReportDefinition source, ReportSubreportItem item) {
+    private static ReportDefinition InlineDefinition(ReportDefinition source, ReportSubreportItem item, double parentWidth) {
         if (source.PositionedSubreports is not null || source.Sections.Count != 1 ||
             source.Sections[0] is not { PageBands: { Header.Count: 0, Footer.Count: 0, HeaderRecordDataset: null } } section ||
             section.HasAnchoredDrawings || section.Items.OfType<ReportPositionedBandItem>().Any(band => band.PrintAtPageBottom)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SUBREPORT", item.Site.ObjectName,
                 "The child requires an inline section without its own pagination, page furniture, or nested subreports.");
         }
-        var inline = section with { Width = item.Rectangle.Width, LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
+        var inline = section with { Width = item.PrintableWidth(parentWidth), LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
         return new ReportDefinition(source.Profile, source.Datasets, [inline], source.DefaultCulture, source.PrintDiagnostic, source.Parameters);
     }
 

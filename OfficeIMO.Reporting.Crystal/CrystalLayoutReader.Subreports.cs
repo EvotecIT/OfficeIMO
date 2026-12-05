@@ -5,9 +5,15 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalLayoutReader {
     private ReportSubreportItem ReadPositionedSubreport(CrystalRecordReader records, CrystalRecordReader source, int start,
         ushort bandType) {
-        if (bandType is not (0x008f or 0x0095) || _positionedSubreports is null
+        var band = bandType switch {
+            0x008d => ReportBandKind.ReportHeader,
+            0x008f => ReportBandKind.ReportFooter,
+            0x0095 => ReportBandKind.Detail,
+            _ => throw Unsupported("The linked child is outside a supported positioned band.")
+        };
+        if (_positionedSubreports is null
             || !_positionedSubreports.InvocationsByOffset.TryGetValue(start, out var invocation)
-            || invocation.Site.Band != (bandType == 0x0095 ? ReportBandKind.Detail : ReportBandKind.ReportFooter)) {
+            || invocation.Site.Band != band) {
             throw Unsupported("The linked object does not identify a validated positioned invocation.");
         }
         var geometry = source.ReadRecord(0x009e, Schema);

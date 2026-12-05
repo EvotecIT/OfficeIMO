@@ -39,11 +39,11 @@ internal sealed record ReportLinkedChildDefinition {
 
 internal sealed record ReportLinkedChild(ReportSubreportSite Site, ReportLinkedChildDefinition Definition,
     IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null) {
-    internal bool IsIndependentFooter => Site.Band == ReportBandKind.ReportFooter && Links.Count == 0
+    internal bool IsIndependentReportBand => Site.Band is ReportBandKind.ReportHeader or ReportBandKind.ReportFooter && Links.Count == 0
         && Definition.Parameters.Count == 0 && SuppressCondition is null;
 }
 
-/// <summary>Resolves application data for linked children within a page, a detail rowset or the report footer.</summary>
+/// <summary>Resolves application data for children within a page, a detail rowset or a one-time report band.</summary>
 internal sealed class ReportLinkedDataPlan {
     internal ReportLinkedDataPlan(IEnumerable<ReportParameter> parentParameters, IEnumerable<ReportLinkedChild> children,
         ReportDataset? parentDataset = null) {
@@ -56,7 +56,7 @@ internal sealed class ReportLinkedDataPlan {
             bool hasCondition = child.SuppressCondition is not null;
             bool matchesScope = child.Site.Band == Band && (Band switch {
                 ReportBandKind.PageHeader => parentDataset is null && !hasCondition,
-                ReportBandKind.ReportFooter when child.IsIndependentFooter => parentDataset is null,
+                ReportBandKind.ReportHeader or ReportBandKind.ReportFooter when child.IsIndependentReportBand => parentDataset is null,
                 ReportBandKind.Detail or ReportBandKind.ReportFooter => parentDataset is not null && hasCondition,
                 _ => false
             });
@@ -108,11 +108,11 @@ internal sealed class ReportLinkedDataPlan {
         Action<ReportSubreportSite> validateLayout, Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver,
         long rowCount, long cellCount,
         CancellationToken token) {
-        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter)
+        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportHeader or ReportBandKind.ReportFooter)
             || (Band == ReportBandKind.Detail && ParentDataset is null)) throw ScopeMismatch("Report");
         var rows = ParentDataset is { } dataset ? scope.Dataset(dataset.Name) : Array.Empty<DataRow>();
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
-        if (Band == ReportBandKind.ReportFooter) {
+        if (Band != ReportBandKind.Detail) {
             var row = rows.LastOrDefault();
             CollectRequests(scope.WithRecord(row), null, null, row, requests, token, placements);
         } else {

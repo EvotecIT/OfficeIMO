@@ -8,12 +8,15 @@ internal sealed class ReportPositionedSubreports {
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDefinition Definition)> _children;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> _placements;
     private readonly IReadOnlyDictionary<ReportSubreportSite, DataTable>? _savedData;
+    private readonly double _parentWidth;
 
     internal ReportPositionedSubreports(ReportLinkedDataPlan links,
         IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
-        IEnumerable<ReportPositionedBandItem> parentBands, IReadOnlyDictionary<ReportSubreportSite, DataTable>? savedData = null) {
+        IEnumerable<ReportPositionedBandItem> parentBands, IReadOnlyDictionary<ReportSubreportSite, DataTable>? savedData = null,
+        double parentWidth = double.PositiveInfinity) {
         _links = links;
         _savedData = savedData;
+        _parentWidth = parentWidth;
         _children = children.ToDictionary(child => child.Item.Site);
         if (_children.Count != links.Children.Count || links.Children.Any(child => !_children.ContainsKey(child.Site))) {
             throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "Linked child definitions and layouts do not match.");
@@ -50,6 +53,7 @@ internal sealed class ReportPositionedSubreports {
     private static bool MatchesParentBand(ReportPositionedBandItem band, ReportLinkedDataPlan links) =>
         links.Band switch {
             ReportBandKind.Detail => band.DetailDataset == links.ParentDataset!.Name && band.LastRecordDataset is null,
+            ReportBandKind.ReportHeader => band.DetailDataset is null && band.LastRecordDataset is null,
             ReportBandKind.ReportFooter => band.DetailDataset is null && band.LastRecordDataset == links.ParentDataset?.Name,
             _ => false
         };
@@ -75,7 +79,8 @@ internal sealed class ReportPositionedSubreports {
                 token.ThrowIfCancellationRequested();
                 var (item, definition) = _children[input.Request.Site];
                 var row = input.Request.DetailRowIndex is int index ? rows[index] : null;
-                bands.Add((item.Site, row), MeasureChild(item, definition, _placements[item.Site].Dataset, input, scope, token));
+                bands.Add((item.Site, row), MeasureChild(item, definition, _placements[item.Site].Dataset, input,
+                    item.PrintableWidth(_parentWidth), scope, token));
             }
             return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands);
         } finally {
@@ -101,7 +106,8 @@ internal sealed class ReportPositionedSubreports {
                 ValidateBand(item, band);
             } else if (body is ReportPositionedDetails details) {
                 foreach (var detail in details.Bands) ValidateBand(item, detail);
-            } else if (body is ReportPositionedGroupItem { BetweenGroups: ReportPageBreak.None, KeepTogether: false } group) {
+            } else if (body is ReportPositionedGroupItem { BetweenGroups: ReportPageBreak.None } group &&
+                (!group.KeepTogether || item.Site.Band == ReportBandKind.ReportHeader)) {
                 foreach (var header in group.Headers) ValidateBand(item, header);
                 foreach (var detail in group.Details) ValidateBand(item, detail);
                 foreach (var footer in group.Footers) ValidateBand(item, footer);
@@ -128,7 +134,7 @@ internal sealed class ReportPositionedSubreports {
     }
 
     private static ReportBand MeasureChild(ReportSubreportItem item, ReportDefinition definition, ReportDataset dataset,
-        ReportSubreportData input, ReportScope parent, CancellationToken token) {
+        ReportSubreportData input, double width, ReportScope parent, CancellationToken token) {
         var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
         int remainingWork = parent.RemainingWork;
         var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
@@ -143,7 +149,7 @@ internal sealed class ReportPositionedSubreports {
         }
         ReportBand band;
         try {
-            band = MeasureSection(item, definition.Sections[0], scope, token);
+            band = MeasureSection(item, definition.Sections[0], width, scope, token);
         } catch (ReportException exception) when (exception.Code == "REPORT_WIDTH_OVERFLOW") {
             throw WidthOverflow(item, exception);
         }
@@ -151,11 +157,10 @@ internal sealed class ReportPositionedSubreports {
         return band;
     }
 
-    private static ReportBand MeasureSection(ReportSubreportItem item, ReportSection section, ReportScope scope,
+    private static ReportBand MeasureSection(ReportSubreportItem item, ReportSection section, double width, ReportScope scope,
         CancellationToken token) {
         var items = new List<PlacedReportItem>();
         List<ReportBandCut>? cuts = item.CanContinue ? new() : null;
-        double width = item.Rectangle.Width;
         double height = 0;
         double designBottom = 0;
         bool hasBodyContent = false;
@@ -204,5 +209,5 @@ internal sealed class ReportPositionedSubreports {
         item.Site.ObjectName, "The linked child layout is outside the supported inline profile.");
 
     private static ReportException WidthOverflow(ReportSubreportItem item, Exception? inner = null) =>
-        new("REPORT_SUBREPORT_OVERFLOW", item.Site.ObjectName, "Child content exceeds the authored subreport width.", inner);
+        new("REPORT_SUBREPORT_OVERFLOW", item.Site.ObjectName, "Child content exceeds the available subreport width.", inner);
 }
