@@ -14,17 +14,19 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
 
 internal readonly record struct ReportCrossTabColumns(int Start, int Count, bool IncludeRowLabel);
 
+internal sealed record ReportCrossTabPageHeader(IReadOnlyList<ReportItem> Items, double Gap);
+
 /// <summary>Produces a logical table and placed page fragments from the same evaluated cross-tab.</summary>
 internal sealed class ReportCrossTabItem : ReportItem {
-    private readonly string _name;
     private readonly ReportCrossTab _definition;
     private readonly ReportCrossTabLayout _layout;
 
     internal ReportCrossTabItem(ReportRectangle rectangle, string name, ReportCrossTab definition,
-        ReportCrossTabLayout layout) : base(rectangle) {
-        _name = name;
+        ReportCrossTabLayout layout, ReportCrossTabPageHeader? followingPageHeader = null) : base(rectangle) {
+        Name = name;
         _definition = definition;
         _layout = layout;
+        FollowingPageHeader = followingPageHeader;
         if (!(rectangle.Left >= 0) || double.IsInfinity(rectangle.Left) || !IsDimension(layout.LabelWidth) || !IsDimension(layout.ColumnWidth)
             || !IsDimension(layout.HeaderHeight) || !IsDimension(layout.RowHeight)) {
             throw new ReportException("REPORT_CROSS_TAB_SIZE", name, "The cross-tab cell sizes must be positive and finite.");
@@ -35,8 +37,10 @@ internal sealed class ReportCrossTabItem : ReportItem {
         }
     }
 
+    internal string Name { get; }
     internal ReportCrossTab Definition => _definition;
     internal ReportCrossTabLayout Layout => _layout;
+    internal ReportCrossTabPageHeader? FollowingPageHeader { get; }
     internal double HeaderHeight => _layout.HeaderHeight;
     internal double RowHeight => _layout.RowHeight;
     internal int RowCount(ReportCrossTabValues values) => values.Rows.Count + (_layout.ShowColumnTotals ? 1 : 0);
@@ -51,11 +55,11 @@ internal sealed class ReportCrossTabItem : ReportItem {
             double usable = width - Rectangle.Left - (label ? _layout.LabelWidth : 0);
             int columns = (int)Math.Min(Math.Max(0, Math.Floor((usable + 0.001) / _layout.ColumnWidth)), remaining);
             if (columns != remaining && !_layout.AllowHorizontalContinuation) {
-                throw new ReportException("REPORT_CROSS_TAB_HORIZONTAL", _name,
+                throw new ReportException("REPORT_CROSS_TAB_HORIZONTAL", Name,
                     "The authored cross-tab requires horizontal continuation outside this layout profile.");
             }
             if (usable < -0.001 || (columns == 0 && remaining != 0)) {
-                throw new ReportException("REPORT_WIDTH_OVERFLOW", _name, "A cross-tab column exceeds the printable width.");
+                throw new ReportException("REPORT_WIDTH_OVERFLOW", Name, "A cross-tab column exceeds the printable width.");
             }
             yield return new ReportCrossTabColumns(start, columns, label);
             start += columns;
@@ -78,8 +82,11 @@ internal sealed class ReportCrossTabItem : ReportItem {
                 new ReportBand(band.Height, new[] { item with { Rectangle = item.Rectangle with { Left = 0 } } })
             }).ToArray();
             yield return new ReportBand(band.Height, Array.Empty<PlacedReportItem>()) {
-                FlowRow = new ReportFlowTableRow(_name, widths, cells)
+                FlowRow = new ReportFlowTableRow(Name, widths, cells)
             };
+        }
+        if (FollowingPageHeader is { } after) {
+            yield return ReportPaginator.MeasurePageBands(after.Items, scope, availableWidth, availableBandHeight, cancellationToken);
         }
     }
 

@@ -74,8 +74,9 @@ public sealed class ReportDefinition {
         }
 
         var diagnostics = presentation
-            ? _sections.SelectMany(section => section.Items).OfType<ReportCrossTabChartItem>()
-                .Select(chart => chart.Diagnostic).ToArray()
+            ? _sections.SelectMany(section => section.Items.OfType<ReportCrossTabChartItem>().Select(chart => chart.Diagnostic)
+                .Concat((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination
+                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).ToArray()
             : Array.Empty<OfficeDiagnostic>();
         if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
             var diagnostic = diagnostics[0];

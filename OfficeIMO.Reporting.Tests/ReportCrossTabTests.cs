@@ -1,6 +1,8 @@
 using System.Data;
 using System.Globalization;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -34,6 +36,46 @@ public sealed class ReportCrossTabTests {
 
         Assert.Equal(new[] { "C", "Total", "0.00", "7.50", "0.00", "7.50" }, continuation.Select(item => item.Value));
         Assert.Equal(6, continuation[0].Rectangle.Left);
+    }
+
+    [Fact]
+    public void CrossTabReservesSpaceForTheFullPrintDateOnPrimaryTiles() {
+        const string date = "2026-08-13";
+        var dateText = new ReportTextItem(new ReportRectangle(0, 0, 49.7, 11.05),
+            [new TestExpression(_ => date, page: false)], 10);
+        var source = CreateReport(followingPageHeader: new ReportCrossTabPageHeader([dateText], 3));
+        var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 10), []);
+        var footerBand = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 10), [
+            Text(new ReportRectangle(0, 0, 80, 10), _ => "Footer", repeat: true)
+        ]);
+        var bands = new ReportPageBands([header], [header], [footerBand]);
+        var definition = new ReportDefinition(source.Profile, source.Datasets,
+            [source.Sections[0] with { PageBands = bands, UseStandardFontMetrics = true }], source.DefaultCulture);
+
+        var result = Run(definition, ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+
+        Assert.Equal(6, result.PageCount);
+        for (int tile = 0; tile < result.PageCount; tile += 2) {
+            var texts = result.Pages[tile].Items.OfType<PlacedReportText>().ToArray();
+            var printedDate = Assert.Single(texts, text => text.Value == date);
+            var footer = Assert.Single(texts, text => text.Value == "Footer");
+            double gridBottom = texts.Where(text => text.Appearance.Frame).Max(text => Bottom(text));
+            Assert.Equal(gridBottom + 3, printedDate.Rectangle.Top, 6);
+            Assert.True(Bottom(printedDate) < footer.Rectangle.Top);
+            Assert.DoesNotContain(result.Pages[tile + 1].Items.OfType<PlacedReportText>(), text => text.Value == date);
+        }
+
+        var logical = Assert.Single(result.FlowSections).Body;
+        Assert.NotNull(logical[logical.Count - 2].FlowRow);
+        Assert.Equal(date, Assert.IsType<PlacedReportText>(Assert.Single(logical[logical.Count - 1].Items)).Value);
+        Assert.Single(logical.SelectMany(band => band.Items).OfType<PlacedReportText>(), text => text.Value == date);
+
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        using var document = PdfDocument.Load(output.ToArray());
+        Assert.Equal(3, document.ExtractText().Split([date], StringSplitOptions.None).Length - 1);
+
+        static double Bottom(PlacedReportText text) => text.Rectangle.Top + text.Rectangle.Height;
     }
 
     [Fact]
@@ -114,13 +156,13 @@ public sealed class ReportCrossTabTests {
     private static IEnumerable<object?> ScalarValues(ReportFlowTableRow row) =>
         row.Cells.Select(cell => Assert.IsType<PlacedReportText>(Assert.Single(Assert.Single(cell).Items)).ScalarValue);
 
-    private static ReportDefinition CreateReport(bool repeatRows = true) {
+    private static ReportDefinition CreateReport(bool repeatRows = true, ReportCrossTabPageHeader? followingPageHeader = null) {
         var appearance = new ReportTextAppearance(false, 0, null, true, false);
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
         var value = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, appearance, "0.00");
         var layout = new ReportCrossTabLayout(20, 28, 10, 16, label, label, value, "Total", repeatRows);
         var matrix = new ReportCrossTabItem(new ReportRectangle(0, 10, 80, 26), "Sales",
-            new ReportCrossTab("Records", "Region", "Product", "Amount", Floating: false), layout);
+            new ReportCrossTab("Records", "Region", "Product", "Amount", Floating: false), layout, followingPageHeader);
         var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 10), [
             Text(new ReportRectangle(0, 0, 24, 10), _ => "Primary", repeat: false),
             Text(new ReportRectangle(24, 0, 24, 10), _ => "Always", repeat: true),

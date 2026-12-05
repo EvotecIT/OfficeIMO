@@ -177,17 +177,28 @@ internal static partial class ReportPaginator {
                 throw new ReportException("REPORT_CROSS_TAB_LAYOUT", "Page", "The cross-tab cannot share a section with anchored drawings.");
             }
             var values = matrix.Evaluate(scope, cancellationToken);
+            var following = matrix.FollowingPageHeader;
+            var followingBand = MeasurePageBands(following?.Items, scope, width, height, cancellationToken);
+            if (following is not null) {
+                followingBand = followingBand with {
+                    Items = followingBand.Items.Select(item => item is PlacedReportText text
+                        ? text with { FitSingleLineWidth = true } : item).ToArray()
+                };
+            }
+            double gapAfterRows = following?.Gap ?? 0;
+            double spaceAfterRows = gapAfterRows + followingBand.Height;
             int rows = matrix.RowCount(values);
             int start = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
-                double minimum = matrix.HeaderHeight + (rows == 0 ? 0 : matrix.RowHeight);
+                double minimum = matrix.HeaderHeight + (rows == 0 ? 0 : matrix.RowHeight) + spaceAfterRows;
                 if (horizontalPage > 1 || used + minimum > bodyBottom + 0.001) StartPage();
                 if (used + minimum > bodyBottom + 0.001) {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Cross-tab", "A cross-tab header and row exceed the printable page height.");
                 }
                 double top = used;
-                int count = (int)Math.Min(Math.Floor((bodyBottom - top - matrix.HeaderHeight + 0.001) / matrix.RowHeight), rows - start);
+                int count = (int)Math.Min(Math.Floor((bodyBottom - top - matrix.HeaderHeight - spaceAfterRows + 0.001)
+                    / matrix.RowHeight), rows - start);
                 if (count < 0 || count == 0 && start < rows) {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Cross-tab", "The cross-tab row does not fit on the page.");
                 }
@@ -195,12 +206,17 @@ internal static partial class ReportPaginator {
                 foreach (var columns in matrix.PageColumns(values, width)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (tile > 1) StartPage(tile);
-                    if (used > top + 0.001 || top + matrix.HeaderHeight + count * matrix.RowHeight > bodyBottom + 0.001) {
+                    if (used > top + 0.001 || top + matrix.HeaderHeight + count * matrix.RowHeight + spaceAfterRows > bodyBottom + 0.001) {
                         throw new ReportException("REPORT_CROSS_TAB_LAYOUT", "Page", "Horizontal page furniture overlaps the cross-tab.");
                     }
                     used = top;
                     AddRow(-1);
                     for (int row = start; row < start + count; row++) AddRow(row);
+                    if (following is not null) {
+                        var visible = tile == 1 ? followingBand : HorizontalFurniture(followingBand);
+                        Append(items, visible, section, used + gapAfterRows, scope, repeat: true);
+                        used += spaceAfterRows;
+                    }
                     tile++;
 
                     void AddRow(int row) {

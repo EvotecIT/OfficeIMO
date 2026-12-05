@@ -182,11 +182,11 @@ internal sealed partial class CrystalLayoutReader {
         return (literal.Source, style, new ReportRectangle(left, top, width, height));
     }
 
-    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap) {
+    private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap,
+        bool letterPageRectangleSetup) {
         var headers = Bands(0x008d);
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count is 1 or 2
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands && Bands(0x0095).Count == 0
-            && Bands(0x0091).Count == 0 && Bands(0x008f).Count == 0
             && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !_requiresReportFooterRecord
             && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
         var items = headers[0].Items;
@@ -201,13 +201,44 @@ internal sealed partial class CrystalLayoutReader {
         }
         Require(headers[0].Background is null && headers[0].BackgroundRgb is null, "Cross-tab section background");
         double bodyHeight = headers[0].Rectangle.Height;
-        Require(matrix.Rectangle.Top + matrix.Rectangle.Height <= bodyHeight + 0.001, "Cross-tab report header height");
+        double matrixBottom = matrix.Rectangle.Top + matrix.Rectangle.Height;
+        Require(matrixBottom <= bodyHeight + 0.001, "Cross-tab report header height");
+        var pageHeaders = Bands(0x0091);
+        var reportFooters = Bands(0x008f);
+        OfficeDiagnostic? paginationDiagnostic = null;
+        if (letterPageRectangleSetup) {
+            Require(items.Count == 2 && pageHeaders.Count == 1 && reportFooters.Count == 1
+                && IsFixedPlainBand(pageHeaders[0]) && IsFixedPlainBand(reportFooters[0])
+                && reportFooters[0].Items.Count == 0 && IsPrintDateHeader(pageHeaders[0]),
+                "Letter cross-tab page furniture");
+            var following = new ReportCrossTabPageHeader(pageHeaders, Math.Max(0, bodyHeight - matrixBottom));
+            var continued = new ReportCrossTabItem(matrix.Rectangle, matrix.Name, matrix.Definition,
+                matrix.Layout with { AllowHorizontalContinuation = true }, following);
+            items = items.Select(item => ReferenceEquals(item, matrix) ? continued : item).ToArray();
+            bodyHeight = matrixBottom;
+            paginationDiagnostic = new OfficeDiagnostic("CRYSTAL_CROSS_TAB_PAGINATION_APPROXIMATION",
+                OfficeDiagnosticSeverity.Warning,
+                "The Letter preview keeps each cross-tab column intact, places the print date after the primary grid, " +
+                "uses the shared paginator for continuation page labels and furniture, and omits the blank report footer's height.",
+                "Crystal cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+        } else {
+            Require(pageHeaders.Count == 0 && reportFooters.Count == 0, "Cross-tab report sections");
+        }
         var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, items, pageBands, UseStandardFontMetrics: true) {
-            RightMarginOverlap = rightMarginOverlap
+            RightMarginOverlap = rightMarginOverlap,
+            PaginationDiagnostic = paginationDiagnostic
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],
             CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
+
+        static bool IsFixedPlainBand(ReportPositionedBandItem band) => band.CanReserveHeight
+            && !band.HasSectionSuppression && band.Background is null && band.BackgroundRgb is null
+            && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.PrintAtPageBottom;
+
+        static bool IsPrintDateHeader(ReportPositionedBandItem band) => band.Items.Count == 1
+            && band.Items[0] is ReportTextItem { UsesPageScope: false, Runs.Count: 1 } text
+            && text.Runs[0].Definition is ReportExpressionDefinition.PrintDate;
     }
 }

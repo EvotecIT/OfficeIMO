@@ -87,6 +87,21 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(alternate.Take(length));
     }
 
+    internal static bool MatchesLetterPageRectangleSetup(CrystalRecordReader setup) {
+        const int length = 101;
+        if (setup.Remaining != length) return false;
+        byte[] tail = setup.ReadBytes(length);
+        for (int i = 0; i < tail.Length; i++) {
+            byte expected = i switch {
+                13 or 19 => 0,
+                79 => 1,
+                _ => PageSetupTail[i]
+            };
+            if (tail[i] != expected) return false;
+        }
+        return true;
+    }
+
     // The known extended PageSetup payload follows the four margins.
     private static readonly byte[] PageSetupTail = [
             0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,

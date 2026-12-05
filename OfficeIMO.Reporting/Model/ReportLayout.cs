@@ -16,6 +16,7 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     internal double MeasurementWidth => PrintableWidth + RightMarginOverlap;
     internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
+    internal OfficeDiagnostic? PaginationDiagnostic { get; init; }
 }
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
@@ -49,6 +50,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal ReportTextAppearance Appearance { get; init; }
     internal bool ClipOverflow { get; init; }
     internal bool TruncateWrappedLines { get; init; }
+    internal bool FitSingleLineWidth { get; init; }
     internal bool HasFixedTextOverflow => ClipOverflow || TruncateWrappedLines;
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }

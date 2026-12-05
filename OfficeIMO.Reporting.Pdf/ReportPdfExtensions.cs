@@ -139,7 +139,7 @@ public static partial class ReportPdfExtensions {
                             if (useNamedFont) run.SetFontFamily(authoredFamily!);
                             if (item.Decoration.Underline) run.SetUnderline();
                             if (useSubstituteMetrics) {
-                                if (item.IsFieldHeading || item.ClipOverflow) {
+                                if (item.IsFieldHeading || item.ClipOverflow || item.FitSingleLineWidth) {
                                     run = FitComposedTextWidth(item, style, run, options, cancellationToken, out _);
                                 }
                                 AdjustSubstituteMetrics(item, run.Text, style);
@@ -231,7 +231,7 @@ public static partial class ReportPdfExtensions {
         }
 
         line = Measure(run.Text);
-        if (line is not null && (item.IsFieldHeading || item.ClipOverflow)) {
+        if (line is not null && (item.IsFieldHeading || item.ClipOverflow || item.FitSingleLineWidth)) {
             FitWidth(run, line.Advance, width);
         }
         return run;

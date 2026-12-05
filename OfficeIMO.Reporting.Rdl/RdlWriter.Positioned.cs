@@ -59,6 +59,10 @@ internal sealed partial class RdlWriter {
         var chart = section.Items.OfType<ReportCrossTabChartItem>().FirstOrDefault();
         var matrix = section.Items.Count == (chart is null ? 1 : 2)
             ? section.Items.OfType<ReportCrossTabItem>().FirstOrDefault() : null;
+        if (matrix?.FollowingPageHeader is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGE_HEADER", location,
+                "The page header after the Crystal cross-tab has no qualified RDL translation.");
+        }
         if (chart is not null && (matrix is null || chart.CrossTab != matrix.Definition
             || chart.Rectangle.Top + chart.Rectangle.Height > matrix.Rectangle.Top + .001
             || pageBands.Header.Count != 0 || pageBands.HeaderRecordDataset is not null

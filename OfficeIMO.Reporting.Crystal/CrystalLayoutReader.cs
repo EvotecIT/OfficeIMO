@@ -74,8 +74,10 @@ internal sealed partial class CrystalLayoutReader {
         var margins = Array.Empty<int>();
         CrystalRecordReader? pageSetup = null;
         int pageSetupCount = 0;
+        bool letterPageRectangleSetup = false;
         int paperWidth = 0;
         int paperHeight = 0;
+        int paperRectangleCount = 0;
         bool hasPaperRectangle = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
@@ -93,17 +95,22 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x0066: // PageSetup
                     pageSetup = value;
                     pageSetupCount++;
-                    Require(value.ReadNarrow() == 0 && value.ReadNarrow() is 0 or 4 && value.ReadNarrow() == 0,
-                        "Special page setup");
+                    int firstFlag = value.ReadNarrow();
+                    int pageSetupMode = value.ReadNarrow();
+                    Require(firstFlag == 0 && pageSetupMode is 0 or 4 or 6 && value.ReadNarrow() == 0, "Special page setup");
+                    letterPageRectangleSetup |= pageSetupMode == 6;
                     margins = new int[4];
                     for (int i = 0; i < margins.Length; i++) {
                         int margin = value.ReadSignedInt32();
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
-                        Require(margins[i] >= 0, "Printer margins");
+                        Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
                     }
+                    Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
+                        "Letter page-rectangle setup options");
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
+                    paperRectangleCount++;
                     paperWidth = value.ReadInt32();
                     paperHeight = value.ReadInt32();
                     hasPaperRectangle = true;
@@ -163,6 +170,10 @@ internal sealed partial class CrystalLayoutReader {
 
         double width = Points(paperWidth);
         double height = Points(paperHeight);
+        Require(!letterPageRectangleSetup ||
+            (pageSetupCount == 1 && paperRectangleCount == 1 && printer is null
+                && paperWidth == 12240 && paperHeight == 15840 && _crossTabs.Count == 1),
+            "Letter page-rectangle setup");
         if (printer is { } recordedPrinter) {
             Require(pageSetupCount == 1, "Multiple or missing printer page setups");
             Require(recordedPrinter.MatchesPageSetupTail(pageSetup!), "Printer page setup options");
@@ -174,7 +185,7 @@ internal sealed partial class CrystalLayoutReader {
         ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]) + rightMarginOverlap);
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
-            return MakeCrossTabLayout(width, height, margins, rightMarginOverlap);
+            return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
         Require(details.Count > 0, "Missing or empty detail area");

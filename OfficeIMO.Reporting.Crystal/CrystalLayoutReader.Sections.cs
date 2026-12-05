@@ -51,7 +51,7 @@ internal sealed partial class CrystalLayoutReader {
             _authoredBandCounts.TryGetValue(tag, out int countBefore);
             _authoredBandCounts[tag] = countBefore + sectionCount;
             if (!_bands.TryGetValue(tag, out var bands)) _bands[tag] = bands = new List<ReportPositionedBandItem>();
-            Require(tag != 0x0095 || bands.Count == 0, "Multiple repeating detail areas");
+            Require(tag != 0x0095 || countBefore == 0, "Multiple repeating detail areas");
             for (int i = 0; i < sectionCount; i++) {
                 var band = records.ReadRecord(tag, Schema);
                 var section = band.ReadRecord(0x008c, Schema);
@@ -65,7 +65,8 @@ internal sealed partial class CrystalLayoutReader {
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
                 Require(!sectionFormat.PrintAtPageBottom || height > 0, "Bottom-aligned report footer height");
                 Require(!sectionFormat.SuppressIfBlank || count > 0 || tag == 0x0097, "Blank suppression on an empty band");
-                Require(!areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null),
+                Require(!areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)
+                    || (tag == 0x0095 && count == 0),
                     "Hidden area with a visible section");
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
                     Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
@@ -226,7 +227,9 @@ internal sealed partial class CrystalLayoutReader {
             "Combined group area, section break or suppression");
         bool hiddenChildFooter = _subreport && areaLevel && band == 0x008f && areaKind == 2 && headerFlag == 0
             && sectionFlag == 0 && visible == 1 && show == 0;
-        bool suppressed = populated && (hiddenChildFooter || (visible == 0 && show == 1 && !areaLevel
+        bool hiddenDetailArea = areaLevel && band == 0x0095 && areaKind == 4 && headerFlag == 1
+            && sectionFlag == 0 && visible == 1 && show == 0 && keepTogether == 0;
+        bool suppressed = populated && (hiddenChildFooter || hiddenDetailArea || (visible == 0 && show == 1 && !areaLevel
             && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
