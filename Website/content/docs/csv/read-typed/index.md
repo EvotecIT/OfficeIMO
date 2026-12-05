@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Csv
 cmdlets:
   - Import-OfficeCsv
-limits: "Input-size, field-length, and decompression limits are on `CsvLoadOptions` and `CsvReaderOptions`."
+limits: "Input-size, field-length, and decompression limits are on `CsvReaderOptions` and `CsvReaderOptions`."
 search_terms:
   - read csv
   - parse csv
