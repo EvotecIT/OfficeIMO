@@ -117,6 +117,10 @@ namespace OfficeIMO.Excel {
 
         // Native tabular readers retain the opened package snapshot. A worksheet
         // that is too large to index can still use the existing XML projection.
+        // Cell writes change a live worksheet's markup, so reads of that markup hold the workbook read lock they exclude.
+        private Locking.ReadScope EnterLiveWorksheetRead() =>
+            _hasLiveWorksheetPart && _worksheetPart.TryGetWorksheetGrid(out ExcelWorksheetGrid grid) ? grid.EnterRead() : default;
+
         private Stream OpenReaderWorksheetStream(CancellationToken ct) {
             ct.ThrowIfCancellationRequested();
             if (_partBufferReader != null

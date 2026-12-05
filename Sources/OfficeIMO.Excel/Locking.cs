@@ -16,6 +16,26 @@ namespace OfficeIMO.Excel {
             public void Dispose() => _onDispose();
         }
 
+        /// <summary>
+        /// Enters the workbook read lock for a read of worksheet cells, so no writer changes them meanwhile. A thread that
+        /// already holds the lock in any mode, or has opted out of locking, reads under what it holds: the lock allows no
+        /// recursion. Take it outside any monitor a reader can wait on, and never ask for the write lock inside it.
+        /// </summary>
+        public static ReadScope EnterRead(ReaderWriterLockSlim lck) {
+            if (lck.IsWriteLockHeld || lck.IsUpgradeableReadLockHeld || lck.IsReadLockHeld || IsNoLock) return default;
+            lck.EnterReadLock();
+            return new ReadScope(lck);
+        }
+
+        /// <summary>The read lock <see cref="EnterRead"/> took, if any; disposing it leaves the lock.</summary>
+        internal readonly struct ReadScope : IDisposable {
+            private readonly ReaderWriterLockSlim? _taken;
+
+            internal ReadScope(ReaderWriterLockSlim taken) => _taken = taken;
+
+            public void Dispose() => _taken?.ExitReadLock();
+        }
+
         /// <summary>Serialize the short apply-to-DOM stage only.</summary>
         public static void ExecuteWrite(ReaderWriterLockSlim? lck, Action apply) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld) {

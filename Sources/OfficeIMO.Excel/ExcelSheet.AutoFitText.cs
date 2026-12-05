@@ -38,6 +38,14 @@ namespace OfficeIMO.Excel {
             || value == ' '
             || value == '%';
 
+        /// <summary>
+        /// Adds the shared-string part AutoFit has always initialized on first use. Adding a part is a write, so scans that
+        /// hold the read lock call this before taking it.
+        /// </summary>
+        private void EnsureAutoFitSharedStringPart() {
+            if (ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.IsNone) _ = _excelDocument.SharedStringCount;
+        }
+
         private AutoFitTextContext CreateAutoFitTextContext(bool includeSharedStrings = true) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             var styles = AutoFitStyleCatalog.Read(ExcelDocument.ReadWorkbookStyles(workbook));

@@ -69,6 +69,7 @@ namespace OfficeIMO.Excel {
             var styles = new List<(uint Min, uint Max, uint Style)>();
             if (_hasLiveWorksheetPart && _worksheetPart.IsRootLoaded) {
                 // A loaded or imported worksheet lives in its DOM; its part stream may be stale.
+                using Locking.ReadScope read = EnterLiveWorksheetRead();
                 foreach (OfficeXmlNode columns in _worksheetPart.Root.Children(SpreadsheetXml, "cols")) {
                     foreach (OfficeXmlNode column in columns.Children(SpreadsheetXml, "col")) {
                         if (column.UInt32Attribute("min") is uint min && column.UInt32Attribute("max") is uint max

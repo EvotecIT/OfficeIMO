@@ -54,6 +54,15 @@ namespace OfficeIMO.Excel {
 
         internal void CommitPendingParts() => CommitPendingPartChanges();
 
+        /// <summary>
+        /// Makes <paramref name="grid"/> this sheet's cells. The grid carries the workbook lock, so code that reaches it
+        /// through its part, such as a reader's worksheet snapshot, reads it under the lock cell writes take.
+        /// </summary>
+        private void AttachGrid(ExcelWorksheetGrid grid) {
+            grid.DocumentLock = _excelDocument.EnsureLock();
+            _sheetDataCache = GridAttachment.Grid = grid;
+        }
+
         internal static bool TryGetLoadedGrid(ExcelPartRef part, out ExcelWorksheetGrid grid) {
             grid = null!;
             if (part.IsNone || !WorksheetGridAttachments.TryGetValue(part.Identity!, out WorksheetGridAttachment? attachment)

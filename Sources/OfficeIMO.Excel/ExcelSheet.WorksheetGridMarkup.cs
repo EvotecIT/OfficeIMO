@@ -104,7 +104,10 @@ namespace OfficeIMO.Excel {
             }
 
             if (_worksheetGridMarkupSnapshot != null) Volatile.Write(ref _worksheetGridMarkupSnapshot, null);
-            return read(sheet.WorksheetMetadataRoot);
+            // Loading the root may write to the package, so it comes first; the read of the live markup then shuts out writers.
+            OfficeXmlNode root = sheet.WorksheetMetadataRoot;
+            using Locking.ReadScope readLock = Locking.EnterRead(EnsureLock());
+            return read(root);
         }
 
         private OfficeXmlNode GetDeferredWorksheetGridMarkup(OfficeOpcPackage package, byte[] bytes, string partName) {

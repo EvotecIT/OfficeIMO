@@ -447,6 +447,60 @@ public sealed class ExcelOwnedCellRoundTripTests {
         }
     }
 
+    [Fact]
+    public void ReadsBesideOneWriterKeepEveryWrittenValueAndFormula() {
+        const int rows = 200;
+        for (int attempt = 0; attempt < 20; attempt++) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                for (int column = 1; column <= 4; column++) sheet.Cell(row, column).Value((double)(row * column));
+            }
+
+            int current = 1;
+            using var done = new CancellationTokenSource();
+            Task writer = Task.Run(() => {
+                try {
+                    for (int row = 1; row <= rows; row++) {
+                        Volatile.Write(ref current, row);
+                        sheet.Cell(row, 2).Formula("A" + row + "*2");
+                        sheet.Cell(row, 1).Value("text " + row);
+                        sheet.Cell(row, 4).Formula("B" + row + "+1");
+                        sheet.Cell(row, 3).Value(row + 0.5);
+                    }
+                } finally {
+                    done.Cancel();
+                }
+            });
+            Task[] readers = Enumerable.Range(0, 4).Select(reader => Task.Run(() => {
+                int index = reader;
+                while (!done.IsCancellationRequested) {
+                    int row = Volatile.Read(ref current);
+                    int column = index % 4 + 1;
+                    switch (index++ % 6) {
+                        case 0: case 1: _ = sheet.Cell(row, column).GetValue(); break;
+                        case 2: case 3: _ = sheet.Cell(row, column).GetValue<string>(); break;
+                        case 4: Assert.Null(sheet.FindFirst("absent")); break;
+                        default: foreach (ExcelCellValueInfo _ in sheet.EnumerateCells()) { } break;
+                    }
+                }
+            })).ToArray();
+            Task.WaitAll(readers.Append(writer).ToArray());
+
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using var reloaded = ExcelDocument.Load(stream);
+            ExcelSheet saved = reloaded.Sheets[0];
+            for (int row = 1; row <= rows; row++) {
+                Assert.Equal("text " + row, saved.Cell(row, 1).GetValue<string>());
+                Assert.Equal("A" + row + "*2", saved.Cell(row, 2).GetValue().Formula);
+                Assert.Equal(row + 0.5, saved.Cell(row, 3).GetValue<double>());
+                Assert.Equal("B" + row + "+1", saved.Cell(row, 4).GetValue().Formula);
+            }
+        }
+    }
+
     private static XElement ReadFirstWorksheet(Stream stream) {
         stream.Position = 0;
         return PackageEntries.ReadXml(stream, "xl/worksheets/sheet1.xml").Root!;

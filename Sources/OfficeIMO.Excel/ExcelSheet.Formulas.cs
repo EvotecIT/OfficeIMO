@@ -359,6 +359,7 @@ namespace OfficeIMO.Excel {
         /// Returns the formula text from a cell, if present.
         /// </summary>
         public string? GetFormulaText(int row, int column) {
+            using Locking.ReadScope read = EnterCellReadLock();
             ExcelFormulaCell cell = GetFormulaCell(row, column);
             return !cell.HasFormula ? null : ResolveCellFormulaText(cell);
         }
@@ -368,6 +369,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool TryGetCachedFormulaValue(int row, int column, out string? value) {
             // A formula cell is always a DOM cell, so a stored cell stays stored.
+            using Locking.ReadScope read = EnterCellReadLock();
             ExcelFormulaCell cell = GetFormulaCell(row, column);
             value = !cell.HasFormula ? null : ResolveRichValueError(cell, GetFormulaCachedText(cell));
             return value != null;

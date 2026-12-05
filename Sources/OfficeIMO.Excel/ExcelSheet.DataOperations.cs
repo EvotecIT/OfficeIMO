@@ -11,6 +11,8 @@ namespace OfficeIMO.Excel {
         public string? FindFirst(string text) {
             if (string.IsNullOrEmpty(text)) return null;
             MaterializeDeferredDataSetImportIfNeeded();
+            // Held across the cache check too: a write clears the cache, so no result from before it can be stored after it.
+            using Locking.ReadScope read = EnterCellReadLock();
             // Text-mutating paths must clear this cache before rendered cell text changes.
             bool canUseCache = !_hasWorksheetMutations;
             if (canUseCache && TryGetFindFirstCache(text, out string? cachedAddress)) {

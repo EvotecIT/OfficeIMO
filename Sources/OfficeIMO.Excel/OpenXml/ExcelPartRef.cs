@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel.OpenXml {
             if (Kind != ExcelPartKind.Worksheet || !ExcelSheet.TryGetLoadedGrid(this, out ExcelWorksheetGrid grid)) return OpenRead();
             var snapshot = new MemoryStream();
             try {
-                ExcelSheet.WriteWorksheet(grid, snapshot);
+                using (grid.EnterRead()) ExcelSheet.WriteWorksheet(grid, snapshot);
                 snapshot.Position = 0;
                 return snapshot;
             } catch {

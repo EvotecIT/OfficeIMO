@@ -12,6 +12,7 @@ namespace OfficeIMO.Excel {
 
     public partial class ExcelSheet {
         internal ExcelCellStyleInfo GetCellStyle(int row, int column) {
+            using Locking.ReadScope read = EnterCellReadLock();
             var cell = TryGetExistingCell(row, column);
             if (cell == null) {
                 return new ExcelCellStyleInfo();
@@ -22,6 +23,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Reads a cell's style, resolving its style index through a read-pass <paramref name="cache"/>.</summary>
         internal ExcelCellStyleInfo GetCellStyle(int row, int column, Dictionary<uint, ExcelCellStyleInfo> cache) {
+            using Locking.ReadScope read = EnterCellReadLock();
             var cell = TryGetExistingCell(row, column);
             if (cell == null) {
                 return new ExcelCellStyleInfo();

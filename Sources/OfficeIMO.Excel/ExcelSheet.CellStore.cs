@@ -5,8 +5,8 @@ namespace OfficeIMO.Excel {
         private bool UsesCellStore => _sheetDataCache?.UsesCompactRows == true;
 
         /// <summary>
-        /// Finds cell markup or a compact value, a stored formula included, without expanding the row: reads take no
-        /// lock, so they leave stored formulas as they are.
+        /// Finds cell markup or a compact value, a stored formula included, without expanding the row: reads share the
+        /// read lock, so they leave stored formulas as they are.
         /// </summary>
         private ExcelGridCell? ProbeCell(int row, int column, out ExcelGridRow? storedRow, out int storedIndex) {
             storedRow = TryGetRowElement(row, column);
@@ -23,10 +23,9 @@ namespace OfficeIMO.Excel {
         /// <see cref="ExcelCell.GetValue{T}"/> would, without building a snapshot. Returns false for every other cell
         /// and type, which then go through the snapshot.
         /// </summary>
-        internal bool TryGetStoredValue<T>(int row, int column, out T? value) {
+        private bool TryReadStoredValue<T>(int row, int column, out T? value) {
             value = default;
             if (typeof(T) != typeof(double) && typeof(T) != typeof(string)) return false;
-            MaterializeDeferredDataSetImportIfNeeded();
             ExcelGridRow? storedRow = TryGetRowElement(row, column);
             int index = storedRow?.FindStoredCell(column) ?? -1;
             if (index < 0) return false;

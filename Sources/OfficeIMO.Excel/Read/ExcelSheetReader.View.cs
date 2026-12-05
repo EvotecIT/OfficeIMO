@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel {
         internal bool ReadRightToLeft(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (_hasLiveWorksheetPart && _worksheetPart.IsRootLoaded) {
+                using Locking.ReadScope read = EnterLiveWorksheetRead();
                 return _worksheetPart.Root.Child(SpreadsheetXml, "sheetViews").Child(SpreadsheetXml, "sheetView")
                     .BooleanAttribute("rightToLeft") == true;
             }

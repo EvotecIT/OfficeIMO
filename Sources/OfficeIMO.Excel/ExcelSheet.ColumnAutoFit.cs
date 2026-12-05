@@ -200,6 +200,7 @@ namespace OfficeIMO.Excel {
         }
 
         private HashSet<int> GetAllColumnIndices() {
+            using Locking.ReadScope read = EnterCellReadLock();
             ExcelWorksheetGrid? sheetData = GetOrCreateSheetData();
             if (sheetData == null) return new HashSet<int>();
 
@@ -243,6 +244,8 @@ namespace OfficeIMO.Excel {
             // Table and AutoFilter header cells are painted bold by the table style and
             // carry a filter button, neither of which their cell format records.
             void ApplyHeaderMeasurements() {
+                EnsureAutoFitSharedStringPart();
+                using Locking.ReadScope read = EnterCellReadLock();
                 var textContext = CreateAutoFitTextContext();
                 foreach (AutoFitHeaderCell header in GetAutoFitHeaderCells(plan.Columns)) {
                     ct.ThrowIfCancellationRequested();

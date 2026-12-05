@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
 
         internal static IEnumerable<CellValueView> ReadCells(ExcelGridRow row, int rowIndex) {
             int compact = 0;
-            // Stored formulas stay compact: reads take no lock, so they must not turn them into markup.
+            // Stored formulas stay compact: reads share the read lock, so they must not turn them into markup.
             foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                 int preceding = row.CompactsBefore(cell);
                 while (compact < preceding) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));

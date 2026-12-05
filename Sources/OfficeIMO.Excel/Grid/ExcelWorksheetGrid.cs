@@ -47,11 +47,14 @@ namespace OfficeIMO.Excel {
         /// <summary>The workbook lock that cell writes take; lazy markup changes take it too.</summary>
         internal ReaderWriterLockSlim? DocumentLock { get; set; }
 
+        /// <summary>Enters the workbook read lock for a read of the whole grid, such as writing it out for a reader.</summary>
+        internal Locking.ReadScope EnterRead() => DocumentLock is { } documentLock ? Locking.EnterRead(documentLock) : default;
+
         /// <summary>
         /// Enters the scope for a markup change a read can trigger: a row created without markup getting it, or a stored
-        /// formula becoming a markup cell. Reads take no lock, so the change takes the workbook write lock, as cell writes
-        /// do, unless the caller already holds it or a read lock that keeps writers out (or has opted out of locking);
-        /// the grid's gate then keeps two such changes apart. Callers check again inside the scope.
+        /// formula becoming a markup cell. Reads share the workbook read lock, which keeps writers out, so under it the grid's
+        /// gate keeps two such changes apart; a caller holding no lock takes the write lock first, as cell writes do, and
+        /// one holding the write lock (or opted out of locking) takes only the gate. Callers check again inside the scope.
         /// </summary>
         internal LazyMarkupScope EnterLazyMarkupChange() {
             ReaderWriterLockSlim? taken = null;

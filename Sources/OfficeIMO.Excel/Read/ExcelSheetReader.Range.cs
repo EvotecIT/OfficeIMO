@@ -357,9 +357,11 @@ namespace OfficeIMO.Excel {
 
         // Keep the editable worksheet type out of the package-only call site.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private string ComputeLiveWorksheetDimension() => _worksheetPart.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)
-            ? ExcelSheet.ComputeSheetDimensionReference(grid)
-            : ComputePackageWorksheetDimension(_opt.CancellationToken);
+        private string ComputeLiveWorksheetDimension() {
+            if (!_worksheetPart.TryGetWorksheetGrid(out ExcelWorksheetGrid grid)) return ComputePackageWorksheetDimension(_opt.CancellationToken);
+            using Locking.ReadScope read = grid.EnterRead();
+            return ExcelSheet.ComputeSheetDimensionReference(grid);
+        }
 
         private string ComputePackageWorksheetDimension(CancellationToken ct) {
             int minRow = int.MaxValue, minColumn = int.MaxValue, maxRow = 0, maxColumn = 0;
