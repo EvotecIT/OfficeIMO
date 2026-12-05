@@ -694,8 +694,6 @@ OfficeIMO.Excel.ExcelWorkbookWriteReservationOptionsFluent
 OfficeIMO.Excel.ExcelWorksheetCopyOptionsFluent
 OfficeIMO.Excel.ExcelWorksheetMergeOptionsFluent
 OfficeIMO.Excel.ExcelWriterOptionsFluent
-OfficeIMO.Excel.ExcelXmlTableColumnFluent
-OfficeIMO.Excel.ExcelXmlTableOptionsFluent
 OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent
 OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent
 OfficeIMO.Excel.Reports.ExcelDashboardOptionsFluent
@@ -1614,25 +1612,6 @@ static OfficeIMO.Excel.ExcelWriterOptionsFluent.TableStyle(this OfficeIMO.Excel.
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.Title(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, string? value) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseCellValueNumberFormats(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseSharedStrings(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
-static OfficeIMO.Excel.ExcelXmlTableColumnFluent.Attribute(this OfficeIMO.Excel.ExcelXmlTableColumn! excelXmlTableColumn, bool value = true) -> OfficeIMO.Excel.ExcelXmlTableColumn!
-static OfficeIMO.Excel.ExcelXmlTableColumnFluent.Name(this OfficeIMO.Excel.ExcelXmlTableColumn! excelXmlTableColumn, string! value) -> OfficeIMO.Excel.ExcelXmlTableColumn!
-static OfficeIMO.Excel.ExcelXmlTableColumnFluent.ValueType(this OfficeIMO.Excel.ExcelXmlTableColumn! excelXmlTableColumn, OfficeIMO.Excel.ExcelXmlTableValueType value) -> OfficeIMO.Excel.ExcelXmlTableColumn!
-static OfficeIMO.Excel.ExcelXmlTableColumnFluent.XmlName(this OfficeIMO.Excel.ExcelXmlTableColumn! excelXmlTableColumn, string! value) -> OfficeIMO.Excel.ExcelXmlTableColumn!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.CancellationToken(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, System.Threading.CancellationToken value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.CellElementName(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, string! value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.Column(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, OfficeIMO.Excel.ExcelXmlTableColumn! item) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.Column(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, System.Action<OfficeIMO.Excel.ExcelXmlTableColumn!>! configure) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.Columns(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelXmlTableColumn!>! items) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxCells(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxColumns(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxRows(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, int value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.NamespaceUri(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, string! value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.RootElementName(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, string! value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
-static OfficeIMO.Excel.ExcelXmlTableOptionsFluent.RowElementName(this OfficeIMO.Excel.ExcelXmlTableOptions! excelXmlTableOptions, string! value) -> OfficeIMO.Excel.ExcelXmlTableOptions!
 static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.FormatHint(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, OfficeIMO.Excel.Legacy.LegacySpreadsheetFormat? value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
 static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, OfficeIMO.OfficeLegacyImportLimits! value) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
 static OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptionsFluent.Limits(this OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions! legacySpreadsheetImportOptions, System.Action<OfficeIMO.OfficeLegacyImportLimits!>! configure) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions!
@@ -1680,3 +1659,48 @@ static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.OutlineDetailRows(this
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.OutlineLevel(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, byte value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.SummaryStartRow(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, int? value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.ValueColumns(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, System.Collections.Generic.IReadOnlyList<int>! value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.FromXml(System.IO.Stream! input, int startRow = 1, int startColumn = 1, bool includeHeaders = false, OfficeIMO.Excel.ExcelXmlTableOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null) -> string!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.FromXml(string! xml, int startRow = 1, int startColumn = 1, bool includeHeaders = false, OfficeIMO.Excel.ExcelXmlTableOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null) -> string!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ToXml(string! a1Range, bool headersInFirstRow = false, OfficeIMO.Excel.ExcelXmlTableOptions? options = null, OfficeIMO.Excel.ExcelReaderOptions? readOptions = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null) -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.ExcelXmlTableColumn() -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.IsAttribute.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.IsAttribute.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.Name.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.ValueType.get -> OfficeIMO.Excel.ExcelXmlTableValueType
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.ValueType.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.XmlName.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableColumn.XmlName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.CancellationToken.get -> System.Threading.CancellationToken
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.CancellationToken.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.CellElementName.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.CellElementName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.Columns.get -> System.Collections.Generic.IList<OfficeIMO.Excel.ExcelXmlTableColumn!>!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.ExcelXmlTableOptions() -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxCells.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxCells.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxColumns.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxColumns.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxInputBytes.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxOutputBytes.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxRows.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxRows.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxXmlDepth.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxXmlDepth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxXmlElements.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.MaxXmlElements.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.NamespaceUri.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.NamespaceUri.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.RootElementName.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.RootElementName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.RowElementName.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableOptions.RowElementName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableValueType
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableValueType.Boolean = 2 -> OfficeIMO.Excel.ExcelXmlTableValueType
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableValueType.DateTime = 3 -> OfficeIMO.Excel.ExcelXmlTableValueType
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableValueType.Number = 1 -> OfficeIMO.Excel.ExcelXmlTableValueType
+*REMOVED*OfficeIMO.Excel.ExcelXmlTableValueType.Text = 0 -> OfficeIMO.Excel.ExcelXmlTableValueType
