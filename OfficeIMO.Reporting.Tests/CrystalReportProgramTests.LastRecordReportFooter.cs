@@ -71,7 +71,46 @@ public sealed partial class CrystalReportProgramTests {
         static PlacedReportText[] Text(ReportResult result) => result.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>()).ToArray();
     }
 
-    private static MemoryStream LastRecordReportFooter(bool terminal, bool growing) {
+    [Fact]
+    public void RdlReportFooterBreakUsesTheSameLastSelectedRecordAsSectionSuppression() {
+        using var source = LastRecordReportFooter(terminal: false, growing: false, areaBreak: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Filter", typeof(string));
+        rows.Columns.Add("Items.Tail", typeof(string));
+        rows.Rows.Add(5d, "Last selected", "Use", "Selected memo");
+        rows.Rows.Add(1d, "Excluded", "Skip", "Excluded memo");
+        rows.Rows.Add(90d, "First selected", "Use", "Input-last memo");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 11d);
+        var plan = definition.Compile(ReportOutputs.Pdf);
+        Assert.Collection(plan.Prepare(options).Run().Pages,
+            page => Assert.Equal(new[] { "First selected", "Last selected" }, Text(page)),
+            page => Assert.Equal(new[] { "Selected memo" }, Text(page)), page => Assert.Equal(new[] { "Closing" }, Text(page)));
+        rows.Rows[0]["Items.Tail"] = DBNull.Value;
+        Assert.Collection(plan.Prepare(options).Run().Pages,
+            page => Assert.Equal(new[] { "First selected", "Last selected" }, Text(page)),
+            page => Assert.Equal(new[] { "Closing" }, Text(page)));
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var root = XDocument.Load(output).Root!;
+        var ns = root.Name.Namespace;
+        var regions = root.Descendants(ns + "Body").Elements(ns + "ReportItems").Elements(ns + "Tablix").ToArray();
+        Assert.Equal(3, regions.Length);
+        Assert.Null(regions[0].Element(ns + "PageBreak"));
+        var footer = regions[1];
+        var visibility = Assert.Single(footer.Descendants(ns + "Hidden")).Value;
+        Assert.Contains($"Last(Fields!Items_Tail.Value, \"{footer.Attribute("Name")?.Value}\")", visibility);
+        Assert.Equal(visibility, footer.Element(ns + "PageBreak")?.Element(ns + "Disabled")?.Value);
+        Assert.All(regions.Skip(1), region => Assert.Equal("Start", region.Element(ns + "PageBreak")?.Element(ns + "BreakLocation")?.Value));
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    private static MemoryStream LastRecordReportFooter(bool terminal, bool growing, bool areaBreak = false) {
         byte[] selectionFlags = new byte[19];
         selectionFlags[2] = selectionFlags[10] = 1;
         byte[] contents = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
@@ -86,7 +125,8 @@ public sealed partial class CrystalReportProgramTests {
             .. RecordScopedPageLayout(footerName: "@Closing", footerIndex: 9, includePageHeader: false, pageHeight: 3340,
                 printReportFooterAtBottom: terminal, additionalReportFooter: ("@LastMemo", 7, false),
                 conditionalFirstReportFooter: true, growFirstReportFooter: growing,
-                reportFooterHeight: growing ? 400 : 560, firstReportFooterTextHeight: growing ? null : 500)];
+                reportFooterHeight: growing ? 400 : 560, firstReportFooterTextHeight: growing ? null : 500,
+                reportFooterAreaBreak: areaBreak)];
         return BlankSectionReport(contents);
     }
 }

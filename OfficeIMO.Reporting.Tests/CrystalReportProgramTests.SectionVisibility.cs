@@ -179,21 +179,21 @@ public sealed partial class CrystalReportProgramTests {
         bool pageHeaderObjectsLast = false, bool conditionalFirstReportFooter = false, bool growFirstReportFooter = false,
         int? firstReportFooterTextHeight = null, byte[]? pageFooterBackground = null,
         (int Height, byte[] Objects, bool Suppressed)[]? reportHeaderBands = null, bool growReportHeader = false,
-        int reportHeaderColorRef = -1) {
+        int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
             bool suppressBlankSection = false, bool printAtBottom = false, bool hiddenReportHeader = false,
-            int colorRef = -1) => Record(0x00ff,
+            int colorRef = -1, bool breaksBefore = false) => Record(0x00ff,
             Record(0x00fe, [area], Word(hiddenReportHeader ? 1 : 0), Word(printAtBottom || hiddenReportHeader ? 1 : 0),
                 Word(conditional || suppressed ? 0 : 1), Word(1),
-                new byte[4], Word(keepTogether || printAtBottom ? 1 : 0), Word(suppressBlankSection ? 1 : 0),
+                Word(breaksBefore ? 1 : 0), Word(0), Word(keepTogether || printAtBottom ? 1 : 0), Word(suppressBlankSection ? 1 : 0),
                 Word(0), Word(printAtBottom ? 1 : 0), Word(0), Dword(colorRef),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)),
             conditional ? [.. Reference("@Section_Visibility", 1, 8), .. Unset(13)] : Unset(14));
         byte[] Band(byte area, ushort tag, int height, byte[] field, bool conditional,
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, bool printAtBottom = false,
-            bool suppressBlankBand = false) {
+            bool suppressBlankBand = false, bool breaksBefore = false) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
             bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
             return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
@@ -201,16 +201,18 @@ public sealed partial class CrystalReportProgramTests {
                     keepTogether: tag == 0x008d && suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
                     printAtBottom: printAtBottom, hiddenReportHeader: tag == 0x008d && suppressed,
-                    colorRef: tag == 0x008d ? reportHeaderColorRef : -1), .. (fieldFirst ? field : []), .. background ?? [],
+                    colorRef: tag == 0x008d ? reportHeaderColorRef : -1, breaksBefore: breaksBefore), .. (fieldFirst ? field : []), .. background ?? [],
                 .. extraObjects?.SelectMany(item => item) ?? [], .. (fieldFirst ? [] : field), .. Record((ushort)(tag + 1))];
         }
         byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, byte[]? nextBand = null,
-            byte[]? areaFormat = null, bool printAtBottom = false) {
+            byte[]? areaFormat = null, bool printAtBottom = false, bool sectionBreak = false) {
             int bands = (field is null ? 0 : 1) + (nextBand is null ? 0 : 1);
             return [.. Record(0x008a, Dword(0), Word(bands)), .. Record(0x009c),
-                .. areaFormat ?? Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether),
-                .. (field is null ? [] : Band(area, tag, height, field, conditional, background, extraObjects, suppressed, printAtBottom)),
+                .. areaFormat ?? Format(area, keepTogether: area == 4 && field is not null && keepDetailsTogether,
+                    breaksBefore: tag == 0x008f && reportFooterAreaBreak),
+                .. (field is null ? [] : Band(area, tag, height, field, conditional, background, extraObjects, suppressed, printAtBottom,
+                    breaksBefore: sectionBreak)),
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
@@ -244,21 +246,23 @@ public sealed partial class CrystalReportProgramTests {
                 : includeReportHeader ? Area(2, 0x008d, 400,
                     Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators, grows: growReportHeader),
                 background: reportHeaderExtra) : emptyReportHeader ? Area(2, 0x008d, 0, []) : Area(2)),
-            .. (nativeReportFooter is not null ? [.. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. Format(2),
+            .. (nativeReportFooter is not null ? [.. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c),
+                    .. Format(2, breaksBefore: reportFooterAreaBreak),
                     .. nativeReportFooter, .. Record(0x008b)]
                 : suppressedReportFooter is not null ? Area(2, 0x008f, reportFooterHeight, suppressedReportFooter,
-                    suppressed: true, printAtBottom: printReportFooterAtBottom)
+                    suppressed: true, printAtBottom: printReportFooterAtBottom, sectionBreak: reportFooterSectionBreak)
                 : additionalReportFooter is { } another ? Area(2, 0x008f, reportFooterHeight,
                     another.BottomFirst ? Text(footerName, footerPool, footerIndex)
                         : Text(another.Name, 1, another.Ordinal, grows: growFirstReportFooter, height: firstReportFooterTextHeight),
                     conditional: conditionalFirstReportFooter,
                     nextBand: Band(2, 0x008f, reportFooterHeight,
                         another.BottomFirst ? Text(another.Name, 1, another.Ordinal) : Text(footerName, footerPool, footerIndex),
-                        conditional: false, printAtBottom: printReportFooterAtBottom && !another.BottomFirst),
+                        conditional: false, printAtBottom: printReportFooterAtBottom && !another.BottomFirst,
+                        breaksBefore: reportFooterSectionBreak),
                     printAtBottom: printReportFooterAtBottom && another.BottomFirst)
                 : includeReportFooter ? Area(2, 0x008f, reportFooterHeight,
                     reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture, height: firstReportFooterTextHeight),
-                    printAtBottom: printReportFooterAtBottom) : Area(2)),
+                    printAtBottom: printReportFooterAtBottom, sectionBreak: reportFooterSectionBreak) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. (includePageHeader ? Area(1, 0x0091, 400,

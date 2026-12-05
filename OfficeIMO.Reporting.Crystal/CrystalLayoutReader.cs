@@ -239,6 +239,8 @@ internal sealed partial class CrystalLayoutReader {
                 "Bottom-aligned report footer before another report footer");
             Require(!band.PrintAtPageBottom || (!hasPageSpanningFrame && _pageVerticalLines.Count == 0),
                 "Bottom-aligned report footer with spanning drawings");
+            Require(band.PageBreakBefore == ReportPageBreak.None || (!hasPageSpanningFrame && _pageVerticalLines.Count == 0),
+                "Report footer page breaks with spanning drawings");
             body.Add(band.AtDesignTop(bodyHeight, _requiresReportFooterRecord ? DatasetName : null));
             bodyHeight += band.Rectangle.Height;
         }

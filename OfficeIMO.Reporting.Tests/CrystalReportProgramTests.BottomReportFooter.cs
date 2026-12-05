@@ -104,6 +104,95 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
     }
 
+    [Theory]
+    [InlineData(true, false, 1, 3)]
+    [InlineData(true, false, 0, 3)]
+    [InlineData(false, true, 1, 2)]
+    [InlineData(false, true, 3, 3)]
+    public void NativeReportFooterBreakStartsTheAuthoredFooterOnANewPage(bool areaBreak, bool sectionBreak,
+        int detailCount, int pageCount) {
+        var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: detailCount,
+            bottomIncludesEarlierFooter: true, areaBreak: areaBreak, sectionBreak: sectionBreak);
+        using var rows = options.Data["Records"];
+        var prepared = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx).Prepare(options);
+        var result = prepared.Run();
+        Assert.Equal(pageCount, result.PageCount);
+        Assert.Equal(detailCount, Assert.Single(result.Tables).Rows.Count);
+        Assert.Equal(new[] { "Page caption", "Report closing", "Page footer" }, Text(result.Pages.Last()));
+        var subtotalPage = Assert.Single(result.Pages, page => Text(page).Contains("Subtotal"));
+        Assert.Equal(areaBreak, !Text(subtotalPage).Any(value => value.StartsWith("Row ", StringComparison.Ordinal)));
+        Assert.Equal(Enumerable.Range(1, detailCount).Select(row => $"Row {row}").Append("Subtotal").Append("Report closing"),
+            Assert.Single(result.FlowSections).Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value));
+
+        using var rdl = new MemoryStream();
+        var saved = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(saved.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PAGE_BREAK"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        var report = XDocument.Load(rdl);
+        var ns = report.Root!.Name.Namespace;
+        var body = Assert.Single(report.Descendants(ns + "Body"));
+        var tablix = Assert.Single(body.Descendants(ns + "Tablix"));
+        Assert.Empty(tablix.Descendants(ns + "PageBreak"));
+        Assert.Equal(!areaBreak, tablix.Descendants(ns + "Value").Any(value => value.Value == "Subtotal"));
+        var breaks = body.Descendants(ns + "PageBreak").ToArray();
+        Assert.All(breaks, pageBreak => Assert.Equal("Start", pageBreak.Element(ns + "BreakLocation")?.Value));
+        Assert.Equal(areaBreak ? new[] { "Subtotal", "Report closing" } : new[] { "Report closing" },
+            breaks.Select(pageBreak => Assert.Single(pageBreak.Parent!.Descendants(ns + "Value")).Value));
+        Assert.Equal("Page caption", Assert.Single(report.Descendants(ns + "PageHeader").Descendants(ns + "Value")).Value);
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
+    }
+
+    [Fact]
+    public void ReportFooterWithPageBreakMustFitBelowTheRepeatingPageHeader() {
+        var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 1,
+            withTitle: true, areaBreak: true, reportFooterHeight: 1500);
+        using var rows = options.Data["Records"];
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf).Prepare(options).Run());
+        Assert.Equal("REPORT_BAND_OVERFLOW", failure.Code);
+        using var existing = new MemoryStream(new byte[] { 42 });
+        var refused = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, existing, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(refused.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PLACEMENT");
+        Assert.Equal(new byte[] { 42 }, existing.ToArray());
+    }
+
+    [Fact]
+    public void SuppressedReportFooterWithAreaBreakLeavesTheExistingPage() {
+        var (definition, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 1, suppressed: true, areaBreak: true);
+        using var rows = options.Data["Records"];
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(new[] { "Page caption", "Row 1", "Page footer" },
+            Assert.Single(output.Pages).Items.OfType<PlacedReportText>().Select(item => item.Value));
+    }
+
+    [Fact]
+    public void ReportFooterBreakDoesNotMoveTheOnlyEndAnchorOfAVerticalRule() {
+        byte[] line = [
+            .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(0), Dword(500), new byte[8], Name("Detail edge"),
+                Dword(-1), Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0]),
+                Word(2), Word(0), Word(200), Word(0)), Word(0)),
+            .. Record(0x00be, Word(0), Word(0)),
+            .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), Word(0), Word(0), Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty), [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
+            .. Record(0x00ed, Record(0x00ec, [1, 0, 0, 0], new byte[6], Dword(0), Dword(-1), Dword(20),
+                [1, 0, 0, 2], new byte[8]), UnsetTextReferences(11)),
+            .. Record(0x00ab)
+        ];
+        var (samePage, options) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 0,
+            withTitle: true, pageHeaderDrawing: line, includePageFooter: false);
+        using var rows = options.Data["Records"];
+        var output = samePage.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Single(Assert.Single(output.Pages).Items.OfType<PlacedReportRule>());
+
+        var (breakBefore, breakOptions) = BottomReportFooter(bottom: false, pageHeight: 2600, detailCount: 0,
+            withTitle: true, pageHeaderDrawing: line, includePageFooter: false, areaBreak: true);
+        using var breakRows = breakOptions.Data["Records"];
+        _ = breakBefore.Compile(ReportOutputs.TabularXlsx);
+        var refusal = Assert.Throws<ReportException>(() => breakBefore.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", refusal.Code);
+        Assert.Contains("Report footer page breaks with spanning drawings", refusal.Message);
+    }
+
     [Fact]
     public void NativeBottomReportFooterMayFollowAnOrdinaryReportFooter() {
         var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 3100, detailCount: 1, bottomIncludesEarlierFooter: true);
@@ -123,7 +212,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
         int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false,
-        bool withTitle = false) {
+        bool withTitle = false, bool areaBreak = false, bool sectionBreak = false, int reportFooterHeight = 400,
+        byte[]? pageHeaderDrawing = null, bool includePageFooter = true) {
         byte[] formulas = [
             .. Label("Page caption", "Page caption"),
             .. Label("Page footer", "Page footer"),
@@ -133,9 +223,11 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? hidden = suppressed ? [.. Record(0x00a5), .. Record(0x00a6)] : null;
         byte[] contents = [.. DeclarativeDefinition(extraFormulas: formulas),
             .. RecordScopedPageLayout(headerName: "@Page caption", headerIndex: 7, conditionalPageHeader: false,
-                pageFooterName: "@Page footer", pageFooterIndex: 8, footerName: "@Closing", footerIndex: 9,
+                pageHeaderBackground: pageHeaderDrawing, pageFooterName: includePageFooter ? "@Page footer" : null,
+                pageFooterIndex: 8, footerName: "@Closing", footerIndex: 9,
                 pageHeight: pageHeight, suppressedReportFooter: hidden, printReportFooterAtBottom: bottom, includeReportHeader: withTitle,
-                additionalReportFooter: bottomIncludesEarlierFooter ? ("@Subtotal", 10, bottomFirst) : null)];
+                additionalReportFooter: bottomIncludesEarlierFooter ? ("@Subtotal", 10, bottomFirst) : null,
+                reportFooterAreaBreak: areaBreak, reportFooterSectionBreak: sectionBreak, reportFooterHeight: reportFooterHeight)];
         using var source = BlankSectionReport(contents);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         var rows = new DataTable();

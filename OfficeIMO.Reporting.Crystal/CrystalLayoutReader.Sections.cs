@@ -112,7 +112,8 @@ internal sealed partial class CrystalLayoutReader {
                     anchorId: tag == 0x008d ? ReportHeaderAnchor(countBefore + i)
                         : !emptyDetail && tag is (0x008f or 0x0091 or 0x0095) ? tag : null,
                     suppress: sectionFormat.Suppression, suppressedByDefault: sectionFormat.Suppressed) {
-                    PageBreakBefore = sectionFormat.PageBreakBefore,
+                    PageBreakBefore = areaFormat.PageBreakBefore != ReportPageBreak.None
+                        ? areaFormat.PageBreakBefore : sectionFormat.PageBreakBefore,
                     RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,
                     PrintAtPageBottom = sectionFormat.PrintAtPageBottom,
                     BackgroundRgb = sectionFormat.BackgroundRgb,
@@ -197,6 +198,7 @@ internal sealed partial class CrystalLayoutReader {
         bool group = groupHeader || band == 0x0099;
         bool groupAreaBreak = groupHeader && areaLevel && before == 1;
         bool groupSectionBreak = groupHeader && !areaLevel && before == 1;
+        bool reportFooterBreak = !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0 && before == 1;
         bool staticSuppression = !areaLevel && visible == 0 && show == 1 && sectionFlag == 1
             && keepTogether == 1 && before == 0 && after == 0 && reset == 0
             && (band, areaKind, headerFlag) is (0x008d, 2, 1) or (0x0095, 4, 1) or (0x0097, 3, 1) or (0x0099, 3, 0);
@@ -204,7 +206,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(areaKind == 3 && headerFlag == (groupHeader ? 1 : 0) && sectionFlag == (areaLevel ? 0 : 1)
                 && (visible == 1 || staticSuppression) && show == 1 && keepTogether == (areaLevel ? 0 : 1), "Group band properties");
         }
-        Require((before == 0 || (areaLevel && band == 0x008d && before == 1))
+        Require((before == 0 || (areaLevel && band == 0x008d && before == 1) || reportFooterBreak)
             && (after == 0 || (areaLevel && (band is 0x008f or 0x0093) && after == 1))
             || ((groupAreaBreak || groupSectionBreak) && after == 0), "Explicit page breaks");
         bool supportsSuppressBlank = !areaLevel && band is 0x0091 or 0x0095 or 0x0097;
@@ -258,7 +260,8 @@ internal sealed partial class CrystalLayoutReader {
             && (visibility is not null || band is 0x0091 or 0x008f)));
         Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
-            groupSectionBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None, groupSectionBreak && reset == 1,
+            groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,
+            groupSectionBreak && reset == 1,
             bottomAlignedReportFooter,
             backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }
