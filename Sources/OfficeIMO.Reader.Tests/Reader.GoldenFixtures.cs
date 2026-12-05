@@ -20,7 +20,7 @@ public sealed class ReaderGoldenFixtureTests {
         var inputPath = GetInputPath("sample.csv");
         var chunks = CsvReaderAdapter.Read(
             inputPath,
-            csvOptions: new CsvReadOptions {
+            csvOptions: new ReaderCsvOptions {
                 ChunkRows = 2,
                 IncludeMarkdown = true
             }).ToList();
@@ -33,7 +33,7 @@ public sealed class ReaderGoldenFixtureTests {
         var inputPath = GetInputPath("sample.json");
         var chunks = JsonReaderAdapter.Read(
             inputPath,
-            jsonOptions: new JsonReadOptions {
+            jsonOptions: new ReaderJsonOptions {
                 ChunkRows = 4,
                 MaxDepth = 16,
                 IncludeMarkdown = true
@@ -71,7 +71,7 @@ public sealed class ReaderGoldenFixtureTests {
     public void ReaderGolden_Zip_Stream() {
         using var zipStream = BuildZipFixtureStream();
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddCsvHandler(new CsvReadOptions { ChunkRows = 2, IncludeMarkdown = true })
+            .AddCsvHandler(new ReaderCsvOptions { ChunkRows = 2, IncludeMarkdown = true })
             .AddMarkdownHandler()
             .AddArchiveHandler(
                 new ArchiveTraversalOptions { DeterministicOrder = true },
