@@ -52,8 +52,8 @@ public partial class PdfFontFamilyTests {
             ObjectSerializationMode = mode
         }.FontFamily(new PdfEmbeddedFontFamily("Later Resource", font, bold: font));
         byte[] bytes = PdfDocument.Create(options)
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("A").Bold()))))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("B")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(p => p.AddText("A").Bold()))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(p => p.AddText("B")))))
             .ToBytes();
 
         using var independent = UglyToad.PdfPig.PdfDocument.Open(bytes);

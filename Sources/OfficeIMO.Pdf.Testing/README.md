@@ -24,7 +24,7 @@ public void InvoiceLayout() {
     options.RegisterFontFamily(PdfStandardFont.Helvetica, PdfEmbeddedFontFamily.FromFiles("Inter", "Fonts/Inter-Regular.ttf"));
     PdfDocument invoice = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Invoice 2026-118")
-        .AddTable(new[] {
+        .Table(new[] {
             new[] { "Item", "Amount" },
             new[] { "Support", "900.00" },
             new[] { "Total", "1,250.00" }

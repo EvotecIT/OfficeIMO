@@ -76,12 +76,12 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .HR(
+                                .HorizontalRule(
                                     thickness: global::OfficeIMO.OfficeLength.Points(3),
                                     color: global::OfficeIMO.OfficeColor.FromRgb(26, 51, 77),
                                     spacingBefore: global::OfficeIMO.OfficeLength.Points(4),
                                     spacingAfter: global::OfficeIMO.OfficeLength.Points(6))
-                                .AddParagraph(p => p.AddText("Guarded rhythm stays below the rule.")))))))
+                                .Paragraph(p => p.AddText("Guarded rhythm stays below the rule.")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -154,13 +154,13 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .HR(style: new PdfHorizontalRuleStyle {
+                                .HorizontalRule(style: new PdfHorizontalRuleStyle {
                                     Thickness = global::OfficeIMO.OfficeLength.Points(3),
                                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(0),
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
                                     KeepWithNext = true
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingRuleBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingRuleBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -267,10 +267,10 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), style: new PdfImageStyle {
+                                .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), style: new PdfImageStyle {
                                     KeepWithNext = true
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingImageBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingImageBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -345,7 +345,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 .Shape(shape, style: new PdfDrawingStyle {
                                     KeepWithNext = true
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingShapeBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingShapeBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -418,7 +418,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 .Drawing(drawing, style: new PdfDrawingStyle {
                                     KeepWithNext = true
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingDrawingBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingDrawingBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -491,11 +491,11 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddTable(new[] {
+                                .Table(new[] {
                                     new[] { "ColumnTableKeepHeader", "Ready" },
                                     new[] { "ColumnTableKeepValue", "Ready" }
                                 }, style: style)
-                                .AddParagraph(p => p.AddText("ColumnFollowingTableBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingTableBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -527,16 +527,16 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content => {
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(75)
                             }));
                         content.Row(row => {
                             row.Style(rowStyle);
                             row.PercentColumn(100, column =>
-                                column.AddParagraph(p => p.AddText("RowKeepColumn")));
+                                column.Paragraph(p => p.AddText("RowKeepColumn")));
                         });
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("FollowingRowBody")));
+                            column.Item().Paragraph(p => p.AddText("FollowingRowBody")));
                     })))
             .ToBytes();
 
@@ -569,17 +569,17 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content => {
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(56)
                             }));
                         content.Row(row => {
                             row.Style(rowStyle);
                             row.PercentColumn(100, column =>
-                                column.AddParagraph(p => p.AddText("RowChainKeepColumn")));
+                                column.Paragraph(p => p.AddText("RowChainKeepColumn")));
                         });
                         content.Column(column => {
                             column.Item().H3("FollowingRowHeading");
-                            column.Item().AddParagraph(p => p.AddText("FollowingRowChainBody"));
+                            column.Item().Paragraph(p => p.AddText("FollowingRowChainBody"));
                         });
                     })))
             .ToBytes();

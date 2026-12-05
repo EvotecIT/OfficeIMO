@@ -8,9 +8,9 @@ public class PdfContainerAndColumnTests {
     [Fact]
     public void Columns_PageBreakRestartsAtTheFirstColumnAndHonorsThePageLimit() {
         PdfDocument Build(PdfCreateOptions? options = null) => PdfDocument.Create(options).Columns(columns => {
-            columns.AddParagraph("Left first").ColumnBreak().AddParagraph("Right first");
+            columns.Paragraph("Left first").ColumnBreak().Paragraph("Right first");
             columns.PageBreak();
-            columns.AddParagraph("Left second").ColumnBreak().AddParagraph("Right second");
+            columns.Paragraph("Left second").ColumnBreak().Paragraph("Right second");
         });
         byte[] bytes = Build(new PdfCreateOptions { CompressContentStreams = false }).ToBytes();
         PdfReadDocument read = PdfReadDocument.Open(bytes);
@@ -25,7 +25,7 @@ public class PdfContainerAndColumnTests {
     [Fact]
     public void Columns_LeadingBreakLeavesTheFirstColumnEmpty() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
-            .Columns(columns => columns.ColumnBreak().AddParagraph("Right only"),
+            .Columns(columns => columns.ColumnBreak().Paragraph("Right only"),
                 new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(24) }).ToBytes();
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Equal(1, read.NumberOfPages);
@@ -38,10 +38,10 @@ public class PdfContainerAndColumnTests {
         var options = new PdfCreateOptions();
         byte[] bytes = PdfDocument.Create(options)
             .Columns(columns => {
-                columns.AddParagraph(paragraph => paragraph.AddText("Left one"));
-                columns.AddParagraph(paragraph => paragraph.AddText("Left two"));
+                columns.Paragraph(paragraph => paragraph.AddText("Left one"));
+                columns.Paragraph(paragraph => paragraph.AddText("Left two"));
                 columns.ColumnBreak();
-                columns.AddParagraph(paragraph => paragraph.AddText("Right one"));
+                columns.Paragraph(paragraph => paragraph.AddText("Right one"));
             }, new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(24), BalanceLastPage = false })
             .ToBytes();
 
@@ -60,7 +60,7 @@ public class PdfContainerAndColumnTests {
         byte[] bytes = PdfDocument.Create()
             .Container(content => {
                 content.H2("Container title");
-                content.AddParagraph(paragraph => paragraph.AddText("Container body"));
+                content.Paragraph(paragraph => paragraph.AddText("Container body"));
             }, new PdfPanelStyle {
                 Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
                 BorderColor = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.1D, 0.2D, 0.4D),
@@ -94,7 +94,7 @@ public class PdfContainerAndColumnTests {
         document.Container(content => {
             for (int index = 1; index <= 24; index++) {
                 int marker = index;
-                content.AddParagraph(paragraph => paragraph.AddText("Decorated fragment line " + marker));
+                content.Paragraph(paragraph => paragraph.AddText("Decorated fragment line " + marker));
             }
         }, new PdfPanelStyle {
             Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
@@ -120,9 +120,9 @@ public class PdfContainerAndColumnTests {
     public void Container_ContinuesDecorationAcrossExplicitPageBreaks() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Container(content => content
-                .AddParagraph("Before break")
+                .Paragraph("Before break")
                 .PageBreak()
-                .AddParagraph("After break"), new PdfPanelStyle {
+                .Paragraph("After break"), new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.95D, 1D),
                     PaddingX = global::OfficeIMO.OfficeLength.Points(6D),
                     PaddingY = global::OfficeIMO.OfficeLength.Points(6D)
@@ -147,7 +147,7 @@ public class PdfContainerAndColumnTests {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
                 CompressContentStreams = false
             })
-            .Columns(columns => columns.AddParagraph(paragraph => {
+            .Columns(columns => columns.Paragraph(paragraph => {
                 paragraph.AddText("ColumnLine01");
                 paragraph.AddLineBreak();
                 paragraph.AddText("ColumnLine02");
@@ -193,7 +193,7 @@ public class PdfContainerAndColumnTests {
                 },
                 CompressContentStreams = false
             })
-            .Columns(columns => columns.AddParagraph(paragraph => {
+            .Columns(columns => columns.Paragraph(paragraph => {
                 paragraph.AddText("KeepLine01");
                 paragraph.AddLineBreak();
                 paragraph.AddText("KeepLine02");
@@ -237,7 +237,7 @@ public class PdfContainerAndColumnTests {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
                 CompressContentStreams = false
             })
-            .Columns(columns => columns.AddParagraph(paragraph => {
+            .Columns(columns => columns.Paragraph(paragraph => {
                 paragraph.AddText("ColumnLine01 ");
                 paragraph.AddInlineBox(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8));
                 paragraph.AddText("after");
@@ -296,7 +296,7 @@ public class PdfContainerAndColumnTests {
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
                 CompressContentStreams = false
             })
-            .Columns(columns => columns.AddParagraph(paragraph => paragraph.AddText(
+            .Columns(columns => columns.Paragraph(paragraph => paragraph.AddText(
                 "Alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu " +
                 "amber bronze copper denim emerald fuchsia garnet hazel ivory jade khaki lilac magenta navy ochre peach quartz ruby silver teal umber violet wheat yellow zinc"),
                 align: OfficeAlignment.Justify), new PdfMultiColumnOptions {

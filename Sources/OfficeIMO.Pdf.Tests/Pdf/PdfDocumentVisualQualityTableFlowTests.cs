@@ -134,7 +134,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "WWWWWWWW" }
                                 }, style: style))))))
             .ToBytes();
@@ -174,7 +174,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { new string('i', 20) }
                                 }, style: style))))))
             .ToBytes();
@@ -263,7 +263,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddNumberedList(new[] { "WWWWWWWW" }))))))
+                                column.NumberedList(new[] { "WWWWWWWW" }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -300,7 +300,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddNumberedList(new[] { new string('i', 20) }, style: new PdfListStyle()))))))
+                                column.NumberedList(new[] { new string('i', 20) }, style: new PdfListStyle()))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -391,7 +391,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "Name", "Value" },
                                     new[] { "Long", "Column-local table cells also get clipped to the cell content rectangle." }
                                 }, style: style))))))
@@ -545,7 +545,7 @@ public partial class PdfDocumentVisualQualityTests {
                 compose.Page(page =>
                     page.Content(content =>
                         content.Row(row =>
-                            row.PercentColumn(100, column => column.AddTable(rows, style: style))))))
+                            row.PercentColumn(100, column => column.Table(rows, style: style))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -648,10 +648,10 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => {
-                                column.AddParagraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
+                                column.Paragraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(52)
                                 });
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "ColumnKeepA", "Ready" },
                                     new[] { "ColumnKeepB", "Ready" },
                                     new[] { "ColumnKeepC", "Ready" }

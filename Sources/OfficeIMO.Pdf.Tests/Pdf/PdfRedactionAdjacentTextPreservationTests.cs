@@ -11,8 +11,8 @@ public sealed class PdfRedactionAdjacentTextPreservationTests {
     public void LiteralRedactionPreservesTheLargerHeadingAboveTheSelectedAccount(PdfRedactionTextSelection selection) {
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
             .H1("Supplier onboarding")
-            .AddParagraph(paragraph => paragraph.AddText("Account: 123-45-6789"))
-            .AddParagraph(paragraph => paragraph.AddText("Delivery contact: service@example.test")))).ToBytes();
+            .Paragraph(paragraph => paragraph.AddText("Account: 123-45-6789"))
+            .Paragraph(paragraph => paragraph.AddText("Delivery contact: service@example.test")))).ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
         PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions {
             TextSelection = selection

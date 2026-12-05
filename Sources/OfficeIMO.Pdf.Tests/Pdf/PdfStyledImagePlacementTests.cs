@@ -28,7 +28,7 @@ public sealed class PdfStyledImagePlacementTests {
             document.Compose(compose => compose.Page(page => {
                 if (path == "header") page.Header(header => header.Image(image));
                 else page.Footer(footer => footer.Image(image));
-                page.Content(content => content.AddParagraph(paragraph => paragraph.AddText("Body")));
+                page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Body")));
             }));
         }
         style.SourceCrop = null;

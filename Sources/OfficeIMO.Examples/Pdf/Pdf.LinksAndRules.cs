@@ -24,16 +24,16 @@ namespace OfficeIMO.Examples.Pdf {
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Links & Rules Demo", OfficeAlignment.Left, linkUri: "https://github.com/EvotecIT/OfficeIMO")
-                .AddParagraph(p => {
+                .Paragraph(p => {
                     p.AddText("Visit ");
                     p.AddLink("OfficeIMO GitHub", "https://github.com/EvotecIT/OfficeIMO", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(" and the ");
                     p.AddLink("project website", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(" for more details.");
                 })
-                .HR(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
-                .AddTable(rows, OfficeAlignment.Left, tableStyle)
-                .AddPanelParagraph(
+                .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
+                .Table(rows, OfficeAlignment.Left, tableStyle)
+                .PanelParagraph(
                     p => {
                         p.AddText("You can also place links ");
                         p.AddLink("inside panels", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));

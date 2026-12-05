@@ -224,7 +224,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Column(column =>
-                                column.Item().AddTable(new[] {
+                                column.Item().Table(new[] {
                                     new[] { "A", "B" },
                                     new[] { "1", "2" }
                                 }, align: (OfficeAlignment)99)))))

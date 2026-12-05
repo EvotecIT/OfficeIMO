@@ -65,7 +65,7 @@ public sealed class PdfRichLineBaselineTests {
         };
         var document = PdfDocument.Create(options);
         if (frame == "flow") document.Paragraph(text, style: style);
-        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.AddParagraph(text, style: style)));
+        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.Paragraph(text, style: style)));
         else if (frame == "canvas") {
             var runs = mixed ? new[] { Run("A\n", 8), Run("B\n", 24), Run("C", 8) } : new[] { Run("A", 24) };
             document.Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(240), new PdfCanvasTextBoxStyle {

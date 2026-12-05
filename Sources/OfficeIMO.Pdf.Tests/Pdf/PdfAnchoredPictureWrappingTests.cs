@@ -201,7 +201,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
             var document = PdfDocument.Create(Options());
             var style = PictureStyle(wrap ? PdfImageTextWrapKind.Square : null);
             document.Footer(footer => footer.Content(content =>
-                content.AddParagraph(p => p.AddText(string.Join(" ", Tokens)), style: style), global::OfficeIMO.OfficeLength.Points(24D)));
+                content.Paragraph(p => p.AddText(string.Join(" ", Tokens)), style: style), global::OfficeIMO.OfficeLength.Points(24D)));
             return document.Paragraph(p => p.AddText("BODY"), style: TextStyle());
         }
         using var wrapped = ReadEvidence("footer-square", Footer(true));
@@ -244,7 +244,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         options.ReportDiagnosticsTo(report);
         var document = PdfDocument.Create(options);
         document.Header(header => header.Zones(new string('M', 100), null, null)
-            .Content(content => content.AddParagraph(p => p.AddText("HEADER"), style: TextStyle()), global::OfficeIMO.OfficeLength.Points(24D)));
+            .Content(content => content.Paragraph(p => p.AddText("HEADER"), style: TextStyle()), global::OfficeIMO.OfficeLength.Points(24D)));
         document.Paragraph(p => p.AddText("BODY"), style: TextStyle());
         using var pdf = ReadEvidence("active-story-diagnostics", document);
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "HEADER");
@@ -267,7 +267,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
                 PdfImageTextWrapKind.Square).AnchoredCanvas
         };
         var document = PdfDocument.Create(options);
-        document.Content.AddHeading(title, 1, linkUri: uri, style: style);
+        document.Content.Heading(title, 1, linkUri: uri, style: style);
         byte[] bytes = document.ToBytes();
         using var pdf = ReadEvidence(topAndBottom ? "heading-top-bottom" : "heading-square", bytes);
         var page = Assert.Single(pdf.GetPages());
@@ -302,7 +302,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         const double headerDistance = 18D;
         double tallHeader = Options().PageSetup.Size.Height.ToPoints() - Options().PageSetup.Margins.Bottom.ToPoints() - headerDistance - 2D * 15D;
         PdfDocument Document(Func<PdfRunningContentContext, double> headerHeight) => PdfDocument.Create(pdf => {
-            pdf.Section(page => page.Content(content => content.AddParagraph(p => p.AddText("ANCHOR"),
+            pdf.Section(page => page.Content(content => content.Paragraph(p => p.AddText("ANCHOR"),
                 style: withPicture && !movingPicture
                     ? PictureStyle(PdfImageTextWrapKind.Square, paragraphY: false) : TextStyle())));
             pdf.Section(page => {
@@ -310,7 +310,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
                     content => content.Spacer(global::OfficeIMO.OfficeLength.Points(headerHeight(context))), global::OfficeIMO.OfficeLength.Points(headerDistance)));
                 page.Content(content => {
                     for (int row = 1; row <= 7; row++)
-                        content.AddParagraph(p => p.AddText("ROW" + row), style: withPicture && movingPicture && row == 1
+                        content.Paragraph(p => p.AddText("ROW" + row), style: withPicture && movingPicture && row == 1
                             ? PictureStyle(PdfImageTextWrapKind.Square) : TextStyle());
                 });
             });

@@ -76,7 +76,7 @@ public sealed class PdfHtmlPageSelectionTests {
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Unlayered page"))
             .PageBreak()
-            .Layer("Selected layer", layer => layer.AddParagraph(paragraph => paragraph.AddText("Layered page")))
+            .Layer("Selected layer", layer => layer.Paragraph(paragraph => paragraph.AddText("Layered page")))
             .ToBytes()));
         PdfWordExportOptions wordOptions = PdfWordExportOptions.CreateVisualPages();
         wordOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(pageNumber) };
@@ -96,7 +96,7 @@ public sealed class PdfHtmlPageSelectionTests {
     [Fact]
     public void VisualWordAndPowerPoint_ReportInconclusiveOptionalContentInspectionWithoutFailingConversion() {
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create()
-            .Layer("Selected layer", layer => layer.AddParagraph(paragraph => paragraph.AddText("Layered page")))
+            .Layer("Selected layer", layer => layer.Paragraph(paragraph => paragraph.AddText("Layered page")))
             .ToBytes()));
         PdfReadPage.OptionalContentUsageInspectionObserverForTesting = static () =>
             throw new InvalidDataException("Synthetic optional-content inspection failure.");
@@ -121,7 +121,7 @@ public sealed class PdfHtmlPageSelectionTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Unlayered page"))
             .PageBreak()
-            .Layer("Selected layer", layer => layer.AddParagraph(paragraph => paragraph.AddText("Layered page")))
+            .Layer("Selected layer", layer => layer.Paragraph(paragraph => paragraph.AddText("Layered page")))
             .ToBytes();
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(source));
 

@@ -293,7 +293,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
             .PdfUa(PdfComplianceProfile.PdfUa1, "hi");
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddText(text).FontFamily(family))), options);
+            content.Paragraph(paragraph => paragraph.AddText(text).FontFamily(family))), options);
         document.Meta(title: "Devanagari conjuncts");
 
         string pdf = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes());

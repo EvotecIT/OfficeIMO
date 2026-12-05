@@ -254,9 +254,9 @@ public partial class PdfFontFamilyTests {
         Assert.Equal(callerData, options.NamedFontFamilies[originalFamily.FamilyName].Regular);
         Assert.Equal(callerData, Assert.Single(options.EmbeddedFontFallbacks!.Candidates).DataSnapshot);
         byte[] pdf = PdfDocument.Create(options).Compose(document => document.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(originalFamily.FamilyName))
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily(originalFamily.FamilyName))
-            .AddParagraph(paragraph => paragraph.AddRuns(fallbacks.PlanTextRuns("A\u03a9")))))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(originalFamily.FamilyName))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").Bold().FontFamily(originalFamily.FamilyName))
+            .Paragraph(paragraph => paragraph.AddRuns(fallbacks.PlanTextRuns("A\u03a9")))))
             .ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "A\u03a9A\u03a9A\u03a9"), 17.999D, 18.001D);
     }
@@ -286,7 +286,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal(callerFamily.Regular, options.NamedFontFamilies["Other Family 62"].Regular);
         Assert.Equal(profileFamily, Assert.Single(options.EmbeddedFontFallbacks!.Candidates).FontName);
         byte[] pdf = PdfDocument.Create(options).Compose(document => document.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(profileFamily))))
+            .Paragraph(paragraph => paragraph.AddText("A\u03a9").FontFamily(profileFamily))))
             .ToBytes();
         Assert.InRange(GetCallerCollisionAdvance(pdf, "A\u03a9"), 5.999D, 6.001D);
     }

@@ -103,11 +103,11 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] defaultBytes = PdfDocument.Create(options)
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column
-                .AddParagraph(p => p.AddText("ColumnTopMarker")))))))
+                .Paragraph(p => p.AddText("ColumnTopMarker")))))))
             .ToBytes();
         byte[] spacedBytes = PdfDocument.Create(options)
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column
-                .AddParagraph(p => p.AddText("ColumnTopMarker"), style: new PdfParagraphStyle {
+                .Paragraph(p => p.AddText("ColumnTopMarker"), style: new PdfParagraphStyle {
                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(28),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                 }))))))
@@ -166,9 +166,9 @@ public partial class PdfDocumentVisualQualityTests {
         var paragraphStyle = new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         byte[] bytes = PdfDocument.Create(options)
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column
-                .AddParagraph(p => p.AddText("TopMarker"), style: paragraphStyle)
+                .Paragraph(p => p.AddText("TopMarker"), style: paragraphStyle)
                 .Spacer(global::OfficeIMO.OfficeLength.Points(20))
-                .AddParagraph(p => p.AddText("BottomMarker"), style: paragraphStyle))))))
+                .Paragraph(p => p.AddText("BottomMarker"), style: paragraphStyle))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -471,7 +471,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("ColumnFirstIndent");
                                     p.AddLineBreak();
                                     p.AddText("ColumnSecondIndent");
@@ -511,7 +511,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("ColumnDefaultFirst");
                                     p.AddLineBreak();
                                     p.AddText("ColumnDefaultSecond");

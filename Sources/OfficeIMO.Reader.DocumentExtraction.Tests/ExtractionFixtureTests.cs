@@ -97,7 +97,7 @@ public sealed class ExtractionFixtureTests {
     [Fact]
     public async Task PdfHeadingsOpenSectionsOnSizedPages() {
         PdfDocument pdf = PdfDocument.Create(
-            builder => builder.Content(content => content.H1("PDF Title").AddParagraph("This is a PDF body.")),
+            builder => builder.Content(content => content.H1("PDF Title").Paragraph("This is a PDF body.")),
             new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(360)) } });
 
         ExtractionDocument extracted = await ExtractAsync(pdf.ToBytes(), "report.pdf");
@@ -121,7 +121,7 @@ public sealed class ExtractionFixtureTests {
 
             void AddMember(string name, string text, int width) {
                 PdfDocument pdf = PdfDocument.Create(
-                    builder => builder.Content(content => content.AddParagraph(text)),
+                    builder => builder.Content(content => content.Paragraph(text)),
                     new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(360)) } });
                 using Stream destination = archive.CreateEntry(name).Open();
                 byte[] bytes = pdf.ToBytes();

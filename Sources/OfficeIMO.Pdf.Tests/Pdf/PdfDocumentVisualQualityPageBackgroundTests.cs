@@ -34,11 +34,11 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .PageBorder(inset: 36)
             .Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Framed page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Framed page"))));
             })
             .Page(page => {
                 page.PageBorder((PdfPageBorder?)null);
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Clean page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
 
@@ -128,11 +128,11 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .BackgroundImage(image, OfficeImageFit.Stretch, opacity: 0.2)
             .Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Background page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Background page"))));
             })
             .Page(page => {
                 page.BackgroundImage((PdfPageBackgroundImage?)null);
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Clean page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
 
@@ -215,11 +215,11 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .BackgroundRectangle(36, 640, 540, 86, global::OfficeIMO.OfficeColor.FromRgb(238, 242, 255))
             .Page(page => {
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Decorated page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Decorated page"))));
             })
             .Page(page => {
                 page.ClearBackgroundShapes();
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Clean page"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Clean page"))));
             })
             .ToBytes();
 
@@ -271,7 +271,7 @@ public partial class PdfDocumentVisualQualityTests {
                 page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400));
                 page.Margin(global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40));
                 page.BackgroundTopBand(global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeColor.FromRgb(238, 242, 255), insetX: global::OfficeIMO.OfficeLength.Points(12), offsetY: global::OfficeIMO.OfficeLength.Points(8));
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Scoped band"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Scoped band"))));
             })
             .ToBytes();
 

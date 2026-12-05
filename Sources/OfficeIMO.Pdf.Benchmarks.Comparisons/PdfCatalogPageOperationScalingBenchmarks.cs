@@ -41,7 +41,7 @@ public class PdfCatalogPageOperationScalingBenchmarks {
                 if (FeatureMode == PdfCatalogFeatureMode.PerPageBookmark) {
                     content.Bookmark("Bookmark " + page.ToString("D4", System.Globalization.CultureInfo.InvariantCulture));
                 }
-                content.AddParagraph(paragraph => paragraph.AddText(Marker(page)));
+                content.Paragraph(paragraph => paragraph.AddText(Marker(page)));
             }
         }), options);
 

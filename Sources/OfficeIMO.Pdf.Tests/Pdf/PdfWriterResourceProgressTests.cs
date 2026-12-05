@@ -55,7 +55,7 @@ public sealed class PdfWriterResourceProgressTests {
         table.HeaderRowCount = 0;
         table.FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(270D - bodyHeight) };
         table.ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(100D) };
-        document.Header(header => header.Content(content => content.AddTable(new[] { new[] { "HEADER" } }, style: table), OfficeLength.Points(18)));
+        document.Header(header => header.Content(content => content.Table(new[] { new[] { "HEADER" } }, style: table), OfficeLength.Points(18)));
         document.Spacer(1);
 
         byte[] bytes = document.ToBytes();

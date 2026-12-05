@@ -41,7 +41,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
                                     }, style: style))))))
@@ -199,7 +199,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
                                     }, style: style))))))
@@ -267,7 +267,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
                                     }, style: style))))))
@@ -315,7 +315,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column =>
-                                    column.AddTable(new[] {
+                                    column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
                                     }, style: style))))))

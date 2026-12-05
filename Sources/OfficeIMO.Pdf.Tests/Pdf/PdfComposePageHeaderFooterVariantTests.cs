@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests.Pdf {
         byte[] bytes = PdfDocument.Create(options)
             .Page(page => {
                 page.FirstPageWatermark((PdfTextWatermark?)null);
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Body text."))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Body text."))));
             })
             .ToBytes();
 
@@ -216,9 +216,9 @@ namespace OfficeIMO.Tests.Pdf {
                         .FirstPageText(text => text.Text("Compose cover footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("Compose cover body."));
+                            column.Item().Paragraph(p => p.AddText("Compose cover body."));
                             column.Item().PageBreak();
-                            column.Item().AddParagraph(p => p.AddText("Compose running body."));
+                            column.Item().Paragraph(p => p.AddText("Compose running body."));
                         }));
                 });
             });
@@ -253,11 +253,11 @@ namespace OfficeIMO.Tests.Pdf {
                         .EvenPagesText(text => text.Text("Even compose footer ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("Odd compose body."));
+                            column.Item().Paragraph(p => p.AddText("Odd compose body."));
                             column.Item().PageBreak();
-                            column.Item().AddParagraph(p => p.AddText("Even compose body."));
+                            column.Item().Paragraph(p => p.AddText("Even compose body."));
                             column.Item().PageBreak();
-                            column.Item().AddParagraph(p => p.AddText("Odd compose body again."));
+                            column.Item().Paragraph(p => p.AddText("Odd compose body again."));
                         }));
                 });
             });
@@ -296,9 +296,9 @@ namespace OfficeIMO.Tests.Pdf {
                         .EvenPagesText(text => text.Text("A footer even ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("A first body."));
+                            column.Item().Paragraph(p => p.AddText("A first body."));
                             column.Item().PageBreak();
-                            column.Item().AddParagraph(p => p.AddText("A even body."));
+                            column.Item().Paragraph(p => p.AddText("A even body."));
                         }));
                 });
                 c.Section(page => {
@@ -312,9 +312,9 @@ namespace OfficeIMO.Tests.Pdf {
                         .EvenPagesText(text => text.Text("B footer even ").CurrentPage().Text("/").TotalPages()));
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("B first body."));
+                            column.Item().Paragraph(p => p.AddText("B first body."));
                             column.Item().PageBreak();
-                            column.Item().AddParagraph(p => p.AddText("B even body."));
+                            column.Item().Paragraph(p => p.AddText("B even body."));
                         }));
                 });
             });
@@ -355,9 +355,9 @@ namespace OfficeIMO.Tests.Pdf {
                     .EvenPagesText(text => text.Text("Footer even ").CurrentPage().Text("/").TotalPages()));
                 section.Content(content =>
                     content.Column(column => {
-                        column.Item().AddParagraph(p => p.AddText("Started section first body."));
+                        column.Item().Paragraph(p => p.AddText("Started section first body."));
                         column.Item().PageBreak();
-                        column.Item().AddParagraph(p => p.AddText("Started section second body."));
+                        column.Item().Paragraph(p => p.AddText("Started section second body."));
                     }));
             });
 
@@ -385,12 +385,12 @@ namespace OfficeIMO.Tests.Pdf {
                 c.Page(page => {
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("First composed body."))));
+                            column.Item().Paragraph(p => p.AddText("First composed body."))));
                 });
                 c.Page(page => {
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("Second composed body."))));
+                            column.Item().Paragraph(p => p.AddText("Second composed body."))));
                 });
             });
 
@@ -443,9 +443,9 @@ namespace OfficeIMO.Tests.Pdf {
                     .EvenPagesText(text => text.Text("Letter footer even ").CurrentPage().Text("/").TotalPages()));
                 section.Content(content =>
                     content.Column(column => {
-                        column.Item().AddParagraph(p => p.AddText("Letter section first body."));
+                        column.Item().Paragraph(p => p.AddText("Letter section first body."));
                         column.Item().PageBreak();
-                        column.Item().AddParagraph(p => p.AddText("Letter section second body."));
+                        column.Item().Paragraph(p => p.AddText("Letter section second body."));
                     }));
             });
 

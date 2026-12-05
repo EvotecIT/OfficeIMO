@@ -15,7 +15,7 @@ public class PdfDefaultFontEmbeddingTests {
     private static PdfDocument CreateStyledDocument(PdfCreateOptions? options = null) {
         return PdfDocument.Create(options).Compose(c => c.Page(page => page.Content(content => content
             .H1("Quarterly review")
-            .AddParagraph(p => { p.AddText("Regular, "); p.AddText("bold").Bold(); p.AddText(" and "); p.AddText("italic").Italic(); p.AddText(" text."); }))));
+            .Paragraph(p => { p.AddText("Regular, "); p.AddText("bold").Bold(); p.AddText(" and "); p.AddText("italic").Italic(); p.AddText(" text."); }))));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class PdfDefaultFontEmbeddingTests {
         if (!options.HasNamedFontFamily(heading.FontFamily) || !HasInstalledDefaultSansFont()) return;
 
         using PdfDocument document = PdfDocument.Create(options).Compose(composition => composition.Content(content =>
-            content.Title("Executive").H1("Quarterly review").AddParagraph(p => p.AddText("Regular, body text."))));
+            content.Title("Executive").H1("Quarterly review").Paragraph(p => p.AddText("Regular, body text."))));
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var words = pdf.GetPage(1).GetWords().ToArray();
         string headingFont = Assert.Single(words, word => word.Text == "Quarterly").Letters[0].FontName!;
@@ -89,7 +89,7 @@ public class PdfDefaultFontEmbeddingTests {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
         for (int index = 0; index < 4; index++) {
             int section = index;
-            document.Section(page => page.Content(content => content.H2("Section " + section).AddParagraph("Body text for section " + section)));
+            document.Section(page => page.Content(content => content.H2("Section " + section).Paragraph("Body text for section " + section)));
         }
         byte[] bytes = document.ToBytes();
         string pdf = PdfEncoding.Latin1GetString(bytes);
@@ -124,8 +124,8 @@ public class PdfDefaultFontEmbeddingTests {
             new[] { PdfStandardFont.TimesRoman });
         var options = new PdfCreateOptions { EmbedDefaultFonts = true }.RegisterEmbeddedFontFallbacks(fallbacks);
         byte[] bytes = PdfDocument.Create(options).Compose(c => c.Page(page => page.Content(content => content
-            .AddParagraph(p => p.AddText("Plain text"))
-            .AddParagraph(p => p.AddText("A\U0001F600B"))))).ToBytes();
+            .Paragraph(p => p.AddText("Plain text"))
+            .Paragraph(p => p.AddText("A\U0001F600B"))))).ToBytes();
 
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
         Assert.Contains("Plain text", extracted, StringComparison.Ordinal);

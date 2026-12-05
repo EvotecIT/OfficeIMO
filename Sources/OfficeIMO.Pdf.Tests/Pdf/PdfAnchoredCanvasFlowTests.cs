@@ -17,7 +17,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-        }).Columns(content => content.AddParagraph(paragraph => paragraph.AddText("ANCHOR " +
+        }).Columns(content => content.Paragraph(paragraph => paragraph.AddText("ANCHOR " +
                 string.Join(" ", Enumerable.Repeat("Column continuation text", 32))), style: style),
             new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12), BalanceLastPage = true, BalanceParagraphLines = balanceLines });
         for (int serialization = 0; serialization < 2; serialization++) {

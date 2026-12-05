@@ -46,7 +46,7 @@ public partial class PdfDocumentVisualQualityTests {
         document.Compose(compose => compose.Page(page => page
             .Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(180))
             .Margin(global::OfficeIMO.OfficeLength.Points(24))
-            .Content(content => content.Item(item => item.AddParagraph(paragraph =>
+            .Content(content => content.Item(item => item.Paragraph(paragraph =>
                 paragraph.AddText(string.Join(" ", Enumerable.Repeat("A long paragraph", 80))))))));
         document.Compose(compose => compose.Settings(settings => settings.MaxGeneratedPages = 1));
 
@@ -228,7 +228,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Margin(left: global::OfficeIMO.OfficeLength.Points(100), top: global::OfficeIMO.OfficeLength.Points(20), right: global::OfficeIMO.OfficeLength.Points(100), bottom: global::OfficeIMO.OfficeLength.Points(20));
                         page.Content(content =>
                             content.Column(column =>
-                                column.Item().AddParagraph(p => p.AddText("No content width"))));
+                                column.Item().Paragraph(p => p.AddText("No content width"))));
                     }))
                 .ToBytes());
 

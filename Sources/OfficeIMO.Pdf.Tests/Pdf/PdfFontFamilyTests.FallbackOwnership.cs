@@ -54,8 +54,8 @@ public partial class PdfFontFamilyTests {
         else document.Paragraph(paragraph => paragraph.AddText(directText).StandardFont(PdfStandardFont.TimesRoman));
 
         byte[] bytes = document.Panel(content => content
-            .AddParagraph(paragraph => paragraph.AddText("A"))
-            .AddParagraph(paragraph => paragraph.AddText("A😀B")),
+            .Paragraph(paragraph => paragraph.AddText("A"))
+            .Paragraph(paragraph => paragraph.AddText("A😀B")),
             new PdfPanelStyle { KeepTogether = false, KeepWithNext = false }).ToBytes();
 
         AssertRegistrationFonts(bytes, fallbackOwned ? "DirectSymbols-Regular" : "Times-Roman", "PanelEmoji-Regular");
@@ -78,8 +78,8 @@ public partial class PdfFontFamilyTests {
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("A😀B"))
             .Panel(content => content
-                .AddParagraph(paragraph => paragraph.AddText("A"))
-                .AddParagraph(paragraph => paragraph.AddText("A★B")),
+                .Paragraph(paragraph => paragraph.AddText("A"))
+                .Paragraph(paragraph => paragraph.AddText("A★B")),
                 new PdfPanelStyle { KeepTogether = false, KeepWithNext = false })
             .ToBytes();
 
@@ -119,10 +119,10 @@ public partial class PdfFontFamilyTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .Panel(content => content
-                .AddParagraph(paragraph => paragraph.AddText("A"))
+                .Paragraph(paragraph => paragraph.AddText("A"))
                 .Panel(nested => nested
-                    .AddParagraph(paragraph => paragraph.AddText("A"))
-                    .AddParagraph(paragraph => paragraph.AddText("A😀B")),
+                    .Paragraph(paragraph => paragraph.AddText("A"))
+                    .Paragraph(paragraph => paragraph.AddText("A😀B")),
                     new PdfPanelStyle { KeepTogether = false, KeepWithNext = false }),
                 new PdfPanelStyle { KeepTogether = false, KeepWithNext = false })
             .Paragraph(paragraph => paragraph.AddText(followingFallback ? "B😀A" : "B"))

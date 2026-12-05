@@ -136,7 +136,7 @@ public partial class RichParagraphWrappingTests {
     [Fact]
     public void ParagraphTabs_DirectContinuationMatchesBufferedSourceStyleAndTransfersOwnershipOnce() {
         var owner = PdfDocument.Create(TrailingTabOptions());
-        PdfFootnoteDefinition note = owner.Content.DefineFootnote(body => body.AddParagraph("NOTE"));
+        PdfFootnoteDefinition note = owner.Content.DefineFootnote(body => body.Paragraph("NOTE"));
         var fieldStyle = new PdfFormFieldStyle {
             BackgroundColor = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0D)
         };

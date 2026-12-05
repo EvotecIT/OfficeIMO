@@ -29,7 +29,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("ColumnKeepFirst");
                                     p.AddLineBreak();
                                     p.AddText("ColumnKeepMiddle");
@@ -70,7 +70,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddList(new[] {
+                                .List(new[] {
                                     "ColumnKeepListFirst",
                                     "ColumnKeepListMiddle",
                                     "ColumnKeepListLast"
@@ -109,7 +109,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddNumberedList(new[] {
+                                .NumberedList(new[] {
                                     "ColumnKeepNumberOne",
                                     "ColumnKeepNumberTwo"
                                 }, style: new PdfListStyle {
@@ -117,7 +117,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     ItemSpacing = global::OfficeIMO.OfficeLength.Points(0),
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingListBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingListBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -150,10 +150,10 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => p.AddText("ColumnKeepWithNextLabel"), style: new PdfParagraphStyle {
+                                .Paragraph(p => p.AddText("ColumnKeepWithNextLabel"), style: new PdfParagraphStyle {
                                     KeepWithNext = true
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -185,10 +185,10 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => p.AddText("ColumnKeepWithListLabel"), style: new PdfParagraphStyle {
+                                .Paragraph(p => p.AddText("ColumnKeepWithListLabel"), style: new PdfParagraphStyle {
                                     KeepWithNext = true
                                 })
-                                .AddList(new[] { "ColumnFollowingBullet" }))))))
+                                .List(new[] { "ColumnFollowingBullet" }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -220,11 +220,11 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => p.AddText("ColumnChainKeepWithNext"), style: new PdfParagraphStyle {
+                                .Paragraph(p => p.AddText("ColumnChainKeepWithNext"), style: new PdfParagraphStyle {
                                     KeepWithNext = true
                                 })
                                 .H3("ColumnFollowingHeading")
-                                .AddParagraph(p => p.AddText("ColumnFollowingHeadingBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingHeadingBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -255,12 +255,12 @@ public partial class PdfDocumentVisualQualityTests {
                         content.Row(row =>
                             row.PercentColumn(100, column => {
                                 for (int i = 0; i < 768; i++) {
-                                    column.AddParagraph(
+                                    column.Paragraph(
                                         paragraph => paragraph.AddText("Keep" + i.ToString(CultureInfo.InvariantCulture)),
                                         style: new PdfParagraphStyle { KeepWithNext = true });
                                 }
 
-                                column.AddParagraph(paragraph => paragraph.AddText("KeepChainTail"));
+                                column.Paragraph(paragraph => paragraph.AddText("KeepChainTail"));
                             })))))
             .ToBytes();
 
@@ -286,11 +286,11 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
+                                .Paragraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                                 })
                                 .H3("ColumnSignalHeading")
-                                .AddParagraph(p => p.AddText("ColumnSignalBody")))))))
+                                .Paragraph(p => p.AddText("ColumnSignalBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -319,10 +319,10 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddParagraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
+                                .Paragraph(p => p.AddText("ColumnIntroMarker"), style: new PdfParagraphStyle {
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                                 })
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("ColumnWidowFirst");
                                     p.AddLineBreak();
                                     p.AddText("ColumnWidowSecond");
@@ -363,12 +363,12 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddPanelParagraph(p => p.AddText("ColumnPanelKeepWithNext"), new PdfPanelStyle {
+                                .PanelParagraph(p => p.AddText("ColumnPanelKeepWithNext"), new PdfPanelStyle {
                                     KeepWithNext = true,
                                     PaddingY = global::OfficeIMO.OfficeLength.Points(5),
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                                 })
-                                .AddParagraph(p => p.AddText("ColumnFollowingPanelBody")))))))
+                                .Paragraph(p => p.AddText("ColumnFollowingPanelBody")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

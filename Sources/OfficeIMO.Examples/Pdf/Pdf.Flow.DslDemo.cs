@@ -16,8 +16,8 @@ namespace OfficeIMO.Examples.Pdf {
                     page.Content(c => c
                         .Column(column => {
                             column.Item().H1("Compose DSL");
-                            column.Item().AddParagraph(p => p.AddText("A compact report composed from pages, columns and styled text."));
-                            column.Item().AddPanelParagraph(
+                            column.Item().Paragraph(p => p.AddText("A compact report composed from pages, columns and styled text."));
+                            column.Item().PanelParagraph(
                                 p => {
                                     p.AddText("Report structure").Bold();
                                     p.AddLineBreak();
@@ -32,13 +32,13 @@ namespace OfficeIMO.Examples.Pdf {
                             column.Item().PageBreak();
 
                             column.Item().H2("Operational Notes");
-                            column.Item().AddList(new[] {
+                            column.Item().List(new[] {
                                 "Each section starts on its own page.",
                                 "The same theme carries through all three pages.",
                                 "Page numbers include the complete report."
                             }, color: OfficeColor.FromRgb(55, 65, 81));
-                            column.Item().HR(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8));
-                            column.Item().AddParagraph(p => {
+                            column.Item().HorizontalRule(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8));
+                            column.Item().Paragraph(p => {
                                 p.AddText("Status: ");
                                 p.AddText("ready for review. ").Bold();
                                 p.AddText("All sections are complete.").Color(OfficeColor.FromRgb(20, 90, 180));
@@ -46,10 +46,10 @@ namespace OfficeIMO.Examples.Pdf {
                             column.Item().PageBreak();
 
                             column.Item().H2("Color Sections");
-                            column.Item().AddParagraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
-                            column.Item().AddParagraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
-                            column.Item().AddParagraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
-                            column.Item().AddParagraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                            column.Item().Paragraph(p => p.AddText("Critical items should remain readable when colored inline.").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28)));
+                            column.Item().Paragraph(p => p.AddText("Healthy items should use calm green without overpowering the page.").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)));
+                            column.Item().Paragraph(p => p.AddText("Informational items should keep good contrast on white backgrounds.").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180)));
+                            column.Item().Paragraph(p => p.AddText("End of compose DSL sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
                         }));
 
                     page.Footer(f => f.Alignment(OfficeAlignment.Center).Text(t => t

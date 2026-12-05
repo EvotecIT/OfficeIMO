@@ -65,7 +65,7 @@ public sealed class PdfRichInlineLineHeightTests {
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         var document = PdfDocument.Create(options);
         if (frame == "flow") document.Paragraph(p => p.AddRuns(runs), style: style);
-        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.AddParagraph(p => p.AddRuns(runs), style: style)));
+        else if (frame == "column") document.Content.Row(row => row.RelativeColumn(column => column.Paragraph(p => p.AddRuns(runs), style: style)));
         else if (frame == "canvas") document.Canvas(canvas => canvas.TextBox(runs, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(240),
             new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineHeight = global::OfficeIMO.OfficeLength.Points(11.2), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0),
                 Background = null, BorderColor = null }));

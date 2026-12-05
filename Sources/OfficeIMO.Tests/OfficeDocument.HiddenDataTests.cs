@@ -62,7 +62,7 @@ public sealed class OfficeDocumentHiddenDataTests {
                 }
             case ".pdf":
                 using (PdfDocument pdf = PdfDocument.Create()) {
-                    pdf.Compose(builder => builder.Content(content => content.AddParagraph("Shared text")));
+                    pdf.Compose(builder => builder.Content(content => content.Paragraph("Shared text")));
                     using PdfDocument authored = pdf.ReplaceProperties(new PdfDocumentProperties { Author = "Private Author" });
                     return authored.ToBytes();
                 }

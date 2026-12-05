@@ -52,11 +52,11 @@ namespace OfficeIMO.Examples.Barcodes {
             Console.WriteLine("[*] PDF: vector QR code, Data Matrix and GS1-128 barcode");
             PdfDocument.Create(pdf => pdf.Content(content => content
                     .H1("Shipping label")
-                    .AddParagraph("Track this parcel:")
+                    .Paragraph("Track this parcel:")
                     .AddQrCode("https://track.example.com/0042")
-                    .AddParagraph("Serial number:")
+                    .Paragraph("Serial number:")
                     .AddBarcode(SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15))
-                    .AddParagraph("GS1-128:")
+                    .Paragraph("GS1-128:")
                     .AddBarcode(SymbolFormat.Gs1Code128, "(01)09501101530003(17)261231")))
                 .Save(path);
         }

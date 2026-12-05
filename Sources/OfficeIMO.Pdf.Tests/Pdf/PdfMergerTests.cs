@@ -366,7 +366,7 @@ public class PdfMergerTests {
                 foreach (var extraPage in extraPages) {
                     compose.Page(page => {
                         page.Size(extraPage.Size);
-                        page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText(extraPage.Text))));
+                        page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText(extraPage.Text))));
                     });
                 }
             });

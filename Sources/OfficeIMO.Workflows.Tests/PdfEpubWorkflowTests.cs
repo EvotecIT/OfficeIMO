@@ -149,7 +149,7 @@ public sealed class PdfEpubWorkflowTests {
     [Fact]
     public async Task ReflowPublishesTextAndReportsOmissionWhenImagesExceedTheResourceLimit() {
         using PdfDocument source = NewPdf();
-        source.Content.AddParagraph("Readable text remains after image admission.");
+        source.Content.Paragraph("Readable text remains after image admission.");
         int imageLimit = new EpubManuscriptOptions().MaxResourceCount;
         source.Content.Canvas(canvas => {
             for (int index = 0; index <= imageLimit; index++) {

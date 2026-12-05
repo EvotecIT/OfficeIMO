@@ -56,17 +56,17 @@ public sealed class PdfReportComponent : IPdfComponent {
     /// <inheritdoc />
     public void Compose(PdfContentBuilder content) {
         Guard.NotNull(content, nameof(content));
-        content.H1(Title).HR();
-        if (!string.IsNullOrWhiteSpace(Summary)) content.AddParagraph(paragraph => paragraph.AddText(Summary!));
+        content.H1(Title).HorizontalRule();
+        if (!string.IsNullOrWhiteSpace(Summary)) content.Paragraph(paragraph => paragraph.AddText(Summary!));
         if (_facts.Length > 0) {
-            content.AddTable(
+            content.Table(
                 _facts.Select(static fact => new[] { fact.Key, fact.Value ?? string.Empty }),
                 style: new PdfTableStyle { HeaderRowCount = 0, RowStripeFill = null, SpacingAfter = global::OfficeIMO.OfficeLength.Points(10) });
         }
         foreach (PdfReportSection section in _sections) {
             content.H2(section.Title);
-            if (!string.IsNullOrWhiteSpace(section.Body)) content.AddParagraph(paragraph => paragraph.AddText(section.Body!));
-            if (section.Bullets.Count > 0) content.AddList(section.Bullets);
+            if (!string.IsNullOrWhiteSpace(section.Body)) content.Paragraph(paragraph => paragraph.AddText(section.Body!));
+            if (section.Bullets.Count > 0) content.List(section.Bullets);
         }
     }
 }

@@ -14,17 +14,17 @@ public partial class PdfPageEditorTests {
         doc.Compose(compose => {
             compose.Page(page => {
                 page.Size(PdfPageSizes.A4);
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("First page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page marker"))));
             });
 
             compose.Page(page => {
                 page.Size(new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)));
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Second page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page marker"))));
             });
 
             compose.Page(page => {
                 page.Size(new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)));
-                page.Content(content => content.Column(column => column.Item().AddParagraph(p => p.AddText("Third page marker"))));
+                page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Third page marker"))));
             });
         });
 

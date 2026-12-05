@@ -39,7 +39,7 @@ public sealed class AddOfficePdfParagraphCommand : PSCmdlet {
             using (OfficeDocumentContext.Push(runs)) Content.InvokeReturnAsIs();
         } else runs.Add(new PdfTextRun(Text));
         var document = PdfCommandUtilities.ComposeContent(this, Document, Document == null ? "Context" : "Document", "Document",
-            content => content.AddParagraph(paragraph => paragraph.AddRuns(runs), Alignment, Color));
+            content => content.Paragraph(paragraph => paragraph.AddRuns(runs), Alignment, Color));
         if (PassThru && document != null) WriteObject(document);
     }
 }

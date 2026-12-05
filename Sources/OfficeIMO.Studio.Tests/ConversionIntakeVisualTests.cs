@@ -17,7 +17,7 @@ public sealed class ConversionIntakeVisualTests {
     [InlineData(1400)]
     public async Task MismatchedPdfCanBeQueuedFromItsVisibleRouteChoiceAndConverted(int width) {
         using var files = new TextEditingReviewTests.Files();
-        PdfDocument.Create(document => document.Page(page => page.Content(content => content.AddParagraph("Conversion evidence")))).Save(files.Source);
+        PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("Conversion evidence")))).Save(files.Source);
         byte[] original = File.ReadAllBytes(files.Source);
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
@@ -80,7 +80,7 @@ public sealed class ConversionIntakeVisualTests {
     public async Task EpubLayoutSelectionAppliesToTheSavedPublication() {
         using var files = new TextEditingReviewTests.Files();
         PdfDocument.Create(document => document.Page(page =>
-            page.Content(content => content.AddParagraph("Selectable source text")))).Save(files.Source);
+            page.Content(content => content.Paragraph("Selectable source text")))).Save(files.Source);
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var services = ((App)Application.Current!).Services;

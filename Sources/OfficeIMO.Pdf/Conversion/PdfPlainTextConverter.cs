@@ -62,7 +62,7 @@ internal static class PdfPlainTextConverter {
         for (int index = 0; index < pages.Length; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (index > 0) document.Content.PageBreak();
-            document.Content.AddParagraph(pages[index].Length == 0 ? "\n" : pages[index], style: style);
+            document.Content.Paragraph(pages[index].Length == 0 ? "\n" : pages[index], style: style);
         }
         return new PdfDocumentConversionResult(document, new PdfConversionReport());
     }

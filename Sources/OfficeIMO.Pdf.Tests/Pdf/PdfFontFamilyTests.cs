@@ -143,7 +143,7 @@ public partial class PdfFontFamilyTests {
         byte[] bytes = PdfDocument.Create(options)
             .RichNumbered(new[] { new PdfListItem("Top item", marker: "1.") }, style: listStyle)
             .Row(row => row.PercentColumn(100, column =>
-                column.AddList(new[] { new PdfListItem("Column item", marker: "*") }, style: listStyle)))
+                column.List(new[] { new PdfListItem("Column item", marker: "*") }, style: listStyle)))
             .ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -1167,8 +1167,8 @@ public partial class PdfFontFamilyTests {
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = true })
             .UseFontFamily(new PdfEmbeddedFontFamily("Shared Page Font", fontData))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(firstMarker)))))
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(secondMarker)))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText(firstMarker)))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText(secondMarker)))))
             .ToBytes();
 
         string extracted = PdfReadDocument.Open(pdf).ExtractText();
@@ -1190,9 +1190,9 @@ public partial class PdfFontFamilyTests {
             })
             .UseFontFamily(new PdfEmbeddedFontFamily("Shaping Context Font", fontData))
             .UseTextShaping(PdfTextShapingMode.UnicodeScalar)
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Explicit \uFB01 glyph")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Explicit \uFB01 glyph")))))
             .UseTextShaping(PdfTextShapingMode.LatinLigatures)
-            .Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Shaped fine text")))))
+            .Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Shaped fine text")))))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(pdf);
@@ -1292,7 +1292,7 @@ public partial class PdfFontFamilyTests {
             .Page(page => page
                 .FontFamily(family)
                 .Header(header => header.Text("Page font header"))
-                .Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Page font body"))))
+                .Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Page font body"))))
                 .Footer(footer => footer.Text("Page font footer {page}/{pages}")))
             .ToBytes();
 
@@ -2722,7 +2722,7 @@ public partial class PdfFontFamilyTests {
                 CompressContentStreams = false
             })
             .RegisterEmbeddedFontFallbacks(fallbackSet)
-            .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column.AddTable(new[] {
+            .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column.Table(new[] {
                 new[] { "Name", "Value" },
                 new[] { "Beta", "2" }
             }, style: rowColumnStyle))))))

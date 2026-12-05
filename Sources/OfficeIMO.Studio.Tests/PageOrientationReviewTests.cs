@@ -16,7 +16,7 @@ public sealed class PageOrientationReviewTests {
     public async Task SuggestionsRequirePreviewAndExplicitAcceptanceAndUndoTogether(int width) {
         using var files = new TextEditingReviewTests.Files();
         PdfDocument.Create(compose => {
-            for (int page = 0; page < 2; page++) compose.Page(value => value.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.AddParagraph("Orientation review")));
+            for (int page = 0; page < 2; page++) compose.Page(value => value.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.Paragraph("Orientation review")));
         }).Save(files.Source);
         using var app = TestAppBuilder.StartSession();
         await app.Dispatch(async () => {
@@ -71,7 +71,7 @@ public sealed class PageOrientationReviewTests {
     public async Task ReviewWithoutASelectionCoversEveryPageAndShowsTheInspector() {
         using var files = new TextEditingReviewTests.Files();
         PdfDocument.Create(compose => {
-            for (int page = 0; page < 2; page++) compose.Page(value => value.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.AddParagraph("Orientation review")));
+            for (int page = 0; page < 2; page++) compose.Page(value => value.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(500)).Content(content => content.Paragraph("Orientation review")));
         }).Save(files.Source);
         using var app = TestAppBuilder.StartSession();
         await app.Dispatch(async () => {

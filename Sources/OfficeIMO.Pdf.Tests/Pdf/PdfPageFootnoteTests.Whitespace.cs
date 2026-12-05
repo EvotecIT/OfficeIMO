@@ -24,7 +24,7 @@ public partial class PdfPageFootnoteTests {
         var expected = controlPdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
 
         var document = PdfDocument.Create(options);
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("AssociatedNote", style: Style()));
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("AssociatedNote", style: Style()));
         AddWhitespaceReferenceBody(document.Content, PdfTextRun.Create(label).WithFootnoteReference(note), terminal);
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);
@@ -47,8 +47,8 @@ public partial class PdfPageFootnoteTests {
         options.DefaultFont = PdfStandardFont.Courier;
         options.TextWhitespaceMode = PdfTextWhitespaceMode.Preserve;
         var document = PdfDocument.Create(options);
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("NOTE", style: Style()));
-        document.Content.AddParagraph(paragraph => {
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph("NOTE", style: Style()));
+        document.Content.Paragraph(paragraph => {
             // Both references belong to this one wrapped paragraph. The spaces after
             // LEFT lose their painted carrier when RIGHT wraps out of the full line.
             paragraph.AddText("LEFT"); paragraph.AddRuns(new[] { PdfTextRun.Create("  ").WithFootnoteReference(note) }); paragraph.AddText("RIGHT"); paragraph.AddLineBreak();
@@ -69,7 +69,7 @@ public partial class PdfPageFootnoteTests {
     }
 
     private static void AddWhitespaceReferenceBody(PdfContentBuilder body, PdfTextRun marker, bool terminal) {
-        body.AddParagraph(paragraph => {
+        body.Paragraph(paragraph => {
             paragraph.AddText("LEFT"); paragraph.AddRuns(new[] { marker });
             if (!terminal) paragraph.AddText("RIGHT");
         }, style: Style());

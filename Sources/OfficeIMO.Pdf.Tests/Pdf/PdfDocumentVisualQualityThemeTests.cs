@@ -503,8 +503,8 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .HR()
-                                .AddParagraph(p => p.AddText("ColumnDefaultRule")))))))
+                                .HorizontalRule()
+                                .Paragraph(p => p.AddText("ColumnDefaultRule")))))))
             .ToBytes();
 
         string rawPdf = PdfTestContentText.ReadDecoded(bytes);

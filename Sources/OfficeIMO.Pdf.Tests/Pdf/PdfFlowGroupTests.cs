@@ -49,7 +49,7 @@ public class PdfFlowGroupTests {
             .Deferred(
                 context => {
                     invocations++;
-                    return item => item.AddParagraph(paragraph => paragraph.AddText("Deferred page " + context.PageNumber));
+                    return item => item.Paragraph(paragraph => paragraph.AddText("Deferred page " + context.PageNumber));
                 },
                 new PdfFlowOptions { MinimumRemainingHeight = global::OfficeIMO.OfficeLength.Points(100) },
                 capture)
@@ -68,7 +68,7 @@ public class PdfFlowGroupTests {
             .Deferred(
                 _ => {
                     materialized = true;
-                    return item => item.AddParagraph(paragraph => paragraph.AddText("Hidden"));
+                    return item => item.Paragraph(paragraph => paragraph.AddText("Hidden"));
                 },
                 new PdfFlowOptions { ShowIf = _ => false },
                 conditionalCapture)
@@ -132,8 +132,8 @@ public class PdfFlowGroupTests {
         }
 
         public void Compose(PdfContentBuilder content) {
-            content.AddParagraph(paragraph => paragraph.AddText(_title))
-                .AddParagraph(paragraph => paragraph.AddText("The same engine owns component layout."));
+            content.Paragraph(paragraph => paragraph.AddText(_title))
+                .Paragraph(paragraph => paragraph.AddText("The same engine owns component layout."));
         }
     }
 }

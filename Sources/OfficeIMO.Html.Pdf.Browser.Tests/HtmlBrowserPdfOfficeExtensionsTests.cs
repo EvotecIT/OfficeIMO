@@ -22,7 +22,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
     [Fact]
     public void CapturedPdfOpensIntoTheCanonicalDocumentModelWithBrowserDiagnostics() {
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
-            .AddParagraph(paragraph => paragraph.AddText("Browser capture bridge"))))
+            .Paragraph(paragraph => paragraph.AddText("Browser capture bridge"))))
             .ToBytes();
         HtmlBrowserPdfResult capture = CreateCapture(bytes, tagged: false);
 
@@ -41,7 +41,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
     public void CaptureReportTreatsBlockedResourcesAndWarningsAsPotentialLoss() {
         HtmlBrowserPdfResult capture = CreateCapture(
             PdfDocument.Create(pdf => pdf.Content(content => content
-                .AddParagraph(paragraph => paragraph.AddText("Incomplete capture")))).ToBytes(),
+                .Paragraph(paragraph => paragraph.AddText("Incomplete capture")))).ToBytes(),
             tagged: true,
             blockedRequestCount: 1,
             blockedRequests: new[] { "https://blocked.example/font.woff2" },
@@ -62,7 +62,7 @@ public sealed class HtmlBrowserPdfOfficeExtensionsTests {
     public async Task CapturedPdfCanBeOpenedAsynchronouslyWithoutLosingTaggedIntent() {
         HtmlBrowserPdfResult capture = CreateCapture(
             PdfDocument.Create(pdf => pdf.Content(content => content
-                .AddParagraph(paragraph => paragraph.AddText("Async bridge")))).ToBytes(),
+                .Paragraph(paragraph => paragraph.AddText("Async bridge")))).ToBytes(),
             tagged: true);
 
         PdfDocumentConversionResult result = await capture.ToPdfDocumentResultAsync();

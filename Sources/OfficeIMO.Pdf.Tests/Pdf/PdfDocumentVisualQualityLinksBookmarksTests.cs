@@ -94,7 +94,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddImage(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), OfficeAlignment.Right, linkUri: "https://evotec.xyz/column-image", linkContents: "Column image"))))))
+                                column.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), OfficeAlignment.Right, linkUri: "https://evotec.xyz/column-image", linkContents: "Column image"))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -396,7 +396,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { PdfTableCell.TextCell("Name"), PdfTableCell.TextCell("Url") },
                                     new[] { PdfTableCell.TextCell("OfficeIMO"), PdfTableCell.TextCell("Open", "https://evotec.xyz/row-column-table") }
                                 }))))))
@@ -459,7 +459,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] {
                                         PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Column table Courier", standardFont: PdfStandardFont.Courier) })
                                     }
@@ -633,7 +633,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column => column
                                 .Bookmark("ColumnStart")
                                 .H3("Column heading")
-                                .AddParagraph(p => p.AddText("Column body.")))))))
+                                .Paragraph(p => p.AddText("Column body.")))))))
             .ToBytes();
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
@@ -680,7 +680,7 @@ public partial class PdfDocumentVisualQualityTests {
                 content.Row(row => row.PercentColumn(100, column => {
                     for (int index = 0; index < bookmarkCount; index++)
                         column.Bookmark("Anchor-" + index.ToString(CultureInfo.InvariantCulture));
-                    column.AddParagraph(paragraph => paragraph.AddText("After anchors"));
+                    column.Paragraph(paragraph => paragraph.AddText("After anchors"));
                 })))))
             .ToBytes();
 

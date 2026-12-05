@@ -59,7 +59,7 @@ public class PdfContinuedFlowCapacityTests {
         document.Footer(footer => {
             footer.Text("").EvenPagesText("FooterFallback").FontSize(global::OfficeIMO.OfficeLength.Points(6)).Offset(global::OfficeIMO.OfficeLength.Points(10));
             if (useTextFallback) footer.EvenPagesContent(content => content.Spacer(global::OfficeIMO.OfficeLength.Points(200)), global::OfficeIMO.OfficeLength.Points(10));
-            else footer.EvenPagesContent(content => content.AddParagraph("FooterFlow", style: Style()), global::OfficeIMO.OfficeLength.Points(10));
+            else footer.EvenPagesContent(content => content.Paragraph("FooterFlow", style: Style()), global::OfficeIMO.OfficeLength.Points(10));
         });
         if (useTextFallback) document.Options.AllowRunningContentTextFallback(isHeader: false);
         AddStory(document, 30, allowBottomMargin: true);
@@ -84,14 +84,14 @@ public class PdfContinuedFlowCapacityTests {
             FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(80D), global::OfficeIMO.OfficeLength.Points(80D) }, AllowRowBreakAcrossPages = false,
             FontSize = global::OfficeIMO.OfficeLength.Points(6), CellPaddingX = global::OfficeIMO.OfficeLength.Points(2), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         };
-        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddTable(new[] {
+        PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Table(new[] {
             new[] { "PageNote0" }, new[] { "PageNote1" }, new[] { "PageNote2" }
         }, style: tableStyle));
-        document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+        document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] {
             PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
         document.Content.ContinuedFlow(content => WriteStory(content, 4), separator: null,
-            continuationSeparator: content => content.AddParagraph("ContinuationSeparator", style: Style()),
+            continuationSeparator: content => content.Paragraph("ContinuationSeparator", style: Style()),
             continuationNotice: null, reserveFinalNotice: false, allowContinuationSeparatorInBottomMargin: true);
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -115,10 +115,10 @@ public class PdfContinuedFlowCapacityTests {
 
     private static void AddStory(PdfDocument document, int count, bool allowBottomMargin,
         double continuationHeight = 20D, bool emptyNotice = false) {
-        document.Content.AddParagraph("BodyLead", style: Style(20D));
+        document.Content.Paragraph("BodyLead", style: Style(20D));
         Action<PdfContentBuilder> build = content => WriteStory(content, count);
-        Action<PdfContentBuilder> first = content => content.AddParagraph("FirstSeparator", style: Style(20D));
-        Action<PdfContentBuilder> later = content => content.AddParagraph("ContinuationSeparator", style: Style(continuationHeight));
+        Action<PdfContentBuilder> first = content => content.Paragraph("FirstSeparator", style: Style(20D));
+        Action<PdfContentBuilder> later = content => content.Paragraph("ContinuationSeparator", style: Style(continuationHeight));
         Action<PdfContentBuilder>? notice = emptyNotice ? content => content.Spacer(global::OfficeIMO.OfficeLength.Points(10D)) : null;
         if (allowBottomMargin)
             document.Content.ContinuedFlow(build, first, later, notice, reserveFinalNotice: false,
@@ -127,7 +127,7 @@ public class PdfContinuedFlowCapacityTests {
     }
 
     private static void WriteStory(PdfContentBuilder content, int count) {
-        for (int index = 0; index < count; index++) content.AddParagraph("Story" + index.ToString("00"), style: Style());
+        for (int index = 0; index < count; index++) content.Paragraph("Story" + index.ToString("00"), style: Style());
     }
 
     private static string[] StoryTokens(PdfPigPage page) => page.GetWords()

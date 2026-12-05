@@ -22,7 +22,7 @@ public sealed class PdfSyntheticFontWeightTests {
         else options.FontFamily(family);
         OfficeColor ink = OfficeColor.FromRgb(25, 140, 77);
         using PdfDocument source = PdfDocument.Create(options).Compose(composition => composition.Content(content => content
-            .AddParagraph(paragraph => {
+            .Paragraph(paragraph => {
                 if (named) { paragraph.RunDefaults.FontFamily = "Weight proof"; paragraph.RunDefaults.StandardFont = null; }
                 paragraph.RunDefaults.FontSize = OfficeLength.Points(24);
                 paragraph.AddText("LEFT ");
@@ -35,7 +35,7 @@ public sealed class PdfSyntheticFontWeightTests {
                 paragraph.RunDefaults.Color = null;
                 paragraph.AddText(" RIGHT");
             })
-            .AddParagraph(paragraph => paragraph.AddText("AFTER"))));
+            .Paragraph(paragraph => paragraph.AddText("AFTER"))));
         byte[] bytes = source.ToBytes();
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(bytes).Pages);
         PdfTextSpan heavy = Assert.Single(page.GetTextSpans(), span => span.Text.Contains("BOLD", StringComparison.Ordinal));
@@ -127,7 +127,7 @@ public sealed class PdfSyntheticFontWeightTests {
             }
         }.FontFamily(new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
         if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
-        using PdfDocument document = PdfDocument.Create(options).Compose(c => c.Content(t => t.AddParagraph(p => p.AddText("BODY").Color(OfficeColor.White))));
+        using PdfDocument document = PdfDocument.Create(options).Compose(c => c.Content(t => t.Paragraph(p => p.AddText("BODY").Color(OfficeColor.White))));
         byte[] bytes = document.ToBytes();
         Assert.Contains("WAVE", PdfReadDocument.Open(bytes, new PdfLoadOptions { IncludeArtifactText = true }).ExtractText(), StringComparison.Ordinal);
         if (tagged) Assert.DoesNotContain("WAVE", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);

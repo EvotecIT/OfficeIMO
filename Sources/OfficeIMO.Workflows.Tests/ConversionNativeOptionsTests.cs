@@ -37,8 +37,8 @@ public sealed class ConversionNativeOptionsTests {
             Encryption = encrypted ? new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner" } : null
         });
         document.Compose(builder => {
-            builder.Page(page => page.Content(content => content.AddParagraph("First Markdown content marker")));
-            builder.Page(page => page.Content(content => content.AddParagraph("Second Markdown content marker")));
+            builder.Page(page => page.Content(content => content.Paragraph("First Markdown content marker")));
+            builder.Page(page => page.Content(content => content.Paragraph("Second Markdown content marker")));
         });
         var native = new PdfLogicalMarkdownOptions { IncludePageSeparators = false };
         using var input = new MemoryStream(document.ToBytes());
@@ -62,7 +62,7 @@ public sealed class ConversionNativeOptionsTests {
     [Fact]
     public async Task PdfMarkdownStrictLossWritesNoExternalOutput() {
         OfficeWorkflow.RegisterConversions();
-        using var document = PdfDocument.Create(builder => builder.Content(content => content.AddParagraph("Strict Markdown marker")));
+        using var document = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("Strict Markdown marker")));
         using var input = new MemoryStream(document.ToBytes());
         using var output = new MemoryStream();
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>

@@ -559,8 +559,8 @@ public class PdfRedactionVerificationTests {
     [Fact]
     public void AppliedPlanVerificationRejectsARewriteThatDropsAReviewedPage() {
         byte[] source = PdfDocument.Create(compose => {
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Retained first page")))));
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Reviewed second page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Retained first page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Reviewed second page")))));
         }).ToBytes();
         var area = new PdfRedactionArea(2, 0D, 0D, 600D, 800D, "reviewed page");
         PdfRedactionPlan plan = PdfDocument.Load(source).Redactions.Plan([area]);
@@ -594,8 +594,8 @@ public class PdfRedactionVerificationTests {
     [Fact]
     public void AppliedPlanVerificationRejectsSameCountRewriteWithReorderedPages() {
         byte[] source = PdfDocument.Create(compose => {
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Reviewed first page")))));
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Reviewed second page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Reviewed first page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Reviewed second page")))));
         }).ToBytes();
         PdfRedactionPlan plan = PdfDocument.Load(source).Redactions.Plan([
             new PdfRedactionArea(1, 0D, 0D, 600D, 800D, "reviewed first page")
@@ -613,8 +613,8 @@ public class PdfRedactionVerificationTests {
     [Fact]
     public void AppliedPlanVerificationRejectsReorderedPagesThatDifferOnlyByUnredactedAnnotations() {
         byte[] source = PdfDocument.Create(compose => {
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Same page")))));
-            compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Same page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Same page")))));
+            compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Same page")))));
         }).ToBytes();
         byte[] firstAnnotated = PdfDocument.Load(source).Annotations.Add(new PdfAnnotationCreateOptions {
             PageNumber = 1,

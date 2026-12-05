@@ -109,7 +109,7 @@ public sealed class PdfExplicitLineSpacingTests {
         Action<PdfParagraph> text = p => { p.AddText("A\n"); p.AddText("B\n").FontSize(global::OfficeIMO.OfficeLength.Inches((mixed ? 32D : 8D) / 72D)); p.AddText("C").FontSize(global::OfficeIMO.OfficeLength.Pixels(32D / 3D)); };
         if (frame == "flow") return PdfDocument.Create(Options()).Paragraph(text, style: style).ToBytes();
         if (frame == "column") return PdfDocument.Create(Options()).Compose(c => c.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.AddParagraph(text, style: style)))))).ToBytes();
+            content.Row(row => row.PercentColumn(100, column => column.Paragraph(text, style: style)))))).ToBytes();
         var runs = new[] { new PdfTextRun("A\n", fontSize: global::OfficeIMO.OfficeLength.Points(8)), new PdfTextRun("B\n", fontSize: global::OfficeIMO.OfficeLength.Points(mixed ? 32 : 8)), new PdfTextRun("C", fontSize: global::OfficeIMO.OfficeLength.Points(8)) };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
             fontSize: style.FontSize, lineSpacing: style.LineSpacing) });

@@ -91,7 +91,7 @@ public class PdfEncryptedMutationTests {
     public void MergeRetainsPrimarySecurityAndReportsActualOutput(PdfStandardEncryptionAlgorithm algorithm) {
         byte[] source = CreateEncryptedSource(algorithm);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
-        PdfDocument extra = PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("Imported page"))));
+        PdfDocument extra = PdfDocument.Create(pdf => pdf.Content(c => c.Paragraph(p => p.AddText("Imported page"))));
         PdfDocument merged = document.Append(extra);
         AssertProtected(source, merged.ToBytes());
         Assert.Equal(2, PdfReadDocument.Open(merged.ToBytes(), new PdfLoadOptions { Password = "owner" }).Pages.Count);
@@ -165,7 +165,7 @@ public class PdfEncryptedMutationTests {
     [InlineData(PdfStandardEncryptionAlgorithm.Aes128)]
     [InlineData(PdfStandardEncryptionAlgorithm.Aes256)]
     public void MetadataExemptionAndRewriteBudgetsRemainEffective(PdfStandardEncryptionAlgorithm algorithm) {
-        byte[] source = PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("Protected text"))),
+        byte[] source = PdfDocument.Create(pdf => pdf.Content(c => c.Paragraph(p => p.AddText("Protected text"))),
             new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = algorithm, EncryptMetadata = false
             })).ToBytes();
@@ -313,7 +313,7 @@ public class PdfEncryptedMutationTests {
     }
 
     private static byte[] CreateEncryptedSource(PdfStandardEncryptionAlgorithm algorithm) =>
-        PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("ORIGINAL neighbor"))),
+        PdfDocument.Create(pdf => pdf.Content(c => c.Paragraph(p => p.AddText("ORIGINAL neighbor"))),
             new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = algorithm, AllowedPermissions = PdfStandardPermissions.Print
             })).ToBytes();

@@ -116,10 +116,10 @@ public sealed class PdfCreationOfficeThemeReviewRegressions {
             .H2("ExplicitBlockHeading", new PdfHeadingStyle { Font = PdfStandardFont.Helvetica })
             .Heading(3, "ExplicitRunHeading", paragraph => paragraph.AddText("ExplicitRunHeading").StandardFont(PdfStandardFont.Courier),
                 OfficeAlignment.Left, null, new PdfHeadingStyle { Font = PdfStandardFont.TimesRoman })
-            .AddParagraph("ExplicitBody");
+            .Paragraph("ExplicitBody");
         document.Compose(builder => builder.Page(page => page.Theme(boardroom)
             .DefaultTextStyle(style => style.Font(PdfStandardFont.Courier))
-            .Content(content => content.H1("ExplicitPageThemeHeading").AddParagraph("ExplicitPageBody"))));
+            .Content(content => content.H1("ExplicitPageThemeHeading").Paragraph("ExplicitPageBody"))));
 
         using var saved = PdfPigDocument.Open(Save(document));
         AssertFont(saved, "ExplicitDefaultHeading", "Times");
@@ -172,10 +172,10 @@ public sealed class PdfCreationOfficeThemeReviewRegressions {
             .Deferred(_ => outer => outer.Deferred(nestedContext => inner => AddTable(inner, prefix + "Nested")));
     }
 
-    private static void AddTable(PdfContentBuilder content, string text) => content.AddTable(new[] { new { Item = text } });
+    private static void AddTable(PdfContentBuilder content, string text) => content.Table(new[] { new { Item = text } });
 
     private static void AddHeadings(PdfContentBuilder content, string prefix) => content
-        .H1(prefix + "One").H2(prefix + "Two").H3(prefix + "Three").AddParagraph(prefix + "Body");
+        .H1(prefix + "One").H2(prefix + "Two").H3(prefix + "Three").Paragraph(prefix + "Body");
 
     private static byte[] Save(PdfDocument document) {
         using var output = new MemoryStream();

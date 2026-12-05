@@ -288,7 +288,7 @@ public class PdfDocumentWorkflowTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.AddTable(new[] {
+                                column.Table(new[] {
                                     new[] { "Name", "Value" },
                                     new[] { "Alpha", longValue }
                                 }, style: new PdfTableStyle {

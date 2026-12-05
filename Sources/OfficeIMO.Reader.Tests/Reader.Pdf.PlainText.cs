@@ -13,7 +13,7 @@ public sealed class ReaderPdfPlainTextTests {
     [InlineData(ReaderProjection.TextAndMetadata, false, 13)]
     public void TableTextRetainsLiteralCellsAcrossProjectionAndChunkBoundaries(
         ReaderProjection projection, bool chunkByPage, int maxChars) {
-        using var pdf = PdfDocument.Create(builder => builder.Content(content => content.AddTable(new[] {
+        using var pdf = PdfDocument.Create(builder => builder.Content(content => content.Table(new[] {
             new[] { "Name", "Tags" }, new[] { "Alpha", "One | Two" }
         }, style: new PdfTableStyle { HeaderRowCount = 1 })));
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(pdf.ToBytes(), "literal-table.pdf",

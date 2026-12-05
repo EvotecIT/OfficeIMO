@@ -14,7 +14,7 @@ public sealed class PdfWhitespaceFlowTests {
         options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300D), options.PageSetup.Size.Height);
         var document = PdfDocument.Create(options);
         var style = new PdfParagraphStyle { TextWhitespaceMode = PdfTextWhitespaceMode.Preformatted };
-        if (panel) document.Panel(content => content.AddParagraph(p => p.AddText("ROOT\n    INDENT\n\t\tTABS"), style: style));
+        if (panel) document.Panel(content => content.Paragraph(p => p.AddText("ROOT\n    INDENT\n\t\tTABS"), style: style));
         else document.Paragraph(p => p.AddText("ROOT\n    INDENT\n\t\tTABS"), style: style);
         style.TextWhitespaceMode = PdfTextWhitespaceMode.Collapse;
         document.Paragraph(p => p.AddText("X  Y"));
@@ -370,7 +370,7 @@ public sealed class PdfWhitespaceFlowTests {
         var style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         PdfDocument document = PdfDocument.Create(options);
-        if (columns) document.Columns(content => content.AddTable(cells, style: style), new PdfMultiColumnOptions {
+        if (columns) document.Columns(content => content.Table(cells, style: style), new PdfMultiColumnOptions {
             BalanceLastPage = false, ColumnDefinitions = new[] {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(96D)), global::OfficeIMO.OfficeLength.Points(20D)), new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(secondColumnWidth)), global::OfficeIMO.OfficeLength.Points(0D))
             } });

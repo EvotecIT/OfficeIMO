@@ -74,7 +74,7 @@ public sealed class PdfWordSpaceExpansionTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(72D), Right = global::OfficeIMO.OfficeLength.Points(360D), Top = global::OfficeIMO.OfficeLength.Points(72D), Bottom = global::OfficeIMO.OfficeLength.Points(72D) }
                 }, DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D), CompressContentStreams = false
-            }).Compose(document => document.Content(content => content.AddParagraph(paragraph => {
+            }).Compose(document => document.Content(content => content.Paragraph(paragraph => {
                 if (anchored) { paragraph.AddText("TAG"); paragraph.AddTab(); }
                 paragraph.AddRuns(runs); paragraph.AddLineBreak(); paragraph.AddText("NEXT");
             }, OfficeAlignment.Justify, style: style))).ToBytes();

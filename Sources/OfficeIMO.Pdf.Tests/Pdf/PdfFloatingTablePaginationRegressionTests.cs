@@ -14,8 +14,8 @@ public class PdfFloatingTablePaginationRegressionTests {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: table)
             .Flow(flow => {
-                if (dynamicContent) flow.Deferred(_ => nested => nested.AddParagraph(p => p.AddText("first")));
-                else flow.AddParagraph(p => p.AddText("first"));
+                if (dynamicContent) flow.Deferred(_ => nested => nested.Paragraph(p => p.AddText("first")));
+                else flow.Paragraph(p => p.AddText("first"));
             }, new PdfFlowOptions { MinimumRemainingHeight = global::OfficeIMO.OfficeLength.Points(100) }).ToBytes());
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), w => w.Text == "first");
         Assert.Contains(pdf.GetPage(2).GetWords(), w => w.Text == "first");
@@ -26,7 +26,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     public void FloatClearanceRechecksFlowMinimumHeight(bool keepTogether) {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: Floating(320, 100))
-            .Flow(flow => flow.AddParagraph(p => p.AddText("first")),
+            .Flow(flow => flow.Paragraph(p => p.AddText("first")),
                 new PdfFlowOptions { KeepTogether = keepTogether, MinimumRemainingHeight = global::OfficeIMO.OfficeLength.Points(100) }).ToBytes());
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), w => w.Text == "first");
         Assert.Contains(pdf.GetPage(2).GetWords(), w => w.Text == "first");
@@ -38,7 +38,7 @@ public class PdfFloatingTablePaginationRegressionTests {
         byte[] baseline = PdfDocument.Create(options).Table(new[] { new[] { "floating" } }, style: table)
             .Paragraph(p => p.AddText("following")).ToBytes();
         byte[] actual = PdfDocument.Create(options).Table(new[] { new[] { "floating" } }, style: table)
-            .Flow(flow => flow.AddParagraph(p => p.AddText("skipped")).Spacer(global::OfficeIMO.OfficeLength.Points(70)),
+            .Flow(flow => flow.Paragraph(p => p.AddText("skipped")).Spacer(global::OfficeIMO.OfficeLength.Points(70)),
                 new PdfFlowOptions { OverflowBehavior = PdfFlowOverflowBehavior.Skip })
             .Paragraph(p => p.AddText("following")).ToBytes();
         using var expectedPdf = Pig.Open(baseline);
@@ -53,7 +53,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     public void FloatClearancePrecedesNonContinuingOverflowDecision(PdfFlowOverflowBehavior behavior) {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: Floating(320, 100))
-            .Flow(flow => flow.AddParagraph(p => p.AddText("first")).Spacer(global::OfficeIMO.OfficeLength.Points(70)),
+            .Flow(flow => flow.Paragraph(p => p.AddText("first")).Spacer(global::OfficeIMO.OfficeLength.Points(70)),
                 new PdfFlowOptions { OverflowBehavior = behavior })
             .Paragraph(p => p.AddText("following")).ToBytes());
         Assert.DoesNotContain(pdf.GetPages().SelectMany(p => p.GetWords()), w => w.Text == "first");
@@ -64,8 +64,8 @@ public class PdfFloatingTablePaginationRegressionTests {
     public void StaticConstrainedFlowRemeasuresSpacingAfterFloatClearance() {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: Floating(320, 50))
-            .Flow(flow => flow.AddParagraph(p => p.AddText("first"), style: new PdfParagraphStyle { LineHeight = 1, SpacingBefore = global::OfficeIMO.OfficeLength.Points(50), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-                .Spacer(global::OfficeIMO.OfficeLength.Points(80)).AddParagraph(p => p.AddText("last"), style: new PdfParagraphStyle { LineHeight = 1, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
+            .Flow(flow => flow.Paragraph(p => p.AddText("first"), style: new PdfParagraphStyle { LineHeight = 1, SpacingBefore = global::OfficeIMO.OfficeLength.Points(50), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
+                .Spacer(global::OfficeIMO.OfficeLength.Points(80)).Paragraph(p => p.AddText("last"), style: new PdfParagraphStyle { LineHeight = 1, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
                 new PdfFlowOptions { KeepTogether = true }).ToBytes());
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text == "first");
         Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "first");
@@ -78,8 +78,8 @@ public class PdfFloatingTablePaginationRegressionTests {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "top" } }, style: Floating(320, 30))
             .Table(new[] { new[] { "lower" } }, style: lower)
-            .Deferred(context => flow => flow.AddParagraph(p => p.AddText(context.IsAtPageTop ? "first" : "first\none\ntwo\nthree\nfour\nfive"))
-                .Spacer(global::OfficeIMO.OfficeLength.Points(30)).AddParagraph(p => p.AddText("last")), new PdfFlowOptions { KeepTogether = true }).ToBytes());
+            .Deferred(context => flow => flow.Paragraph(p => p.AddText(context.IsAtPageTop ? "first" : "first\none\ntwo\nthree\nfour\nfive"))
+                .Spacer(global::OfficeIMO.OfficeLength.Points(30)).Paragraph(p => p.AddText("last")), new PdfFlowOptions { KeepTogether = true }).ToBytes());
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text == "first");
         Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "first");
         Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "last");
@@ -89,7 +89,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     public void ConstrainedFlowMovesAsAWholePastFloat() {
         using var pdf = Pig.Open(PdfDocument.Create(Options(240))
             .Table(new[] { new[] { "floating" } }, style: Floating(320, 100))
-            .Flow(flow => flow.AddParagraph(p => p.AddText("first")).Spacer(global::OfficeIMO.OfficeLength.Points(50)).AddParagraph(p => p.AddText("last")),
+            .Flow(flow => flow.Paragraph(p => p.AddText("first")).Spacer(global::OfficeIMO.OfficeLength.Points(50)).Paragraph(p => p.AddText("last")),
                 new PdfFlowOptions { KeepTogether = true }).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text == "first" || word.Text == "last");
@@ -188,7 +188,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     public void EntirePanelAvoidsOffsetFloat() {
         var style = Floating(); style.Position = new PdfTablePosition(verticalOffset: global::OfficeIMO.OfficeLength.Points(25));
         using var pdf = Pig.Open(PdfDocument.Create(Options()).Table(new[] { new[] { "floating" } }, style: style)
-            .Panel(panel => panel.AddParagraph(p => p.AddText("one\ntwo\nthree\nfour\nfive")),
+            .Panel(panel => panel.Paragraph(p => p.AddText("one\ntwo\nthree\nfour\nfive")),
                 new PdfPanelStyle { Background = global::OfficeIMO.OfficeColor.Black, KeepTogether = false }).ToBytes());
         Assert.True(pdf.GetPage(1).GetWords().Single(w => w.Text == "one").BoundingBox.Top <= 356);
     }

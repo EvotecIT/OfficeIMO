@@ -15,7 +15,7 @@ public sealed class PdfTableTextLayoutReuseSpacingTests {
     public void RepeatedCellTextPreservesEachRunsScalingAndSpacing(double scale, double spacing, bool styledFirst) {
         var natural = PdfTextRun.Create("ABCD");
         var styled = PdfTextRun.Create("ABCD").WithHorizontalTextScaling(scale).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
-        byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(new[] {
+        byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.Table(new[] {
             new[] { PdfTableCell.RichTextCell(new[] { styledFirst ? styled : natural }) },
             new[] { PdfTableCell.RichTextCell(new[] { styledFirst ? natural : styled }) }
         }, style: new PdfTableStyle {
@@ -49,7 +49,7 @@ public sealed class PdfTableTextLayoutReuseSpacingTests {
         var natural = PdfTextRun.Create("ABCD");
         var raised = PdfTextRun.Create("ABCD");
         raised.BaselineShift = 6D;
-        byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(new[] {
+        byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.Table(new[] {
             new[] { PdfTableCell.RichTextCell(new[] { raisedFirst ? raised : natural }), PdfTableCell.RichTextCell(new[] { raisedFirst ? natural : raised }) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D),

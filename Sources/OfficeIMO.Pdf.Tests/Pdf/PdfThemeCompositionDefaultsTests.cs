@@ -85,7 +85,7 @@ public class PdfThemeCompositionDefaultsTests {
     [Fact]
     public void Title_SitsAboveHeadingsAndStaysOutOfTheOutline() {
         var document = PdfDocument.Create(new PdfCreateOptions { CreateOutlineFromHeadings = true });
-        document.Content.Title("Handbook").Section("Before", section => section.AddParagraph(p => p.AddText("Body")));
+        document.Content.Title("Handbook").Section("Before", section => section.Paragraph(p => p.AddText("Body")));
         byte[] bytes = document.ToBytes();
 
         Letter[] letters = Letters(bytes);
@@ -118,8 +118,8 @@ public class PdfThemeCompositionDefaultsTests {
         PdfDocument document = PdfDocument.Create(options);
         document.Content
             .Spacer(OfficeLength.Points(150))
-            .AddTable(rows, style: new PdfTableStyle { KeepWithNext = true, CellPaddingY = OfficeLength.Points(2) })
-            .AddPanelParagraph(p => p.AddText("Summary line one\nSummary line two\nSummary line three\nSummary line four\nSummary line five\nSummary line six\nSummary line seven"));
+            .Table(rows, style: new PdfTableStyle { KeepWithNext = true, CellPaddingY = OfficeLength.Points(2) })
+            .PanelParagraph(p => p.AddText("Summary line one\nSummary line two\nSummary line three\nSummary line four\nSummary line five\nSummary line six\nSummary line seven"));
         byte[] bytes = document.ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -151,7 +151,7 @@ public class PdfThemeCompositionDefaultsTests {
         var paragraphStyle = SmallPage().DefaultParagraphStyle!;
         paragraphStyle.SpacingAfter = OfficeLength.Zero;
         byte[] explicitZero = PdfDocument.Create(SmallPage())
-            .Panel(panel => panel.AddParagraph(p => p.AddText("Inside"), style: paragraphStyle), style)
+            .Panel(panel => panel.Paragraph(p => p.AddText("Inside"), style: paragraphStyle), style)
             .Paragraph(p => p.AddText("After"))
             .ToBytes();
 

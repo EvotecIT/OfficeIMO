@@ -428,7 +428,7 @@ public class PdfEngineRoadmapFoundationTests {
 
         public void Compose(PdfContentBuilder content, PdfFlowContext context) {
             Invocations++;
-            content.AddParagraph(paragraph => paragraph.AddText("Context page " + context.PageNumber));
+            content.Paragraph(paragraph => paragraph.AddText("Context page " + context.PageNumber));
         }
     }
 }

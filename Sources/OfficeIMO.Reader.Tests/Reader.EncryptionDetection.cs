@@ -34,7 +34,7 @@ public sealed class ReaderEncryptionDetectionTests {
 
     [Fact]
     public async Task PdfEncryptionDictionaryIsFoundInTheTrailerWithoutOpeningTheFile() {
-        byte[] plain = PdfDocument.Create(pdf => pdf.Page(page => page.Content(content => content.AddParagraph("Quarterly figures.")))).ToBytes();
+        byte[] plain = PdfDocument.Create(pdf => pdf.Page(page => page.Content(content => content.Paragraph("Quarterly figures.")))).ToBytes();
         byte[] encrypted = PdfDocument.Load(plain).Security.Encrypt(new("reader") { OwnerPassword = "owner" }).Pdf;
         // An owner-only file opens without a password but still carries an encryption dictionary.
         byte[] ownerOnly = PdfDocument.Load(plain).Security.Encrypt(

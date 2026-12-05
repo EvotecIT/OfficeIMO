@@ -24,7 +24,7 @@ public sealed class PdfLayoutDiagnosticOwnershipTests {
             observations.Add(new InnerObservation(innerReport, innerReport.HasLoss, innerReport.Warnings.ToArray()));
             SaveEvidence(abortOuter ? "inner-before-aborted-outer" : "inner-before-completed-outer", inner);
             if (abortOuter) throw new OuterProbeAbortedException();
-            content.AddParagraph(paragraph => paragraph.AddText("HEADER"));
+            content.Paragraph(paragraph => paragraph.AddText("HEADER"));
         }, global::OfficeIMO.OfficeLength.Points(18D)));
         outer.Paragraph(paragraph => paragraph.AddText("OUTER"));
 

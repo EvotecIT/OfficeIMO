@@ -44,7 +44,7 @@ public sealed class PdfTableDetectionValidationTests {
                 new[] { "North region coordinator", "Review pending requests" },
                 new[] { "South region coordinator", "Approve completed requests" }
             };
-        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.AddTable(rows, style: new PdfTableStyle {
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Table(rows, style: new PdfTableStyle {
                 HeaderBold = false,
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(220D), global::OfficeIMO.OfficeLength.Points(220D) }

@@ -14,9 +14,9 @@ public partial class PdfPageFootnoteTests {
         var options = Options().EmbedStandardFont(PdfStandardFont.Helvetica, fontPath!, "Carlito");
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => {
-            for (int index = 0; index < 9; index++) body.AddParagraph("OwnerNote" + index, style: Style());
+            for (int index = 0; index < 9; index++) body.Paragraph("OwnerNote" + index, style: Style());
         });
-        document.Content.AddParagraph("Host", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(75D));
+        document.Content.Paragraph("Host", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(75D));
         var reference = PdfTextRun.Create("BodyReference", fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Helvetica).WithFootnoteReference(note);
         if (owner == "heading") {
             // This is the existing converter-facing rich heading entry used by Word.
@@ -26,7 +26,7 @@ public partial class PdfPageFootnoteTests {
                     LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = false
                 });
         } else if (owner == "list") {
-            document.Content.AddNumberedList(new[] { PdfListItem.Rich(new[] { reference }) }, style: new PdfListStyle {
+            document.Content.NumberedList(new[] { PdfListItem.Rich(new[] { reference }) }, style: new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFontSize = global::OfficeIMO.OfficeLength.Points(8), MarkerFont = PdfStandardFont.Helvetica,
                 LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0),
                 KeepTogether = false, KeepWithNext = false
@@ -34,7 +34,7 @@ public partial class PdfPageFootnoteTests {
         } else {
             throw new ArgumentOutOfRangeException(nameof(owner));
         }
-        document.Content.AddParagraph("FollowingBody", style: Style());
+        document.Content.Paragraph("FollowingBody", style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(3, pdf.NumberOfPages);

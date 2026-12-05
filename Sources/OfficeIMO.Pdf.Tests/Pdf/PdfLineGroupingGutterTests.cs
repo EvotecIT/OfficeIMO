@@ -8,7 +8,7 @@ public sealed class PdfLineGroupingGutterTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NarrowProseAnchorsDoNotSplitANearbyNumericRow(bool glyphFragments) {
-        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.AddParagraph("placeholder"))).ToBytes();
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Paragraph("placeholder"))).ToBytes();
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
         var context = new PdfUnderstandingPageContext(page, 1, new PdfTextLayoutOptions(), 10_000, 1_000);
         var words = new List<PdfUnderstandingWord>();
@@ -37,7 +37,7 @@ public sealed class PdfLineGroupingGutterTests {
 
     [Fact]
     public void DistantNarrowProseAnchorsDoNotSplitJustifiedTextAcrossALocalObstruction() {
-        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.AddParagraph("placeholder"))).ToBytes();
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Paragraph("placeholder"))).ToBytes();
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
         var context = new PdfUnderstandingPageContext(page, 1, new PdfTextLayoutOptions(), 10_000, 1_000);
         var words = new List<PdfUnderstandingWord>();

@@ -21,9 +21,9 @@ internal static class OfficeImoPdfGenerator {
                 content.H1(scenario.PageTitle(page));
                 for (int paragraph = 0; paragraph < scenario.ParagraphsPerPage; paragraph++) {
                     string narrative = scenario.Narrative(page, paragraph);
-                    content.AddParagraph(builder => builder.AddText(narrative));
+                    content.Paragraph(builder => builder.AddText(narrative));
                 }
-                content.AddTable(scenario.TableRows(page));
+                content.Table(scenario.TableRows(page));
                 if (page < scenario.PageCount) {
                     content.PageBreak();
                 }

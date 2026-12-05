@@ -298,16 +298,16 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content => {
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                             });
-                            column.Item().AddParagraph(p => p.AddText("KeepWithRowLabel"), style: new PdfParagraphStyle {
+                            column.Item().Paragraph(p => p.AddText("KeepWithRowLabel"), style: new PdfParagraphStyle {
                                 KeepWithNext = true
                             });
                         });
                         content.Row(row => row
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RowLeftBody")))
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RowRightBody"))));
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("RowLeftBody")))
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("RowRightBody"))));
                     })))
             .ToBytes();
 
@@ -652,14 +652,14 @@ public partial class PdfDocumentVisualQualityTests {
                 document.Page(page =>
                     page.Content(content => {
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
+                            column.Item().Paragraph(p => p.AddText("IntroMarker"), style: new PdfParagraphStyle {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(70)
                             });
                             column.Item().H3("RowSignalHeading");
                         });
                         content.Row(row => row
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RowSignalLeft")))
-                            .PercentColumn(50, column => column.AddParagraph(p => p.AddText("RowSignalRight"))));
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("RowSignalLeft")))
+                            .PercentColumn(50, column => column.Paragraph(p => p.AddText("RowSignalRight"))));
                     })))
             .ToBytes();
 

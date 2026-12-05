@@ -24,7 +24,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Draft service review")
-        .AddParagraph("This copy is not final.")),
+        .Paragraph("This copy is not final.")),
         new PdfCreateOptions { TextWatermark = new PdfTextWatermark("DRAFT") { Opacity = 0.18 } })
     .Save("draft.pdf");
 ```

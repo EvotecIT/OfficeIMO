@@ -14,7 +14,7 @@ public class PdfHeadingHierarchyTests {
     public void SparseHeadingLevels_KeepTaggedDepthAndUseOutlinesAsFallback(int level, bool tagged) {
         var document = PdfDocument.Create(new PdfCreateOptions { CreateOutlineFromHeadings = true });
         if (tagged) document.TaggedPdfCatalogMarkers();
-        document.Content.AddHeading("ParentHeading", 1).AddHeading("SparseHeading", level);
+        document.Content.Heading("ParentHeading", 1).Heading("SparseHeading", level);
         byte[] bytes = document.ToBytes();
         Assert.Equal(2, Assert.Single(Assert.Single(PdfInspector.Inspect(bytes).Outlines).Children).Level);
         var heading = Assert.Single(PdfDocumentReadResult.Load(bytes).Headings, item => item.Text == "SparseHeading");
@@ -58,7 +58,7 @@ public class PdfHeadingHierarchyTests {
         var document = PdfDocument.Create(new PdfCreateOptions { CreateOutlineFromHeadings = true });
         document.TaggedPdfCatalogMarkers();
         for (int level = 1; level <= 9; level++) {
-            document.Content.AddHeading("HeadingLevel" + level, level, style: new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12) });
+            document.Content.Heading("HeadingLevel" + level, level, style: new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12) });
         }
 
         byte[] bytes = document.ToBytes();
@@ -96,6 +96,6 @@ public class PdfHeadingHierarchyTests {
     [InlineData(10)]
     public void Heading_RejectsUnsupportedHierarchyLevels(int level) {
         var document = PdfDocument.Create();
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Content.AddHeading("InvalidHeading", level));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Content.Heading("InvalidHeading", level));
     }
 }

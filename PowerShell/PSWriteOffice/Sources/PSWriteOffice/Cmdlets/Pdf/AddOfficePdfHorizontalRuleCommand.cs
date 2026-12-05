@@ -55,7 +55,7 @@ public sealed class AddOfficePdfHorizontalRuleCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, ParameterSetDocument,
-            content => content.HR(Thickness, Color, SpacingBefore, SpacingAfter));
+            content => content.HorizontalRule(Thickness, Color, SpacingBefore, SpacingAfter));
         if (PassThru.IsPresent && document != null)
         {
             WriteObject(document);

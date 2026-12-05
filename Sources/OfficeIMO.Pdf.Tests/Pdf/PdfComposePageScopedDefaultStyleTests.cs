@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultParagraphStyle(style);
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => { p.AddText("PageOneFirst"); p.AddLineBreak(); p.AddText("PageOneSecond"); })));
+                            column.Item().Paragraph(p => { p.AddText("PageOneFirst"); p.AddLineBreak(); p.AddText("PageOneSecond"); })));
                 });
 
                 style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0);
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultTextStyle(text => text.Font(PdfStandardFont.Helvetica).FontSize(global::OfficeIMO.OfficeLength.Points(10)));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => { p.AddText("PageTwoFirst"); p.AddLineBreak(); p.AddText("PageTwoSecond"); })));
+                            column.Item().Paragraph(p => { p.AddText("PageTwoFirst"); p.AddLineBreak(); p.AddText("PageTwoSecond"); })));
                 });
             });
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultTextStyle(style);
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("PageOneTextStyle"))));
+                            column.Item().Paragraph(p => p.AddText("PageOneTextStyle"))));
                 });
 
                 style.FontSize = global::OfficeIMO.OfficeLength.Points(8);
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultTextStyle(text => text.Font(PdfStandardFont.Helvetica).FontSize(global::OfficeIMO.OfficeLength.Points(10)));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(p => p.AddText("PageTwoTextStyle"))));
+                            column.Item().Paragraph(p => p.AddText("PageTwoTextStyle"))));
                 });
             });
 
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultListStyle(style);
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddList(new[] { "PageOneList" })));
+                            column.Item().List(new[] { "PageOneList" })));
                 });
 
                 style.FontSize = global::OfficeIMO.OfficeLength.Points(30);
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(30));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddList(new[] { "PageTwoList" })));
+                            column.Item().List(new[] { "PageTwoList" })));
                 });
             });
 
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultPanelStyle(style);
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddPanelParagraph(p => p.AddText("PageOnePanel"))));
+                            column.Item().PanelParagraph(p => p.AddText("PageOnePanel"))));
                 });
 
                 style.PaddingX = global::OfficeIMO.OfficeLength.Points(2);
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(30));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddPanelParagraph(p => p.AddText("PageTwoPanel"))));
+                            column.Item().PanelParagraph(p => p.AddText("PageTwoPanel"))));
                 });
             });
 
@@ -263,8 +263,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Column(column =>
                             column.Item()
-                                .HR()
-                                .AddParagraph(p => p.AddText("PageOneRule"))));
+                                .HorizontalRule()
+                                .Paragraph(p => p.AddText("PageOneRule"))));
                 });
 
                 style.Thickness = global::OfficeIMO.OfficeLength.Points(6);
@@ -276,8 +276,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Column(column =>
                             column.Item()
-                                .HR()
-                                .AddParagraph(p => p.AddText("PageTwoRule"))));
+                                .HorizontalRule()
+                                .Paragraph(p => p.AddText("PageTwoRule"))));
                 });
             });
 
@@ -314,8 +314,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Column(column =>
                             column.Item()
-                                .AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))
-                                .AddParagraph(p => p.AddText("PageOneImage"))));
+                                .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))
+                                .Paragraph(p => p.AddText("PageOneImage"))));
                 });
 
                 style.Align = OfficeAlignment.Right;
@@ -326,8 +326,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Column(column =>
                             column.Item()
-                                .AddImage(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))
-                                .AddParagraph(p => p.AddText("PageTwoImage"))));
+                                .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24))
+                                .Paragraph(p => p.AddText("PageTwoImage"))));
                 });
             });
 
@@ -365,7 +365,7 @@ namespace OfficeIMO.Tests.Pdf {
                         content.Column(column =>
                             column.Item()
                                 .Shape(shape)
-                                .AddParagraph(p => p.AddText("PageOneDrawing"))));
+                                .Paragraph(p => p.AddText("PageOneDrawing"))));
                 });
 
                 style.Align = OfficeAlignment.Right;
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests.Pdf {
                         content.Column(column =>
                             column.Item()
                                 .Shape(shape)
-                                .AddParagraph(p => p.AddText("PageTwoDrawing"))));
+                                .Paragraph(p => p.AddText("PageTwoDrawing"))));
                 });
             });
 
@@ -416,8 +416,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Theme(theme);
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("ThemePageOne"));
-                            column.Item().AddTable(new[] {
+                            column.Item().Paragraph(p => p.AddText("ThemePageOne"));
+                            column.Item().Table(new[] {
                                 new[] { "ThemeOneTable", "Value" },
                                 new[] { "Row", "1" }
                             });
@@ -435,8 +435,8 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(30));
                     page.Content(content =>
                         content.Column(column => {
-                            column.Item().AddParagraph(p => p.AddText("ThemePageTwo"));
-                            column.Item().AddTable(new[] {
+                            column.Item().Paragraph(p => p.AddText("ThemePageTwo"));
+                            column.Item().Table(new[] {
                                 new[] { "ThemeTwoTable", "Value" },
                                 new[] { "Row", "2" }
                             });
@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.DefaultTableStyle(style);
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddTable(new[] {
+                            column.Item().Table(new[] {
                                 new[] { "PageOnePad", "Value" },
                                 new[] { "Row", "1" }
                             })));
@@ -486,7 +486,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(30));
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddTable(new[] {
+                            column.Item().Table(new[] {
                                 new[] { "PageTwoPad", "Value" },
                                 new[] { "Row", "2" }
                             })));
@@ -521,7 +521,7 @@ namespace OfficeIMO.Tests.Pdf {
                 c.Page(page =>
                     page.Content(content =>
                         content.Column(column =>
-                            column.Item().AddParagraph(paragraph => paragraph.AddText("Owned page content."))))));
+                            column.Item().Paragraph(paragraph => paragraph.AddText("Owned page content."))))));
 
             var pageBlock = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
 

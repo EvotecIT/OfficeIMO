@@ -141,12 +141,12 @@ public sealed class PdfTableHeaderFragmentTests {
         };
         if (trailingRow) rows.Add(new[] { Cell("LastRowMarker") });
         Action<PdfContentBuilder> content = builder => {
-            if (!outerFiller) builder.AddParagraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
-            if (incomingKeep) builder.AddParagraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
-            builder.AddTable(rows, style: style);
+            if (!outerFiller) builder.Paragraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
+            if (incomingKeep) builder.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
+            builder.Table(rows, style: style);
         };
         return PdfDocument.Create(document => document.Content(root => {
-            if (outerFiller) root.AddParagraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
+            if (outerFiller) root.Paragraph(p => p.AddText("FillerMarker"), style: Line(fillerHeight));
             if (mode == "row") root.Row(row => row.PercentColumn(100, content));
             else if (mode == "columns") root.Columns(content, new PdfMultiColumnOptions { ColumnCount = 2, Gap = P(20), BalanceLastPage = false });
             else content(root);
@@ -164,9 +164,9 @@ public sealed class PdfTableHeaderFragmentTests {
             new[] { Cell("RowTwoMarker") }
         };
         Action<PdfContentBuilder> content = builder => {
-            builder.AddParagraph(p => p.AddText("FillerMarker"), style: Line(incomingKeep ? 50 : 70));
-            if (incomingKeep) builder.AddParagraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
-            builder.AddTable(rows, style: style);
+            builder.Paragraph(p => p.AddText("FillerMarker"), style: Line(incomingKeep ? 50 : 70));
+            if (incomingKeep) builder.Paragraph(p => p.AddText("PrecedingMarker"), style: Line(20, keepWithNext: true));
+            builder.Table(rows, style: style);
         };
         return PdfDocument.Create(document => document.Content(root => {
             if (mode == "row") root.Row(row => row.PercentColumn(100, content));

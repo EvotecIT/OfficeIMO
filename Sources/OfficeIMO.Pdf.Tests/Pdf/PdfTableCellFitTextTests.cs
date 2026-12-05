@@ -94,7 +94,7 @@ public sealed class PdfTableCellFitTextTests {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(300)))
             }
         };
-        byte[] bytes = PdfDocument.Create(options).Columns(content => content.AddTable(new[] { new[] { cell } },
+        byte[] bytes = PdfDocument.Create(options).Columns(content => content.Table(new[] { new[] { cell } },
             style: new PdfTableStyle {
                 HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),

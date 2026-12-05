@@ -28,7 +28,7 @@ public sealed class OfficeDocumentValidationTests {
                     break;
                 case ".pdf":
                     using (var pdf = PdfDocument.Create()) {
-                        pdf.Compose(builder => builder.Content(content => content.AddParagraph("Structure")));
+                        pdf.Compose(builder => builder.Content(content => content.Paragraph("Structure")));
                         pdf.Save(path, new PdfSaveOptions { AllowLoss = true });
                     }
                     break;
@@ -168,9 +168,9 @@ public sealed class OfficeDocumentValidationTests {
     [Fact]
     public void PdfChecksRetainPreflightComplianceAndRewriteMismatchEvidence() {
         using var reference = PdfDocument.Create();
-        reference.Compose(builder => builder.Content(content => content.AddParagraph("Reference")));
+        reference.Compose(builder => builder.Content(content => content.Paragraph("Reference")));
         using var difference = PdfDocument.Create();
-        difference.Compose(builder => builder.Content(content => content.AddParagraph("Different")));
+        difference.Compose(builder => builder.Content(content => content.Paragraph("Different")));
         var rewrite = new PdfRewritePreservationOptions().RequireTextMarkers("Reference");
         var report = OfficeDocument.Validate(reference, new[] { OfficeDocumentCheck.Structure, OfficeDocumentCheck.Compliance },
             new OfficeDocumentValidationOptions { Pdf = new OfficePdfValidationOptions {

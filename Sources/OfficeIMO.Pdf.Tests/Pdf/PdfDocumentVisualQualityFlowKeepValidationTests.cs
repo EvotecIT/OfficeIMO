@@ -21,7 +21,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var document = PdfDocument.Create(options);
         var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(200)) };
-        if (columns) document.Columns(flow => flow.AddParagraph(p => p.AddText("A"), style: style));
+        if (columns) document.Columns(flow => flow.Paragraph(p => p.AddText("A"), style: style));
         else document.Paragraph(p => p.AddText("A"), style: style);
         var exception = Assert.Throws<ArgumentException>(() => document.ToBytes());
         Assert.Contains("Paragraph line height exceeds the available page content height.", exception.Message, StringComparison.Ordinal);

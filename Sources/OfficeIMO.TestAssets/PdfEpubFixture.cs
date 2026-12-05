@@ -5,8 +5,8 @@ namespace OfficeIMO.TestAssets;
 internal static class PdfEpubFixture {
     internal static byte[] Mixed(byte[] scan, bool secondScan = false) {
         using PdfDocument document = NewDocument(240, 180);
-        document.Content.AddParagraph(p => p.AddText("Native opening paragraph."))
-            .AddParagraph(p => p.AddBookmarkLink("See the scanned page", "scan"))
+        document.Content.Paragraph(p => p.AddText("Native opening paragraph."))
+            .Paragraph(p => p.AddBookmarkLink("See the scanned page", "scan"))
             .PageBreak().Bookmark("scan")
             .Canvas(canvas => canvas.Image(scan, Pt(65), Pt(10), Pt(110), Pt(160), alternativeText: "Scanned page"));
         if (secondScan)

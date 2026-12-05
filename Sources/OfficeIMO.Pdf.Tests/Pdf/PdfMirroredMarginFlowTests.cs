@@ -16,26 +16,26 @@ public sealed class PdfMirroredMarginFlowTests {
         var document = PdfDocument.Create(builder => builder.Content(content => {
             switch (mode) {
                 case "paragraph":
-                    content.AddParagraph(paragraph => paragraph.AddText(string.Join("\n", markers)));
+                    content.Paragraph(paragraph => paragraph.AddText(string.Join("\n", markers)));
                     break;
                 case "table":
-                    content.AddTable(markers.Select(marker => new[] { marker }), style: new PdfTableStyle {
+                    content.Table(markers.Select(marker => new[] { marker }), style: new PdfTableStyle {
                         HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
                     });
                     break;
                 case "list":
-                    content.AddList(new[] { string.Join("\n", markers) });
+                    content.List(new[] { string.Join("\n", markers) });
                     break;
                 case "row":
                     content.Row(row => row
-                        .PercentColumn(50, column => column.AddParagraph(paragraph => paragraph.AddText(string.Join("\n", markers))))
-                        .PercentColumn(50, column => column.AddParagraph("RightColumn")));
+                        .PercentColumn(50, column => column.Paragraph(paragraph => paragraph.AddText(string.Join("\n", markers))))
+                        .PercentColumn(50, column => column.Paragraph("RightColumn")));
                     break;
                 case "container":
                     content.Element(outer => outer.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(7)).Content(nested => nested.Element(inner => inner.Padding(global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeLength.Points(5)).Content(body => {
-                        foreach (string marker in markers) body.AddParagraph(marker);
+                        foreach (string marker in markers) body.Paragraph(marker);
                     }))));
-                    content.AddParagraph("AfterContainer");
+                    content.Paragraph("AfterContainer");
                     break;
             }
         }), MirroredOptions());
@@ -65,7 +65,7 @@ public sealed class PdfMirroredMarginFlowTests {
         var options = MirroredOptions();
         options.PageNumberStart = 2;
         var document = PdfDocument.Create(builder => builder.Content(content =>
-            content.AddParagraph("EvenFirst").PageBreak().AddParagraph("OddSecond")), options.Clone());
+            content.Paragraph("EvenFirst").PageBreak().Paragraph("OddSecond")), options.Clone());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(70, pdf.GetPage(1).GetWords().Single().BoundingBox.Left, 3);
         Assert.Equal(40, pdf.GetPage(2).GetWords().Single().BoundingBox.Left, 3);
@@ -76,10 +76,10 @@ public sealed class PdfMirroredMarginFlowTests {
     [Fact]
     public void MirroredMarginsFollowNumberingAcrossSectionsAndRestarts() {
         var document = PdfDocument.Create(builder => builder
-            .Section(page => page.MirrorMargins().Content(content => content.AddParagraph("A").PageBreak().AddParagraph("B")))
-            .Section(page => page.MirrorMargins().Content(content => content.AddParagraph("C")))
-            .Section(page => page.MirrorMargins().PageNumberStart(2).Content(content => content.AddParagraph("D").PageBreak().AddParagraph("E")))
-            .Content(content => content.AddParagraph("Tail")), MirroredOptions());
+            .Section(page => page.MirrorMargins().Content(content => content.Paragraph("A").PageBreak().Paragraph("B")))
+            .Section(page => page.MirrorMargins().Content(content => content.Paragraph("C")))
+            .Section(page => page.MirrorMargins().PageNumberStart(2).Content(content => content.Paragraph("D").PageBreak().Paragraph("E")))
+            .Content(content => content.Paragraph("Tail")), MirroredOptions());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(6, pdf.NumberOfPages);
         double[] expected = { 40, 70, 40, 70, 40, 70 };
@@ -93,8 +93,8 @@ public sealed class PdfMirroredMarginFlowTests {
         var options = MirroredOptions();
         options.PageStartParity = PdfPageParity.Odd;
         var document = PdfDocument.Create(builder => builder
-            .Section(page => page.Content(content => content.AddParagraph("First")))
-            .Section(page => page.PageNumberStart(2).Content(content => content.AddParagraph("EvenNumber"))), options);
+            .Section(page => page.Content(content => content.Paragraph("First")))
+            .Section(page => page.PageNumberStart(2).Content(content => content.Paragraph("EvenNumber"))), options);
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Empty(pdf.GetPage(2).Letters);
@@ -104,7 +104,7 @@ public sealed class PdfMirroredMarginFlowTests {
     [Fact]
     public void MirroredMarginsPreserveAbsoluteCanvasCoordinates() {
         var document = PdfDocument.Create(builder => builder.Content(content => content
-            .AddParagraph("First").PageBreak().AddParagraph("Flow")
+            .Paragraph("First").PageBreak().Paragraph("Flow")
             .Canvas(canvas => canvas.Text("Canvas", global::OfficeIMO.OfficeLength.Points(15), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)))), MirroredOptions());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(70, FindMarkerX(pdf.GetPage(2), "Flow")!.Value, 3);
@@ -116,10 +116,10 @@ public sealed class PdfMirroredMarginFlowTests {
     [InlineData(true)]
     public void MirroredMarginsFollowKeepTogetherMoves(bool table) {
         var document = PdfDocument.Create(builder => builder.Content(content => {
-            content.AddParagraph("Seed").Spacer(global::OfficeIMO.OfficeLength.Points(130));
-            if (table) content.AddTable(new[] { new[] { "Moved" }, new[] { "Together" } },
+            content.Paragraph("Seed").Spacer(global::OfficeIMO.OfficeLength.Points(130));
+            if (table) content.Table(new[] { new[] { "Moved" }, new[] { "Together" } },
                 style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
-            else content.AddParagraph("Moved\nTogether", style: new PdfParagraphStyle { KeepTogether = true });
+            else content.Paragraph("Moved\nTogether", style: new PdfParagraphStyle { KeepTogether = true });
         }), MirroredOptions());
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -133,7 +133,7 @@ public sealed class PdfMirroredMarginFlowTests {
     [InlineData("radio")]
     public void MirroredMarginsMoveFlowFormWidgetRectanglesWithTheirPage(string kind) {
         var document = PdfDocument.Create(builder => builder.Content(content => {
-            content.AddParagraph("Seed").Spacer(global::OfficeIMO.OfficeLength.Points(130));
+            content.Paragraph("Seed").Spacer(global::OfficeIMO.OfficeLength.Points(130));
             switch (kind) {
                 case "text": content.TextField("Field", width: global::OfficeIMO.OfficeLength.Points(80)); break;
                 case "checkbox": content.CheckBox("Field"); break;

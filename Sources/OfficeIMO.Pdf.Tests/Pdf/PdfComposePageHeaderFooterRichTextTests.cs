@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfTextRun Run(string text, bool script = false) => (script
                 ? PdfTextRun.Superscript(text, fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName)
                 : new PdfTextRun(text).FontSize(global::OfficeIMO.OfficeLength.Points(10)).FontFamily(ManagedTextShapingTestAssets.FamilyName));
-            byte[] bytes = PdfDocument.Create(options).Columns(content => content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
+            byte[] bytes = PdfDocument.Create(options).Columns(content => content.Paragraph(paragraph => paragraph.AddRuns(new[] {
                 Run(string.Join(" ", Enumerable.Repeat("aaaa", 400)) + " x"), Run("2", script: true), Run(" end")
             })), columns).ToBytes();
 

@@ -322,7 +322,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
         if (OfficeTableSpecParser.TryCreate(projectedRows, Property, Header, out var tableSpec, normalizationOptions))
         {
             var style = ApplyPdfCellStyles(CreateStyle(), tableSpec.Placements);
-            content.AddTable(ToPdfRows(tableSpec), Alignment, style);
+            content.Table(ToPdfRows(tableSpec), Alignment, style);
             return;
         }
 
@@ -333,7 +333,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
             ? PdfCommandUtilities.ConvertDataRows(enumerable, Header, normalizationOptions)
             : PdfCommandUtilities.ConvertToTableRows(projectedRows, Property, Header, normalizationOptions);
 
-        content.AddTable(rows, Alignment, CreateStyle());
+        content.Table(rows, Alignment, CreateStyle());
     }
 
     private static bool IsRowEnumerable(object item)

@@ -3,15 +3,15 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
-        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
-        .AddTable(new[] {
+        .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
+        .Table(new[] {
             new[] { "Task", "Owner", "Due" },
             new[] { "Rotate certificates", "Platform", "4 Nov" } })))
     .Meta(title: "Service review", author: "Operations")
     .Save("Service-review.pdf");
 #endregion
 
-PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").AddParagraph("Backup schedule.")))
+PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").Paragraph("Backup schedule.")))
     .Save("Appendix.pdf");
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Application")
@@ -85,7 +85,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
     .Save("Invoice-lines.pdf");
 #endregion
 #endif

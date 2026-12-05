@@ -58,11 +58,11 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddPanelParagraph(p => p.AddText("PanelMarker"), new PdfPanelStyle {
+                                .PanelParagraph(p => p.AddText("PanelMarker"), new PdfPanelStyle {
                                     PaddingY = global::OfficeIMO.OfficeLength.Points(6),
                                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5)
                                 })
-                                .AddParagraph(p => p.AddText("AfterMarker")))))))
+                                .Paragraph(p => p.AddText("AfterMarker")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -104,7 +104,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column
-                                .AddPanelParagraph(p => p.AddText("ColumnPanel")))))))
+                                .PanelParagraph(p => p.AddText("ColumnPanel")))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -319,7 +319,7 @@ public partial class PdfDocumentVisualQualityTests {
                         page.Content(content =>
                             content.Row(row =>
                                 row.PercentColumn(100, column => column
-                                    .AddPanelParagraph(p => p.AddText("CannotFit"), new PdfPanelStyle {
+                                    .PanelParagraph(p => p.AddText("CannotFit"), new PdfPanelStyle {
                                         PaddingY = global::OfficeIMO.OfficeLength.Points(70),
                                         BorderWidth = global::OfficeIMO.OfficeLength.Points(0)
                                     }))))))
@@ -333,21 +333,21 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] pdf = PdfDocument.Create()
             .Panel(panel => panel
                     .H3("Panel Snapshot")
-                    .AddParagraph(p => p.AddText("A reusable panel can combine regular document blocks."))
-                    .AddList(new[] {
+                    .Paragraph(p => p.AddText("A reusable panel can combine regular document blocks."))
+                    .List(new[] {
                         PdfListItem.Rich(new[] {
                             PdfTextRun.Create("Reusable").Bold(),
                             PdfTextRun.Create(" core behavior")
                         })
                     })
-                    .AddTable(new[] {
+                    .Table(new[] {
                         new[] { "Area", "State" },
                         new[] { "Markdown", "Ready" }
                     }, style: new PdfTableStyle {
                         HeaderRowCount = 1
                     })
-                    .HR()
-                    .AddPanelParagraph(p => { p.AddText("Nested note").Bold(); p.AddText(": still uses panel text rendering."); }),
+                    .HorizontalRule()
+                    .PanelParagraph(p => { p.AddText("Nested note").Bold(); p.AddText(": still uses panel text rendering."); }),
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235),
@@ -384,7 +384,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         byte[] pdf = PdfDocument.Create()
-            .Panel(panel => panel.AddTable(new[] {
+            .Panel(panel => panel.Table(new[] {
                 new[] { string.Empty, "Ship polished Markdown checklist visuals" },
                 new[] { string.Empty, "Keep literal task markers out of the PDF text" }
             }, style: checklistStyle))
@@ -414,7 +414,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 .Align(OfficeAlignment.Center)
                                 .Content(nested => nested
                                     .H3("Element Panel")
-                                    .AddParagraph(p => p.AddText("Nested elements retain structured flow content."))))))))
+                                    .Paragraph(p => p.AddText("Nested elements retain structured flow content."))))))))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();
@@ -431,19 +431,19 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Item(item =>
                             item.Element(element => element.Content(nested => nested
-                                .AddList(new[] {
+                                .List(new[] {
                                     PdfListItem.Rich(new[] {
                                         PdfTextRun.Create("Rich").Bold(),
                                         PdfTextRun.Create(" bullet")
                                     })
                                 })
-                                .AddNumberedList(new[] {
+                                .NumberedList(new[] {
                                     PdfListItem.Rich(new[] {
                                         PdfTextRun.Create("Numbered element item")
                                     })
                                 })
-                                .HR()
-                                .AddPanelParagraph(p => { p.AddText("Element note").Bold(); p.AddText(": composed in a grouped flow."); })))))))
+                                .HorizontalRule()
+                                .PanelParagraph(p => { p.AddText("Element note").Bold(); p.AddText(": composed in a grouped flow."); })))))))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();

@@ -58,7 +58,7 @@ public sealed class PdfPrintJobTests {
             for (int index = 1; index <= 5; index++) {
                 int number = index;
                 builder.Page(page => page.Size(PdfPageSizes.A4).Content(content =>
-                    content.Item(item => item.AddParagraph(text => text.AddText("Source page " + number)))));
+                    content.Item(item => item.Paragraph(text => text.AddText("Source page " + number)))));
             }
         });
         PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest {

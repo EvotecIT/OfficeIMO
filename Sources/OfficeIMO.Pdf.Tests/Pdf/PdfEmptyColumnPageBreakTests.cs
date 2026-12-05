@@ -59,7 +59,7 @@ public sealed class PdfEmptyColumnPageBreakTests {
                 content.Spacer(global::OfficeIMO.OfficeLength.Points(12));
                 if (nextColumn) content.ColumnBreak();
                 content.PageBreak(preserveEmptyPage: false);
-                content.AddParagraph(paragraph => paragraph.AddText("AFTER"));
+                content.Paragraph(paragraph => paragraph.AddText("AFTER"));
             }
             if (columns) body.Columns(Content, new PdfMultiColumnOptions { ColumnCount = 2, BalanceLastPage = false });
             else Content(body);
@@ -78,11 +78,11 @@ public sealed class PdfEmptyColumnPageBreakTests {
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
         });
         document.Compose(builder => builder.Page(page => {
-            if (header) page.Header(running => running.Content(content => content.AddParagraph(paragraph => paragraph.AddText("HEADER")), global::OfficeIMO.OfficeLength.Points(18)));
+            if (header) page.Header(running => running.Content(content => content.Paragraph(paragraph => paragraph.AddText("HEADER")), global::OfficeIMO.OfficeLength.Points(18)));
             page.Content(body => body.Columns(content => {
                 for (int index = 0; index < breaks; index++) content.ColumnBreak();
                 content.PageBreak(preserve);
-                content.AddParagraph(paragraph => paragraph.AddText("AFTER"), style: new PdfParagraphStyle {
+                content.Paragraph(paragraph => paragraph.AddText("AFTER"), style: new PdfParagraphStyle {
                     LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false
                 });
             }, new PdfMultiColumnOptions { ColumnCount = columns, Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false }));

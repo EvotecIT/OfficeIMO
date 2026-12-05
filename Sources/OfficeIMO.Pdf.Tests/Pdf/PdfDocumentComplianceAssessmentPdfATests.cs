@@ -45,7 +45,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         PdfDocument document = CreatePdfA3GroundworkDocument()
             .Page(page => page
                 .UseFontFamily("Scoped Audit Font", fontPath)
-                .Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Page-scoped embedded font coverage.")))));
+                .Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Page-scoped embedded font coverage.")))));
 
         PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfA3B);
 

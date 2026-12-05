@@ -48,7 +48,7 @@ public class PdfTableLayoutScalingBenchmarks {
 
     [Benchmark]
     public byte[] ComposeTablePdf() {
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.AddTable(_rows, style: _style)), new PdfCreateOptions {
+        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Table(_rows, style: _style)), new PdfCreateOptions {
             PageSetup = {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(54D), Right = global::OfficeIMO.OfficeLength.Points(54D), Top = global::OfficeIMO.OfficeLength.Points(54D), Bottom = global::OfficeIMO.OfficeLength.Points(54D) }

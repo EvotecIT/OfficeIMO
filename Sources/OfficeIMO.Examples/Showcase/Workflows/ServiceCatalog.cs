@@ -13,7 +13,7 @@ internal static class ServiceCatalog {
         };
         PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Choose the support you need");
-            content.AddParagraph(p => p.AddText("Northwind \u00B7 Service catalog").FontSize(OfficeLength.Points(9)), color: muted);
+            content.Paragraph(p => p.AddText("Northwind \u00B7 Service catalog").FontSize(OfficeLength.Points(9)), color: muted);
             content.Subtitle("Three example offerings, with scope and handover expectations visible before work starts.");
             // The offerings and their notes sit in two rows, so the three notes start on one line
             // even when the lists above them differ in length.
@@ -21,28 +21,28 @@ internal static class ServiceCatalog {
                 row.Gap(global::OfficeIMO.OfficeLength.Points(18));
                 row.RelativeColumn(column => column
                     .H2("Essentials")
-                    .AddParagraph(p => p.AddText("Keep the service running.").Bold())
-                    .AddList(new[] { "Named support contact", "Monthly health summary", "Documented escalation path" }));
+                    .Paragraph(p => p.AddText("Keep the service running.").Bold())
+                    .List(new[] { "Named support contact", "Monthly health summary", "Documented escalation path" }));
                 row.RelativeColumn(column => column
                     .H2("Improvement")
-                    .AddParagraph(p => p.AddText("Reduce repeated problems.").Bold())
-                    .AddList(new[] { "Everything in Essentials", "Quarterly backlog review", "One improvement workshop" }));
+                    .Paragraph(p => p.AddText("Reduce repeated problems.").Bold())
+                    .List(new[] { "Everything in Essentials", "Quarterly backlog review", "One improvement workshop" }));
                 row.RelativeColumn(column => column
                     .H2("Transition")
-                    .AddParagraph(p => p.AddText("Prepare a confident handover.").Bold())
-                    .AddList(new[] { "Readiness assessment", "Recovery walkthrough", "Receiving-team training" }));
+                    .Paragraph(p => p.AddText("Prepare a confident handover.").Bold())
+                    .List(new[] { "Readiness assessment", "Recovery walkthrough", "Receiving-team training" }));
             });
             content.Row(row => {
                 row.Gap(OfficeLength.Points(18));
                 row.RelativeColumn(column => column
-                    .AddPanelParagraph(p => p.AddText("Best for a stable service with a small support queue."), Note(palette.Accent1)));
+                    .PanelParagraph(p => p.AddText("Best for a stable service with a small support queue."), Note(palette.Accent1)));
                 row.RelativeColumn(column => column
-                    .AddPanelParagraph(p => p.AddText("Best for a service with recurring issues and a clear owner."), Note(palette.Accent3)));
+                    .PanelParagraph(p => p.AddText("Best for a service with recurring issues and a clear owner."), Note(palette.Accent3)));
                 row.RelativeColumn(column => column
-                    .AddPanelParagraph(p => p.AddText("Best for a new service moving into regular operations."), Note(palette.Accent2)));
+                    .PanelParagraph(p => p.AddText("Best for a new service moving into regular operations."), Note(palette.Accent2)));
             });
             content.H2("Before choosing");
-            content.AddParagraph(p => p.AddText("Confirm the service owner, support hours, and expected response process. These are sample offerings rather than a commercial contract."));
+            content.Paragraph(p => p.AddText("Confirm the service owner, support hours, and expected response process. These are sample offerings rather than a commercial contract."));
         }), new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(10), PageSetup = { Footer = { Show = true } } })
             .Meta(title: "Northwind service catalog", author: "OfficeIMO")
             .Save(Path.Combine(folder, "example.pdf"));

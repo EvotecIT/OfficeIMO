@@ -134,13 +134,13 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                         content.Row(row => row
                             .PercentColumn(58, column => column
                                 .H1("Statement #4048")
-                                .AddParagraph(p => {
+                                .Paragraph(p => {
                                     p.AddText("Prepared: 23/12/2025\n");
                                     p.AddText("Review by: 06/01/2026");
                                 },
                                     style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(2) }))
                             .PercentColumn(42, column => column
-                                .AddImage(logo, global::OfficeIMO.OfficeLength.Points(156), global::OfficeIMO.OfficeLength.Points(54), OfficeAlignment.Right, fit: OfficeImageFit.Contain)));
+                                .Image(logo, global::OfficeIMO.OfficeLength.Points(156), global::OfficeIMO.OfficeLength.Points(54), OfficeAlignment.Right, fit: OfficeImageFit.Contain)));
 
                         content.Column(column => column
                             .Item()
@@ -150,21 +150,21 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             .Gap(global::OfficeIMO.OfficeLength.Points(30))
                             .PercentColumn(47, column => column
                                 .H3("Prepared by")
-                                .HR(global::OfficeIMO.OfficeLength.Points(1.2), global::OfficeIMO.OfficeColor.Black, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(10))
-                                .AddParagraph(p => p.AddText("Syllabae Repraesentant\nOvum picem\nPrinceps avem distant, Linteum amicitia\nofficium21@aut statum.com\n881-306-3914"),
+                                .HorizontalRule(global::OfficeIMO.OfficeLength.Points(1.2), global::OfficeIMO.OfficeColor.Black, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(10))
+                                .Paragraph(p => p.AddText("Syllabae Repraesentant\nOvum picem\nPrinceps avem distant, Linteum amicitia\nofficium21@aut statum.com\n881-306-3914"),
                                     style: new PdfParagraphStyle { LineHeight = 1.25, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }))
                             .PercentColumn(47, column => column
                                 .H3("Recipient")
-                                .HR(global::OfficeIMO.OfficeLength.Points(1.2), global::OfficeIMO.OfficeColor.Black, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(10))
-                                .AddParagraph(p => p.AddText("Ceciderit Original\nAurum currunt\nSolis multum platea, Cocus fuge fluvio\nsubsisto93@celeritate.com\n839-621-9110"),
+                                .HorizontalRule(global::OfficeIMO.OfficeLength.Points(1.2), global::OfficeIMO.OfficeColor.Black, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(10))
+                                .Paragraph(p => p.AddText("Ceciderit Original\nAurum currunt\nSolis multum platea, Cocus fuge fluvio\nsubsisto93@celeritate.com\n839-621-9110"),
                                     style: new PdfParagraphStyle { LineHeight = 1.25, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })));
 
                         content.Column(column => {
                             column.Item()
                                 .Spacer(global::OfficeIMO.OfficeLength.Points(33.4))
-                                .AddTable(lineItemRows, OfficeAlignment.Left, lineItemStyle)
-                                .AddTable(totalsRows, OfficeAlignment.Right, CreateLineItemTotalsTableStyle())
-                                .AddPanelParagraph(
+                                .Table(lineItemRows, OfficeAlignment.Left, lineItemStyle)
+                                .Table(totalsRows, OfficeAlignment.Right, CreateLineItemTotalsTableStyle())
+                                .PanelParagraph(
                                     p => { p.AddText("Document note: ").Bold(); p.AddText("Project details, approval notes, or wrapper-provided metadata can be placed here by PSWriteOffice."); },
                                     new PdfPanelStyle {
                                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),

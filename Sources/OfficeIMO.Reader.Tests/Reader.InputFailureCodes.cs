@@ -26,7 +26,7 @@ public sealed class ReaderInputFailureCodeTests {
                 document.AddSlide().AddTextBox("Encrypted deck");
                 File.WriteAllBytes(deck, document.ToBytes(new PowerPointSaveOptions { Password = Password }));
             }
-            byte[] plainPdf = PdfDocument.Create(pdf => pdf.Page(page => page.Content(content => content.AddParagraph("Encrypted report")))).ToBytes();
+            byte[] plainPdf = PdfDocument.Create(pdf => pdf.Page(page => page.Content(content => content.Paragraph("Encrypted report")))).ToBytes();
             File.WriteAllBytes(report, PdfDocument.Load(plainPdf).Security.Encrypt(new(Password) { OwnerPassword = "owner" }).Pdf);
             File.WriteAllBytes(damaged, new byte[] { 0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00 });
             File.WriteAllText(notes, "Plain notes");

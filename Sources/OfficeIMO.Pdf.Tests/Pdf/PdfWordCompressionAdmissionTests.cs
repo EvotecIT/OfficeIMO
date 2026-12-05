@@ -75,9 +75,9 @@ public sealed class PdfWordCompressionAdmissionTests {
         int noteCalls = 0, paragraphCalls = 0;
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => {
             noteCalls++;
-            body.AddParagraph("QualityNote", style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)) });
+            body.Paragraph("QualityNote", style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)) });
         });
-        document.Content.AddParagraph(paragraph => {
+        document.Content.Paragraph(paragraph => {
             paragraphCalls++;
             paragraph.AddText(CandidateQualityPrefix + " ");
             paragraph.AddRuns(new[] { PdfTextRun.Create("it").WithFootnoteReference(note) });
@@ -137,7 +137,7 @@ public sealed class PdfWordCompressionAdmissionTests {
         var options = Options(narrow + wide + 20D);
         options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(100D));
         var document = PdfDocument.Create(options);
-        document.Content.Columns(content => content.AddParagraph(p => p.AddText(string.Join("\n", Enumerable.Repeat("Alpha beta gamma", 8))),
+        document.Content.Columns(content => content.Paragraph(p => p.AddText(string.Join("\n", Enumerable.Repeat("Alpha beta gamma", 8))),
                 OfficeAlignment.Justify, style: new PdfParagraphStyle { UseWordJustificationSpacing = true,
                     TextWhitespaceMode = PdfTextWhitespaceMode.Preserve, LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D)) }),
             new PdfMultiColumnOptions { BalanceLastPage = false, ColumnDefinitions = new[] {

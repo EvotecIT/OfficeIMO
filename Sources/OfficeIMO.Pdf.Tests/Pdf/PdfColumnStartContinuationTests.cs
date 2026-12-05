@@ -32,8 +32,8 @@ public sealed class PdfColumnStartContinuationTests {
             .Columns(columns => {
                 if (kind == "paragraph") {
                     var style = ParagraphStyle(); style.LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120));
-                    columns.AddParagraph(p => p.AddText("Marker001"), style: style);
-                } else columns.AddNumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
+                    columns.Paragraph(p => p.AddText("Marker001"), style: style);
+                } else columns.NumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
                     LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(120)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0)
                 });
             }, ColumnOptions()).ToBytes();
@@ -57,15 +57,15 @@ public sealed class PdfColumnStartContinuationTests {
                 });
                 else if (kind == "paragraph") {
                     var style = ParagraphStyle(); style.KeepWithNext = true;
-                    columns.AddParagraph(p => p.AddText("Marker001"), style: style);
-                } else if (kind == "list") columns.AddNumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
+                    columns.Paragraph(p => p.AddText("Marker001"), style: style);
+                } else if (kind == "list") columns.NumberedList(new[] { new PdfListItem("Marker001") }, style: new PdfListStyle {
                     LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
                 });
-                else columns.Panel(content => content.AddParagraph(p => p.AddText("Marker001"), style: ParagraphStyle()), new PdfPanelStyle {
+                else columns.Panel(content => content.Paragraph(p => p.AddText("Marker001"), style: ParagraphStyle()), new PdfPanelStyle {
                     PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepWithNext = true
                 });
                 var body = ParagraphStyle(); body.KeepTogether = true;
-                columns.AddParagraph(p => p.AddText(Markers("Body", 4)), style: body);
+                columns.Paragraph(p => p.AddText(Markers("Body", 4)), style: body);
             }, ColumnOptions()).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);
@@ -83,7 +83,7 @@ public sealed class PdfColumnStartContinuationTests {
     [InlineData("flow")]
     public void Columns_KeptContentCannotRetryBeyondItsPaddedPhysicalCapacity(string kind) {
         var document = PdfDocument.Create(Options()).Panel(outer => {
-            outer.AddParagraph(p => p.AddText("Prelude"), style: ParagraphStyle());
+            outer.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
             outer.Columns(columns => AddKeptContent(columns, kind, 16), ColumnOptions());
         }, new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());
@@ -114,13 +114,13 @@ public sealed class PdfColumnStartContinuationTests {
     [InlineData("flow")]
     public void Columns_BlockStartingANewPhysicalPageRetainsItsSiblingsForBalancing(string kind) {
         byte[] bytes = PdfDocument.Create(Options()).Columns(columns => {
-            columns.AddParagraph(p => p.AddText(Markers("Prelude", 32)), style: ParagraphStyle());
+            columns.Paragraph(p => p.AddText(Markers("Prelude", 32)), style: ParagraphStyle());
             if (kind == "heading") columns.H1("Marker001", style: new PdfHeadingStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             });
             else AddKeptContent(columns, kind, 4);
             int count = kind == "heading" ? 9 : 6;
-            columns.AddParagraph(p => p.AddText(Markers("Body", count)), style: ParagraphStyle());
+            columns.Paragraph(p => p.AddText(Markers("Body", count)), style: ParagraphStyle());
         }, ColumnOptions()).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);
@@ -135,14 +135,14 @@ public sealed class PdfColumnStartContinuationTests {
     private static void AddKeptContent(PdfContentBuilder content, string kind, int count) {
         if (kind == "paragraph") {
             var style = ParagraphStyle(); style.KeepTogether = true;
-            content.AddParagraph(p => p.AddText(Markers("Marker", count)), style: style);
-        } else if (kind == "list") content.AddNumberedList(Enumerable.Range(1, count)
+            content.Paragraph(p => p.AddText(Markers("Marker", count)), style: style);
+        } else if (kind == "list") content.NumberedList(Enumerable.Range(1, count)
             .Select(index => new PdfListItem($"Marker{index:D3}")), style: new PdfListStyle {
                 LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true
             });
-        else if (kind == "panel") content.Panel(panel => panel.AddParagraph(p => p.AddText(Markers("Marker", count)), style: ParagraphStyle()),
+        else if (kind == "panel") content.Panel(panel => panel.Paragraph(p => p.AddText(Markers("Marker", count)), style: ParagraphStyle()),
             new PdfPanelStyle { PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
-        else content.Flow(flow => flow.AddParagraph(p => p.AddText(Markers("Marker", count)), style: ParagraphStyle()),
+        else content.Flow(flow => flow.Paragraph(p => p.AddText(Markers("Marker", count)), style: ParagraphStyle()),
             new PdfFlowOptions { KeepTogether = true });
     }
 

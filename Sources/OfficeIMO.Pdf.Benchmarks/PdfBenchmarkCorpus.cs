@@ -78,10 +78,10 @@ internal static class PdfBenchmarkCorpus {
                 string[] boundaryItems = CreateBoundaryItems(page, page % 2 == 0 ? 6 : 5);
                 content
                     .H1("Operational report " + page)
-                    .AddParagraph(paragraph => paragraph.AddText(
+                    .Paragraph(paragraph => paragraph.AddText(
                     "This deterministic page exercises parsing, text extraction, inspection, diagnostics, " +
                     "stream decoding, page-tree traversal, vector projection, image reuse, and managed rendering."))
-                    .AddTable(new[] {
+                    .Table(new[] {
                         new[] { "Metric", "Value", "Status" },
                         new[] { "Documents", (page * 37).ToString(), "Healthy" },
                         new[] { "Rules", (page * 11).ToString(), "Reviewed" },
@@ -89,18 +89,18 @@ internal static class PdfBenchmarkCorpus {
                         new[] { "Long value", "Wrapping content for table layout and width measurement on page " + page, "Measured" },
                         new[] { "Boundary", boundaryItems.Length.ToString(), "Validated" }
                     })
-                    .AddList(boundaryItems)
+                    .List(boundaryItems)
                     .Row(row => row
                         .Gap(global::OfficeIMO.OfficeLength.Points(12))
-                        .PercentColumn(50, column => column.AddNumberedList(boundaryItems.Take(3)))
-                        .PercentColumn(50, column => column.AddList(boundaryItems.Skip(2).Take(3))))
+                        .PercentColumn(50, column => column.NumberedList(boundaryItems.Take(3)))
+                        .PercentColumn(50, column => column.List(boundaryItems.Skip(2).Take(3))))
                     .Rectangle(
                         global::OfficeIMO.OfficeLength.Points(180),
                         global::OfficeIMO.OfficeLength.Points(24),
                         strokeColor: global::OfficeIMO.OfficeColor.FromRgb(0, 64, 128),
                         strokeWidth: global::OfficeIMO.OfficeLength.Points(1.5),
                         fillColor: global::OfficeIMO.OfficeColor.FromRgb(220, 240, 252))
-                    .AddImage(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic benchmark image");
+                    .Image(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic benchmark image");
                 if (page < PageCount) {
                     content.PageBreak();
                 }
@@ -137,7 +137,7 @@ internal static class PdfBenchmarkCorpus {
             for (int page = 1; page <= PageCount; page++) {
                 content.H1("Shaped report " + page);
                 for (int paragraph = 0; paragraph < 12; paragraph++) {
-                    content.AddParagraph(builder => builder.AddText(shapedText));
+                    content.Paragraph(builder => builder.AddText(shapedText));
                 }
                 if (page < PageCount) {
                     content.PageBreak();
