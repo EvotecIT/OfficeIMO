@@ -17,7 +17,7 @@ internal static class YamlSerializationErrors {
     public static YamlException UnexpectedEnd(YamlEventCursor cursor) =>
         new YamlException(YamlErrorCodes.UnexpectedToken, "The YAML input ended inside a node.", cursor.Position);
 
-    public static YamlException MissingRequired(YamlPosition position, YamlReadState state, Type type, string key) =>
+    public static YamlException MissingRequired(OfficeTextPosition position, YamlReadState state, Type type, string key) =>
         new YamlException(YamlErrorCodes.MissingRequiredMember,
             "The mapping for " + TypeName(type) + At(state) + " has no '" + key + "' key, which is required.", position);
 

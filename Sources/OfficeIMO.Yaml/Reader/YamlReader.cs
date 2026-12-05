@@ -54,7 +54,7 @@ public sealed partial class YamlReader : IDisposable {
         if (MemoryMarshal.TryGetString(yaml, out string? text, out int start, out int length) && start == 0 && length == text.Length) _string = text;
         if (_options.MaxInputBytes is long max && yaml.Length > max) {
             _c.Release();
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), max, new YamlPosition(max, 0, 0));
+            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 
@@ -110,13 +110,13 @@ public sealed partial class YamlReader : IDisposable {
     public bool IsStripped => _event.Stripped;
 
     /// <summary>Gets where the current event starts. Node events start at their first property (anchor or tag).</summary>
-    public YamlPosition Start => new YamlPosition(_event.Start, _event.StartLine + 1, _event.StartColumn + 1);
+    public OfficeTextPosition Start => new OfficeTextPosition(_event.Start, _event.StartLine + 1, _event.StartColumn + 1);
 
     /// <summary>
     /// Gets where the current event ends. Block collection ends are zero-width at the end of their last content;
     /// empty scalars are zero-width where the omitted node would be.
     /// </summary>
-    public YamlPosition End => new YamlPosition(_event.End, _event.EndLine + 1, _event.EndColumn + 1);
+    public OfficeTextPosition End => new OfficeTextPosition(_event.End, _event.EndLine + 1, _event.EndColumn + 1);
 
     /// <summary>
     /// Gets the raw source of the current value without decoding: a scalar's text between its quotes (escapes intact)

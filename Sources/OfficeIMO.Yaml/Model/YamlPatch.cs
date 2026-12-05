@@ -70,7 +70,7 @@ internal sealed class YamlPatch {
 
     private static Func<YamlDocument, YamlPatchReport>? PrepareMergePatch(YamlDocument document, YamlDocument patch) {
         RequireSeparatePatch(document, patch);
-        if (patch.Documents.Count > 1) throw new YamlPatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
+        if (patch.Documents.Count > 1) throw new OfficePatchException(-1, null, "A merge patch is one document; this one has " + patch.Documents.Count.ToString(CultureInfo.InvariantCulture) + ".", null);
         // An empty stream (an empty values file) changes nothing; a document holding null replaces the target with null.
         if (patch.Documents.Count == 0) return null;
         YamlNode value = patch.Documents[0].Root;
@@ -79,7 +79,7 @@ internal sealed class YamlPatch {
             try {
                 run.MergePatch(value);
             } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
-                throw new YamlPatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
+                throw new OfficePatchException(-1, null, "The merge patch cannot be applied: " + exception.Message, exception);
             }
             return run.Report();
         };
@@ -130,15 +130,15 @@ internal sealed class YamlPatch {
 
     private static List<Operation> ReadOperations(YamlDocument patch) {
         if (patch.Documents.Count != 1 || patch.Documents[0].Root.Resolved is not YamlSequence list) {
-            throw new YamlPatchException(-1, null, "A JSON Patch is one document holding an array of operations.", null);
+            throw new OfficePatchException(-1, null, "A JSON Patch is one document holding an array of operations.", null);
         }
         var operations = new List<Operation>(list._count);
         for (int i = 0; i < list._count; i++) {
-            if (list.ItemAt(i).Resolved is not YamlMapping item) throw new YamlPatchException(i, null, "The operation is not an object.", null);
+            if (list.ItemAt(i).Resolved is not YamlMapping item) throw new OfficePatchException(i, null, "The operation is not an object.", null);
             string name = Member(item, "op", i, null);
             string path = Member(item, "path", i, null);
             if (!JsonPatchOperations.TryParse(name, out JsonPatchOperationKind kind)) {
-                throw new YamlPatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
+                throw new OfficePatchException(i, path, "'" + name + "' is not an operation; use add, remove, replace, move, copy or test.", null);
             }
             var operation = new Operation(i, kind, path, Pointer(path, i, path));
             if (JsonPatchOperations.NeedsFrom(kind)) {
@@ -146,7 +146,7 @@ internal sealed class YamlPatch {
                 operation.From = Pointer(from, i, path);
             }
             if (JsonPatchOperations.NeedsValue(kind)) {
-                if (!item.TryGetValue("value", out YamlNode? value)) throw new YamlPatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
+                if (!item.TryGetValue("value", out YamlNode? value)) throw new OfficePatchException(i, path, "The '" + name + "' operation has no 'value' member.", null);
                 operation.Value = value;
             }
             operations.Add(operation);
@@ -155,13 +155,13 @@ internal sealed class YamlPatch {
     }
 
     private static string Member(YamlMapping item, string name, int index, string? path) {
-        if (!item.TryGetValue(name, out YamlNode? node)) throw new YamlPatchException(index, path, "The operation has no '" + name + "' member.", null);
+        if (!item.TryGetValue(name, out YamlNode? node)) throw new OfficePatchException(index, path, "The operation has no '" + name + "' member.", null);
         if (node!.Resolved is YamlScalar scalar && scalar.TryGetKind(out YamlScalarKind kind) && kind == YamlScalarKind.String) return scalar.Value;
-        throw new YamlPatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
+        throw new OfficePatchException(index, path, "The operation's '" + name + "' member is not a string.", null);
     }
 
     private static string[] Pointer(string pointer, int index, string path) =>
-        JsonPointer.Parse(pointer, out string? error) ?? throw new YamlPatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
+        JsonPointer.Parse(pointer, out string? error) ?? throw new OfficePatchException(index, path, "'" + pointer + "' is not a JSON Pointer: " + error + ".", null);
 
     // ------------------------------------------------------------------ applying a JSON Patch
 
@@ -464,6 +464,6 @@ internal sealed class YamlPatch {
         return pointer.ToString();
     }
 
-    private static YamlPatchException Fail(Operation operation, string message, Exception? inner = null) =>
-        inner as YamlPatchException ?? new YamlPatchException(operation.Index, operation.Path, message, inner);
+    private static OfficePatchException Fail(Operation operation, string message, Exception? inner = null) =>
+        inner as OfficePatchException ?? new OfficePatchException(operation.Index, operation.Path, message, inner);
 }

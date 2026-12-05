@@ -351,7 +351,7 @@ internal sealed class YamlTreeBuilder {
 
     private static long Saturate(long value) => value > ExpansionCap ? ExpansionCap : value;
 
-    private static YamlPosition Position(in YamlEvent ev) => new YamlPosition(ev.Start, ev.StartLine + 1, ev.StartColumn + 1);
+    private static OfficeTextPosition Position(in YamlEvent ev) => new OfficeTextPosition(ev.Start, ev.StartLine + 1, ev.StartColumn + 1);
 
     /// <summary>
     /// Finds keys that are equal as YAML values (specification section 3.2.1.3). Each key gets an identity: its decoded
@@ -559,7 +559,7 @@ internal sealed class YamlTreeBuilder {
             int key = _keys[first + i].Record;
             if (_table.Records[key].Kind != YamlRecordKind.Scalar || !IsMergeKey(key)) continue;
             _noteMergeKeys = false;
-            YamlPosition position = _document.FindPosition(_table.Records[key].Start);
+            OfficeTextPosition position = _document.FindPosition(_table.Records[key].Start);
             _document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlMergeKeyWithoutDirective, OfficeDiagnosticSeverity.Information,
                 "The document uses '<<' merge keys, such as the one at " + position + ", without a %YAML 1.1 directive; they were resolved as YAML 1.1 and common tools resolve them. Load with Strict to read '<<' as an ordinary key.",
                 position.ToString(), "YAML"));
@@ -572,7 +572,7 @@ internal sealed class YamlTreeBuilder {
         ref YamlNodeRecord r = ref _table.Records[key];
         string text = _table.Records[resolved].Kind == YamlRecordKind.Scalar ? _table.Value(resolved) : _source.Substring(r.Start, r.End - r.Start);
         if (text.Length > 64) text = text.Substring(0, 61) + "...";
-        YamlPosition position = _document.GetPosition(r.Start);
+        OfficeTextPosition position = _document.GetPosition(r.Start);
         string message = "The mapping key '" + text + "' at " + position + " repeats the key at " + _document.GetPosition(_table.Records[first].Start) + ".";
         if (_options.EffectiveDuplicateKeys == YamlDuplicateKeyPolicy.Error) throw new YamlException(YamlErrorCodes.DuplicateKey, message, position);
         _document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlDuplicateKey, OfficeDiagnosticSeverity.Warning,

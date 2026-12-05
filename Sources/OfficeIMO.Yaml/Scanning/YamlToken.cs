@@ -118,7 +118,7 @@ internal readonly struct YamlLenientFinding {
     /// <summary>Zero-based column.</summary>
     public int Column { get; }
 
-    public YamlPosition Position => new YamlPosition(Offset, Line + 1, Column + 1);
+    public OfficeTextPosition Position => new OfficeTextPosition(Offset, Line + 1, Column + 1);
 
     /// <summary>Describes the finding without a source excerpt.</summary>
     public string Message => Kind == YamlLenientKind.FlowLine

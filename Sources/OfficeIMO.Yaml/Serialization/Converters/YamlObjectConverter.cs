@@ -3,7 +3,7 @@ namespace OfficeIMO.Yaml;
 /// <summary>Reads the entries of an object mapping after its start event, for a polymorphic base that consumed the start.</summary>
 internal interface IYamlObjectConverter {
     /// <summary>Reads the remaining entries of a mapping whose start (and possibly some entries) the caller has read.</summary>
-    object ReadBody(YamlEventCursor cursor, YamlReadState state, YamlPosition start);
+    object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start);
 
     /// <summary>Gets whether the object has a property written under <paramref name="name"/>.</summary>
     bool HasProperty(string name);
@@ -128,7 +128,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
         return (T)ReadBody(cursor, state, cursor.Position);
     }
 
-    public object ReadBody(YamlEventCursor cursor, YamlReadState state, YamlPosition start) {
+    public object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start) {
         if (!CanCreate) {
             throw new NotSupportedException("The type " + YamlSerializationErrors.TypeName(typeof(T))
                 + " cannot be created: it needs a public parameterless constructor, a single public constructor or one marked [OfficeConstructor].");
@@ -173,7 +173,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
         return owner;
     }
 
-    private void CheckRequired(YamlReadState state, Span<byte> flags, YamlPosition start) {
+    private void CheckRequired(YamlReadState state, Span<byte> flags, OfficeTextPosition start) {
         for (int i = 0; i < _properties.Length; i++) {
             if (_properties[i].IsRequired && flags[i] == Unset) throw YamlSerializationErrors.MissingRequired(start, state, typeof(T), _properties[i].Name);
         }
@@ -365,7 +365,7 @@ internal sealed class YamlPolymorphicConverter<T> : YamlConverter<T> {
     }
 
     private T ReadWithProperty(YamlEventCursor cursor, YamlReadState state) {
-        YamlPosition start = cursor.Position;
+        OfficeTextPosition start = cursor.Position;
         string propertyName = _propertyName!;
         YamlRecording capture = cursor.BeginCapture();
         string? discriminator = null;

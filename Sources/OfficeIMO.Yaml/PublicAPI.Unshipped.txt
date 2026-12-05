@@ -61,7 +61,6 @@ OfficeIMO.Yaml.YamlLintFinding.Column.get -> int
 OfficeIMO.Yaml.YamlLintFinding.Fix.get -> OfficeIMO.Yaml.YamlLintFix?
 OfficeIMO.Yaml.YamlLintFinding.Line.get -> int
 OfficeIMO.Yaml.YamlLintFinding.Message.get -> string!
-OfficeIMO.Yaml.YamlLintFinding.Position.get -> OfficeIMO.Yaml.YamlPosition
 OfficeIMO.Yaml.YamlLintFinding.RuleId.get -> string!
 OfficeIMO.Yaml.YamlLintFinding.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Yaml.YamlLintFix
@@ -341,9 +340,6 @@ OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(OfficeIMO.Yaml.YamlDocument! patch)
 OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(string! patch) -> string!
 OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> string!
 OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(string! patch) -> string!
-OfficeIMO.Yaml.YamlPatchException
-OfficeIMO.Yaml.YamlPatchException.OperationIndex.get -> int
-OfficeIMO.Yaml.YamlPatchException.Path.get -> string?
 OfficeIMO.Yaml.YamlPatchReport
 OfficeIMO.Yaml.YamlPatchReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Yaml.YamlPatchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
@@ -356,3 +352,9 @@ OfficeIMO.Yaml.YamlDocumentPart.ToJsonData() -> OfficeIMO.Json.JsonData!
 OfficeIMO.Yaml.YamlDocumentPart.Validate(OfficeIMO.Json.JsonSchema! schema) -> OfficeIMO.Json.JsonSchemaValidationResult!
 OfficeIMO.Yaml.YamlNode.ToJsonData() -> OfficeIMO.Json.JsonData!
 OfficeIMO.Yaml.YamlNode.TryProjectJson(out OfficeIMO.Json.JsonData? value, out OfficeIMO.Json.JsonSchemaFinding? finding) -> bool
+OfficeIMO.Yaml.YamlException.Position.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlLintFinding.Position.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlNode.End.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlNode.Start.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlReader.End.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlReader.Start.get -> OfficeIMO.OfficeTextPosition

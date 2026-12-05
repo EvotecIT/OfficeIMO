@@ -3,7 +3,7 @@ using Microsoft.Extensions.Configuration;
 namespace OfficeIMO.Toml.Configuration;
 
 /// <summary>A TOML file as an <see cref="IConfigurationSource"/>.</summary>
-public class TomlConfigurationSource : FileConfigurationSource {
+public sealed class TomlConfigurationSource : FileConfigurationSource {
     /// <summary>Builds the <see cref="TomlConfigurationProvider"/> for this source.</summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
     /// <returns>A <see cref="TomlConfigurationProvider"/>.</returns>
@@ -18,7 +18,7 @@ public class TomlConfigurationSource : FileConfigurationSource {
 /// joined with <c>:</c>; strings keep their decoded text, numbers and booleans their invariant spelling, and date-times
 /// become ISO 8601.
 /// </summary>
-public class TomlConfigurationProvider : FileConfigurationProvider {
+public sealed class TomlConfigurationProvider : FileConfigurationProvider {
     /// <summary>Initializes a new instance with the specified source.</summary>
     /// <param name="source">The source settings.</param>
     public TomlConfigurationProvider(TomlConfigurationSource source) : base(source) { }

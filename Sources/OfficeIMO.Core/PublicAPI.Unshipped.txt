@@ -1553,3 +1553,18 @@ static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeFrames(System.Collection
 *REMOVED*static OfficeIMO.Drawing.OfficeTextBlockRenderPlan.CreateStackedTextBlockFromRectangle(string? text, double fontSize, double left, double top, double width, double height, System.Func<string?, double, double>! measure, OfficeIMO.Drawing.OfficeTextAlignment horizontalAlignment = OfficeIMO.Drawing.OfficeTextAlignment.Center, OfficeIMO.Drawing.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.Drawing.OfficeTextVerticalAlignment.Top, double lineHeightFactor = 1.2, double minimumFontSize = 5, bool shrinkToFit = false) -> OfficeIMO.Drawing.OfficeTextBlockRenderPlan!
 *REMOVED*static OfficeIMO.Drawing.OfficeTextBlockRenderPlan.CreateTextBlockFromRectangle(string? text, double fontSize, double left, double top, double width, double height, System.Func<string?, double, double>! measure, OfficeIMO.Drawing.OfficeTextAlignment horizontalAlignment = OfficeIMO.Drawing.OfficeTextAlignment.Left, OfficeIMO.Drawing.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.Drawing.OfficeTextVerticalAlignment.Top, double lineHeightFactor = 1.2, double minimumFontSize = 5, bool wrap = false, bool forceSingleLine = false, bool shrinkToFit = false) -> OfficeIMO.Drawing.OfficeTextBlockRenderPlan!
 *REMOVED*static OfficeIMO.Drawing.OfficeTextBlockRenderPlan.CreateTextBlockFromRectangle(string? text, double fontSize, double left, double top, double width, double height, System.Func<string?, double, double>! measure, OfficeIMO.Drawing.OfficeTextAlignment horizontalAlignment, OfficeIMO.Drawing.OfficeTextVerticalAlignment verticalAlignment, double lineHeightFactor, double minimumFontSize, bool wrap, bool forceSingleLine, bool shrinkToFit, OfficeIMO.Drawing.OfficeTextOverflowBehavior overflowBehavior) -> OfficeIMO.Drawing.OfficeTextBlockRenderPlan!
+OfficeIMO.OfficePatchException
+OfficeIMO.OfficePatchException.OperationIndex.get -> int
+OfficeIMO.OfficePatchException.Path.get -> string?
+OfficeIMO.OfficeTextPosition
+OfficeIMO.OfficeTextPosition.Column.get -> int
+OfficeIMO.OfficeTextPosition.Equals(OfficeIMO.OfficeTextPosition other) -> bool
+OfficeIMO.OfficeTextPosition.Line.get -> int
+OfficeIMO.OfficeTextPosition.OfficeTextPosition() -> void
+OfficeIMO.OfficeTextPosition.OfficeTextPosition(long offset, int line, int column) -> void
+OfficeIMO.OfficeTextPosition.Offset.get -> long
+override OfficeIMO.OfficeTextPosition.Equals(object? obj) -> bool
+override OfficeIMO.OfficeTextPosition.GetHashCode() -> int
+override OfficeIMO.OfficeTextPosition.ToString() -> string!
+static OfficeIMO.OfficeTextPosition.operator !=(OfficeIMO.OfficeTextPosition left, OfficeIMO.OfficeTextPosition right) -> bool
+static OfficeIMO.OfficeTextPosition.operator ==(OfficeIMO.OfficeTextPosition left, OfficeIMO.OfficeTextPosition right) -> bool

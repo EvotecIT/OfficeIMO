@@ -70,7 +70,7 @@ in the result must validate before the command prints or writes the patch.
         } catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
-        } catch (Exception exception) when (exception is YamlPatchException or TomlPatchException) {
+        } catch (Exception exception) when (exception is OfficePatchException or OfficePatchException) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         } catch (Exception exception) when (exception is YamlException or TomlException or JsonSchemaException

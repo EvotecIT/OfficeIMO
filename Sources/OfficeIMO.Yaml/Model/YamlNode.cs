@@ -101,20 +101,20 @@ public abstract class YamlNode {
     /// <summary>
     /// Gets where the node starts in the loaded source, with its offset and one-based line and column: its first property
     /// (anchor or tag) when present, otherwise its content. Nodes whose content comes from editing (created, re-valued
-    /// or moved) have no source position and return the default value, whose <see cref="YamlPosition.Line"/> is 0.
+    /// or moved) have no source position and return the default value, whose <see cref="OfficeTextPosition.Line"/> is 0.
     /// </summary>
     /// <remarks>
     /// Positions refer to the text as loaded; edits elsewhere never shift them. The first position read builds the
     /// document's line table once; nodes store only offsets. <see cref="IsModified"/> tells whether the node's text in
     /// a save would still be the text at this position.
     /// </remarks>
-    public YamlPosition Start => HasSourceSpan ? _part!._document.GetPosition(_start) : default;
+    public OfficeTextPosition Start => HasSourceSpan ? _part!._document.GetPosition(_start) : default;
 
     /// <summary>
     /// Gets where the node ends in the loaded source. A block collection ends where its last content ends; an empty node
     /// is zero-width at the point where the omitted node would be. Nodes created by editing return the default value.
     /// </summary>
-    public YamlPosition End => HasSourceSpan ? _part!._document.GetPosition(_end) : default;
+    public OfficeTextPosition End => HasSourceSpan ? _part!._document.GetPosition(_end) : default;
 
     /// <summary>
     /// Gets whether editing changed the node or anything inside it since the document was loaded: its value, anchor,

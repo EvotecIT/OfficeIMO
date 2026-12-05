@@ -72,7 +72,7 @@ public class TomlPatchTests {
         Assert.Equal(new[] { "package[1]" }, report.Added);
 
         using TomlDocument document = TomlDocument.Parse(Toml);
-        TomlPatchException exception = Assert.Throws<TomlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "add", "path": "/package/0", "value": { "name": "first" } } ]"""));
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "add", "path": "/package/0", "value": { "name": "first" } } ]"""));
         Assert.Contains("appended", exception.Message);
     }
 
@@ -108,7 +108,7 @@ public class TomlPatchTests {
         const string Toml = "name = \"demo\" # the name\nversion = \"1\"\ntags = [\"a\"]\n";
         using TomlDocument document = TomlDocument.Parse(Toml);
 
-        TomlPatchException exception = Assert.Throws<TomlPatchException>(() => document.ApplyJsonPatch(patch));
+        OfficePatchException exception = Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch(patch));
 
         Assert.Equal(failedOperation, exception.OperationIndex);
         Assert.Equal(Toml, document.ToString());
@@ -133,7 +133,7 @@ public class TomlPatchTests {
     public void RejectsMissingParentsInexactNumbersAndOverflow(string patch) {
         const string Toml = "n = 9007199254740993\n";
         using TomlDocument document = TomlDocument.Parse(Toml);
-        Assert.Throws<TomlPatchException>(() => document.ApplyJsonPatch(patch));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch(patch));
         Assert.Equal(Toml, document.ToString());
         document.ApplyJsonPatch("""[ { "op": "test", "path": "/n", "value": 9007199254740993 } ]""");
     }
@@ -172,7 +172,7 @@ public class TomlPatchTests {
     public void AMergePatchThatTomlCannotHoldFails(string patch) {
         const string Toml = "a = 1\n";
         using TomlDocument document = TomlDocument.Parse(Toml);
-        Assert.Throws<TomlPatchException>(() => document.ApplyMergePatch(patch));
+        Assert.Throws<OfficePatchException>(() => document.ApplyMergePatch(patch));
         Assert.Equal(Toml, document.ToString());
     }
 
@@ -182,7 +182,7 @@ public class TomlPatchTests {
         using TomlDocument document = TomlDocument.Parse("version = 1\n");
         document.Root.AddTableArray("pending");
 
-        Assert.Throws<TomlPatchException>(() => document.ApplyJsonPatch("""[ { "op": "replace", "path": "/version", "value": 2 }, { "op": "test", "path": "", "value": { "version": 2 } } ]"""));
+        Assert.Throws<OfficePatchException>(() => document.ApplyJsonPatch("""[ { "op": "replace", "path": "/version", "value": 2 }, { "op": "test", "path": "", "value": { "version": 2 } } ]"""));
 
         Assert.Equal(1, document.Select("version")!.GetValue<int>());
     }
@@ -194,7 +194,7 @@ public class TomlPatchTests {
         TomlTableArray pending = document.Root.AddTableArray("pending");
 
         Assert.Empty(document.PreviewJsonPatch("""[{"op":"test","path":"/pending","value":[]}]"""));
-        TomlPatchException error = Assert.Throws<TomlPatchException>(() => document.PreviewJsonPatch("""
+        OfficePatchException error = Assert.Throws<OfficePatchException>(() => document.PreviewJsonPatch("""
             [{"op":"replace","path":"/version","value":2},{"op":"test","path":"","value":{"version":2}}]
             """));
         Assert.Equal(1, error.OperationIndex);
@@ -210,7 +210,7 @@ public class TomlPatchTests {
     [InlineData("\\uD800\\u0041")]
     public void UnpairedSurrogateEscapesAreRejected(string escape) {
         using TomlDocument document = TomlDocument.Parse("a = 1\n");
-        Assert.Throws<TomlPatchException>(() => document.ApplyMergePatch("{ \"s\": \"" + escape + "\" }"));
+        Assert.Throws<OfficePatchException>(() => document.ApplyMergePatch("{ \"s\": \"" + escape + "\" }"));
         Assert.Equal("a = 1\n", document.ToString());
 
         document.ApplyMergePatch("{ \"s\": \"\\uD83D\\uDE00\" }");

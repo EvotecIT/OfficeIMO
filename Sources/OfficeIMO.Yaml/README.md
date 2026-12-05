@@ -1,6 +1,6 @@
 # OfficeIMO.Yaml
 
-OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2, .NET 8 and .NET 10.
+OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `YamlDocument`, a lossless document model you can edit, `YamlReader`, a forward-only pull reader, `YamlWriter`, a forward-only emitter, and `YamlSerializer`, which converts objects with generated or reflection metadata.
 
@@ -159,7 +159,7 @@ deployment.Save();
 
 `ApplyJsonPatch` applies an [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patch (`add`, `remove`, `replace`, `move`, `copy`, `test`) and `ApplyMergePatch` an [RFC 7386](https://www.rfc-editor.org/rfc/rfc7386) merge patch. Both take JSON text, YAML text or a loaded `YamlDocument`, address the first document of the stream with [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) pointers, and go through the editing operations, so only the patched lines change.
 
-- **All or nothing**: a failed `test`, a pointer to nothing, a malformed operation or an edit the model refuses throws `YamlPatchException` (with `OperationIndex` and `Path`), and the document is unchanged.
+- **All or nothing**: a failed `test`, a pointer to nothing, a malformed operation or an edit the model refuses throws `OfficePatchException` (with `OperationIndex` and `Path`), and the document is unchanged.
 - **Values** are copied as their typed view: aliases expanded, `<<` merges flattened, anchors left out, so a JSON patch and the same patch written in YAML do the same thing. New collections take block layout and strings the document's quoting; `move` keeps the moved node's comments and spelling. `test` compares as JSON: mappings regardless of key order, numbers by value.
 - **Aliases and merge keys**: pointers follow aliases and the keys `<<` merges provide. A patch through an alias edits the anchored node and is reported. Setting a key that only a merge provides adds an entry of its own; removing one (or a merge patch null for one) fails, because merged mappings are never edited. Removing or replacing a node that aliases use fails, and so does a `move` that would put an alias before its anchor.
 - **Merge patch** merges as `Merge` does with `NullRemovesKey`: an equal value keeps its spelling and a replaced sequence changes only the items that differ.

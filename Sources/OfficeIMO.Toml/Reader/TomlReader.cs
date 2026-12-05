@@ -90,7 +90,7 @@ public sealed partial class TomlReader : IDisposable {
         _options = options ?? new TomlReaderOptions();
         _cancellationToken = cancellationToken;
         if (_options.MaxInputBytes is long max && toml.Length > max) {
-            throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), max, new TomlPosition(max, 0, 0));
+            throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), max, new OfficeTextPosition(max, 0, 0));
         }
     }
 
@@ -140,10 +140,10 @@ public sealed partial class TomlReader : IDisposable {
     public int Depth => _tokenType is TomlTokenType.StartArray or TomlTokenType.StartInlineTable ? _depth - 1 : _depth;
 
     /// <summary>Gets where the current token starts.</summary>
-    public TomlPosition Start => new TomlPosition((long)_base + _tokenStart, _startLine, _startColumn);
+    public OfficeTextPosition Start => new OfficeTextPosition((long)_base + _tokenStart, _startLine, _startColumn);
 
     /// <summary>Gets where the current token ends (exclusive).</summary>
-    public TomlPosition End => new TomlPosition((long)_base + _tokenEnd, _endLine, _endColumn);
+    public OfficeTextPosition End => new OfficeTextPosition((long)_base + _tokenEnd, _endLine, _endColumn);
 
     /// <summary>
     /// Gets the current token's source text: a key or string with its quotes, a number, date-time or boolean as written,
@@ -494,9 +494,9 @@ public sealed partial class TomlReader : IDisposable {
     }
 
     /// <summary>Returns the position of a buffer offset on the current line.</summary>
-    internal TomlPosition Position(int offset) => Position(offset, _line, _lineStart);
+    internal OfficeTextPosition Position(int offset) => Position(offset, _line, _lineStart);
 
-    private TomlPosition Position(int offset, int line, int lineStart) => new TomlPosition((long)_base + offset, line, offset - lineStart + 1);
+    private OfficeTextPosition Position(int offset, int line, int lineStart) => new OfficeTextPosition((long)_base + offset, line, offset - lineStart + 1);
 
     private TomlException Error(string code, string message, int offset) => new TomlException(code, message, Position(offset));
 
@@ -540,7 +540,7 @@ public sealed partial class TomlReader : IDisposable {
             }
             _length += read;
             if (_source.Consumed > _maxInput) {
-                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _maxInput, new TomlPosition(_maxInput, 0, 0));
+                throw new TomlLimitExceededException(nameof(TomlReaderOptions.MaxInputBytes), _maxInput, new OfficeTextPosition(_maxInput, 0, 0));
             }
             if ((long)_base + _length >= int.MaxValue - 1) {
                 throw new TomlLimitExceededException("MaxInputLength", int.MaxValue - 1, Position(_pos));

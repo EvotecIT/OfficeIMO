@@ -69,10 +69,10 @@ public abstract class TomlNode {
     public string? Key => _key;
 
     /// <summary>Gets where the node starts in the loaded text: its value, or the <c>[</c> of a header. Nodes added by editing have the default position.</summary>
-    public TomlPosition Start => _start < 0 ? default : _document.GetPosition(_start);
+    public OfficeTextPosition Start => _start < 0 ? default : _document.GetPosition(_start);
 
     /// <summary>Gets where the node ends (exclusive) in the loaded text. Nodes added by editing have the default position.</summary>
-    public TomlPosition End => _end < 0 ? default : _document.GetPosition(_end);
+    public OfficeTextPosition End => _end < 0 ? default : _document.GetPosition(_end);
 
     /// <summary>
     /// Gets where the node's key starts in the loaded text: its segment of the key/value pair or <c>[header]</c> that
@@ -80,10 +80,10 @@ public abstract class TomlNode {
     /// headers, its segment of the first such key. Quoted keys include their quotes. The root, array items, tables of an
     /// array of tables and nodes added by editing have the default position.
     /// </summary>
-    public TomlPosition KeyStart => TomlKeyLocator.TryFind(this, out int start, out _) ? _document.GetPosition(start) : default;
+    public OfficeTextPosition KeyStart => TomlKeyLocator.TryFind(this, out int start, out _) ? _document.GetPosition(start) : default;
 
     /// <summary>Gets where the node's key ends (exclusive) in the loaded text; see <see cref="KeyStart"/>.</summary>
-    public TomlPosition KeyEnd => TomlKeyLocator.TryFind(this, out _, out int end) ? _document.GetPosition(end) : default;
+    public OfficeTextPosition KeyEnd => TomlKeyLocator.TryFind(this, out _, out int end) ? _document.GetPosition(end) : default;
 
     internal bool IsSource => _start >= 0;
 

@@ -1,12 +1,14 @@
-namespace OfficeIMO.Toml;
+using System.Globalization;
+
+namespace OfficeIMO;
 
 /// <summary>
-/// Raised when a JSON Patch or JSON Merge Patch cannot be applied: the patch is not valid JSON or is malformed, a
-/// <c>test</c> fails, a pointer addresses nothing, a value is null (TOML has none), or the document refuses an edit. The
-/// document is unchanged when it is raised.
+/// Raised when a JSON Patch or JSON Merge Patch cannot be applied to a structured document such as YAML or TOML: the
+/// patch is malformed, a <c>test</c> fails, a pointer addresses nothing, or the document refuses an edit. The document
+/// is unchanged when it is raised.
 /// </summary>
-public sealed class TomlPatchException : Exception {
-    internal TomlPatchException(int operationIndex, string? path, string message, Exception? innerException)
+public sealed class OfficePatchException : Exception {
+    internal OfficePatchException(int operationIndex, string? path, string message, Exception? innerException)
         : base(operationIndex < 0 ? message : "Patch operation " + operationIndex.ToString(CultureInfo.InvariantCulture) + (path is null ? string.Empty : " at '" + path + "'") + " failed: " + message, innerException) {
         OperationIndex = operationIndex;
         Path = path;

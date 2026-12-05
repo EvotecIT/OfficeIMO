@@ -65,7 +65,7 @@ public sealed partial class YamlReader {
     }
 
     private YamlException ParseError(string code, string message, in YamlToken token) =>
-        new YamlException(code, message, new YamlPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
+        new YamlException(code, message, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
 
     /// <summary>Produces the next event. The state machine keeps its own stack, so nesting never recurses.</summary>
     private void ParseEvent(ref YamlScanner scanner, out YamlEvent ev) {
@@ -553,7 +553,7 @@ public sealed partial class YamlReader {
         }
 
         if (++_depth > _options.MaxDepth) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new YamlPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
+            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
         }
         _state = next;
         ev.Type = type;
@@ -603,7 +603,7 @@ public sealed partial class YamlReader {
 
     private void StartPair(ref YamlEvent ev, in YamlToken token) {
         if (++_depth > _options.MaxDepth) {
-            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new YamlPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
+            throw new YamlLimitExceededException(nameof(YamlReaderOptions.MaxDepth), _options.MaxDepth, new OfficeTextPosition(token.Start, token.StartLine + 1, token.StartColumn + 1));
         }
         ev.Type = YamlTokenType.MappingStart;
         ev.Style = YamlStyle.Flow;
