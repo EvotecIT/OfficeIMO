@@ -2012,11 +2012,7 @@ public sealed partial class PdfReadPage {
         string prefix = FormatTransformPrefix(transform);
         const string Suffix = " Q";
         contentOffset = prefix.Length;
-        var wrapped = new byte[checked(prefix.Length + content.Length + Suffix.Length)];
-        for (int index = 0; index < prefix.Length; index++) wrapped[index] = (byte)prefix[index];
-        Buffer.BlockCopy(content.Bytes!, 0, wrapped, prefix.Length, content.Length);
-        for (int index = 0; index < Suffix.Length; index++) wrapped[prefix.Length + content.Length + index] = (byte)Suffix[index];
-        PdfContentSource source = PdfContentSource.FromBytes(wrapped);
+        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix);
         return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
             IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
             ? source.WithOperationReplay(replay, prefix)
