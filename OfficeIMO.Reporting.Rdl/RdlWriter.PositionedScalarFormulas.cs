@@ -44,6 +44,8 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.FormulaField field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.Field field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
+                ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
+                    predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
                 ReportExpressionDefinition.TextSwitch choice => WriteSwitch(choice),
                 ReportExpressionDefinition.DefaultNumberText number => WriteNumberText(number),
                 _ => throw Unsupported()

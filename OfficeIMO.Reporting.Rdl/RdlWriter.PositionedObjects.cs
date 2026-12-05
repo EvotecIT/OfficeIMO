@@ -288,8 +288,8 @@ internal sealed partial class RdlWriter {
                 ? $"DateTime.MinValue.Add(CDate(Parameters!{parameter}.Value).TimeOfDay)"
                 : $"CDate(Parameters!{parameter}.Value).Date",
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
-            ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.DefaultNumberText or
-                ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
+            ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
+                ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
                 when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,

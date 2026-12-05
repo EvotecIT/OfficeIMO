@@ -18,7 +18,7 @@ internal sealed partial class RdlWriter {
             _token.ThrowIfCancellationRequested();
             if (!seen.Add(node)) {
                 if (!repeated.Add(node)) return true;
-                if (node is ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or
+                if (node is ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.ConditionalText or
                     ReportExpressionDefinition.DefaultNumberText) {
                     shared.Add(node);
                     return true;
@@ -35,6 +35,7 @@ internal sealed partial class RdlWriter {
 
     private static IEnumerable<ReportExpressionDefinition> PositionedScalarChildren(ReportExpressionDefinition node) => node switch {
         ReportExpressionDefinition.TextConcatenation text => text.Terms,
+        ReportExpressionDefinition.ConditionalText text => [text.Test, text.WhenTrue, text.WhenFalse],
         ReportExpressionDefinition.TextSwitch choice when LiteralLookupSelector(choice) is { } lookup => [lookup.Left],
         ReportExpressionDefinition.TextSwitch choice => choice.Cases.SelectMany(item => new[] { item.Test, item.Value }).Append(choice.Fallback),
         ReportExpressionDefinition.DefaultNumberText number => [number.Input],

@@ -64,7 +64,8 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_LIMIT", "Crystal page record", "The RDL page-record source exceeds the expression limit.");
         }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_LIMIT", OfficeDiagnosticSeverity.Information,
-            $"An RDL page record has a {limit}-code-unit budget. The renderer allows three code units for each source text character plus field overhead and reports oversized records as expression errors.",
+            $"An RDL page record has a {limit}-code-unit budget. It counts every referenced field, including those in unselected formula branches, " +
+            "at three code units per source text character plus field overhead. Oversized records raise expression errors.",
             "Crystal page record", lossKind: OfficeConversionLossKind.Omission));
         yield return (name, value);
     }

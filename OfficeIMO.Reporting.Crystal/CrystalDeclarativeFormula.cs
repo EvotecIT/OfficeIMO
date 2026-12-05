@@ -181,9 +181,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var positive = ReadValue(depth + 1);
             var negative = Take(TokenKind.Word, "Else") ? ReadValue(depth + 1) : DefaultConditionalResult(positive.Type);
             Require(positive.Type == negative.Type, "The conditional branches have different types.");
-            var definition = positive.Type == CrystalSavedFieldType.Number && test.Definition is { } predicate &&
+            ReportExpressionDefinition? definition = test.Definition is { } predicate &&
                 positive.Definition is { } whenTrue && negative.Definition is { } whenFalse
-                ? new ReportExpressionDefinition.ConditionalNumber(predicate, whenTrue, whenFalse)
+                ? positive.Type switch {
+                    CrystalSavedFieldType.Number => new ReportExpressionDefinition.ConditionalNumber(predicate, whenTrue, whenFalse),
+                    CrystalSavedFieldType.String => new ReportExpressionDefinition.ConditionalText(predicate, whenTrue, whenFalse),
+                    _ => null
+                }
                 : null;
             return new Operand(positive.Type, test.RequiresDetailRows || positive.RequiresDetailRows || negative.RequiresDetailRows,
                 (scope, token) => test.Evaluate(scope, token) switch {
