@@ -54,8 +54,8 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// A plain, unsigned Transitional workbook loads without opening its full package. The load reads the workbook's
     /// sheet list with the owned package reader. When something needs the workbook model, the document opens the package
-    /// over the same bytes, exactly as the load would have, and works through it from then on. Every such opening is
-    /// recorded in <see cref="DeferredPackageOpenings"/>.
+    /// over the same bytes, exactly as the load would have, and works through it from then on. When
+    /// <see cref="TrackDeferredPackageOpenings"/> is set, every such opening is recorded in <see cref="DeferredPackageOpenings"/>.
     /// </summary>
     public partial class ExcelDocument {
         private static readonly HashSet<string> WorkbookMainContentTypes = new(StringComparer.OrdinalIgnoreCase) {
@@ -79,10 +79,17 @@ namespace OfficeIMO.Excel {
         internal bool IsPackageDeferred => _deferredWorkbook != null;
 
         /// <summary>
-        /// Why the workbook opened its full package after a load that did not need it: one entry per opening, naming the
-        /// member that needed the workbook model. Empty while the workbook works from the bytes it loaded.
+        /// Records why deferred workbooks open their package. Off by default, so normal use captures nothing; tests and
+        /// benchmarks turn it on to check which members need the workbook model.
         /// </summary>
-        public IReadOnlyList<string> DeferredPackageOpenings => _deferredPackageOpenings;
+        internal static bool TrackDeferredPackageOpenings;
+
+        /// <summary>
+        /// Why the workbook opened its full package after a load that did not need it, while
+        /// <see cref="TrackDeferredPackageOpenings"/> is set: one entry per opening, naming the member that needed the
+        /// workbook model. Empty while the workbook works from the bytes it loaded.
+        /// </summary>
+        internal IReadOnlyList<string> DeferredPackageOpenings => _deferredPackageOpenings;
 
         internal void ThrowIfDisposed() {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelDocument));

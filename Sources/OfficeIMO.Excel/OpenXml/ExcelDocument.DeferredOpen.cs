@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
                 BindDeferredSheets(deferred);
                 // A new workbook keeps the save preparation the model gives one it creates, before replay buffers any value.
                 if (_deferredCreated) MarkRequiresSavePreflight();
-                RecordOpenedDeferredPackage(reason ?? DescribePackageCaller(), bytes);
+                RecordOpenedDeferredPackage(TrackDeferredPackageOpenings ? reason ?? DescribePackageCaller() : null, bytes);
                 // Values written before the package opened go through the model now, in the order they were written.
                 ReplayDeferredCellEdits();
             }
