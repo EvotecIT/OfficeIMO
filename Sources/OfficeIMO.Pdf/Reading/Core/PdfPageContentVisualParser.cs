@@ -1442,10 +1442,16 @@ internal static partial class PdfPageContentVisualParser {
             if (!PdfRectanglePathGeometry.IsRectangle(_pathCommands, allowImplicitClose: false,
                 tolerance: requireExactCoordinates ? 0D : 0.001D)) return false;
 
-            double left = _path.Min(point => point.X);
-            double right = _path.Max(point => point.X);
-            double top = _path.Min(point => ToTop(point.Y));
-            double bottom = _path.Max(point => ToTop(point.Y));
+            var horizontalExtent = new PdfDoubleAggregate();
+            var verticalExtent = new PdfDoubleAggregate();
+            for (int i = 0; i < _path.Count; i++) {
+                horizontalExtent.Add(_path[i].X);
+                verticalExtent.Add(ToTop(_path[i].Y));
+            }
+            double left = horizontalExtent.Minimum;
+            double right = horizontalExtent.Maximum;
+            double top = verticalExtent.Minimum;
+            double bottom = verticalExtent.Maximum;
             width = right - left;
             height = bottom - top;
             if (width <= 0D || height <= 0D) {
