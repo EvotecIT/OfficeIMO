@@ -73,10 +73,7 @@ namespace OfficeIMO.Excel {
                     // The inserted columns are usually filled next, so a grid this call reads keeps room for them in each row.
                     _gridLoadRowCellSlack = count <= MaximumInsertedColumnRowSlack ? count : 0;
                     try {
-                        foreach (var item in EnumerateCellCoordinates()) {
-                            gridCells++;
-                            if (item.Column > maximumCellColumn) maximumCellColumn = item.Column;
-                        }
+                        MeasureGridCells(out maximumCellColumn, out gridCells);
                     } finally {
                         _gridLoadRowCellSlack = 0;
                     }
@@ -86,6 +83,36 @@ namespace OfficeIMO.Excel {
                 ApplyColumnMutation(firstColumn, count, deleting, CancellationToken.None);
                 MarkRequiresSavePreparation();
             });
+        }
+
+        /// <summary>
+        /// Counts the cells, stored or DOM, and finds the largest column any of them is at, the way
+        /// <see cref="EnumerateCellCoordinates"/> places them, without building a coordinate for each.
+        /// </summary>
+        private void MeasureGridCells(out int maximumColumn, out int cells) {
+            maximumColumn = 0;
+            cells = 0;
+            ExcelWorksheetGrid? grid = GetOrCreateSheetData();
+            if (grid == null) return;
+            foreach (ExcelGridRow row in grid.Rows) {
+                int compact = 0;
+                int nextColumn = 1;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    int preceding = row.CompactsBefore(cell);
+                    while (compact < preceding) {
+                        int compactColumn = row.CompactCellAt(compact++).Column;
+                        nextColumn = compactColumn + 1;
+                        if (compactColumn > maximumColumn) maximumColumn = compactColumn;
+                    }
+                    int column = ExcelWorksheetCoordinates.GetColumnIndex(cell.Reference, ref nextColumn);
+                    if (column > maximumColumn) maximumColumn = column;
+                }
+                while (compact < row.CompactCount) {
+                    int compactColumn = row.CompactCellAt(compact++).Column;
+                    if (compactColumn > maximumColumn) maximumColumn = compactColumn;
+                }
+                cells += row.CompactCount + row.MarkupCells.Count;
+            }
         }
 
         /// <summary>Plans inside the write lock, because a plan applied at once would otherwise be built and checked twice.</summary>
@@ -248,9 +275,8 @@ namespace OfficeIMO.Excel {
                 foreach (ExcelGridRow row in sheetData.Rows.ToList()) {
                     cancellationToken.ThrowIfCancellationRequested();
                     bool rowChanged = row.ShiftCompactColumns(firstColumn, count, deleting);
-                    List<ExcelGridCell> cells = GetDomCells(row);
                     if (deleting) {
-                        foreach (ExcelGridCell cell in cells) {
+                        foreach (ExcelGridCell cell in GetDomCells(row)) {
                             string? reference = cell.Reference;
                             int column = reference == null ? 0 : GetColumnIndex(reference);
                             if (column >= firstColumn && column <= lastColumn) {
@@ -263,11 +289,13 @@ namespace OfficeIMO.Excel {
                             }
                         }
                     } else {
-                        foreach (ExcelGridCell cell in cells) {
+                        // Moving a cell only rewrites its reference, so the row's cells are walked in place, and each moved
+                        // address is new: the reference cache shared by row edits would only hold them.
+                        foreach (ExcelGridCell cell in row.MarkupCells) {
                             if (cell.Reference is string reference
                                 && ExcelA1.TryParseCellReferenceFast(reference, out int cellRow, out int column)
                                 && column >= firstColumn) {
-                                cell.Reference = GetMovedCellReference(cellRow, checked(column + count));
+                                cell.Reference = ExcelA1.CellReference(cellRow, checked(column + count));
                                 rowChanged = true;
                             }
                         }
