@@ -22,6 +22,9 @@ public sealed class CrystalSavedIndexTests {
         "uevdWC13nsJJjHnwvu9kCDbNyoivbLVH1SnUFxe888jUnpMyCSIorH4KyY2Ny9sGAPCn63fFzV+U5oiMvpCg8AF+PyoJxtGBcg==";
     private const string AbsentDateWithPayload =
         "uevdWC13nsJJjHnwvu9kCDbNyoivbLVH1SnUFxe888jUnpMyCSIorH4KyY2Ny9sGAPCn63fFzV+U5oiMvpCPRK/yVlmk+GnFgQmb";
+    // Two nine-byte Number rows: stored zero, then a cleared presence bit with zero or a negative-zero sign bit.
+    private const string NullableNumberBatch = "Dx57u5PmxdXcoXcbo49ossadLfLNfZDS";
+    private const string AbsentNumberWithPayload = "Dx57u5PmxdXcoXcbo49ossadJejQ7J8pIA==";
 
     // Two 25-byte rows with a compacted string and a trailing duplicate of the visible Currency slot.
     private const string MirroredCurrencyBatch = "Sj/PzA0/W6gQIcN9Nk/spSoEiYaH9IfmmCw2NNt0nUpeRNJZBDX6i3X4RM3Wl0/BDQ==";
@@ -192,6 +195,33 @@ public sealed class CrystalSavedIndexTests {
         var error = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
 
         Assert.Contains("unqualified payload data", error.Message);
+    }
+
+    [Theory]
+    [InlineData(NullableNumberBatch, false)]
+    [InlineData(AbsentNumberWithPayload, true)]
+    public void ReadsAnAbsentNumberOnlyWhenTheWholeSlotIsZero(string encoded, bool hasHiddenPayload) {
+        using var stream = new MemoryStream(Convert.FromBase64String(encoded));
+        var limits = new OfficeLegacyImportLimits();
+        const int rowWidth = 9;
+        int length = (int)stream.Length;
+        byte[] definition = Frame(0x73, 0x0700, Frame(0x72, 0x0700, Frame(0x71, 0x0700, Name("Amount"), [6])));
+        byte[] field = Frame(0x40, 0x0701, Name("Table.Amount"), [0], UInt16(0), UInt16(0));
+        byte[] batch = Frame(0x6d, 0x0800, Int32(2), Int32(rowWidth), Int32(0), Int32(length), UInt16(0));
+        var catalog = CrystalSavedIndexCatalog.Read(definition, [
+            .. Frame(0x07, 0x0701, Frame(0x41, 0x0701, field, [0, 0], UInt16(1))),
+            .. Frame(0x2d, 0x0701, UInt16(rowWidth), new byte[4], Int32(2), new byte[12], Int32(0),
+                new byte[26], Int32(length), new byte[32], UInt16(1), new byte[6], batch)
+        ], limits, default);
+
+        if (hasHiddenPayload) {
+            var failure = Assert.Throws<NotSupportedException>(() => CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default));
+            Assert.Contains("unqualified payload data", failure.Message);
+        } else {
+            using var rows = CrystalSavedIndex.Read(stream, catalog, new byte[16], limits, 0, default);
+            Assert.Equal(0d, Assert.IsType<double>(rows.Rows[0]["Table.Amount"]));
+            Assert.True(rows.Rows[1].IsNull("Table.Amount"));
+        }
     }
 
     [Theory]
