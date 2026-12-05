@@ -12,12 +12,12 @@ public class RtfHtmlRevisionTests {
         int bob = document.AddRevisionAuthor("Bob");
         RtfParagraph paragraph = document.AddParagraph("Base ");
         paragraph.AddText("Inserted")
-            .SetInsertedRevision(alice, 123)
-            .SetRevisionSaveIds(character: 30, insertion: 40);
+            .InsertedRevision(alice, 123)
+            .RevisionSaveIds(character: 30, insertion: 40);
         paragraph.AddText(" ");
         paragraph.AddText("Removed")
-            .SetDeletedRevision(bob)
-            .SetRevisionSaveIds(deletion: 50);
+            .DeletedRevision(bob)
+            .RevisionSaveIds(deletion: 50);
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 

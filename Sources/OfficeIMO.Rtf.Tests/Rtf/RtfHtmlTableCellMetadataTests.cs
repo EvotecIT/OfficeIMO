@@ -62,7 +62,7 @@ public class RtfHtmlTableCellMetadataTests {
         continuation.HorizontalMerge = RtfTableCellMerge.Continue;
         first.RightBoundaryTwips = 1800;
         continuation.RightBoundaryTwips = 4200;
-        continuation.SetPreferredWidth(2400, RtfTableWidthUnit.Twips).SetNoWrap().SetFitText();
+        continuation.PreferredWidth(2400, RtfTableWidthUnit.Twips).NoWrap().FitText();
         continuation.TopLeftToBottomRightBorder.Style = RtfTableCellBorderStyle.Dotted;
         continuation.TopLeftToBottomRightBorder.Width = 6;
         continuation.TopLeftToBottomRightBorder.ColorIndex = red;

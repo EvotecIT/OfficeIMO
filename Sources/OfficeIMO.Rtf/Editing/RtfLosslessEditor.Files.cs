@@ -2,6 +2,7 @@ using OfficeIMO.Rtf.Syntax;
 
 namespace OfficeIMO.Rtf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds or replaces a file-table reference in the root <c>filetbl</c> destination while preserving the rest of the RTF stream.

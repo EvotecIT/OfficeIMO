@@ -70,8 +70,8 @@ public sealed class RtfNativeListAndNoteGrammarTests {
     [InlineData(true)]
     public void NoteParagraphsTerminateBetweenItemsAndRetainAnExplicitEmptyLastItem(bool emptyLast) {
         var note = new RtfNote(RtfNoteKind.Footnote);
-        note.AddParagraph("First").SetList();
-        note.AddParagraph(emptyLast ? null : "Second").SetList();
+        note.AddParagraph("First").List();
+        note.AddParagraph(emptyLast ? null : "Second").List();
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Body").AddNoteReference(note);
         RtfReadResult result = RtfDocument.ParseResult(document.ToRtf());
@@ -81,8 +81,8 @@ public sealed class RtfNativeListAndNoteGrammarTests {
     [Fact]
     public void ModernListBindingsDoNotWriteAnUnscopedLegacyDestination() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Bullet").SetList();
-        document.AddParagraph("Anchor").AddFootnote("1", "Note bullet").Note!.Paragraphs[0].SetList(3);
+        document.AddParagraph("Bullet").List();
+        document.AddParagraph("Anchor").AddFootnote("1", "Note bullet").Note!.Paragraphs[0].List(3);
         RtfReadResult reopened = RtfDocument.ParseResult(document.ToRtf());
         Assert.DoesNotContain(reopened.SyntaxTree.Root.Children.OfType<RtfControlWord>(), item => item.Name == "pn");
         RtfGroup noteGroup = Assert.Single(reopened.SyntaxTree.Root.Children.OfType<RtfGroup>(), item => item.Destination == "footnote");
@@ -102,7 +102,7 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         document.Settings.UnicodeSkipCount = skipCount;
         document.AddListDefinition(10).AddLevel(RtfListKind.Bullet).Text = template;
         document.AddListOverride(1, 10);
-        document.AddParagraph("Bullet").SetList();
+        document.AddParagraph("Bullet").List();
         var result = RtfDocument.ParseResult(document.ToRtf());
         RtfGroup table = Assert.Single(result.SyntaxTree.Root.Children.OfType<RtfGroup>(), item => item.Destination == "listtable");
         RtfGroup level = Assert.Single(Assert.Single(table.Children.OfType<RtfGroup>()).Children.OfType<RtfGroup>(), item => item.Destination == "listlevel");

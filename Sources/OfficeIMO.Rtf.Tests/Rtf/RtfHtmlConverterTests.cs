@@ -10,8 +10,8 @@ public partial class RtfHtmlConverterTests {
         RtfDocument document = RtfDocument.Create();
         int fontId = document.AddFont("Calibri");
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Za").SetFontSize(11).FontId = fontId;
-        paragraph.AddText("żółć").SetFontSize(11).FontId = fontId;
+        paragraph.AddText("Za").FontSize(11).FontId = fontId;
+        paragraph.AddText("żółć").FontSize(11).FontId = fontId;
 
         string semanticHtml = document.ToHtml(RtfHtmlExportOptions.CreateWebSafeProfile());
         string roundTripHtml = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
@@ -26,8 +26,8 @@ public partial class RtfHtmlConverterTests {
         document.Properties.Title = "Clinical note";
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("A < B ");
-        paragraph.AddText("bold").SetBold();
-        paragraph.AddText(" link").SetItalic().SetHyperlink(new Uri("https://example.test/patient?id=1&tab=note"));
+        paragraph.AddText("bold").Bold();
+        paragraph.AddText(" link").Italic().Hyperlink(new Uri("https://example.test/patient?id=1&tab=note"));
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
@@ -190,7 +190,7 @@ public partial class RtfHtmlConverterTests {
     public void RtfDocument_ToHtml_Renders_Paragraph_Background_Color() {
         RtfDocument document = RtfDocument.Create();
         int background = document.AddColor(230, 242, 255);
-        document.AddParagraph("Assessment").SetBackgroundColor(background);
+        document.AddParagraph("Assessment").BackgroundColor(background);
         document.AddParagraph("Plain");
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
@@ -234,10 +234,10 @@ public partial class RtfHtmlConverterTests {
     public void RtfDocument_ToHtml_Renders_Paragraph_Spacing_And_Line_Height() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Exact")
-            .SetParagraphSpacing(beforeTwips: 120, afterTwips: 240)
-            .SetLineSpacing(360, multiple: false);
+            .ParagraphSpacing(beforeTwips: 120, afterTwips: 240)
+            .LineSpacing(360, multiple: false);
         document.AddParagraph("Multiple")
-            .SetLineSpacing(360, multiple: true);
+            .LineSpacing(360, multiple: true);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
@@ -321,8 +321,8 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Outline_Paragraphs_As_Headings() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Assessment").SetOutlineLevel(0);
-        document.AddParagraph("Plan").SetOutlineLevel(2).SetAlignment(RtfTextAlignment.Right);
+        document.AddParagraph("Assessment").OutlineLevel(0);
+        document.AddParagraph("Plan").OutlineLevel(2).Alignment(RtfTextAlignment.Right);
 
         string html = document.ToHtml(new RtfHtmlExportOptions {
             IncludeRoundTripMetadata = true,
@@ -362,7 +362,7 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Paragraph_Indentation_Styles() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Indented").SetIndentation(leftTwips: 720, rightTwips: 360, firstLineTwips: -240);
+        document.AddParagraph("Indented").Indentation(leftTwips: 720, rightTwips: 360, firstLineTwips: -240);
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 
@@ -391,7 +391,7 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Page_Breaks() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Before").SetPagination(pageBreakBefore: true);
+        document.AddParagraph("Before").Pagination(pageBreakBefore: true);
         RtfParagraph after = document.AddParagraph("After");
         after.AddPageBreak();
 

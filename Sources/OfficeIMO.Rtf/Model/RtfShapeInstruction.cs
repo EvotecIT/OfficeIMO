@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Raw shape instruction control from an RTF <c>\shpinst</c> destination.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfShapeInstruction {
     /// <summary>Creates a shape instruction control.</summary>
     public RtfShapeInstruction(string name, int? parameter = null, bool hasParameter = false) {

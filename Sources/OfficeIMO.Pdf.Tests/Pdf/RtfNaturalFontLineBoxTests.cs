@@ -19,8 +19,8 @@ public sealed class RtfNaturalFontLineBoxTests {
             style.LineSpacingTwips = 240;
             style.LineSpacingMultiple = true;
             var note = new RtfNote(RtfNoteKind.Footnote);
-            RtfParagraph first = note.AddParagraph().SetStyle(style.Id);
-            if (reference) note.AddParagraph().SetStyle(style.Id);
+            RtfParagraph first = note.AddParagraph().Style(style.Id);
+            if (reference) note.AddParagraph().Style(style.Id);
             else first.AddLineBreak();
             AddText(note.AddParagraph(), "Z", 12, normal);
             RtfParagraph body = source.AddParagraph();
@@ -49,7 +49,7 @@ public sealed class RtfNaturalFontLineBoxTests {
             style.LineSpacingTwips = 240;
             style.LineSpacingMultiple = true;
             var note = new RtfNote(RtfNoteKind.Footnote);
-            RtfParagraph first = note.AddParagraph().SetStyle(style.Id);
+            RtfParagraph first = note.AddParagraph().Style(style.Id);
             first.AddLineBreak();
             AddText(first, "\t", secondLineControlSize, normal);
             first.AddLineBreak();
@@ -74,7 +74,7 @@ public sealed class RtfNaturalFontLineBoxTests {
             style.LineSpacingTwips = 240;
             style.LineSpacingMultiple = true;
             var note = new RtfNote(RtfNoteKind.Footnote);
-            RtfParagraph first = note.AddParagraph().SetStyle(style.Id);
+            RtfParagraph first = note.AddParagraph().Style(style.Id);
             AddText(first, "\t\r", 12, normal);
             AddText(first, "\t", secondLineControlSize, normal);
             first.AddLineBreak();
@@ -101,7 +101,7 @@ public sealed class RtfNaturalFontLineBoxTests {
             style.LineSpacingTwips = 240;
             style.LineSpacingMultiple = true;
             var note = new RtfNote(RtfNoteKind.Footnote);
-            RtfParagraph first = note.AddParagraph().SetStyle(style.Id);
+            RtfParagraph first = note.AddParagraph().Style(style.Id);
             if (explicitFirstLine) AddText(first, "\t", 12, tall);
             first.AddLineBreak();
             AddText(first, "\t", 12, normal);
@@ -169,7 +169,7 @@ public sealed class RtfNaturalFontLineBoxTests {
             style.LineSpacingMultiple = true;
             AddText(source.AddParagraph(), "A", 12, normal);
             for (int index = 0; index < (reference ? emptyBoxCount : 1); index++) {
-                RtfParagraph paragraph = source.AddParagraph().SetStyle(style.Id);
+                RtfParagraph paragraph = source.AddParagraph().Style(style.Id);
                 if (!reference) {
                     if (control == "line") paragraph.AddLineBreak();
                     else paragraph.AddText("\t");
@@ -194,7 +194,7 @@ public sealed class RtfNaturalFontLineBoxTests {
     public void TabOnlyParagraphUsesItsAvailableDirectRunSize() {
         RtfDocument source = CreateDocument(out int normal, out _);
         AddText(source.AddParagraph(), "A", 12, normal);
-        RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(240, multiple: true);
+        RtfParagraph paragraph = source.AddParagraph().LineSpacing(240, multiple: true);
         AddText(paragraph, "\t", 24, normal);
         AddText(source.AddParagraph(), "B", 12, normal);
         RtfPdfExportOptions options = Options();
@@ -212,9 +212,9 @@ public sealed class RtfNaturalFontLineBoxTests {
         string path = Assert.IsType<string>(PdfComplianceTestFonts.FindBundledOpenTypeCffFont());
         byte[] font = File.ReadAllBytes(path);
         RtfDocument source = CreateDocument(out int normal, out _);
-        source.PageSetup.SetPaperSize(12240, 15840);
-        source.PageSetup.SetMargins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
-        RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(360, multiple: true);
+        source.PageSetup.PaperSize(12240, 15840);
+        source.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
+        RtfParagraph paragraph = source.AddParagraph().LineSpacing(360, multiple: true);
         AddLine(paragraph, "A", 12, normal);
         AddText(paragraph, "B", 12, normal);
         var options = new PdfCreateOptions {
@@ -250,9 +250,9 @@ public sealed class RtfNaturalFontLineBoxTests {
     public void ExactLineBaselineUsesTheAuthoredBoxIndependentlyOfFontMetrics(double fontSize, double height) {
         foreach (bool useTallFont in new[] { false, true }) {
             RtfDocument source = CreateDocument(out int normal, out int tall);
-            source.PageSetup.SetPaperSize(12240, 15840);
-            source.PageSetup.SetMargins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
-            RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(-(int)(height * 20D), multiple: false);
+            source.PageSetup.PaperSize(12240, 15840);
+            source.PageSetup.Margins(leftTwips: 1440, rightTwips: 1440, topTwips: 1440, bottomTwips: 1440);
+            RtfParagraph paragraph = source.AddParagraph().LineSpacing(-(int)(height * 20D), multiple: false);
             int font = useTallFont ? tall : normal;
             AddLine(paragraph, "A", fontSize, font);
             AddText(paragraph, "B", fontSize, font);
@@ -275,7 +275,7 @@ public sealed class RtfNaturalFontLineBoxTests {
     public void SeparateLinesUseTheirOwnFontProgramsInsteadOfTheTallestParagraphRatio(
         bool multiple, double firstGap, double secondGap) {
         RtfDocument source = CreateDocument(out int normal, out int tall);
-        RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(360, multiple);
+        RtfParagraph paragraph = source.AddParagraph().LineSpacing(360, multiple);
         AddLine(paragraph, "A", 12, normal);
         AddLine(paragraph, "B", 24, tall);
         AddText(paragraph, "C", 12, normal);
@@ -308,7 +308,7 @@ public sealed class RtfNaturalFontLineBoxTests {
         } else {
             paragraph = source.AddParagraph();
         }
-        paragraph.SetLineSpacing(360, multiple: true);
+        paragraph.LineSpacing(360, multiple: true);
         AddLine(paragraph, "X", 12, normal);
         AddLine(paragraph, "Y", 24, normal);
         AddText(paragraph, "Z", 12, normal);
@@ -356,7 +356,7 @@ public sealed class RtfNaturalFontLineBoxTests {
         mark.FontId = normal;
         mark.FontSize = 24D;
         AddText(source.AddParagraph(), "A", 12, normal);
-        source.AddParagraph().SetStyle(mark.Id);
+        source.AddParagraph().Style(mark.Id);
         AddText(source.AddParagraph(), "B", 12, normal);
 
         using PdfPigDocument pdf = PdfPigDocument.Open((source.ToPdf(Options())).ToBytes());
@@ -369,7 +369,7 @@ public sealed class RtfNaturalFontLineBoxTests {
     [Fact]
     public void RaisedBodyRunsDoNotAcquireAnUnscaledDefaultParagraphStrut() {
         RtfDocument source = CreateDocument(out int normal, out _);
-        RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(240, multiple: true);
+        RtfParagraph paragraph = source.AddParagraph().LineSpacing(240, multiple: true);
         AddText(paragraph, "A", 24, normal).VerticalPosition = RtfVerticalPosition.Superscript;
         paragraph.AddLineBreak();
         AddText(paragraph, "B", 24, normal).VerticalPosition = RtfVerticalPosition.Superscript;
@@ -393,7 +393,7 @@ public sealed class RtfNaturalFontLineBoxTests {
     public void ImplicitCellRunKeepsTheCallersTableFontSize() {
         RtfDocument source = CreateDocument(out int normal, out _);
         RtfParagraph paragraph = source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph()
-            .SetLineSpacing(240, multiple: true);
+            .LineSpacing(240, multiple: true);
         AddLine(paragraph, "A", 4, normal);
         paragraph.AddText("B").FontId = normal;
         RtfPdfExportOptions options = Options();
@@ -413,7 +413,7 @@ public sealed class RtfNaturalFontLineBoxTests {
     [Fact]
     public void MissingEmbeddedMetricsPreserveTheGenericPdfSpacingPolicy() {
         RtfDocument source = CreateDocument(out int normal, out _);
-        RtfParagraph paragraph = source.AddParagraph().SetLineSpacing(360, multiple: true);
+        RtfParagraph paragraph = source.AddParagraph().LineSpacing(360, multiple: true);
         AddLine(paragraph, "A", 12, normal);
         AddLine(paragraph, "B", 24, normal);
         AddText(paragraph, "C", 12, normal);
@@ -444,7 +444,7 @@ public sealed class RtfNaturalFontLineBoxTests {
         } else {
             paragraph = source.AddParagraph();
         }
-        paragraph.SetLineSpacing(240, multiple: true);
+        paragraph.LineSpacing(240, multiple: true);
         AddLine(paragraph, "A", 12, normal);
         AddLine(paragraph, "\u03a9", 12, normal);
         AddText(paragraph, "B", 12, normal);
@@ -485,12 +485,12 @@ public sealed class RtfNaturalFontLineBoxTests {
         RtfDocument document = RtfDocument.Create();
         normal = document.AddFont("Arial");
         tall = document.AddFont("Times New Roman");
-        document.Settings.SetDefaultFont(normal);
+        document.Settings.DefaultFont(normal);
         return document;
     }
 
     private static RtfRun AddText(RtfParagraph paragraph, string text, double size, int font) {
-        RtfRun run = paragraph.AddText(text).SetFontSize(size);
+        RtfRun run = paragraph.AddText(text).FontSize(size);
         run.FontId = font;
         return run;
     }

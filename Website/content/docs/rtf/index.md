@@ -34,7 +34,7 @@ dotnet add package OfficeIMO.Rtf
 using OfficeIMO.Rtf;
 
 RtfDocument document = RtfDocument.Create();
-document.AddParagraph().AddText("Quarterly report").SetBold();
+document.AddParagraph().AddText("Quarterly report").Bold();
 document.AddParagraph("Prepared by OfficeIMO");
 document.AddParagraph("Revenue grew in every region.");
 
@@ -89,7 +89,7 @@ File.WriteAllText("input.rtf", source.ToRtf());
 
 RtfLosslessEditor editor = RtfDocument.LoadResult("input.rtf").EditLossless();
 editor.ReplaceText("Draft", "Final");
-editor.SetInfo(RtfDocumentInfoField.Title, "Status report");
+editor.Info(RtfDocumentInfoField.Title, "Status report");
 editor.InsertRootParagraph(editor.RootNodeCount, "Approved by the review board.");
 editor.SaveLossless("output.rtf");
 ```

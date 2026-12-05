@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RTF list override entry that maps <c>\ls</c> paragraph ids to list definitions.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfListOverride {
     private List<RtfListLevelOverride> _levelOverrides = new List<RtfListLevelOverride>();
 

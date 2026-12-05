@@ -4,6 +4,7 @@ using OfficeIMO.Rtf;
 namespace OfficeIMO.Word.Rtf;
 
 /// <summary>Controls Word-to-RTF conversion and the RTF output written by <c>SaveAsRtf</c>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordRtfExportOptions {
     /// <summary>RTF writer settings used when the converted document is saved.</summary>
     public RtfSaveOptions? SaveOptions { get; set; }

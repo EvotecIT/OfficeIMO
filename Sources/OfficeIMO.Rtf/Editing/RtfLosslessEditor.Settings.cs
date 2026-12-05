@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Sets the root document character set declaration and optionally replaces the root ANSI code page.
     /// </summary>
-    public void SetCharacterSet(RtfDocumentCharacterSet characterSet, int? ansiCodePage = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCharacterSet(RtfDocumentCharacterSet characterSet, int? ansiCodePage = null) {
         ValidateCharacterSet(characterSet);
         ValidateNonNegative(ansiCodePage, nameof(ansiCodePage));
 
@@ -18,7 +19,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root ANSI code page control while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetAnsiCodePage(int? codePage) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetAnsiCodePage(int? codePage) {
         ValidateNonNegative(codePage, nameof(codePage));
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "ansicpg", codePage, SingleControlName("ansicpg"));
@@ -28,7 +30,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root default font id control while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetDefaultFont(int? fontId) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetDefaultFont(int? fontId) {
         ValidateNonNegative(fontId, nameof(fontId));
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "deff", fontId, SingleControlName("deff"));
@@ -38,7 +41,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes the root Unicode fallback skip count while preserving the rest of the RTF stream.
     /// </summary>
-    public void SetUnicodeSkipCount(int? count) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetUnicodeSkipCount(int? count) {
         ValidateNonNegative(count, nameof(count));
 
         RtfGroup root = SetRootControl(_syntaxTree.Root, "uc", count, SingleControlName("uc"));

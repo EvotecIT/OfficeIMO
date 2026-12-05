@@ -14,7 +14,7 @@ public partial class RtfDocumentRichFeatureTests {
         level.LeftIndentTwips = 720;
         level.FirstLineIndentTwips = -360;
         document.AddListOverride(3, 100);
-        document.AddParagraph("First").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("First").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -40,7 +40,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable outer = document.AddTable(1, 1);
         RtfTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
-        nested.Rows[0].Cells[0].AddParagraph("Nested item").SetList(listId: 7, level: 1, kind: RtfListKind.Bullet);
+        nested.Rows[0].Cells[0].AddParagraph("Nested item").List(listId: 7, level: 1, kind: RtfListKind.Bullet);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument roundTrip = RtfDocument.ParseResult(rtf).Document;
@@ -77,7 +77,7 @@ public partial class RtfDocumentRichFeatureTests {
         level.LeftIndentTwips = 1080;
         level.FirstLineIndentTwips = -360;
         document.AddListOverride(3, 100);
-        document.AddParagraph("Item").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);
@@ -116,7 +116,7 @@ public partial class RtfDocumentRichFeatureTests {
         firstOverride.StartAt = 9;
         RtfListLevelOverride secondOverride = listOverride.AddLevelOverride();
         secondOverride.OverrideStartAt = false;
-        document.AddParagraph("Item").SetList(listId: 3, level: 0, kind: RtfListKind.Decimal);
+        document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult read = RtfDocument.ParseResult(rtf);

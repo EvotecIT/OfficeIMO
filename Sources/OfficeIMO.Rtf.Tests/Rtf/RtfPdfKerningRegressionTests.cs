@@ -27,9 +27,9 @@ public sealed class RtfPdfKerningRegressionTests {
             RtfParagraph paragraph = source.AddParagraph();
             if (styleFontSize) {
                 source.AddStyle(1, "Inherited size").FontSize = 13;
-                paragraph.SetStyle(1);
+                paragraph.Style(1);
             }
-            RtfRun run = paragraph.AddText("TA").SetKerningHalfPoints(threshold);
+            RtfRun run = paragraph.AddText("TA").KerningHalfPoints(threshold);
             Assert.Null(run.FontSize);
             var options = PortableOptions(styleFontSize ? 12 : 13);
 
@@ -65,7 +65,7 @@ public sealed class RtfPdfKerningRegressionTests {
         source.AddParagraph().AddGeneratedText(RtfGeneratedTextKind.PageNumber, "TA");
         var note = new RtfNote(RtfNoteKind.Annotation) { Author = "TA" };
         note.AddParagraph("Z");
-        source.AddParagraph("X").Runs[0].SetNote(note);
+        source.AddParagraph("X").Runs[0].Note(note);
 
         var pairs = ReadPairs(source, "generated-and-label");
 
@@ -89,13 +89,13 @@ public sealed class RtfPdfKerningRegressionTests {
             case "note":
                 var note = new RtfNote(RtfNoteKind.Footnote);
                 paragraph = note.AddParagraph();
-                source.AddParagraph("X").Runs[0].SetNote(note);
+                source.AddParagraph("X").Runs[0].Note(note);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(route));
         }
-        RtfRun run = paragraph.AddText("TA").SetFontSize(12);
-        if (threshold.HasValue) run.SetKerningHalfPoints(threshold.Value);
+        RtfRun run = paragraph.AddText("TA").FontSize(12);
+        if (threshold.HasValue) run.KerningHalfPoints(threshold.Value);
         return source;
     }
 

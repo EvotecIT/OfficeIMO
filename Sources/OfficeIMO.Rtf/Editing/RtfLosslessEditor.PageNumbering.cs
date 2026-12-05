@@ -6,7 +6,8 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>
     /// Adds, replaces, or removes root page-numbering controls while preserving untouched RTF syntax.
     /// </summary>
-    public void SetPageNumbering(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetPageNumbering(
         int? start = null,
         bool? restart = null,
         RtfPageNumberFormat? format = null,

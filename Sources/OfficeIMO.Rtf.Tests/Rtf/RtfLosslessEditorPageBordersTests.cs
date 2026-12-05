@@ -9,14 +9,14 @@ public class RtfLosslessEditorPageBordersTests {
         const string rtf = @"{\rtf1\ansi\pgbrdrhead\pgbrdrfoot\pgbrdropt34\pgbrdrsnap\pgbrdrt\brdrs\brdrw12\brsp24\brdrcf1\pgbrdrt\brdrdb\brdrw18\pgbrdrb\brdrdot\brsp20{\info{\title Keep}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageBorderOptions(
+        editor.PageBorderOptions(
             includeHeader: false,
             includeFooter: true,
             snapToPageBorder: false,
             scope: RtfPageBorderScope.WholeDocument,
             displayBehindText: true,
             offsetFrom: RtfPageBorderOffset.PageEdge);
-        editor.SetPageBorder(
+        editor.PageBorder(
             RtfPageBorderSide.Top,
             RtfPageBorderStyle.Dotted,
             width: 8,
@@ -51,16 +51,16 @@ public class RtfLosslessEditorPageBordersTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.ParseResult(rtf).EditLossless();
-        editor.SetPageBorderOptions(
+        editor.PageBorderOptions(
             includeHeader: true,
             includeFooter: true,
             snapToPageBorder: true,
             scope: RtfPageBorderScope.FirstPageInSection,
             displayBehindText: false,
             offsetFrom: RtfPageBorderOffset.Text);
-        editor.SetPageBorder(RtfPageBorderSide.Top, RtfPageBorderStyle.Single, width: 12, space: 24, colorIndex: 1);
-        editor.SetPageBorder(RtfPageBorderSide.Bottom, RtfPageBorderStyle.Double, width: 18);
-        editor.SetPageBorder(RtfPageBorderSide.Right, RtfPageBorderStyle.Shadow, width: 10, colorIndex: 3);
+        editor.PageBorder(RtfPageBorderSide.Top, RtfPageBorderStyle.Single, width: 12, space: 24, colorIndex: 1);
+        editor.PageBorder(RtfPageBorderSide.Bottom, RtfPageBorderStyle.Double, width: 18);
+        editor.PageBorder(RtfPageBorderSide.Right, RtfPageBorderStyle.Shadow, width: 10, colorIndex: 3);
 
         const string expected = @"{\rtf1\ansi\pgbrdrhead\pgbrdrfoot\pgbrdropt1\pgbrdrsnap\pgbrdrt\brdrs\brdrw12\brsp24\brdrcf1\pgbrdrb\brdrdb\brdrw18\pgbrdrr\brdrsh\brdrw10\brdrcf3{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -77,7 +77,7 @@ public class RtfLosslessEditorPageBordersTests {
         Assert.Equal(RtfPageBorderStyle.Shadow, borders.Right.Style);
         Assert.True(borders.Right.Shadow);
 
-        editor.SetPageBorderOptions();
+        editor.PageBorderOptions();
         editor.RemovePageBorder(RtfPageBorderSide.Top);
         editor.RemovePageBorder(RtfPageBorderSide.Bottom);
         editor.RemovePageBorder(RtfPageBorderSide.Right);

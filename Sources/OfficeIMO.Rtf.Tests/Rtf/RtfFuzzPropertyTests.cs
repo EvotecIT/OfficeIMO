@@ -112,7 +112,7 @@ public class RtfFuzzPropertyTests {
                 paragraph.AddText(RandomText(random, random.Next(1, 24))).Bold = random.Next(2) == 0;
                 paragraph.AddText(" żΩЖ中 ").Italic = random.Next(2) == 0;
                 paragraph.AddText(RandomText(random, random.Next(1, 24))).Underline = random.Next(2) == 0;
-                if (paragraphIndex % 5 == 0) paragraph.SetList(1, paragraphIndex % 3, RtfListKind.Bullet);
+                if (paragraphIndex % 5 == 0) paragraph.List(1, paragraphIndex % 3, RtfListKind.Bullet);
                 if (paragraphIndex % 4 == 0) {
                     RtfTable table = source.AddTable(2, 2);
                     foreach (RtfTableRow row in table.Rows) {

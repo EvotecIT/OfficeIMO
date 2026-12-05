@@ -9,18 +9,18 @@ public class RtfHtmlDocumentSettingsTests {
     public void RtfDocument_ToHtml_RoundTrips_Document_Settings_Metadata() {
         RtfDocument document = RtfDocument.Create();
         document.Settings
-            .SetCharacterSet(RtfDocumentCharacterSet.Ansi, 1250)
-            .SetUnicodeSkipCount(2)
-            .SetDefaultFont(0)
-            .SetDefaultTabWidth(720)
-            .SetDefaultLanguage(1045)
-            .SetDefaultFarEastLanguage(1041)
-            .SetDefaultAlternateLanguage(1033)
-            .SetView(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1)
-            .SetHyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360)
-            .SetProtection(forms: true, revisions: false, annotations: true, readOnly: false)
-            .SetRevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
-            .SetDrawingGrid(horizontalSpacingTwips: 120, verticalSpacingTwips: 180, horizontalOriginTwips: 720, verticalOriginTwips: 900, horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
+            .CharacterSet(RtfDocumentCharacterSet.Ansi, 1250)
+            .UnicodeSkipCount(2)
+            .DefaultFont(0)
+            .DefaultTabWidth(720)
+            .DefaultLanguage(1045)
+            .DefaultFarEastLanguage(1041)
+            .DefaultAlternateLanguage(1033)
+            .View(kind: 4, scale: 125, zoomKind: 2, backspaceBehavior: 1)
+            .Hyphenation(automatic: false, caps: true, consecutiveLimit: 3, zoneTwips: 360)
+            .Protection(forms: true, revisions: false, annotations: true, readOnly: false)
+            .RevisionTracking(enabled: true, displayStyle: 3, barPlacement: 2)
+            .DrawingGrid(horizontalSpacingTwips: 120, verticalSpacingTwips: 180, horizontalOriginTwips: 720, verticalOriginTwips: 900, horizontalShow: 2, verticalShow: 3, snapToGrid: true, useMargins: false);
         document.Settings.WidowOrphanControl = true;
         document.Settings.FacingPages = true;
         document.Settings.MirrorMargins = true;

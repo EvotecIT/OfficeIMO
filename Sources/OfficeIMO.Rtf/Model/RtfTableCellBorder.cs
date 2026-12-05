@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Border formatting for one side of an RTF table cell.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfTableCellBorder {
     /// <summary>Border line style.</summary>
     public RtfTableCellBorderStyle Style { get; set; } = RtfTableCellBorderStyle.None;

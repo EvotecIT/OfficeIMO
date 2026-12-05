@@ -10,7 +10,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].Cells[0].AddParagraph("A1");
-        table.Rows[0].Cells[1].AddParagraph("B1").AddText(" bold").SetBold();
+        table.Rows[0].Cells[1].AddParagraph("B1").AddText(" bold").Bold();
         table.Rows[1].Cells[0].AddParagraph("A2");
         table.Rows[1].Cells[1].AddParagraph("B2");
 
@@ -49,13 +49,13 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].Alignment = RtfTableAlignment.Center;
         table.Rows[0].PreferredWidthUnit = RtfTableWidthUnit.Percent;
         table.Rows[0].PreferredWidth = 5000;
-        table.Rows[0].SetShading(shadeColor, foregroundColorIndex: patternColor, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
-        table.Rows[0].SetPadding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
-        table.Rows[0].SetSpacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50);
+        table.Rows[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternValue: 7, patternPercent: 6250, pattern: RtfShadingPattern.DiagonalCross);
+        table.Rows[0].Padding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
+        table.Rows[0].Spacing(topTwips: 20, leftTwips: 30, bottomTwips: 40, rightTwips: 50);
         table.Rows[0].NoOverlap = true;
-        table.Rows[0].SetPositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page);
-        table.Rows[0].SetPosition(RtfTableHorizontalPosition.Center, verticalPosition: RtfTableVerticalPosition.Bottom);
-        table.Rows[0].SetTextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
+        table.Rows[0].PositionAnchors(RtfTableHorizontalAnchor.Margin, RtfTableVerticalAnchor.Page);
+        table.Rows[0].Position(RtfTableHorizontalPosition.Center, verticalPosition: RtfTableVerticalPosition.Bottom);
+        table.Rows[0].TextWrapDistances(leftTwips: 187, rightTwips: 188, topTwips: 189, bottomTwips: 190);
         table.Rows[0].TopBorder.Style = RtfTableCellBorderStyle.Single;
         table.Rows[0].TopBorder.Width = 16;
         table.Rows[0].TopBorder.ColorIndex = borderColor;
@@ -68,14 +68,14 @@ public partial class RtfDocumentRichFeatureTests {
         table.Rows[0].VerticalBorder.ColorIndex = borderColor;
         table.Rows[0].Cells[0].HorizontalMerge = RtfTableCellMerge.First;
         table.Rows[0].Cells[0].VerticalMerge = RtfTableCellMerge.First;
-        table.Rows[0].Cells[0].SetShading(shadeColor, foregroundColorIndex: patternColor, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
+        table.Rows[0].Cells[0].Shading(shadeColor, foregroundColorIndex: patternColor, patternPercent: 3750, pattern: RtfShadingPattern.DarkForwardDiagonal);
         table.Rows[0].Cells[0].VerticalAlignment = RtfTableCellVerticalAlignment.Center;
         table.Rows[0].Cells[0].TextFlow = RtfTableCellTextFlow.TopToBottomRightToLeftVertical;
-        table.Rows[0].Cells[0].SetPreferredWidth(1800, RtfTableWidthUnit.Twips);
-        table.Rows[0].Cells[0].SetHideCellMark();
-        table.Rows[0].Cells[0].SetNoWrap();
-        table.Rows[0].Cells[0].SetFitText();
-        table.Rows[0].Cells[0].SetPadding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
+        table.Rows[0].Cells[0].PreferredWidth(1800, RtfTableWidthUnit.Twips);
+        table.Rows[0].Cells[0].HideCellMark();
+        table.Rows[0].Cells[0].NoWrap();
+        table.Rows[0].Cells[0].FitText();
+        table.Rows[0].Cells[0].Padding(topTwips: 120, leftTwips: 180, bottomTwips: 240, rightTwips: 300);
         table.Rows[0].Cells[0].TopBorder.Style = RtfTableCellBorderStyle.Single;
         table.Rows[0].Cells[0].TopBorder.Width = 12;
         table.Rows[0].Cells[0].TopBorder.ColorIndex = borderColor;
@@ -298,7 +298,7 @@ public partial class RtfDocumentRichFeatureTests {
     public void Write_Emits_Explicit_Table_Row_AutoFit_Off() {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(1, 1);
-        table.Rows[0].SetAutoFit(false).SetDirection(RtfTableRowDirection.LeftToRight);
+        table.Rows[0].AutoFit(false).Direction(RtfTableRowDirection.LeftToRight);
         table.Rows[0].Cells[0].AddParagraph("Fixed");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -337,9 +337,9 @@ public partial class RtfDocumentRichFeatureTests {
         RtfDocument document = RtfDocument.Create();
         RtfTable table = document.AddTable(1, 1);
         table.Rows[0].NoOverlap = true;
-        table.Rows[0].SetPositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Margin);
-        table.Rows[0].SetPosition(RtfTableHorizontalPosition.Absolute, horizontalTwips: 720, verticalPosition: RtfTableVerticalPosition.Absolute, verticalTwips: 1440);
-        table.Rows[0].SetTextWrapDistances(leftTwips: 10, rightTwips: 20, topTwips: 30, bottomTwips: 40);
+        table.Rows[0].PositionAnchors(RtfTableHorizontalAnchor.Page, RtfTableVerticalAnchor.Margin);
+        table.Rows[0].Position(RtfTableHorizontalPosition.Absolute, horizontalTwips: 720, verticalPosition: RtfTableVerticalPosition.Absolute, verticalTwips: 1440);
+        table.Rows[0].TextWrapDistances(leftTwips: 10, rightTwips: 20, topTwips: 30, bottomTwips: 40);
         table.Rows[0].Cells[0].AddParagraph("Positioned");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -590,7 +590,7 @@ public partial class RtfDocumentRichFeatureTests {
         rtfObject.Height = 200;
         rtfObject.ScaleX = 75;
         rtfObject.ScaleY = 80;
-        rtfObject.Result.AddText("Display").SetBold();
+        rtfObject.Result.AddText("Display").Bold();
         paragraph.AddText(" after");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });

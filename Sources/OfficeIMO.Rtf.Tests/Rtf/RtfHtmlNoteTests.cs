@@ -10,12 +10,12 @@ public class RtfHtmlNoteTests {
     public void RtfDocument_ToHtml_Renders_Footnote_Metadata_And_RoundTrips() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph("Value");
-        RtfRun reference = paragraph.AddText("1").SetSuperscript();
+        RtfRun reference = paragraph.AddText("1").Superscript();
         var note = new RtfNote(RtfNoteKind.Footnote);
         RtfParagraph noteParagraph = note.AddParagraph();
         noteParagraph.AddText("Footnote ");
-        noteParagraph.AddText("text").SetItalic();
-        reference.SetNote(note);
+        noteParagraph.AddText("text").Italic();
+        reference.Note(note);
 
         string html = document.ToHtml(RtfHtmlExportOptions.CreateRoundTripProfile());
 

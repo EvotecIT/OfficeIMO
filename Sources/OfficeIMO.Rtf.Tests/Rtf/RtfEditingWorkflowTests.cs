@@ -26,7 +26,7 @@ public class RtfEditingWorkflowTests {
     [Fact]
     public void Semantic_Clone_Is_Independent() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Original").AddText(" styled").SetBold();
+        source.AddParagraph("Original").AddText(" styled").Bold();
         source.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Cell");
 
         RtfDocument clone = source.Clone();
@@ -149,7 +149,7 @@ public class RtfEditingWorkflowTests {
         source.AddStyle(5, "Imported style");
         RtfParagraph sourceParagraph = source.AddParagraph();
         sourceParagraph.StyleId = 5;
-        sourceParagraph.SetList(7, 0, RtfListKind.Decimal);
+        sourceParagraph.List(7, 0, RtfListKind.Decimal);
         RtfRun sourceRun = sourceParagraph.AddText("Imported");
         sourceRun.FontId = consolas;
         sourceRun.ForegroundColorIndex = blue;
@@ -231,9 +231,9 @@ public class RtfEditingWorkflowTests {
     [Fact]
     public void Rich_Replacement_Crosses_Run_Boundaries_And_Preserves_Unchanged_Suffix_Formatting() {
         RtfParagraph paragraph = new RtfParagraph();
-        RtfRun first = paragraph.AddText("Hel").SetBold();
-        RtfRun second = paragraph.AddText("lo ").SetItalic();
-        RtfRun third = paragraph.AddText("World").SetUnderline();
+        RtfRun first = paragraph.AddText("Hel").Bold();
+        RtfRun second = paragraph.AddText("lo ").Italic();
+        RtfRun third = paragraph.AddText("World").Underline();
 
         int replacements = paragraph.ReplaceText("Hello", "Hi");
 
@@ -251,7 +251,7 @@ public class RtfEditingWorkflowTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph first = document.AddParagraph("Before ");
         first.AddBookmarkStart("Patient");
-        first.AddText("Old first").SetBold();
+        first.AddText("Old first").Bold();
         RtfParagraph second = document.AddParagraph("Old second");
         second.AddBookmarkEnd("Patient");
         second.AddText(" after");

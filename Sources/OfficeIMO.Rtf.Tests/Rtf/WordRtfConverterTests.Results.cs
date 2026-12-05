@@ -109,9 +109,9 @@ public partial class WordRtfConverterTests {
         RtfListLevelOverride inactiveOverride = rtf.AddListOverride(21, 10).AddLevelOverride();
         inactiveOverride.StartAt = 9;
         inactiveOverride.OverrideStartAt = false;
-        RtfParagraph paragraph = rtf.AddParagraph().SetStyle(7).SetList(20, 0, RtfListKind.Decimal);
+        RtfParagraph paragraph = rtf.AddParagraph().Style(7).List(20, 0, RtfListKind.Decimal);
         paragraph.ListDefinitionId = 10;
-        paragraph.AddText("Styled list item").SetStyle(8);
+        paragraph.AddText("Styled list item").Style(8);
 
         RtfConversionResult<WordDocument> toWord = rtf.ConvertToWordWithEvidence();
         using WordDocument word = toWord.Value;
@@ -155,7 +155,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Rtf_ToWord_Synthesizes_Numbering_For_Public_SetList_Paragraphs() {
         RtfDocument rtf = RtfDocument.Create();
-        RtfParagraph paragraph = rtf.AddParagraph("Generated list item").SetList(listId: 7, level: 1, kind: RtfListKind.Bullet);
+        RtfParagraph paragraph = rtf.AddParagraph("Generated list item").List(listId: 7, level: 1, kind: RtfListKind.Bullet);
 
         RtfConversionResult<WordDocument> result = rtf.ConvertToWordWithEvidence();
         using WordDocument word = result.Value;

@@ -39,8 +39,8 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void EqualSectionColumnsHonorInlineColumnAndPageBreaks() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(12240, 15840);
-        document.PageSetup.SetMargins(1440, 1440, 1440, 1440);
+        document.PageSetup.PaperSize(12240, 15840);
+        document.PageSetup.Margins(1440, 1440, 1440, 1440);
         RtfSection section = document.AddSection();
         section.ColumnCount = 2;
         section.ColumnSpaceTwips = 480;
@@ -76,7 +76,7 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void ContinuousColumnsFlowOnTheCurrentPageAndReturnToSingleColumn() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetMargins(1440, 1440, 1440, 1440);
+        document.PageSetup.Margins(1440, 1440, 1440, 1440);
         document.AddSection().AddParagraph("Full width before");
         RtfSection columns = document.AddSection(RtfSectionBreakKind.Continuous);
         columns.ColumnCount = 2;
@@ -124,10 +124,10 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void ContinuousPageGeometryAndStoriesReportTheSettingsThatAreNotApplied() {
         RtfDocument document = RtfDocument.Create();
-        document.PageSetup.SetPaperSize(12240, 15840);
+        document.PageSetup.PaperSize(12240, 15840);
         document.AddSection().AddParagraph("Before body");
         RtfSection section = document.AddSection(RtfSectionBreakKind.Continuous);
-        section.PageSetup.SetLandscape();
+        section.PageSetup.Landscape();
         section.AddHeader().AddParagraph("Deferred header");
         section.AddParagraph("Continuous body");
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(PortableOptions());

@@ -96,7 +96,7 @@ public class RtfPdfBarTabTests {
         RtfTableCell nested = outer.AddTable(1, 1).Rows[0].Cells[0];
         nested.AddParagraph("NESTED").AddTabStop(720, RtfTabAlignment.Bar);
         nested.AddParagraph().AddTabStop(2160, RtfTabAlignment.Bar);
-        nested.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("DEEP").SetStyle(7);
+        nested.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("DEEP").Style(7);
         string before = Snapshot(source);
 
         PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(Options());
@@ -133,8 +133,8 @@ public class RtfPdfBarTabTests {
         }
 
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultFont(document.AddFont("Courier"));
-        RtfParagraph paragraph = document.AddParagraph(text).SetLineSpacing(-400, multiple: false);
+        document.Settings.DefaultFont(document.AddFont("Courier"));
+        RtfParagraph paragraph = document.AddParagraph(text).LineSpacing(-400, multiple: false);
         if (bar) paragraph.AddTabStop(720, RtfTabAlignment.Bar);
         if (positionTab) paragraph.AddTabStop(2160, RtfTabAlignment.Left);
         return document;

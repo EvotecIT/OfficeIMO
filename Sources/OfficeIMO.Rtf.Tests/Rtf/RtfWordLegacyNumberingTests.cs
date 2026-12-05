@@ -63,15 +63,15 @@ public sealed class RtfWordLegacyNumberingTests {
         modern.StartAt = 8;
         modern.Text = "%1.";
         source.AddListOverride(7, 100);
-        source.AddParagraph("Modern first").SetList(7, kind: RtfListKind.Decimal);
+        source.AddParagraph("Modern first").List(7, kind: RtfListKind.Decimal);
         RtfParagraph bullet = source.AddParagraph("Bullet");
-        bullet.SetLegacyNumbering(numbering => {
+        bullet.LegacyNumbering(numbering => {
             numbering.LevelKind = RtfLegacyNumberingLevelKind.Bullet;
             numbering.TextBefore = "•";
         });
-        bullet.SetListText("•\t");
+        bullet.ListText("•\t");
         Assert.Equal(RtfListKind.Bullet, source.ResolveListFormatting(bullet)!.Level.Kind);
-        source.AddParagraph("Modern continued").SetList(7, kind: RtfListKind.Decimal);
+        source.AddParagraph("Modern continued").List(7, kind: RtfListKind.Decimal);
         string before = Native(source);
 
         RtfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -139,7 +139,7 @@ public sealed class RtfWordLegacyNumberingTests {
                 expected = "(ix)\t";
                 break;
         }
-        if (profile != "roman-resolved") paragraph.SetListText(expected);
+        if (profile != "roman-resolved") paragraph.ListText(expected);
         string before = Native(source);
 
         RtfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -159,14 +159,14 @@ public sealed class RtfWordLegacyNumberingTests {
     [Fact]
     public void Inherited_Legacy_Numbering_And_Cached_Discontinuities_Use_Destination_Instances() {
         RtfDocument source = RtfDocument.Create();
-        source.AddStyle(10, "Legacy numbering").SetLegacyNumbering(numbering => {
+        source.AddStyle(10, "Legacy numbering").LegacyNumbering(numbering => {
             numbering.NumberStyle = RtfLegacyNumberingStyle.Decimal;
             numbering.StartAt = 5;
             numbering.TextAfter = ".";
         });
-        source.AddParagraph("First").SetStyle(10).SetListText("5.\t");
-        source.AddParagraph("Jumped").SetStyle(10).SetListText("9.\t");
-        source.AddParagraph("Continued").SetStyle(10).SetListText("10.\t");
+        source.AddParagraph("First").Style(10).ListText("5.\t");
+        source.AddParagraph("Jumped").Style(10).ListText("9.\t");
+        source.AddParagraph("Continued").Style(10).ListText("10.\t");
         string before = Native(source);
 
         RtfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -196,12 +196,12 @@ public sealed class RtfWordLegacyNumberingTests {
             RtfParagraph first = note.AddParagraph("Note first");
             Legacy(first, 1);
             if (index == 0) {
-                first.SetStyle(10);
+                first.Style(10);
                 first.DirectKeepWithNext = true;
                 first.SpaceAfterTwips = 240;
             }
             Legacy(note.AddParagraph("Note second"), 1);
-            body.AddText("Reference").SetNote(note);
+            body.AddText("Reference").Note(note);
         }
         string before = Native(source);
 
@@ -257,7 +257,7 @@ public sealed class RtfWordLegacyNumberingTests {
         Legacy(paragraph, 1);
         paragraph.AddField(shape == "field-only" ? " PAGE " : @"HYPERLINK \l ""LocalAnchor""").AddText("Inline content");
         if (shape == "hyperlink-before-text") paragraph.AddText(" tail");
-        body.Runs[0].SetNote(note);
+        body.Runs[0].Note(note);
         string before = Native(source);
 
         RtfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -290,7 +290,7 @@ public sealed class RtfWordLegacyNumberingTests {
         Assert.Equal(shape == "hyperlink-before-text" ? "Inline content tail" : "Inline content", paragraph.InnerText);
     }
 
-    private static void Legacy(RtfParagraph paragraph, int start) => paragraph.SetLegacyNumbering(numbering => {
+    private static void Legacy(RtfParagraph paragraph, int start) => paragraph.LegacyNumbering(numbering => {
         numbering.LevelKind = RtfLegacyNumberingLevelKind.Body;
         numbering.NumberStyle = RtfLegacyNumberingStyle.Decimal;
         numbering.StartAt = start;

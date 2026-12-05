@@ -36,7 +36,7 @@ public sealed class RtfPdfParagraphContextTests {
         RtfStyle inherited = document.AddStyle(1, "Right tab");
         inherited.AddTabStop(2160, RtfTabAlignment.Right);
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        cell.AddParagraph("L\tR").SetStyle(1);
+        cell.AddParagraph("L\tR").Style(1);
         cell.AddParagraph("U\tV").AddTabStop(1440);
 
         using PdfPigDocument pdf = PdfPigDocument.Open((document.ToPdf(PortableOptions())).ToBytes());
@@ -111,13 +111,13 @@ public sealed class RtfPdfParagraphContextTests {
         table.Rows[1].Cells[0].VerticalMerge = RtfTableCellMerge.Continue;
         table.Rows[1].Cells[1].HorizontalMerge = table.Rows[1].Cells[1].VerticalMerge = RtfTableCellMerge.Continue;
         RtfParagraph first = cell.AddParagraph("FIRST ");
-        first.AddText("LINK").SetHyperlink(new Uri("https://example.test/cell"));
+        first.AddText("LINK").Hyperlink(new Uri("https://example.test/cell"));
         first.AddFootnote("7", "ONLY-NOTE");
         RtfImage image = first.AddImage(RtfImageFormat.Png, OfficePngWriter.Encode(new OfficeRasterImage(12, 8, OfficeColor.Red)));
         image.DesiredWidthTwips = 240;
         image.DesiredHeightTwips = 160;
         cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("NESTED");
-        cell.AddParagraph("LAST").SetAlignment(RtfTextAlignment.Right);
+        cell.AddParagraph("LAST").Alignment(RtfTextAlignment.Right);
         table.Rows[0].Cells[2].AddParagraph("TOP");
         table.Rows[1].Cells[2].AddParagraph("BOTTOM");
 
@@ -152,10 +152,10 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        RtfParagraph first = cell.AddParagraph().SetStyle(2).SetIndentation(leftTwips: 360, firstLineTwips: 120);
+        RtfParagraph first = cell.AddParagraph().Style(2).Indentation(leftTwips: 360, firstLineTwips: 120);
         AddMixedFontLines(first);
-        cell.AddParagraph("C").SetAlignment(RtfTextAlignment.Right)
-            .SetIndentation(rightTwips: 360).SetParagraphSpacing(beforeTwips: secondSpacingBefore);
+        cell.AddParagraph("C").Alignment(RtfTextAlignment.Right)
+            .Indentation(rightTwips: 360).ParagraphSpacing(beforeTwips: secondSpacingBefore);
         return document;
     }
 
@@ -163,12 +163,12 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         var note = new RtfNote(kind) { Author = "Alice" };
-        RtfParagraph first = note.AddParagraph().SetStyle(2).SetIndentation(leftTwips: 360);
-        first.AddText("X").SetFontSize(12);
+        RtfParagraph first = note.AddParagraph().Style(2).Indentation(leftTwips: 360);
+        first.AddText("X").FontSize(12);
         first.AddLineBreak();
-        first.AddText("Y").SetFontSize(24);
-        note.AddParagraph("Z").SetAlignment(RtfTextAlignment.Right)
-            .SetIndentation(rightTwips: 360).SetParagraphSpacing(beforeTwips: secondSpacingBefore);
+        first.AddText("Y").FontSize(24);
+        note.AddParagraph("Z").Alignment(RtfTextAlignment.Right)
+            .Indentation(rightTwips: 360).ParagraphSpacing(beforeTwips: secondSpacingBefore);
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("body").AddNoteReference(note, "7");
         return document;
     }
@@ -181,9 +181,9 @@ public sealed class RtfPdfParagraphContextTests {
     }
 
     private static void AddMixedFontLines(RtfParagraph paragraph) {
-        paragraph.AddText("A").SetFontSize(12);
+        paragraph.AddText("A").FontSize(12);
         paragraph.AddLineBreak();
-        paragraph.AddText("B").SetFontSize(24);
+        paragraph.AddText("B").FontSize(24);
     }
 
     private static int CountOccurrences(string text, string value) {

@@ -15,7 +15,7 @@ public class RtfWordParagraphSpacingTests {
     [InlineData(-360, null, WordLineSpacingRule.Exact)]
     public void Rtf_To_Word_Persists_Signed_Line_Spacing_And_Units(int line, bool? multiple, WordLineSpacingRule rule) {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Spacing").SetLineSpacing(line, multiple);
+        source.AddParagraph("Spacing").LineSpacing(line, multiple);
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
@@ -62,7 +62,7 @@ public class RtfWordParagraphSpacingTests {
         parent.LineSpacingTwips = line;
         parent.LineSpacingMultiple = multiple;
         source.AddStyle(8, "Inherited spacing").BasedOnStyleId = 7;
-        source.AddParagraph("Styled").SetStyle(8);
+        source.AddParagraph("Styled").Style(8);
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
@@ -102,7 +102,7 @@ public class RtfWordParagraphSpacingTests {
     public void Word_Rtf_Bridge_Leaves_Undeclared_Spacing_Absent() {
         RtfDocument source = RtfDocument.Create();
         source.AddStyle(7, "Spacing omitted");
-        source.AddParagraph("Plain").SetStyle(7);
+        source.AddParagraph("Plain").Style(7);
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
@@ -155,7 +155,7 @@ public class RtfWordParagraphSpacingTests {
     [Fact]
     public void Rtf_To_Word_Rejects_Unrepresentable_Exact_Spacing_Magnitude() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Spacing").SetLineSpacing(int.MinValue, false);
+        source.AddParagraph("Spacing").LineSpacing(int.MinValue, false);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ToWord());
 
@@ -165,18 +165,18 @@ public class RtfWordParagraphSpacingTests {
     [Fact]
     public void Word_Rtf_Signed_Spacing_Reaches_Tables_Running_Stories_And_Both_Note_Kinds() {
         RtfDocument source = RtfDocument.Create();
-        source.AddParagraph("Body").SetLineSpacing(360, false);
+        source.AddParagraph("Body").LineSpacing(360, false);
         RtfTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
-        cell.AddParagraph("Cell").SetLineSpacing(-360, false);
-        cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Nested").SetLineSpacing(480, true);
-        source.AddHeader().AddParagraph("Header").SetLineSpacing(360, false);
-        source.AddFooter().AddParagraph("Footer").SetLineSpacing(-360, false);
+        cell.AddParagraph("Cell").LineSpacing(-360, false);
+        cell.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("Nested").LineSpacing(480, true);
+        source.AddHeader().AddParagraph("Header").LineSpacing(360, false);
+        source.AddFooter().AddParagraph("Footer").LineSpacing(-360, false);
         var footnote = new RtfNote(RtfNoteKind.Footnote);
-        footnote.AddParagraph("Footnote").SetLineSpacing(360, false);
+        footnote.AddParagraph("Footnote").LineSpacing(360, false);
         var endnote = new RtfNote(RtfNoteKind.Endnote);
-        endnote.AddParagraph("Endnote").SetLineSpacing(-360, false);
-        source.AddParagraph("Footnote anchor").AddText(" F").SetNote(footnote);
-        source.AddParagraph("Endnote anchor").AddText(" E").SetNote(endnote);
+        endnote.AddParagraph("Endnote").LineSpacing(-360, false);
+        source.AddParagraph("Footnote anchor").AddText(" F").Note(footnote);
+        source.AddParagraph("Endnote anchor").AddText(" E").Note(endnote);
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));

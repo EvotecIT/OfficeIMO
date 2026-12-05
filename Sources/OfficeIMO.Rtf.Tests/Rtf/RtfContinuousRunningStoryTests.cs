@@ -45,7 +45,7 @@ public class RtfContinuousRunningStoryTests {
     [Fact]
     public void ContinuousHeaderRegistersItsSourceOnlyFontWithoutChangingBodyTypography() {
         RtfDocument source = CreateDocument(out RtfSection first);
-        source.Settings.SetDefaultFont(source.AddFont("Arial"));
+        source.Settings.DefaultFont(source.AddFont("Arial"));
         int headerFont = source.AddFont("Courier New");
         first.AddParagraph("FIRSTBODY").Runs[0].FontSize = 10;
         RtfSection changed = source.AddSection(RtfSectionBreakKind.Continuous);
@@ -275,7 +275,7 @@ public class RtfContinuousRunningStoryTests {
         else if (unsupported == "first") {
             continuous.PageSetup.DifferentFirstPageHeaderFooter = true;
             continuous.AddHeader(RtfHeaderFooterKind.FirstHeader).AddParagraph("FIRSTVARIANT");
-        } else if (unsupported == "line-numbering") first.LineNumbering.Set(countBy: 2);
+        } else if (unsupported == "line-numbering") first.LineNumbering.CountBy(2);
         else firstBody.AddFootnote("1", "NOTEBODY");
 
         Converted converted = Convert(source, "rtf-continuous-unsupported-" + unsupported);
@@ -299,7 +299,7 @@ public class RtfContinuousRunningStoryTests {
     [InlineData(true, true)]
     public void AuthoredEmptySectionsMatchTheirSerializedPhysicalOwnershipAndLineAdvance(bool emptyMiddle, bool laterPageGroup) {
         RtfDocument source = CreateDocument(out RtfSection first);
-        source.Settings.SetDefaultFont(source.AddFont("Arial"));
+        source.Settings.DefaultFont(source.AddFont("Arial"));
         var body = new List<string>();
         RtfSection pageOwner = first;
         if (laterPageGroup) {
@@ -388,7 +388,7 @@ public class RtfContinuousRunningStoryTests {
     public void AuthoredEmptyMiddleSectionRetainsActiveParagraphControls(bool laterPageGroup,
         int lineSpacing, bool lineSpacingMultiple, int spaceBefore, int spaceAfter) {
         RtfDocument source = CreateDocument(out RtfSection first);
-        source.Settings.SetDefaultFont(source.AddFont("Arial"));
+        source.Settings.DefaultFont(source.AddFont("Arial"));
         var body = new List<string>();
         RtfSection pageOwner = first;
         if (laterPageGroup) {
@@ -467,8 +467,8 @@ public class RtfContinuousRunningStoryTests {
 
     private static RtfDocument CreateDocument(out RtfSection first) {
         RtfDocument source = RtfDocument.Create();
-        source.PageSetup.SetPaperSize(4800, 6400);
-        source.PageSetup.SetMargins(leftTwips: 480, rightTwips: 480, topTwips: 640, bottomTwips: 640);
+        source.PageSetup.PaperSize(4800, 6400);
+        source.PageSetup.Margins(leftTwips: 480, rightTwips: 480, topTwips: 640, bottomTwips: 640);
         source.PageSetup.HeaderDistanceTwips = 360;
         source.PageSetup.FooterDistanceTwips = 360;
         first = source.AddSection();

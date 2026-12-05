@@ -3,6 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// RGB color entry used by an RTF document.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfColor {
     /// <summary>
     /// Initializes a color.

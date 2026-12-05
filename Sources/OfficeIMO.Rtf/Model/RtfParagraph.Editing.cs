@@ -1,6 +1,7 @@
 namespace OfficeIMO.Rtf;
 
 /// <content>Provides rich semantic text and inline editing operations.</content>
+[PowerForge.Fluent.Fluent]
 public sealed partial class RtfParagraph {
     /// <summary>
     /// Replaces text across adjacent runs. Replacement text inherits formatting from the run where each match begins;

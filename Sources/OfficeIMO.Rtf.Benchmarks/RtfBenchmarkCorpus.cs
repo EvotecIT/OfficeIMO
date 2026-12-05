@@ -48,13 +48,13 @@ internal static class RtfBenchmarkCorpus {
 
         for (int index = 0; index < paragraphCount; index++) {
             RtfParagraph paragraph = document.AddParagraph();
-            paragraph.AddText($"Record {index + 1}: ").SetBold().ForegroundColorIndex = navy;
+            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColorIndex = navy;
             paragraph.AddText("A representative clinical and business paragraph with Unicode ");
-            paragraph.AddText(index % 2 == 0 ? "zażółć gęślą jaźń" : "Καλημέρα Привет").SetItalic();
+            paragraph.AddText(index % 2 == 0 ? "zażółć gęślą jaźń" : "Καλημέρα Привет").Italic();
             paragraph.AddText(" and deterministic fields for parsing, conversion, and extraction.")
                 .ForegroundColorIndex = gray;
 
-            if (index % 10 == 0) paragraph.SetList(1, index % 3, RtfListKind.Decimal);
+            if (index % 10 == 0) paragraph.List(1, index % 3, RtfListKind.Decimal);
             if (index > 0 && index % 50 == 0) paragraph.AddFootnote("1", $"Benchmark note for record {index + 1}.");
             if (index % 25 == 0) AddTable(document, index);
             if (index % 200 == 0) AddImage(document);

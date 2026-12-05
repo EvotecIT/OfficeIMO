@@ -57,7 +57,7 @@ public class RtfCharacterFormattingTests {
     [InlineData(@"\ulthldash", RtfUnderlineStyle.ThickLongDash)]
     public void Write_Emits_Rich_Underline_Styles(string expectedControl, RtfUnderlineStyle style) {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph().AddText("Text").SetUnderline(style);
+        document.AddParagraph().AddText("Text").Underline(style);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfReadResult result = RtfDocument.ParseResult(rtf);
@@ -73,7 +73,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         int red = document.AddColor(255, 0, 0);
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("Styled").SetUnderline(RtfUnderlineStyle.Double).SetUnderlineColor(red);
+        paragraph.AddText("Styled").Underline(RtfUnderlineStyle.Double).UnderlineColor(red);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -120,7 +120,7 @@ public class RtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         int colorId = rtfDocument.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("Styled").SetUnderline(RtfUnderlineStyle.ThickDashDotDot).SetUnderlineColor(colorId);
+        paragraph.AddText("Styled").Underline(RtfUnderlineStyle.ThickDashDotDot).UnderlineColor(colorId);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
@@ -165,8 +165,8 @@ public class RtfCharacterFormattingTests {
         int foreground = document.AddColor(0x44, 0x72, 0xC4);
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Styled")
-            .SetCharacterShading(fill, foregroundColorIndex: foreground, patternPercent: 6250, pattern: RtfShadingPattern.DarkDiagonalCross)
-            .SetCharacterBorder(RtfParagraphBorderStyle.Dashed, width: 14, colorIndex: foreground);
+            .CharacterShading(fill, foregroundColorIndex: foreground, patternPercent: 6250, pattern: RtfShadingPattern.DarkDiagonalCross)
+            .CharacterBorder(RtfParagraphBorderStyle.Dashed, width: 14, colorIndex: foreground);
         paragraph.AddText(" Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -225,11 +225,11 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Raised")
-            .SetCharacterSpacingTwips(40)
-            .SetCharacterScale(80)
-            .SetKerningHalfPoints(24)
-            .SetCharacterOffsetHalfPoints(6);
-        paragraph.AddText(" Lowered").SetCharacterOffsetHalfPoints(-4);
+            .CharacterSpacingTwips(40)
+            .CharacterScale(80)
+            .KerningHalfPoints(24)
+            .CharacterOffsetHalfPoints(6);
+        paragraph.AddText(" Lowered").CharacterOffsetHalfPoints(-4);
         paragraph.AddText(" plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -301,10 +301,10 @@ public class RtfCharacterFormattingTests {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
         paragraph.AddText("Styled")
-            .SetCharacterSpacingTwips(-30)
-            .SetCharacterScale(120)
-            .SetKerningHalfPoints(18)
-            .SetCharacterOffsetHalfPoints(-5);
+            .CharacterSpacingTwips(-30)
+            .CharacterScale(120)
+            .KerningHalfPoints(18)
+            .CharacterOffsetHalfPoints(-5);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
@@ -338,10 +338,10 @@ public class RtfCharacterFormattingTests {
     [Fact]
     public void Write_And_Read_Default_And_Run_Language_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
-        document.Settings.SetDefaultLanguage(1045);
+        document.Settings.DefaultLanguage(1045);
         RtfParagraph paragraph = document.AddParagraph();
         paragraph.AddText("Default ");
-        paragraph.AddText("English").SetLanguage(1033);
+        paragraph.AddText("English").Language(1033);
         paragraph.AddText(" Polish");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -398,10 +398,10 @@ public class RtfCharacterFormattingTests {
     [Fact]
     public void Rtf_To_Word_Bridge_Carries_Default_And_Run_Language() {
         RtfDocument rtfDocument = RtfDocument.Create();
-        rtfDocument.Settings.SetDefaultLanguage(1045);
+        rtfDocument.Settings.DefaultLanguage(1045);
         RtfParagraph paragraph = rtfDocument.AddParagraph();
         paragraph.AddText("Default");
-        paragraph.AddText(" English").SetLanguage(1033);
+        paragraph.AddText(" English").Language(1033);
 
         using WordDocument word = rtfDocument.ToWord();
 
@@ -427,8 +427,8 @@ public class RtfCharacterFormattingTests {
     public void Write_And_Read_Run_Direction_Controls_Without_Leaking() {
         RtfDocument document = RtfDocument.Create();
         RtfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("RTL").SetDirection(RtfTextDirection.RightToLeft);
-        paragraph.AddText("LTR").SetDirection(RtfTextDirection.LeftToRight);
+        paragraph.AddText("RTL").Direction(RtfTextDirection.RightToLeft);
+        paragraph.AddText("LTR").Direction(RtfTextDirection.LeftToRight);
         paragraph.AddText("Plain");
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -471,7 +471,7 @@ public class RtfCharacterFormattingTests {
     public void Rtf_To_Word_Bridge_Carries_Run_Direction() {
         RtfDocument rtfDocument = RtfDocument.Create();
         RtfParagraph paragraph = rtfDocument.AddParagraph();
-        paragraph.AddText("RTL").SetDirection(RtfTextDirection.RightToLeft);
+        paragraph.AddText("RTL").Direction(RtfTextDirection.RightToLeft);
         paragraph.AddText("Plain");
 
         using WordDocument word = rtfDocument.ToWord();
