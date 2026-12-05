@@ -264,7 +264,7 @@ public sealed partial class TableBlock {
         clone.AutolinkKeepTrailingQuotePunctuation = source.AutolinkKeepTrailingQuotePunctuation;
         clone.AutolinkRequireLowercaseBareSchemePrefix = source.AutolinkRequireLowercaseBareSchemePrefix;
         clone.AutolinkBareMailtoDisplayAddressOnly = source.AutolinkBareMailtoDisplayAddressOnly;
-        clone.AutolinkBareMailtoMarkdigSemicolonHandling = source.AutolinkBareMailtoMarkdigSemicolonHandling;
+        clone.AutolinkBareMailtoLiteralBeforeSemicolon = source.AutolinkBareMailtoLiteralBeforeSemicolon;
         clone.AutolinkValidPreviousCharacters = source.AutolinkValidPreviousCharacters;
         clone.AutolinkBareSchemeUrls = source.AutolinkBareSchemeUrls;
         clone.AutolinkBareSchemePrefixes = source.AutolinkBareSchemePrefixes == null

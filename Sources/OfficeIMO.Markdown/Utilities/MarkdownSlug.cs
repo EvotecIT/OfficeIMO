@@ -55,7 +55,7 @@ internal static class MarkdownSlug {
             return true;
         }
 
-        if (style == MarkdownHeadingIdentifierStyle.MarkdigDefault && (ch == '_' || ch == '.')) {
+        if (style == MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback && (ch == '_' || ch == '.')) {
             return true;
         }
 

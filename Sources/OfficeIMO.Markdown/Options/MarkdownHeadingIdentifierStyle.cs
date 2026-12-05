@@ -10,13 +10,13 @@ public enum MarkdownHeadingIdentifierStyle {
     OfficeIMO,
 
     /// <summary>
-    /// Markdig's default auto-identifier behavior, including <c>section</c> fallback for headings
-    /// that do not contain ASCII identifier text.
+    /// Lowercase ASCII letters and digits plus <c>_</c>, <c>.</c> and <c>-</c>; a heading with no
+    /// ASCII identifier text gets <c>section</c>.
     /// </summary>
-    MarkdigDefault,
+    AsciiWithSectionFallback,
 
     /// <summary>
-    /// Markdig/GitHub-style identifiers that preserve Unicode letters and digits where possible.
+    /// GitHub-style identifiers that preserve Unicode letters and digits where possible.
     /// </summary>
     GitHub
 }

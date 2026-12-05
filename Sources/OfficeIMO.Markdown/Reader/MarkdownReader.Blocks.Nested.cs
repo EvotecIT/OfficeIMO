@@ -540,7 +540,7 @@ internal static partial class MarkdownReader {
 
     private static MarkdownLoadOptions GetNestedListQuoteOptions(MarkdownLoadOptions options, MarkdownReaderState state) {
         if (!options.Callouts
-            || options.CalloutTitleMode != MarkdownCalloutTitleMode.MarkdigCompatible) {
+            || options.CalloutTitleMode != MarkdownCalloutTitleMode.UntitledOnly) {
             return options;
         }
 
