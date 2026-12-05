@@ -120,9 +120,8 @@ public sealed partial class PdfLogicalPage {
             elements.Add(logicalTable);
         }
 
-        var identityPrimitives = new PdfReadPage.IdentityVisualPrimitiveMemo(page, cancellationToken);
         if (includeImages && tables.Count > 0) {
-            PdfLogicalTableCellStyleAnalysis.Assign(page, tables, identityPrimitives, cancellationToken);
+            PdfLogicalTableCellStyleAnalysis.Assign(page, tables, cancellationToken);
         }
 
         IReadOnlyList<PdfImagePlacement> imagePlacements = !includeImages ? Array.Empty<PdfImagePlacement>() : analysis is not null
@@ -173,29 +172,13 @@ public sealed partial class PdfLogicalPage {
         }
 
         // Visual primitive counts, artifact counts and vector figures serve converters
-        // and table-scope reports, not the logical projection. Each reparses page content, so they run on first
-        // use. A page whose table styling already parsed its primitives keeps them in this read.
+        // and table-scope reports, not the logical projection. Each reparses page content, so they run on first use.
         List<PdfStructuredTable> detectedTables = structured.TablesDetailed;
         IReadOnlyList<PdfFontInspectionDiagnostic> textDecodingDiagnostics = pageAnalysis.TextDecodingDiagnostics;
         Func<CancellationToken, PdfLogicalVisualPrimitiveCounts>? visualCountsSource = includeImages
             ? visualCancellationToken => ReadVisualPrimitiveCounts(page, detectedTables, recoverDecodableText,
                 textDecodingDiagnostics, visualCancellationToken)
             : null;
-        Func<CancellationToken, IReadOnlyList<PdfLogicalVectorFigure>>? vectorFiguresSource = null;
-        if (includeImages && identityPrimitives.HasResult) {
-            // Count the primitives table styling already parsed, where they match the counts pass.
-            IReadOnlyList<PdfPageVisualPrimitive>? parsedPrimitives = identityPrimitives.PrimitivesForVisibleCounts;
-            PdfLogicalVisualPrimitiveCounts counts = parsedPrimitives is null
-                ? visualCountsSource!(cancellationToken)
-                : ReadVisualPrimitiveCounts(page, detectedTables, recoverDecodableText, textDecodingDiagnostics,
-                    cancellationToken, parsedPrimitives);
-            visualCountsSource = _ => counts;
-            if (counts.Unrepresented >= 6) {
-                IReadOnlyList<PdfLogicalVectorFigure> figures = PdfLogicalVectorFigureAnalysis.Detect(
-                    page, textBlocks, tables, imagePlacements, identityPrimitives, cancellationToken);
-                vectorFiguresSource = _ => figures;
-            }
-        }
         // Analyzed pages match their headings, paragraphs and lists directly to semantic elements.
         // The text and source-run lookups are for the extraction path without that analysis.
         var textBlockLookup = analysis is null ? CreateLogicalTextBlockLookup(textBlocks) : null;
@@ -228,12 +211,11 @@ public sealed partial class PdfLogicalPage {
         if (annotations.Exists(static annotation => annotation.IsTextMarkup)) logicalPage._markupTextSource = page;
         logicalPage._omittedArtifactTextSpanCountSource = deferredCancellationToken =>
             page.CountOmittedArtifactTextSpans(deferredCancellationToken, recoverDecodableText);
-        logicalPage._vectorFiguresSource = vectorFiguresSource ?? (includeImages
+        logicalPage._vectorFiguresSource = includeImages
             ? figureCancellationToken => logicalPage.GetUnrepresentedVectorPrimitiveCount(figureCancellationToken) >= 6
-                ? PdfLogicalVectorFigureAnalysis.Detect(page, textBlocks, tables, imagePlacements,
-                    new PdfReadPage.IdentityVisualPrimitiveMemo(page, figureCancellationToken), figureCancellationToken)
+                ? PdfLogicalVectorFigureAnalysis.Detect(page, textBlocks, tables, imagePlacements, figureCancellationToken)
                 : Array.Empty<PdfLogicalVectorFigure>()
-            : null);
+            : null;
         return logicalPage;
     }
 
@@ -242,11 +224,10 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfStructuredTable> detectedTables,
         bool recoverDecodableText,
         IReadOnlyList<PdfFontInspectionDiagnostic> textDecodingDiagnostics,
-        CancellationToken cancellationToken,
-        IReadOnlyList<PdfPageVisualPrimitive>? parsedPrimitives = null) {
+        CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables, parsedPrimitives);
+            (int total, int unrepresented) = page.GetVisibleVisualPrimitiveCounts(detectedTables);
             return new PdfLogicalVisualPrimitiveCounts(total, unrepresented, available: true);
         } catch (PdfUnsupportedTextMappingException) when (recoverDecodableText &&
             textDecodingDiagnostics.Any(static diagnostic => diagnostic.Code == PdfFontInspectionDiagnosticCode.UnmappableText)) {

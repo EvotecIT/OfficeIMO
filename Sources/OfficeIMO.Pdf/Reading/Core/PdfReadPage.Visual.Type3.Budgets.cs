@@ -21,9 +21,6 @@ public sealed partial class PdfReadPage {
 
         internal int FailureVersion => _failureVersion;
 
-        /// <summary>True while no Type 3 glyph was painted or declined under this budget.</summary>
-        internal bool IsUntouched => _count == 0 && _failureVersion == 0;
-
         internal VisualGeometryBudget VisibilityGeometryBudget { get; } = new VisualGeometryBudget();
 
         internal Type3SoftMaskValidationContext GetOrCreateSoftMaskValidationContext(
