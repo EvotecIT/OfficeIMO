@@ -80,6 +80,40 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void CrystalSeparatorOnALaterReportHeaderStartsAtTheAuthoredBandBoundary() {
+        byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(
+            includePageHeader: false, includeReportFooter: false,
+            reportHeaderBands: [(400, [], false), (200, NativeHorizontalRuleRecord(1, 0, 1600, 0xc0c0c0), false)])];
+        using var source = BlankSectionReport(contents);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (short i = 1; i <= 3; i++) rows.Rows.Add(i, $"Order {i}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(2, result.PageCount);
+        using var pdf = new MemoryStream();
+        result.SaveAsPdf(pdf);
+        using var rendered = PdfDocument.Load(pdf.ToArray());
+        var gray = OfficeColor.FromRgb(192, 192, 192);
+        var stroke = Assert.Single(rendered.Render.Drawing(1).Shapes, shape => shape.Shape.StrokeColor == gray);
+        Assert.Equal((30d, 30d, 80d, 0d, 1d),
+            (stroke.X, stroke.Y, stroke.Shape.Width, stroke.Shape.Height, stroke.Shape.StrokeWidth));
+        Assert.DoesNotContain(rendered.Render.Drawing(2).Shapes, shape => shape.Shape.StrokeColor == gray);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        rdl.Position = 0;
+        var report = XElement.Load(rdl);
+        XNamespace ns = report.Name.Namespace;
+        var separator = Assert.Single(report.Descendants(ns + "Line"));
+        Assert.Equal("20pt", (string?)separator.Element(ns + "Top"));
+        Assert.Equal("#C0C0C0", (string?)separator.Descendants(ns + "Color").Single());
+    }
+
+    [Fact]
     public void CrystalTerminalFooterBoundaryRuleStaysCenteredAtTheAuthoredFooterTop() {
         var (definition, fields) = ReadHorizontalRules(false, footerTop: 0, bottomFooter: true);
         using var rows = new DataTable();
@@ -158,26 +192,15 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(bands.Length)), .. Record(0x009c), .. Format(area),
             .. bands.SelectMany(item => item), .. Record(0x008b)
         ];
-        byte[] Line(int end, int top, int width, int bgr = 0, byte style = 1) => [
-            .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
-                Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
-                Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
-            .. Record(0x00be, Word(400), Word(top)),
-            .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty)), Unset(14)),
-            .. Record(0x00ed, Record(0x00ec, [0, 0, style, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
-                [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
-            .. Record(0x00ab)
-        ];
         byte[] layout = [
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
             .. Record(0x018e, Dword(4000), Dword(2400), Unset(4), Word(1)),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, Band(0x0091, 1, 200, visible: !suppressFirstHeader),
-                Band(0x0091, 1, headerHeight, Line(headerEnd, headerTop, headerWidth, 0x123456, headerStyle))),
-            .. Area(1, Band(0x0093, 1, 200, Line(5, 60, 1900))), .. Record(0x0085),
+                Band(0x0091, 1, headerHeight, NativeHorizontalRuleRecord(headerEnd, headerTop, headerWidth, 0x123456, headerStyle))),
+            .. Area(1, Band(0x0093, 1, 200, NativeHorizontalRuleRecord(5, 60, 1900))), .. Record(0x0085),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
-            .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, Line(4, footerTop, 1600), printAtBottom: bottomFooter)),
+            .. Area(2, Band(0x008d, 2, 200)), .. Area(2, Band(0x008f, 2, 200, NativeHorizontalRuleRecord(4, footerTop, 1600), printAtBottom: bottomFooter)),
             .. Record(0x0083),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, Band(0x0095, 4, 400)), .. Area(4), .. Record(0x0087)
@@ -188,4 +211,16 @@ public sealed partial class CrystalReportProgramTests {
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
         return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
     }
+
+    private static byte[] NativeHorizontalRuleRecord(int end, int top, int width, int bgr = 0, byte style = 1) => [
+        .. Record(0x00aa, Record(0x00a9, Record(0x009e, Dword(width), Dword(0), new byte[8], Name("Rule"), Dword(-1),
+            Record(0x0151), Record(0x0165), Name(string.Empty), new byte[10], [0, 1, 0], Enumerable.Repeat(byte.MaxValue, 8).ToArray()),
+            Word(end), Word(400 + width), Word(top), Word(0)), Word(1)),
+        .. Record(0x00be, Word(400), Word(top)),
+        .. Record(0x00fd, Record(0x00fc, Word(1), [0, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+            Word(0), Name(string.Empty)), UnsetTextReferences(14)),
+        .. Record(0x00ed, Record(0x00ec, [0, 0, style, 0], new byte[6], Dword(bgr), Dword(-1), Dword(20),
+            [1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
+        .. Record(0x00ab)
+    ];
 }

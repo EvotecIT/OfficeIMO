@@ -25,13 +25,9 @@ internal sealed class CrystalPrintResources {
 
     internal int BytesRead => _availableBytes - _remainingBytes;
 
-    internal string ReadTitle() {
-        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
-        if (!ReadSummary().Properties.TryGetValue(2, out var property) || property.Value is not string title) {
-            throw Missing(path, "The report title is missing from the summary information.");
-        }
-        return title;
-    }
+    internal string ReadTitle() => ReadSummaryText(2, "The report title is missing from the summary information.");
+
+    internal string ReadComments() => ReadSummaryText(6, "The report comments are missing from the summary information.");
 
     internal DateTime ReadModificationDate() {
         const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
@@ -40,6 +36,10 @@ internal sealed class CrystalPrintResources {
         }
         return modification.Date;
     }
+
+    private string ReadSummaryText(uint id, string missingMessage) =>
+        ReadSummary().Properties.TryGetValue(id, out var property) && property.Value is string text
+            ? text : throw Missing(OfficeOlePropertySetWriter.SummaryInformationStreamName, missingMessage);
 
     private OfficeOlePropertySection ReadSummary() {
         if (_summary is { } existing) return existing;

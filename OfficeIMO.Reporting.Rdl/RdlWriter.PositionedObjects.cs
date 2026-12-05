@@ -12,7 +12,8 @@ internal sealed partial class RdlWriter {
     private bool _positionedCalculatesNumbers;
 
     private List<XElement> WriteBandItems(ReportPositionedBandItem band, double top, double width,
-        PositionedBinding binding, PositionedScope scope, int firstZIndex = 0, List<string>? blankObjects = null) {
+        PositionedBinding binding, PositionedScope scope, int firstZIndex = 0, List<string>? blankObjects = null,
+        bool reportHeader = false) {
         var items = new List<XElement>(band.Items.Count);
         foreach (var item in band.Items) {
             _token.ThrowIfCancellationRequested();
@@ -24,7 +25,7 @@ internal sealed partial class RdlWriter {
             rectangle = rectangle with { Top = rectangle.Top + top };
             var positioned = item switch {
                 ReportTextItem text => WritePositionedText(text, rectangle, binding, scope,
-                    allowGrowth: text.Grows && CanGrowPositionedText(text, band, scope), blankObjects),
+                    allowGrowth: text.Grows && CanGrowPositionedText(text, band, scope, reportHeader), blankObjects),
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
                 ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
@@ -37,9 +38,10 @@ internal sealed partial class RdlWriter {
         return items;
     }
 
-    private static bool CanGrowPositionedText(ReportTextItem text, ReportPositionedBandItem band, PositionedScope scope) =>
+    private static bool CanGrowPositionedText(ReportTextItem text, ReportPositionedBandItem band, PositionedScope scope, bool reportHeader) =>
         scope == PositionedScope.ReportLastRecord && band.Items.Count == 1 ||
-        scope == PositionedScope.Detail && HasClearGrowthPath(text, band);
+        (scope == PositionedScope.Detail || (reportHeader && band.BackgroundRgb is null && band.Background is null && text.Runs.Count == 1
+            && text.Runs[0].Definition is ReportExpressionDefinition.Literal)) && HasClearGrowthPath(text, band);
 
     private static bool HasClearGrowthPath(ReportItem item, ReportPositionedBandItem band) =>
         band.Items.All(other => ReferenceEquals(other, item) ||
@@ -67,6 +69,11 @@ internal sealed partial class RdlWriter {
         if (grows && scope == PositionedScope.Detail) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DETAIL_TEXT_GROWTH", OfficeDiagnosticSeverity.Information,
                 "Growing Crystal detail text uses the RDL renderer's line measurement. Row heights and page breaks can change.",
+                name, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        if (grows && scope == PositionedScope.Report) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPORT_HEADER_TEXT_GROWTH", OfficeDiagnosticSeverity.Information,
+                "Growing Crystal report-header text uses the RDL renderer's line measurement. The body can start at a different position.",
                 name, lossKind: OfficeConversionLossKind.Approximation));
         }
         if (text.TruncateWrappedLines) {

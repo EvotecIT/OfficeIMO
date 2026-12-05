@@ -471,12 +471,9 @@ internal sealed partial class CrystalLayoutReader {
                     definition: new ReportExpressionDefinition.DataRefresh(AsTime: timeOnly)),
                     timeOnly ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.Date, timeOnly ? null : "d");
             case 3 when field is ("Report Title", 3, 6) && bandType is 0x008d or 0x0091:
-                string title = _resources.ReadTitle();
-                if (title.Length > _remainingCharacters) {
-                    throw new OfficeInspectionResourceLimitException("crystal-report-title", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
-                }
-                _remainingCharacters -= title.Length;
-                return (new CrystalStaticExpression(title), CrystalSavedFieldType.String, null);
+                return (BindReportMetadataText(_resources.ReadTitle(), "crystal-report-title"), CrystalSavedFieldType.String, null);
+            case 3 when field is ("Report Comments", 3, 7) && bandType == 0x008d:
+                return (BindReportMetadataText(_resources.ReadComments(), "crystal-report-comments"), CrystalSavedFieldType.String, null);
             case 3 when field is ("Page Number", 3, 17) && bandType is 0x0091 or 0x0093:
                 _requiresPageScope = true;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
@@ -493,6 +490,14 @@ internal sealed partial class CrystalLayoutReader {
             default:
                 throw Unsupported("Unqualified print field or scope");
         }
+    }
+
+    private CrystalStaticExpression BindReportMetadataText(string value, string location) {
+        if (value.Length > _remainingCharacters) {
+            throw new OfficeInspectionResourceLimitException(location, nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
+        }
+        _remainingCharacters -= value.Length;
+        return new CrystalStaticExpression(value);
     }
 
     private static CrystalStaticExpression GroupKeyExpression(string source) =>

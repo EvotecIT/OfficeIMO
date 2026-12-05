@@ -478,7 +478,7 @@ internal sealed partial class RdlWriter {
                         new XElement(_ns + "DataElementOutput", "NoOutput"),
                         new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, height), name)));
                 }
-                items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
+                items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count, reportHeader: scope == PositionedScope.Report));
             }
             top += height;
 

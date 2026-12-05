@@ -44,8 +44,9 @@ internal sealed partial class CrystalLayoutReader {
             return null;
         }
         var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
+        bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0);
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke), ToRgb(color), dashStyle) {
-            CenteredOnBandTop = printAtPageBottom && top == 0 && edges[2] == 1 && stroke == 20
+            CenteredOnBandTop = sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20
         };
     }
 }
