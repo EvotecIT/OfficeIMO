@@ -937,7 +937,7 @@ public sealed partial class PdfReadPage {
         CancellationToken cancellationToken = default) {
         textOutputBudget ??= CreateTextOutputBudget();
         pageContentBudget ??= new PageContentBudget(this, cancellationToken);
-        var primitives = new List<PdfPageVisualPrimitive>();
+        var primitives = new PdfChunkedList<PdfPageVisualPrimitive>();
         PdfDictionary? pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         var activeForms = new HashSet<PdfStream>();
         var activeType3Glyphs = new HashSet<PdfStream>();
@@ -972,7 +972,7 @@ public sealed partial class PdfReadPage {
                 scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform);
         }
 
-        return primitives.Count == 0 ? Array.Empty<PdfPageVisualPrimitive>() : primitives.AsReadOnly();
+        return primitives.Count == 0 ? Array.Empty<PdfPageVisualPrimitive>() : primitives;
     }
 
     /// <summary>Reads identity-transform primitives at most once for the consumers of one logical page projection.</summary>
