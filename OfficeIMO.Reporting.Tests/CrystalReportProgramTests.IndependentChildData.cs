@@ -17,10 +17,12 @@ public sealed partial class CrystalReportProgramTests {
     private const string IndependentParentBatch = "p40ljH7YYkn7171o2duNR8YMt2dMtMUagYhY";
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void IndependentNativeChildReadsItsOwnSavedRecordsOrUsesApplicationRows(bool onDemand) {
-        using var source = IndependentChildContainer(onDemand, includeSavedChild: true, out _, includeUnrelatedPlacement: true);
+    [InlineData(false, null)]
+    [InlineData(true, null)]
+    [InlineData(false, 2)]
+    public void IndependentNativeChildReadsItsOwnSavedRecordsOrUsesApplicationRows(bool onDemand, int? legacyMinor) {
+        using var source = IndependentChildContainer(onDemand, includeSavedChild: true, out _, includeUnrelatedPlacement: true,
+            legacyChildMinor: legacyMinor);
         byte[] key = new byte[16];
         var (definition, saved) = CrystalReportImport.LoadIndependentChildReport(source, key, 1, true, 240);
         using var owned = Assert.IsType<DataTable>(saved);
@@ -40,6 +42,14 @@ public sealed partial class CrystalReportProgramTests {
         static short[] Values(ReportPlan plan, DataTable data) =>
             plan.Prepare(new ReportRunOptions { Data = { ["Records"] = data } }).Run().Tables.Single().Rows.Cast<DataRow>()
                 .Select(row => Assert.IsType<short>(row["Items.Code"])).ToArray();
+    }
+
+    [Fact]
+    public void IndependentNativeChildRejectsAnUnqualifiedCrystalTenHeader() {
+        using var source = IndependentChildContainer(onDemand: false, includeSavedChild: true, out _, legacyChildMinor: 3);
+        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.LoadIndependentChildReport(source, new byte[16], 1, true, 240));
+        Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Subreport header", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -350,7 +360,7 @@ public sealed partial class CrystalReportProgramTests {
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
-        int? underlaidHeaderLeft = null, byte[]? parentParameter = null) {
+        int? underlaidHeaderLeft = null, byte[]? parentParameter = null, int? legacyChildMinor = null) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
             .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
@@ -391,7 +401,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
             .. Record(0x0104, Record(0x0103, Word(0))), .. Record(0x0105), .. Record(0x00a4)
         ];
-        byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Independent")), .. emptyPromptDirectory, .. program,
+        byte[] childHeader = legacyChildMinor is int minor ? [.. Word(10), .. Word(minor), 0, 0, 0] : [.. Word(12), .. new byte[5]];
+        byte[] child = [.. Record(0x0064, childHeader, Name("Independent")), .. emptyPromptDirectory, .. program,
             .. (caseDistinctChildField ? [.. Field("CoDe", CrystalSavedFieldType.Int16),
                 .. Calculated("AlternateCode", "{Items.CoDe}", CrystalSavedFieldType.Number, false, true,
                     [Reference("Items.CoDe", 0, 1)])] : Array.Empty<byte>()),

@@ -267,7 +267,7 @@ internal sealed partial class CrystalSubreportReader {
             ReadInvocationBoundary(records);
             if (!_unlinkedChildren.TryGetValue(frame.Subdocument, out string? name)) {
                 var childRecords = new CrystalRecordReader(readChild(frame.Subdocument));
-                name = ReadChildName(childRecords);
+                name = ReadChildName(childRecords, allowLegacyUnlinked: true);
                 while (childRecords.Remaining != 0) ReadChildRecord(childRecords, token, out _, out _);
                 _unlinkedChildren.Add(frame.Subdocument, name);
             }
@@ -317,9 +317,15 @@ internal sealed partial class CrystalSubreportReader {
         _ => throw Unsupported("Subreport section kind")
     };
 
-    private string ReadChildName(CrystalRecordReader records) {
+    private string ReadChildName(CrystalRecordReader records, bool allowLegacyUnlinked = false) {
         var header = records.ReadRecord(0x0064, Schema);
-        Require(header.ReadUInt16() is 12 or 14 && header.Consume([0, 0, 0, 0, 0]), "Subreport header");
+        int major = header.ReadUInt16();
+        bool knownHeader = major switch {
+            12 or 14 => header.Consume([0, 0, 0, 0, 0]),
+            10 when allowLegacyUnlinked => header.Consume([0, 2, 0, 0, 0]),
+            _ => false
+        };
+        Require(knownHeader, "Subreport header");
         string name = ReadName(header);
         Require(name.Length != 0, "Subreport name");
         return name;
