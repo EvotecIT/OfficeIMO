@@ -4,7 +4,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// Options controlling vis-network rendering when used in a WebView/browser context.
 /// Generic networks are authored as fenced code blocks named <c>network</c> or <c>visnetwork</c>
 /// containing JSON with <c>nodes</c>, <c>edges</c>, and optional <c>options</c>.
-/// IntelligenceX/chat hosts can opt into the <c>ix-network</c> alias through <see cref="MarkdownRendererIntelligenceXAdapter"/>
+/// IntelligenceX/chat hosts can opt into the <c>ix-network</c> alias by applying <see cref="MarkdownRendererPlugins.IntelligenceXVisuals"/>
 /// or the chat preset family.
 /// </summary>
 public sealed class NetworkOptions {

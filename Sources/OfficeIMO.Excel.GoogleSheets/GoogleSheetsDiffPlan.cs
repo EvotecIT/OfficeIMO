@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
     }
 
     /// <summary>Builds source fingerprints and compares an Excel document with native Google Sheets data.</summary>
-    internal static class GoogleSheetsDiffPlanner {
+    public static class GoogleSheetsDiffPlanner {
         private const int CurrentHashFormatVersion = 2;
 
         /// <summary>Captures source content hashes and an optional observed remote Drive version.</summary>

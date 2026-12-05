@@ -136,6 +136,10 @@ OfficeIMO.Diff.OfficeTextTokenKind.Line = 3 -> OfficeIMO.Diff.OfficeTextTokenKin
 OfficeIMO.Diff.OfficeTextTokenKind.Punctuation = 2 -> OfficeIMO.Diff.OfficeTextTokenKind
 OfficeIMO.Diff.OfficeTextTokenKind.Whitespace = 1 -> OfficeIMO.Diff.OfficeTextTokenKind
 OfficeIMO.Diff.OfficeTextTokenKind.Word = 0 -> OfficeIMO.Diff.OfficeTextTokenKind
+OfficeIMO.Diff.OfficeTextTokenizer
+static OfficeIMO.Diff.OfficeTextTokenizer.Characters(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
+static OfficeIMO.Diff.OfficeTextTokenizer.Lines(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
+static OfficeIMO.Diff.OfficeTextTokenizer.Words(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
 OfficeIMO.Diff.OfficeUnifiedDiff
 override OfficeIMO.Diff.OfficeDiffEdit.Equals(object? obj) -> bool
 override OfficeIMO.Diff.OfficeDiffEdit.GetHashCode() -> int

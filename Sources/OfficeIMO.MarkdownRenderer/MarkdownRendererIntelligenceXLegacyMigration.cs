@@ -4,7 +4,7 @@ namespace OfficeIMO.MarkdownRenderer;
 
 /// <summary>
 /// Legacy markdown migration helpers for older IntelligenceX transcript artifacts.
-/// This owns compatibility cleanup only; alias fence registration stays in <see cref="MarkdownRendererIntelligenceXAdapter"/>.
+/// This owns compatibility cleanup only; alias fence registration stays in <see cref="MarkdownRendererPlugins.IntelligenceXVisuals"/>.
 /// </summary>
 internal static class MarkdownRendererIntelligenceXLegacyMigration {
     private static readonly MarkdownIntelligenceXCachedToolEvidenceMarkerTransform CachedToolEvidenceMarkerTransform = new();
