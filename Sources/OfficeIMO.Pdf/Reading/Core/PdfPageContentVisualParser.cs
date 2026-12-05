@@ -281,6 +281,7 @@ internal static partial class PdfPageContentVisualParser {
         private readonly Func<PdfArray, int>? _inlineImageArrayComponentCount;
         private readonly Action? _operationCheck;
         private OfficeIccRenderingIntent _renderingIntent;
+        private readonly PdfPaintColorSelectionCache _colorSelections = new();
         private PdfPaintColorSelection? _fillColorSelection;
         private PdfPaintColorSelection? _strokeColorSelection;
 
@@ -1646,10 +1647,10 @@ internal static partial class PdfPageContentVisualParser {
         }
 
         private bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, out _fillColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _fillColorSelection, out color, _outputIntentColorTransform);
 
         private bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, out _strokeColorSelection, out color, _outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(_args, colorSpace, _renderingIntent, _colorSelections, out _strokeColorSelection, out color, _outputIntentColorTransform);
 
         private bool HasHiddenContent() {
             foreach (bool hidden in _hiddenContentStack) {

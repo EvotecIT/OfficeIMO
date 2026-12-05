@@ -66,22 +66,59 @@ internal sealed class PdfPaintColorSelection {
         if (componentCount < 1 || endIndex < componentCount) return false;
 
         int startIndex = endIndex - componentCount;
-        if (current != null && colorSpace.IsPlainDeviceColorSpace && current.ColorSpace.IsPlainDeviceColorSpace &&
-            current.ColorSpace.Kind == colorSpace.Kind &&
-            ReferenceEquals(current._outputIntentColorTransform, outputIntentColorTransform) &&
-            current.HasComponents(operands, startIndex)) {
+        if (current != null && current.CanReuse(operands, startIndex, colorSpace, outputIntentColorTransform)) {
             selection = current;
             return current.TryConvert(renderingIntent, out color);
         }
 
-        var components = new double[componentCount];
-        for (int index = 0; index < componentCount; index++) {
-            components[index] = operands.NumberOrZero(startIndex + index);
-        }
-
-        selection = new PdfPaintColorSelection(colorSpace, components, outputIntentColorTransform);
+        selection = Create(operands, startIndex, colorSpace, outputIntentColorTransform);
         return selection.TryConvert(renderingIntent, out color);
     }
+
+    /// <summary>
+    /// Reads the trailing numeric components like the other typed overload, reusing any recent plain device
+    /// colour with the same components from <paramref name="cache"/>.
+    /// </summary>
+    internal static bool TryCreate(
+        PdfContentOperands operands,
+        PdfPageColorSpace colorSpace,
+        OfficeIccRenderingIntent renderingIntent,
+        PdfPaintColorSelectionCache cache,
+        out PdfPaintColorSelection? selection,
+        out OfficeColor color,
+        PdfOutputIntentColorTransform? outputIntentColorTransform = null) {
+        selection = null;
+        color = OfficeColor.Black;
+        int componentCount = colorSpace.ComponentCount;
+        int endIndex = operands.Count;
+        while (endIndex > 0 && !operands.TryGetNumber(endIndex - 1, out _)) endIndex--;
+        if (componentCount < 1 || endIndex < componentCount) return false;
+
+        int startIndex = endIndex - componentCount;
+        selection = cache.Find(operands, startIndex, colorSpace, outputIntentColorTransform);
+        if (selection == null) {
+            selection = Create(operands, startIndex, colorSpace, outputIntentColorTransform);
+            if (colorSpace.IsPlainDeviceColorSpace) cache.Add(selection);
+        }
+        return selection.TryConvert(renderingIntent, out color);
+    }
+
+    private static PdfPaintColorSelection Create(PdfContentOperands operands, int startIndex, PdfPageColorSpace colorSpace,
+        PdfOutputIntentColorTransform? outputIntentColorTransform) {
+        var components = new double[colorSpace.ComponentCount];
+        for (int index = 0; index < components.Length; index++) {
+            components[index] = operands.NumberOrZero(startIndex + index);
+        }
+        return new PdfPaintColorSelection(colorSpace, components, outputIntentColorTransform);
+    }
+
+    /// <summary>A plain device colour equal to the operands is the same paint, so it can stand in for a new selection.</summary>
+    internal bool CanReuse(PdfContentOperands operands, int startIndex, PdfPageColorSpace colorSpace,
+        PdfOutputIntentColorTransform? outputIntentColorTransform) =>
+        colorSpace.IsPlainDeviceColorSpace && ColorSpace.IsPlainDeviceColorSpace &&
+        ColorSpace.Kind == colorSpace.Kind &&
+        ReferenceEquals(_outputIntentColorTransform, outputIntentColorTransform) &&
+        HasComponents(operands, startIndex);
 
     private bool HasComponents(PdfContentOperands operands, int startIndex) {
         for (int index = 0; index < _components.Length; index++) {
@@ -112,5 +149,28 @@ internal sealed class PdfPaintColorSelection {
             color = _outputIntentColorTransform.Apply(color, renderingIntent);
         }
         return true;
+    }
+}
+
+/// <summary>The last few plain device colours one content parser selected, so alternating paints are not rebuilt.</summary>
+internal sealed class PdfPaintColorSelectionCache {
+    private const int Capacity = 8;
+    private readonly PdfPaintColorSelection?[] _recent = new PdfPaintColorSelection?[Capacity];
+    private int _next;
+
+    internal PdfPaintColorSelection? Find(PdfContentOperands operands, int startIndex, PdfPageColorSpace colorSpace,
+        PdfOutputIntentColorTransform? outputIntentColorTransform) {
+        if (!colorSpace.IsPlainDeviceColorSpace) return null;
+        for (int index = 0; index < Capacity; index++) {
+            PdfPaintColorSelection? candidate = _recent[index];
+            if (candidate == null) break;
+            if (candidate.CanReuse(operands, startIndex, colorSpace, outputIntentColorTransform)) return candidate;
+        }
+        return null;
+    }
+
+    internal void Add(PdfPaintColorSelection selection) {
+        _recent[_next] = selection;
+        _next = (_next + 1) % Capacity;
     }
 }
