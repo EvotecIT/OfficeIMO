@@ -37,6 +37,38 @@ public class PdfSignatureMutationAnalyzerTests {
         Assert.Contains("Signatures.StructurallyPreserved", report.Diagnostics);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ValidateSignatures_ReportsObjectsChangedByLaterRevision(bool rotatePage) {
+        byte[] source = PdfDocument.Create()
+            .Paragraph(paragraph => paragraph.AddText("Signed revision"))
+            .PageBreak()
+            .Paragraph(paragraph => paragraph.AddText("Second signed page"))
+            .ToBytes();
+        PdfExternalSignaturePreparation preparation = PdfIncrementalUpdater.PrepareExternalSignature(
+            source,
+            new PdfExternalSignatureOptions { ReservedSignatureContentsBytes = 256 });
+        byte[] signed = PdfIncrementalUpdater.ApplyExternalSignature(preparation, new byte[] { 0x30, 0x03, 0x02, 0x01, 0x01 });
+        PdfDocument signedDocument = PdfDocument.Load(signed);
+        Assert.Null(Assert.Single(signedDocument.Security.ValidateSignatures().Signatures).RevisionChanges);
+        byte[] updated = rotatePage
+            ? signedDocument.Pages.Rotate(90, 2).ToBytes()
+            : AppendMetadataWithoutPolicy(signed, "Later unsigned revision");
+
+        PdfSignatureValidationResult result = Assert.Single(PdfDocument.Load(updated).Security.ValidateSignatures().Signatures);
+        Assert.Contains(result.Findings, finding => finding.Code == "signature-post-signing-object-changes");
+        PdfSignatureRevisionChanges comparison = Assert.IsType<PdfSignatureRevisionChanges>(result.RevisionChanges);
+        Assert.Equal(signed.LongLength, comparison.SignedByteLength);
+        Assert.False(comparison.CatalogReferenceChanged);
+        Assert.Equal(!rotatePage, comparison.InformationReferenceChanged);
+        PdfSignatureRevisionChange change = Assert.Single(comparison.Objects);
+        Assert.Equal(rotatePage ? PdfSignatureRevisionChangeKind.Replaced : PdfSignatureRevisionChangeKind.Added, change.Kind);
+        Assert.Equal(rotatePage ? new[] { 2 } : Array.Empty<int>(), change.SignedPages);
+        Assert.Equal(rotatePage ? new[] { 2 } : Array.Empty<int>(), change.CurrentPages);
+        Assert.Equal(PdfSignatureMutationPermissionStatus.Indeterminate, comparison.Permission);
+    }
+
     [Fact]
     public void Analyze_ReportsForbiddenMutationSeparatelyFromUnchangedSignatureBytes() {
         byte[] source = PdfRewritePreservationTestSupport.BuildSignedIncrementalProofPdf();
