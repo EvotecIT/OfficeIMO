@@ -81,10 +81,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
     /// <summary>
     /// Sorts a range of <paramref name="values"/> in place in the order <see cref="CopyAndSort{T}(PdfUnderstandingPageContext, IReadOnlyList{T}, Comparison{T})"/>
-    /// gives, charging one work unit per comparison. The caller charges the copy CopyAndSort would make.
+    /// gives, charging one work unit per comparison, and returns the comparisons made. The caller charges the copy
+    /// CopyAndSort would make.
     /// </summary>
-    internal static void SortInPlace<T>(PdfUnderstandingPageContext context, T[] values, int start, int length, Comparison<T> comparison) {
-        if (length < 2) return;
+    internal static long SortInPlace<T>(PdfUnderstandingPageContext context, T[] values, int start, int length, Comparison<T> comparison) {
+        if (length < 2) return 0;
+        long comparisons = 0;
         T[] source = System.Buffers.ArrayPool<T>.Shared.Rent(length);
         T[] target = System.Buffers.ArrayPool<T>.Shared.Rent(length);
         T[] first = source, second = target;
@@ -97,6 +99,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     int a = left, b = middle, output = left;
                     while (a < middle && b < right) {
                         context.ConsumeWork();
+                        comparisons++;
                         target[output++] = comparison(source[a], source[b]) <= 0 ? source[a++] : source[b++];
                     }
                     while (a < middle) target[output++] = source[a++];
@@ -109,10 +112,20 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 width *= 2;
             }
             Array.Copy(source, 0, values, start, length);
+            return comparisons;
         } finally {
             System.Buffers.ArrayPool<T>.Shared.Return(first, clearArray: true);
             System.Buffers.ArrayPool<T>.Shared.Return(second, clearArray: true);
         }
+    }
+
+    /// <summary>
+    /// Sorts a range of an array the caller owns in the order CopyAndSort gives, charging what CopyAndSort charges:
+    /// one unit per value it would copy, then one per comparison. Returns that work, as CopyAndSort reports it.
+    /// </summary>
+    internal static long SortOwnedRange<T>(PdfUnderstandingPageContext context, T[] values, int start, int length, Comparison<T> comparison) {
+        for (int index = 0; index < length; index++) context.ConsumeWork();
+        return length + SortInPlace(context, values, start, length, comparison);
     }
 
     internal static PdfUnderstandingLine CreateLineSubset(

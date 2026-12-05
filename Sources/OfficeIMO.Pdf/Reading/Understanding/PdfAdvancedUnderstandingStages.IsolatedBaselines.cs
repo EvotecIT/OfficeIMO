@@ -15,6 +15,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (availableWork < sortedWords.Length) return null;
 
             var groups = new List<BaselineGroup>();
+            // Each group's words are a contiguous range of the sorted input, so they are added once the grouping
+            // is known to hold, into lists of their exact size.
+            var groupStarts = new List<int>();
+            int groupCount = 0;
             double mergeMaximum = context.LayoutOptions.LineMergeMax.ToPoints();
             double mergeTolerance = context.LayoutOptions.LineMergeToleranceEm;
             BaselineGroup? group = null;
@@ -48,6 +52,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     wordWork = 1L + (2 * BaselineSearchAngleRadius + 1) * probesPerAngle;
                     group = new BaselineGroup(angle, normal);
                     groups.Add(group);
+                    groupStarts.Add(index);
+                    groupCount = 0;
                     inputNormal = normal;
                     groupBucket = bucket;
                 } else {
@@ -59,12 +65,19 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
                 if (wordWork > availableWork - legacyWork) return null;
                 legacyWork += wordWork;
-                group.Words.Add(word);
-                group.Normal = ((group.Normal * (group.Words.Count - 1)) + normal) / group.Words.Count;
+                groupCount++;
+                group.Normal = ((group.Normal * (groupCount - 1)) + normal) / groupCount;
                 if (GetNormalBucket(group.Normal) != groupBucket) return null;
             }
 
             context.ConsumeWork(legacyWork);
+            for (int groupIndex = 0; groupIndex < groups.Count; groupIndex++) {
+                int start = groupStarts[groupIndex];
+                int end = groupIndex + 1 < groupStarts.Count ? groupStarts[groupIndex + 1] : sortedWords.Length;
+                List<PdfUnderstandingWord> words = groups[groupIndex].Words;
+                words.Capacity = end - start;
+                for (int index = start; index < end; index++) words.Add(sortedWords[index].Word);
+            }
             return groups;
         }
     }
