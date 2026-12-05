@@ -374,7 +374,7 @@ internal sealed partial class CrystalSubreportReader {
         ReportBandKind? childBand = null) {
         ClaimItem();
         return CrystalParameterReader.ReadDeclaration(record, Array.Empty<CrystalDatabaseField>(), _limits,
-            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, childBand: childBand);
+            ref _remainingCharacters, ref _remainingItems, out _, allowLinkedProfile: true, childBand: childBand, isChild: childBand.HasValue);
     }
 
     private static CrystalSavedFieldType NativeType(ReportParameter parameter) =>

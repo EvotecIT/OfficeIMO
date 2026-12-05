@@ -54,10 +54,12 @@ internal sealed class CrystalRecordReader {
     internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
 
-    internal double ReadNumberInHundredths() {
+    internal double ReadDouble() {
         long bits = ((long)ReadSignedInt32() << 32) | (uint)ReadSignedInt32();
-        return BitConverter.Int64BitsToDouble(bits) / 100;
+        return BitConverter.Int64BitsToDouble(bits);
     }
+
+    internal double ReadNumberInHundredths() => ReadDouble() / 100;
 
     internal byte[] ReadBytes(int count) {
         EnsureAvailable(count);

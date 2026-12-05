@@ -17,6 +17,7 @@ internal sealed partial class CrystalReportProgram {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
     private readonly ReportBandKind? _childBand;
+    private readonly bool _isChild;
     private readonly List<ReportRecordSum> _sums = new();
     private readonly List<ReportRecordSort> _sorts = new();
     private readonly HashSet<string> _sortFields = new(StringComparer.Ordinal);
@@ -47,6 +48,7 @@ internal sealed partial class CrystalReportProgram {
         _fields = fields;
         _promptStreamLength = promptStreamLength;
         _limits = limits;
+        _isChild = invocation is not null;
         if (invocation is { Links.Count: > 0 }) {
             _parameterLinks = invocation.Links.ToDictionary(link => link.ParameterIdentifier);
             _childBand = invocation.Site.Band;
@@ -129,7 +131,7 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x007a when schema == 0x0701:
                     var (parameter, binding) = CrystalParameterReader.Read(record, _fields, _limits,
-                        ref _remainingCharacters, ref _remainingParameterItems, _parameterLinks, _childBand);
+                        ref _remainingCharacters, ref _remainingParameterItems, _parameterLinks, _childBand, _isChild);
                     Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
                     _parameters.Add(parameter);
                     _parameterBindings.Add(binding);

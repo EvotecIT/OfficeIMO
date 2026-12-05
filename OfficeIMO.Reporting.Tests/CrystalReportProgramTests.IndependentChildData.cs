@@ -350,10 +350,10 @@ public sealed partial class CrystalReportProgramTests {
         bool includeUnrelatedPlacement = false, string? duplicateStorage = null, bool positioned = false,
         bool caseDistinctChildField = false, bool footerFurniture = false, int childDetailHeight = 500,
         bool firstPageOnlyParentTitle = false, int childDetailSpacer = 0, string? firstPageChildCondition = null,
-        int? underlaidHeaderLeft = null) {
+        int? underlaidHeaderLeft = null, byte[]? parentParameter = null) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] program = [
-            .. Record(0x016d, new byte[32]), .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
+            .. Field("Code", CrystalSavedFieldType.Int16), .. Sort("Items.Code", 0, direction: 1),
             .. (positioned ? Calculated("DisplayedCode", "ToText({Items.Code})", CrystalSavedFieldType.String,
                 false, true, [Reference("Items.Code", 0, 0)]) : []),
             .. (footerFurniture ? Calculated("Page", "ToText(PageNumber,'#') + '/' + ToText(TotalPageCount,'#')",
@@ -366,7 +366,12 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, .. new byte[5], 1, .. new byte[7], 1, 0, 1, .. new byte[9], 1, 0, 1, .. new byte[4]])
         ];
-        byte[] parent = positioned ? [.. program, .. (underlaidHeaderLeft is int left
+        byte[] emptyPromptDirectory = Record(0x016d, new byte[32]);
+        byte[] parentProgram = parentParameter is null ? [.. emptyPromptDirectory, .. program] : [
+            .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
+            .. program, .. parentParameter
+        ];
+        byte[] parent = positioned ? [.. parentProgram, .. (underlaidHeaderLeft is int left
             ? PrintLayout(header: LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (9000, 0), independent: true, left: left))
             : PrintLayout(footer: [
             .. Record(0x008f, Record(0x008c, Dword(500), Word(0), Word(1), Name("ChildSection"))),
@@ -376,7 +381,7 @@ public sealed partial class CrystalReportProgramTests {
             .. LinkedObject("ChildPlacement", 1, 0, [], detail: false, placement: (5400, 0), independent: true),
             .. Record(0x0090)
         ]))] : [
-            .. program, .. Record(section, Record(0x008c, Dword(240), Word(0), Word(includeUnrelatedPlacement ? 2 : 1), Name("ChildSection"))),
+            .. parentProgram, .. Record(section, Record(0x008c, Dword(240), Word(0), Word(includeUnrelatedPlacement ? 2 : 1), Name("ChildSection"))),
             .. (includeUnrelatedPlacement ? Placement("Unavailable", 20) : []),
             .. Placement("ChildPlacement", 1), .. Record((ushort)(section + 1))
         ];
@@ -386,7 +391,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
             .. Record(0x0104, Record(0x0103, Word(0))), .. Record(0x0105), .. Record(0x00a4)
         ];
-        byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Independent")), .. program,
+        byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Independent")), .. emptyPromptDirectory, .. program,
             .. (caseDistinctChildField ? [.. Field("CoDe", CrystalSavedFieldType.Int16),
                 .. Calculated("AlternateCode", "{Items.CoDe}", CrystalSavedFieldType.Number, false, true,
                     [Reference("Items.CoDe", 0, 1)])] : Array.Empty<byte>()),
@@ -394,6 +399,7 @@ public sealed partial class CrystalReportProgramTests {
         definitionBytes = parent.Length + child.Length;
         byte[] container = OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(parent)),
+            .. (parentParameter is null ? [] : new[] { new OfficeCompoundStream("PromptManager", new byte[16]) }),
             .. CachedRows(string.Empty, IndependentParentBatch),
             new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
             .. (includeSavedChild ? CachedRows(duplicateStorage is null ? "Subdocument 1/" : "subdocument X/", IndependentChildBatch) : []),

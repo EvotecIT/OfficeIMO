@@ -481,23 +481,27 @@ public sealed partial class CrystalReportProgramTests {
             new byte[4]);
     }
 
-    private static byte[] LanguageParameter(string name, int ordinal, bool command = false, string? storedName = null) {
+    private static byte[] LanguageParameter(string name, int ordinal, bool command = false, string? storedName = null,
+        (double Minimum, double Maximum)? bounds = null) {
         byte[] choices = command ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
         byte[] labels = command ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             Word(ordinal), Name(name), Word(0), Reference(string.Empty, 0, 0xffff), [6], Word(command ? 0 : 3),
-            choices, Word(0),
-            [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
+            choices, Word(bounds.HasValue ? 1 : 0),
+            bounds is { } range ? [.. ParameterDouble(range.Maximum), .. ParameterDouble(range.Minimum)]
+                : [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
             [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, 32).ToArray(),
             [command ? (byte)2 : (byte)0, 0, 0, 0, command ? (byte)0 : (byte)1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
             Name(storedName ?? name), new byte[8], labels,
-            [0], Name(string.Empty), Name("crobj://{11111111-2222-3333-4444-555555555555}"), new byte[4]);
+            [0], Name(string.Empty), Name("crobj://{11111111-2222-3333-4444-555555555555}"), new byte[bounds.HasValue ? 2 : 4]);
         parameter[3] = 1;
         return parameter;
     }
 
-    private static byte[] NumberChoice(double value) {
-        long bits = BitConverter.DoubleToInt64Bits(value * 100);
-        return [.. Dword(8), .. Dword((int)(bits >> 32)), .. Dword((int)bits)];
+    private static byte[] NumberChoice(double value) => [.. Dword(8), .. ParameterDouble(value * 100)];
+
+    private static byte[] ParameterDouble(double value) {
+        long bits = BitConverter.DoubleToInt64Bits(value);
+        return [.. Dword((int)(bits >> 32)), .. Dword((int)bits)];
     }
 }
