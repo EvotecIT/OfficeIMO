@@ -531,7 +531,8 @@ public sealed partial class PdfReadPage {
             },
             inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
             operationCheck: budget.CancellationToken.ThrowIfCancellationRequested,
-            textClippingBudget: budget.AnalysisClippingBudget);
+            textClippingBudget: budget.AnalysisClippingBudget,
+            collectInvocations: false);
         return found;
     }
 

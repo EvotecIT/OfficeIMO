@@ -536,7 +536,8 @@ public sealed partial class PdfReadPage {
                 initialFillColorSelection: initialFillColorSelection,
                 initialStrokeColorSelection: initialStrokeColorSelection,
                 outputIntentColorTransform: EffectiveOutputIntentColorTransform,
-                operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
+                operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+                collectInvocations: false);
             if (invokedPatternNames.Count > 0 && softMaskNestingDepth != null) {
                 softMaskNestingDepth.Cacheable = false;
             }
@@ -1414,7 +1415,7 @@ public sealed partial class PdfReadPage {
                 states = new List<PdfPageXObjectInvocation>();
             }
             if (states.Count == 0) {
-                states.Add(default);
+                states.Add(PdfPageXObjectInvocation.Unset);
             }
             var distinctStates = new HashSet<XObjectInvocationStateKey>();
             for (int stateIndex = 0; stateIndex < states.Count; stateIndex++) {

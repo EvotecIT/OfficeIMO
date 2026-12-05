@@ -1152,7 +1152,8 @@ public sealed partial class PdfReadPage {
                 initialStrokeColorSelection: initialStrokeColorSelection,
                 outputIntentColorTransform: EffectiveOutputIntentColorTransform,
                 operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
-                initialTextState: initialTextState);
+                initialTextState: initialTextState,
+                collectInvocations: false);
         Dictionary<string, PdfPageShadingPatternResource> shadingPatternResources = GetShadingPatternResources(
             resources,
             invokedPatternNames,
@@ -2584,7 +2585,8 @@ public sealed partial class PdfReadPage {
             operatorVisitor: names.ObserveOperator,
             operationCheck: operationCheck,
             textClippingBudget: new PdfTextClippingBudget(_limits),
-            stopRequested: stopRequested);
+            stopRequested: stopRequested,
+            collectInvocations: false);
         names.IsComplete = stopRequested == null || unseenColorSpaces > 0;
         return names;
     }

@@ -360,7 +360,8 @@ public sealed partial class PdfReadPage {
                 pageContentBudget,
                 type3GlyphBudget),
             textClippingBudget: textClippingBudget,
-            operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
+            operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+            collectInvocations: false);
         if (invokedPatternNames.Count > 0) nestingDepth.Cacheable = false;
         Dictionary<string, PdfPageTilingPatternResource> tilingPatterns = GetTilingPatternResources(
             resources,
