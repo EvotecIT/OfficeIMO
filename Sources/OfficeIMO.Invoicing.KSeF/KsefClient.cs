@@ -50,6 +50,8 @@ public sealed partial class KsefClient : IDisposable {
                 if (retry == null && response.Headers.RetryAfter?.Date is DateTimeOffset retryAt) retry = retryAt > _utcNow() ? retryAt - _utcNow() : TimeSpan.Zero;
                 throw new KsefApiException(response.StatusCode, retry);
             }
+            // .NET Framework leaves Content null for a response without a body.
+            if (response.Content is null) return Array.Empty<byte>();
             if (response.Content.Headers.ContentLength > maximum) throw new InvalidDataException("KSeF response exceeds the supported size bound.");
             using Stream input = await OfficeRuntimeCompatibility.ReadAsStreamAsync(response.Content, deadline.Token).ConfigureAwait(false);
             using var output = new MemoryStream(); byte[] buffer = new byte[8192];
