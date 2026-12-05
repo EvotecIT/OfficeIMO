@@ -15,9 +15,12 @@ public sealed class CrystalCrossTabBindingTests {
     private const string RowOrder = "Row #16897 Order";
     private const string ColumnOrder = "Column #16897 Order";
 
-    [Fact]
-    public void CrossTabBindingsPreserveReportSelectionAndSummaryScope() {
-        var compiled = Compile(Definition());
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ChartAndCrossTabBindingsPreserveReportSelectionAndSummaryScope(int chartSource) {
+        var compiled = Compile(Definition(chartSource: chartSource));
 
         var matrix = Assert.Single(compiled.CrossTabs);
         Assert.Equal(ObjectKey, matrix.ObjectKey);
@@ -86,6 +89,23 @@ public sealed class CrystalCrossTabBindingTests {
         Assert.Contains("Unmatched cross-tab bindings", error.Message);
     }
 
+    [Fact]
+    public void UnknownChartSourceRetainsTheDataDiagnosticAfterPushedFieldDiscovery() {
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(chartSource: 9)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("chart source", error.Message);
+    }
+
+    [Fact]
+    public void ChartRejectsReportSelectionInsideItsObjectScope() {
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(Definition(), limits, default);
+        var error = Assert.Throws<ReportException>(() =>
+            CrystalReportProgram.Read(Definition(chartSource: 0, chartBodyExtra: Selection()), fields, 0, limits, default));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Expected Crystal record 011d", error.Message);
+    }
+
     private static CrystalCompiledDefinition Compile(byte[] definition) {
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
@@ -93,7 +113,8 @@ public sealed class CrystalCrossTabBindingTests {
     }
 
     private static byte[] Definition(int rowOrderOrdinal = 0, int measureKey = ObjectKey, byte[]? childRecord = null,
-        bool conflictingField = false, bool missingAxisEnd = false, int chartKey = ObjectKey) {
+        bool conflictingField = false, bool missingAxisEnd = false, int chartKey = ObjectKey,
+        int chartSource = 2, byte[]? chartBodyExtra = null) {
         byte[] header = Record(0x00b8, Record(0x009e),
             [0, 1, 0, 1], new byte[16], Word(ObjectKey << 8), new byte[31]);
         byte[] references = [.. new byte[4], .. Enumerable.Repeat(byte.MaxValue, 8), .. new byte[15], 1, 0, 0, 0];
@@ -112,7 +133,7 @@ public sealed class CrystalCrossTabBindingTests {
             .. Axis(ColumnField, fieldOrdinal: 1, orderName: ColumnOrder, orderOrdinal: 1), .. axisEnd,
             .. Axis(string.Empty), .. axisEnd,
             .. Axis(RowField, orderName: RowOrder, orderOrdinal: rowOrderOrdinal), .. missingAxisEnd ? [] : axisEnd,
-            .. childRecord ?? [], .. Record(0x00ba), .. Chart(chartKey),
+            .. childRecord ?? [], .. Record(0x00ba), .. Chart(chartSource, chartKey, chartBodyExtra),
             .. conflictingField ? Record(0x009f, Record(0x009e), Reference("Conflicting.Region", 0, 0), new byte[9]) : [],
             .. Record(0x008e),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
@@ -124,13 +145,20 @@ public sealed class CrystalCrossTabBindingTests {
     private static byte[] Declaration(string name, CrystalSavedFieldType type) =>
         Record(0x0073, Record(0x0072, Record(0x0071, Name(name), [(byte)type])));
 
-    private static byte[] Chart(int key) => [
+    private static byte[] Chart(int source, int key, byte[]? bodyExtra) => [
         .. Record(0x00b4, Record(0x00b3, Record(0x00ae)), new byte[4]),
         .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0009),
-        .. Record(0x0128), .. Record(0x011c, [0, 0, 2, 0, 1]),
-        .. Record(0x0122, Word((key << 8) | 1), [0, 0, 0, 0, 0, 1]),
-        .. Record(0x0123), .. Record(0x011d), .. Record(0x0121), .. Record(0x0129), .. Record(0x00b5)
+        .. Record(0x0128), .. Record(0x011c, [0, 0, (byte)source, 0, source == 1 ? (byte)2 : (byte)1]),
+        .. ChartSource(source, key), .. bodyExtra ?? [],
+        .. Record(0x011d), .. Record(0x0121), .. Record(0x0129), .. Record(0x00b5)
     ];
+
+    private static byte[] ChartSource(int source, int key) => source switch {
+        0 => [.. Record(0x0126, new byte[4]), .. Summary(1, 0), .. Axis(RowField), .. Record(0x00e6),
+            .. Record(0x013f, Word(0)), .. Record(0x0140), .. Record(0x013f, Word(1)), .. Record(0x0140), .. Record(0x0127)],
+        1 => [.. Record(0x011f, new byte[4]), .. Record(0x0120)],
+        _ => [.. Record(0x0122, Word((key << 8) | 1), [0, 0, 0, 0, 0, 1]), .. Record(0x0123)]
+    };
 
     private static byte[] Axis(string field, int fieldOrdinal = 0, string? orderName = null, int orderOrdinal = 0) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);

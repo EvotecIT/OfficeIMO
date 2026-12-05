@@ -34,6 +34,10 @@ internal class CrystalDatabaseField {
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            if ((tag, schema) == (CrystalChartRecords.OpeningTag, 0x0700)) {
+                CrystalChartRecords.Skip(records, token);
+                continue;
+            }
             if (tag != 0x0073) continue;
             if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
             var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
@@ -98,6 +102,9 @@ internal class CrystalDatabaseField {
                 case CrystalCrossTabRecords.OpeningTag when schema == 0x0700:
                     CrystalCrossTabRecords.ReadBody(records, token);
                     break;
+                case CrystalChartRecords.OpeningTag when schema == 0x0700:
+                    CrystalChartRecords.Skip(records, token);
+                    break;
             }
         }
         if (names.Any(name => name is null)) ReadEmbeddedBindings();
@@ -126,6 +133,10 @@ internal class CrystalDatabaseField {
             while (embeddedRecords.Remaining != 0) {
                 token.ThrowIfCancellationRequested();
                 var record = embeddedRecords.ReadRecord(out ushort tag, out ushort? schema);
+                if ((tag, schema) == (CrystalChartRecords.OpeningTag, 0x0700)) {
+                    CrystalChartRecords.Skip(embeddedRecords, token);
+                    continue;
+                }
                 if (tag != 0x00c4 || schema != 0x0700) continue;
 
                 int candidateBudget = remainingCharacters;

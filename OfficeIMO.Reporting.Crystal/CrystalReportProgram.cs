@@ -104,8 +104,8 @@ internal sealed partial class CrystalReportProgram {
                 case CrystalCrossTabRecords.OpeningTag:
                     ReadCrossTabAxes(record, records, token);
                     break;
-                case 0x00b4:
-                    ReadCrossTabChart(record, records);
+                case CrystalChartRecords.OpeningTag:
+                    if (CrystalChartRecords.Read(record, records) is int crossTabKey) _crossTabChartKeys.Add(crossTabKey);
                     break;
                 case 0x018b:
                     Require(record.ReadInt32() == 0 && record.Remaining == 0, "Interactive sort override");

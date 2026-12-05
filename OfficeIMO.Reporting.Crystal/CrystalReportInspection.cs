@@ -17,11 +17,12 @@ internal enum CrystalReportFeature {
     PictureObject,
     SubreportObject,
     CrossTabObject,
-    PrinterSettings
+    PrinterSettings,
+    ChartObject
 }
 
 /// <summary>Distinct source and decoded-definition identities, authored features, and compilation results.</summary>
-/// <remarks>Feature counts include hidden objects and system formula slots. Cross-tabs are counted as individual objects.</remarks>
+/// <remarks>Feature counts include hidden objects and system formula slots. Charts and cross-tabs are counted as individual objects.</remarks>
 internal sealed record CrystalReportInspection(string SourceSha256, string DefinitionSha256,
     IReadOnlyDictionary<CrystalReportFeature, int> Features) {
     internal ReportDefinition? Definition { get; init; }
@@ -43,6 +44,10 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 CrystalCrossTabRecords.ReadBody(records, cancellationToken);
             } else if ((schema, tag) == (0x0700, CrystalCrossTabRecords.ClosingTag)) {
                 throw new InvalidDataException("A Crystal cross-tab ends without an opening record.");
+            } else if ((schema, tag) == (0x0700, CrystalChartRecords.OpeningTag)) {
+                CrystalChartRecords.Skip(records, cancellationToken);
+            } else if ((schema, tag) == (0x0700, CrystalChartRecords.ClosingTag)) {
+                throw new InvalidDataException("A Crystal chart ends without an opening record.");
             }
 
             CrystalReportFeature? feature = (schema, tag) switch {
@@ -61,6 +66,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 (0x0700, 0x00af) => CrystalReportFeature.PictureObject,
                 (0x0700, 0x00a3) => CrystalReportFeature.SubreportObject,
                 (0x0700, CrystalCrossTabRecords.OpeningTag) => CrystalReportFeature.CrossTabObject,
+                (0x0700, CrystalChartRecords.OpeningTag) => CrystalReportFeature.ChartObject,
                 _ => null
             };
             if (feature is { } kind) {

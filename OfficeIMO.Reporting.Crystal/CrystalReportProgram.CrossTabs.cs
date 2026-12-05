@@ -118,28 +118,6 @@ internal sealed partial class CrystalReportProgram {
         return new CrossTabAxis(field, formula, order.Index);
     }
 
-    private void ReadCrossTabChart(CrystalRecordReader opening, CrystalRecordReader records) {
-        var header = opening.ReadRecord(0x00b3, Schema);
-        header.ReadRecord(0x00ae, Schema);
-        Require(header.Remaining == 0 && opening.Remaining == 4, "Chart object framing");
-        records.ReadRecord(0x00be, Schema);
-        records.ReadRecord(0x00fd, Schema);
-        records.ReadRecord(0x00ed, Schema);
-        records.ReadRecord(0x0009, Schema);
-        Require(records.ReadRecord(0x0128, Schema).Remaining == 0
-            && records.ReadRecord(0x011c, Schema).Matches([0, 0, 2, 0, 1]), "Cross-tab chart profile");
-        var source = records.ReadRecord(0x0122, Schema);
-        int id = source.ReadUInt16();
-        Require((id >> 8) != 0 && (id & 0xff) == 1 && source.Matches([0, 0, 0, 0, 0, 1]),
-            "Cross-tab chart source");
-        Require(records.ReadRecord(0x0123, Schema).Remaining == 0
-            && records.ReadRecord(0x011d, Schema).Remaining == 0, "Cross-tab chart records");
-        records.ReadRecord(0x0121, Schema); // Authored chart presentation.
-        Require(records.ReadRecord(0x0129, Schema).Remaining == 0
-            && records.ReadRecord(0x00b5, Schema).Remaining == 0, "Cross-tab chart boundary");
-        _crossTabChartKeys.Add(id >> 8);
-    }
-
     private IReadOnlyList<CrystalCrossTabBinding> BindCrossTabs() {
         Require(_crossTabMeasures.Count == _crossTabAxes.Count && _crossTabNames.Count == 2 * _crossTabAxes.Count
             && _crossTabOrder.Count == 2 * _crossTabAxes.Count
