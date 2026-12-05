@@ -119,8 +119,7 @@ internal sealed class CrystalLocalNumberFormula : ReportExpression {
             while (Take("Local")) {
                 Expect("NumberVar");
                 string variable = Read(TokenKind.Word);
-                if (variable.ToUpperInvariant() is "LOCAL" or "NUMBERVAR" or "FOR" or "TO" or "STEP"
-                    or "DO" or "IF" or "THEN" or "ELSE" or "LENGTH") {
+                if (CrystalFormulaTokens.IsReservedVariableWord(variable)) {
                     throw Error("A reserved word cannot be declared as a local variable.");
                 }
                 int slot = _locals.Count;

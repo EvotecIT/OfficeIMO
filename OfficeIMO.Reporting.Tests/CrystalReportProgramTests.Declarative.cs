@@ -424,7 +424,7 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
-        byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null, string? additionalVariable = null) {
+        byte[]? extraFields = null, byte[]? recordSelection = null, string? languageAlias = null, string[]? additionalVariables = null) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -448,8 +448,8 @@ public sealed partial class CrystalReportProgramTests {
             .. extraFormulas ?? [],
             .. LanguageParameter("LanguageCode", 0, storedName: languageAlias), .. additionalParameter ?? [],
             .. recordSelection ?? Formula("Record Selection", 1), .. Formula("Group Selection", 2),
-            .. Record(0x0116, Word(additionalVariable is null ? 1 : 2)), .. Record(0x0118, Name(counterName), [1, 1]),
-            .. (additionalVariable is null ? [] : Record(0x0118, Name(additionalVariable), [1, 1])), .. Record(0x0117),
+            .. Record(0x0116, Word(1 + (additionalVariables?.Length ?? 0))), .. Record(0x0118, Name(counterName), [1, 1]),
+            .. additionalVariables?.SelectMany(variable => Record(0x0118, Name(variable), [1, 1])) ?? [], .. Record(0x0117),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
             .. Enumerable.Range(0, aliasDepth).SelectMany(index => {

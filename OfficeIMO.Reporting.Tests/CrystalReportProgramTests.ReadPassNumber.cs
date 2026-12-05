@@ -94,7 +94,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] definition = [
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, recordSelection: selection,
                 extraFields: [.. Field("Filter", CrystalSavedFieldType.String), .. Field("Adjustment", CrystalSavedFieldType.Number)],
-                extraFormulas: formulas, additionalVariable: variable),
+                extraFormulas: formulas, additionalVariables: [variable]),
             .. Sort("Items.Code", 0, direction: 1),
             .. Record(0x007f, Record(0x007e, Record(0x0071, [0, 0, 0, 1, 0, 6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
                 new byte[4], Reference("@Reading", 1, 9), Reference(string.Empty, 0, 0xffff), new byte[4]), Word(1), Word(0)),

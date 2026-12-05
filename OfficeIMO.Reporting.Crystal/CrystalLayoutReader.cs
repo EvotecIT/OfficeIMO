@@ -67,11 +67,10 @@ internal sealed partial class CrystalLayoutReader {
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
         CrystalPositionedSubreports? positionedSubreports = null) =>
         new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports)
-            .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts);
+            .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount);
 
-    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts) {
+    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount) {
         var reader = new CrystalRecordReader(data);
-        int variableCount = (_dataset.Execution?.ReadPassNumberCount ?? 0) + (_printCounterOrdinal.HasValue ? 1 : 0);
         var margins = Array.Empty<int>();
         CrystalRecordReader? pageSetup = null;
         int pageSetupCount = 0;

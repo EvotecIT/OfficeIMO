@@ -12,7 +12,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal const int MaximumEvaluationDepth = 64;
 
     [Flags]
-    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4 }
+    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
     internal enum ReferenceKind { Field, Counter, ReportSummary }
 
@@ -27,6 +27,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal PrintFields PrintUsage => result.PrintUsage;
     internal bool RequiresPrintPass => PrintUsage != PrintFields.None;
     internal bool UsesAdjacentRecords => (PrintUsage & PrintFields.AdjacentRecord) != 0;
+    internal bool UsesPrintNumberCapture => (PrintUsage & PrintFields.NumberCapture) != 0;
     internal override bool DependsOnPage => (PrintUsage & PaginationFields) != 0;
     internal override bool DependsOnPageCount => RequiresPageCount;
     internal override bool DependsOnCurrentField => usesCurrentField;
@@ -34,8 +35,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal bool RequiresPageCount => (PrintUsage & PrintFields.PageCount) != 0;
 
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
-        Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false) =>
-        new(source, new Parser(name, source, resolve).Compile(type, declaresCurrentDate));
+        Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
+        Action<PrintNumberCapture>? bindNumberCapture = null) =>
+        new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture).Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -50,17 +52,19 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly Func<string, ReferenceKind, Operand> _resolve;
         private readonly CrystalPrintProperty? _printProperty;
         private readonly CrystalSavedFieldType? _currentFieldType;
+        private readonly Action<PrintNumberCapture>? _bindNumberCapture;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private Token _current;
 
         internal Parser(string name, string source, Func<string, ReferenceKind, Operand> resolve, CrystalPrintProperty? printProperty = null,
-            CrystalSavedFieldType? currentFieldType = null) {
+            CrystalSavedFieldType? currentFieldType = null, Action<PrintNumberCapture>? bindNumberCapture = null) {
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
             _printProperty = printProperty;
             _currentFieldType = currentFieldType;
+            _bindNumberCapture = bindNumberCapture;
             _current = TokenAt(0);
         }
 
@@ -148,6 +152,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
+                if (Take(TokenKind.Word, "NumberVar")) return ReadNumberCapture();
                 var grouped = ReadValue(depth + 1);
                 Expect(TokenKind.Symbol, ")");
                 return grouped;
@@ -441,8 +446,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private static Operand IntegerConstant(int value) => new(CrystalSavedFieldType.Number, false, (_, _) => (double)value,
             IsInteger: true, Definition: new ReportExpressionDefinition.IntegerLiteral(value));
 
-        private Operand ReadReference() {
-            var reference = _resolve(Read(TokenKind.Field), ReferenceKind.Field);
+        private Operand ReadReference() => ResolveReference(Read(TokenKind.Field));
+
+        private Operand ResolveReference(string symbol) {
+            var reference = _resolve(symbol, ReferenceKind.Field);
             if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
             string name = _name;
             return reference with { Value = (scope, token) => CheckedScalar(reference.Value(scope, token), name) };

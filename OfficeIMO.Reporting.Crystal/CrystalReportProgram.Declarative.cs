@@ -7,14 +7,16 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
         (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate,
-        string? ReportSumInput = null, bool AccumulatesReadPassNumber = false);
+        string? ReportSumInput = null, string? ReadPassVariable = null, bool CapturesPrintNumber = false);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private readonly HashSet<string> _readPassVariables = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ReportReadPassNumber> _readPassNumbers = new();
+    private readonly HashSet<string> _printNumberTemporaries = new(StringComparer.OrdinalIgnoreCase);
     private string? _printCounterVariable;
-    private bool _variableDirectoryRead;
-    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0;
+    private HashSet<string>? _declaredVariables;
+    private bool _hasPrintNumberCapture;
+    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0 || _hasPrintNumberCapture;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
@@ -66,13 +68,20 @@ internal sealed partial class CrystalReportProgram {
             Require(!usesRunningSum || (!alias && type == CrystalSavedFieldType.Number), "Running sum formula result type");
             bool usesPrintPhase = false;
             bool usesCurrentDate = false;
+            bool capturesPrintNumber = false;
             Require(type == CrystalSavedFieldType.Boolean && !adjacentNullProbe ? formula.Matches(new byte[19])
                 : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
-                    out usesPrintPhase, out usesCurrentDate), "Declarative formula attributes");
+                    out usesPrintPhase, out usesCurrentDate, out capturesPrintNumber), "Declarative formula attributes");
+            if (capturesPrintNumber) {
+                Require(_declaredVariables is null && type == CrystalSavedFieldType.Number && IsWord(first, "If") && references.Length > 0,
+                    "Print number capture attributes");
+                _hasPrintNumberCapture = true;
+            }
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
-            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias, usesPrintPhase, usesCurrentDate));
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias,
+                usesPrintPhase, usesCurrentDate, CapturesPrintNumber: capturesPrintNumber));
             return true;
         }
 
@@ -83,7 +92,7 @@ internal sealed partial class CrystalReportProgram {
 
         if (IsWord(first, "WhilePrintingRecords")) {
             // This known stateful formula belongs to the print pass. The data program never evaluates it.
-            Require(!_variableDirectoryRead && _printCounterVariable is null &&
+            Require(_declaredVariables is null && _printCounterVariable is null &&
                 references.Length == 0 && ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number
                 && formula.Matches([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
                 "Print-time counter attributes");
@@ -91,7 +100,8 @@ internal sealed partial class CrystalReportProgram {
                 IsWord(tokens.Read(), "Global") && IsWord(tokens.Read(), "NumberVar"),
                 "Print-time counter declaration");
             var variable = tokens.Read();
-            Require(variable.Kind == TokenKind.Word && tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } &&
+            Require(variable.Kind == TokenKind.Word && !CrystalFormulaTokens.IsReservedVariableWord(variable.Text) &&
+                tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } &&
                 IsWord(tokens.Read(), variable.Text) && tokens.Read() is { Kind: TokenKind.Symbol, Text: ":=" } &&
                 IsWord(tokens.Read(), variable.Text) && tokens.Read() is { Kind: TokenKind.Symbol, Text: "+" } &&
                 tokens.Read() is { Kind: TokenKind.Integer, Text: "1" } && tokens.Read().Kind == TokenKind.End,
@@ -106,8 +116,8 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate, bool usesRunningSum,
-        out bool usesPrintPhase, out bool usesCurrentDate) {
-        usesPrintPhase = usesCurrentDate = false;
+        out bool usesPrintPhase, out bool usesCurrentDate, out bool capturesPrintNumber) {
+        usesPrintPhase = usesCurrentDate = capturesPrintNumber = false;
         if (!formula.Consume([0, 0])) return false;
         int field = formula.ReadNarrow();
         if (field is not (0 or 1) || (alias && field != 1) || !formula.Consume([0, 0, 0])) return false;
@@ -119,7 +129,11 @@ internal sealed partial class CrystalReportProgram {
         usesPrintPhase = printPhase == 1;
         usesCurrentDate = currentDate == 1;
         int dependency = formula.ReadNarrow();
-        if (dependency is not (0 or 1) || !formula.Consume([0, 0, 0, usesRunningSum ? (byte)1 : (byte)0, 0])) return false;
+        if (dependency is not (0 or 1) || formula.ReadNarrow() != 0) return false;
+        int variable = formula.ReadNarrow();
+        if (variable is not (0 or 1) || !formula.Consume([0, usesRunningSum ? (byte)1 : (byte)0, 0])) return false;
+        capturesPrintNumber = variable == 1;
+        if (capturesPrintNumber && (alias || field != 1 || !usesPrintPhase || dependency != 1 || usesRunningSum)) return false;
         int fieldEvaluation = formula.ReadNarrow();
         return fieldEvaluation is 0 or 1 && (!usesRunningSum || (field == 1 && printPhase == 0 && fieldEvaluation == 1))
             && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
@@ -128,13 +142,13 @@ internal sealed partial class CrystalReportProgram {
     private void ReadRecurringNumber(int ordinal, string name, string source,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens) {
-        Require(!_variableDirectoryRead && references.Length == 1 && references[0].Pool is 0 or 1 &&
+        Require(_declaredVariables is null && references.Length == 1 && references[0].Pool is 0 or 1 &&
             ReadDeclarativeType(metadata) == CrystalSavedFieldType.Number &&
             formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0]),
             "Read-pass accumulator attributes");
         Require(IsWord(tokens.Read(), "NumberVar"), "Read-pass accumulator variable type");
         var variable = tokens.Read();
-        Require(variable.Kind == TokenKind.Word &&
+        Require(variable.Kind == TokenKind.Word && !CrystalFormulaTokens.IsReservedVariableWord(variable.Text) &&
             tokens.Read() is { Kind: TokenKind.Symbol, Text: ":=" } &&
             IsWord(tokens.Read(), variable.Text) &&
             tokens.Read() is { Kind: TokenKind.Symbol, Text: "+" } &&
@@ -142,22 +156,32 @@ internal sealed partial class CrystalReportProgram {
             tokens.Read() is { Kind: TokenKind.Symbol, Text: ";" } && tokens.Read().Kind == TokenKind.End &&
             _readPassVariables.Add(variable.Text), "Read-pass accumulator assignment");
         _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, source, CrystalSavedFieldType.Number, references,
-            null, false, false, AccumulatesReadPassNumber: true));
+            null, false, false, ReadPassVariable: variable.Text));
     }
 
-    private void ReadVariableDirectory(CrystalRecordReader opening, CrystalRecordReader records) {
-        var expected = new HashSet<string>(_readPassVariables, StringComparer.OrdinalIgnoreCase);
-        string binding = expected.Count == 0 ? "Print-time counter binding" : "Report variable binding";
-        Require(_printCounterVariable is null || expected.Add(_printCounterVariable), binding);
-        Require(!_variableDirectoryRead && opening.ReadUInt16() == expected.Count && opening.Remaining == 0,
+    private void ReadVariableDirectory(CrystalRecordReader opening, CrystalRecordReader records, CancellationToken token) {
+        int count = opening.ReadUInt16();
+        Require(_declaredVariables is null && count > 0 && count <= _limits.MaxItems && opening.Remaining == 0,
             "Report variable directory");
-        int count = expected.Count;
+        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < count; i++) {
+            token.ThrowIfCancellationRequested();
             var variable = records.ReadRecord(0x0118, Schema);
-            Require(expected.Remove(ReadString(variable)) && variable.Matches([1, 1]), binding);
+            Require(declared.Add(ReadString(variable)) && variable.Matches([1, 1]), VariableBindingDiagnostic);
         }
-        Require(records.ReadRecord(0x0117, Schema).Remaining == 0, binding);
-        _variableDirectoryRead = true;
+        Require(records.ReadRecord(0x0117, Schema).Remaining == 0, VariableBindingDiagnostic);
+        _declaredVariables = declared;
+    }
+
+    private string VariableBindingDiagnostic =>
+        _readPassVariables.Count == 0 && !_hasPrintNumberCapture ? "Print-time counter binding" : "Report variable binding";
+
+    private void ValidateVariableDirectory() {
+        if (_declaredVariables is null) return;
+        var expected = new HashSet<string>(_readPassVariables, StringComparer.OrdinalIgnoreCase);
+        Require(_printCounterVariable is null || expected.Add(_printCounterVariable), VariableBindingDiagnostic);
+        foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
+        Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);
     }
 
     private static CrystalSavedFieldType ReadDeclarativeType(CrystalRecordReader metadata, int? stringLength = null) {
@@ -219,7 +243,7 @@ internal sealed partial class CrystalReportProgram {
                     throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", input.Name, missing.Reason);
                 }
             } else {
-                Require(input.Expression is { DependsOnPage: false } and not CrystalDeclarativeFormula { UsesAdjacentRecords: true }, reason);
+                Require(input.Expression is { DependsOnPage: false } and not CrystalDeclarativeFormula { RequiresPrintPass: true }, reason);
             }
             return input;
         }
@@ -259,7 +283,7 @@ internal sealed partial class CrystalReportProgram {
         }
 
         CrystalComputedField BindFormula(int ordinal, DeclarativeSource pending) {
-            if (pending.AccumulatesReadPassNumber) {
+            if (pending.ReadPassVariable is not null) {
                 var reference = pending.References[0];
                 var operand = DeclarativeOperand(reference, Bind);
                 Require(operand.Type == CrystalSavedFieldType.Number && operand.RequiresDetailRows &&
@@ -300,6 +324,7 @@ internal sealed partial class CrystalReportProgram {
             }
             var operands = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
             CrystalMissingFormulaField? missingField = null;
+            bool boundCapture = false;
             var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, (symbol, kind) => {
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
                 Require(declaredCounter == (kind == CrystalDeclarativeFormula.ReferenceKind.Counter),
@@ -327,8 +352,9 @@ internal sealed partial class CrystalReportProgram {
                 }
                 operands.Add(symbol, operand);
                 return operand;
-            }, pending.UsesCurrentDate);
+            }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
+            Require(!pending.CapturesPrintNumber || boundCapture, "Missing declared print number capture");
             // Placement binds any required record scope for a print-time expression.
             Require(expression.RequiresPrintPass == pending.UsesPrintPhase, "Declarative formula print scope");
             return missingField is { } missingDependency
@@ -336,6 +362,14 @@ internal sealed partial class CrystalReportProgram {
                     Depth = expression.Depth, PrintUsage = expression.PrintUsage, IsInteger = expression.IsInteger
                 })
                 : Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, expression));
+
+            void BindNumberCapture(CrystalDeclarativeFormula.PrintNumberCapture capture) {
+                Require(references.TryGetValue(capture.Reference, out var reference) && reference.Pool == 1 &&
+                    _declarativeFormulas.TryGetValue(reference.Index, out var accumulator) && accumulator.ReadPassVariable is not null &&
+                    StringComparer.OrdinalIgnoreCase.Equals(accumulator.ReadPassVariable, capture.ResetVariable) &&
+                    _printNumberTemporaries.Add(capture.Temporary), "Print number capture and reset binding");
+                boundCapture = true;
+            }
         }
 
         CrystalComputedField RememberMissing(int ordinal, DeclarativeSource source, CrystalMissingFormulaField missing) =>

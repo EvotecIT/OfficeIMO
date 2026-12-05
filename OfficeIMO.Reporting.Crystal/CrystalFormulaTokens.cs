@@ -10,6 +10,14 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
     private const int MaxTokens = 2048;
     private const int MaxIdentifierCharacters = 254;
     internal const int MaximumStringCharacters = 65534;
+    private static readonly HashSet<string> ReservedVariableWords = new(StringComparer.OrdinalIgnoreCase) {
+        "Local", "Global", "Shared", "NumberVar", "CurrencyVar", "StringVar", "BooleanVar", "DateVar", "TimeVar", "DateTimeVar",
+        "If", "Then", "Else", "Select", "Case", "Default", "For", "To", "Step", "Do", "While", "Until", "Repeat", "Exit",
+        "And", "Or", "Not", "Xor", "Mod", "True", "False",
+        "Length", "Sin", "Switch", "Chr", "ToText", "DateDiff", "Date", "CurrentDate", "IsNull", "Previous", "Next",
+        "PreviousIsNull", "NextIsNull", "PageNumber", "TotalPageCount", "RecordNumber", "Sum", "Color",
+        "BeforeReadingRecords", "WhileReadingRecords", "WhilePrintingRecords", "EvaluateAfter"
+    };
     private int _position;
     private int _count;
 
@@ -53,6 +61,8 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
 
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
+
+    internal static bool IsReservedVariableWord(string value) => ReservedVariableWords.Contains(value);
 
     private Token ReadNumber(char first, int start) {
         while (AtDigit()) _position++;
