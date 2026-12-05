@@ -29,6 +29,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly List<ReportPageVerticalLine> _pageVerticalLines = new();
     private int _remainingCharacters;
     private bool _requiresPageScope;
+    private bool _usesImpactTitle;
     private bool _requiresPrintDate;
     private bool _requiresDataRefresh;
     private bool _placedPrintCounter;
@@ -260,7 +261,10 @@ internal sealed partial class CrystalLayoutReader {
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
-            PositionedSubreports = _positionedSubreports?.Compile(section, _dataset, _token)
+            PositionedSubreports = _positionedSubreports?.Compile(section, _dataset, _token),
+            PageFontDiagnostic = _usesImpactTitle ? new OfficeDiagnostic("CRYSTAL_PRINT_FONT_SUBSTITUTION",
+                OfficeDiagnosticSeverity.Warning, "Standard page rendering uses a substitute for the authored Impact title.",
+                "Report header", lossKind: OfficeConversionLossKind.Approximation) : null
         };
     }
 

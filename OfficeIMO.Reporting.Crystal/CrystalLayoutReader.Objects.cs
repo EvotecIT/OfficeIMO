@@ -68,7 +68,11 @@ internal sealed partial class CrystalLayoutReader {
                 reportDates = bandType is 0x008d or 0x0091 && runCount is 4 or 6;
                 Require(reportDates || (runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow))),
                     "Styled text paragraph runs");
-                expressions.Add(ReadLiteralRun(records, firstRun, out font));
+                bool allowImpactTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && !_embeddedPlacement
+                    && visibility is { Suppressed: false, Condition: null };
+                var firstLiteral = ReadLiteralRun(records, firstRun, out font, allowImpactTitle: allowImpactTitle);
+                expressions.Add(firstLiteral);
+                _usesImpactTitle |= font.Name == "Impact" && firstLiteral.Source.Length != 0;
                 if (reportDates) {
                     runFormats = ReadReportDateRuns(records, bandType, runCount, font, expressions, out usesInlineTabs);
                 } else if (runCount is 2 or 3) {
@@ -242,10 +246,10 @@ internal sealed partial class CrystalLayoutReader {
         ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out font);
 
     private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font,
-        bool allowTab = false) {
+        bool allowTab = false, bool allowImpactTitle = false) {
         var expression = new CrystalStaticExpression(text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowTab: allowTab));
         Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
-        font = ReadFont(records);
+        font = ReadFont(records, allowImpactTitle: allowImpactTitle);
         Require(records.ReadRecord(0x00c3, Schema).Remaining == 0, "Literal text boundary");
         return expression;
     }

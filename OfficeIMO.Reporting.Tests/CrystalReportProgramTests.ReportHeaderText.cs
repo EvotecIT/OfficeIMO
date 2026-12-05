@@ -12,6 +12,78 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void NativeImpactTitleKeepsItsEditableFontAndRequiresAnExplicitPdfApproximation() {
+        const string caption = "Quarterly shipments";
+        var definition = ReadImpactTitle(caption, reportHeader: true);
+        _ = definition.Compile(ReportOutputs.TabularXlsx | ReportOutputs.FlowHtml);
+        var strict = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", strict.Code);
+        var plan = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        var issue = Assert.Single(plan.Diagnostics);
+        Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", issue.Code);
+        Assert.Equal(OfficeConversionLossKind.Approximation, issue.LossKind);
+
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Rows.Add((short)1, "Shipment 1");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = plan.Prepare(options).Run();
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == issue.Code);
+        var title = Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>(), item => item.Value == caption);
+        Assert.Equal(("Impact", 18d, true, true, 0x004080),
+            (title.Appearance.FontFamily, title.FontSize, title.Bold, title.Appearance.Italic, title.Appearance.TextRgb!.Value));
+        using var rendered = new MemoryStream();
+        result.SaveAsPdf(rendered);
+        using var pdf = PdfDocument.Load(rendered.ToArray());
+        Assert.Contains(caption, pdf.ExtractText());
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(rdl);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var run = Assert.Single(xml.Descendants(ns + "TextRun"), item => item.Element(ns + "Value")?.Value == caption);
+        var style = run.Element(ns + "Style")!;
+        Assert.Equal("Impact", style.Element(ns + "FontFamily")?.Value);
+        Assert.Equal("Bold", style.Element(ns + "FontWeight")?.Value);
+        Assert.Equal("Italic", style.Element(ns + "FontStyle")?.Value);
+        Assert.Equal("18pt", style.Element(ns + "FontSize")?.Value);
+    }
+
+    [Fact]
+    public void NativeImpactLiteralInARepeatingDetailRemainsAnUnsupportedFontProfile() {
+        var definition = ReadImpactTitle("Quarterly shipments", reportHeader: false);
+        _ = definition.Compile(ReportOutputs.TabularXlsx);
+        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
+        Assert.Contains("font substitution", issue.Message);
+    }
+
+    [Fact]
+    public void EmptyNativeImpactTitleDoesNotRequireFontSubstitution() {
+        var definition = ReadImpactTitle(string.Empty, reportHeader: true);
+        Assert.Empty(definition.Compile(ReportOutputs.Pdf).Diagnostics);
+    }
+
+    private static ReportDefinition ReadImpactTitle(string caption, bool reportHeader) {
+        byte[] title = [
+            .. Record(0x00a5, NativeTextGeometry(6200, 600), new byte[8], Word(1), Dword(0), Word(0)),
+            .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 80, top: 20),
+            .. Record(0x00c0, new byte[12], [2], Word(0), Word(1), [0], Dword(65536)),
+            .. Record(0x00c2, Name(caption), Dword(0)),
+            .. Record(0x0101, Record(0x0100, Dword(unchecked((int)0xff804000))), UnsetTextReferences(6)),
+            .. Record(0x0008, Name("Impact"), [0x20, 2, 1, 0, 18], Word(1), Word(0), Word(0), Word(700), Dword(360)),
+            .. Record(0x0102), .. Record(0x00c3), .. Record(0x00c1), .. Record(0x00a6)
+        ];
+        byte[] contents = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+            detailHeight: reportHeader ? 500 : 700, detailObject: reportHeader ? null : title, pageHeight: 3000,
+            reportHeaderBands: reportHeader ? [(700, title, false)] : null)];
+        using var source = BlankSectionReport(contents);
+        return CrystalReportImport.LoadReport(source, [], useSavedData: false, 360).Definition;
+    }
+
+    [Fact]
     public void RdlReportHeaderUsesTheStringParameterWithAndWithoutDetailRows() {
         using var source = LocalizedChildCaptionReport();
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);

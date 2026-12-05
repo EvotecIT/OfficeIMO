@@ -42,6 +42,7 @@ public sealed class ReportDefinition {
     internal CultureInfo DefaultCulture => _defaultCulture;
     internal ReportException? PrintDiagnostic => _printDiagnostic;
     internal ReportSourceMetadata? SourceMetadata { get; init; }
+    internal OfficeDiagnostic? PageFontDiagnostic { get; init; }
     internal ReportPositionedSubreports? PositionedSubreports { get; init; }
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
@@ -73,10 +74,13 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
         }
 
+        const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
+        var fontDiagnostics = (outputs & renderedPages) != 0 && PageFontDiagnostic is { } font
+            ? new[] { font } : Array.Empty<OfficeDiagnostic>();
         var diagnostics = presentation
             ? _sections.SelectMany(section => SectionCharts(section).Select(chart => chart.Diagnostic)
                 .Concat((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination
-                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).ToArray()
+                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).Concat(fontDiagnostics).ToArray()
             : Array.Empty<OfficeDiagnostic>();
         if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
             var diagnostic = diagnostics[0];
