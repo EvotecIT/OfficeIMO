@@ -39,10 +39,10 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CrystalRoundedBoxRepeatsInsideThePageHeader(bool extendedFormat) {
-        var (definition, fields) = ReadPageHeaderObject(PageHeaderBox(extendedFormat: extendedFormat));
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void CrystalRoundedBoxRepeatsBehindPageHeaderText(bool extendedFormat, bool boxAuthoredLast) {
+        var (definition, fields) = ReadPageHeaderObject(PageHeaderBox(extendedFormat: extendedFormat), boxAuthoredLast: boxAuthoredLast);
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
@@ -100,7 +100,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
-        byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null, bool laterHeader = false) {
+        byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null, bool laterHeader = false,
+        bool boxAuthoredLast = false) {
         byte[] formulas = [
             .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Other", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
@@ -109,7 +110,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, conditionalPageHeader: false,
             pageHeaderBackground: laterHeader ? null : item, secondHeaderBackground: laterHeader ? item : null,
-            suppressBlank: (laterHeader, false));
+            suppressBlank: (laterHeader, false), pageHeaderObjectsLast: boxAuthoredLast);
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);

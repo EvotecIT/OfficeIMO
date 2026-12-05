@@ -89,7 +89,8 @@ public sealed partial class CrystalReportProgramTests {
         (byte[] Format, byte[] Section)? linkedDetail = null, byte[]? secondHeaderBackground = null,
         (bool PageHeader, bool Detail) suppressBlank = default, bool printReportFooterAtBottom = false,
         (string Name, int Ordinal, bool BottomFirst)? additionalReportFooter = null,
-        (int Color, byte Top)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null) {
+        (int Color, byte Top)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null,
+        bool pageHeaderObjectsLast = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -103,11 +104,12 @@ public sealed partial class CrystalReportProgramTests {
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, bool printAtBottom = false,
             bool suppressBlankBand = false) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
+            bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
             return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
-                    printAtBottom: printAtBottom), .. background ?? [],
-                .. extraObjects?.SelectMany(item => item) ?? [], .. field, .. Record((ushort)(tag + 1))];
+                    printAtBottom: printAtBottom), .. (fieldFirst ? field : []), .. background ?? [],
+                .. extraObjects?.SelectMany(item => item) ?? [], .. (fieldFirst ? [] : field), .. Record((ushort)(tag + 1))];
         }
         byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
             byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, byte[]? nextBand = null,

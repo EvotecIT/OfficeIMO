@@ -79,6 +79,7 @@ internal sealed partial class CrystalLayoutReader {
                     "Section suppression record scope");
                 Require(sectionFormat.Background?.RequiresDetailRows != true || tag == 0x0095, "Section background record scope");
                 var objects = new List<ReportItem>();
+                List<ReportItem>? drawings = null;
                 for (int j = 0; j < count; j++) {
                     if (ReadObject(records, tag, countBefore + i, sectionFormat.PrintAtPageBottom) is { } item) {
                         Require(item is not ReportFilledBox || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
@@ -87,9 +88,15 @@ internal sealed partial class CrystalLayoutReader {
                             "In-band line section height");
                         Require(item is not ReportSubreportItem || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
                             "Linked object section height");
-                        objects.Add(item);
+                        // Crystal paints line and box objects behind the other section contents.
+                        if (item is ReportHorizontalRule or ReportFilledBox) {
+                            (drawings ??= new List<ReportItem>()).Add(item);
+                        } else {
+                            objects.Add(item);
+                        }
                     }
                 }
+                if (drawings is not null) objects.InsertRange(0, drawings);
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
