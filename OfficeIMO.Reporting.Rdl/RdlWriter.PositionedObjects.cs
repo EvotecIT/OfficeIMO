@@ -290,7 +290,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.DetailRecordNumber when scope == PositionedScope.Detail => "RowNumber(Nothing)",
             ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or ReportExpressionDefinition.DefaultNumberText or
                 ReportExpressionDefinition.ConditionalNumber or ReportExpressionDefinition.FormulaNumberField
-                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord =>
+                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord || IsPositionedPageScope(scope) =>
                 WritePositionedScalarFormula(definition, binding, scope, location),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", location,
                 $"The Crystal expression '{expression.Source}' has no qualified RDL translation in this band.")
@@ -318,14 +318,13 @@ internal sealed partial class RdlWriter {
             textbox = AnonymousName("PageRecordField");
             binding.PageRecordFields.Add(field, textbox);
         }
-        string aggregate = scope == PositionedScope.PageFirstRecord ? "First" : "Last";
-        return $"{aggregate}(ReportItems!{textbox}.Value)";
+        return PageRecordAggregate(textbox, scope);
     }
 
-    private XElement WritePageRecordSource(PositionedBinding binding, string field, string name) =>
+    private XElement WritePageRecordSource(string name, string value) =>
         new(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", WritePositionedParagraph(new[] {
-                new XElement(_ns + "TextRun", new XElement(_ns + "Value", "=" + FieldValue(binding, field)))
+                new XElement(_ns + "TextRun", new XElement(_ns + "Value", "=" + value))
             }, ReportTextAlignment.Left)), new XElement(_ns + "CanGrow", false),
             new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", true)),
             WriteRectangle(new ReportRectangle(0, 0, 1, 1), name));

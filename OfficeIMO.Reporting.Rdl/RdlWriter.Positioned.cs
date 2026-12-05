@@ -14,6 +14,8 @@ internal sealed partial class RdlWriter {
     private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
         IReadOnlyDictionary<string, string> Parameters, string? GroupName, string PrintDateName, string? DataRefreshName) {
         internal Dictionary<string, string> PageRecordFields { get; } = new(StringComparer.Ordinal);
+        internal PositionedPageRecord PageRecord { get; } = new();
+        internal bool HasPageRecordSources => PageRecordFields.Count != 0 || PageRecord.Name is not null;
         internal string? FooterRegion { get; init; }
     }
 
@@ -90,7 +92,7 @@ internal sealed partial class RdlWriter {
                 "Supply well-formed Unicode text in group and cross-tab axis fields. Unpaired UTF-16 surrogates can prevent rendering.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
-        if (binding.PageRecordFields.Count != 0) {
+        if (binding.HasPageRecordSources) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORDS", OfficeDiagnosticSeverity.Warning,
                 "Page headers and footers take field values from the first or last detail record on each page produced by the RDL renderer. Changes in pagination or sort order can select different records. Renderers such as Excel may omit these values or show them only once.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
@@ -216,7 +218,7 @@ internal sealed partial class RdlWriter {
                 "The RDL report title follows the physical page header on the first page. Crystal prints it before the page header.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
-        if (binding.PageRecordFields.Count != 0 && (titleCount != 0 || bodyCount > 1)) {
+        if (binding.HasPageRecordSources && (titleCount != 0 || bodyCount > 1)) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_REPORT_BANDS", OfficeDiagnosticSeverity.Warning,
                 "A page with only report-level bands has no RDL page-record source. Crystal can use the first selected or last placed record on such a page.",
                 location, lossKind: OfficeConversionLossKind.Omission));
@@ -256,6 +258,7 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal bands";
         var rows = new List<XElement>();
         var members = new List<XElement>();
+        var pageSources = WritePageRecordSources(binding).ToArray();
         double height = 0;
         foreach (var header in pageHeaders) {
             AddRow(header, PositionedScope.Report, StaticMember("After", repeat: true), members);
@@ -288,7 +291,7 @@ internal sealed partial class RdlWriter {
             AddRow(body[index], PositionedScope.Report, StaticMember("Before"), members);
         }
 
-        if (binding.PageRecordFields.Count != 0 && (body[0] switch {
+        if (pageSources.Length != 0 && (body[0] switch {
             ReportPositionedBandItem singleBand => MaySuppressSection(singleBand),
             ReportPositionedDetails repeatedBands => repeatedBands.Bands.All(MaySuppressSection),
             _ => false
@@ -315,14 +318,14 @@ internal sealed partial class RdlWriter {
             // supplies its value on continuation pages. Give each field its
             // own zero-width header cell so the renderer can carry it forward.
             XElement detailMember = details;
-            foreach (var field in binding.PageRecordFields) {
+            foreach (var (name, value) in pageSources) {
                 if (detailMember.Element(_ns + "TablixHeader") is not null) {
                     var child = new XElement(_ns + "TablixMember");
                     detailMember.Add(new XElement(_ns + "TablixMembers", child));
                     detailMember = child;
                 }
-                detailMember.Add(new XElement(_ns + "TablixHeader", Size("Size", 0, field.Value),
-                    new XElement(_ns + "CellContents", WritePageRecordSource(binding, field.Key, field.Value))));
+                detailMember.Add(new XElement(_ns + "TablixHeader", Size("Size", 0, name),
+                    new XElement(_ns + "CellContents", WritePageRecordSource(name, value))));
             }
             var sections = new List<XElement>(bands.Count);
             foreach (var section in bands) {
@@ -342,7 +345,7 @@ internal sealed partial class RdlWriter {
             }
             var items = WriteBandItems(band, 0, width, binding, scope);
             if (scope == PositionedScope.Detail && includePageRecordSources) {
-                foreach (var field in binding.PageRecordFields) items.Add(WritePageRecordSource(binding, field.Key, field.Value));
+                foreach (var (name, value) in pageSources) items.Add(WritePageRecordSource(name, value));
             }
             rows.Add(WritePositionedRow(band, bandName, bandHeight, items, scope));
             hierarchy.Add(member);

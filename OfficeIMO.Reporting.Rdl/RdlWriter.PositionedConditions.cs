@@ -86,6 +86,10 @@ internal sealed partial class RdlWriter {
             ? PositionedZeroVisibility(text, values, conditions, binding, location)
             : conditions.Suppress switch {
                 null => conditions.SuppressedByDefault ? "true" : null,
+                { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition or
+                    ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral }
+                    when IsPositionedPageScope(scope) =>
+                    "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
                 { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull or
                     ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Number or ReportComparisonKind.Boolean } }
                     when scope == PositionedScope.ReportLastRecord =>

@@ -10,6 +10,7 @@ internal sealed partial class RdlWriter {
         PositionedScope scope, string location, string? visibilityFallback = null, bool numericResult = false) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
+        bool readsPageRecord = false;
         var sharedText = FindSharedPositionedText(expression);
         var textVariables = new Dictionary<ReportExpressionDefinition, string>(OfficeReferenceEqualityComparer<ReportExpressionDefinition>.Instance);
         var textDeclarations = new List<(string Name, string Value)>();
@@ -23,7 +24,7 @@ internal sealed partial class RdlWriter {
             var (name, value) = textDeclarations[i];
             formula = CheckLength($"(Function({name} As {lazyText}) {formula})(New {lazyText}(Function() {value}))");
         }
-        return formula;
+        return readsPageRecord ? CheckLength(BindPackedPageRecord(formula, binding, scope)) : formula;
 
         string WriteText(ReportExpressionDefinition value) {
             if (!sharedText.Contains(value)) return WriteTextValue(value);
@@ -198,8 +199,15 @@ internal sealed partial class RdlWriter {
             return ReadScopedField(field);
         }
 
-        string ReadScopedField(string field) => scope == PositionedScope.ReportLastRecord
-            ? PositionedReportFooterField(binding, field) : FieldValue(binding, field);
+        string ReadScopedField(string field) {
+            if (scope == PositionedScope.ReportLastRecord) return PositionedReportFooterField(binding, field);
+            if (scope is PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord) {
+                readsPageRecord = true;
+                return ReadPackedPageField(binding, field, location);
+            }
+            if (scope == PositionedScope.Page) throw Unsupported();
+            return FieldValue(binding, field);
+        }
 
         string WithValue(string argument, string resultType, Func<string, string> continuation, string? whenNull = null) {
             string variable = NextVariable();
