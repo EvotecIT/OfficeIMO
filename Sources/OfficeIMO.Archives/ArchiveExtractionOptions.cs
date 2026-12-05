@@ -7,13 +7,10 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
-    /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
-    /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
-    public string? ZipPassword { get; set; }
-    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
-    public string? SevenZipPassword { get; set; }
-    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
-    public string? Rar5Password { get; set; }
+    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
+    /// Null means no password was supplied and encrypted members raise <see cref="ArchivePasswordException"/> when read;
+    /// an empty string is a supplied password.</summary>
+    public string? Password { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
@@ -34,6 +31,9 @@ public sealed class ArchiveExtractionOptions {
     /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
     /// Other mode bits retain the filesystem defaults.</summary>
     public bool RestoreUnixExecutePermissions { get; set; }
+    /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
+    /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
+    public double? MaxCompressionRatio { get; set; }
     /// <summary>Maximum package size in bytes. Defaults to 512 MiB.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum number of declared archive members or MSI File rows.</summary>

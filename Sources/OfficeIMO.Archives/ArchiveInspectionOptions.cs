@@ -7,13 +7,10 @@ public sealed class ArchiveInspectionOptions {
     /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
-    /// <summary>Password for encrypted ZIP members (traditional ZipCrypto and WinZip AES), encoded as UTF-8. Null leaves
-    /// encrypted members unreadable: they raise <see cref="ArchivePasswordException"/> when opened.</summary>
-    public string? ZipPassword { get; set; }
-    /// <summary>Password for 7z AES data or encoded headers. Null means no credential; an empty string is a supplied password.</summary>
-    public string? SevenZipPassword { get; set; }
-    /// <summary>Password for qualified RAR5 AES-256 archives and ordered volume sets. Null means no password was supplied.</summary>
-    public string? Rar5Password { get; set; }
+    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
+    /// Null means no password was supplied and encrypted members raise <see cref="ArchivePasswordException"/> when read;
+    /// an empty string is a supplied password.</summary>
+    public string? Password { get; set; }
     /// <summary>Apply ZIP expansion limits to selected reads. By default the inventory also checks all declared
     /// member sizes against <see cref="MaxEntryBytes"/> and their sum against <see cref="MaxExpandedBytes"/>.
     /// Input size and entry count limits apply at inventory time in either mode.</summary>
@@ -39,6 +36,9 @@ public sealed class ArchiveInspectionOptions {
     /// RAR5 supports declared dictionaries up to 64 MiB. For BCJ2 inputs, LZMA dictionaries are raised to at least
     /// 4 KiB. LZMA and LZMA2 then cap history at the decoded input size. Listing and planning read metadata only.</summary>
     public long MaxWindowBytes { get; set; } = ArchiveReadOptions.DefaultMaxWindowBytes;
+    /// <summary>Maximum ratio of decoded bytes to input bytes for the whole operation, checked as content is decoded.
+    /// Null, the default, disables the check; the expanded-size limits still apply.</summary>
+    public double? MaxCompressionRatio { get; set; }
     /// <summary>Maximum input snapshot size. Defaults to 512 MiB. ZIP snapshots spill above 64 MiB; CAB/MSI arrays also require an Int32 length.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
     /// <summary>Maximum ZIP/CAB file records or MSI File rows, including unsupported and empty members.</summary>

@@ -96,12 +96,12 @@ internal sealed class LzmaFolderDecoder {
             int outputEnd = _position + (int)Math.Min(remaining, _output.Length - _position);
             while (_position < nextSlice) {
                 if (!DecodeSymbol(reader, outputEnd))
-                    throw new InvalidDataException("The LZMA stream ended before its declared output size.");
+                    throw new ArchiveCorruptionException("The LZMA stream ended before its declared output size.");
             }
         }
         if (!reader.Finished || endMode == LzmaEndMode.RequireMarker) {
             if (endMode == LzmaEndMode.NoMarker || reader.Finished || DecodeSymbol(reader, _position) || !reader.Finished)
-                throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
+                throw new ArchiveCorruptionException("The LZMA stream does not finish at its declared packed size.");
         }
         token.ThrowIfCancellationRequested();
     }
@@ -128,14 +128,14 @@ internal sealed class LzmaFolderDecoder {
             try {
                 while (_position < softEnd) {
                     if (!DecodeSymbol(reader, hardEnd, budget)) {
-                        if (!reader.CodeIsZero) throw new InvalidDataException("The LZMA end marker is not followed by a flushed range coder.");
-                        if (requireInputEnd && !reader.Finished) throw new InvalidDataException("Bytes follow the LZMA end marker.");
+                        if (!reader.CodeIsZero) throw new ArchiveCorruptionException("The LZMA end marker is not followed by a flushed range coder.");
+                        if (requireInputEnd && !reader.Finished) throw new ArchiveCorruptionException("Bytes follow the LZMA end marker.");
                         token.ThrowIfCancellationRequested();
                         Flush();
                         return;
                     }
                 }
-            } catch (InvalidDataException) when (_reachedOutputEnd && hardEnd < _output.Length && !_sink.DestinationFailed) {
+            } catch (Exception corruption) when ((corruption is InvalidDataException or ArchiveCorruptionException) && _reachedOutputEnd && hardEnd < _output.Length && !_sink.DestinationFailed) {
                 token.ThrowIfCancellationRequested();
                 _sink.Admit(Produced + MaxMatchLength + 1);
                 throw;
@@ -166,7 +166,7 @@ internal sealed class LzmaFolderDecoder {
         var decoder = new LzmaFolderDecoder(output, Lzma2DictionarySize(properties[0]));
         DecodeLzma2Chunks(decoder, source, budget, token);
         if (decoder._position != output.Length || source.Position != source.Length)
-            throw new InvalidDataException("The 7z LZMA2 stream does not end at its declared boundaries.");
+            throw new ArchiveCorruptionException("The 7z LZMA2 stream does not end at its declared boundaries.");
     }
 
     /// <summary>Dictionary size named by an LZMA2 property byte (0 to 40).</summary>
@@ -185,7 +185,7 @@ internal sealed class LzmaFolderDecoder {
                 requireDictionary = false;
                 requireProperties = true;
             }
-            if (requireDictionary) throw new InvalidDataException("The 7z LZMA2 stream is missing its initial dictionary reset.");
+            if (requireDictionary) throw new ArchiveCorruptionException("The 7z LZMA2 stream is missing its initial dictionary reset.");
 
             if (control is 1 or 2) {
                 int plainSize = ReadChunkSize(source);
@@ -197,14 +197,14 @@ internal sealed class LzmaFolderDecoder {
                 decoder._position += plainSize;
                 continue;
             }
-            if (control < 0x80) throw new InvalidDataException("The 7z LZMA2 chunk control byte is reserved.");
+            if (control < 0x80) throw new ArchiveCorruptionException("The 7z LZMA2 chunk control byte is reserved.");
 
             int plainLength = ((control & 31) << 16) + ReadChunkSize(source);
             int packedLength = ReadChunkSize(source);
             bool newProperties = control >= 0xc0;
             bool resetModels = control >= 0xa0;
             if (requireProperties && !newProperties)
-                throw new InvalidDataException("The 7z LZMA2 chunk is missing new properties after a dictionary reset.");
+                throw new ArchiveCorruptionException("The 7z LZMA2 chunk is missing new properties after a dictionary reset.");
             decoder.ChargeChunk(plainLength, (long)packedLength + plainLength, token);
             if (resetModels) {
                 // Many short runs that reset the probability tables cost more than their output size.
@@ -239,7 +239,7 @@ internal sealed class LzmaFolderDecoder {
         int positionBits = properties / 9 % 5;
         int matchPositionBits = properties / 45;
         if (matchPositionBits > 4 || lzma2 && literalBits + positionBits > 4)
-            throw new InvalidDataException("The 7z LZMA literal and position properties are invalid.");
+            throw new ArchiveCorruptionException("The 7z LZMA literal and position properties are invalid.");
         _literalContextBits = literalBits;
         _literalPositionMask = (1 << positionBits) - 1;
         _positionMask = (1 << matchPositionBits) - 1;
@@ -281,10 +281,10 @@ internal sealed class LzmaFolderDecoder {
                 token.ThrowIfCancellationRequested();
                 nextCheck = _position + Math.Min(8192, end - _position);
             }
-            if (!DecodeSymbol(reader, end)) throw new InvalidDataException("The LZMA stream ended before its declared output size.");
+            if (!DecodeSymbol(reader, end)) throw new ArchiveCorruptionException("The LZMA stream ended before its declared output size.");
         }
         if (!reader.Finished && (!allowEndMarker || DecodeSymbol(reader, end) || !reader.Finished))
-            throw new InvalidDataException("The LZMA stream does not finish at its declared packed size.");
+            throw new ArchiveCorruptionException("The LZMA stream does not finish at its declared packed size.");
     }
 
     private bool DecodeSymbol(LzmaRangeDecoder reader, int end, ArchiveBlockBudget? expansion = null) {
@@ -305,7 +305,7 @@ internal sealed class LzmaFolderDecoder {
             length = _newLength.Read(reader, context);
             uint distance = ReadDistance(reader, length - 2);
             if (distance == uint.MaxValue) {
-                if (_strictEndMarker && length != 2) throw new InvalidDataException("The LZMA end marker has a match length other than 2.");
+                if (_strictEndMarker && length != 2) throw new ArchiveCorruptionException("The LZMA end marker has a match length other than 2.");
                 return false;
             }
             Remember(3, distance);
@@ -328,9 +328,9 @@ internal sealed class LzmaFolderDecoder {
         return true;
     }
 
-    private InvalidDataException OutputEnd(string message) {
+    private ArchiveCorruptionException OutputEnd(string message) {
         _reachedOutputEnd = true;
-        return new InvalidDataException(message);
+        return new ArchiveCorruptionException(message);
     }
 
     private byte ReadLiteral(LzmaRangeDecoder reader) {
@@ -370,7 +370,7 @@ internal sealed class LzmaFolderDecoder {
 
     private int HistoryOffset(uint distance) {
         if (distance >= _dictionarySize || distance >= _position - _historyStart)
-            throw new InvalidDataException("An LZMA match points outside its initialized dictionary.");
+            throw new ArchiveCorruptionException("An LZMA match points outside its initialized dictionary.");
         return _position - (int)distance - 1;
     }
 
@@ -380,7 +380,7 @@ internal sealed class LzmaFolderDecoder {
         // A declared chunk is admitted before it is decoded, whether or not it fits in the current buffer.
         if (exact && _sink != null) _sink.Admit(Produced + count);
         if (count <= _output.Length - _position) return;
-        if (_sink == null) throw new InvalidDataException("A 7z compressed chunk exceeds its declared output size.");
+        if (_sink == null) throw new ArchiveCorruptionException("A 7z compressed chunk exceeds its declared output size.");
         Flush();
         // Keep the reachable history: the dictionary, or everything since the last dictionary reset if that is shorter.
         int keep = (int)Math.Min(_position, Math.Min(_dictionarySize, _position - _historyStart));
@@ -422,7 +422,7 @@ internal sealed class LzmaFolderDecoder {
 
     private static int Octet(Stream stream) {
         int value = stream.ReadByte();
-        if (value < 0) throw new InvalidDataException("The 7z LZMA2 stream is truncated.");
+        if (value < 0) throw new ArchiveCorruptionException("The 7z LZMA2 stream is truncated.");
         return value;
     }
 

@@ -13,13 +13,47 @@ public sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>Member order follows the source sequence. Cabinet members are files, with portable relative names
 /// containing up to 255 UTF-8 bytes. File sources are consumed once and compressed into private staging storage
 /// before the destination receives any data.</remarks>
-public static class CabArchiveWriter {
+public sealed class CabArchiveWriter : ArchiveWriter {
     private const int FileTableOffset = 36 + 8; // CFHEADER + CFFOLDER
     private const int FrameSize = OfficeMsZipDecoder.WindowBytes;
     private const int MaximumFolderBytes = ushort.MaxValue * FrameSize;
     // Windows expand and libarchive require the terminating NUL to fit within 256 bytes.
     private const int MaximumNameBytes = 255;
     private static readonly UTF8Encoding NameEncoding = new(false, true);
+
+    private readonly ArchiveWriteBuffer _buffer;
+
+    /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
+    /// written by <see cref="Finish"/> or Dispose; stream content is copied when it is added.</summary>
+    public CabArchiveWriter(Stream destination, CabArchiveWriterOptions? options = null, bool leaveOpen = false) {
+        CabArchiveWriterOptions settings = options ?? new CabArchiveWriterOptions();
+        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) => Create(output, entries, settings));
+    }
+
+    /// <inheritdoc />
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry);
+
+    /// <inheritdoc />
+    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+        ArgumentNullException.ThrowIfNull(content);
+        _buffer.Add(ArchiveWriteEntry.File(path, (byte[])content.Clone(), lastWriteTime));
+    }
+
+    /// <inheritdoc />
+    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+        CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
+
+    /// <inheritdoc />
+    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime));
+
+    /// <inheritdoc />
+    public override void Finish() => _buffer.Finish();
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing) {
+        if (disposing) _buffer.Dispose();
+    }
 
     /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
     /// Cancellation is checked before publication. Once writing begins, an I/O failure can leave a partial write
@@ -103,7 +137,7 @@ public static class CabArchiveWriter {
         folder.Finish();
         uint folderOffset = (uint)(FileTableOffset + fileTable.Length);
         long cabinetSize = folderOffset + folder.EncodedBytes;
-        if (cabinetSize > int.MaxValue) throw new InvalidDataException("The encoded cabinet exceeds the CAB size limit.");
+        if (cabinetSize > int.MaxValue) throw new ArchiveCorruptionException("The encoded cabinet exceeds the CAB size limit.");
 
         token.ThrowIfCancellationRequested();
         WriteHeader(destination, (uint)cabinetSize, (ushort)members.Count, folderOffset, (ushort)folder.FrameCount);
@@ -119,7 +153,7 @@ public static class CabArchiveWriter {
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(entry);
-            if (members.Count == ushort.MaxValue) throw new InvalidDataException("A cabinet supports up to 65,535 files.");
+            if (members.Count == ushort.MaxValue) throw new ArchiveCorruptionException("A cabinet supports up to 65,535 files.");
             if (entry.IsDirectory)
                 throw new NotSupportedException("CAB stores files. Use relative member paths to represent directories.");
             if (entry.UnixExecuteBits != 0)
@@ -127,12 +161,12 @@ public static class CabArchiveWriter {
             string path = paths.Add(entry.Path).Replace('/', '\\');
             byte[] name = NameEncoding.GetBytes(path);
             if (name.Length > MaximumNameBytes)
-                throw new InvalidDataException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
+                throw new ArchiveCorruptionException("A CAB member name exceeds 255 encoded bytes: " + entry.Path);
             ushort attributes = name.Any(value => value > 0x7F) ? (ushort)0x00A0 : (ushort)0x0020;
             (ushort time, ushort date) = ArchiveTimestamp.WriteDos(options.Resolve(entry.LastWriteTime));
             members.Add(new Member(entry, name, date, time, attributes));
             knownBytes += entry.KnownLength ?? 0;
-            if (knownBytes > MaximumFolderBytes) throw new InvalidDataException("The files exceed the CAB folder size limit.");
+            if (knownBytes > MaximumFolderBytes) throw new ArchiveCorruptionException("The files exceed the CAB folder size limit.");
         }
         if (members.Count == 0) throw new ArgumentException("A cabinet must contain at least one file.", nameof(entries));
         return members;
@@ -181,7 +215,7 @@ public static class CabArchiveWriter {
                 int read = source.Read(_plain, _pending, FrameSize - _pending);
                 if (read == 0) return;
                 if (read > MaximumFolderBytes - ExpandedBytes)
-                    throw new InvalidDataException("The files exceed the CAB folder size limit.");
+                    throw new ArchiveCorruptionException("The files exceed the CAB folder size limit.");
                 ExpandedBytes += read;
                 _pending += read;
                 if (_pending == FrameSize) WriteFrame();

@@ -4,8 +4,8 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>The compression method for a written ZIP member.</summary>
-public enum ZipCompressionMethod {
+/// <summary>The ZIP method numbers the writer emits.</summary>
+internal enum ZipCompressionMethod {
     /// <summary>Uncompressed member bytes (method 0).</summary>
     Stored = 0,
     /// <summary>Deflate-compressed member bytes (method 8).</summary>
@@ -23,14 +23,14 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>The default member compression. Inputs known to be empty when added are stored. If an input's
     /// length is unknown when opened, an empty member may retain the selected compression method.
     /// An empty member using bzip2 or Zstandard writes a complete compressed stream. XZ uses Store for all empty members.</summary>
-    public ZipCompressionMethod Compression { get; set; } = ZipCompressionMethod.Deflate;
+    public ArchiveCompression Compression { get; set; } = ArchiveCompression.Deflate;
     /// <summary>When true, members are written straight to the destination and followed by data descriptors
     /// (general purpose bit 3) instead of being staged first. Use it for nonseekable destinations where temporary
     /// storage is unwanted. Members of unknown length are then limited to 4 GiB.</summary>
     public bool UseDataDescriptors { get; set; }
-    /// <summary>Encrypts files with WinZip AES-256 (AE-2) and a fresh salt per file. Directory records remain clear.
-    /// Passwords are encoded as UTF-8. This option supports Stored and Deflate members.</summary>
-    public string? WinZipAesPassword { get; set; }
+    /// <summary>When set, encrypts files with WinZip AES-256 (AE-2) and a fresh salt per file. Directory records remain clear.
+    /// The password is encoded as UTF-8. Encryption supports Stored and Deflate members.</summary>
+    public string? Password { get; set; }
 }
 
 /// <summary>Writes ZIP archives (PKWARE APPNOTE 6.3.10) with stored, Deflate or unencrypted bzip2, Zstandard or XZ members, UTF-8 names and ZIP64 when sizes
@@ -39,7 +39,7 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>By default each member is compressed into a staging buffer (memory, then a private temporary file above 8 MiB) so its
 /// local header carries exact sizes and checksums. The destination needs to be writable but not seekable.
 /// Member names pass the same path checks as extraction.</remarks>
-public sealed partial class ZipArchiveWriter : IDisposable {
+public sealed partial class ZipArchiveWriter : ArchiveWriter {
     private const uint Max32 = 0xFFFFFFFF;
     private const ushort MadeBy = (3 << 8) | 63;
     private const uint FileAttributes = 0x81A40000; // Unix regular file, rw-r--r--
@@ -63,8 +63,8 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination; _leaveOpen = leaveOpen;
         _options = options ?? new ZipArchiveWriterOptions();
-        _aesPassword = _options.WinZipAesPassword;
-        ValidateCompression(_options.Compression, nameof(options));
+        _aesPassword = _options.Password;
+        ValidateCompression(Method(_options.Compression, nameof(options)), nameof(options));
         _paths = _options.CreatePaths();
         _sink = new CountingStream(destination);
     }
@@ -73,13 +73,18 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     public int Count => _records.Count;
 
     /// <summary>Opens a write stream for one file member. Dispose it to complete the member before adding another.</summary>
-    public Stream CreateEntry(string path, DateTimeOffset? lastWriteTime = null, ZipCompressionMethod? compression = null) =>
-        Begin(path, lastWriteTime, compression, knownLength: null);
+    public Stream CreateEntry(string path, DateTimeOffset? lastWriteTime = null, ArchiveCompression? compression = null) =>
+        Begin(path, lastWriteTime, Method(compression, nameof(compression)), knownLength: null);
 
-    /// <summary>Adds one file member from the stream's current position to its end. The stream is left open.</summary>
-    public void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null, ZipCompressionMethod? compression = null,
+    /// <inheritdoc />
+    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) =>
-        AddFile(path, content, lastWriteTime, compression, cancellationToken, 0);
+        AddFile(path, content, lastWriteTime, null, cancellationToken, 0);
+
+    /// <summary>Adds one file member with its own compression from the stream's current position to its end. The stream is left open.</summary>
+    public void AddFile(string path, Stream content, ArchiveCompression compression, DateTimeOffset? lastWriteTime = null,
+        CancellationToken cancellationToken = default) =>
+        AddFile(path, content, lastWriteTime, Method(compression, nameof(compression)), cancellationToken, 0);
 
     private void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression,
         CancellationToken cancellationToken, int unixExecuteBits) {
@@ -98,8 +103,15 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         entry.Dispose();
     }
 
-    /// <summary>Adds one file member from memory.</summary>
-    public void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null, ZipCompressionMethod? compression = null) {
+    /// <inheritdoc />
+    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) =>
+        AddFile(path, content, lastWriteTime, null);
+
+    /// <summary>Adds one file member with its own compression from memory.</summary>
+    public void AddFile(string path, byte[] content, ArchiveCompression compression, DateTimeOffset? lastWriteTime = null) =>
+        AddFile(path, content, lastWriteTime, Method(compression, nameof(compression)));
+
+    private void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression) {
         ArgumentNullException.ThrowIfNull(content);
         EntryStream entry = Begin(path, lastWriteTime, compression, content.LongLength);
         try { entry.Write(content, 0, content.Length); } catch { Abort(entry); throw; }
@@ -107,7 +119,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     }
 
     /// <summary>Adds an explicit directory member, written with a trailing '/'.</summary>
-    public void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
@@ -121,7 +133,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     }
 
     /// <summary>Adds one described entry.</summary>
-    public void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
+    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
         ThrowIfUnavailable();
@@ -130,7 +142,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     }
 
     /// <summary>Writes the central directory and end records. Further additions are rejected. Dispose also finishes.</summary>
-    public void Finish() {
+    public override void Finish() {
         if (_finished) return;
         ThrowIfUnavailable();
         _finished = true;
@@ -158,8 +170,8 @@ public sealed partial class ZipArchiveWriter : IDisposable {
     }
 
     /// <summary>Completes any open member, finishes the archive and releases the destination unless it was left open.</summary>
-    public void Dispose() {
-        if (_disposed) return;
+    protected override void Dispose(bool disposing) {
+        if (_disposed || !disposing) return;
         try {
             if (!_faulted) {
                 _open?.Dispose();
@@ -209,7 +221,7 @@ public sealed partial class ZipArchiveWriter : IDisposable {
         int unixExecuteBits = 0, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
-        ZipCompressionMethod method = compression ?? _options.Compression;
+        ZipCompressionMethod method = compression ?? Method(_options.Compression, nameof(compression));
         ValidateCompression(method, nameof(compression));
         if (path.EndsWith("/", StringComparison.Ordinal) || path.EndsWith("\\", StringComparison.Ordinal))
             throw new ArgumentException("File member names cannot end with a separator; use AddDirectory.", nameof(path));
@@ -336,6 +348,18 @@ public sealed partial class ZipArchiveWriter : IDisposable {
             : record.Method == ZipEncryption.BZip2 ? (ushort)46
             : record.Aes ? (ushort)51 : record.Zip64 || record.Offset >= Max32 ? (ushort)45
             : (record.Method is 8 or ZipEncryption.Xz) || record.IsDirectory ? (ushort)20 : (ushort)10;
+
+    private static ZipCompressionMethod? Method(ArchiveCompression? compression, string argument) =>
+        compression == null ? null : Method(compression.Value, argument);
+
+    private static ZipCompressionMethod Method(ArchiveCompression compression, string argument) => compression switch {
+        ArchiveCompression.Stored => ZipCompressionMethod.Stored,
+        ArchiveCompression.Deflate => ZipCompressionMethod.Deflate,
+        ArchiveCompression.BZip2 => ZipCompressionMethod.BZip2,
+        ArchiveCompression.Zstandard => ZipCompressionMethod.Zstandard,
+        ArchiveCompression.Xz => ZipCompressionMethod.Xz,
+        _ => throw new ArgumentOutOfRangeException(argument, "ZIP writing supports Stored, Deflate, BZip2, Zstandard and Xz compression.")
+    };
 
     private void ValidateCompression(ZipCompressionMethod method, string argument) {
         if (method is not (ZipCompressionMethod.Stored or ZipCompressionMethod.Deflate or ZipCompressionMethod.BZip2 or ZipCompressionMethod.Zstandard or ZipCompressionMethod.Xz))

@@ -32,7 +32,7 @@ internal sealed class Rar5Decoder {
         do {
             _reader.StartBlock();
             if (!_reader.HasTables && !hasTables)
-                throw new InvalidDataException("The first RAR5 compressed block has no Huffman tables.");
+                throw new ArchiveCorruptionException("The first RAR5 compressed block has no Huffman tables.");
             if (!first) _budget.Charge(0, _reader.HasTables ? TableWork : 64);
             first = false;
             if (_reader.HasTables) {
@@ -43,7 +43,7 @@ internal sealed class Rar5Decoder {
         } while (!_reader.IsFinal);
 
         if (_reader.PackedBytesRemaining > _packedPaddingLimit)
-            throw new InvalidDataException("The RAR5 compressed member has trailing bytes after its final block.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member has trailing bytes after its final block.");
         _output.Finish();
         _state.HasTables = hasTables;
         _state.Cursor = _cursor;
@@ -72,11 +72,11 @@ internal sealed class Rar5Decoder {
     private void ReadMatch(int symbol) {
         int[] distances = _state.Distances;
         if (symbol == 257) {
-            if (_lastLength == 0) throw new InvalidDataException("A RAR5 repeat refers to an uninitialized match.");
+            if (_lastLength == 0) throw new ArchiveCorruptionException("A RAR5 repeat refers to an uninitialized match.");
         } else if (symbol < 262) {
             int recentIndex = symbol - 258;
             if (distances[recentIndex] == 0)
-                throw new InvalidDataException("A RAR5 repeat refers to an uninitialized distance.");
+                throw new ArchiveCorruptionException("A RAR5 repeat refers to an uninitialized distance.");
             RememberDistance(distances, distances[recentIndex], recentIndex);
             _lastLength = ReadLength(_state.Tables.RepeatLength.Read(_reader));
         } else {
@@ -105,7 +105,7 @@ internal sealed class Rar5Decoder {
     private int ReadDistance() {
         int category = _state.Tables.Distance.Read(_reader);
         if (category < 4) return category + 1;
-        if (category > 51) throw new InvalidDataException("A RAR5 match distance exceeds the supported dictionary.");
+        if (category > 51) throw new ArchiveCorruptionException("A RAR5 match distance exceeds the supported dictionary.");
         int suffixWidth = (category - 2) / 2;
         int suffix = suffixWidth < 4 ? _reader.ReadBits(suffixWidth)
             : (_reader.ReadBits(suffixWidth - 4) << 4) | _state.Tables.LowDistance.Read(_reader);
@@ -123,7 +123,7 @@ internal sealed class Rar5Decoder {
     private void AppendMatch(int distance, int length) {
         byte[] history = _state.History;
         if (distance > history.Length || distance - _state.ValidHistoryLength > _output.Produced)
-            throw new InvalidDataException("A RAR5 match distance exceeds its dictionary or available history.");
+            throw new ArchiveCorruptionException("A RAR5 match distance exceeds its dictionary or available history.");
         _output.RequireSpace(length);
         int source = _cursor - distance;
         if (source < 0) source += history.Length;

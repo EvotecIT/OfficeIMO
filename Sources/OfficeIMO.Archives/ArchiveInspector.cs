@@ -11,7 +11,7 @@ public static partial class ArchiveInspector {
     /// <summary>Snapshots one complete CAB set in explicit volume order and lists its logical members.
     /// Streams are consumed from their current positions and left open. The combined input and cabinet-count limits apply.
     /// Embedded cabinet links are metadata and never select additional sources.</summary>
-    public static ArchiveInspection OpenCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenCabinetVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(orderedVolumes);
         var requested = options ?? new ArchiveInspectionOptions();
@@ -23,7 +23,7 @@ public static partial class ArchiveInspector {
     /// <summary>Snapshots a complete legacy RAR set in explicit volume order and lists its authored members.
     /// Each stream is consumed from its current position through EOF and left open. The combined snapshot
     /// spills to private temporary storage above 8 MiB.</summary>
-    public static ArchiveInspection OpenRarLegacyVolumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenRarLegacyVolumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         var requested = options ?? new ArchiveInspectionOptions();
         ArchiveLimits limits = CreateLimits(requested);
@@ -55,7 +55,7 @@ public static partial class ArchiveInspector {
 
     /// <summary>Snapshots one complete RAR5 set from explicitly ordered paths. All source handles are closed
     /// before returning. The resulting session owns its snapshots and supports planning and verified reads.</summary>
-    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<string> volumePaths, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenRar5Volumes(IReadOnlyList<string> volumePaths, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumePaths);
         ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
@@ -66,7 +66,7 @@ public static partial class ArchiveInspector {
     /// <summary>Snapshots one complete RAR5 set from explicitly ordered streams within one aggregate input limit.
     /// Seekable streams are read from their beginning and their original positions are restored. Nonseekable streams
     /// are consumed from their current positions. All caller streams remain open.</summary>
-    public static ArchiveInspection OpenRar5Volumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenRar5Volumes(IReadOnlyList<Stream> volumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumes);
         ArchiveInspectionOptions requested = options ?? new ArchiveInspectionOptions();
@@ -76,21 +76,32 @@ public static partial class ArchiveInspector {
     }
 
     /// <summary>Snapshots consecutive numeric .7z volumes starting with the .7z.001 path. The first missing suffix ends discovery.</summary>
-    public static ArchiveInspection OpenSevenZipVolumes(string firstVolumePath, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenSevenZipVolumes(string firstVolumePath, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         using Stream source = SevenZipVolumeStream.Open(firstVolumePath, cancellationToken);
-        return Open(source, options, cancellationToken, null, ArchiveFormat.SevenZip);
+        return Open(source, options, cancellationToken, null, ArchiveFormatKind.SevenZip);
     }
 
     /// <summary>Snapshots the supplied 7z volumes in order from their current positions. All part streams remain open.</summary>
-    public static ArchiveInspection OpenSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
+    internal static ArchiveInspection OpenSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
         using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
-        return Open(source, options, cancellationToken, null, ArchiveFormat.SevenZip);
+        return Open(source, options, cancellationToken, null, ArchiveFormatKind.SevenZip);
+    }
+
+    /// <summary>Identifies an archive container or compressed stream from its leading bytes without decoding members.
+    /// The stream is read from its beginning and its position is restored. A compressed stream reports its wrapper, for
+    /// example <see cref="ArchiveFormat.GZip"/>; opening it tells a compressed TAR archive apart from a single file.</summary>
+    /// <returns>The detected format, or null when the bytes match no supported format.</returns>
+    public static ArchiveFormat? Detect(Stream source, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(source);
+        if (!source.CanRead || !source.CanSeek) throw new ArgumentException("Detection requires a readable, seekable stream.", nameof(source));
+        try { return ArchiveFormat.From(ArchiveExtractor.Detect(source, cancellationToken)); }
+        catch (NotSupportedException) { return null; }
     }
 
     private static ArchiveInspection Open(Stream source, ArchiveInspectionOptions? options, CancellationToken cancellationToken,
-        string? sourceName, ArchiveFormat? formatHint = null) {
+        string? sourceName, ArchiveFormatKind? formatHint = null) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveInspectionOptions();
@@ -105,8 +116,8 @@ public static partial class ArchiveInspector {
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             limits.Operation.AdmitInput(length);
             source.Position = 0;
-            ArchiveFormat format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
-                ? ArchiveFormat.LzmaAlone : ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix));
+            ArchiveFormatKind format = formatHint ?? (StreamCodecs.HasLzmaAloneName(sourceName)
+                ? ArchiveFormatKind.LzmaAlone : ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix));
             source.Position = 0;
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
@@ -124,7 +135,7 @@ public static partial class ArchiveInspector {
             while (offset < data.Length) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int read = source.Read(data, offset, Math.Min(65536, data.Length - offset));
-                if (read <= 0) throw new InvalidDataException("Package ended before its declared stream length.");
+                if (read <= 0) throw new ArchiveCorruptionException("Package ended before its declared stream length.");
                 offset += read;
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -149,7 +160,7 @@ public static partial class ArchiveInspector {
     }
 
     /// <summary>Indexes a stream-backed container without making a second copy of its immutable snapshot.</summary>
-    internal static ArchiveInspection OpenArchiveSnapshot(Stream snapshot, ArchiveFormat format, ArchiveInspectionOptions options,
+    internal static ArchiveInspection OpenArchiveSnapshot(Stream snapshot, ArchiveFormatKind format, ArchiveInspectionOptions options,
         CancellationToken token, string? sourceName) {
         var limits = CreateLimits(options);
         ArchiveLimits.Check(snapshot.Length, limits.Input, nameof(options.MaxInputBytes));
@@ -160,16 +171,15 @@ public static partial class ArchiveInspector {
 
     internal static ArchiveLimits CreateLimits(ArchiveInspectionOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
-            OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, ZipPassword = requested.ZipPassword,
-            SevenZipPassword = requested.SevenZipPassword,
+            OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, Password = requested.Password,
+            MaxCompressionRatio = requested.MaxCompressionRatio,
             MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes, MaxZipPrefixBytes = requested.MaxZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,
             MaxCabinetCount = requested.MaxCabinetCount, MaxEntryBytes = requested.MaxEntryBytes,
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
-            MaxPathLength = requested.MaxPathLength,
-            Rar5Password = requested.Rar5Password
+            MaxPathLength = requested.MaxPathLength
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
         ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
@@ -183,7 +193,7 @@ public static partial class ArchiveInspector {
     }
 
     private static ArchiveInspection SnapshotNonseekable(Stream source, ArchiveLimits limits, int directoryRecords,
-        CancellationToken token, ArchiveFormat? formatHint) {
+        CancellationToken token, ArchiveFormatKind? formatHint) {
         long maximum = limits.Input;
         Stream? snapshot = new MemoryStream();
         try {
@@ -212,7 +222,7 @@ public static partial class ArchiveInspector {
             }
             token.ThrowIfCancellationRequested();
             snapshot.Position = 0;
-            ArchiveFormat format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
+            ArchiveFormatKind format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveInspection.UsesStreamInventory(format)) {
                 int volumeCount = source is SevenZipVolumeStream volumes ? volumes.VolumeCount : 1;
                 var inspection = new ArchiveInspection(snapshot, limits, directoryRecords, token, format, volumeCount: volumeCount);
@@ -233,7 +243,7 @@ public static partial class ArchiveInspector {
         while (remaining > 0) {
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining));
-            if (read == 0) throw new InvalidDataException("Package ended before its declared stream length.");
+            if (read == 0) throw new ArchiveCorruptionException("Package ended before its declared stream length.");
             destination.Write(buffer, 0, read); remaining -= read;
         }
         token.ThrowIfCancellationRequested();

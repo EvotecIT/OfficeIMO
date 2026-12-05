@@ -25,7 +25,7 @@ internal static partial class ZipArchiveContent {
     private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, Stream destination, ref long work, CancellationToken token) {
         if (scheme.Method == ZipEncryption.Xz && record.UncompressedSize == 0)
-            throw new InvalidDataException("Empty ZIP XZ entries must use Store.");
+            throw new ArchiveCorruptionException("Empty ZIP XZ entries must use Store.");
         long offset = ZipEncryption.ValidatePayload(source, record, scheme, out _);
         using var compressed = new SeekableReadWindowStream(source, offset, record.CompressedSize,
             cancellationToken: scheme.Method == ZipEncryption.Lzma ? token : default);
@@ -42,9 +42,9 @@ internal static partial class ZipArchiveContent {
                     record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, null, token)).Length
             };
             if (decoded != record.UncompressedSize || compressed.Position != compressed.Length)
-                throw new InvalidDataException(MemberLengthMismatch);
+                throw new ArchiveCorruptionException(MemberLengthMismatch);
         } catch (OfficeInspectionResourceLimitException error) when (error.LimitName == DeclaredFramedMemberLength) {
-            throw new InvalidDataException(MemberLengthMismatch, error);
+            throw new ArchiveCorruptionException(MemberLengthMismatch, error);
         } finally {
             work += budget.Work;
         }

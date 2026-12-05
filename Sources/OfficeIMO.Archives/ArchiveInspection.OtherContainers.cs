@@ -3,8 +3,8 @@ using OfficeIMO.Archives.SevenZip;
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveInspection {
-    private static IReadOnlyList<ArchiveInspectionEntry> ReadSevenZipInventory(SevenZipArchive archive, CancellationToken token) {
-        var entries = new List<ArchiveInspectionEntry>();
+    private static IReadOnlyList<ArchiveEntry> ReadSevenZipInventory(SevenZipArchive archive, CancellationToken token) {
+        var entries = new List<ArchiveEntry>();
         foreach (SevenZipArchiveEntry member in archive.List()) {
             token.ThrowIfCancellationRequested();
             var folder = member.FolderOrdinal is int ordinal ? archive.Folder(ordinal) : null;
@@ -15,7 +15,7 @@ public sealed partial class ArchiveInspection {
                     : folder?.IsEncrypted == true && !archive.HasPassword
                         ? new ArchiveInspectionDiagnostic(SevenZipAes.PasswordRequired, "The 7z member is encrypted. Supply SevenZipPassword to read it.")
                         : null;
-            entries.Add(new ArchiveInspectionEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
+            entries.Add(new ArchiveEntry(member.Ordinal, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, member.Compression, null, member.FolderOrdinal, folder?.PackedSize, folder?.Size,
                 null, null, diagnostic, lastWriteTime: member.LastWriteTime, kind: member.Kind, unixMode: member.UnixMode));
         }
@@ -59,7 +59,7 @@ public sealed partial class ArchiveInspection {
     }
 
     private Stream OpenSevenZipMember(int ordinal, CancellationToken token) {
-        ArchiveInspectionEntry entry = Entries[ordinal];
+        ArchiveEntry entry = Entries[ordinal];
         _limits.CheckEntry(entry.Length);
         _limits.Operation.Select(entry.Length);
         if (entry.FolderOrdinal is not int folder) return SevenZipPayload(entry, Array.Empty<byte>());
@@ -80,7 +80,7 @@ public sealed partial class ArchiveInspection {
         }
     }
 
-    private void CopySevenZipMember(ArchiveInspectionEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
+    private void CopySevenZipMember(ArchiveEntry entry, long selectedBytes, Stream sink, CancellationToken token) {
         if (entry.FolderOrdinal is not int folder) {
             _limits.Operation.Select(selectedBytes);
             return;
@@ -99,7 +99,7 @@ public sealed partial class ArchiveInspection {
         }
     }
 
-    private Stream SevenZipPayload(ArchiveInspectionEntry entry, byte[] folder) {
+    private Stream SevenZipPayload(ArchiveEntry entry, byte[] folder) {
         if (entry.Length == 0) return new MemoryStream(Array.Empty<byte>(), writable: false);
         var bytes = new byte[checked((int)entry.Length)];
         Buffer.BlockCopy(folder, _sevenZip!.MemberOffset(entry.Ordinal), bytes, 0, bytes.Length);

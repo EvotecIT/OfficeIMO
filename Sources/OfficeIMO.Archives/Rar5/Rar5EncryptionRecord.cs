@@ -55,7 +55,7 @@ internal sealed class Rar5EncryptionRecord {
         using var sha = SHA256.Create();
         byte[] digest = sha.ComputeHash(verifier, 0, 8);
         if (!Matches(verifier, 8, digest, 4))
-            throw new InvalidDataException("The RAR5 password verifier digest does not match.");
+            throw new ArchiveCorruptionException("The RAR5 password verifier digest does not match.");
         return new Rar5EncryptionRecord(salt, verifier, 1 << exponent, iv, (flags & 2) != 0);
     }
 

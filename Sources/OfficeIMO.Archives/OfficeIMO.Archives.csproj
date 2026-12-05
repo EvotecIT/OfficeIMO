@@ -30,4 +30,8 @@
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'"><Reference Include="System.IO.Compression" /></ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">
+    <!-- ReadOnlyMemory<byte> on older frameworks; the same compatibility package version as OfficeIMO.Pdf and OfficeIMO.Csv. -->
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+  </ItemGroup>
 </Project>

@@ -9,7 +9,7 @@ internal sealed partial class Rar5Archive {
     private void TrackHeaderEncryption(Rar5EncryptionRecord record, int volume) {
         if (volume == 0) _headerEncryption = record;
         else if (_headerEncryption == null || !_headerEncryption.HasSameKeyMaterial(record))
-            throw new InvalidDataException("The encrypted RAR5 volume key records disagree.");
+            throw new ArchiveCorruptionException("The encrypted RAR5 volume key records disagree.");
     }
 
     private void TrackVolumeMainFlags(ulong flags, int volume, long offset) {
@@ -57,7 +57,7 @@ internal sealed partial class Rar5Archive {
             throw new Rar5EncryptionNotSupportedException(offset, fields.Name,
                 "An encrypted member requires exactly one supported CRC-32 or BLAKE2sp integrity field.");
         if (fields.Method != 0 && block.PackedLength == 0)
-            throw new InvalidDataException("The compressed RAR5 member has no ciphertext.");
+            throw new ArchiveCorruptionException("The compressed RAR5 member has no ciphertext.");
     }
 
     private static void ValidateRepeatedFileEncryption(Member start, FileFields fields, FileExtras extras) {
@@ -65,6 +65,6 @@ internal sealed partial class Rar5Archive {
         Rar5EncryptionRecord? current = extras.Encryption;
         if (first == null && current == null) return;
         if (first == null || current == null || !first.HasSameKeyMaterial(current) || start.Fields.Attributes != fields.Attributes)
-            throw new InvalidDataException("The encrypted RAR5 split member headers disagree.");
+            throw new ArchiveCorruptionException("The encrypted RAR5 split member headers disagree.");
     }
 }

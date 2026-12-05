@@ -1,0 +1,109 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal;
+
+namespace OfficeIMO.Archives;
+
+public sealed partial class ArchiveInspection {
+    /// <summary>Applies an ingestion selection policy to the inventory without reading member content. Members with unsafe paths,
+    /// unreadable profiles, excessive depth, size or compression ratio are skipped with a warning; limits on the accepted count
+    /// and combined size stop traversal. Use <see cref="OpenRead"/> or <see cref="ReadMembers"/> for the accepted payloads.</summary>
+    public ArchiveTraversalResult Traverse(ArchiveTraversalOptions? options = null, CancellationToken cancellationToken = default) {
+        ThrowIfDisposed();
+        ArchiveTraversalOptions policy = options ?? new ArchiveTraversalOptions();
+        int maxSelected = Math.Max(1, policy.MaxSelectedEntryCount);
+        int maxWarnings = Math.Max(1, policy.MaxWarnings);
+        int maxDepth = Math.Max(1, policy.MaxPathDepth);
+        long? maxExpanded = policy.MaxExpandedBytes is { } expanded ? Math.Max(1, expanded) : null;
+        long? maxEntry = policy.MaxEntryBytes is { } entryLimit ? Math.Max(1, entryLimit) : null;
+        double? maxRatio = policy.MaxCompressionRatio is { } ratio ? ratio <= 0 ? 1 : ratio : null;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var accepted = new List<ArchiveEntry>(Math.Min(Entries.Count, maxSelected));
+        var warnings = new List<ArchiveTraversalWarning>();
+        bool warningsTruncated = false;
+        void Warn(string path, string message, string? code = null) {
+            if (warnings.Count < maxWarnings) warnings.Add(new ArchiveTraversalWarning(path, message, code));
+            else if (!warningsTruncated) {
+                warnings[maxWarnings - 1] = new ArchiveTraversalWarning(string.Empty,
+                    $"Further entry warnings were omitted after MaxWarnings ({maxWarnings}) was reached.");
+                warningsTruncated = true;
+            }
+        }
+
+        IEnumerable<ArchiveEntry> ordered = policy.DeterministicOrder
+            ? Entries.OrderBy(entry => entry.RawName, StringComparer.Ordinal).ThenBy(entry => entry.Ordinal)
+            : Entries;
+        long selectedBytes = 0;
+        int visited = 0;
+        foreach (ArchiveEntry entry in ordered) {
+            cancellationToken.ThrowIfCancellationRequested();
+            visited++;
+            string path = entry.Path;
+            if (entry.Diagnostic != null) { Warn(path, entry.Diagnostic.Message, entry.Diagnostic.Code); continue; }
+            if (path.Length == 0) { Warn(string.Empty, "Skipped entry because its path is empty."); continue; }
+            bool isDirectory = entry.IsDirectory || path.EndsWith("/", StringComparison.Ordinal);
+            if (isDirectory && !policy.IncludeDirectories) continue;
+            if (!isDirectory && entry.Kind != ArchiveEntryKind.File) {
+                Warn(path, $"Skipped entry because it is a {entry.Kind} member rather than a file."); continue;
+            }
+            if (OfficeArchiveSafety.IsUnsafePath(path)) {
+                Warn(path, "Skipped entry because path traversal or absolute path patterns were detected."); continue;
+            }
+            int depth = OfficeArchiveSafety.ComputeDepth(path, isDirectory);
+            if (depth > maxDepth) {
+                Warn(path, $"Skipped entry because depth {depth} exceeds MaxPathDepth ({maxDepth})."); continue;
+            }
+            if (policy.IncludeFile != null && !policy.IncludeFile(path)) continue;
+            if (accepted.Count >= maxSelected) {
+                Warn(path, $"Stopped traversal because MaxSelectedEntryCount ({maxSelected}) was reached."); break;
+            }
+            if (!isDirectory) {
+                long length = entry.Length;
+                if (length < 0) { Warn(path, "Skipped entry because its declared size is negative."); continue; }
+                if (maxEntry.HasValue && length > maxEntry.Value) {
+                    Warn(path, $"Skipped entry because its size {length} exceeds MaxEntryBytes ({maxEntry.Value})."); continue;
+                }
+                if (maxRatio.HasValue && ArchiveLimits.ExceedsCompressionRatio(entry, maxRatio.Value)) {
+                    Warn(path, "Skipped entry because its compression ratio exceeds MaxCompressionRatio ("
+                        + maxRatio.Value.ToString(CultureInfo.InvariantCulture) + ")."); continue;
+                }
+                if (maxExpanded.HasValue && length > maxExpanded.Value - selectedBytes) {
+                    Warn(path, $"Stopped traversal because MaxExpandedBytes ({maxExpanded.Value}) would be exceeded."); break;
+                }
+                selectedBytes = checked(selectedBytes + length);
+            }
+            accepted.Add(entry);
+        }
+        return new ArchiveTraversalResult(accepted.AsReadOnly(), warnings.AsReadOnly(), selectedBytes, visited);
+    }
+
+    /// <summary>Reads every file member accepted by <paramref name="include"/> into memory, in source order.
+    /// Directories and links are not returned. A member that cannot be read, or any limit of this inspection, fails the call
+    /// without returning partial content.</summary>
+    /// <param name="include">Optional filter; null reads every file member.</param>
+    /// <param name="cancellationToken">Cancellation for decoding and copying.</param>
+    public IReadOnlyList<ArchiveEntryData> ReadFiles(Func<ArchiveEntry, bool>? include = null,
+        CancellationToken cancellationToken = default) {
+        ThrowIfDisposed();
+        var ordinals = new List<int>();
+        foreach (ArchiveEntry entry in Entries) {
+            if (entry.Kind == ArchiveEntryKind.File && (include == null || include(entry))) ordinals.Add(entry.Ordinal);
+        }
+        if (ordinals.Count == 0) return Array.Empty<ArchiveEntryData>();
+        using ArchiveReadBatch batch = ReadMembers(ordinals, _limits.Expanded, cancellationToken);
+        var files = new ArchiveEntryData[batch.Members.Count];
+        for (int index = 0; index < files.Length; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            ArchiveReadMember member = batch.Members[index];
+            var bytes = new byte[checked((int)member.Entry.Length)];
+            int offset = 0;
+            while (offset < bytes.Length) {
+                int read = member.Content.Read(bytes, offset, bytes.Length - offset);
+                if (read <= 0) throw new ArchiveCorruptionException(Format.ToString(), offset, "the member's declared length");
+                offset += read;
+            }
+            files[index] = new ArchiveEntryData(member.Entry, bytes);
+        }
+        return files;
+    }
+}

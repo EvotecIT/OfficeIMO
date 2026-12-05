@@ -59,7 +59,7 @@ internal sealed class SevenZipFolder {
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
 
     internal ArchiveCompression Compression => Method switch {
-        Copy => ArchiveCompression.Store,
+        Copy => ArchiveCompression.Stored,
         Lzma => ArchiveCompression.Lzma,
         Lzma2 => ArchiveCompression.Lzma2,
         BZip2 => ArchiveCompression.BZip2,
@@ -288,7 +288,7 @@ internal sealed class SevenZipFolder {
             int read;
             try {
                 read = inflater.Read(buffer, 0, buffer.Length);
-            } catch (InvalidDataException failure) {
+            } catch (Exception failure) when (failure is InvalidDataException or ArchiveCorruptionException) {
                 throw new ArchiveCorruptionException(extended ? "7z Deflate64" : "7z Deflate", Offset,
                     "one raw stream with exact packed and decoded lengths", failure);
             }
@@ -303,7 +303,7 @@ internal sealed class SevenZipFolder {
                 allowConcatenated: false, chargeExpansion: false);
             if (length != Size) throw SevenZipInput.Invalid("The 7z BZip2 output is shorter than its declared folder size.");
         } catch (OfficeInspectionResourceLimitException failure) when (failure.LimitName == DeclaredFolderLength) {
-            throw new InvalidDataException("The 7z BZip2 output exceeds its declared folder size.", failure);
+            throw new ArchiveCorruptionException("The 7z BZip2 output exceeds its declared folder size.", failure);
         }
     }
 

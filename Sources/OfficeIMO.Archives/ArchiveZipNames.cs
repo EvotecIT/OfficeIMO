@@ -27,7 +27,7 @@ namespace OfficeIMO.Archives {
                     return OfficeLegacySingleByteEncoding.Decode(bytes, 0, bytes.Length, codePage);
                 return Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback).GetString(bytes);
     #endif
-            } catch (DecoderFallbackException error) { throw new InvalidDataException($"Invalid ZIP {field} bytes for the selected encoding.", error); }
+            } catch (DecoderFallbackException error) { throw new ArchiveCorruptionException($"Invalid ZIP {field} bytes for the selected encoding.", error); }
             catch (ArgumentException error) { throw new NotSupportedException($"Unsupported ZIP {field} encoding.", error); }
         }
     }

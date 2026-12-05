@@ -29,12 +29,12 @@ namespace OfficeIMO.Archives {
 
     /// <summary>A structured outcome retaining the authored source identity.</summary>
     public sealed class ArchiveMemberVerification {
-        internal ArchiveMemberVerification(ArchiveInspectionEntry entry, ArchiveVerificationStatus status, string? code, string? message,
+        internal ArchiveMemberVerification(ArchiveEntry entry, ArchiveVerificationStatus status, string? code, string? message,
             ArchiveIntegrityChecks checks = ArchiveIntegrityChecks.None, long? errorOffset = null) {
             Entry = entry; Status = status; Code = code; Message = message; IntegrityChecks = checks; ErrorOffset = errorOffset;
         }
         /// <summary>The original immutable inventory entry.</summary>
-        public ArchiveInspectionEntry Entry { get; }
+        public ArchiveEntry Entry { get; }
         /// <summary>Verification outcome; CAB verification covers only declared nonzero checksums and structural integrity.</summary>
         public ArchiveVerificationStatus Status { get; }
         /// <summary>The positive checks established for this member. These do not identify the author of the archive.</summary>

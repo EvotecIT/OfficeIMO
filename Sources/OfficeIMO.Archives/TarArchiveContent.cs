@@ -19,7 +19,7 @@ public enum ArchiveEntryKind {
 }
 
 /// <summary>One TAR member's metadata, as authored. Listing never writes files, so names are not path-validated here.</summary>
-public sealed class TarArchiveEntry {
+internal sealed class TarArchiveEntry {
     internal TarArchiveEntry(int ordinal, string name, ArchiveEntryKind kind, long length, string? linkTarget,
         DateTimeOffset? lastWriteTime, int mode, long dataOffset, long bodySize, TarSparseMap? sparse) {
         Ordinal = ordinal; Name = name; Kind = kind; Length = length; LinkTarget = linkTarget;
@@ -104,29 +104,29 @@ internal static class TarArchiveContent {
             token.ThrowIfCancellationRequested();
             bool pending = local != null || longName != null || longLink != null;
             if (position == length) {
-                if (pending) throw new InvalidDataException("The TAR archive ends after an extended header.");
+                if (pending) throw new ArchiveCorruptionException("The TAR archive ends after an extended header.");
                 break;
             }
-            if (length - position < Block) throw new InvalidDataException("The TAR archive ends inside a header block.");
+            if (length - position < Block) throw new ArchiveCorruptionException("The TAR archive ends inside a header block.");
             ReadExactly(source, position, block);
             if (IsZeroBlock(block)) {
-                if (pending) throw new InvalidDataException("An extended TAR header is followed by the end-of-archive marker.");
+                if (pending) throw new ArchiveCorruptionException("An extended TAR header is followed by the end-of-archive marker.");
                 // One zero block followed by EOF or a second zero block ends the archive; anything else is corrupt.
                 if (position + Block == length) break;
-                if (length - position < 2 * Block) throw new InvalidDataException("The TAR end-of-archive marker is truncated.");
+                if (length - position < 2 * Block) throw new ArchiveCorruptionException("The TAR end-of-archive marker is truncated.");
                 var next = new byte[Block];
                 ReadExactly(source, position + Block, next);
-                if (!IsZeroBlock(next)) throw new InvalidDataException("A TAR header block is empty.");
+                if (!IsZeroBlock(next)) throw new ArchiveCorruptionException("A TAR header block is empty.");
                 break;
             }
             if (!TryParseOctal(block, 148, 8, out long checksum) || !ChecksumMatches(block, checksum))
-                throw new InvalidDataException("A TAR header checksum does not match at offset " + position.ToString(CultureInfo.InvariantCulture) + ".");
+                throw new ArchiveCorruptionException("A TAR header checksum does not match at offset " + position.ToString(CultureInfo.InvariantCulture) + ".");
             char type = (char)block[156];
             bool posix = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r' && block[262] == 0;
             long size = ParseNumber(block, 124, 12, "size");
-            if (size < 0) throw new InvalidDataException("A TAR member declares a negative size.");
+            if (size < 0) throw new ArchiveCorruptionException("A TAR member declares a negative size.");
             long dataOffset = position + Block;
-            if (size > long.MaxValue - Block) throw new InvalidDataException("A TAR member size is too large.");
+            if (size > long.MaxValue - Block) throw new ArchiveCorruptionException("A TAR member size is too large.");
             switch (type) {
                 case 'x':
                 case 'g': {
@@ -156,15 +156,15 @@ internal static class TarArchiveContent {
             if (effective != null && effective.TryGetValue("size", out string? paxSize) && paxSize.Length != 0) size = ParseDecimal(paxSize, "size");
             string? paxPath = null;
             if (effective != null && effective.TryGetValue("path", out string? deletedOrPath)) {
-                if (deletedOrPath.Length == 0) throw new InvalidDataException("A pax header deletes the TAR member name.");
+                if (deletedOrPath.Length == 0) throw new ArchiveCorruptionException("A pax header deletes the TAR member name.");
                 paxPath = deletedOrPath;
             }
-            if (size > length - dataOffset) throw new InvalidDataException("A TAR member body is truncated.");
+            if (size > length - dataOffset) throw new ArchiveCorruptionException("A TAR member body is truncated.");
             TarSparseMap? sparse = null;
             if (effective != null && effective.Any(IsActiveSparseAttribute)) {
                 if (sparseRecords == null || global.Any(pair => IsActiveSparseAttribute(pair) && local?.ContainsKey(pair.Key) != true))
                     throw new NotSupportedException("Global GNU sparse PAX records are not supported.");
-                if (type is not ('0' or '\0')) throw new InvalidDataException("Only regular TAR members can have a GNU sparse PAX map.");
+                if (type is not ('0' or '\0')) throw new ArchiveCorruptionException("Only regular TAR members can have a GNU sparse PAX map.");
                 var sparsePax = new TarSparsePax(sparseRecords, token);
                 sparse = TarSparseMap.Read(sparsePax, source, dataOffset, size, limits, ref metadata, token);
             }
@@ -222,7 +222,7 @@ internal static class TarArchiveContent {
     private static byte[] ReadExtension(Stream source, long offset, long size, long length, ArchiveLimits limits, ref long metadata,
         CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (offset > length || size > length - offset) throw new InvalidDataException("A TAR extended header is truncated.");
+        if (offset > length || size > length - offset) throw new ArchiveCorruptionException("A TAR extended header is truncated.");
         ArchiveLimits.Add(ref metadata, size, Math.Min(limits.Metadata, int.MaxValue), nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         var value = new byte[size];
         ReadExactly(source, offset, value);
@@ -240,21 +240,21 @@ internal static class TarArchiveContent {
             token.ThrowIfCancellationRequested();
             if (data[offset] == 0) {
                 for (int index = offset; index < data.Length; index++)
-                    if (data[index] != 0) throw new InvalidDataException("A pax header has data after its records.");
+                    if (data[index] != 0) throw new ArchiveCorruptionException("A pax header has data after its records.");
                 break;
             }
             int space = Array.IndexOf(data, (byte)' ', offset);
-            if (space <= offset || space - offset > 19) throw new InvalidDataException("A pax record length is malformed.");
+            if (space <= offset || space - offset > 19) throw new ArchiveCorruptionException("A pax record length is malformed.");
             long recordLength = 0;
             for (int index = offset; index < space; index++) {
-                if (data[index] < '0' || data[index] > '9') throw new InvalidDataException("A pax record length is malformed.");
+                if (data[index] < '0' || data[index] > '9') throw new ArchiveCorruptionException("A pax record length is malformed.");
                 recordLength = recordLength * 10 + (data[index] - '0');
             }
             if (recordLength < space - offset + 3 || recordLength > data.Length - offset || data[offset + recordLength - 1] != '\n')
-                throw new InvalidDataException("A pax record is malformed.");
+                throw new ArchiveCorruptionException("A pax record is malformed.");
             int end = offset + (int)recordLength - 1;
             int equals = Array.IndexOf(data, (byte)'=', space + 1, end - space - 1);
-            if (equals <= space + 1) throw new InvalidDataException("A pax record has no key.");
+            if (equals <= space + 1) throw new ArchiveCorruptionException("A pax record has no key.");
             string key = Decode(data, space + 1, equals - space - 1, "pax key");
             string value = Decode(data, equals + 1, end - equals - 1, "pax value");
             if (perMember && key.StartsWith(TarSparsePax.Prefix, StringComparison.Ordinal)) {
@@ -284,7 +284,7 @@ internal static class TarArchiveContent {
 
     private static string Decode(byte[] bytes, int offset, int count, string field) {
         try { return StrictUtf8.GetString(bytes, offset, count); }
-        catch (DecoderFallbackException error) { throw new InvalidDataException("The TAR " + field + " is not valid UTF-8.", error); }
+        catch (DecoderFallbackException error) { throw new ArchiveCorruptionException("The TAR " + field + " is not valid UTF-8.", error); }
     }
 
     private static bool ChecksumMatches(byte[] block, long stored) {
@@ -304,13 +304,13 @@ internal static class TarArchiveContent {
             for (int index = 0; index < length; index++) {
                 byte part = index == 0 ? (byte)(negative ? block[offset] | 0x80 : block[offset] & 0x7f) : block[offset + index];
                 if (index < length - 8 && part != (negative ? 0xff : 0))
-                    throw new InvalidDataException("The TAR " + field + " field overflows.");
+                    throw new ArchiveCorruptionException("The TAR " + field + " field overflows.");
                 value = value << 8 | part;
             }
-            if (!negative && value < 0) throw new InvalidDataException("The TAR " + field + " field overflows.");
+            if (!negative && value < 0) throw new ArchiveCorruptionException("The TAR " + field + " field overflows.");
             return value;
         }
-        if (!TryParseOctal(block, offset, length, out long result)) throw new InvalidDataException("The TAR " + field + " field is not octal.");
+        if (!TryParseOctal(block, offset, length, out long result)) throw new ArchiveCorruptionException("The TAR " + field + " field is not octal.");
         return result;
     }
 
@@ -329,7 +329,7 @@ internal static class TarArchiveContent {
     internal static long ParseDecimal(string text, string field) {
         if (text.Length == 0 || text.Length > 19 || text.Any(character => character < '0' || character > '9')
             || !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
-            throw new InvalidDataException("The pax " + field + " value is not a nonnegative decimal number.");
+            throw new ArchiveCorruptionException("The pax " + field + " value is not a nonnegative decimal number.");
         return value;
     }
 
@@ -341,7 +341,7 @@ internal static class TarArchiveContent {
         string fraction = dot < 0 ? string.Empty : text.Substring(dot + 1);
         if (digits.Length == 0 || digits.Length > 18 || digits.Any(character => character < '0' || character > '9')
             || fraction.Any(character => character < '0' || character > '9'))
-            throw new InvalidDataException("The pax mtime value is malformed.");
+            throw new ArchiveCorruptionException("The pax mtime value is malformed.");
         long seconds = long.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
         DateTimeOffset? time = ToTime(negative ? -seconds : seconds);
         if (time == null || fraction.Length == 0) return time;
@@ -367,6 +367,6 @@ internal static class TarArchiveContent {
             total += read;
         }
         token.ThrowIfCancellationRequested();
-        if (total != buffer.Length) throw new InvalidDataException("The TAR archive is truncated.");
+        if (total != buffer.Length) throw new ArchiveCorruptionException("The TAR archive is truncated.");
     }
 }

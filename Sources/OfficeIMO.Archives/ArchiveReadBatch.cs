@@ -29,9 +29,9 @@ public sealed class ArchiveReadBatch : IDisposable {
 
 /// <summary>One selected authored record with its complete read-only content. Its containing batch owns the stream.</summary>
 public sealed class ArchiveReadMember {
-    internal ArchiveReadMember(ArchiveInspectionEntry entry, Stream content) { Entry = entry; Content = content; }
+    internal ArchiveReadMember(ArchiveEntry entry, Stream content) { Entry = entry; Content = content; }
     /// <summary>The original immutable inventory record, retaining raw identity and source ordinal.</summary>
-    public ArchiveInspectionEntry Entry { get; }
+    public ArchiveEntry Entry { get; }
     /// <summary>Complete length-validated member bytes, initially positioned at zero. Independently usable after inspection disposal.</summary>
     public Stream Content { get; }
 }

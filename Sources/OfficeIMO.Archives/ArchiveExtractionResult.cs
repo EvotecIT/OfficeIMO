@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>The archive or single-file compression format.</summary>
-public enum ArchiveFormat {
+/// <summary>Internal identity of each container and compression combination the readers recognize.</summary>
+internal enum ArchiveFormatKind {
     /// <summary>A Microsoft Cabinet archive.</summary>
     Cab,
     /// <summary>A Windows Installer database with embedded cabinets.</summary>
@@ -64,8 +64,8 @@ public sealed class ExtractedArchiveFile {
 
 /// <summary>The complete verified result of a single-container extraction.</summary>
 public sealed class ArchiveExtractionResult {
-    internal ArchiveExtractionResult(ArchiveFormat format, IReadOnlyList<ExtractedArchiveFile> files, long totalBytes, ArchiveResourceUsage usage) {
-        Format = format; Files = files; TotalBytes = totalBytes; ResourceUsage = usage;
+    internal ArchiveExtractionResult(ArchiveFormatKind format, IReadOnlyList<ExtractedArchiveFile> files, long totalBytes, ArchiveResourceUsage usage) {
+        Format = ArchiveFormat.From(format); Files = files; TotalBytes = totalBytes; ResourceUsage = usage;
     }
     /// <summary>Cumulative resource charges of the operation at publication.</summary>
     public ArchiveResourceUsage ResourceUsage { get; }

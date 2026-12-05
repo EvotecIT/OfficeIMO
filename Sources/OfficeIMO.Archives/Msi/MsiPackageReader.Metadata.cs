@@ -10,7 +10,7 @@ internal sealed partial class MsiPackageReader {
             foreach (object?[] row in Table("Property", "Property", "Value")) {
                 _token.ThrowIfCancellationRequested();
                 string key = RequiredIdentifier(row[0], "Property.Property");
-                if (properties.ContainsKey(key)) throw new InvalidDataException("MSI Property table repeats an identifier.");
+                if (properties.ContainsKey(key)) throw new ArchiveCorruptionException("MSI Property table repeats an identifier.");
                 properties.Add(key, RequiredString(row[1], "Property.Value"));
             }
         }
@@ -39,7 +39,7 @@ internal sealed partial class MsiPackageReader {
             _token.ThrowIfCancellationRequested();
             object?[] row = rows[index];
             string action = RequiredIdentifier(row[0], "CustomAction.Action");
-            if (!identifiers.Add(action)) throw new InvalidDataException("MSI CustomAction table repeats an identifier.");
+            if (!identifiers.Add(action)) throw new ArchiveCorruptionException("MSI CustomAction table repeats an identifier.");
             actions[index] = new MsiCustomActionEntry(action, RequiredInteger(row[1], "CustomAction.Type"),
                 row[2] as string, row[3] as string, extended ? row[4] as int? : null);
         }

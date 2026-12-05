@@ -57,10 +57,10 @@ internal static partial class ZipArchiveContent {
             long length = record.UncompressedSize;
             string name = ArchiveZipNames.Decode(record, limits.ZipLegacyCodePage);
             if (name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal)) {
-                if (length != 0) throw new InvalidDataException("A ZIP directory member has content: " + name);
+                if (length != 0) throw new ArchiveCorruptionException("A ZIP directory member has content: " + name);
                 Charge(record, limits, ref work);
                 using (var payload = OpenMember(source, record, limits, name, ref work, token)) {
-                    if (payload.Read(new byte[1], 0, 1) != 0) throw new InvalidDataException("A ZIP directory member has invalid empty content: " + name);
+                    if (payload.Read(new byte[1], 0, 1) != 0) throw new ArchiveCorruptionException("A ZIP directory member has invalid empty content: " + name);
                     payload.Finish();
                 }
                 string directoryPath = paths.AddDirectory(name.Substring(0, name.Length - 1));
@@ -93,7 +93,7 @@ internal static partial class ZipArchiveContent {
             : OfficeArchiveSafety.ScanZipVolumeDirectory(source, volumeStarts, limits.ZipPrefix, limits.Entries, records, token,
                 Math.Min(maximumMetadataBytes, limits.Metadata));
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
-        if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP central directory is malformed.");
+        if (!scan.IsValid) throw new ArchiveCorruptionException(scan.Error ?? "The ZIP central directory is malformed.");
         limits.Operation.AdmitEntries(records.Count);
         BoundStrictLocalExtents(records, token);
         return records;
@@ -167,7 +167,7 @@ internal static partial class ZipArchiveContent {
             using var checkedOutput = new ZipChecksumOutput(destination);
             DecodeFramedMember(source, record, scheme, limits, checkedOutput, ref work, token);
             if (checkedOutput.Crc32 != record.Crc32)
-                throw new InvalidDataException("ZIP member checksum does not match: " + name);
+                throw new ArchiveCorruptionException("ZIP member checksum does not match: " + name);
             return;
         }
         using var payload = OpenMember(source, record, limits, name, ref work, token);
@@ -215,7 +215,7 @@ internal static partial class ZipArchiveContent {
         for (int offset = 0; offset < result.Length;) {
             token.ThrowIfCancellationRequested();
             int read = payload.Read(result, offset, Math.Min(65536, result.Length - offset));
-            if (read == 0) throw new InvalidDataException(shortReadMessage);
+            if (read == 0) throw new ArchiveCorruptionException(shortReadMessage);
             offset += read;
         }
         return result;
@@ -241,9 +241,9 @@ internal static partial class ZipArchiveContent {
 
         /// <summary>Proves decoded EOF at the declared length and checks the CRC where the scheme stores one.</summary>
         internal void Finish() => Guard(() => {
-            if (ReadByte() != -1 || _read != _record.UncompressedSize) throw new InvalidDataException(MemberLengthMismatch);
+            if (ReadByte() != -1 || _read != _record.UncompressedSize) throw new ArchiveCorruptionException(MemberLengthMismatch);
             if (_scheme.ChecksCrc && OfficePngCrc32.Complete(_crc) != _record.Crc32)
-                throw new InvalidDataException("ZIP member checksum does not match: " + _name);
+                throw new ArchiveCorruptionException("ZIP member checksum does not match: " + _name);
             return true;
         });
 
@@ -251,12 +251,12 @@ internal static partial class ZipArchiveContent {
             if (_scheme.Cipher != ZipCipher.ZipCrypto) return action();
             try {
                 return action();
-            } catch (InvalidDataException error) {
+            } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException) {
                 throw PasswordOrDamage(error);
             }
         }
 
-        private ArchivePasswordException PasswordOrDamage(InvalidDataException error) =>
+        private ArchivePasswordException PasswordOrDamage(Exception error) =>
             new(_name, true, $"The password does not open ZIP member '{_name}', or the member is damaged.", error);
 
         public override bool CanRead => true;
@@ -268,8 +268,8 @@ internal static partial class ZipArchiveContent {
             _token.ThrowIfCancellationRequested();
             int read;
             try { read = _inner.Read(buffer, offset, count); }
-            catch (InvalidDataException error) when (_scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error); }
-            if (read > _record.UncompressedSize - _read) throw new InvalidDataException("ZIP member exceeds its declared length.");
+            catch (Exception error) when ((error is InvalidDataException or ArchiveCorruptionException) && _scheme.Cipher == ZipCipher.ZipCrypto) { throw PasswordOrDamage(error); }
+            if (read > _record.UncompressedSize - _read) throw new ArchiveCorruptionException("ZIP member exceeds its declared length.");
             _read += read;
             if (read > 0) _crc = OfficePngCrc32.Append(_crc, buffer, offset, read);
             return read;

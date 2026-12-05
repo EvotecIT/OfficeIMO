@@ -30,7 +30,7 @@ public static class ZipArchiveEditor {
                 snapshot = ArchiveReader.Snapshot(input, limits, cancellationToken);
             }
             using (Stream source = snapshot) {
-                if (ArchiveExtractor.Detect(source, cancellationToken) != ArchiveFormat.Zip)
+                if (ArchiveExtractor.Detect(source, cancellationToken) != ArchiveFormatKind.Zip)
                     throw new NotSupportedException("A ZIP archive is required.");
                 originalHash = Hash(source, cancellationToken);
                 var records = ZipArchiveContent.ReadDirectory(source, limits, cancellationToken, out var directory, limits.Metadata);
@@ -68,7 +68,7 @@ public static class ZipArchiveEditor {
                     int localIndex = Array.BinarySearch(localOffsets, record.LocalHeaderOffset);
                     if ((localIndex > 0 && localOffsets[localIndex - 1] == record.LocalHeaderOffset)
                         || (localIndex + 1 < localOffsets.Length && localOffsets[localIndex + 1] == record.LocalHeaderOffset))
-                        throw new InvalidDataException("Several ZIP records reference the same local header.");
+                        throw new ArchiveCorruptionException("Several ZIP records reference the same local header.");
                     long upperBound = localIndex + 1 < localOffsets.Length ? localOffsets[localIndex + 1] : record.PayloadUpperBound;
                     writer.CopyRawMember(source, record, names[ordinal], edit.NewName, upperBound, limits.ZipLegacyCodePage, cancellationToken);
                 }

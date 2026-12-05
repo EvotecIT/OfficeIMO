@@ -31,7 +31,7 @@ internal sealed class Rar5PackedReader {
         int flags = ReadPackedByte();
         int sizeBytes = ((flags >> 3) & 3) + 1;
         if (sizeBytes == 4 || (flags & 0x20) != 0)
-            throw new InvalidDataException("A RAR5 compressed block uses reserved header flags.");
+            throw new ArchiveCorruptionException("A RAR5 compressed block uses reserved header flags.");
 
         int check = flags ^ ReadPackedByte();
         int size = 0;
@@ -41,9 +41,9 @@ internal sealed class Rar5PackedReader {
             size |= next << (i * 8);
         }
         if (check != 0x5a)
-            throw new InvalidDataException("The RAR5 compressed block header check does not match.");
+            throw new ArchiveCorruptionException("The RAR5 compressed block header check does not match.");
         if (size == 0 || size > _packedRemaining)
-            throw new InvalidDataException("The RAR5 compressed block body has an invalid size.");
+            throw new ArchiveCorruptionException("The RAR5 compressed block body has an invalid size.");
 
         RemainingBits = (size - 1) * 8 + 1 + (flags & 7);
         IsFinal = (flags & 0x40) != 0;
@@ -52,7 +52,7 @@ internal sealed class Rar5PackedReader {
 
     internal int Peek(int count) {
         if (count > RemainingBits)
-            throw new InvalidDataException("A RAR5 field extends past the compressed block's announced bits.");
+            throw new ArchiveCorruptionException("A RAR5 field extends past the compressed block's announced bits.");
         while (_available < count) {
             _bits = (_bits << 8) | (uint)ReadPackedByte();
             _available += 8;
@@ -73,12 +73,12 @@ internal sealed class Rar5PackedReader {
 
     private int ReadPackedByte() {
         if (_packedRemaining == 0)
-            throw new InvalidDataException("The RAR5 compressed member ended before a complete final block.");
+            throw new ArchiveCorruptionException("The RAR5 compressed member ended before a complete final block.");
         if (_start == _end) {
             _token.ThrowIfCancellationRequested();
             _end = _read(_buffer, (int)Math.Min(_packedRemaining, _buffer.Length));
             _token.ThrowIfCancellationRequested();
-            if (_end == 0) throw new InvalidDataException("The RAR5 packed data is truncated.");
+            if (_end == 0) throw new ArchiveCorruptionException("The RAR5 packed data is truncated.");
             _start = 0;
         }
         _packedRemaining--;
