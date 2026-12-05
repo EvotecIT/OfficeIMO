@@ -11,7 +11,7 @@ namespace OfficeIMO.Data.Conversions;
 /// data to workbooks. A worksheet is an array of row objects read with first-row headers; a workbook with several sheets is an object of
 /// such arrays, keyed by sheet name. Formulas contribute their cached values.
 /// </summary>
-public static class ExcelDataConversions {
+public static partial class ExcelDataConversions {
     // ------------------------------------------------------------------ worksheets and workbooks to data
 
     /// <summary>Returns the worksheet's rows as a JSON array.</summary>
@@ -193,27 +193,7 @@ public static class ExcelDataConversions {
     internal static IReadOnlyList<string> SheetNames(ExcelDocument document) => document.Sheets.Select(sheet => sheet.Name).ToArray();
 
     /// <summary>Opens a workbook file or stream for the file routes.</summary>
-    /// <exception cref="OfficeConversionException">The requested sheet or range does not select cells in this workbook.</exception>
-    internal static DataEventReader OpenWorkbook(Stream input, DataConversionContext context, string target) {
-        string? sheet = context.Options.Sheet, range = context.Options.Range;
-        if (range != null && !ExcelA1.TryParseRange(range, out _, out _, out _, out _))
-            throw RequestInvalid("Range '" + range + "' is not an A1 range such as A1:C20.", target);
-
-        long start = input.Position;
-        IReadOnlyList<string> names;
-        using (ExcelWorkbookDataReader probe = ExcelDocument.OpenReader(input, new ExcelReaderOptions())) names = probe.SheetNames;
-        input.Position = start;
-        if (sheet != null && !names.Contains(sheet, StringComparer.OrdinalIgnoreCase))
-            throw RequestInvalid("Sheet '" + sheet + "' was not found. The workbook has: " + string.Join(", ", names) + ".", target);
-
-        var reader = new ExcelReaderOptions { SheetName = sheet, A1Range = range };
-        return new TableEventReader(() => {
-            input.Position = start;
-            return ExcelDocument.OpenReader(input, reader);
-        }, context.Options.InferTypes ?? false, positional: false, sheet == null ? names : null, context);
-    }
-
-    private static OfficeConversionException RequestInvalid(string message, string target) =>
+    internal static OfficeConversionException RequestInvalid(string message, string target) =>
         new(message, new OfficeConversionReport("Excel", target, diagnostics: new[] {
             new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionRequestInvalid, OfficeDiagnosticSeverity.Error, message, format: "Excel")
         }));
@@ -226,11 +206,11 @@ public static class ExcelDataConversions {
         return WriteRows(rows, output, DataFormats.Name(source));
     }
 
-    internal static OfficeConversionReport WriteRows(StructuredDataReader rows, Stream output, string source) {
+    internal static OfficeConversionReport WriteRows(StructuredDataReader rows, Stream output, string source, bool headers = true) {
         DataConversionContext context = rows.Context;
         var cells = new ExcelValueReader(rows);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeHeaders = headers }, leaveOpen: true)) {
             do {
                 writer.WriteTable(SheetName(rows.TableName.Length == 0 ? context.Options.Sheet ?? "Data" : rows.TableName, used), cells, context.CancellationToken);
             } while (rows.NextResult());
@@ -242,7 +222,7 @@ public static class ExcelDataConversions {
     }
 
     // Excel sheet names: at most 31 characters, none of []:*?/\, unique without regard to case.
-    private static string SheetName(string name, HashSet<string> used) {
+    internal static string SheetName(string name, HashSet<string> used) {
         var builder = new System.Text.StringBuilder();
         foreach (char c in name) builder.Append(c is '[' or ']' or ':' or '*' or '?' or '/' or '\\' ? '_' : c);
         string candidate = builder.Length == 0 ? "Data" : builder.ToString();

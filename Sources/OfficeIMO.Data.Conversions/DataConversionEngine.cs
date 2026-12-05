@@ -12,8 +12,7 @@ internal static class DataConversionEngine {
         Stream? spooled = null;
         try {
             if (DataFormats.IsTable(target) && DataFormats.IsTable(source)) {
-                throw new NotSupportedException(DataFormats.Name(source) + " to " + DataFormats.Name(target)
-                    + " is not a data conversion; load the file with CsvDocument and save it with the target's CsvSaveOptions.");
+                return CopyTable(input, source == DataFormat.Tsv, output, target == DataFormat.Tsv, context);
             }
 
             if (DataFormats.IsTable(target) || DataFormats.IsTable(source) || source == DataFormat.Xml) {
@@ -24,7 +23,7 @@ internal static class DataConversionEngine {
             }
 
             if (DataFormats.IsTable(target)) {
-                using StructuredDataReader rows = StructuredDataReader.Create(input, source, effective, owned: null, text: true);
+                using StructuredDataReader rows = StructuredDataReader.Create(input, source, effective, owned: null, text: true, cancellationToken);
                 return CsvTableOutput.Write(rows, output, DataFormats.Name(source), target == DataFormat.Tsv);
             }
 
@@ -44,6 +43,24 @@ internal static class DataConversionEngine {
         } finally {
             spooled?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Re-delimits CSV or TSV: every field is copied as text, so nothing is inferred or reformatted. A TSV target has no
+    /// quoting, so a field holding a tab or line break fails the conversion.
+    /// </summary>
+    private static OfficeConversionReport CopyTable(Stream input, bool tsvSource, Stream output, bool tsvTarget, DataConversionContext context) {
+        string source = tsvSource ? "TSV" : "CSV", target = tsvTarget ? "TSV" : "CSV";
+        OfficeIMO.Csv.CsvReaderOptions read = context.Options.CsvReader?.Clone()
+            ?? OfficeIMO.Csv.CsvProfiles.CreateReaderOptions(tsvSource ? OfficeIMO.Csv.CsvProfile.Tsv : OfficeIMO.Csv.CsvProfile.Strict);
+        OfficeIMO.Csv.CsvSaveOptions save = context.Options.CsvSave?.Clone()
+            ?? (tsvTarget ? OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile.Tsv) : new OfficeIMO.Csv.CsvSaveOptions());
+        read.Schema = null;
+        read.InferSchema = false;
+        if (!read.HasHeaderRow && read.Header is null) save.IncludeHeader = false;
+        using OfficeIMO.Csv.CsvDataReader reader = OfficeIMO.Csv.CsvDocument.OpenReader(input, read, cancellationToken: context.CancellationToken);
+        OfficeIMO.Csv.CsvDocument.WriteDataReader(output, reader, save, leaveOpen: true, context.CancellationToken);
+        return context.CreateReport(source, target);
     }
 
     /// <summary>Applies the target's implied settings, such as JSON Lines for a <c>.jsonl</c> target.</summary>
@@ -106,7 +123,7 @@ internal static class DataConversionEngine {
         return !(read >= 2 && ((head[0] == 0xFE && head[1] == 0xFF) || (head[0] == 0xFF && head[1] == 0xFE)));
     }
 
-    private static Stream Spool(Stream input, CancellationToken cancellationToken) {
+    internal static Stream Spool(Stream input, CancellationToken cancellationToken) {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-data-" + Guid.NewGuid().ToString("N") + ".tmp");
         var file = new FileStream(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
         try {

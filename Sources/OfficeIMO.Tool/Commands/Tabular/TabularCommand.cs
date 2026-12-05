@@ -1,7 +1,8 @@
 using System.Data.Common;
 using OfficeIMO.Csv;
+using OfficeIMO.Data.Conversions;
 using OfficeIMO.Excel;
-using OfficeIMO.Excel.Csv;
+using OfficeIMO.Excel.OpenDocument;
 
 namespace OfficeIMO.Tool.Commands.Tabular;
 
@@ -29,7 +30,7 @@ Usage:
 
 Workbook input formats: XLSX, XLSM, XLTX, XLTM, XLAM, XLSB, and XLS.
 Workbook output formats: XLSX, XLSB, and XLS.
-CSV and TSV conversion uses the OfficeIMO.Csv streaming reader and writer.
+Conversion runs through OfficeIMO.Data.Conversions; CSV and TSV stream through OfficeIMO.Csv.
 --delimiter controls delimited input; --output-delimiter controls delimited output.
 Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uXXXX.
 """;
@@ -170,71 +171,38 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         return (int)OfficeImoToolExitCode.Success;
     }
 
+    // Conversion runs through OfficeIMO.Data.Conversions; the command maps its switches onto the conversion options.
     private static async Task WriteConversionAsync(
         TabularArguments options,
         string temporaryPath,
         CancellationToken cancellationToken) {
         bool inputIsCsv = IsCsvPath(options.InputPath);
         bool outputIsCsv = IsCsvPath(temporaryPath);
-        if (inputIsCsv || outputIsCsv) {
-            using DbDataReader reader = OpenReader(
-                options,
-                inferSchema: inputIsCsv && !outputIsCsv,
-                cancellationToken);
-            if (outputIsCsv) {
-                CsvSaveOptions saveOptions = IsTsvPath(temporaryPath, options.OutputDelimiter)
-                    ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
-                    : new CsvSaveOptions { Delimiter = ResolveDelimiter(temporaryPath, options.OutputDelimiter) };
-                saveOptions.IncludeHeader = options.HasHeaderRow;
-                saveOptions.NoClobber = true;
-                CsvDocument.WriteDataReader(temporaryPath, reader, saveOptions, cancellationToken);
-                return;
-            }
-
-            string extension = Path.GetExtension(temporaryPath);
-            if (string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)) {
-                await using var stream = new FileStream(
-                    temporaryPath,
-                    FileMode.CreateNew,
-                    FileAccess.Write,
-                    FileShare.None,
-                    128 * 1024,
-                    FileOptions.Asynchronous | FileOptions.SequentialScan);
-                using (var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions {
-                    IncludeHeaders = options.HasHeaderRow,
-                    CreateTable = false,
-                    UseSharedStrings = false
-                }, leaveOpen: true)) {
-                    writer.WriteTable("Data", reader, cancellationToken);
-                }
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                return;
-            }
-
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.InsertDataReader(
-                reader,
-                includeHeaders: options.HasHeaderRow,
-                createTable: false,
-                ct: cancellationToken);
-            await document.SaveAsync(temporaryPath, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        EnsureExcelPath(options.InputPath, "convert");
-        if (string.Equals(
+        if (!inputIsCsv) EnsureExcelPath(options.InputPath, "convert");
+        if (!inputIsCsv && !outputIsCsv && string.Equals(
                 Path.GetExtension(options.InputPath),
                 Path.GetExtension(temporaryPath),
                 StringComparison.OrdinalIgnoreCase)) {
             await CopyFileAsync(options.InputPath, temporaryPath, cancellationToken).ConfigureAwait(false);
             return;
         }
-        await OfficeConverter.ConvertAsync(
-            options.InputPath,
-            temporaryPath,
-            new OfficeConversionOptions { FailOnLoss = true },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        var conversion = new DataConversionOptions {
+            Sheet = inputIsCsv ? null : SheetName(options),
+            FailOnLoss = !inputIsCsv && !outputIsCsv
+        };
+        if (inputIsCsv) conversion.CsvReader = CsvReaderOptions(options, inferSchema: true);
+        if (outputIsCsv) {
+            CsvSaveOptions save = IsTsvPath(temporaryPath, options.OutputDelimiter)
+                ? CsvProfiles.CreateSaveOptions(CsvProfile.Tsv)
+                : new CsvSaveOptions { Delimiter = ResolveDelimiter(temporaryPath, options.OutputDelimiter) };
+            save.IncludeHeader = options.HasHeaderRow;
+            conversion.CsvSave = save;
+        }
+
+        conversion.Formats.Add(ExcelDataFormats.Provider);
+        conversion.Formats.Add(OdsDataFormats.Provider);
+        await DataConversion.ConvertAsync(options.InputPath, temporaryPath, conversion, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task CopyFileAsync(
@@ -265,18 +233,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         bool inferSchema,
         CancellationToken cancellationToken) {
         if (IsCsvPath(options.InputPath)) {
-            CsvReaderOptions loadOptions = IsTsvPath(options.InputPath, options.InputDelimiter)
-                ? CsvProfiles.CreateReaderOptions(CsvProfile.Tsv)
-                : new CsvReaderOptions {
-                    DetectDelimiter = ShouldDetectDelimiter(options),
-                    Delimiter = ResolveDelimiter(options.InputPath, options.InputDelimiter)
-                };
-            loadOptions.InferSchema = inferSchema;
-            loadOptions.HasHeaderRow = options.HasHeaderRow;
-            loadOptions.CancellationToken = cancellationToken;
-            return CsvDocument.OpenReader(
-                options.InputPath,
-                loadOptions);
+            return CsvDocument.OpenReader(options.InputPath, CsvReaderOptions(options, inferSchema), cancellationToken: cancellationToken);
         }
 
         EnsureExcelPath(options.InputPath, "read");
@@ -290,6 +247,26 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
                 InferSchema = inferSchema,
                 CancellationToken = cancellationToken
             });
+    }
+
+    private static CsvReaderOptions CsvReaderOptions(TabularArguments options, bool inferSchema) {
+        CsvReaderOptions read = IsTsvPath(options.InputPath, options.InputDelimiter)
+            ? CsvProfiles.CreateReaderOptions(CsvProfile.Tsv)
+            : new CsvReaderOptions {
+                DetectDelimiter = ShouldDetectDelimiter(options),
+                Delimiter = ResolveDelimiter(options.InputPath, options.InputDelimiter)
+            };
+        read.InferSchema = inferSchema;
+        read.HasHeaderRow = options.HasHeaderRow;
+        return read;
+    }
+
+    // The conversion selects sheets by name; an index is resolved against the workbook's sheet names.
+    private static string? SheetName(TabularArguments options) {
+        EnsureSheetExists(options);
+        if (options.SheetName is not null || !options.SheetIndex.HasValue) return options.SheetName;
+        using ExcelWorkbookDataReader probe = ExcelDocument.OpenReader(options.InputPath, new ExcelReaderOptions());
+        return probe.SheetNames[options.SheetIndex.Value];
     }
 
     // A missing sheet is a usage error that names the sheets, as in officeimo convert.

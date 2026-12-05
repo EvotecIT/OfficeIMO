@@ -120,9 +120,10 @@ public sealed partial class StructuredDataReader : DbDataReader {
         return Create(stream, source, options, owned: null, text: false);
     }
 
-    internal static StructuredDataReader Create(Stream stream, DataFormat format, DataConversionOptions? options, IDisposable? owned, bool text) {
+    internal static StructuredDataReader Create(Stream stream, DataFormat format, DataConversionOptions? options, IDisposable? owned, bool text,
+        CancellationToken cancellationToken = default) {
         DataConversionOptions effective = options ?? DataConversionOptions.Default;
-        var context = new DataConversionContext(effective);
+        var context = new DataConversionContext(effective, cancellationToken);
         long start = stream.Position;
         long? documents = format == DataFormat.JsonLines ? null : 1;
         if (format == DataFormat.Yaml) {
