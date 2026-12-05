@@ -63,6 +63,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                Require(!sectionFormat.SuppressIfBlank || count > 0 || tag == 0x0097, "Blank suppression on an empty band");
                 Require(!areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null),
                     "Hidden area with a visible section");
                 Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
@@ -172,7 +173,8 @@ internal sealed partial class CrystalLayoutReader {
         Require((before == 0 || (areaLevel && band == 0x008d && before == 1))
             && (after == 0 || (areaLevel && (band is 0x008f or 0x0093) && after == 1))
             || ((groupAreaBreak || groupSectionBreak) && after == 0), "Explicit page breaks");
-        Require((suppressBlank == 0 || (groupHeader && !areaLevel && suppressBlank == 1))
+        bool supportsSuppressBlank = !areaLevel && band is 0x0091 or 0x0095 or 0x0097;
+        Require((suppressBlank == 0 || (supportsSuppressBlank && suppressBlank == 1))
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
         int atBottom = format.ReadUInt16();
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1)) && format.ReadUInt16() == 0, "Conditional band layout");

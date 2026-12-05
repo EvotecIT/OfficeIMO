@@ -1,3 +1,4 @@
+using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -60,13 +61,18 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private void BindPrintConditions(CancellationToken token) {
+        var summaries = new Dictionary<int, ReportRecordSum>(_sums.Count);
+        foreach (var sum in _sums) {
+            token.ThrowIfCancellationRequested();
+            summaries.Add(sum.Index, sum);
+        }
         foreach (int ordinal in _printConditions.Keys.ToArray()) {
             token.ThrowIfCancellationRequested();
             var condition = _printConditions[ordinal];
             if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
                 or CrystalPrintProperty.FontColor or CrystalPrintProperty.SectionBackgroundColor or CrystalPrintProperty.DisplayString)) continue;
             try {
-                _printConditions[ordinal] = BindPrintCondition(condition);
+                _printConditions[ordinal] = BindPrintCondition(condition, summaries);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
                 string location = ex.Location == "Contents" ? condition.Name : ex.Location;
                 _printConditions[ordinal] = condition with { BindingError = $"{location}. {ex.Message}" };
@@ -74,7 +80,7 @@ internal sealed partial class CrystalReportProgram {
         }
     }
 
-    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition) {
+    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition, IReadOnlyDictionary<int, ReportRecordSum> summaries) {
         var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
         var first = tokens.Read();
         if (first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
@@ -89,15 +95,24 @@ internal sealed partial class CrystalReportProgram {
             references.Add(reference.Name, reference);
         }
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, counter) => {
+        var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
             bool declared = references.TryGetValue(symbol, out var reference);
-            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && counter) {
+            if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
                 Require(declared && reference is ("Record Number", 3, 13), "Unqualified section background record number");
                 used.Add(symbol);
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Int32, true,
                     (scope, _) => scope.CurrentRecordNumber(), IsInteger: true);
             }
-            Require(declared && !counter && reference.Pool is 0 or 1 or 5, "Undeclared or unqualified print condition dependency");
+            if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
+                var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;
+                Require(sum is { InGroup: false, Calculation: not null } && reference.Name == "Sum of " + sum.Field,
+                    "Unqualified print visibility summary");
+                used.Add(symbol);
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false,
+                    (scope, _) => scope.RecordSummary(CrystalLayoutReader.DatasetName, reference.Index));
+            }
+            Require(declared && kind == CrystalDeclarativeFormula.ReferenceKind.Field && reference.Pool is 0 or 1 or 5,
+                "Undeclared or unqualified print condition dependency");
             used.Add(symbol);
             return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
                 ? field : throw Unsupported("Unresolved print condition calculated field"));

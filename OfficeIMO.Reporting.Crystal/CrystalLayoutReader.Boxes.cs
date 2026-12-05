@@ -20,7 +20,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(designHeight > 0 && right > left && Math.Abs(right - left - width) < .001
             && drawing.Matches([0, 0]) && (groupHeaderBox || source.Matches([0, 1])), "Box coordinates or options");
 
-        bool inBand = groupHeaderBox || (bandType == 0x0091 && bandIndex == 0 && endSection == 1);
+        bool inBand = groupHeaderBox || bandType == 0x0091;
         // The qualified spanning sequence is report header, page header, details, report footer.
         Require(inBand || (bandType == 0x008d && endSection == 3), "Box section reference");
         Require(ReadObjectFormat(records, out bool canGrow, groupHeaderBox ? GroupHeaderBoxFormatTail : AnchoredObjectFormatTail,

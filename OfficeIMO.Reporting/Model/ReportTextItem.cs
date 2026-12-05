@@ -82,27 +82,29 @@ internal sealed partial class ReportTextItem : ReportItem {
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(1);
-        if (_conditions is { SuppressIfZero: false } condition &&
-            (condition.Suppress?.Evaluate(scope, cancellationToken) as bool? ?? condition.SuppressedByDefault)) yield break;
+        if (_conditions is { SuppressionUsesCurrentField: false } && IsSuppressed(scope, cancellationToken)) yield break;
         int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
-        bool checksZero = runCount > 0 && _conditions?.SuppressIfZero == true;
+        bool readsCurrentField = runCount > 0 && _conditions?.SuppressionUsesCurrentField == true;
         object? firstValue = null;
-        if (checksZero) {
+        if (readsCurrentField) {
             scope.SpendWork(1);
             firstValue = _runs[0].Evaluate(scope, cancellationToken);
-            if (IsZero(firstValue) ?? _conditions!.SuppressedByDefault) yield break;
+            bool suppressed = _conditions!.SuppressIfZero
+                ? IsZero(firstValue) ?? _conditions.SuppressedByDefault
+                : IsSuppressed(scope.WithCurrentFieldValue(firstValue), cancellationToken);
+            if (suppressed) yield break;
         }
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox exceeds the available band height.");
         }
-        scope.SpendWork(runCount - (checksZero ? 1 : 0));
+        scope.SpendWork(runCount - (readsCurrentField ? 1 : 0));
         var pieces = new string[runCount];
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
         var appearance = _appearance;
         object? scalarValue = null;
         bool scalarDisplaySuppressed = false;
         for (int i = 0; i < runCount; i++) {
-            object? item = i == 0 && checksZero ? firstValue : _runs[i].Evaluate(scope, cancellationToken);
+            object? item = i == 0 && readsCurrentField ? firstValue : _runs[i].Evaluate(scope, cancellationToken);
             if (_runs.Count == 1) scalarValue = item;
             if (i == 0) {
                 if (_applyAppearance is not null) appearance = _applyAppearance(item, appearance);
@@ -159,6 +161,9 @@ internal sealed partial class ReportTextItem : ReportItem {
                 NumberCulture = scalarFormat.Culture
             } });
     }
+
+    private bool IsSuppressed(ReportScope scope, CancellationToken token) =>
+        _conditions!.Suppress?.Evaluate(scope, token) as bool? ?? _conditions.SuppressedByDefault;
 
     private static bool? IsZero(object? value) => value switch {
         short number => number == 0,

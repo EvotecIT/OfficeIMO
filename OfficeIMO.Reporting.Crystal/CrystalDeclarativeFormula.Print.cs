@@ -4,12 +4,28 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
-    internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, bool, Operand> resolve) =>
-        new(condition.Source, new Parser(condition.Name, condition.Source, resolve,
-            allowDateTimeBeforeDate: condition.Property == CrystalPrintProperty.FontColor,
-            allowCurrentText: condition.DisplayFieldType == CrystalSavedFieldType.String).ReadPrintResult(condition.Property));
+    internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve) {
+        CrystalSavedFieldType? currentField = condition.Property switch {
+            CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
+            CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
+            _ => null
+        };
+        var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
+        var result = parser.ReadPrintResult(condition.Property);
+        return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
+    }
 
     private sealed partial class Parser {
+        internal bool UsesCurrentField { get; private set; }
+
+        private Operand ReadPrintSummary() {
+            Expect(TokenKind.Symbol, "(");
+            string input = Read(TokenKind.Field);
+            Require(input.StartsWith("@", StringComparison.Ordinal), "The print summary requires a calculated input.");
+            Expect(TokenKind.Symbol, ")");
+            return _resolve("Sum of " + input, ReferenceKind.ReportSummary);
+        }
+
         internal Operand ReadPrintResult(CrystalPrintProperty property) {
             Operand result = property switch {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
@@ -38,7 +54,7 @@ internal sealed partial class CrystalDeclarativeFormula {
 
             bool parenthesized = Take(TokenKind.Symbol, "(");
             Expect(TokenKind.Word, "RecordNumber");
-            var recordNumber = _resolve("Record Number", true);
+            var recordNumber = _resolve("Record Number", ReferenceKind.Counter);
             Expect(TokenKind.Word, "Mod");
             int divisor = ReadInteger();
             Require(divisor > 0, "The section background divisor must be positive.");

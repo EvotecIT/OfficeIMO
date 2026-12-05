@@ -11,6 +11,34 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void CrystalBoxInALaterPageHeaderBindsToItsOwnAuthoredSection(int endSection, bool accepted) {
+        byte[] box = PageHeaderBox(section: endSection, extendedFormat: true);
+        if (!accepted) {
+            var failure = Assert.Throws<ReportException>(() => ReadPageHeaderObject(box, laterHeader: true));
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+            Assert.Contains("In-band drawing section reference", failure.Message);
+            return;
+        }
+
+        var (definition, fields) = ReadPageHeaderObject(box, laterHeader: true);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+
+        Assert.True(result.PageCount > 1);
+        for (int i = 0; i < result.PageCount; i++) {
+            var fill = Assert.Single(result.Pages[i].Items.OfType<PlacedReportFilledBox>());
+            Assert.Equal(new ReportRectangle(14, i == 0 ? 52 : 32, 80, 12), fill.Rectangle);
+            Assert.Equal(0x785634, fill.FillRgb);
+        }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void CrystalRoundedBoxRepeatsInsideThePageHeader(bool extendedFormat) {
@@ -72,14 +100,16 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadPageHeaderObject(
-        byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null) {
+        byte[] item, bool includeReportHeader = true, CrystalPrintResources? resources = null, bool laterHeader = false) {
         byte[] formulas = [
             .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Other", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Page", "'Account transaction'", CrystalSavedFieldType.String, false, false, []),
             .. Calculated("Last label", "'End of this report!'", CrystalSavedFieldType.String, false, false, [])
         ];
-        byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, pageHeaderBackground: item);
+        byte[] layout = RecordScopedPageLayout(includeReportHeader: includeReportHeader, conditionalPageHeader: false,
+            pageHeaderBackground: laterHeader ? null : item, secondHeaderBackground: laterHeader ? item : null,
+            suppressBlank: (laterHeader, false));
         byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);

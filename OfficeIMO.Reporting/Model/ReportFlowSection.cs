@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Evaluated report content before placement on physical pages.</summary>
@@ -63,14 +65,17 @@ internal sealed class ReportFlowSection {
             ? scope.WithRecord(scope.Dataset(dataset).FirstOrDefault()) : scope;
         var header = ReportPaginator.MeasurePageBands(section.PageBands?.FirstPageHeader, headerScope, width, noPageLimit, token);
         var result = new ReportFlowSection(section, header, scope, token);
+        string? footerDataset = section.PageBands?.FooterRecordDataset;
+        var footerTable = footerDataset is null ? null : scope.Dataset(footerDataset).FirstOrDefault()?.Table;
+        DataRow? footerRecord = null;
         foreach (var (item, _) in ReportPaginator.BodyItems(section, token)) {
             foreach (var band in item.Measure(scope, width, noPageLimit, token)) {
                 scope.SpendWork(1);
                 result.Add(band, scope, token);
+                if (band.Record is { } record && ReferenceEquals(record.Table, footerTable)) footerRecord = record;
             }
         }
-        var footerScope = section.PageBands?.FooterRecordDataset is { } footerDataset
-            ? scope.ForPageFooter(scope.Dataset(footerDataset).LastOrDefault()) : scope;
+        var footerScope = footerDataset is null ? scope : scope.ForPageFooter(footerRecord);
         result.SetFooter(ReportPaginator.MeasurePageBands(section.PageBands?.Footer, footerScope, width, noPageLimit, token), scope, token);
         return result;
     }

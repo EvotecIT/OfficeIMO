@@ -89,7 +89,7 @@ internal sealed partial class CrystalLayoutReader {
             if (bandType == 0x0095) flowLabel = field.Name;
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
-            Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
+            Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17),
                 dataRefresh: dataRefresh);
             if (visibility.DisplayString is { } display) {
@@ -143,6 +143,8 @@ internal sealed partial class CrystalLayoutReader {
         bool suppressIfZero = suppress?.SuppressesZero == true;
         Require(!suppressIfZero || fieldType is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
             or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
+        Require(suppress?.Formula?.DependsOnCurrentField != true || fieldType == CrystalSavedFieldType.Number,
+            "Conditional current-field visibility requires a Number field");
         Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
             "Conditional formatting record scope");
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);

@@ -249,9 +249,10 @@ internal sealed partial class CrystalReportProgram {
             }
             var operands = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
             CrystalMissingFormulaField? missingField = null;
-            var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, (symbol, expectsCounter) => {
+            var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, (symbol, kind) => {
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
-                Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
+                Require(declaredCounter == (kind == CrystalDeclarativeFormula.ReferenceKind.Counter),
+                    "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 if (FindReference(symbol, references) is not { } reference) {
                     // Detached formulas can retain names after the source columns are removed.

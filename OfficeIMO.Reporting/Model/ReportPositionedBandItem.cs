@@ -54,28 +54,30 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         CancellationToken cancellationToken) {
         if (_detailDataset is null) {
             var record = _lastRecordDataset is { } dataset ? scope.Dataset(dataset).LastOrDefault() : null;
-            yield return MeasureOnce(scope.WithRecord(record), availableWidth, availableBandHeight, cancellationToken) with { Record = record };
+            yield return MeasureOnce(scope.WithRecord(record), availableWidth, availableBandHeight, cancellationToken);
             yield break;
         }
 
         foreach (DataRow row in scope.Dataset(_detailDataset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return MeasureOnce(scope.WithRecord(row), availableWidth, availableBandHeight, cancellationToken) with { Record = row };
+            var band = MeasureOnce(scope.WithRecord(row), availableWidth, availableBandHeight, cancellationToken);
+            if (_suppressIfBlank && band.Height == 0 && band.Items.Count == 0) continue;
+            yield return band with { Record = row };
         }
     }
 
     internal ReportBand MeasureOnce(ReportScope scope, double width, double availableBandHeight, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (IsSuppressed(scope, token)) return ReportBand.Space(0);
-        if (Rectangle.Height > availableBandHeight + 0.001) {
-            throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A positioned report band is taller than the available page area.");
-        }
+        bool exceedsPageHeight = Rectangle.Height > availableBandHeight + 0.001;
+        if (exceedsPageHeight && !_suppressIfBlank) throw BandOverflow();
         scope.SpendWork(_items.Count);
         var items = new List<PlacedReportItem>();
         double height = Rectangle.Height;
+        double growingHeightLimit = Math.Max(availableBandHeight, Rectangle.Height);
         foreach (var item in _items) {
             bool grows = Grows(item);
-            double itemHeightLimit = (grows ? availableBandHeight : Rectangle.Height) - item.Rectangle.Top;
+            double itemHeightLimit = (grows ? growingHeightLimit : Rectangle.Height) - item.Rectangle.Top;
             foreach (var band in item.Measure(scope, width, itemHeightLimit, token)) {
                 if (grows) height = Math.Max(height, item.Rectangle.Top + band.Height);
                 foreach (var placed in band.Items) {
@@ -88,6 +90,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             && decoration == default && (!scope.OmitPageFields || item is PlacedReportText { DependsOnPage: false }))) {
             return ReportBand.Space(0);
         }
+        if (exceedsPageHeight) throw BandOverflow();
         int? rgb = Background?.Evaluate(scope, token) as int? ?? BackgroundRgb;
         if (rgb is >= 0) {
             scope.SpendWork(1);
@@ -102,4 +105,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     }
 
     private static bool Grows(ReportItem item) => item is ReportTextItem { Grows: true } or ReportSubreportItem;
+
+    private static ReportException BandOverflow() =>
+        new("REPORT_BAND_OVERFLOW", "Page", "A positioned report band is taller than the available page area.");
 }

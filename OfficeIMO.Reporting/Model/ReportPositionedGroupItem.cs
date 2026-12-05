@@ -34,6 +34,7 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
         double availableBandHeight, CancellationToken cancellationToken) {
         var pageBreak = ReportPageBreak.None;
+        bool skipEmptySections = _details.Count > 1 || _details.Any(detail => detail.SuppressesIfBlank);
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
             var groupScope = scope.ForGroup(group);
@@ -50,14 +51,14 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 var rowScope = groupScope.WithRecord(row);
                 foreach (var detail in _details) {
                     var band = detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);
-                    if (_details.Count > 1 && band.Height == 0 && band.Items.Count == 0) continue;
+                    if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
                     yield return band with { PageBreak = pageBreak, Record = row };
                     pageBreak = ReportPageBreak.None;
                 }
             }
             foreach (var footer in _footers) {
                 var band = footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
-                if (_details.Count > 1 && band.Height == 0 && band.Items.Count == 0) continue;
+                if (skipEmptySections && band.Height == 0 && band.Items.Count == 0) continue;
                 yield return band with {
                     PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,
                     Record = group.Rows.LastOrDefault()

@@ -231,7 +231,7 @@ internal sealed partial class CrystalLayoutReader {
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
         _bands.TryGetValue(tag, out var values) ? values : Array.Empty<ReportPositionedBandItem>();
 
-    private bool HasSectionSuppression(int tag) => Bands((ushort)tag).Any(band => band.HasSectionSuppression);
+    private bool HasSectionSuppression(int tag) => Bands((ushort)tag).Any(band => band.HasSectionSuppression || band.SuppressesIfBlank);
 
     private bool BindRecordScope(ushort bandType) {
         switch (bandType) {
