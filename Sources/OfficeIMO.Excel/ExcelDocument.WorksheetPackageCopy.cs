@@ -109,7 +109,6 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetGrid copiedGrid = sourceSheet.GetOrCreateSheetData().Clone();
                 CarryDefaultWidthColumns(sourceDocument, sourcePart.Root, copiedWorksheet);
                 BindCopiedSheetViewsToWorkbookViews(copiedWorksheet);
-                RewriteSharedStringCellsToInlineStrings(copiedGrid, ExcelPartRef.Workbook(sourceDocument).WorkbookSharedStrings);
                 WorksheetStyleCopyMap styleMap = WorksheetStyleCopyMap.Empty;
                 if (!adoptedSourceIndexes) {
                     var styles = PrepareCopiedWorksheetStyles(sourceDocument, mergeStyles: true);
@@ -120,6 +119,8 @@ namespace OfficeIMO.Excel {
                     ConvertCopiedWorksheetDateSerials(copiedWorksheet, copiedGrid, sourceDocument.DateSystem, DateSystem);
                 }
 
+                // Styles are remapped first so a shared-string cell gets its final style when it becomes markup.
+                RewriteSharedStringCellsToInlineStrings(copiedGrid, ExcelPartRef.Workbook(sourceDocument).WorkbookSharedStrings);
                 StripCopiedCellMetadataReferences(copiedGrid);
                 CopyRelationshipBackedWorksheetFeatures(sourceDocument, sourceSheet, copiedPart);
                 RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Root);
@@ -247,26 +248,103 @@ namespace OfficeIMO.Excel {
             }
 
             List<OfficeXmlNode> sharedItems = table.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList();
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
-                string? oldValue = cell.ValueText;
-                if (cell.ValueType != ExcelCellValueType.SharedString || oldValue == null) {
-                    continue;
+            ReserveInlineStringCapacity(grid, sharedItems);
+            foreach (ExcelGridRow row in grid.Rows) {
+                // Only shared-string cells need markup to hold their inline text, so other compact cells stay compact.
+                int rowIndex = 0;
+                for (int compact = 0; compact < row.CompactCount;) {
+                    ref ExcelStoredCell stored = ref row.CompactCellAt(compact);
+                    if (stored.Type != ExcelStoredCellType.SharedString
+                        || !TryGetSharedStringItem(sharedItems, stored.Value, out OfficeXmlNode compactItem)) {
+                        compact++;
+                        continue;
+                    }
+
+                    if (rowIndex == 0) rowIndex = CompactCellRowIndex(row);
+                    WriteSharedStringItemInline(row.PromoteCompactCell(compact, rowIndex), compactItem);
                 }
 
-                if (!int.TryParse(oldValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) ||
-                    index < 0 ||
-                    index >= sharedItems.Count) {
-                    continue;
+                foreach (ExcelGridCell cell in row.MarkupCells) {
+                    if (cell.ValueType == ExcelCellValueType.SharedString
+                        && TryGetSharedStringItem(sharedItems, cell.ValueText, out OfficeXmlNode item)) {
+                        WriteSharedStringItemInline(cell, item);
+                    }
                 }
-
-                OfficeXmlNode item = ExcelGridMarkup.Parse(ExcelPartRef.ReadMarkupText(sharedItems[index]));
-                cell.ValueText = null;
-                cell.InlineString = default;
-                OfficeXmlNode inline = cell.GetOrCreateInlineString();
-                foreach (OfficeXmlNode child in item.Children()) inline.Append(child);
-                cell.ValueType = ExcelCellValueType.InlineString;
             }
         }
+
+        /// <summary>
+        /// Sizes the grid tree once for the markup the promoted shared-string cells need, instead of growing it
+        /// repeatedly while thousands of cells are added.
+        /// </summary>
+        private static void ReserveInlineStringCapacity(ExcelWorksheetGrid grid, List<OfficeXmlNode> sharedItems) {
+            OfficeXmlTree? tree = grid.Root.Tree;
+            if (tree == null || sharedItems.Count == 0) return;
+
+            int[]? itemElements = null;
+            long nodes = 0, attributes = 0;
+            foreach (ExcelGridRow row in grid.Rows) {
+                for (int compact = 0; compact < row.CompactCount; compact++) {
+                    ref ExcelStoredCell stored = ref row.CompactCellAt(compact);
+                    if (stored.Type != ExcelStoredCellType.SharedString
+                        || !TryGetSharedStringIndex(sharedItems, stored.Value, out int index)) {
+                        continue;
+                    }
+
+                    itemElements ??= new int[sharedItems.Count];
+                    if (itemElements[index] == 0) itemElements[index] = CountElements(sharedItems[index]);
+                    // The c and is elements with r, s and t, then each copied element with its text and one attribute.
+                    int elements = itemElements[index] - 1;
+                    nodes += 2 + 2L * elements;
+                    attributes += 3 + elements;
+                }
+            }
+
+            if (nodes > 0 && nodes <= int.MaxValue && attributes <= int.MaxValue) {
+                tree.EnsureCapacity((int)nodes, (int)attributes);
+            }
+        }
+
+        private static int CountElements(OfficeXmlNode element) {
+            int count = 1;
+            foreach (OfficeXmlNode child in element.Children()) count += CountElements(child);
+            return count;
+        }
+
+        private static bool TryGetSharedStringIndex(List<OfficeXmlNode> sharedItems, string? value, out int index) {
+            if (value != null &&
+                int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) &&
+                index >= 0 &&
+                index < sharedItems.Count) {
+                return true;
+            }
+
+            index = -1;
+            return false;
+        }
+
+        private static bool TryGetSharedStringItem(List<OfficeXmlNode> sharedItems, string? value, out OfficeXmlNode item) {
+            if (!TryGetSharedStringIndex(sharedItems, value, out int index)) {
+                item = default;
+                return false;
+            }
+
+            item = sharedItems[index];
+            return true;
+        }
+
+        private static void WriteSharedStringItemInline(ExcelGridCell cell, OfficeXmlNode item) {
+            cell.ValueText = null;
+            cell.InlineString = default;
+            OfficeXmlNode inline = cell.GetOrCreateInlineString();
+            // Appending a node from the shared-string tree copies it into the worksheet grid.
+            foreach (OfficeXmlNode child in item.Children()) inline.Append(child);
+            cell.ValueType = ExcelCellValueType.InlineString;
+        }
+
+        /// <summary>The row number compact cells in <paramref name="row"/> take when they become markup cells.</summary>
+        private static int CompactCellRowIndex(ExcelGridRow row) =>
+            row.RowIndex is uint explicitIndex ? checked((int)explicitIndex) : row.EffectiveIndex;
 
         private IReadOnlyDictionary<int, int> CopyExternalWorkbookReferencesFromSource(ExcelDocument sourceDocument) {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
@@ -366,7 +444,8 @@ namespace OfficeIMO.Excel {
         }
 
         private static void StripCopiedCellMetadataReferences(ExcelWorksheetGrid grid) {
-            foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
+            // Compact cells never carry cell or value metadata.
+            foreach (ExcelGridCell cell in ExcelWorksheetScan.CellMarkup(grid)) {
                 cell.CellMetadataIndex = null;
                 cell.ValueMetadataIndex = null;
             }
