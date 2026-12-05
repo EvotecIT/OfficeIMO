@@ -104,10 +104,12 @@ namespace OfficeIMO.Excel {
             }
 
             internal override void SetCalculateCell(bool? calculate) {
-                if (Formula is not ExcelGridFormula formula) return;
-                bool? current = formula.CalculateCell;
-                if (current == calculate && (calculate.HasValue || formula.CalculateCell == null)) return;
-                formula.CalculateCell = calculate;
+                // The flag lives on the f element, which is edited in place rather than through a formula wrapper.
+                OfficeXmlNode formula = FormulaMarkup;
+                if (formula.IsNone) return;
+                bool? current = ExcelGridFormula.ReadBoolean(formula, "ca");
+                if (current == calculate && (calculate.HasValue || current == null)) return;
+                formula.SetBooleanAttribute("ca", calculate);
             }
 
             internal override void SetValue(string? text, ExcelCellValueType? type) {

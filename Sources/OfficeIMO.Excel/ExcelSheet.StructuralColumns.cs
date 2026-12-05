@@ -79,7 +79,10 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 var unbounded = new MutationPlanScanBudget(int.MaxValue, long.MaxValue);
-                PreflightColumnMutation(firstColumn, firstColumn + count - 1, count, deleting, unbounded, maximumCellColumn, gridCells);
+                // The checks change nothing, so their formula walks share one list per grid.
+                using (ExcelWorksheetScan.BeginFormulaScope()) {
+                    PreflightColumnMutation(firstColumn, firstColumn + count - 1, count, deleting, unbounded, maximumCellColumn, gridCells);
+                }
                 ApplyColumnMutation(firstColumn, count, deleting, CancellationToken.None);
                 MarkRequiresSavePreparation();
             });
