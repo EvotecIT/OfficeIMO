@@ -189,19 +189,23 @@ namespace OfficeIMO.Excel {
 
         private static IReadOnlyList<AutoFitTextRun>? GetCellAutoFitRichTextRuns(ExcelWorksheetScan.CellValueView cell,
             uint styleIndex, int? sharedId, AutoFitTextContext context) {
-            IReadOnlyList<AutoFitTextRun>? runs;
-            if (sharedId is int id) {
-                if (!context.SharedStringRichTextRuns.TryGetValue(id, out runs)) {
-                    var sharedStrings = context.SharedStrings;
-                    runs = sharedStrings != null && id >= 0 && id < sharedStrings.Count
-                        ? GetSharedStringRichTextRuns(sharedStrings[id]) : null;
-                    context.SharedStringRichTextRuns[id] = runs;
-                }
-            } else if (cell.ValueType == XCellValues.InlineString) {
-                runs = GetInlineStringRichTextRuns(cell.InlineString);
-            } else {
-                return null;
+            if (sharedId is int id) return GetSharedStringAutoFitRichTextRuns(id, styleIndex, context);
+            if (cell.ValueType != XCellValues.InlineString) return null;
+            return FormatAutoFitRichTextRuns(GetInlineStringRichTextRuns(cell.InlineString), styleIndex, context);
+        }
+
+        /// <summary>The runs of a shared string as a cell in <paramref name="styleIndex"/> shows them; null for plain text.</summary>
+        private static IReadOnlyList<AutoFitTextRun>? GetSharedStringAutoFitRichTextRuns(int id, uint styleIndex, AutoFitTextContext context) {
+            if (!context.SharedStringRichTextRuns.TryGetValue(id, out IReadOnlyList<AutoFitTextRun>? runs)) {
+                var sharedStrings = context.SharedStrings;
+                runs = sharedStrings != null && id >= 0 && id < sharedStrings.Count
+                    ? GetSharedStringRichTextRuns(sharedStrings[id]) : null;
+                context.SharedStringRichTextRuns[id] = runs;
             }
+            return FormatAutoFitRichTextRuns(runs, styleIndex, context);
+        }
+
+        private static IReadOnlyList<AutoFitTextRun>? FormatAutoFitRichTextRuns(IReadOnlyList<AutoFitTextRun>? runs, uint styleIndex, AutoFitTextContext context) {
             if (runs == null || runs.Count == 0) return runs;
             string? formatCode = GetNumberFormatCode(GetCellNumberFormatId(styleIndex, context), context);
             if (string.IsNullOrEmpty(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase)

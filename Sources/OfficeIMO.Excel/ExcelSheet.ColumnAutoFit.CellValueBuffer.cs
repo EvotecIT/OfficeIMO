@@ -48,8 +48,14 @@ namespace OfficeIMO.Excel {
             var uniqueMeasurements = new HashSet<AutoFitMeasurementKey>();
             var simpleTextMaxLengths = new Dictionary<(int TargetIndex, uint StyleIndex), int>();
             var textContext = CreateAutoFitTextContext(includeSharedStrings: false);
+            // Read only when recorded text reuses an existing shared string, which may carry its own runs.
+            AutoFitTextContext? sharedStringContext = null;
+            ExcelWorksheetGrid grid = GetOrCreateSheetData();
+            Dictionary<int, uint>? rowStyles = CollectInheritedRowStyles(grid);
+            Dictionary<int, uint>? columnStyles = null;
             for (int rowIndex = 0; rowIndex < buffer.WrittenRowCount; rowIndex++) {
                 ct.ThrowIfCancellationRequested();
+                uint? rowStyle = rowStyles != null && rowStyles.TryGetValue(buffer.GetRowNumber(rowIndex), out uint styled) ? styled : null;
                 int end = buffer.GetEndCellIndex(rowIndex);
                 for (int cellIndex = buffer.GetFirstCellIndex(rowIndex); cellIndex < end; cellIndex++) {
                     int column = buffer.GetColumn(cellIndex);
@@ -70,14 +76,22 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    uint style = GetEffectiveBufferedStyle(buffer, cellIndex);
-                    if (cell.Reference is string text && (sharedTexts.Contains(text) || _excelDocument.TryGetExistingSharedStringIndex(text, out _, out _, out _))) {
-                        string displayText = FormatAutoFitTextValue(text, style, textContext);
-                        if (!string.IsNullOrWhiteSpace(displayText) && uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, style, displayText, null))) {
-                            measurements.Add(new AutoFitMeasurement(targetIndex, style, displayText, null));
-                        }
+                    // A new cell takes its row's style, or else its column's, as the worksheet cell does.
+                    uint inherited = rowStyle ?? GetInheritedColumnStyle(grid, column, ref columnStyles);
+                    uint style = GetEffectiveBufferedStyle(buffer, cellIndex, inherited);
+                    if (cell.Reference is string text) {
+                        bool existing = _excelDocument.TryGetExistingSharedStringIndex(text, out int sharedIndex, out _, out _);
+                        if (existing || sharedTexts.Contains(text)) {
+                            string displayText = FormatAutoFitTextValue(text, style, textContext);
+                            IReadOnlyList<AutoFitTextRun>? runs = existing
+                                ? GetSharedStringAutoFitRichTextRuns(sharedIndex, style, sharedStringContext ??= CreateAutoFitTextContext())
+                                : null;
+                            if (!string.IsNullOrWhiteSpace(displayText) && uniqueMeasurements.Add(new AutoFitMeasurementKey(targetIndex, style, displayText, runs))) {
+                                measurements.Add(new AutoFitMeasurement(targetIndex, style, displayText, runs));
+                            }
 
-                        continue;
+                            continue;
+                        }
                     }
 
                     if (!TryGetBufferedAutoFitValue(cell, out ExcelCellValueType dataType, out string raw)) return null;
@@ -93,6 +107,28 @@ namespace OfficeIMO.Excel {
             }
 
             return new AutoFitMeasurementPlan(columnsList, measurements);
+        }
+
+        // Rows whose style applies to new cells; null when the worksheet has none.
+        private static Dictionary<int, uint>? CollectInheritedRowStyles(ExcelWorksheetGrid grid) {
+            Dictionary<int, uint>? styles = null;
+            foreach (ExcelGridRow row in grid.Rows) {
+                if (row.Markup.BooleanAttribute("customFormat") == true && row.StyleIndex is uint style) {
+                    (styles ??= new Dictionary<int, uint>())[row.EffectiveIndex] = style;
+                }
+            }
+
+            return styles;
+        }
+
+        private static uint GetInheritedColumnStyle(ExcelWorksheetGrid grid, int column, ref Dictionary<int, uint>? styles) {
+            styles ??= new Dictionary<int, uint>();
+            if (!styles.TryGetValue(column, out uint style)) {
+                style = ResolveInheritedCellStyle(grid, null, column);
+                styles[column] = style;
+            }
+
+            return style;
         }
 
         private void AddDeclaredColumns(Dictionary<int, int> targets, List<int> columnsList) {
