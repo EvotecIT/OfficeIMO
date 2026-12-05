@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel {
         public void AutoFitColumns(ExcelExecutionMode? mode = null, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested();
             if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, ct)
-                || TryAutoFitPendingCells(null, mode, ct)) {
+                || TryAutoFitPendingCells(null, mode, ct)
+                || TryAutoFitRecordedCells(null, mode, ct)) {
                 return;
             }
 
@@ -373,7 +374,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (_excelDocument.TryEnableDirectTabularSaveCandidateAutoFit(this, [columnIndex])
-                || TryAutoFitPendingCells([columnIndex], null, CancellationToken.None)) {
+                || TryAutoFitPendingCells([columnIndex], null, CancellationToken.None)
+                || TryAutoFitRecordedCells([columnIndex], null, CancellationToken.None)) {
                 return;
             }
 

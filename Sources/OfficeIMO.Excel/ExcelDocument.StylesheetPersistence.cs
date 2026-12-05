@@ -52,8 +52,12 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return EditCellStyles(styles => styles.ApplyCellStyle(baseStyle, operation));
+            return DeriveCellStyle(baseStyle, operation);
         }
+
+        // Kept apart so the lambda's captured state is allocated only when the style is not derived yet.
+        private uint DeriveCellStyle(uint baseStyle, ExcelStyleOperation operation) =>
+            EditCellStyles(styles => styles.ApplyCellStyle(baseStyle, operation));
 
         internal uint DeclarePivotNumberFormat(string code) =>
             EditCellStyles(ExcelPartRef.Workbook(this), styles => styles.DeclareCustomNumberFormat(code, 164U));

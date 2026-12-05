@@ -23,6 +23,8 @@ namespace OfficeIMO.Excel {
                 if (_disposed && _packageValue == null) throw new ObjectDisposedException(nameof(ExcelDocument));
                 return;
             }
+            // The opening thread comes back here from binding and replay; the gate would turn it away anyway.
+            if (_deferredPackageOpening && Monitor.IsEntered(_deferredOpenGate)) return;
             WithDeferredOpenGate(() => {
                 OpenDeferredPackageGated(reason);
                 return true;

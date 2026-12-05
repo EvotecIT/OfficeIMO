@@ -20,6 +20,14 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        // A workbook that has not opened its package holds written values as recorded changes. Opening it replays them
+        // into the cell buffer, where they are measured without building the worksheet's cell markup.
+        private bool TryAutoFitRecordedCells(IReadOnlyList<int>? columns, ExcelExecutionMode? mode, CancellationToken ct) {
+            if (!_excelDocument.IsPackageDeferred) return false;
+            _excelDocument.OpenDeferredPackageBeforeReadingRecordedChanges();
+            return TryAutoFitPendingCells(columns, mode, ct);
+        }
+
         private AutoFitMeasurementPlan? TryBuildPendingCellAutoFitPlan(IReadOnlyList<int>? columns, CancellationToken ct) {
             ExcelCellValueBuffer? buffer = _pendingCellValueDirectSaveBuffer;
             if (buffer == null || buffer.CellCount < PendingDirectCellValueMinimumCellCount) {

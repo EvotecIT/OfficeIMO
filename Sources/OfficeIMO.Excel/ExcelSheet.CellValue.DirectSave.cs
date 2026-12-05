@@ -273,9 +273,13 @@ namespace OfficeIMO.Excel {
             }
 
             if (!buffered) {
-                WriteLockConditional(() => apply(GetCell(row, column)));
+                WriteCellStyleThroughModel(row, column, apply);
             }
         }
+
+        // Kept apart so the lambda's captured state is allocated only for cells the buffer does not take.
+        private void WriteCellStyleThroughModel(int row, int column, Action<ExcelGridCell> apply) =>
+            WriteLockConditional(() => apply(GetCell(row, column)));
 
         private bool TryWritePendingCellStyle(int row, int column, Action<ExcelGridCell> apply) {
             if (!CanAcceptPendingDirectCell()) {
