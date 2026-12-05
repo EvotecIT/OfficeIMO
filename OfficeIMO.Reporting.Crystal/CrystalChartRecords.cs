@@ -21,13 +21,22 @@ internal static class CrystalChartRecords {
     }
 
     internal static int? Read(CrystalRecordReader opening, CrystalRecordReader records) {
-        var header = opening.ReadRecord(0x00b3, Schema);
-        header.ReadRecord(0x00ae, Schema);
-        Require(header.Remaining == 0 && opening.Remaining == 4, "Chart object framing");
+        ReadObject(opening);
         records.ReadRecord(0x00be, Schema);
         records.ReadRecord(0x00fd, Schema);
         records.ReadRecord(0x00ed, Schema);
         records.ReadRecord(0x0009, Schema);
+        return ReadSource(records).CrossTabKey;
+    }
+
+    internal static CrystalRecordReader ReadObject(CrystalRecordReader opening) {
+        var header = opening.ReadRecord(0x00b3, Schema);
+        var chart = header.ReadRecord(0x00ae, Schema);
+        Require(header.Remaining == 0 && opening.Remaining == 4, "Chart object framing");
+        return chart;
+    }
+
+    internal static (int? CrossTabKey, CrystalRecordReader Presentation) ReadSource(CrystalRecordReader records) {
         ReadEmpty(records, 0x0128);
 
         var source = records.ReadRecord(0x011c, Schema);
@@ -65,13 +74,13 @@ internal static class CrystalChartRecords {
         }
 
         ReadEmpty(records, 0x011d);
-        records.ReadRecord(0x0121, Schema); // Presentation is handled separately from report data.
+        var presentation = records.ReadRecord(0x0121, Schema);
         ReadEmpty(records, 0x0129);
         if (records.Remaining == 0 ||
             records.ReadRecord(out ushort end, out ushort? schema).Remaining != 0 || end != ClosingTag || schema != Schema) {
             throw MissingEnd();
         }
-        return crossTabKey;
+        return (crossTabKey, presentation);
     }
 
     private static void ReadEmpty(CrystalRecordReader records, ushort tag) =>

@@ -45,14 +45,21 @@ public sealed class ReportDefinition {
     internal ReportPositionedSubreports? PositionedSubreports { get; init; }
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
-    public ReportPlan Compile(ReportOutputs outputs) {
+    public ReportPlan Compile(ReportOutputs outputs) => Compile(outputs, OfficeConversionLossPolicy.Block);
+
+    /// <summary>Compiles the requested outputs with an explicit policy for recognized presentation differences.</summary>
+    public ReportPlan Compile(ReportOutputs outputs, OfficeConversionLossPolicy lossPolicy) {
         const ReportOutputs dataOutputs = ReportOutputs.DataJson | ReportOutputs.DataXml;
         const ReportOutputs supported = PresentationOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
         if (outputs == 0 || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
+        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
+            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
+        }
 
-        if ((outputs & PresentationOutputs) != 0 && _printDiagnostic is { } issue) {
+        bool presentation = (outputs & PresentationOutputs) != 0;
+        if (presentation && _printDiagnostic is { } issue) {
             throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
         }
 
@@ -66,7 +73,15 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_DATA_EMPTY", "Report", "Data export requires a dataset.");
         }
 
+        var diagnostics = presentation
+            ? _sections.SelectMany(section => section.Items).OfType<ReportCrossTabChartItem>()
+                .Select(chart => chart.Diagnostic).ToArray()
+            : Array.Empty<OfficeDiagnostic>();
+        if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
+            var diagnostic = diagnostics[0];
+            throw new ReportException(diagnostic.Code, diagnostic.Location ?? "Report", diagnostic.Message);
+        }
         return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters,
-            (outputs & PresentationOutputs) != 0 ? PositionedSubreports : null);
+            presentation ? PositionedSubreports : null, Array.AsReadOnly(diagnostics));
     }
 }

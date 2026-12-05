@@ -7,7 +7,8 @@ internal sealed partial class CrystalLayoutReader {
         int start = records.Position;
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
         if (schema == Schema && tag == CrystalChartRecords.OpeningTag) {
-            throw Unsupported("Rendering Crystal chart objects");
+            Require(bandType == 0x008d, "Cross-tab chart section");
+            return ReadCrossTabChart(records, source);
         }
         Require(schema == Schema && tag is 0x00a3 or 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or CrystalCrossTabRecords.OpeningTag,
             "Unsupported band object");

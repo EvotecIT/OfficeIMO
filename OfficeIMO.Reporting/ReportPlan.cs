@@ -14,17 +14,21 @@ public sealed class ReportPlan {
 
     internal ReportPlan(ReportOutputs outputs, IReadOnlyList<ReportDataset> datasets,
         IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, IReadOnlyList<ReportParameter> parameters,
-        ReportPositionedSubreports? positionedSubreports) {
+        ReportPositionedSubreports? positionedSubreports, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         Outputs = outputs;
         _datasets = datasets;
         _sections = sections;
         _defaultCulture = defaultCulture;
         _parameters = parameters;
         _positionedSubreports = positionedSubreports;
+        Diagnostics = diagnostics;
     }
 
     /// <summary>Gets the outputs covered by this plan.</summary>
     public ReportOutputs Outputs { get; }
+
+    /// <summary>Gets the presentation differences accepted when compiling this plan.</summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
     /// <summary>Validates and snapshots application-provided tables for an independent run.</summary>
     public PreparedReport Prepare(ReportRunOptions options, CancellationToken cancellationToken = default) {
@@ -75,7 +79,7 @@ public sealed class ReportPlan {
             }
             return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
                 CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, dataRefreshedAt, options,
-                _positionedSubreports, (rowCount, cellCount), cancellationToken);
+                _positionedSubreports, (rowCount, cellCount), Diagnostics, cancellationToken);
         } catch {
             foreach (var snapshot in snapshots.Values) snapshot.Dispose();
             throw;

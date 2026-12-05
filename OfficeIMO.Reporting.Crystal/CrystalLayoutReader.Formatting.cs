@@ -47,7 +47,7 @@ internal sealed partial class CrystalLayoutReader {
 
     private readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill);
 
-    private TextBorder ReadTextBorder(CrystalRecordReader records) {
+    private TextBorder ReadTextBorder(CrystalRecordReader records, bool chartObject = false) {
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         int left = border.ReadNarrow();
@@ -65,7 +65,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(color == 0 || (!hasVisibleBorder && color is > 0 and <= 0xffffff), "Unqualified border color");
         int background = border.ReadSignedInt32();
         Require(background == -1 || background is >= 0 and <= 0xffffff, "Object background color");
-        Require(border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Unqualified border properties");
+        Require(border.Matches([0, 0, 0, 20, 1, 0, chartObject ? (byte)0 : (byte)1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            "Unqualified border properties");
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0, "Extra conditional border properties");
         return new TextBorder(frame ? ReportLineStyle.None : (ReportLineStyle)top,

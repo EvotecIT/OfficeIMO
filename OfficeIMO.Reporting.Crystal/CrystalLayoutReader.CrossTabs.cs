@@ -114,7 +114,7 @@ internal sealed partial class CrystalLayoutReader {
             CellPadding: Points(CrossTabCellPaddingTwips));
         return new ReportCrossTabItem(new ReportRectangle(left, top, size.Width, size.Height),
             "Cross-tab " + key.ToString(CultureInfo.InvariantCulture),
-            new ReportCrossTab(DatasetName, binding.RowField.Name, binding.ColumnField.Name, binding.ValueField.Name, Floating: false), layout);
+            CrossTab(binding), layout);
     }
 
     private static readonly byte[] CrossTabObjectFormatTail =
@@ -184,20 +184,27 @@ internal sealed partial class CrystalLayoutReader {
 
     private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins, double rightMarginOverlap) {
         var headers = Bands(0x008d);
-        Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count == 1
+        Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count is 1 or 2
             && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands && Bands(0x0095).Count == 0
             && Bands(0x0091).Count == 0 && Bands(0x008f).Count == 0
             && !_requiresPageHeaderRecord && !_requiresPageFooterRecord && !_requiresReportFooterRecord
             && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
-        if (headers[0].Items[0] is not ReportCrossTabItem matrix) {
+        var items = headers[0].Items;
+        var matrix = items.OfType<ReportCrossTabItem>().SingleOrDefault();
+        if (matrix is null) {
             throw Unsupported("The authored cross-tab was not placed in the printable report header.");
+        }
+        if (items.Count == 2) {
+            var chart = items.OfType<ReportCrossTabChartItem>().SingleOrDefault();
+            Require(chart is not null && chart.CrossTab == matrix.Definition
+                && chart.Rectangle.Top + chart.Rectangle.Height <= matrix.Rectangle.Top + .001, "Cross-tab companion chart placement");
         }
         Require(headers[0].Background is null && headers[0].BackgroundRgb is null, "Cross-tab section background");
         double bodyHeight = headers[0].Rectangle.Height;
         Require(matrix.Rectangle.Top + matrix.Rectangle.Height <= bodyHeight + 0.001, "Cross-tab report header height");
         var pageBands = new ReportPageBands([], [], Bands(0x0093), _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
-            Points(margins[3]), bodyHeight, [matrix], pageBands, UseStandardFontMetrics: true) {
+            Points(margins[3]), bodyHeight, items, pageBands, UseStandardFontMetrics: true) {
             RightMarginOverlap = rightMarginOverlap
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [_dataset], [section],

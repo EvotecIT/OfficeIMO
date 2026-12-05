@@ -338,7 +338,7 @@ public static partial class CrystalReportImport {
         maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,
         maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
 
-    private static string GetSha256(byte[] bytes) {
+    internal static string GetSha256(byte[] bytes) {
         using var sha256 = SHA256.Create();
         return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
     }

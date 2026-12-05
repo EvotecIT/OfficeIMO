@@ -56,6 +56,10 @@ internal sealed partial class RdlWriter {
         string? refresh = pageBands.RequiresDataRefresh || _packageChildren?.Values.Any(child => child.DataRefreshParameter is not null) == true
             ? ReserveEnvironmentParameter("DataRefreshedAt", parameterNames) : null;
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate, refresh);
+        if (section.Items.Any(item => item is ReportCrossTabChartItem)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CHART", location,
+                "The Crystal companion chart has no qualified editable RDL translation.");
+        }
         var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
         if (matrix is not null && dataset.Execution?.Sorts.Count > 0) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SORT", location,

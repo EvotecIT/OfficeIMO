@@ -23,6 +23,9 @@ public sealed class ReportResult {
     /// <summary>Gets the number of pages, or zero when no paginated output was requested.</summary>
     public int PageCount => Pages.Count;
 
+    /// <summary>Gets the presentation differences accepted for this run.</summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; internal init; } = Array.Empty<OfficeDiagnostic>();
+
     internal IReadOnlyList<ReportPage> Pages { get; }
     internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;

@@ -18,12 +18,14 @@ public sealed class PreparedReport {
     private readonly int _maxWork;
     private readonly RecordEvaluation? _linkedEvaluation;
     private readonly ReportPreparedSubreports? _childBands;
+    private readonly IReadOnlyList<OfficeDiagnostic> _diagnostics;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
         CultureInfo culture, DateTime? printDate, DateTimeOffset? dataRefreshedAt, ReportRunOptions options,
-        ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, CancellationToken token) {
+        ReportPositionedSubreports? subreports, (long Rows, long Cells) footprint, IReadOnlyList<OfficeDiagnostic> diagnostics,
+        CancellationToken token) {
         _outputs = outputs;
         _sections = sections;
         _datasets = datasets;
@@ -34,6 +36,7 @@ public sealed class PreparedReport {
         _dataRefreshedAt = dataRefreshedAt;
         _maxPages = options.MaxPages;
         _maxWork = options.MaxWork;
+        _diagnostics = diagnostics;
         if (subreports is null) return;
 
         var evaluated = Evaluate(token);
@@ -66,6 +69,7 @@ public sealed class PreparedReport {
             return new ReportResult(_outputs, pages, evaluated.Tables, evaluated.Records) {
                 Culture = _culture,
                 WorkLimit = _maxWork,
+                Diagnostics = _diagnostics,
                 FlowSections = flow?.ToArray() ?? Array.Empty<ReportFlowSection>()
             };
         } catch {

@@ -37,6 +37,51 @@ public sealed class ReportCrossTabTests {
     }
 
     [Fact]
+    public void CompanionChartUsesTheSelectedMatrixAndRequiresExplicitPresentationConsent() {
+        var source = CreateReport();
+        var section = Assert.Single(source.Sections);
+        var matrix = Assert.IsType<ReportCrossTabItem>(Assert.Single(section.Items));
+        var chart = new ReportCrossTabChartItem(new ReportRectangle(0, 1, 80, 30), matrix.Definition,
+            "Sales", "Product", "Amount", "Arial");
+        var positionedMatrix = new ReportCrossTabItem(matrix.Rectangle with { Top = 32 },
+            "Sales", matrix.Definition, matrix.Layout);
+        var definition = new ReportDefinition(source.Profile, source.Datasets,
+            [section with { Items = [chart, positionedMatrix], BodyHeight = 58 }], source.DefaultCulture);
+        const ReportOutputs outputs = ReportOutputs.Pdf | ReportOutputs.FlowHtml;
+
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(outputs));
+        Assert.Equal("REPORT_CHART_PRESENTATION_APPROXIMATION", failure.Code);
+        Assert.Empty(definition.Compile(ReportOutputs.TabularXlsx).Diagnostics);
+        var plan = definition.Compile(outputs, OfficeConversionLossPolicy.Allow);
+        Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(plan.Diagnostics).LossKind);
+
+        using var rows = CreateRows();
+        var options = new ReportRunOptions();
+        options.Data.Add("Records", rows);
+        var prepared = plan.Prepare(options);
+        var result = prepared.Run();
+        Assert.Equal(failure.Code, Assert.Single(result.Diagnostics).Code);
+        var image = Assert.Single(result.Pages.SelectMany(page => page.Items).OfType<PlacedReportImage>());
+        Assert.Equal(new ReportRectangle(6, 16, 80, 30), image.Rectangle);
+        Assert.Contains(image, result.Pages[0].Items);
+        var flow = Assert.Single(result.FlowSections);
+        var flowImage = Assert.Single(flow.Body.SelectMany(band => band.Items).OfType<PlacedReportImage>());
+        Assert.Same(image.Bytes, flowImage.Bytes);
+        var matrixHeader = flow.Body.Select(band => band.FlowRow).First(row => row is not null);
+        Assert.Equal(new object?[] { null, "A", "B", "C", "Total" }, ScalarValues(matrixHeader!));
+
+        rows.Rows[6]["Amount"] = 10_000m;
+        var rejectedChanged = plan.Prepare(options).Run();
+        Assert.Equal(image.Bytes, ChartImage(rejectedChanged));
+        rows.Rows[0]["Amount"] = 50m;
+        Assert.False(image.Bytes.SequenceEqual(ChartImage(plan.Prepare(options).Run())));
+        Assert.Equal(image.Bytes, ChartImage(prepared.Run()));
+
+        static byte[] ChartImage(ReportResult run) =>
+            Assert.Single(run.Pages.SelectMany(page => page.Items).OfType<PlacedReportImage>()).Bytes;
+    }
+
+    [Fact]
     public void CrossTabCountsEveryPhysicalPageAgainstTheRunLimit() {
         var failure = Assert.Throws<ReportException>(() => Run(CreateReport(), ReportOutputs.Pdf, maxPages: 3));
         Assert.Equal("REPORT_PAGE_LIMIT", failure.Code);
@@ -107,7 +152,14 @@ public sealed class ReportCrossTabTests {
     }
 
     private static ReportResult Run(ReportDefinition definition, ReportOutputs outputs, int maxPages = 20) {
-        using var rows = new DataTable("Records");
+        using var rows = CreateRows();
+        var options = new ReportRunOptions { MaxPages = maxPages };
+        options.Data.Add("Records", rows);
+        return definition.Compile(outputs).Prepare(options).Run();
+    }
+
+    private static DataTable CreateRows() {
+        var rows = new DataTable("Records");
         rows.Columns.Add("Region", typeof(int));
         rows.Columns.Add("Product", typeof(string));
         rows.Columns.Add("Amount", typeof(decimal));
@@ -119,8 +171,6 @@ public sealed class ReportCrossTabTests {
         rows.Rows.Add(9, "B", DBNull.Value, true);
         rows.Rows.Add(20, "B", 1.25m, true);
         rows.Rows.Add(9, "A", 99m, false);
-        var options = new ReportRunOptions { MaxPages = maxPages };
-        options.Data.Add("Records", rows);
-        return definition.Compile(outputs).Prepare(options).Run();
+        return rows;
     }
 }
