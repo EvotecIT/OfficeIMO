@@ -340,7 +340,7 @@ public sealed partial class CrystalReportProgramTests {
     ];
 
     private static byte[] LinkedObject(string name, int childId, int parameterId, byte[] source, bool detail,
-        (int Width, byte Stroke)? placement = null, byte[]? extraLink = null) => [
+        (int Width, byte Stroke)? placement = null, byte[]? extraLink = null, bool horizontalRules = false) => [
         .. Record(0x00a3, Record(0x009e, Dword(placement?.Width ?? 0), Dword(placement.HasValue ? 240 : 0),
             new byte[8], Name(name), placement.HasValue ? [.. Dword(-1), .. Record(0x0151), .. Record(0x0165),
                 .. Name(string.Empty), .. new byte[11], 1, 0, .. Enumerable.Repeat(byte.MaxValue, 8)] : []), Dword(childId),
@@ -348,7 +348,8 @@ public sealed partial class CrystalReportProgramTests {
         .. Record(0x00be, placement.HasValue ? [.. Word(600), .. Word(60)] : []),
         .. Record(0x00fd, Record(0x00fc, [0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
             1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[detail ? 8 : 6]]), FooterUnsetReferences(14)),
-        .. Record(0x00ed, Record(0x00ec, placement.HasValue ? [placement.Value.Stroke, .. new byte[13], .. Dword(-1),
+        .. Record(0x00ed, Record(0x00ec, placement.HasValue ? [placement.Value.Stroke, 0,
+            .. (horizontalRules ? new byte[] { 1, 1 } : new byte[2]), .. new byte[6], .. Dword(horizontalRules ? 0xc0c0c0 : 0), .. Dword(-1),
             0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] : []), FooterUnsetReferences(11)),
         .. Record(0x0101), .. Record(0x0008), .. Record(0x0102),
         .. Record(0x0104, Record(0x0103, Word(extraLink is null ? 1 : 2))),

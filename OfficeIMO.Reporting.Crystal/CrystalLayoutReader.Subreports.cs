@@ -25,8 +25,13 @@ internal sealed partial class CrystalLayoutReader {
         records.ReadRecord(0x00fd, Schema); // The linked-data reader validated the formatting and references.
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
-        // The observed objects have no stroke or shadow and retain either default or silver as their dormant stroke color.
-        Require(border.Consume(new byte[10]) && border.ReadInt32() is (0 or 0x00c0c0c0) && border.ReadSignedInt32() == -1
+        int verticalBorders = border.ReadUInt16();
+        int topBorder = border.ReadNarrow();
+        int bottomBorder = border.ReadNarrow();
+        Require(verticalBorders == 0 && topBorder is 0 or 1 && bottomBorder is 0 or 1 && border.Consume(new byte[6]),
+            "Linked object border and fill");
+        int color = border.ReadInt32();
+        Require(color <= 0xffffff && border.ReadSignedInt32() == -1
             && border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Linked object border and fill");
 
         // ReadLinkedData has validated every later record in this exact invocation span, including its closing tag.
@@ -34,6 +39,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(remaining > 0 && remaining <= records.Remaining, "Linked object boundary");
         records.Skip(remaining);
         BindRecordScope(bandType);
-        return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site);
+        return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site) {
+            TopRuleRgb = topBorder == 1 ? ToRgb(color) : null,
+            BottomRuleRgb = bottomBorder == 1 ? ToRgb(color) : null
+        };
     }
 }

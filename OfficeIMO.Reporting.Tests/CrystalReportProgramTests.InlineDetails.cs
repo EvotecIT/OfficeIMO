@@ -8,9 +8,11 @@ using PdfDocument = OfficeIMO.Pdf.PdfDocument;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement() {
-        using var source = PositionedDetailReport();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LinkedDetailSubreportUsesTheEvaluatedRowAndRunsOncePerPreparedPlacement(bool horizontalRules) {
+        using var source = PositionedDetailReport(horizontalRules);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var parent = new DataTable();
         parent.Columns.Add("Items.Code", typeof(int));
@@ -49,6 +51,26 @@ public sealed partial class CrystalReportProgramTests {
             Assert.Equal(new[] { "Second parent", "Second child A", "Second child B", "First parent", "First child", "Hidden child" },
                 Assert.Single(result.FlowSections).Body.SelectMany(band => band.Items.OfType<PlacedReportText>()).Select(item => item.Value));
             Assert.Equal(new object[] { 2, 1, DBNull.Value }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => row["Items.Code"]));
+            var rules = result.Pages.Select(page => page.Items.OfType<PlacedReportRule>().ToArray()).ToArray();
+            var flowRules = Assert.Single(result.FlowSections).Body.SelectMany(band => band.Items.OfType<PlacedReportRule>()).ToArray();
+            if (horizontalRules) {
+                Assert.Collection(rules, page => Assert.Equal(2, page.Length), page => Assert.Equal(2, page.Length));
+                Assert.All(rules.SelectMany(page => page), rule => {
+                    Assert.Equal(0xc0c0c0, rule.StrokeRgb);
+                    Assert.Equal(275, rule.Rectangle.Width);
+                    Assert.Equal(0.5, rule.Thickness);
+                });
+                double expandedDistance = rules[0][1].Rectangle.Top - rules[0][0].Rectangle.Top;
+                double singleDistance = rules[1][1].Rectangle.Top - rules[1][0].Rectangle.Top;
+                Assert.Equal(24.5, singleDistance, 3);
+                Assert.Equal(49.5, expandedDistance, 3);
+                Assert.Equal(4, flowRules.Length);
+                Assert.Equal(expandedDistance, flowRules[1].Rectangle.Top - flowRules[0].Rectangle.Top, 3);
+                Assert.Equal(singleDistance, flowRules[3].Rectangle.Top - flowRules[2].Rectangle.Top, 3);
+            } else {
+                Assert.All(rules, page => Assert.Empty(page));
+                Assert.Empty(flowRules);
+            }
         }
         Assert.Equal(2, requests.Count);
         using var pdf = new MemoryStream();
@@ -60,7 +82,7 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
-    private static MemoryStream PositionedDetailReport() {
+    private static MemoryStream PositionedDetailReport(bool horizontalRules) {
         byte[] flags = new byte[19];
         flags[2] = flags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
@@ -68,7 +90,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[] childSection = [
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
             .. Record(0x009d), .. LinkedDetailSectionFormat(),
-            .. LinkedObject("Serials", 1, 0, Reference("Lines.LineNum", 0, 2), detail: true, placement: (5500, 0)),
+            .. LinkedObject("Serials", 1, 0, Reference("Lines.LineNum", 0, 2), detail: true, placement: (5500, 0),
+                horizontalRules: horizontalRules),
             .. Record(0x0096)
         ];
         byte[] parent = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32,
