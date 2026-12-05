@@ -50,7 +50,7 @@ Describe 'Word and PowerPoint chart image export' {
 
     It 'returns a named PowerPoint chart as an SVG image and rejects an unknown chart name' {
         $path = Join-Path $TestDrive 'deck.pptx'
-        $deck = [OfficeIMO.PowerPoint.PowerPointDocument]::Create($path, $null)
+        $deck = [OfficeIMO.PowerPoint.PowerPointDocument]::Create($path)
         try {
             $chart = $deck.AddSlide().AddChart([OfficeIMO.OfficeChartType]::ColumnClustered, (New-ChartData))
             $chart.Name = 'Revenue chart'
