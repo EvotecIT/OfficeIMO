@@ -113,6 +113,17 @@ public sealed class EmailStorePstWriter : IDisposable {
         return _core.AddItem(folderId, document, isAssociated, cancellationToken);
     }
 
+    /// <summary>
+    /// Writes a decoded FastTransfer item and its MAPI subobjects directly into a Unicode PST.
+    /// The writer creates new PST identities and regenerates structural size fields.
+    /// </summary>
+    public string AddFastTransferItem(string folderId, FastTransferMessage message,
+        CancellationToken cancellationToken = default) {
+        ThrowIfUnavailable();
+        ArgumentNullException.ThrowIfNull(message);
+        return _core.AddFastTransferItem(folderId, message, cancellationToken);
+    }
+
     /// <summary>Flushes all working data and atomically commits a resumable integrity-checked checkpoint.</summary>
     public void Checkpoint() {
         ThrowIfUnavailable();

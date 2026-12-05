@@ -508,6 +508,10 @@ internal static class MsgProjection {
         MapiProperty? property = properties.Find(MapiKnownProperties.PidTag.Html);
         if (property?.Value is string text) return text;
         if (property?.Value is byte[] bytes) {
+            int? internetCodePage = properties.GetNullableValue(MapiKnownProperties.PidTag.InternetCodepage);
+            if (internetCodePage == 1200) return Encoding.Unicode.GetString(bytes).TrimEnd('\0');
+            if (internetCodePage == 1201) return Encoding.BigEndianUnicode.GetString(bytes).TrimEnd('\0');
+            if (internetCodePage.HasValue) encoding = encoding.WithPreferredCodePage(internetCodePage.Value);
             return encoding.Decode(bytes, diagnostics, location).TrimEnd('\0');
         }
         return null;

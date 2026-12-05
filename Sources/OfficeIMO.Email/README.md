@@ -738,6 +738,31 @@ loss discards the staged output; `Warn` and `Allow` commit what the destination 
 report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
 
+### Import a FastTransfer message into a PST
+
+Use `FastTransferMessageReader` with a single framed MS-OXCFXICS message from concatenated transfer buffers.
+`AddFastTransferItem` writes its MAPI properties, recipient rows, attachments, and embedded messages to a Unicode PST.
+Use `ToEmailDocument()` when you need the common message projection.
+
+```csharp
+using OfficeIMO.Email;
+using OfficeIMO.Email.Store;
+
+using var source = File.OpenRead("message.fts");
+FastTransferMessage message = FastTransferMessageReader.Read(source);
+using var writer = EmailStorePstWriter.Create("transfer.pst");
+string folder = writer.AddFolder("Imported");
+writer.AddFastTransferItem(folder, message);
+writer.Complete();
+```
+
+The reader enforces byte, value, element, and depth limits by default. Set `String8CodePage` to the source connection's
+code page for unlabelled String8 values. The PST writer stores their decoded text as Unicode.
+This input format is the documented
+[MS-OXCFXICS message structure](https://learn.microsoft.com/en-us/openspecs/exchange_server_protocols/ms-oxcfxics/24efaecc-0431-4276-9c14-17f478b04fd5).
+Microsoft Graph [documents its mailbox export stream as opaque](https://learn.microsoft.com/en-us/graph/api/mailbox-exportitems?view=graph-rest-1.0).
+See the [email support matrix](../../Docs/officeimo.email-support-matrix.md) for the import scope.
+
 ### Verified migration to Thunderbird
 
 The [Outlook PST to Thunderbird workflow](Store/README.md#migrate-an-outlook-pst-to-thunderbird)
