@@ -78,6 +78,7 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         }
         result.Capacity = tables.Count;
         List<PdfUnderstandingWord>? ownedWords = null;
+        HashSet<PdfTextSpan>? ownedRuns = null;
         foreach (PdfStructuredTable table in tables) {
             context.ConsumeWork();
             bool ruledGrid = table.Kind == "closed-ruling-cells" ||
@@ -85,7 +86,9 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
             ContentStructureExtractor.NormalizeDetectedTable(table);
             if (table.Columns.Count < 2 || table.SourceRuns.Count == 0) continue;
 
-            var ownedRuns = new HashSet<PdfTextSpan>();
+            // One set serves every table on the page in turn.
+            if (ownedRuns is null) ownedRuns = new HashSet<PdfTextSpan>();
+            else ownedRuns.Clear();
             for (int runIndex = 0; runIndex < table.SourceRuns.Count; runIndex++) {
                 context.ConsumeWork();
                 ownedRuns.Add(table.SourceRuns[runIndex]);
@@ -166,7 +169,16 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     }
 
     private static void ReconcileClosedGrid(List<PdfStructuredTable> tables, PdfStructuredTable ruled, PdfUnderstandingPageContext context) {
-        var ruledRuns = new HashSet<PdfTextSpan>();
+        HashSet<PdfTextSpan> ruledRuns = t_reconciledGridRuns ??= new HashSet<PdfTextSpan>();
+        try {
+            ReconcileClosedGrid(tables, ruled, ruledRuns, context);
+        } finally {
+            ruledRuns.Clear();
+        }
+    }
+
+    private static void ReconcileClosedGrid(List<PdfStructuredTable> tables, PdfStructuredTable ruled, HashSet<PdfTextSpan> ruledRuns,
+        PdfUnderstandingPageContext context) {
         foreach (PdfTextSpan run in ruled.SourceRuns) {
             context.ConsumeWork();
             if (!run.IsArtifactContent && !string.IsNullOrWhiteSpace(run.Text)) ruledRuns.Add(run);
@@ -201,7 +213,16 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     /// </summary>
     private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
         bool allowAdjacentProse, PdfUnderstandingPageContext context) {
-        var latticeRuns = new HashSet<PdfTextSpan>();
+        HashSet<PdfTextSpan> latticeRuns = t_reconciledGridRuns ??= new HashSet<PdfTextSpan>();
+        try {
+            ReconcileLattice(tables, lattice, allowAdjacentProse, latticeRuns, context);
+        } finally {
+            latticeRuns.Clear();
+        }
+    }
+
+    private static void ReconcileLattice(List<PdfStructuredTable> tables, PdfStructuredTable lattice,
+        bool allowAdjacentProse, HashSet<PdfTextSpan> latticeRuns, PdfUnderstandingPageContext context) {
         foreach (PdfTextSpan run in lattice.SourceRuns) {
             context.ConsumeWork();
             latticeRuns.Add(run);
@@ -298,6 +319,8 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
     }
 
     [ThreadStatic] private static HashSet<PdfTextSpan>? t_equivalentGridRuns;
+    // The runs of the grid being reconciled; cleared after each reconciliation, so one per thread serves every grid.
+    [ThreadStatic] private static HashSet<PdfTextSpan>? t_reconciledGridRuns;
 
     private static void AddOcrCandidates(
         PdfUnderstandingPageContext context,
