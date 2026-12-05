@@ -77,10 +77,13 @@ public sealed class ReportDefinition {
         const ReportOutputs renderedPages = ReportOutputs.Pdf | ReportOutputs.Png | ReportOutputs.FixedHtml;
         var fontDiagnostics = (outputs & renderedPages) != 0 && PageFontDiagnostic is { } font
             ? new[] { font } : Array.Empty<OfficeDiagnostic>();
+        var flowDiagnostics = (outputs & FlowOutputs) != 0 && _sections.Any(section => section.HasDetailColumns)
+            ? new[] { ReportFlowSection.ColumnLayoutLoss }
+            : Array.Empty<OfficeDiagnostic>();
         var diagnostics = presentation
             ? _sections.SelectMany(section => SectionCharts(section).Select(chart => chart.Diagnostic)
                 .Concat((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination
-                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).Concat(fontDiagnostics).ToArray()
+                    ? [pagination] : Array.Empty<OfficeDiagnostic>())).Concat(fontDiagnostics).Concat(flowDiagnostics).ToArray()
             : Array.Empty<OfficeDiagnostic>();
         if (lossPolicy == OfficeConversionLossPolicy.Block && diagnostics.Length != 0) {
             var diagnostic = diagnostics[0];

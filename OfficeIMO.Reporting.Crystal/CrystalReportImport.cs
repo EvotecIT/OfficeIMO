@@ -88,7 +88,8 @@ public static partial class CrystalReportImport {
 
     internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
         bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
-        CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) =>
+        CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
+        (int Width, int Height)? defaultPaperTwips = null) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
@@ -96,7 +97,7 @@ public static partial class CrystalReportImport {
             var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
                 allowUnsupportedLayout: !useSavedData);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
-                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts);
+                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
             return (report.Definition, report.SavedData);
         });
 
@@ -123,7 +124,8 @@ public static partial class CrystalReportImport {
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
-        CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false) {
+        CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
+        (int Width, int Height)? defaultPaperTwips = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", prefix + "DataSourceManager", "The report has no saved records.");
@@ -189,7 +191,7 @@ public static partial class CrystalReportImport {
             }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
                 usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports,
-                embeddedBand: embeddedPlacement ? invocation!.Site.Band : null);
+                embeddedBand: embeddedPlacement ? invocation!.Site.Band : null, defaultPaperTwips: defaultPaperTwips);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
             || (hasChildren && exception is OfficeInspectionResourceLimitException)) {

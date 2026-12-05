@@ -53,6 +53,7 @@ internal sealed partial class ReportRtfWriter {
         _diagnostics.Add(new OfficeDiagnostic("REPORT_RTF_LAYOUT", OfficeDiagnosticSeverity.Information,
             "Editable paragraphs and tables reflow. Exact positions, band heights and page breaks are omitted.",
             lossKind: OfficeConversionLossKind.Approximation));
+        if (sections.Any(section => section.HasDetailColumns)) _diagnostics.Add(ReportFlowSection.ColumnLayoutLoss);
         if (sections.Count == 1) {
             WritePageSetup(_document.PageSetup, sections[0].PageSetup, "Section 1");
             WriteSection(sections[0], _document.AddParagraph, _document.AddTable, "Section 1");

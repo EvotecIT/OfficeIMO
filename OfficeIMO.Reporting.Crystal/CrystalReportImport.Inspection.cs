@@ -6,7 +6,8 @@ public static partial class CrystalReportImport {
     /// <summary>Inventories native declarations and checks the data and print definitions without running the report.</summary>
     /// <remarks>The count describes the saved-record catalog. Inspection leaves saved-row payloads unread.</remarks>
     internal static CrystalReportInspection InspectReport(Stream source, byte[]? formatKey, int defaultPrintMarginTwips,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false) {
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
+        (int Width, int Height)? defaultPaperTwips = null) {
         OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
         byte[] sourceBytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         return ReadFromCompound(sourceBytes, settings, "crystal-report-definition", cancellationToken, (compound, options) => {
@@ -21,7 +22,7 @@ public static partial class CrystalReportImport {
                     options, cancellationToken, allowUnsupportedLayout: true);
                 result = result with { DeclaredSavedRows = catalog?.RecordCount, SavedDataDiagnostic = savedDataDiagnostic };
                 var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
-                    defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts);
+                    defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
                 return result with {
                     Definition = report.Definition,
                     RecordSelectionUsesParameters = report.RecordSelectionUsesParameters,

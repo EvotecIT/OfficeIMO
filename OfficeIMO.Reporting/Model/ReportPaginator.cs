@@ -160,9 +160,10 @@ internal static partial class ReportPaginator {
             }
         }
 
-        void Place(ReportBand band, bool printAtPageBottom = false, ReportPositionedBandItem? pageScopedBand = null) {
+        void Place(ReportBand band, bool printAtPageBottom = false, ReportPositionedBandItem? pageScopedBand = null,
+            double samePageGap = 0) {
             scope.SpendWork(1);
-            if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
+            if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + samePageGap + band.Height > bodyBottom + 0.001) {
                 double remaining = bodyBottom - used;
                 bool firstPageMayHaveLessSpace = firstLogicalPage && (measureHeaderPerPage || bodyCapacity > remaining + .001);
                 bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && band.PageBreak == ReportPageBreak.None
@@ -177,6 +178,8 @@ internal static partial class ReportPaginator {
                     return;
                 }
                 EnsureBandFitsBody(band.Height);
+            } else {
+                used += samePageGap;
             }
             if (pageScopedBand is not null) {
                 // The authored height determines where the band fits. Resolve its page fields only after choosing that page.
@@ -193,6 +196,34 @@ internal static partial class ReportPaginator {
                 }
             }
             PaintBand(band);
+        }
+
+        void PlaceDetailColumns(ReportPositionedDetails details, ReportDetailColumns columns, double measuringHeight) {
+            int columnsPerRow = columns.Count(width);
+            var rowItems = new List<PlacedReportItem>();
+            int column = 0;
+            double rowHeight = 0;
+            double gap = 0;
+            foreach (var detail in details.Measure(scope, width, measuringHeight, cancellationToken)) {
+                flowSection?.Add(detail, scope, cancellationToken);
+                scope.SpendWork(1L + detail.Items.Count);
+                double left = column * columns.Pitch;
+                foreach (var item in detail.Items) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    rowItems.Add(item with { Rectangle = item.Rectangle with { Left = item.Rectangle.Left + left } });
+                }
+                rowHeight = Math.Max(rowHeight, detail.Height);
+                if (++column == columnsPerRow) PlaceRow();
+            }
+            if (column != 0) PlaceRow();
+
+            void PlaceRow() {
+                Place(new ReportBand(rowHeight, rowItems), samePageGap: gap);
+                rowItems.Clear();
+                column = 0;
+                rowHeight = 0;
+                gap = columns.VerticalGap;
+            }
         }
 
         void PaintBand(ReportBand band) {
@@ -364,7 +395,9 @@ internal static partial class ReportPaginator {
                     pageScopedBand.PrintAtPageBottom, pageScopedBand);
             } else {
                 double measuringHeight = measureHeaderPerPage ? height : Math.Max(bodyCapacity, bodyBottom - firstHeader.Height);
-                if (item is ReportPositionedGroupItem { KeepTogether: true } grouped) {
+                if (item is ReportPositionedDetails { Columns: { } columns } details) {
+                    PlaceDetailColumns(details, columns, measuringHeight);
+                } else if (item is ReportPositionedGroupItem { KeepTogether: true } grouped) {
                     PlaceKeptGroups(grouped, measuringHeight);
                 } else {
                     foreach (var band in item.Measure(scope, width, measuringHeight, cancellationToken)) {

@@ -73,16 +73,21 @@ internal sealed partial class CrystalLayoutReader {
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
-        CrystalPositionedSubreports? positionedSubreports = null, ReportBandKind? embeddedBand = null) =>
+        CrystalPositionedSubreports? positionedSubreports = null, ReportBandKind? embeddedBand = null,
+        (int Width, int Height)? defaultPaperTwips = null) =>
         new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedBand)
-            .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount);
+            .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount, defaultPaperTwips);
 
-    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount) {
+    private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
+        (int Width, int Height)? defaultPaperTwips) {
         var reader = new CrystalRecordReader(data);
         var margins = Array.Empty<int>();
         CrystalRecordReader? pageSetup = null;
         int pageSetupCount = 0;
+        bool mailingLabelSetup = false;
         bool letterPageRectangleSetup = false;
+        int detailColumnDeclarations = 0;
+        ReportDetailColumns? detailColumns = null;
         int paperWidth = 0;
         int paperHeight = 0;
         int paperRectangleCount = 0;
@@ -103,9 +108,12 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x0066: // PageSetup
                     pageSetup = value;
                     pageSetupCount++;
-                    int firstFlag = value.ReadNarrow();
+                    int reportKind = value.ReadNarrow();
                     int pageSetupMode = value.ReadNarrow();
-                    Require(firstFlag == 0 && pageSetupMode is 0 or 4 or 6 && value.ReadNarrow() == 0, "Special page setup");
+                    bool mailingLabel = reportKind == 2 && pageSetupMode == 0 && _isVersionEleven && !_subreport;
+                    Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
+                        && value.ReadNarrow() == 0, "Special page setup");
+                    mailingLabelSetup |= mailingLabel;
                     letterPageRectangleSetup |= pageSetupMode == 6;
                     margins = new int[4];
                     for (int i = 0; i < margins.Length; i++) {
@@ -115,6 +123,7 @@ internal sealed partial class CrystalLayoutReader {
                     }
                     Require(pageSetupMode != 6 || CrystalPrinterSettings.MatchesLetterPageRectangleSetup(value),
                         "Letter page-rectangle setup options");
+                    Require(!mailingLabel || CrystalPrinterSettings.MatchesMailingLabelSetup(value), "Mailing label page setup options");
                     break;
                 case 0x018e: // PaperRect
                     Require(printer is null || !hasPaperRectangle, "Multiple printer paper rectangles");
@@ -130,8 +139,8 @@ internal sealed partial class CrystalLayoutReader {
                         "Device-specific printer layout");
                     break;
                 case 0x006c:
-                    Require(ReadString(value).Length == 0 && ReadString(value).Length == 0, "Multi-column layout");
-                    for (int i = 0; i < 4; i++) Require(value.ReadInt32() == 0, "Multi-column layout");
+                    detailColumnDeclarations++;
+                    if (ReadDetailColumns(value) is { } columns) detailColumns = columns;
                     break;
                 case 0x0082:
                     ReadAreaPair(reader, 0x0083, 0x008d, 0x008f, areaKind: 2);
@@ -182,6 +191,12 @@ internal sealed partial class CrystalLayoutReader {
             }
         }
 
+        Require(mailingLabelSetup == detailColumns.HasValue, "Multi-column layout");
+        if (mailingLabelSetup) {
+            Require(detailColumnDeclarations == 1, "Multiple column declarations");
+            Require(pageSetupCount == 1 && paperRectangleCount <= 1 && printer is null, "Mailing label paper setup");
+            if (!hasPaperRectangle && defaultPaperTwips is { } supplied) (paperWidth, paperHeight) = supplied;
+        }
         double width = Points(paperWidth);
         double height = Points(paperHeight);
         Require(!letterPageRectangleSetup ||
@@ -207,11 +222,13 @@ internal sealed partial class CrystalLayoutReader {
         }
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
+            Require(detailColumns is null, "Combined cross-tab and detail columns");
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
         Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
+        if (detailColumns is { } labelColumns) ValidateMailingLabelBands(details, labelColumns, measurementWidth);
         bool hasPageSpanningFrame = _spanningBoxes.Any(box => box is not ReportHeaderSpanningBox);
         if (hasPageSpanningFrame) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
@@ -257,7 +274,8 @@ internal sealed partial class CrystalLayoutReader {
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders
             }
-            : details.Count == 1 ? details[0] : new ReportPositionedDetails(DatasetName, details);
+            : details.Count == 1 && detailColumns is null ? details[0]
+            : new ReportPositionedDetails(DatasetName, details) { Columns = detailColumns };
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
         var reportFooters = Bands(0x008f);

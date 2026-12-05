@@ -12,6 +12,7 @@ internal sealed class ReportFlowHtmlProjection {
         _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_LAYOUT", OfficeDiagnosticSeverity.Information,
             "The reading view reflows text and tables. It drops exact positions, paper margins and page breaks.",
             lossKind: OfficeConversionLossKind.Approximation));
+        if (sections.Any(section => section.HasDetailColumns)) _diagnostics.Add(ReportFlowSection.ColumnLayoutLoss);
         if (sections.Any(section => section.RepeatsPageBands)) {
             _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_REPEATED_BANDS", OfficeDiagnosticSeverity.Information,
                 "Page headers and footers appear once per report section.",

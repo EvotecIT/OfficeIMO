@@ -4,6 +4,10 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Evaluated report content before placement on physical pages.</summary>
 internal sealed class ReportFlowSection {
+    internal static OfficeDiagnostic ColumnLayoutLoss { get; } = new("REPORT_FLOW_DETAIL_COLUMNS", OfficeDiagnosticSeverity.Warning,
+        "Flow output keeps the detail records in order and omits the physical columns and gutters.",
+        "Details", lossKind: OfficeConversionLossKind.Omission);
+
     private readonly List<ReportBand> _body = new();
 
     internal ReportFlowSection(ReportSection definition, ReportBand header, ReportScope scope, CancellationToken token) {
@@ -14,6 +18,7 @@ internal sealed class ReportFlowSection {
         RepeatsGroupHeaders = definition.Items.OfType<ReportPositionedGroupItem>().Any(group =>
             group.RepeatHeadersOnNewPage && group.Headers.Count != 0 && group.Details.Count != 0 && scope.RecordGroups(group.Dataset).Count != 0);
         HasSpanningDrawings = definition.HasAnchoredDrawings;
+        HasDetailColumns = definition.HasDetailColumns;
     }
 
     internal ReportBand Header { get; private set; } = ReportBand.Space(0);
@@ -23,6 +28,7 @@ internal sealed class ReportFlowSection {
     internal bool RepeatsPageBands { get; }
     internal bool RepeatsGroupHeaders { get; }
     internal bool HasSpanningDrawings { get; }
+    internal bool HasDetailColumns { get; }
     internal bool HasSectionUnderlay => Header.UnderlayBottom > 0;
 
     internal void Add(ReportBand band, ReportScope scope, CancellationToken token) {

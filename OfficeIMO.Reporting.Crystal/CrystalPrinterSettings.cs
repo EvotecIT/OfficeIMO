@@ -102,6 +102,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return true;
     }
 
+    internal static bool MatchesMailingLabelSetup(CrystalRecordReader setup) =>
+        setup.Consume(MailingLabelPrefix) && setup.ReadRecord(0x0151, Schema).Remaining == 0
+        && setup.Consume([0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
+        && setup.ReadRecord(0x0165, Schema).Remaining == 0
+        && setup.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 100, 0, 0, 0, 1, 0, 0, 0, 0, 0]);
+
     // The known extended PageSetup payload follows the four margins.
     private static readonly byte[] PageSetupTail = [
             0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0,
@@ -114,6 +120,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         ];
 
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
+    private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
     private static readonly byte[] CompactPortraitA4PageSetupTail = CreateA4PageSetupTail(landscape: false);
     private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
 
@@ -130,6 +137,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         tail[19] = 0;
         tail[23] = 4;
         return tail;
+    }
+
+    private static byte[] CreateMailingLabelPrefix() {
+        var prefix = PageSetupTail.Take(52).ToArray();
+        prefix[19] = 0;
+        return prefix;
     }
 
     /// <summary>Checks that the recorded device selection agrees with the authored paper geometry.</summary>

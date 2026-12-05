@@ -182,7 +182,8 @@ public sealed partial class CrystalReportProgramTests {
         int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
         int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false, int? underlayReportHeader = null,
         (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
-        (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false) {
+        (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false,
+        byte[]? pageRecords = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -249,8 +250,8 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00eb), .. Record(0x00a0)
         ];
         return [
-            .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
-            .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1), paperOptions ?? []),
+            .. pageRecords ?? [.. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
+                .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1), paperOptions ?? [])],
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. (reportHeaderBands is { } headers
                 ? [.. Record(0x008a, Dword(0), Word(headers.Length)), .. Record(0x009c), .. Format(2),

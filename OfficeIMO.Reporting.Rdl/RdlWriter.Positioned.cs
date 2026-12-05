@@ -46,6 +46,11 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
+        if (section.HasDetailColumns) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DETAIL_COLUMNS", OfficeDiagnosticSeverity.Warning,
+                "Editable RDL keeps the detail records in a single column and omits the original column and gutter settings.",
+                "Details", lossKind: OfficeConversionLossKind.Omission));
+        }
         RegisterName(dataset.Name, "Dataset");
         string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
         var fields = AllocateAliases(dataset.Fields.Keys, "Field");

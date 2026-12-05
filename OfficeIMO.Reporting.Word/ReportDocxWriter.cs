@@ -55,6 +55,7 @@ internal sealed partial class ReportDocxWriter {
         _diagnostics.Add(new OfficeDiagnostic("REPORT_DOCX_LAYOUT", OfficeDiagnosticSeverity.Information,
             "Editable paragraphs and tables reflow. Exact positions, band heights and page breaks are omitted.",
             lossKind: OfficeConversionLossKind.Approximation));
+        if (sections.Any(section => section.HasDetailColumns)) _diagnostics.Add(ReportFlowSection.ColumnLayoutLoss);
         int body = Append(_document.Root, "body");
         for (int index = 0; index < sections.Count; index++) {
             _token.ThrowIfCancellationRequested();
