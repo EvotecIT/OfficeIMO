@@ -236,8 +236,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Writes the current XML root into an existing XML writer.</summary>
         internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
-            byte[] markup = root.OuterXmlPreservingMarkup();
-            using var source = new MemoryStream(markup, writable: false);
+            using var source = new MemoryStream();
+            root.WriteOuterXmlPreservingMarkup(source);
+            source.Position = 0;
             using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
             reader.MoveToContent();
             writer.WriteNode(reader, true);

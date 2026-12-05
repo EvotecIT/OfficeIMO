@@ -36,6 +36,20 @@ internal sealed partial class OfficeXmlTree {
         return fragment.WriteElement(fragment.Root);
     }
 
+    /// <summary>
+    /// Writes a standalone element with its comments, instructions and inherited compatibility prefixes to a stream, as
+    /// <see cref="WriteFragment(int)"/> does.
+    /// </summary>
+    internal void WriteFragment(int element, Stream target) {
+        // A root with nothing parsed under it has no ancestors to inherit from and no source spelling to normalize,
+        // so a copy would write the same markup.
+        OfficeXmlTree tree = element == Root && _sourceNodeCount <= 1 && CarriedBindingsOf(element) == null ? this : CopyFragment(element);
+        var writer = new OfficeXmlUtf8Writer(4096) { Target = target };
+        writer.ResetScope();
+        tree.WriteNode(writer, tree.Root);
+        writer.Flush();
+    }
+
     /// <summary>Moves an element within the tree together with the comments and instructions before it.</summary>
     internal void MoveWithLeadingMarkup(int node, int destination, int before = NoNode) {
         byte[]? leading = FragmentGap(node, leading: true);

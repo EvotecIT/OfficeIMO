@@ -490,6 +490,11 @@ namespace OfficeIMO.OpenXml.Internal {
         internal byte[] OuterXmlPreservingMarkup() =>
             _tree != null ? _tree.WriteFragment(_node) : OuterXml();
 
+        /// <summary>Writes the standalone element markup to a stream, keeping its comments and instructions.</summary>
+        internal void WriteOuterXmlPreservingMarkup(Stream target) {
+            _tree?.WriteFragment(_node, target);
+        }
+
         internal byte[] OuterXml() =>
             _tree != null ? _tree.WriteElement(_node)
             : Array.Empty<byte>();
