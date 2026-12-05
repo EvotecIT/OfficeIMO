@@ -131,7 +131,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadGroupCaption(bool inHeader, int ordinal = 0, bool inDetail = false,
-        bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500) {
+        bool printGroupDetails = false, bool keepTogether = false, int groupHeaderHeight = 400, int detailHeight = 500,
+        byte[]? footerObject = null, byte[]? extraProgram = null) {
         byte[] font = [
             .. Record(0x0101, Record(0x0100, Dword(0x00800000)), UnsetTextReferences(6)),
             .. Record(0x0008, Name("Arial"), new byte[11], Word(700), Dword(280)), .. Record(0x0102)
@@ -151,12 +152,12 @@ public sealed partial class CrystalReportProgramTests {
         byte[] groupLayout = [
             .. Record(0x0088, Word(0), Word(keepTogether ? 1 : 0), [0, 0, 0, 0, 57, 81, 7, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]),
             .. Record(0x009b, [3], Word(0)), .. Area(true, inHeader && !inDetail ? caption : null),
-            .. Area(false, !inHeader && !inDetail ? caption : null), .. Group(1), .. Record(0x00e6), .. Record(0x0089)
+            .. Area(false, footerObject ?? (!inHeader && !inDetail ? caption : null)), .. Group(1), .. Record(0x00e6), .. Record(0x0089)
         ];
         byte[] contents = [.. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
                 detailObject: printGroupDetails ? null : inDetail ? caption : [], pageHeight: printGroupDetails ? 2500 : 4500,
                 displayedDetail: printGroupDetails ? ("@Title", 0, false, null) : null, detailHeight: detailHeight),
-            .. Definition([], groupLayout: groupLayout)];
+            .. Definition([], groupLayout: groupLayout), .. extraProgram ?? []];
         using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
         return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
 

@@ -10,6 +10,71 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void NativeSubtotalFontColorComparesTheExactTypedValueInItsOwnGroup() {
+        var definition = GroupSubtotalWithConditionalFont(GroupField, summaryOrdinal: 0);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add("Accounts.Amount", typeof(decimal));
+        rows.Rows.Add("A", 600m);
+        rows.Rows.Add("B", 1000m);
+        rows.Rows.Add("A", 399.9999m);
+        rows.Rows.Add("C", 1000.0001m);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions {
+            Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US")
+        }).Run();
+
+        var subtotals = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Where(item => item.ScalarValue is decimal).ToArray();
+        Assert.Equal(new[] { 999.9999m, 1000m, 1000.0001m }, subtotals.Select(item => Assert.IsType<decimal>(item.ScalarValue)));
+        Assert.All(subtotals, item => Assert.Equal("$1,000.00", item.Value));
+        Assert.Equal(new int?[] { 0xff0000, 0x000000, 0x000000 }, subtotals.Select(item => item.Appearance.TextRgb));
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var report = XDocument.Load(rdl);
+        XNamespace ns = report.Root!.Name.Namespace;
+        string group = Assert.Single(report.Descendants(ns + "Group"), item => item.Element(ns + "GroupExpressions") is not null)
+            .Attribute("Name")!.Value;
+        var color = Assert.Single(report.Descendants(ns + "Color"), item => item.Value.StartsWith("=", StringComparison.Ordinal));
+        Assert.Contains($"Sum(CDec(Fields!Accounts_Amount.Value), \"{group}\")", color.Value);
+        Assert.Contains("< CDec(1000)", color.Value);
+        Assert.EndsWith("\"#FF0000\", \"#000000\")", color.Value);
+    }
+
+    [Theory]
+    [InlineData("Accounts.OtherRegion", 0, "group field")]
+    [InlineData(GroupField, 1, "grouped Currency summary")]
+    public void NativeSubtotalFontColorRejectsUnresolvedGrouping(string groupField, int summaryOrdinal, string reason) {
+        var definition = GroupSubtotalWithConditionalFont(groupField, summaryOrdinal);
+        Assert.NotNull(definition.PrintDiagnostic);
+        Assert.Contains(reason, definition.PrintDiagnostic!.Message);
+    }
+
+    private static ReportDefinition GroupSubtotalWithConditionalFont(string groupField, int summaryOrdinal) {
+        const string measure = "Accounts.Amount";
+        const string summary = "Sum of " + measure;
+        const int fontSlot = 6;
+        var unset = Reference(string.Empty, 0, 0xffff);
+        byte[] field = [
+            .. Record(0x009f, NativeTextGeometry(2500, 300), Reference(summary, 2, 0), new byte[6], Word(0), [2]),
+            .. NativeTextProperties(true, unset, left: 0, top: 0),
+            .. Record(0x0101, Record(0x0100, Dword(0)), Reference("@Font_Color", 1, fontSlot), UnsetTextReferences(5)),
+            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)), .. Record(0x0102),
+            .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
+            .. Record(0x00f9, Record(0x00f8, Word(0), [3], Word(1), Word(1), Word(2), [9, 2], Word(0), [0],
+                Name(","), Name("."), Name("$"), new byte[6], Name("<Default Format>")), UnsetTextReferences(14)),
+            .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+            .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
+        ];
+        return ReadGroupCaption(inHeader: true, footerObject: field, extraProgram: [
+            .. Field("Amount", CrystalSavedFieldType.Currency),
+            .. CurrencySummary(measure, 1, inGroup: true), .. CurrencySummary(measure, 1, inGroup: false),
+            .. PrintCondition("Font_Color", 1, $"If Sum ({{{measure}}}, {{{groupField}}}) < 1000 Then crRed Else crBlack",
+                [Reference(summary, 2, summaryOrdinal)], 1, 3)
+        ]);
+    }
+
+    [Fact]
     public void RdlFooterVisibilityRetainsDateConditionsInBooleanAliases() {
         byte[] dateMatch = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("SameTime"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),

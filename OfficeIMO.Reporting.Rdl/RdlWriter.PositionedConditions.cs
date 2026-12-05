@@ -234,7 +234,11 @@ internal sealed partial class RdlWriter {
                     return PositionedCalendarDate(date.Value);
                 case ReportExpressionDefinition.NumberParameter parameter when kind == ReportComparisonKind.Number:
                     return ParameterValue(binding, parameter.Name);
-                case ReportExpressionDefinition.IntegerLiteral number when kind == ReportComparisonKind.Number:
+                case ReportExpressionDefinition.Sum { InGroup: true } sum when kind == ReportComparisonKind.Decimal
+                    && scope == PositionedScope.Group && binding.Dataset.FieldTypes?.TryGetValue(sum.FieldName, out Type? type) == true
+                    && type == typeof(decimal):
+                    return PositionedSum(sum, binding, scope);
+                case ReportExpressionDefinition.IntegerLiteral number when kind is ReportComparisonKind.Number or ReportComparisonKind.Decimal:
                     return number.Value.ToString(CultureInfo.InvariantCulture);
                 case ReportExpressionDefinition.BooleanLiteral boolean when kind == ReportComparisonKind.Boolean:
                     return boolean.Value ? "True" : "False";
@@ -264,6 +268,7 @@ internal sealed partial class RdlWriter {
             ReportComparisonKind.OrdinalText => $"System.String.CompareOrdinal(CStr({left}), CStr({right})) {operation} 0",
             ReportComparisonKind.Date => $"CDate({left}) {operation} CDate({right})",
             ReportComparisonKind.Number => $"CDbl({left}) {operation} CDbl({right})",
+            ReportComparisonKind.Decimal => $"CDec({left}) {operation} CDec({right})",
             ReportComparisonKind.Boolean => $"{left} {operation} {right}",
             _ => null
         };

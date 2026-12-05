@@ -35,8 +35,10 @@ internal sealed partial class CrystalReportProgram {
                     && (references.Length == 0 ? IsAttributes() : IsAttributes(5, 15)), "Conditional section background attributes");
                 break;
             case CrystalPrintProperty.FontColor:
+                bool groupSummary = references.Length == 1 && IsAttributes(1, 3);
                 Require(source.Length != 0 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
-                    && (references.Length == 0 ? IsAttributes() : IsAttributes(1)), "Conditional font attributes");
+                    && (groupSummary || (references.Length == 0 ? IsAttributes() : IsAttributes(1))), "Conditional font attributes");
+                condition = condition with { UsesGroupSummary = groupSummary };
                 break;
             case CrystalPrintProperty.ObjectVisibility:
             case CrystalPrintProperty.SectionVisibility:
@@ -98,6 +100,11 @@ internal sealed partial class CrystalReportProgram {
             references.Add(reference.Name, reference);
         }
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? groupField = null;
+        if (condition.UsesGroupSummary) {
+            Require(_group is not null, "Conditional font group scope");
+            groupField = _group!.Field;
+        }
         var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, kind) => {
             bool declared = references.TryGetValue(symbol, out var reference);
             if (condition.Property == CrystalPrintProperty.SectionBackgroundColor && kind == CrystalDeclarativeFormula.ReferenceKind.Counter) {
@@ -114,6 +121,16 @@ internal sealed partial class CrystalReportProgram {
             }
             if (kind == CrystalDeclarativeFormula.ReferenceKind.ReportSummary) {
                 var sum = declared && reference.Pool == 2 && summaries.TryGetValue(reference.Index, out var bound) ? bound : null;
+                if (condition.UsesGroupSummary) {
+                    Require(sum is { InGroup: true, AsPercentageOfReport: false, Calculation: null }
+                        && reference.Name == "Sum of " + sum.Field
+                        && _fields.Any(field => field.Name == sum.Field && field.Type == CrystalSavedFieldType.Currency),
+                        "Conditional font requires a grouped Currency summary");
+                    used.Add(symbol);
+                    return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Currency, false,
+                        (scope, _) => scope.GroupSummary(reference.Index),
+                        Definition: new ReportExpressionDefinition.Sum(sum!.Field, InGroup: true));
+                }
                 Require(sum is { InGroup: false, Calculation: not null } && reference.Name == "Sum of " + sum.Field,
                     "Unqualified print visibility summary");
                 used.Add(symbol);
@@ -126,7 +143,7 @@ internal sealed partial class CrystalReportProgram {
             used.Add(symbol);
             return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
                 ? field : throw Unsupported("Unresolved print condition calculated field"));
-        });
+        }, groupField);
         Require(used.Count == references.Count, "Unused print condition dependency");
         return condition with { Formula = formula };
     }

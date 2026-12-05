@@ -17,6 +17,7 @@ internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty P
     internal bool IsEmpty { get; init; }
     internal bool SuppressesZero { get; init; }
     internal bool AllowsPageNumber { get; init; }
+    internal bool UsesGroupSummary { get; init; }
     internal CrystalSavedFieldType? DisplayFieldType { get; init; }
     internal string? BindingError { get; init; }
 }

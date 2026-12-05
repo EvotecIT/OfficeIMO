@@ -52,4 +52,4 @@ internal abstract record ReportExpressionDefinition {
 }
 
 internal enum ReportComparisonOperator { Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual }
-internal enum ReportComparisonKind { Date, OrdinalText, Number, Boolean }
+internal enum ReportComparisonKind { Date, OrdinalText, Number, Boolean, Decimal }

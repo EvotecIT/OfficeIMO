@@ -4,14 +4,15 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDeclarativeFormula {
-    internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve) {
+    internal static CrystalDeclarativeFormula CompilePrint(CrystalPrintCondition condition, Func<string, ReferenceKind, Operand> resolve,
+        string? groupField = null) {
         CrystalSavedFieldType? currentField = condition.Property switch {
             CrystalPrintProperty.ObjectVisibility => CrystalSavedFieldType.Number,
             CrystalPrintProperty.DisplayString when condition.DisplayFieldType == CrystalSavedFieldType.String => CrystalSavedFieldType.String,
             _ => null
         };
         var parser = new Parser(condition.Name, condition.Source, resolve, condition.Property, currentField);
-        var result = parser.ReadPrintResult(condition.Property, condition.AllowsPageNumber);
+        var result = parser.ReadPrintResult(condition.Property, condition.AllowsPageNumber, groupField);
         return new CrystalDeclarativeFormula(condition.Source, result, parser.UsesCurrentField);
     }
 
@@ -26,10 +27,10 @@ internal sealed partial class CrystalDeclarativeFormula {
             return _resolve("Sum of " + input, ReferenceKind.ReportSummary);
         }
 
-        internal Operand ReadPrintResult(CrystalPrintProperty property, bool allowsPageNumber) {
+        internal Operand ReadPrintResult(CrystalPrintProperty property, bool allowsPageNumber, string? groupField) {
             Operand result = property switch {
                 CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility => ReadBoolean(),
-                CrystalPrintProperty.FontColor => ReadTextColor(),
+                CrystalPrintProperty.FontColor => ReadTextColor(groupField),
                 CrystalPrintProperty.SectionBackgroundColor => ReadSectionBackground(),
                 CrystalPrintProperty.DisplayString => ReadValue(0),
                 _ => throw _tokens.Unsupported(_current.Offset, "The condition requires an unsupported print property.")
@@ -104,9 +105,9 @@ internal sealed partial class CrystalDeclarativeFormula {
                 (scope, token) => test.Evaluate(scope, token), test.Depth, test.PrintUsage, Definition: test.Definition);
         }
 
-        private Operand ReadTextColor() {
+        private Operand ReadTextColor(string? groupField) {
             Expect(TokenKind.Word, "If");
-            var test = ReadCondition(1);
+            var test = groupField is null ? ReadCondition(1) : ReadGroupCurrencyComparison(groupField);
             Expect(TokenKind.Word, "Then");
             int positive = ReadColor();
             Expect(TokenKind.Word, "Else");
@@ -120,6 +121,25 @@ internal sealed partial class CrystalDeclarativeFormula {
                 false => negative,
                 _ => null
             };
+        }
+
+        private Condition ReadGroupCurrencyComparison(string groupField) {
+            Expect(TokenKind.Word, "Sum");
+            Expect(TokenKind.Symbol, "(");
+            string input = Read(TokenKind.Field);
+            Expect(TokenKind.Symbol, ",");
+            Require(string.Equals(Read(TokenKind.Field), groupField, StringComparison.OrdinalIgnoreCase),
+                "The sum does not reference its declared group field.");
+            Expect(TokenKind.Symbol, ")");
+            var sum = _resolve("Sum of " + input, ReferenceKind.ReportSummary);
+            Expect(TokenKind.Symbol, "<");
+            int threshold = ReadInteger();
+            const ReportComparisonOperator operation = ReportComparisonOperator.LessThan;
+            var limit = new Operand(CrystalSavedFieldType.Currency, false, (_, _) => (decimal)threshold,
+                Definition: new ReportExpressionDefinition.IntegerLiteral(threshold));
+            return new Condition(false, (scope, token) => EvaluateComparison(sum, limit, operation, scope, token),
+                1, PrintFields.None, new ReportExpressionDefinition.Comparison(sum.Definition!, limit.Definition!,
+                    operation, ReportComparisonKind.Decimal));
         }
 
         private int ReadColor() => Read(TokenKind.Word).ToUpperInvariant() switch {
