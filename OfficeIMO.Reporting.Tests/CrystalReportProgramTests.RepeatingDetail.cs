@@ -9,6 +9,8 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    private const string CompoundDetailVisibility = "{Items.Label} = 'Second' OR ({Items.Label} = 'Separate' AND {Items.Tail} = 'Stop')";
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -158,10 +160,12 @@ public sealed partial class CrystalReportProgramTests {
         static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(item => item.Value);
     }
 
-    [Fact]
-    public void RdlRetainsFixedPageHeaderSpaceWhenTheFirstRecordHidesASection() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RdlRetainsFixedPageHeaderSpaceWhenTheFirstRecordHidesASection(bool memoAlias) {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, multiplePageRecords: true,
-            conditionalPageHeader: true);
+            conditionalPageHeader: true, memoAlias: memoAlias);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Code", typeof(double));
@@ -215,6 +219,53 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void RdlDetailSectionVisibilityPreservesCrystalShortCircuitAndNullFallback() {
+        using var source = RepeatingDetailsReport(suppressSecondSection: true, compoundDetail: CompoundDetailVisibility);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Filter", typeof(string));
+        rows.Columns.Add("Items.Tail", typeof(string));
+        rows.Rows.Add(100d, "Second", "Use", DBNull.Value);
+        rows.Rows.Add(90d, "Visible A", "Use", DBNull.Value);
+        rows.Rows.Add(80d, DBNull.Value, "Use", "Stop");
+        rows.Rows.Add(70d, "Separate", "Use", "Stop");
+        rows.Rows.Add(60d, "Separate", "Use", "Pass");
+        rows.Rows.Add(50d, "Separate", "Use", DBNull.Value);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 11d);
+        var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Equal(new[] { "90.00", "60.00" }, native.Pages.SelectMany(page => page.Items.OfType<PlacedReportText>())
+            .Select(item => item.Value).Where(value => value.EndsWith(".00", StringComparison.Ordinal)));
+
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var hidden = Assert.Single(xml.Descendants(ns + "TablixMember").Elements(ns + "Visibility").Elements(ns + "Hidden")).Value;
+        Assert.Contains("Fields!Items_Label.Value", hidden);
+        Assert.Contains("Fields!Items_Tail.Value", hidden);
+    }
+
+    [Fact]
+    public void RdlRejectsOversizedCrystalSectionVisibilityBeforeReplacingOutput() {
+        string literal = new('"', 33_000);
+        using var source = RepeatingDetailsReport(suppressSecondSection: true,
+            compoundDetail: $"{{Items.Label}} = '{literal}' OR {{Items.Tail}} = 'Stop'");
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        string destination = Path.GetTempFileName();
+        try {
+            File.WriteAllText(destination, "existing");
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_LIMIT");
+            Assert.Equal("existing", File.ReadAllText(destination));
+        } finally {
+            File.Delete(destination);
+        }
+    }
+
+    [Fact]
     public void SuppressedDetailDoesNotSupplyThePreviousPagesLastRecord() {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, recordFooter: true);
         var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
@@ -245,14 +296,17 @@ public sealed partial class CrystalReportProgramTests {
 
     private static MemoryStream RepeatingDetailsReport(bool suppressSecondSection, bool recordFooter = false,
         bool keepDetailsTogether = false, bool singlePageRecord = false, bool multiplePageRecords = false, bool neverSuppress = false,
-        bool conditionalPageHeader = false) {
+        bool conditionalPageHeader = false, bool memoAlias = false, string? compoundDetail = null) {
         byte[] selectionFlags = new byte[19];
         selectionFlags[2] = selectionFlags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 2), flags: selectionFlags);
         byte[] formulas = [
             .. Calculated("Note", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
-            .. (conditionalPageHeader ? PrintCondition("Section_Visibility", 22, "{Items.Tail} = 'Hide'",
+            .. (memoAlias ? PrintCondition("Section_Visibility", 22, "{@Tail} = 'Hide'", [Reference("@Tail", 1, 9)], 1, 9)
+                : compoundDetail is not null ? PrintCondition("Section_Visibility", 22, compoundDetail,
+                    [Reference("Items.Label", 0, 1), Reference("Items.Tail", 0, 3)], 1)
+                : conditionalPageHeader ? PrintCondition("Section_Visibility", 22, "{Items.Tail} = 'Hide'",
                     [Reference("Items.Tail", 0, 3)], 1)
                 : neverSuppress ? PrintCondition("Section_Visibility", 22, "False", [])
                 : PrintCondition("Section_Visibility", 22, "{@Note} = 'Second'", [Reference("@Note", 1, 7)], 1, 9)),
@@ -261,7 +315,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         byte[] definition = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number,
                 extraFields: [.. Field("Filter", CrystalSavedFieldType.String),
-                    .. (multiplePageRecords ? Field("Tail", CrystalSavedFieldType.String) : [])],
+                    .. (multiplePageRecords || compoundDetail is not null ? Field("Tail", memoAlias ? CrystalSavedFieldType.Memo : CrystalSavedFieldType.String) : [])],
                 extraFormulas: formulas, recordSelection: selection),
             .. Sort("Items.Code", 0, direction: 1),
             .. RecordScopedPageLayout(headerName: "@Note", headerIndex: 7, includeReportFooter: false,

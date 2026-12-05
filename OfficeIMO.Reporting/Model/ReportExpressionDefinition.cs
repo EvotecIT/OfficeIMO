@@ -12,6 +12,8 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record BooleanLiteral(bool Value) : ReportExpressionDefinition;
     internal sealed record Comparison(ReportExpressionDefinition Left, ReportExpressionDefinition Right,
         ReportComparisonOperator Operator, ReportComparisonKind Kind) : ReportExpressionDefinition;
+    internal sealed record LogicalCondition(IReadOnlyList<ReportExpressionDefinition> Terms, bool StopOn)
+        : ReportExpressionDefinition;
     internal sealed record ConditionalColor(Comparison Condition, int TrueRgb, int FalseRgb) : ReportExpressionDefinition;
     internal sealed record ColorLiteral(int Rgb) : ReportExpressionDefinition;
     internal sealed record RecordNumberColor(int Divisor, int Remainder, bool Negate, int TrueRgb, int FalseRgb)

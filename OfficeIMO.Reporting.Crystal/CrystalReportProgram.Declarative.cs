@@ -425,7 +425,7 @@ internal sealed partial class CrystalReportProgram {
                     IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
                     Definition: field.Type switch {
                         CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => new ReportExpressionDefinition.Field(field.Name),
-                        CrystalSavedFieldType.String or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime =>
+                        CrystalSavedFieldType.String or CrystalSavedFieldType.Memo or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime =>
                             new ReportExpressionDefinition.FormulaField(field.Name),
                         _ => null
                     }, IsDatabaseField: true);

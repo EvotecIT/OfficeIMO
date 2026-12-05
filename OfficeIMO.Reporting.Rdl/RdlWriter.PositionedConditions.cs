@@ -5,6 +5,9 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
+    // Leave room for the renderer's generated code around a single Visual Basic source line.
+    private const int MaxSectionVisibilityExpressionLength = 60_000;
+
     private static bool MaySuppressSection(ReportPositionedBandItem band) => band.SectionSuppression?.Definition switch {
         ReportExpressionDefinition.BooleanLiteral value => value.Value,
         ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Boolean, Operator: ReportComparisonOperator.Equal,
@@ -25,10 +28,53 @@ internal sealed partial class RdlWriter {
             { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
                 "=" + WritePositionedComparison(comparison, binding, scope, location, fallback,
                     "True", "False", sectionVisibility: true),
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition condition } when scope == PositionedScope.Detail =>
+                WriteDetailSectionCondition(condition, binding, location, fallback),
             _ => throw UnsupportedSectionVisibility(location)
         };
-        return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", hidden));
+        return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", LimitSectionVisibilityExpression(hidden, location)));
     }
+
+    private string WriteDetailSectionCondition(ReportExpressionDefinition.LogicalCondition condition, PositionedBinding binding,
+        string location, string fallback) {
+        const string noResult = "CType(Nothing, Object)";
+        int remaining = 128;
+        string value = WriteResult(condition);
+        return $"=(Function(result As Object) If(IsNothing(result), {fallback}, CBool(result)))({value})";
+
+        string WriteResult(ReportExpressionDefinition operand) {
+            _token.ThrowIfCancellationRequested();
+            if (operand is ReportExpressionDefinition.Comparison comparison) {
+                string predicate = WritePositionedComparison(comparison, binding, PositionedScope.Detail, location, noResult,
+                    "CObj(True)", "CObj(False)", sectionVisibility: true, spendComparison: SpendCondition);
+                return LimitSectionVisibilityExpression(predicate, location);
+            }
+            if (operand is not ReportExpressionDefinition.LogicalCondition group) throw UnsupportedSectionVisibility(location);
+
+            SpendCondition();
+            string stop = group.StopOn ? "CObj(True)" : "CObj(False)";
+            string expression = WriteResult(group.Terms[group.Terms.Count - 1]);
+            for (int i = group.Terms.Count - 2; i >= 0; i--) {
+                string term = WriteResult(group.Terms[i]);
+                // Nothing terminates Crystal's evaluation. A conclusive operand skips all later operands.
+                string name = "term" + remaining.ToString(CultureInfo.InvariantCulture);
+                expression = LimitSectionVisibilityExpression(
+                    $"(Function({name} As Object) If(IsNothing({name}), {noResult}, If(System.Object.Equals({name}, {stop}), {stop}, {expression})))({term})",
+                    location);
+            }
+            return expression;
+        }
+
+        void SpendCondition() {
+            if (remaining-- == 0) throw ConditionLimit(location);
+        }
+    }
+
+    private static string LimitSectionVisibilityExpression(string expression, string location) =>
+        expression.Length <= MaxSectionVisibilityExpressionLength ? expression : throw ConditionLimit(location);
+
+    private static ReportException ConditionLimit(string location) =>
+        new("RDL_EXPORT_LIMIT", location, "The Crystal condition exceeds the RDL expression limit.");
 
     private XElement? PositionedTextVisibility(ReportTextItem text, XElement[] values, PositionedBinding binding,
         PositionedScope scope, string location) {
@@ -92,7 +138,8 @@ internal sealed partial class RdlWriter {
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,
-        PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse, bool sectionVisibility = false) {
+        PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse, bool sectionVisibility = false,
+        Action? spendComparison = null) {
         int remainingComparisons = 128;
         var nullableFields = new List<string>();
         string? pageRecordSource = null;
@@ -109,9 +156,8 @@ internal sealed partial class RdlWriter {
 
         string WritePredicate(ReportExpressionDefinition.Comparison condition) {
             _token.ThrowIfCancellationRequested();
-            if (remainingComparisons-- == 0) {
-                throw new ReportException("RDL_EXPORT_LIMIT", location, "The Crystal condition exceeds the RDL expression limit.");
-            }
+            if (spendComparison is not null) spendComparison();
+            else if (remainingComparisons-- == 0) throw ConditionLimit(location);
             string left = WriteOperand(condition.Left, condition.Kind);
             string right = WriteOperand(condition.Right, condition.Kind);
             string operation = condition.Operator switch {

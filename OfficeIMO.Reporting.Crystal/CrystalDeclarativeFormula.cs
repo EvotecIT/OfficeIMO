@@ -335,8 +335,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private static Condition CombineConditions(IReadOnlyList<Condition> terms, bool stopOn) {
+            var definition = terms.All(term => term.Definition is not null)
+                ? new ReportExpressionDefinition.LogicalCondition(terms.Select(term => term.Definition!).ToArray(), stopOn)
+                : null;
             return new Condition(terms.Any(term => term.RequiresDetailRows), Evaluate, 1 + terms.Max(term => term.Depth),
-                terms.Aggregate(PrintFields.None, (usage, term) => usage | term.PrintUsage));
+                terms.Aggregate(PrintFields.None, (usage, term) => usage | term.PrintUsage), definition);
 
             bool? Evaluate(ReportScope scope, CancellationToken token) {
                 foreach (var term in terms) {
@@ -358,7 +361,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var left = ReadValue(depth);
             if (left.Type == CrystalSavedFieldType.Boolean && (_current.Kind != TokenKind.Symbol || _current.Text is ")" or ",")) {
                 var test = left.Definition switch {
-                    ReportExpressionDefinition.Comparison predicate => predicate,
+                    ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition => left.Definition,
                     { } operand => new ReportExpressionDefinition.Comparison(operand, new ReportExpressionDefinition.BooleanLiteral(true),
                         ReportComparisonOperator.Equal, ReportComparisonKind.Boolean),
                     _ => null
@@ -495,7 +498,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     }
 
     private sealed record Condition(bool RequiresDetailRows, Func<ReportScope, CancellationToken, bool?> Evaluate,
-        int Depth, PrintFields PrintUsage, ReportExpressionDefinition.Comparison? Definition = null);
+        int Depth, PrintFields PrintUsage, ReportExpressionDefinition? Definition = null);
 
     private static bool? EvaluateComparison(Operand leftOperand, Operand rightOperand, ReportComparisonOperator operation,
         ReportScope scope, CancellationToken token) {
