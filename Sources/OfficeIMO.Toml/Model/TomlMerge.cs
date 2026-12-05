@@ -338,8 +338,10 @@ internal sealed class TomlMerge {
     private void Conflict(string path, TomlNode current, TomlNode incoming) {
         if (_options.MergePatch) return;
         string? location = current.IsSource ? current.Start.ToString() : null;
-        _diagnostics.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.TomlMergeKindConflict, OfficeDiagnosticSeverity.Warning,
+        var diagnostic = new OfficeDiagnostic(OfficeDiagnosticCodes.TomlMergeKindConflict, OfficeDiagnosticSeverity.Warning,
             "The overlay replaces " + TomlNode.Describe(current.Kind) + " at '" + path + "' with " + TomlNode.Describe(incoming.Kind) + ".",
-            location, "TOML"));
+            location, "TOML");
+        _diagnostics.Add(diagnostic);
+        _document.AddDiagnostic(diagnostic);
     }
 }

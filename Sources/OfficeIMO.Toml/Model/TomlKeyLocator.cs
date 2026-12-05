@@ -41,6 +41,38 @@ internal static class TomlKeyLocator {
         }
     }
 
+    /// <summary>
+    /// Adds every source span that spells the key segment of <paramref name="node"/>: its own key/value pair, the
+    /// dotted keys of pairs below it in the same key, and the headers of all tables below it.
+    /// </summary>
+    public static void FindAll(TomlNode node, List<(int Start, int End)> spans) {
+        string source = node._document._source;
+        foreach (TomlNode spelling in node.Descendants()) {
+            if (!spelling.IsLoaded) continue;
+            int after = 0;
+            if (spelling.IsKeyValue) {
+                // A pair's key holds segments for the dotted tables above it up to its section, inline table or array.
+                TomlNode current = spelling;
+                bool spells = true;
+                while (!ReferenceEquals(current, node)) {
+                    if (current._parent is not TomlTable { _tableKind: TomlTableKind.Dotted } dotted) {
+                        spells = false;
+                        break;
+                    }
+                    after++;
+                    current = dotted;
+                }
+                if (spells && FindSegment(source, spelling._keyStart, after, out int start, out int end)) spans.Add((start, end));
+            } else if (spelling is TomlTable { _tableKind: TomlTableKind.Header or TomlTableKind.ArrayItem } table && table.IsSource) {
+                // A header holds the whole path from the root; a table of an array shares the array's segment.
+                for (TomlNode current = table; !ReferenceEquals(current, node); current = current._parent!) {
+                    if (current is not TomlTable { _tableKind: TomlTableKind.ArrayItem }) after++;
+                }
+                if (FindSegment(source, HeaderKeyStart(source, table._start), after, out int start, out int end)) spans.Add((start, end));
+            }
+        }
+    }
+
     private static TomlNode? FirstLoaded(TomlNode[] nodes, int count) {
         for (int i = 0; i < count; i++) {
             if (nodes[i].IsLoaded) return nodes[i];

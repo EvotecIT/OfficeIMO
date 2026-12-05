@@ -62,6 +62,7 @@ internal sealed class TomlRendering {
         }
         var rendering = new TomlRendering(document);
         rendering.Visit(document._root);
+        rendering.RenameKeys();
         rendering._edits.Sort((a, b) => a.Start != b.Start ? a.Start.CompareTo(b.Start) : a.End != b.End ? a.End.CompareTo(b.End)
             : a.Rank != b.Rank ? a.Rank.CompareTo(b.Rank) : a.Sequence.CompareTo(b.Sequence));
         int cursor = 0;
@@ -84,6 +85,33 @@ internal sealed class TomlRendering {
             segments[segments.Count - 1] = new TomlTextSegment(source, last.Start, end - last.Start);
         }
         return segments;
+    }
+
+    /// <summary>
+    /// Rewrites the source spellings of renamed keys still in the document. Spellings inside text another edit replaces
+    /// or deletes are dropped by the merge of edits; that text is written from the model with the new key.
+    /// </summary>
+    private void RenameKeys() {
+        if (_document._renamedKeys is null) return;
+        var spans = new List<(int Start, int End)>();
+        foreach (TomlNode node in _document._renamedKeys) {
+            if (!IsAttached(node)) continue;
+            var key = new StringBuilder();
+            TomlFormatter.AppendKey(key, node._key!);
+            string text = key.ToString();
+            spans.Clear();
+            TomlKeyLocator.FindAll(node, spans);
+            foreach ((int start, int end) in spans) Replace(start, end, text);
+        }
+    }
+
+    private bool IsAttached(TomlNode node) {
+        TomlNode current = node;
+        while (true) {
+            if ((current._state & TomlNodeState.Detached) != 0) return false;
+            if (current._parent is null) return ReferenceEquals(current, _document._root);
+            current = current._parent;
+        }
     }
 
     private bool DeletedToEnd() {

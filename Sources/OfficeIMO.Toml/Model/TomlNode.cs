@@ -15,7 +15,9 @@ internal enum TomlNodeState : byte {
     /// <summary>The inline table is complete; nothing outside its braces may add to it (load-time rule).</summary>
     Sealed = 16,
     /// <summary>A loaded implicit or dotted table or array of tables: it has no span of its own but its contents have text.</summary>
-    Loaded = 32
+    Loaded = 32,
+    /// <summary>The node's key was renamed; saving rewrites every source spelling of it.</summary>
+    KeyRenamed = 64
 }
 
 /// <summary>
@@ -215,6 +217,45 @@ public abstract class TomlNode {
     /// <exception cref="ArgumentNullException"><paramref name="query"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="query"/> is malformed.</exception>
     public IReadOnlyList<TomlQueryMatch> Query(string query) => TomlQuery.Query(this, query);
+
+    /// <summary>
+    /// Returns the path of this node from the document root, in the grammar <see cref="Select"/> reads; the root table
+    /// has the empty path. Keys that are not bare keys use the <c>["key"]</c> form.
+    /// </summary>
+    public string GetPath() => TomlSerializationErrors.PathOf(this);
+
+    /// <summary>
+    /// Enumerates this node and every node below it, depth first in document order: each table's values in key order,
+    /// each array's items and each array of tables' tables.
+    /// </summary>
+    public IEnumerable<TomlNode> Descendants() {
+        var stack = new Stack<TomlNode>();
+        stack.Push(this);
+        var children = new List<TomlNode>();
+        while (stack.Count > 0) {
+            TomlNode node = stack.Pop();
+            yield return node;
+            children.Clear();
+            switch (node) {
+                case TomlTable table:
+                    foreach (KeyValuePair<string, TomlNode> entry in table) children.Add(entry.Value);
+                    break;
+                case TomlArray array:
+                    foreach (TomlNode item in array) children.Add(item);
+                    break;
+                case TomlTableArray tables:
+                    foreach (TomlTable item in tables) children.Add(item);
+                    break;
+            }
+            for (int i = children.Count - 1; i >= 0; i--) stack.Push(children[i]);
+        }
+    }
+
+    /// <summary>
+    /// Gets whether editing changed this node or anything inside it since load. Nodes created by editing are always
+    /// modified; saving rewrites only modified nodes and copies the rest of the source unchanged.
+    /// </summary>
+    public bool IsModified => !IsLoaded || (_state & (TomlNodeState.Dirty | TomlNodeState.Changed | TomlNodeState.CommentChanged | TomlNodeState.KeyRenamed)) != 0;
 
     /// <summary>
     /// Gets the comments on the lines directly above the node (no blank line between), in source order, as the text after
