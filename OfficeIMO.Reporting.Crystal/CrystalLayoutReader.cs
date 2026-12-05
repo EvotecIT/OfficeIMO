@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly bool _subreport;
+    private readonly CrystalFooterSubreports? _footerSubreports;
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private readonly Dictionary<ushort, int> _authoredBandCounts = new();
     private readonly Dictionary<(ushort Type, int Index), int> _inBandDrawingAnchors = new();
@@ -42,7 +43,8 @@ internal sealed partial class CrystalLayoutReader {
     private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport) {
+        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token, bool subreport,
+        CrystalFooterSubreports? footerSubreports) {
         _fields = fields;
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
@@ -56,13 +58,15 @@ internal sealed partial class CrystalLayoutReader {
         _limits = limits;
         _token = token;
         _subreport = subreport;
+        _footerSubreports = footerSubreports;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
         CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false) =>
-        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport)
+        CancellationToken cancellationToken, bool usePortablePrinterFonts = false, bool subreport = false,
+        CrystalFooterSubreports? footerSubreports = null) =>
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, footerSubreports)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts) {
@@ -164,7 +168,10 @@ internal sealed partial class CrystalLayoutReader {
         // The default printer may round the paper rectangle inward from the authored content edge.
         double rightMarginOverlap = Points(Math.Min(margins[1], printer?.RightMarginOverlapTwips ?? 0));
         ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]) + rightMarginOverlap);
-        if (_crossTabs.Count != 0) return MakeCrossTabLayout(width, height, margins, rightMarginOverlap);
+        if (_crossTabs.Count != 0) {
+            Require(_footerSubreports is null, "Combined cross-tab and linked footer layout");
+            return MakeCrossTabLayout(width, height, margins, rightMarginOverlap);
+        }
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
         if (_spanningBoxes.Count != 0) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
@@ -216,7 +223,9 @@ internal sealed partial class CrystalLayoutReader {
             RightMarginOverlap = rightMarginOverlap
         };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
-            new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
+            new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters) {
+            FooterSubreports = _footerSubreports?.Compile(section, _dataset, _token)
+        };
     }
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>

@@ -82,7 +82,8 @@ public sealed partial class CrystalReportProgramTests {
         byte pageFooterPool = 1, int pageFooterIndex = 11, byte[]? reportHeaderExtra = null, bool conditionalPageHeader = true,
         byte[]? pageHeaderObject = null, bool includeReportFooter = true, bool emptyReportHeader = false,
         byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null,
-        int detailHeight = 500, byte[]? detailObject = null, byte[]? reportFooterObject = null) {
+        int detailHeight = 500, byte[]? detailObject = null, byte[]? reportFooterObject = null,
+        byte[]? nativeReportFooter = null, bool includePageHeader = true) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false) => Record(0x00ff,
@@ -123,14 +124,17 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 background: reportHeaderExtra) : emptyReportHeader ? Area(2, 0x008d, 0, []) : Area(2)),
-            .. (suppressedReportFooter is not null ? Area(2, 0x008f, reportFooterHeight, suppressedReportFooter, suppressed: true)
+            .. (nativeReportFooter is not null ? [.. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. Format(2),
+                    .. nativeReportFooter, .. Record(0x008b)]
+                : suppressedReportFooter is not null ? Area(2, 0x008f, reportFooterHeight, suppressedReportFooter, suppressed: true)
                 : includeReportFooter ? Area(2, 0x008f, reportFooterHeight,
                     reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture)) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
-            .. Area(1, 0x0091, 400, pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
+            .. (includePageHeader ? Area(1, 0x0091, 400,
+                pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 conditional: conditionalPageHeader && !numericFurniture && pageHeaderBackground is null && pageHeaderObject is null,
-                background: pageHeaderBackground),
+                background: pageHeaderBackground) : Area(1)),
             .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
                 conditional: conditionalPageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),

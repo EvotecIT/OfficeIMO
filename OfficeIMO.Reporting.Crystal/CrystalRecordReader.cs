@@ -20,6 +20,7 @@ internal sealed class CrystalRecordReader {
     }
 
     internal int Remaining => _end - _position;
+    internal int Position => _position;
 
     internal CrystalRecordReader ReadRecord(out ushort type, out ushort? schema) {
         if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)) {

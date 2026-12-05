@@ -10,6 +10,19 @@ internal static class CrystalSavedIndex {
     private const int RowsPerBatch = 1000;
     private static readonly UnicodeEncoding StrictUtf16 = new(bigEndian: false, byteOrderMark: false, throwOnInvalidBytes: true);
 
+    internal static int ReserveDecodedBytes(CrystalSavedIndexCatalog catalog, int bytesAlreadyDecoded,
+        int maxResourceBytes, CancellationToken token) {
+        int remaining = maxResourceBytes - bytesAlreadyDecoded;
+        int initial = remaining;
+        foreach (var batch in catalog.Batches) {
+            token.ThrowIfCancellationRequested();
+            long length = DecodedBatchLength(batch);
+            if (length > remaining) throw ResourceLimit(maxResourceBytes);
+            remaining -= (int)length;
+        }
+        return initial - remaining;
+    }
+
     internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[] formatKey,
         OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken) {
         var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
@@ -25,10 +38,10 @@ internal static class CrystalSavedIndex {
             for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var batch = catalog.Batches[batchOrdinal];
-                int headerLength = 18 + 2 * batch.Rows;
-                long logicalLength = headerLength + (long)batch.Rows * batch.Width;
+                int headerLength = BatchHeaderLength(batch);
+                long logicalLength = DecodedBatchLength(batch);
                 if (logicalLength > remainingBytes) {
-                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxResourceBytes), limits.MaxResourceBytes);
+                    throw ResourceLimit(limits.MaxResourceBytes);
                 }
 
                 var iv = new byte[16];
@@ -71,6 +84,13 @@ internal static class CrystalSavedIndex {
             throw;
         }
     }
+
+    private static int BatchHeaderLength(CrystalSavedIndexCatalog.Batch batch) => 18 + 2 * batch.Rows;
+
+    private static long DecodedBatchLength(CrystalSavedIndexCatalog.Batch batch) => BatchHeaderLength(batch) + (long)batch.Rows * batch.Width;
+
+    private static OfficeInspectionResourceLimitException ResourceLimit(int maximum) =>
+        new("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxResourceBytes), maximum);
 
     private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog, CrystalSavedIndexCatalog.Batch batch) {
         var layout = new (CrystalSavedFieldType, int, int)[catalog.Fields.Count];
