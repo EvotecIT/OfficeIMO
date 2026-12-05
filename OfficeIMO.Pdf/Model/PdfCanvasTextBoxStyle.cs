@@ -27,6 +27,8 @@ public sealed class PdfCanvasTextBoxStyle {
     internal double TextTopInset { get; set; }
     // Reserves space before the text origin while preserving the original text clip.
     internal double TextLeftInset { get; set; }
+    // Keeps the painted right edge of composed lines inside the text clip.
+    internal bool FitRightAlignedInk { get; set; }
 
     /// <summary>Background fill color. Set to null for a transparent text box.</summary>
     public global::OfficeIMO.OfficeColor? Background { get; set; } = global::OfficeIMO.OfficeColor.White;
@@ -208,6 +210,7 @@ public sealed class PdfCanvasTextBoxStyle {
             LineSpacing = LineSpacing,
             TextTopInset = TextTopInset,
             TextLeftInset = TextLeftInset,
+            FitRightAlignedInk = FitRightAlignedInk,
             Font = Font
         };
     }

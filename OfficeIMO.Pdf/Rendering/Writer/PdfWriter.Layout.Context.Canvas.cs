@@ -516,6 +516,9 @@ internal static partial class PdfWriter {
             var prepared = PrepareCanvasTextBoxText(item.Runs, item.Width, style, currentOpts, cancellationToken);
             double textWidth = prepared.TextWidth;
             double lineWidth = textWidth - style.TextLeftInset;
+            var lineWidths = style.FitRightAlignedInk && style.Align == OfficeAlignment.Right
+                ? MeasureRightAlignedCanvasWidths(prepared.Lines, lineWidth, currentOpts, cancellationToken)
+                : null;
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
@@ -540,7 +543,7 @@ internal static partial class PdfWriter {
 
                 ReportRichPaintDiagnostics(PaintDiagnosticCodes.CanvasTextBox, "PdfCanvasTextBox", blockText, prepared.Lines, prepared.LineHeights,
                     FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset), size, leading, lineX, lineWidth,
-                    new TableCellContentFrame(textX, textTopY, textWidth, textHeight), baselineFont: baseFont,
+                    new TableCellContentFrame(textX, textTopY, textWidth, textHeight), widths: lineWidths, baselineFont: baseFont,
                     localTransform: CreateCanvasRotationTransform(item.X, bottomY, item.Width, item.Height, item.RotationAngle));
                 var annotations = rotated ? new System.Collections.Generic.List<LinkAnnotation>() : currentPage!.Annotations;
                 int? markedContentId = _suppressCanvasAccessibilityWrappers ? null : RegisterTextStructureElement("P", _canvasStructureParentElement);
@@ -563,6 +566,7 @@ internal static partial class PdfWriter {
                     structureType: _suppressCanvasAccessibilityWrappers ? null : "P",
                     markedContentId: markedContentId,
                     structurePage: _suppressCanvasStructureRegistration ? null : currentPage,
+                    lineWidths: lineWidths,
                     suppressActualText: _suppressCanvasActualTextChildren,
                     baselineFont: baseFont, fontPage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 MarkRichFonts(item.Runs);

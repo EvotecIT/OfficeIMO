@@ -7,6 +7,24 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportPdfLayoutTests {
     [Theory]
+    [InlineData("375.00", 63.3)]
+    [InlineData("f1", 6.7)]
+    public void RightAlignedItalicReportTextKeepsItsInkInsideWithoutChangingTheLine(string text, double width) {
+        var amount = new ReportTextItem(new ReportRectangle(0, 0, width, 10.5), [new Literal(text)], 8,
+            ReportTextAlignment.Right, appearance: new ReportTextAppearance(Italic: true, TextRgb: 0,
+                BackgroundRgb: null, Frame: false, Shadow: false));
+        var section = new ReportSection(200, 80, 5, 5, 5, 5, 10.5, [amount], UseStandardFontMetrics: true);
+        var report = new ReportDefinition("RightAlignedAmount", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        using var output = new MemoryStream();
+
+        result.SaveAsPdf(output);
+
+        using var document = PdfDocument.Load(output.ToArray());
+        Assert.Equal(text, document.ExtractText().Trim());
+    }
+
+    [Theory]
     [InlineData("jewel green", 66)]
     [InlineData("deep burgundy", 66)]
     [InlineData("Copenhagen Sports and Cycle", 127.7)]

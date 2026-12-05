@@ -78,6 +78,33 @@ internal static partial class PdfWriter {
 
     private static bool IsFiniteCanvasMeasurement(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
+    private static double[] MeasureRightAlignedCanvasWidths(IReadOnlyList<List<RichSeg>> lines, double width,
+        PdfCreateOptions options, CancellationToken token) {
+        var widths = new double[lines.Count];
+        var fontCache = new Dictionary<byte[], IOfficeBoundedFontProgram>();
+        for (int i = 0; i < lines.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            widths[i] = width;
+            double advance = 0D, paintRight = 0D;
+            try {
+                foreach (var segment in lines[i]) {
+                    if (segment.LeadingSpace) advance += segment.LeadingAdvance;
+                    var paint = GetGlyphPaintBounds(segment, segment.Text, advance, 0D, options, fontCache, cancellationToken: token);
+                    if (paint is { } bounds) paintRight = Math.Max(paintRight, bounds.Right);
+                    advance += GetRichSegmentWidth(segment);
+                }
+            } catch (NotSupportedException) {
+                // The normal paint check still diagnoses lines whose glyphs could not be measured.
+                continue;
+            }
+            double overhang = paintRight - advance;
+            if (overhang > 0D && width > advance) {
+                widths[i] = Math.Max(advance, width - overhang - .02D);
+            }
+        }
+        return widths;
+    }
+
     private static double GetCanvasTextBoxVerticalOffset(PdfCanvasTextBoxStyle style, double boxHeight, double contentHeight) {
         double unusedHeight = Math.Max(0D, boxHeight - contentHeight - style.TextTopInset);
         return style.VerticalAlign switch {

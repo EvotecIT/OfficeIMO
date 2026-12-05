@@ -125,6 +125,7 @@ public static partial class ReportPdfExtensions {
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
                                 TextLeftInset = textLeftInset,
+                                FitRightAlignedInk = useSubstituteMetrics && item.Appearance.Italic,
                                 LineHeight = page.UseStandardFontMetrics
                                     ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
