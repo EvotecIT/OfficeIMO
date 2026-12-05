@@ -9,7 +9,7 @@ namespace OfficeIMO.Toml;
 /// collection by a finishing function. A non-empty collection of tables is written as <c>[[key]]</c> sections; any other
 /// collection, and every collection inside an array or inline table, as an array.
 /// </summary>
-internal sealed class TomlCollectionConverter<TCollection, TElement> : TomlConverter<TCollection> where TCollection : IEnumerable<TElement> {
+internal sealed class TomlCollectionConverter<TCollection, TElement> : TomlCodec<TCollection> where TCollection : IEnumerable<TElement> {
     private readonly Func<List<TElement>, TCollection> _finish;
     private readonly bool _listIsResult;
     private TomlTypeInfo<TElement>? _element;
@@ -87,7 +87,7 @@ internal sealed class TomlCollectionConverter<TCollection, TElement> : TomlConve
 /// finishing function. Keys are strings, or scalars read from and written as their text. A value that is a table is
 /// written as a <c>[key]</c> section after the other entries, unless the dictionary is inline.
 /// </summary>
-internal sealed class TomlDictionaryConverter<TDictionary, TKey, TValue> : TomlConverter<TDictionary>
+internal sealed class TomlDictionaryConverter<TDictionary, TKey, TValue> : TomlCodec<TDictionary>
     where TDictionary : IEnumerable<KeyValuePair<TKey, TValue>>
     where TKey : notnull {
     private readonly Func<Dictionary<TKey, TValue>, TDictionary> _finish;

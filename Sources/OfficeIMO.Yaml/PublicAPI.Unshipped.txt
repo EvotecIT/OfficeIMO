@@ -381,3 +381,14 @@ static OfficeIMO.Yaml.YamlSequenceFluent.LeadingComment(this OfficeIMO.Yaml.Yaml
 static OfficeIMO.Yaml.YamlSequenceFluent.SpaceBefore(this OfficeIMO.Yaml.YamlSequence! yamlSequence, bool value = true) -> OfficeIMO.Yaml.YamlSequence!
 static OfficeIMO.Yaml.YamlSequenceFluent.Tag(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? tag) -> OfficeIMO.Yaml.YamlSequence!
 static OfficeIMO.Yaml.YamlSequenceFluent.TrailingComment(this OfficeIMO.Yaml.YamlSequence! yamlSequence, string? text) -> OfficeIMO.Yaml.YamlSequence!
+OfficeIMO.Yaml.YamlConverter
+OfficeIMO.Yaml.YamlConverter<T>
+OfficeIMO.Yaml.YamlConverter<T>.YamlConverter() -> void
+OfficeIMO.Yaml.YamlSerializerOptions.Converters.get -> System.Collections.Generic.IList<OfficeIMO.Yaml.YamlConverter!>!
+OfficeIMO.Yaml.YamlSerializerOptions.UnmappedMemberHandling.get -> OfficeIMO.OfficeUnmappedMemberHandling
+OfficeIMO.Yaml.YamlSerializerOptions.UnmappedMemberHandling.set -> void
+abstract OfficeIMO.Yaml.YamlConverter.Type.get -> System.Type!
+abstract OfficeIMO.Yaml.YamlConverter<T>.Read(OfficeIMO.Yaml.YamlNode! node, OfficeIMO.Yaml.YamlSerializerOptions! options) -> T
+abstract OfficeIMO.Yaml.YamlConverter<T>.Write(OfficeIMO.Yaml.YamlWriter! writer, T value, OfficeIMO.Yaml.YamlSerializerOptions! options) -> void
+const OfficeIMO.Yaml.YamlErrorCodes.UnmappedMember = "Yaml.Serialization.UnmappedMember" -> string!
+override sealed OfficeIMO.Yaml.YamlConverter<T>.Type.get -> System.Type!

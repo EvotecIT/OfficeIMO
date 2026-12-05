@@ -136,6 +136,8 @@ public static class YamlErrorCodes {
     public const string TypeMismatch = "Yaml.Serialization.TypeMismatch";
     /// <summary>A mapping read by <see cref="YamlSerializer"/> lacks a key for a required member or constructor parameter.</summary>
     public const string MissingRequiredMember = "Yaml.Serialization.MissingRequiredMember";
+    /// <summary>A key no property of the target type reads, when <see cref="YamlSerializerOptions.UnmappedMemberHandling"/> disallows them.</summary>
+    public const string UnmappedMember = "Yaml.Serialization.UnmappedMember";
     /// <summary>A polymorphic value has no discriminator its type accepts, or one that no derived type registers.</summary>
     public const string UnknownDiscriminator = "Yaml.Serialization.UnknownDiscriminator";
     /// <summary>

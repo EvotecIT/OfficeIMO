@@ -87,6 +87,14 @@ public sealed class OfficePolymorphicAttribute : Attribute {
     public string? DiscriminatorPropertyName { get; set; }
 }
 
+/// <summary>What a serializer does with a key in the input that no property of the target type reads.</summary>
+public enum OfficeUnmappedMemberHandling : byte {
+    /// <summary>The key and its value are skipped.</summary>
+    Skip = 0,
+    /// <summary>Reading fails with an error that names the key and where it is.</summary>
+    Disallow
+}
+
 /// <summary>When a property is left out of the output a serializer writes.</summary>
 public enum OfficeIgnoreCondition : byte {
     /// <summary>The property is always written.</summary>

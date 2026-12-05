@@ -14,8 +14,10 @@ public interface IYamlTypeInfoResolver {
 /// </summary>
 public sealed class YamlSerializerOptions {
     private readonly ConcurrentDictionary<Type, YamlTypeInfo> _cache = new ConcurrentDictionary<Type, YamlTypeInfo>();
+    private readonly OfficeIMO.Core.Internal.OfficeOptionList<YamlConverter> _converters;
     private OfficeNamingPolicy? _namingPolicy;
     private OfficeIgnoreCondition _defaultIgnoreCondition;
+    private OfficeUnmappedMemberHandling _unmappedMemberHandling;
     private YamlReferenceHandling _referenceHandling;
     private bool _copyAliases;
     private YamlReaderOptions? _readerOptions;
@@ -26,15 +28,18 @@ public sealed class YamlSerializerOptions {
 
     /// <summary>Creates options with the defaults.</summary>
     public YamlSerializerOptions() {
+        _converters = new OfficeIMO.Core.Internal.OfficeOptionList<YamlConverter>(() => _readOnly, ReadOnlyMessage);
     }
 
     /// <summary>Creates a writable copy of <paramref name="options"/>, including its resolver.</summary>
     public YamlSerializerOptions(YamlSerializerOptions options) {
         if (options is null) throw new ArgumentNullException(nameof(options));
+        _converters = new OfficeIMO.Core.Internal.OfficeOptionList<YamlConverter>(() => _readOnly, ReadOnlyMessage, options._converters);
         _namingPolicy = options._namingPolicy;
         _defaultIgnoreCondition = options._defaultIgnoreCondition;
         _referenceHandling = options._referenceHandling;
         _copyAliases = options._copyAliases;
+        _unmappedMemberHandling = options._unmappedMemberHandling;
         _readerOptions = options._readerOptions;
         _writerOptions = options._writerOptions;
         _resolver = options._resolver;
@@ -54,6 +59,32 @@ public sealed class YamlSerializerOptions {
         set {
             CheckWritable();
             _namingPolicy = value;
+        }
+    }
+
+    /// <summary>
+    /// Gets the converters that read and write their types in place of the built-in handling and the
+    /// <see cref="TypeInfoResolver"/>. The first converter for a type wins. The list cannot change once the options are in use.
+    /// </summary>
+    public IList<YamlConverter> Converters => _converters;
+
+    private YamlConverter? FindConverter(Type type) {
+        foreach (YamlConverter converter in _converters) {
+            if (converter.Type == type) return converter;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// Gets or sets what reading does with a key no property of the target type reads:
+    /// <see cref="OfficeUnmappedMemberHandling.Skip"/> (the default) or <see cref="OfficeUnmappedMemberHandling.Disallow"/>,
+    /// which fails with <see cref="YamlErrorCodes.UnmappedMember"/>. A polymorphic type's discriminator key is always read.
+    /// </summary>
+    public OfficeUnmappedMemberHandling UnmappedMemberHandling {
+        get => _unmappedMemberHandling;
+        set {
+            CheckWritable();
+            _unmappedMemberHandling = value;
         }
     }
 
@@ -143,7 +174,7 @@ public sealed class YamlSerializerOptions {
         if (type is null) throw new ArgumentNullException(nameof(type));
         if (_cache.TryGetValue(type, out YamlTypeInfo? info)) return info;
         _readOnly = true;
-        info = YamlMetadataServices.TryCreateBuiltIn(type, this);
+        info = FindConverter(type)?.CreateTypeInfo(this) ?? YamlMetadataServices.TryCreateBuiltIn(type, this);
         if (info is null) {
             IYamlTypeInfoResolver? resolver = _resolver ?? _reflectionResolver;
             info = resolver?.GetTypeInfo(type, this);
@@ -183,7 +214,9 @@ public sealed class YamlSerializerOptions {
         return new NotSupportedException("The metadata resolver does not support " + name + ".");
     }
 
+    private const string ReadOnlyMessage = "The options are read-only because they are in use; create a copy with new YamlSerializerOptions(options) to change them.";
+
     private void CheckWritable() {
-        if (_readOnly) throw new InvalidOperationException("The options are read-only because they are in use; create a copy with new YamlSerializerOptions(options) to change them.");
+        if (_readOnly) throw new InvalidOperationException(ReadOnlyMessage);
     }
 }

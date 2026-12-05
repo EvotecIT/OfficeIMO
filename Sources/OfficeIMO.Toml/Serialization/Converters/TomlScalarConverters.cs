@@ -71,7 +71,7 @@ internal static class TomlValueText {
 }
 
 /// <summary>A type written as one TOML value, read only from the value kinds that can hold it.</summary>
-internal abstract class TomlScalarConverter<T> : TomlConverter<T> {
+internal abstract class TomlScalarConverter<T> : TomlCodec<T> {
     public override T Read(TomlReadNode node, TomlReadState state) {
         if (node.IsValue && TryRead(node, out T result)) return result;
         throw TomlSerializationErrors.TypeMismatch(node, typeof(T), Detail(node));
@@ -427,7 +427,7 @@ internal sealed class TomlTimeSpanConverter : TomlScalarConverter<TimeSpan> {
 }
 
 /// <summary>A nullable value type: TOML has no null, so a present value is read and written as the underlying type.</summary>
-internal sealed class TomlNullableConverter<T> : TomlConverter<T?> where T : struct {
+internal sealed class TomlNullableConverter<T> : TomlCodec<T?> where T : struct {
     private TomlTypeInfo<T>? _underlying;
 
     public override TomlShape Shape => _underlying!.StaticShape;

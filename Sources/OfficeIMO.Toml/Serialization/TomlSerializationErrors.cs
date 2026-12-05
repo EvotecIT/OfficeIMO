@@ -20,6 +20,12 @@ internal static class TomlSerializationErrors {
         new TomlException(TomlErrorCodes.MissingRequiredMember,
             "The table for " + TypeName(type) + At(table) + " has no '" + key + "' key, which is required.", PositionOf(table));
 
+    public static TomlException UnmappedMember(TomlReadNode entry, Type type) {
+        TomlNode node = entry.Node;
+        return new TomlException(TomlErrorCodes.UnmappedMember,
+            "The table for " + TypeName(type) + " has the key '" + Shorten(node._key ?? string.Empty) + "'" + At(node) + ", which no property reads.", PositionOf(node));
+    }
+
     public static TomlException UnknownDiscriminator(TomlNode node, Type type, string? discriminator) =>
         new TomlException(TomlErrorCodes.UnknownDiscriminator,
             discriminator is null

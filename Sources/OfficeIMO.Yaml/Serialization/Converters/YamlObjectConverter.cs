@@ -2,8 +2,11 @@ namespace OfficeIMO.Yaml;
 
 /// <summary>Reads the entries of an object mapping after its start event, for a polymorphic base that consumed the start.</summary>
 internal interface IYamlObjectConverter {
-    /// <summary>Reads the remaining entries of a mapping whose start (and possibly some entries) the caller has read.</summary>
-    object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start);
+    /// <summary>
+    /// Reads the remaining entries of a mapping whose start (and possibly some entries) the caller has read.
+    /// <paramref name="discriminator"/> names a key the caller already read, which is skipped as a known key.
+    /// </summary>
+    object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start, string? discriminator);
 
     /// <summary>Gets whether the object has a property written under <paramref name="name"/>.</summary>
     bool HasProperty(string name);
@@ -18,7 +21,7 @@ internal interface IYamlObjectConverter {
 /// passes the bound ones to the constructor. Unknown keys are skipped. Merge keys (<c>&lt;&lt;</c>) set the properties
 /// the mapping does not set itself.
 /// </summary>
-internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConverter {
+internal sealed class YamlObjectConverter<T> : YamlCodec<T>, IYamlObjectConverter {
     private const byte Unset = 0;
     private const byte Merged = 1;
     private const byte Explicit = 2;
@@ -28,6 +31,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
     private readonly Func<YamlSerializerOptions, YamlPropertyInfo[]>? _propertyInitializer;
     private readonly Func<YamlParameterInfoValues[]>? _parameterInitializer;
     private YamlPropertyInfo[] _properties = Array.Empty<YamlPropertyInfo>();
+    private bool _disallowUnmapped;
     private YamlPropertyInfo[] _written = Array.Empty<YamlPropertyInfo>();
     private YamlParameterInfoValues[] _parameters = Array.Empty<YamlParameterInfoValues>();
     private Dictionary<string, int> _byName = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -56,6 +60,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
     private bool UsesArguments => _createWithArguments is not null;
 
     public override void Configure(YamlSerializerOptions options) {
+        _disallowUnmapped = options.UnmappedMemberHandling == OfficeUnmappedMemberHandling.Disallow;
         YamlPropertyInfo[] properties = _propertyInitializer?.Invoke(options) ?? Array.Empty<YamlPropertyInfo>();
         OfficeNamingPolicy? policy = options.PropertyNamingPolicy;
         var byName = new Dictionary<string, int>(properties.Length, StringComparer.Ordinal);
@@ -125,10 +130,10 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
 
     public override T Read(YamlEventCursor cursor, YamlReadState state) {
         if (cursor.TokenType != YamlTokenType.MappingStart) throw YamlSerializationErrors.TypeMismatch(cursor, state, typeof(T));
-        return (T)ReadBody(cursor, state, cursor.Position);
+        return (T)ReadBody(cursor, state, cursor.Position, null);
     }
 
-    public object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start) {
+    public object ReadBody(YamlEventCursor cursor, YamlReadState state, OfficeTextPosition start, string? discriminator) {
         if (!CanCreate) {
             throw new NotSupportedException("The type " + YamlSerializationErrors.TypeName(typeof(T))
                 + " cannot be created: it needs a public parameterless constructor, a single public constructor or one marked [OfficeConstructor].");
@@ -144,11 +149,11 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
                 owner = _create!()!;
                 if (state.Preserve && !typeof(T).IsValueType) state.TakePendingAnchor(owner);
                 int expected = 0;
-                ReadMembers(cursor, state, owner, null, flags, ref expected, merging: false);
+                ReadMembers(cursor, state, owner, null, flags, ref expected, merging: false, discriminator);
             } else {
                 var values = new object?[count];
                 int expected = 0;
-                ReadMembers(cursor, state, null, values, flags, ref expected, merging: false);
+                ReadMembers(cursor, state, null, values, flags, ref expected, merging: false, discriminator);
                 owner = Construct(values, flags);
             }
             if (_hasRequired) CheckRequired(state, flags, start);
@@ -179,7 +184,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
         }
     }
 
-    private void ReadMembers(YamlEventCursor cursor, YamlReadState state, object? owner, object?[]? values, Span<byte> flags, ref int expected, bool merging) {
+    private void ReadMembers(YamlEventCursor cursor, YamlReadState state, object? owner, object?[]? values, Span<byte> flags, ref int expected, bool merging, string? discriminator) {
         while (true) {
             if (!cursor.Read()) throw YamlSerializationErrors.UnexpectedEnd(cursor);
             YamlTokenType type = cursor.TokenType;
@@ -196,7 +201,11 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
                     continue;
                 }
                 index = Find(cursor, ref expected);
+                if (index < 0 && _disallowUnmapped && (discriminator is null || !cursor.ScalarSpan.SequenceEqual(discriminator.AsSpan()))) {
+                    throw YamlSerializationErrors.UnmappedMember(cursor.Position, state, typeof(T), cursor.GetString());
+                }
             } else {
+                if (_disallowUnmapped) throw YamlSerializationErrors.UnmappedMember(cursor.Position, state, typeof(T), null);
                 cursor.Skip();
             }
             if (!cursor.Read()) throw YamlSerializationErrors.UnexpectedEnd(cursor);
@@ -223,7 +232,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
         int expected = 0;
         if (cursor.TokenType == YamlTokenType.Alias) cursor.ExpandAlias();
         if (cursor.TokenType == YamlTokenType.MappingStart) {
-            ReadMembers(cursor, state, owner, values, flags, ref expected, merging: true);
+            ReadMembers(cursor, state, owner, values, flags, ref expected, merging: true, null);
             return;
         }
         if (cursor.TokenType != YamlTokenType.SequenceStart) throw YamlSerializationErrors.TypeMismatch(cursor, state, typeof(T), "a merge key needs a mapping or a sequence of mappings");
@@ -233,7 +242,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
             if (cursor.TokenType == YamlTokenType.Alias) cursor.ExpandAlias();
             if (cursor.TokenType != YamlTokenType.MappingStart) throw YamlSerializationErrors.TypeMismatch(cursor, state, typeof(T), "a merge key needs a mapping or a sequence of mappings");
             expected = 0;
-            ReadMembers(cursor, state, owner, values, flags, ref expected, merging: true);
+            ReadMembers(cursor, state, owner, values, flags, ref expected, merging: true, null);
         }
     }
 
@@ -272,7 +281,7 @@ internal sealed class YamlObjectConverter<T> : YamlConverter<T>, IYamlObjectConv
 /// members and its discriminator, as a local tag (<c>!cat</c>) or a first mapping entry. Reading creates only a
 /// registered derived type, chosen by its discriminator; without one, the base type itself when it can be created.
 /// </summary>
-internal sealed class YamlPolymorphicConverter<T> : YamlConverter<T> {
+internal sealed class YamlPolymorphicConverter<T> : YamlCodec<T> {
     private readonly YamlTypeInfo<T> _base;
     private readonly OfficeDerivedTypeAttribute[] _registrations;
     private readonly string? _propertyName;
@@ -383,7 +392,7 @@ internal sealed class YamlPolymorphicConverter<T> : YamlConverter<T> {
                 if (first) {
                     // The usual case: the discriminator comes first, so the rest is read straight from the input.
                     cursor.EndCapture(capture);
-                    return (T)Derived(cursor, state, discriminator).ReadBody(cursor, state, start);
+                    return (T)Derived(cursor, state, discriminator).ReadBody(cursor, state, start, null);
                 }
                 break;
             }
@@ -406,7 +415,7 @@ internal sealed class YamlPolymorphicConverter<T> : YamlConverter<T> {
         cursor.EndCapture(capture);
         IYamlObjectConverter derived = Derived(cursor, state, discriminator);
         cursor.Replay(capture);
-        return (T)derived.ReadBody(cursor, state, start);
+        return (T)derived.ReadBody(cursor, state, start, propertyName);
     }
 
     private IYamlObjectConverter Derived(YamlEventCursor cursor, YamlReadState state, string discriminator) {
