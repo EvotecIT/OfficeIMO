@@ -22,7 +22,14 @@ internal sealed partial class CrystalLayoutReader {
         Require(source.ReadInt32() == invocation.Subdocument, "Linked subdocument identifier");
 
         var (left, top) = ReadObjectPosition(records);
-        records.ReadRecord(0x00fd, Schema); // The linked-data reader validated the formatting and references.
+        var format = records.ReadRecord(0x00fd, Schema);
+        bool independent = invocation.Links.Count == 0;
+        if (independent) {
+            Require(CrystalSubreportReader.MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), invocation.Site.Band),
+                "Independent child object format");
+            ReadUnsetReferences(format, 14);
+            Require(format.Remaining == 0, "Independent child format boundary");
+        }
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         int verticalBorders = border.ReadUInt16();
@@ -33,12 +40,16 @@ internal sealed partial class CrystalLayoutReader {
         int color = border.ReadInt32();
         Require(color <= 0xffffff && border.ReadSignedInt32() == -1
             && border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Linked object border and fill");
+        if (independent) {
+            ReadUnsetReferences(wrapper, 11);
+            Require(wrapper.Remaining == 0, "Independent child border boundary");
+        }
 
-        // ReadLinkedData has validated every later record in this exact invocation span, including its closing tag.
+        // The invocation reader validated the remaining records and the closing tag within this span.
         int remaining = invocation.RecordSpan.Length - (records.Position - start);
         Require(remaining > 0 && remaining <= records.Remaining, "Linked object boundary");
         records.Skip(remaining);
-        BindRecordScope(bandType);
+        if (!independent) BindRecordScope(bandType);
         return new ReportSubreportItem(new ReportRectangle(left, top, width, height), invocation.Site) {
             TopRuleRgb = topBorder == 1 ? ToRgb(color) : null,
             BottomRuleRgb = bottomBorder == 1 ? ToRgb(color) : null

@@ -209,15 +209,15 @@ RdlReport.Save(report, "Invoice.rdl", ReportConversionPolicy.Strict);
 - Diagnostics have stable codes and report locations for invalid input, unknown variants, unsupported features or functions, unresolved bindings, invalid run input and limits. Track inspected, prepared, rendered and accepted as distinct states. Check every output operation’s outcome before counting a report as ready.
 - A code-first builder produces an immutable definition and uses the same exchange schema. Keep evaluation and layout internals out of the public object graph.
 
-### RDL packages with linked subreports
+### RDL packages with subreports
 
-Use `RdlReport.SavePackage(report, "Invoice.zip", OfficeConversionLossPolicy.Allow)` for a supported Crystal report with linked detail or report-footer subreports. The archive contains `Report.rdl`, the named child RDL files, and `Manifest.xml`. The path overload replaces the destination atomically. Crystal connections and saved rows are omitted, so the host supplies the data.
+Use `RdlReport.SavePackage(report, "Invoice.zip", OfficeConversionLossPolicy.Allow)` for a supported Crystal report with linked detail or report-footer subreports, or independent inline report-footer subreports. The archive contains `Report.rdl`, the named child RDL files, and `Manifest.xml`. The path overload replaces the destination atomically. Crystal connections and saved rows are omitted, so the host supplies the data.
 
 1. Load the entry named by `RdlPackage/@root`. Use the `Report` element to map the root dataset columns, parameters and optional print date or data-refresh parameters.
 2. Register each `Subreport/@file` under `Subreport/@name`. For a stream-based ReportViewer host, use `LoadReportDefinition` for the root and `LoadSubreportDefinition` for the children. [Microsoft ReportViewer child definition API](https://learn.microsoft.com/en-us/previous-versions/visualstudio/visual-studio-2010/ms252198(v=vs.100))
 3. Use the callback report name to select the corresponding `Subreport` entry. If its `activeParameter` is false, supply an empty table with the declared fields and skip data resolution. Otherwise, convert the callback parameter values to the declared CLR types and bind the returned table under the declared dataset name. A `detailRowParameter` identifies the zero-based detail position after RDL filtering and sorting. A child report footer has no detail ordinal.
 
-The `sourceId`, `sectionOrdinal` and `object` attributes identify the original Crystal invocation. Use them with the detail ordinal when two invocations have identical link values and still need different data. Inspect the conversion diagnostics for layout and binding differences.
+The `sourceId`, `sectionOrdinal` and `object` attributes identify the original Crystal invocation. Use them with the detail ordinal when two invocations have identical link values and still need different data. An independent footer supplies an empty set of linked parameters. Use its invocation attributes to look up its typed table. Inspect the conversion diagnostics for layout and binding differences.
 
 When a child declares `contextDataset`, supply that dataset with a single Boolean `Active` column. Add one row with `Active` set to true for an active callback. Supply the same schema with zero rows for an inactive callback. ReportViewer uses this context to keep static child headings and footers visible when the business dataset is empty.
 

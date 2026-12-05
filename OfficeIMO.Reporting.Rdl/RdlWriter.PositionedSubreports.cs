@@ -8,9 +8,14 @@ internal sealed partial class RdlWriter {
         PositionedBinding binding, PositionedScope scope) {
         string location = item.Site.ObjectName;
         if (!_packageChildren!.TryGetValue(item.Site, out var child) || !ReferenceEquals(child.Item, item) ||
-            !_packagedSitesWritten.Add(item.Site) || child.Link.SuppressCondition?.Definition is not { } suppress ||
-            !(scope == PositionedScope.Detail && item.Site.Band == ReportBandKind.Detail && binding.DetailRegion is not null ||
-              scope == PositionedScope.ReportLastRecord && item.Site.Band == ReportBandKind.ReportFooter)) {
+            !_packagedSitesWritten.Add(item.Site)) {
+            throw UnsupportedLinkedSubreport(location);
+        }
+        var suppress = child.Link.SuppressCondition?.Definition;
+        bool matchesScope = child.Link.IsIndependentFooter ? scope == PositionedScope.Report
+            : suppress is not null && ((scope == PositionedScope.Detail && item.Site.Band == ReportBandKind.Detail && binding.DetailRegion is not null)
+                || (scope == PositionedScope.ReportLastRecord && item.Site.Band == ReportBandKind.ReportFooter));
+        if (!matchesScope) {
             throw UnsupportedLinkedSubreport(location);
         }
         if (!HasClearGrowthPath(item, band)) {
@@ -19,7 +24,7 @@ internal sealed partial class RdlWriter {
         }
 
         // ReportViewer may initialize a hidden subreport and evaluate each argument before requesting child data.
-        string suppression = WritePositionedScalarFormula(suppress, binding, scope, location,
+        string suppression = suppress is null ? "False" : WritePositionedScalarFormula(suppress, binding, scope, location,
             $"CBool({LinkedValueFailure("The Crystal linked suppression did not return a Boolean.")})");
         string sectionHidden = WriteSectionVisibility(band, binding, scope, location).Element(_ns + "Hidden")!.Value;
         string hidden = sectionHidden switch {

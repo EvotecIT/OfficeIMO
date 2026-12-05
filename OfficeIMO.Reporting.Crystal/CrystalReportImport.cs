@@ -157,39 +157,42 @@ public static partial class CrystalReportImport {
                 throw CrystalSavedReportParameters.Unsupported("The embedded report's saved command parameters have no qualified capture.");
             }
             var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
-                catalog!.StreamId, inspectedRecords, decodedBytes, cancellationToken, rootInvocations);
+                catalog!.StreamId, ref inspectedRecords, decodedBytes, cancellationToken, rootInvocations);
             compiled = compiled with { Parameters = parameters };
             decodedBytes += parameterBytes;
         }
 
         ReportDefinition definition;
-        bool hasLinkedChildren = linkedData is not null;
-        // Linked reports had a tabular route before layout support. Reserve the saved records before admitting optional presentation.
-        int savedReservation = hasLinkedChildren && useSavedData
+        bool hasChildren = rootInvocations is { Count: > 0 };
+        // Reserve the root saved rows before reading optional placement and child data.
+        int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.MaxResourceBytes, cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
         var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix);
+        var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
-            if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0) is { } unlinked) {
+            if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0 && (linkedData is not null
+                || item.IsOnDemand || item.Site.Band != ReportBandKind.ReportFooter)) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                     $"The native print profile does not yet support the {kind} '{unlinked.Site.ObjectName}' in section '{unlinked.Site.SectionName}'.");
             }
             CrystalPositionedSubreports? positionedSubreports = null;
-            if (rootInvocations is { Count: > 0 } && linkedData is not null) {
+            if (rootInvocations is { Count: > 0 }) {
                 var location = rootInvocations[0].Site;
                 if (location.Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
                         $"Placing the linked subreport '{location.ObjectName}' in section '{location.SectionName}' is outside the supported native report profile.");
                 }
-                positionedSubreports = new CrystalPositionedSubreports(linkedData, rootInvocations, CompilePositionedChild);
+                positionedSubreports = new CrystalPositionedSubreports(linkedData, rootInvocations, CompilePositionedChild, savedChildren);
             }
             definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken,
                 usePortablePrinterFonts, subreport: invocation is not null, positionedSubreports: positionedSubreports);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
-            || (hasLinkedChildren && exception is OfficeInspectionResourceLimitException)) {
+            || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
+            DisposeSavedChildren();
             string code = exception switch {
                 InvalidDataException => "CRYSTAL_PRINT_INVALID",
                 OfficeInspectionResourceLimitException => "CRYSTAL_PRINT_LIMIT",
@@ -198,13 +201,26 @@ public static partial class CrystalReportImport {
             var printDiagnostic = new ReportException(code, prefix + "Contents", exception.Message, exception);
             definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
                 CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
+        } catch {
+            DisposeSavedChildren();
+            throw;
         }
 
-        var saved = useSavedData
-            ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey!, settings, cancellationToken, prefix)
-            : null;
-        return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-            resources.BytesRead + childPrintBytes);
+        try {
+            var saved = useSavedData
+                ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey!, settings, cancellationToken, prefix)
+                : null;
+            return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
+                resources.BytesRead + childPrintBytes);
+        } catch {
+            DisposeSavedChildren();
+            throw;
+        }
+
+        void DisposeSavedChildren() {
+            foreach (var rows in savedChildren.Values) rows.Dispose();
+            savedChildren.Clear();
+        }
 
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
             if (rootInvocations is not null) return rootInvocations;
@@ -226,17 +242,35 @@ public static partial class CrystalReportImport {
             }
         }
 
-        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset input) {
-            CrystalReportCompilation result;
+        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input) {
+            int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
+            bool childUsesSavedData = input is null && useSavedData;
             try {
-                result = CompileReport(compound, childDefinitions[child.Subdocument], catalog: null,
-                    bytesBeforePrint + resources.BytesRead + childPrintBytes, inspectedRecords, formatKey, useSavedData: false,
+                var childDefinition = childDefinitions[child.Subdocument];
+                CrystalSavedIndexCatalog? childCatalog = null;
+                int childDecodedBytes = beforeChild;
+                int childSavedBytes = 0;
+                if (input is null) {
+                    (childCatalog, childDecodedBytes, _) = ReadSavedCatalog(compound, childDefinition, ref inspectedRecords,
+                        formatKey, settings, cancellationToken, allowUnsupportedLayout: !childUsesSavedData,
+                        prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild);
+                    if (childUsesSavedData && childCatalog is not null) {
+                        childSavedBytes = CrystalSavedIndex.ReserveDecodedBytes(childCatalog, childDecodedBytes,
+                            settings.MaxResourceBytes, cancellationToken);
+                    }
+                }
+                var result = CompileReport(compound, childDefinition, childCatalog,
+                    childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input);
+                if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
+                childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
+                return result.Definition;
+            } catch (OfficeDecompressionSizeLimitException exception) {
+                throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
+                    nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
             } catch (ReportException exception) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName, exception.Message, exception);
             }
-            childPrintBytes += result.PrintResourceBytes;
-            return result.Definition;
         }
     }
 
@@ -245,7 +279,7 @@ public static partial class CrystalReportImport {
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token,
+        OfficeLegacyImportLimits settings, int savedRowsId, ref int inspectedRecords, int decodedBytes, CancellationToken token,
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);

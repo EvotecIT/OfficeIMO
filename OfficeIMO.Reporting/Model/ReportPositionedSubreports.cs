@@ -7,11 +7,13 @@ internal sealed class ReportPositionedSubreports {
     private readonly ReportLinkedDataPlan _links;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportSubreportItem Item, ReportDefinition Definition)> _children;
     private readonly IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> _placements;
+    private readonly IReadOnlyDictionary<ReportSubreportSite, DataTable>? _savedData;
 
     internal ReportPositionedSubreports(ReportLinkedDataPlan links,
         IEnumerable<(ReportSubreportItem Item, ReportDefinition Definition)> children,
-        IEnumerable<ReportPositionedBandItem> parentBands) {
+        IEnumerable<ReportPositionedBandItem> parentBands, IReadOnlyDictionary<ReportSubreportSite, DataTable>? savedData = null) {
         _links = links;
+        _savedData = savedData;
         _children = children.ToDictionary(child => child.Item.Site);
         if (_children.Count != links.Children.Count || links.Children.Any(child => !_children.ContainsKey(child.Site))) {
             throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "Linked child definitions and layouts do not match.");
@@ -46,11 +48,11 @@ internal sealed class ReportPositionedSubreports {
     }
 
     private static bool MatchesParentBand(ReportPositionedBandItem band, ReportLinkedDataPlan links) =>
-        links.ParentDataset is { } parent && (links.Band switch {
-            ReportBandKind.Detail => band.DetailDataset == parent.Name && band.LastRecordDataset is null,
-            ReportBandKind.ReportFooter => band.DetailDataset is null && band.LastRecordDataset == parent.Name,
+        links.Band switch {
+            ReportBandKind.Detail => band.DetailDataset == links.ParentDataset!.Name && band.LastRecordDataset is null,
+            ReportBandKind.ReportFooter => band.DetailDataset is null && band.LastRecordDataset == links.ParentDataset?.Name,
             _ => false
-        });
+        };
 
     internal IEnumerable<(ReportLinkedChild Link, ReportSubreportItem Item, ReportDefinition Definition)> Invocations() {
         foreach (var link in _links.Children) {
@@ -66,7 +68,8 @@ internal sealed class ReportPositionedSubreports {
         var inputs = _links.ResolveEvaluated(options, scope, _placements, site => {
             var (item, definition) = _children[site];
             ValidateLayout(item, definition, scope);
-        }, footprint.Rows, footprint.Cells, token);
+        }, (request, requestToken) => _savedData?.TryGetValue(request.Site, out var saved) == true ? saved
+            : options.SubreportResolver?.Invoke(request, requestToken), footprint.Rows, footprint.Cells, token);
         try {
             foreach (var input in inputs) {
                 token.ThrowIfCancellationRequested();

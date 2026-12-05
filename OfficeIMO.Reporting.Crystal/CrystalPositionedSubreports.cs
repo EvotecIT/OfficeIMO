@@ -1,26 +1,30 @@
+using System.Data;
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Attaches already validated native child invocations to positioned report sections.</summary>
 internal sealed class CrystalPositionedSubreports {
-    private readonly ReportLinkedDataPlan _links;
-    private readonly IReadOnlyDictionary<ReportSubreportSite, CrystalSubreportInvocation> _sites;
-    private readonly Func<CrystalSubreportInvocation, ReportDataset, ReportDefinition> _compileChild;
+    private readonly ReportLinkedDataPlan? _links;
+    private readonly IReadOnlyList<CrystalSubreportInvocation> _invocations;
+    private readonly Func<CrystalSubreportInvocation, ReportDataset?, ReportDefinition> _compileChild;
+    private readonly IReadOnlyDictionary<int, DataTable> _savedData;
 
-    internal CrystalPositionedSubreports(ReportLinkedDataPlan links, IReadOnlyList<CrystalSubreportInvocation> invocations,
-        Func<CrystalSubreportInvocation, ReportDataset, ReportDefinition> compileChild) {
+    internal CrystalPositionedSubreports(ReportLinkedDataPlan? links, IReadOnlyList<CrystalSubreportInvocation> invocations,
+        Func<CrystalSubreportInvocation, ReportDataset?, ReportDefinition> compileChild, IReadOnlyDictionary<int, DataTable> savedData) {
         _links = links;
-        _sites = invocations.ToDictionary(invocation => invocation.Site);
+        _invocations = invocations;
         InvocationsByOffset = invocations.ToDictionary(invocation => invocation.RecordSpan.Offset);
         _compileChild = compileChild;
+        _savedData = savedData;
     }
 
     internal IReadOnlyDictionary<int, CrystalSubreportInvocation> InvocationsByOffset { get; }
 
     internal ReportPositionedSubreports Compile(ReportSection section, ReportDataset parent, CancellationToken token) {
-        if (_links.ParentDataset is not { FieldTypes: { } required } linkedParent || parent.Name != linkedParent.Name
-            || parent.FieldTypes is not { } types || required.Any(field => !types.TryGetValue(field.Key, out var type) || type != field.Value)) {
+        if (_links is not null && (_links.ParentDataset is not { FieldTypes: { } required } linkedParent || parent.Name != linkedParent.Name
+            || parent.FieldTypes is not { } types || required.Any(field => !types.TryGetValue(field.Key, out var type) || type != field.Value))) {
             throw Unsupported("Report", "Linked subreport parent fields differ from the report dataset.");
         }
         var bands = section.Items.SelectMany(item => item switch {
@@ -30,28 +34,39 @@ internal sealed class CrystalPositionedSubreports {
             _ => Array.Empty<ReportPositionedBandItem>()
         }).ToArray();
         var items = bands.SelectMany(band => band.Items.OfType<ReportSubreportItem>()).ToDictionary(item => item.Site);
-        if (items.Count != _sites.Count || _sites.Keys.Any(site => !items.ContainsKey(site))) {
+        if (items.Count != _invocations.Count || _invocations.Any(invocation => !items.ContainsKey(invocation.Site))) {
             throw Unsupported("Report", "Linked subreport sites differ from the positioned report sections.");
         }
 
         var children = new Dictionary<int, ReportDefinition>();
+        var knownLinks = _links?.Children.ToDictionary(link => link.Site);
+        var independent = new List<ReportLinkedChild>();
+        var saved = new Dictionary<ReportSubreportSite, DataTable>();
         var placements = new List<(ReportSubreportItem, ReportDefinition)>();
-        foreach (var link in _links.Children) {
-            token.ThrowIfCancellationRequested();
-            var invocation = _sites[link.Site];
-            var item = items[link.Site];
-            if (item.Rectangle.Left + item.Rectangle.Width > section.MeasurementWidth + .001) {
-                throw Unsupported(link.Site.ObjectName, "The linked object exceeds the printable report width.");
-            }
-            if (!children.TryGetValue(invocation.Subdocument, out var definition)) {
-                definition = _compileChild(invocation, link.Definition.Dataset);
-                children.Add(invocation.Subdocument, definition);
-            }
-            placements.Add((item, definition));
-        }
         try {
-            return new ReportPositionedSubreports(_links, placements, bands);
-        } catch (ReportException exception) {
+            foreach (var invocation in _invocations) {
+                token.ThrowIfCancellationRequested();
+                var item = items[invocation.Site];
+                if (item.Rectangle.Left + item.Rectangle.Width > section.MeasurementWidth + .001) {
+                    throw Unsupported(invocation.Site.ObjectName, "The subreport object exceeds the printable report width.");
+                }
+                if (!children.TryGetValue(invocation.Subdocument, out var definition)) {
+                    definition = _compileChild(invocation, knownLinks?[invocation.Site].Definition.Dataset);
+                    children.Add(invocation.Subdocument, definition);
+                }
+                if (knownLinks is null) {
+                    if (definition.Datasets.Count != 1 || definition.Parameters.Count != 0) {
+                        throw Unsupported(invocation.Site.ObjectName, "The independent footer child must have one dataset and no parameters.");
+                    }
+                    var id = "Subdocument " + invocation.Subdocument.ToString(CultureInfo.InvariantCulture);
+                    var child = new ReportLinkedChildDefinition(id, invocation.ReportName, definition.Datasets[0], definition.Parameters);
+                    independent.Add(new ReportLinkedChild(item.Site, child, []));
+                    if (_savedData.TryGetValue(invocation.Subdocument, out var rows)) saved.Add(item.Site, rows);
+                }
+                placements.Add((item, definition));
+            }
+            return new ReportPositionedSubreports(_links ?? new ReportLinkedDataPlan([], independent), placements, bands, saved);
+        } catch (ReportException exception) when (exception.Code != "CRYSTAL_PRINT_UNSUPPORTED") {
             throw Unsupported(exception.Location, exception.Message, exception);
         }
     }

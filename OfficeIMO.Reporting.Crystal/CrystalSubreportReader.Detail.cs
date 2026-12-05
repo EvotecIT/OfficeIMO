@@ -46,13 +46,15 @@ internal sealed partial class CrystalSubreportReader {
     }
 
     private void ValidateLinkedObject(CrystalRecordReader format, CrystalRecordReader border, ReportBandKind band) {
-        var properties = format.ReadRecord(0x00fc, Schema);
-        Require(properties.Matches([0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band == ReportBandKind.ReportFooter ? 6 : 8]]), "Linked child object format");
+        Require(MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), band), "Linked child object format");
         RequireUnsetDetailReferences(format, 14);
         border.ReadRecord(0x00ec, Schema);
         RequireUnsetDetailReferences(border, 11);
     }
+
+    internal static bool MatchesGrowingChildFormat(CrystalRecordReader properties, ReportBandKind band) =>
+        properties.Matches([0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band == ReportBandKind.ReportFooter ? 6 : 8]]);
 
     private void RequireUnsetDetailReferences(CrystalRecordReader wrapper, int count) {
         for (int i = 0; i < count; i++) {

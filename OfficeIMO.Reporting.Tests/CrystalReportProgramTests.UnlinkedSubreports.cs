@@ -8,8 +8,8 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Theory]
-    [InlineData(false, "unlinked subreport")]
-    [InlineData(true, "on-demand subreport")]
+    [InlineData(false, "Crystal definition record 008f")]
+    [InlineData(true, "on-demand subreport 'ChildPlacement'")]
     public void UnlinkedNativeChildLeavesSelectedParentRowsAvailable(bool onDemand, string printReason) {
         using var report = UnlinkedParentReport(onDemand);
         var (definition, _) = CrystalReportImport.LoadReport(report, [], false, 240);
@@ -37,7 +37,7 @@ public sealed partial class CrystalReportProgramTests {
 
         var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx));
         Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
-        Assert.Contains(printReason + " 'ChildPlacement'", failure.Message);
+        Assert.Contains(printReason, failure.Message);
 
         report.Position = 0;
         var inspected = CrystalReportImport.InspectReport(report, [], 240);

@@ -38,7 +38,10 @@ internal sealed record ReportLinkedChildDefinition {
 }
 
 internal sealed record ReportLinkedChild(ReportSubreportSite Site, ReportLinkedChildDefinition Definition,
-    IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null);
+    IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null) {
+    internal bool IsIndependentFooter => Site.Band == ReportBandKind.ReportFooter && Links.Count == 0
+        && Definition.Parameters.Count == 0 && SuppressCondition is null;
+}
 
 /// <summary>Resolves application data for linked children within a page, a detail rowset or the report footer.</summary>
 internal sealed class ReportLinkedDataPlan {
@@ -53,6 +56,7 @@ internal sealed class ReportLinkedDataPlan {
             bool hasCondition = child.SuppressCondition is not null;
             bool matchesScope = child.Site.Band == Band && (Band switch {
                 ReportBandKind.PageHeader => parentDataset is null && !hasCondition,
+                ReportBandKind.ReportFooter when child.IsIndependentFooter => parentDataset is null,
                 ReportBandKind.Detail or ReportBandKind.ReportFooter => parentDataset is not null && hasCondition,
                 _ => false
             });
@@ -96,15 +100,17 @@ internal sealed class ReportLinkedDataPlan {
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
         if (Band != ReportBandKind.ReportFooter) throw ScopeMismatch("Report");
-        return Resolve(options, resolver, token, null, ParentInput(options));
+        return Resolve(options, resolver, token, null, ParentDataset is null ? null : ParentInput(options));
     }
 
     internal IReadOnlyList<ReportSubreportData> ResolveEvaluated(ReportRunOptions options, ReportScope scope,
         IReadOnlyDictionary<ReportSubreportSite, (ReportDataset Dataset, ReportPositionedBandItem Band)> placements,
-        Action<ReportSubreportSite> validateLayout, long rowCount, long cellCount,
+        Action<ReportSubreportSite> validateLayout, Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver,
+        long rowCount, long cellCount,
         CancellationToken token) {
-        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter) || ParentDataset is not { } dataset) throw ScopeMismatch("Report");
-        var rows = scope.Dataset(dataset.Name);
+        if (Band is not (ReportBandKind.Detail or ReportBandKind.ReportFooter)
+            || (Band == ReportBandKind.Detail && ParentDataset is null)) throw ScopeMismatch("Report");
+        var rows = ParentDataset is { } dataset ? scope.Dataset(dataset.Name) : Array.Empty<DataRow>();
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
         if (Band == ReportBandKind.ReportFooter) {
             var row = rows.LastOrDefault();
@@ -120,7 +126,7 @@ internal sealed class ReportLinkedDataPlan {
             token.ThrowIfCancellationRequested();
             if (validated.Add(request.Request.Site)) validateLayout(request.Request.Site);
         }
-        return ResolveRequests(requests, options.SubreportResolver, token, scope, options.MaxRows, options.MaxDataCells,
+        return ResolveRequests(requests, resolver, token, scope, options.MaxRows, options.MaxDataCells,
             rowCount, cellCount);
     }
 
@@ -198,13 +204,13 @@ internal sealed class ReportLinkedDataPlan {
 
     private static IReadOnlyList<ReportSubreportData> ResolveRequests(
         List<(ReportSubreportDataRequest Request, ReportDataset Dataset)> requests,
-        Func<ReportSubreportDataRequest, CancellationToken, DataTable>? resolver, CancellationToken token,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable?> resolver, CancellationToken token,
         ReportScope parent, int maxRows, int maxCells, long rowCount, long cellCount) {
         var results = new List<ReportSubreportData>();
         try {
             foreach (var (request, dataset) in requests) {
                 token.ThrowIfCancellationRequested();
-                var table = resolver?.Invoke(request, token)
+                var table = resolver(request, token)
                     ?? throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", request.ChildId,
                         "The application did not supply the child dataset.");
                 token.ThrowIfCancellationRequested();
