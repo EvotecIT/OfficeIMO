@@ -83,7 +83,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? pageHeaderObject = null, bool includeReportFooter = true, bool emptyReportHeader = false,
         byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null,
         int detailHeight = 500, byte[]? detailObject = null, byte[]? reportFooterObject = null,
-        byte[]? nativeReportFooter = null, bool includePageHeader = true) {
+        byte[]? nativeReportFooter = null, bool includePageHeader = true, byte[]? paperOptions = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false) => Record(0x00ff,
@@ -120,7 +120,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         return [
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
-            .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1)),
+            .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1), paperOptions ?? []),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 background: reportHeaderExtra) : emptyReportHeader ? Area(2, 0x008d, 0, []) : Area(2)),

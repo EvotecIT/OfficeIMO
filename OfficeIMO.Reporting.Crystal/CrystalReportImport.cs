@@ -120,17 +120,18 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
         }
 
+        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
+        ReportLinkedDataPlan? linkedData = null;
+        var childDefinitions = new Dictionary<int, byte[]>();
+        Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = invocation is null ? ReadRootInvocations : null;
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
-            ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken)
+            ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken, loadRootInvocations)
             : catalog.Fields;
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
-        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
-        ReportLinkedDataPlan? linkedData = null;
-        var childDefinitions = new Dictionary<int, byte[]>();
         var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken, invocation,
-            invocation is null ? ReadRootInvocations : null);
+            loadRootInvocations);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
@@ -186,6 +187,7 @@ public static partial class CrystalReportImport {
             resources.BytesRead + childPrintBytes);
 
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
+            if (rootInvocations is not null) return rootInvocations;
             try {
                 linkedData = CrystalSubreportReader.ReadLinkedData(data, id => {
                     byte[] child = ReadChildDefinition(compound, id, formatKey, settings,

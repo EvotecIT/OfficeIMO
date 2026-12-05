@@ -57,11 +57,12 @@ internal class CrystalDatabaseField {
     }
 
     internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
-        CancellationToken token) {
+        CancellationToken token, Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = null) {
         var declared = ReadDeclarations(definition, limits, token);
         var names = new string?[declared.Count];
         var records = new CrystalRecordReader(definition);
         int remainingCharacters = limits.MaxTextCharacters;
+        bool hasSubreport = false;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
@@ -91,12 +92,23 @@ internal class CrystalDatabaseField {
                     summary.Skip(4); // Summary operation fields are validated by CrystalReportProgram.
                     ReadBinding(summary);
                     break;
+                case 0x00a3 when schema == 0x0700:
+                    hasSubreport = true;
+                    break;
                 case CrystalCrossTabRecords.OpeningTag when schema == 0x0700:
                     CrystalCrossTabRecords.ReadBody(records, token);
                     break;
             }
         }
         if (names.Any(name => name is null)) ReadEmbeddedBindings();
+        if (hasSubreport && loadRootInvocations is not null) {
+            foreach (var invocation in loadRootInvocations()) {
+                foreach (var link in invocation.Links) {
+                    token.ThrowIfCancellationRequested();
+                    if (link.SourceKind == CrystalLinkSourceKind.Field) Bind(link.SourceReference, 0, link.SourceOrdinal);
+                }
+            }
+        }
         if (names.Length == 0 || names.Any(name => name is null)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
         return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type,

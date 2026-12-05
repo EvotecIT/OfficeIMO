@@ -109,8 +109,8 @@ internal sealed partial class CrystalLayoutReader {
                     hasPaperRectangle = true;
                     ReadUnsetReferences(value, 4);
                     Require(value.ReadUInt16() == 1 && (value.Remaining == 0 ||
-                        (printer is not null && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining])) ||
-                        (_subreport && printer is null && value.Matches([0, 0]))), "Paper options");
+                        ((printer is not null || _subreport) && value.Remaining is 2 or 4 && value.Matches(new byte[value.Remaining]))),
+                        "Paper options");
                     Require(printer is null || printer.Value.MatchesPaperRectangle(paperWidth, paperHeight),
                         "Device-specific printer layout");
                     break;
