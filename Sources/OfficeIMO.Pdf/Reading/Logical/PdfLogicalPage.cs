@@ -591,23 +591,28 @@ public sealed partial class PdfLogicalPage {
         return structured;
     }
 
-    private static IReadOnlyList<PdfUnderstandingImageRegion> MatchImageRegions(
-        IReadOnlyList<PdfImagePlacement> placements,
-        IReadOnlyList<PdfUnderstandingImageRegion> regions) {
-        if (placements.Count == 0 || regions.Count == 0) return Array.Empty<PdfUnderstandingImageRegion>();
-        var regionsByPlacement = new Dictionary<PdfImagePlacement, PdfUnderstandingImageRegion>();
+    /// <summary>The first region analysed for each placement on a page, built once for all of the page's images.</summary>
+    private static Dictionary<PdfImagePlacement, PdfUnderstandingImageRegion>? IndexImageRegions(IReadOnlyList<PdfUnderstandingImageRegion> regions) {
+        if (regions.Count == 0) return null;
+        var regionsByPlacement = new Dictionary<PdfImagePlacement, PdfUnderstandingImageRegion>(regions.Count);
         for (int regionIndex = 0; regionIndex < regions.Count; regionIndex++) {
             PdfUnderstandingImageRegion region = regions[regionIndex];
-            if (!regionsByPlacement.TryGetValue(region.Placement, out _)) {
-                regionsByPlacement[region.Placement] = region;
+            if (!regionsByPlacement.TryGetValue(region.Placement, out _)) regionsByPlacement[region.Placement] = region;
+        }
+        return regionsByPlacement;
+    }
+
+    private static IReadOnlyList<PdfUnderstandingImageRegion> MatchImageRegions(
+        IReadOnlyList<PdfImagePlacement> placements,
+        Dictionary<PdfImagePlacement, PdfUnderstandingImageRegion>? regionsByPlacement) {
+        if (placements.Count == 0 || regionsByPlacement == null) return Array.Empty<PdfUnderstandingImageRegion>();
+        List<PdfUnderstandingImageRegion>? result = null;
+        for (int placementIndex = 0; placementIndex < placements.Count; placementIndex++) {
+            if (regionsByPlacement.TryGetValue(placements[placementIndex], out PdfUnderstandingImageRegion? region)) {
+                (result ??= new List<PdfUnderstandingImageRegion>(placements.Count - placementIndex)).Add(region);
             }
         }
-        var result = new List<PdfUnderstandingImageRegion>(placements.Count);
-        for (int placementIndex = 0; placementIndex < placements.Count; placementIndex++) {
-            PdfImagePlacement placement = placements[placementIndex];
-            if (regionsByPlacement.TryGetValue(placement, out PdfUnderstandingImageRegion? region)) result.Add(region);
-        }
-        return result.Count == 0 ? Array.Empty<PdfUnderstandingImageRegion>() : result.AsReadOnly();
+        return result == null ? Array.Empty<PdfUnderstandingImageRegion>() : result.AsReadOnly();
     }
 
     private static IReadOnlyList<PdfLogicalParagraph> BuildParagraphsFromSemanticRegions(
