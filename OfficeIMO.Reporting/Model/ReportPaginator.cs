@@ -149,7 +149,7 @@ internal static partial class ReportPaginator {
 
         }
 
-        void Place(ReportBand band, bool printAtPageBottom = false) {
+        void Place(ReportBand band, bool printAtPageBottom = false, ReportPositionedBandItem? pageScopedBand = null) {
             scope.SpendWork(1);
             if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
                 double remaining = bodyBottom - used;
@@ -165,6 +165,12 @@ internal static partial class ReportPaginator {
                     return;
                 }
                 EnsureBandFitsBody(band.Height);
+            }
+            if (pageScopedBand is not null) {
+                // The authored height determines where the band fits. Resolve its page fields only after choosing that page.
+                band = pageScopedBand.Measure(scope.ForPage(pageNumber, horizontal: horizontalPage), width, band.Height,
+                    cancellationToken).Single();
+                flowSection?.Add(band, scope, cancellationToken);
             }
             if (printAtPageBottom && band.Height > 0) {
                 used = Math.Max(used, bodyBottom - band.Height);
@@ -341,6 +347,9 @@ internal static partial class ReportPaginator {
 
             if (item is ReportCrossTabItem matrix) {
                 PlaceCrossTab(matrix);
+            } else if (item is ReportPositionedBandItem { EvaluateOnPlacementPage: true } pageScopedBand) {
+                Place(ReportBand.Space(pageScopedBand.Rectangle.Height) with { PageBreak = pageScopedBand.PageBreakBefore },
+                    pageScopedBand.PrintAtPageBottom, pageScopedBand);
             } else {
                 double measuringHeight = measureHeaderPerPage ? height : Math.Max(bodyCapacity, bodyBottom - firstHeader.Height);
                 if (item is ReportPositionedGroupItem { KeepTogether: true } grouped) {

@@ -122,6 +122,7 @@ internal sealed partial class CrystalLayoutReader {
                         ? areaFormat.PageBreakBefore : sectionFormat.PageBreakBefore,
                     RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,
                     PrintAtPageBottom = sectionFormat.PrintAtPageBottom,
+                    EvaluateOnPlacementPage = tag == 0x008f && objects.OfType<ReportTextItem>().Any(item => item.UsesPageScope),
                     BackgroundRgb = sectionFormat.BackgroundRgb,
                     Background = sectionFormat.Background
                 });

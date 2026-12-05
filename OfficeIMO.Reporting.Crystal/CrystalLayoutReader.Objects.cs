@@ -484,8 +484,8 @@ internal sealed partial class CrystalLayoutReader {
                 return (BindReportMetadataText(_resources.ReadTitle(), "crystal-report-title"), CrystalSavedFieldType.String, null);
             case 3 when field is ("Report Comments", 3, 7) && bandType == 0x008d:
                 return (BindReportMetadataText(_resources.ReadComments(), "crystal-report-comments"), CrystalSavedFieldType.String, null);
-            case 3 when field is ("Page Number", 3, 17) && bandType is 0x0091 or 0x0093:
-                _requiresPageScope = true;
+            case 3 when field is ("Page Number", 3, 17) && (bandType is 0x0091 or 0x0093 || (bandType == 0x008f && !_embeddedPlacement)):
+                _requiresPageScope |= bandType != 0x008f;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
             case 3 when field is ("Page N of M", 3, 16) && bandType is 0x008d or 0x0091 or 0x0093:

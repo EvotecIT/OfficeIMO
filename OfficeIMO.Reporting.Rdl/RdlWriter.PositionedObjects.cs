@@ -355,6 +355,13 @@ internal sealed partial class RdlWriter {
         if (definition is ReportExpressionDefinition.Literal literal) {
             return new XElement(_ns + "Value", new XAttribute("EvaluationMode", "Constant"), literal.Text);
         }
+        if (definition is ReportExpressionDefinition.PageNumber { IncludeTotal: false }
+            && scope is PositionedScope.Report or PositionedScope.ReportLastRecord) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPORT_FOOTER_PAGE_NUMBER", OfficeDiagnosticSeverity.Warning,
+                "The report footer keeps the textbox's position, but its page number is omitted because RDL page globals require a physical page band.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+            return new XElement(_ns + "Value", new XAttribute("EvaluationMode", "Constant"), string.Empty);
+        }
         if (definition is ReportExpressionDefinition.FormulaField source
             && binding.Dataset.FieldTypes?.TryGetValue(source.Name, out var type) == true
             && (type == typeof(string) || type == typeof(DateTime))) {

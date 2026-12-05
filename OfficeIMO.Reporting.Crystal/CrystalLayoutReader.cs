@@ -244,6 +244,8 @@ internal sealed partial class CrystalLayoutReader {
         double bodyHeight = detailBody.Rectangle.Height;
         var reportFooters = Bands(0x008f);
         foreach (var band in reportFooters) {
+            Require(!band.EvaluateOnPlacementPage || (band.CanReserveHeight && !band.HasSectionSuppression && !band.UsesPageCount),
+                "Page-number report footer must have a fixed visible band");
             Require(!band.PrintAtPageBottom || ReferenceEquals(band, reportFooters[reportFooters.Count - 1]),
                 "Bottom-aligned report footer before another report footer");
             Require(!band.PrintAtPageBottom || (!hasPageSpanningFrame && _pageVerticalLines.Count == 0),
