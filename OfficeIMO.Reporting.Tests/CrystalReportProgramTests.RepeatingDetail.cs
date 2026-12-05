@@ -159,6 +159,62 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void RdlRetainsFixedPageHeaderSpaceWhenTheFirstRecordHidesASection() {
+        using var source = RepeatingDetailsReport(suppressSecondSection: false, multiplePageRecords: true,
+            conditionalPageHeader: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Filter", typeof(string));
+        rows.Columns.Add("Items.Tail", typeof(string));
+        rows.Rows.Add(50d, "First", "Use", "Hide");
+        rows.Rows.Add(40d, "Second", "Use", "Show");
+        rows.Rows.Add(30d, "Third", "Use", DBNull.Value);
+        rows.Rows.Add(20d, "Fourth", "Use", "Show");
+        rows.Rows.Add(10d, "Fifth", "Use", "Show");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var native = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        Assert.Collection(native.Pages,
+            page => Assert.Equal(("First", 10d), Text(page).First()),
+            page => Assert.Equal(("Third", 10d), Text(page).First()),
+            page => Assert.Equal(new[] { ("Fifth", 10d), ("Fifth", 30d) }, Text(page).Take(2)));
+
+        const string lossCode = "RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT";
+        using var rdl = new MemoryStream();
+        var converted = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Single(converted.Diagnostics, item => item.Code == lossCode && item.LossKind == OfficeConversionLossKind.Omission);
+        var xml = XDocument.Load(rdl);
+        XNamespace ns = xml.Root!.Name.Namespace;
+        var header = Assert.Single(xml.Descendants(ns + "PageHeader"));
+        Assert.Equal("20pt", header.Element(ns + "Height")!.Value);
+        var section = Assert.Single(header.Element(ns + "ReportItems")!.Elements(ns + "Rectangle"));
+        Assert.Single(section.Element(ns + "ReportItems")!.Elements(ns + "Textbox"));
+        Assert.Equal("20pt", section.Element(ns + "Height")!.Value);
+        var sourceBox = Assert.Single(xml.Descendants(ns + "TablixHeader").Descendants(ns + "Textbox"),
+            box => Assert.Single(box.Descendants(ns + "Value")).Value == "=Fields!Items_Tail.Value");
+        string sourceName = (string)sourceBox.Attribute("Name")!;
+        string hidden = section.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value;
+        Assert.Contains("If(IsNothing(recordValue), True,", hidden);
+        Assert.Contains($")(First(ReportItems!{sourceName}.Value))", hidden);
+        Assert.Single(hidden.Split(new[] { "ReportItems!" }, StringSplitOptions.None).Skip(1));
+
+        string destination = Path.GetTempFileName();
+        try {
+            File.WriteAllText(destination, "existing");
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == lossCode);
+            Assert.Equal("existing", File.ReadAllText(destination));
+        } finally {
+            File.Delete(destination);
+        }
+
+        static IEnumerable<(string, double)> Text(ReportPage page) => page.Items.OfType<PlacedReportText>()
+            .Select(item => (item.Value, item.Rectangle.Top));
+    }
+
+    [Fact]
     public void SuppressedDetailDoesNotSupplyThePreviousPagesLastRecord() {
         using var source = RepeatingDetailsReport(suppressSecondSection: false, recordFooter: true);
         var (report, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
@@ -188,14 +244,17 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static MemoryStream RepeatingDetailsReport(bool suppressSecondSection, bool recordFooter = false,
-        bool keepDetailsTogether = false, bool singlePageRecord = false, bool multiplePageRecords = false, bool neverSuppress = false) {
+        bool keepDetailsTogether = false, bool singlePageRecord = false, bool multiplePageRecords = false, bool neverSuppress = false,
+        bool conditionalPageHeader = false) {
         byte[] selectionFlags = new byte[19];
         selectionFlags[2] = selectionFlags[10] = 1;
         byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Use\"",
             dependency: Reference("Items.Filter", 0, 2), flags: selectionFlags);
         byte[] formulas = [
             .. Calculated("Note", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
-            .. (neverSuppress ? PrintCondition("Section_Visibility", 22, "False", [])
+            .. (conditionalPageHeader ? PrintCondition("Section_Visibility", 22, "{Items.Tail} = 'Hide'",
+                    [Reference("Items.Tail", 0, 3)], 1)
+                : neverSuppress ? PrintCondition("Section_Visibility", 22, "False", [])
                 : PrintCondition("Section_Visibility", 22, "{@Note} = 'Second'", [Reference("@Note", 1, 7)], 1, 9)),
             .. (multiplePageRecords ? Calculated("Tail", "{Items.Tail}", CrystalSavedFieldType.String, false, true,
                 [Reference("Items.Tail", 0, 3)]) : [])
@@ -206,7 +265,7 @@ public sealed partial class CrystalReportProgramTests {
                 extraFormulas: formulas, recordSelection: selection),
             .. Sort("Items.Code", 0, direction: 1),
             .. RecordScopedPageLayout(headerName: "@Note", headerIndex: 7, includeReportFooter: false,
-                includePageHeader: singlePageRecord || multiplePageRecords, conditionalPageHeader: false,
+                includePageHeader: singlePageRecord || multiplePageRecords, conditionalPageHeader: conditionalPageHeader,
                 pageHeight: singlePageRecord || multiplePageRecords ? 2600 : recordFooter ? 1700 : 1800,
                 pageFooterName: multiplePageRecords ? "@Tail" : recordFooter || singlePageRecord ? "@Note" : null,
                 pageFooterIndex: multiplePageRecords ? 9 : 7,

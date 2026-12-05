@@ -5,7 +5,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private static bool MaySuppressDetailBand(ReportPositionedBandItem band) => band.SectionSuppression?.Definition switch {
+    private static bool MaySuppressSection(ReportPositionedBandItem band) => band.SectionSuppression?.Definition switch {
         ReportExpressionDefinition.BooleanLiteral value => value.Value,
         ReportExpressionDefinition.Comparison { Kind: ReportComparisonKind.Boolean, Operator: ReportComparisonOperator.Equal,
             Left: ReportExpressionDefinition.BooleanLiteral left, Right: ReportExpressionDefinition.BooleanLiteral right } =>
@@ -16,13 +16,14 @@ internal sealed partial class RdlWriter {
         _ => band.HasSectionSuppression
     };
 
-    private XElement WriteDetailSectionVisibility(ReportPositionedBandItem band, PositionedBinding binding, string location) {
+    private XElement WriteSectionVisibility(ReportPositionedBandItem band, PositionedBinding binding, PositionedScope scope,
+        string location) {
         string fallback = band.SectionSuppressedByDefault ? "True" : "False";
         string hidden = band.SectionSuppression switch {
             null => band.SectionSuppressedByDefault ? "true" : "false",
             { DependsOnPage: false, Definition: ReportExpressionDefinition.BooleanLiteral value } => value.Value ? "true" : "false",
             { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
-                "=" + WritePositionedComparison(comparison, binding, PositionedScope.Detail, location, fallback,
+                "=" + WritePositionedComparison(comparison, binding, scope, location, fallback,
                     "True", "False", sectionVisibility: true),
             _ => throw UnsupportedSectionVisibility(location)
         };
@@ -94,8 +95,13 @@ internal sealed partial class RdlWriter {
         PositionedScope scope, string location, string fallback, string whenTrue, string whenFalse, bool sectionVisibility = false) {
         int remainingComparisons = 128;
         var nullableFields = new List<string>();
+        string? pageRecordSource = null;
         string predicate = WritePredicate(comparison);
         string expression = $"If({predicate}, {whenTrue}, {whenFalse})";
+        if (pageRecordSource is not null) {
+            // A physical page expression can contain only one ReportItems reference, even to the same textbox.
+            return $"(Function(recordValue As Object) If(IsNothing(recordValue), {fallback}, {expression}))({pageRecordSource})";
+        }
         for (int i = nullableFields.Count - 1; i >= 0; i--) {
             expression = $"If(IsNothing({nullableFields[i]}), {fallback}, {expression})";
         }
@@ -128,13 +134,20 @@ internal sealed partial class RdlWriter {
 
         string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
             switch (operand) {
-                case ReportExpressionDefinition.FormulaField field when scope == PositionedScope.Detail
+                case ReportExpressionDefinition.FormulaField field when
+                        (scope == PositionedScope.Detail || (sectionVisibility && scope == PositionedScope.PageFirstRecord))
                         && kind is ReportComparisonKind.OrdinalText or ReportComparisonKind.Date:
                     Type expected = kind == ReportComparisonKind.OrdinalText ? typeof(string) : typeof(DateTime);
                     if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
                         throw Unsupported();
                     }
                     _positionedHasTextLengthLimit |= kind == ReportComparisonKind.OrdinalText;
+                    if (scope == PositionedScope.PageFirstRecord) {
+                        string source = PositionedPageField(binding, field.Name, scope);
+                        if (pageRecordSource is not null && pageRecordSource != source) throw Unsupported();
+                        pageRecordSource = source;
+                        return "recordValue";
+                    }
                     string value = FieldValue(binding, field.Name);
                     nullableFields.Add(value);
                     return value;
@@ -173,5 +186,5 @@ internal sealed partial class RdlWriter {
 
     private static ReportException UnsupportedSectionVisibility(string location) =>
         new("RDL_EXPORT_CRYSTAL_SECTION_VISIBILITY", location,
-            "The Crystal detail section suppression formula has no qualified RDL translation.");
+            "The Crystal section suppression formula has no qualified RDL translation in this scope.");
 }

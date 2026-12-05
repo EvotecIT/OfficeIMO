@@ -189,7 +189,7 @@ internal sealed partial class RdlWriter {
         };
         if ((bands.HeaderRecordDataset is not null && (bands.HeaderRecordDataset != binding.Dataset.Name || bands.Header.Count == 0)) ||
             (bands.FooterRecordDataset is not null && (bands.FooterRecordDataset != binding.Dataset.Name || bands.Footer.Count == 0)) ||
-            bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { CanReserveHeight: true, HasSectionSuppression: false }) ||
+            bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { CanReserveHeight: true }) ||
             titleBandCount != 0 || binding.GroupName is not null || section.Items.Count != 1 ||
             !supportsDetails || width < 1) {
             string scope = bands.HeaderRecordDataset is not null ? "first record" : "last record";
@@ -247,8 +247,8 @@ internal sealed partial class RdlWriter {
         }
 
         if (binding.PageRecordFields.Count != 0 && (body[0] switch {
-            ReportPositionedBandItem singleBand => MaySuppressDetailBand(singleBand),
-            ReportPositionedDetails repeatedBands => repeatedBands.Bands.All(MaySuppressDetailBand),
+            ReportPositionedBandItem singleBand => MaySuppressSection(singleBand),
+            ReportPositionedDetails repeatedBands => repeatedBands.Bands.All(MaySuppressSection),
             _ => false
         })) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_SUPPRESSION", OfficeDiagnosticSeverity.Warning,
@@ -296,7 +296,7 @@ internal sealed partial class RdlWriter {
             double bandHeight = BandHeight(band);
             string bandName = AnonymousName("Band");
             if (scope == PositionedScope.Detail && band.HasSectionSuppression) {
-                member.Add(WriteDetailSectionVisibility(band, binding, bandName));
+                member.Add(WriteSectionVisibility(band, binding, scope, bandName));
             }
             var items = WriteBandItems(band, 0, width, binding, scope);
             if (scope == PositionedScope.Detail && includePageRecordSources) {
@@ -328,14 +328,28 @@ internal sealed partial class RdlWriter {
         foreach (var entry in bands) {
             _token.ThrowIfCancellationRequested();
             var band = RequireBand(entry, scope);
-            if (WriteBandBackground(band, scope) is { } style) {
-                string name = AnonymousName("BandBackground");
-                items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
-                    new XElement(_ns + "DataElementOutput", "NoOutput"),
-                    new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, BandHeight(band)), name)));
+            double height = BandHeight(band);
+            if (IsPositionedPageScope(scope) && band.HasSectionSuppression) {
+                string name = AnonymousName("PageSection");
+                var visibility = WriteSectionVisibility(band, binding, scope, name);
+                items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), visibility,
+                    WriteOptionalReportItems(WriteBandItems(band, 0, width, binding, scope)), WriteBandBackground(band, scope),
+                    new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, height), name)));
+                if (MaySuppressSection(band)) {
+                    _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT", OfficeDiagnosticSeverity.Warning,
+                        "A hidden Crystal page section collapses. The RDL page section reserves the authored height, so body placement and pagination can change.",
+                        name, lossKind: OfficeConversionLossKind.Omission));
+                }
+            } else {
+                if (WriteBandBackground(band, scope) is { } style) {
+                    string name = AnonymousName("BandBackground");
+                    items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
+                        new XElement(_ns + "DataElementOutput", "NoOutput"),
+                        new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, height), name)));
+                }
+                items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
             }
-            items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
-            top += BandHeight(band);
+            top += height;
         }
         return items;
     }
@@ -360,7 +374,8 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
                 "A Crystal section-level page break or deferred page number restart has no qualified RDL translation.");
         }
-        if (item is not ReportPositionedBandItem band || (scope != PositionedScope.Detail && band.HasSectionSuppression) || band.UsesLastRecord ||
+        if (item is not ReportPositionedBandItem band ||
+            (scope != PositionedScope.Detail && !IsPositionedPageScope(scope) && band.HasSectionSuppression) || band.UsesLastRecord ||
             (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
                 !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||
