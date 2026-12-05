@@ -166,6 +166,67 @@ public sealed class PdfInvoiceContainerTests {
         }
     }
 
+    [Theory]
+    [InlineData("matching", PdfInvoicePresentationStatus.Match)]
+    [InlineData("wrong amount", PdfInvoicePresentationStatus.Mismatch)]
+    [InlineData("wrong currency", PdfInvoicePresentationStatus.Mismatch)]
+    [InlineData("wrong grouping", PdfInvoicePresentationStatus.Unresolved)]
+    [InlineData("unavailable", PdfInvoicePresentationStatus.Unresolved)]
+    [InlineData("outside region", PdfInvoicePresentationStatus.Unresolved)]
+    public void HybridPresentationCheckComparesTheSelectedAmountToCii(string scenario, PdfInvoicePresentationStatus expected) {
+        Invoice invoice = InvoiceFixture.Create();
+        invoice.Number = "INV-PRINTED-1";
+        byte[] xml = InvoiceSerializer.Write(invoice,
+            new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
+        // Use the amount declared by the real serializer while keeping the PDF presentation independent.
+        decimal payable = InvoiceParser.Read(xml).Invoice.DeclaredTotals!.PayableAmount!.Value;
+        var culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        string amountText = (payable + (scenario == "wrong amount" ? 1m : 0m)).ToString("0.00", culture);
+        string printedAmount = scenario switch {
+            "unavailable" => "unavailable",
+            "wrong currency" => amountText + " USD",
+            "wrong grouping" => amountText.Insert(1, ".") + " EUR",
+            "outside region" => "Amount due: " + amountText + " EUR",
+            _ => amountText + " EUR"
+        };
+        PdfDocument authored = PdfDocument.Create(Options().FacturX(xml, relationship: PdfAssociatedFileRelationship.Alternative));
+        authored.Content.AddParagraph(p => p.AddText(invoice.Number));
+        authored.Content.AddParagraph(p => p.AddText(printedAmount));
+        PdfDocument document = PdfDocument.Load(authored.ToBytes());
+        var fields = new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
+            [PdfInvoicePresentationField.Number] = Locate(invoice.Number),
+            [PdfInvoicePresentationField.PayableAmount] = Locate(scenario == "outside region" ? amountText + " EUR" : printedAmount)
+        };
+
+        var comparisons = PdfInvoicePresentation.CompareText(document, fields, culture);
+        Assert.Equal(PdfInvoicePresentationStatus.Match,
+            Assert.Single(comparisons, item => item.Field == PdfInvoicePresentationField.Number).Status);
+        var amount = Assert.Single(comparisons, item => item.Field == PdfInvoicePresentationField.PayableAmount);
+        Assert.Equal(expected, amount.Status);
+        Assert.Equal(scenario == "outside region" ? string.Empty : printedAmount, amount.PdfText);
+        Assert.Equal(payable, decimal.Parse(amount.InvoiceValue!, System.Globalization.CultureInfo.InvariantCulture));
+
+        PdfPageRegion Locate(string text) {
+            PdfTextMatch match = Assert.Single(document.Text.Find(text));
+            return new PdfPageRegion(match.PageNumber, match.X, match.Y, match.Width, match.Height);
+        }
+    }
+
+    [Fact]
+    public void HybridPresentationCheckReadsDateFromAnAuthoredInvoice() {
+        PdfInvoiceDocument snapshot = Snapshot();
+        PdfDocument document = PdfDocument.Load(snapshot.ToPdfBytes(Options()));
+        string date = snapshot.ToInvoice().IssueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        PdfTextMatch match = Assert.Single(document.Text.Find(date));
+        var region = new PdfPageRegion(match.PageNumber, match.X - 1, match.Y - 1, match.Width + 2, match.Height + 2);
+        var comparisons = PdfInvoicePresentation.CompareText(document, new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
+            [PdfInvoicePresentationField.IssueDate] = region
+        }, System.Globalization.CultureInfo.InvariantCulture);
+        var comparison = Assert.Single(comparisons);
+        Assert.Equal(date, comparison.PdfText);
+        Assert.Equal(PdfInvoicePresentationStatus.Match, comparison.Status);
+    }
+
     private static PdfInvoiceDocument Snapshot() => PdfInvoiceDocument.Create(InvoiceFixture.Create(),
         new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
             InvoiceSyntax.Cii, InvoiceProfile.En16931));
