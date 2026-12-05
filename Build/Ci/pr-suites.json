@@ -315,6 +315,7 @@
       "OfficeIMO.ChartForgeX.Tests",
       "OfficeIMO.Confluence.Tests",
       "OfficeIMO.Data.Conversions.Tests",
+      "OfficeIMO.Data.Parquet.Oracle.Tests",
       "OfficeIMO.Data.Parquet.Tests",
       "OfficeIMO.DjVu.Tests",
       "OfficeIMO.DocBook.Tests",
