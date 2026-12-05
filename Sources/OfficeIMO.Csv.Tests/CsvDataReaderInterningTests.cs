@@ -89,10 +89,9 @@ public sealed class CsvDataReaderInterningTests
         using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions {
             DetectDelimiter = false,
             InternStrings = true,
-            CancellationToken = cancellation.Token,
-            ProgressReportInterval = cancel ? 2 : 1,
-            ProgressCallback = _ => { if (cancel) cancellation.Cancel(); else throw failure; }
-        });
+            ProgressReportInterval = cancel ? 2 : 1
+        }, new SyncProgress<CsvProgress>(_ => { if (cancel) cancellation.Cancel(); else throw failure; }),
+            cancellation.Token);
         if (cancel)
         {
             Assert.True(reader.Read());

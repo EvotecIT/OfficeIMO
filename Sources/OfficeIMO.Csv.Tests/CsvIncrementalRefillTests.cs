@@ -34,7 +34,7 @@ public class CsvIncrementalRefillTests
         using var expectedInput = new MemoryStream(bytes);
         using var expected = CsvDocument.OpenReader(expectedInput, options: options);
         using var input = new SegmentedInput(bytes, chunk, !asynchronous, boundary, quoteBoundary, bytes.Length);
-        using var actual = (CsvDataReader)await CsvDocument.OpenReaderAsync(input, options: options);
+        using var actual = await CsvDocument.OpenReaderAsync(input, options: options);
         string[] names = { padding, "crossing", "one\r\ntwo \"quoted\"", oversized, "final" };
         int[] startLines = { 2, 3, 4, 6, 8 };
         int[] endLines = { 2, 3, 5, 6, 8 };
@@ -49,10 +49,9 @@ public class CsvIncrementalRefillTests
                 Assert.Equal(expected.GetValue(column), actual.GetValue(column));
                 Assert.Equal(expected.IsDBNull(column), actual.IsDBNull(column));
             }
-            var position = (ICsvDataReaderPositionMetadata)actual;
-            Assert.Equal(startLines[row], position.PhysicalLineNumber);
-            Assert.Equal(endLines[row], position.PhysicalEndLineNumber);
-            Assert.Equal(row + 1, position.RecordNumber);
+            Assert.Equal(startLines[row], actual.PhysicalLineNumber);
+            Assert.Equal(endLines[row], actual.PhysicalEndLineNumber);
+            Assert.Equal(row + 1, actual.RecordNumber);
             AssertFieldStates(actual, row);
             retained.Add(actual.GetString(1));
             row++;
@@ -85,13 +84,13 @@ public class CsvIncrementalRefillTests
         Assert.True(await reader.ReadAsync());
         string retained = reader.GetString(0);
         Assert.Equal("crossing", retained);
-        Assert.Equal(3, ((ICsvDataReaderPositionMetadata)reader).PhysicalLineNumber);
+        Assert.Equal(3, reader.PhysicalLineNumber);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("next", reader.GetString(0));
-        Assert.Equal(5, ((ICsvDataReaderPositionMetadata)reader).PhysicalLineNumber);
+        Assert.Equal(5, reader.PhysicalLineNumber);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("last", reader.GetString(0));
-        Assert.Equal(6, ((ICsvDataReaderPositionMetadata)reader).PhysicalLineNumber);
+        Assert.Equal(6, reader.PhysicalLineNumber);
         Assert.False(await reader.ReadAsync());
         Assert.Equal("crossing", retained);
     }
@@ -116,7 +115,7 @@ public class CsvIncrementalRefillTests
         if (lifetimeCancellation) lifetime.Cancel();
         else operation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read.WaitAsync(TimeSpan.FromSeconds(5)));
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, reader.RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetString(0));
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         Assert.Equal("first", retained);

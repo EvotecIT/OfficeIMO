@@ -9,7 +9,7 @@ public sealed class CsvLifecycleTests {
         Directory.CreateDirectory(directory);
         string first = Path.Combine(directory, "first.csv"), second = Path.Combine(directory, "second.csv");
         try {
-            using var document = CsvDocument.Create(first).WithHeader("Name").AddRow("First");
+            using var document = CsvDocument.Create(first).Header("Name").AddRow("First");
             Assert.False(File.Exists(first));
             document.Save();
             using var loaded = await CsvDocument.LoadAsync(first);

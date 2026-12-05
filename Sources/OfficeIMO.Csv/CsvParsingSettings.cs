@@ -235,43 +235,39 @@ internal sealed class CsvParsingSettings
     internal long EffectiveInputLimit => _maxInputBytes
         ?? (StreamsInput || Mode == CsvLoadMode.Stream ? long.MaxValue : DefaultMaxInputBytes);
 
-    /// <summary>
-    /// Gets or sets an optional cancellation token checked while reading records.
-    /// </summary>
+    /// <summary>The cancellation token of the read these settings belong to.</summary>
     public CancellationToken CancellationToken { get; set; }
 
     internal CancellationToken OperationCancellationToken { get; set; }
 
-    /// <summary>
-    /// Gets or sets how often <see cref="ProgressCallback"/> is called, in emitted records.
-    /// Default is <c>0</c>, which disables progress callbacks.
-    /// </summary>
-    public int ProgressReportInterval { get; set; }
+    /// <summary>How often <see cref="ProgressCallback"/> is called, in emitted records; <c>0</c> disables it.</summary>
+    public int ProgressReportInterval { get; set; } = 10_000;
 
-    /// <summary>
-    /// Gets or sets an optional callback invoked as records are emitted.
-    /// </summary>
+    /// <summary>The progress sink of the read these settings belong to.</summary>
     public Action<CsvProgress>? ProgressCallback { get; set; }
 
-    /// <summary>
-    /// Gets or sets whether parse errors should be collected into <see cref="ParseErrors"/>.
-    /// </summary>
-    public bool CollectParseErrors { get; set; }
+    /// <summary>Whether skipped records are recorded in <see cref="ParseErrors"/>.</summary>
+    public bool CollectParseErrors => ParseErrors is not null;
 
-    /// <summary>
-    /// Gets or sets how parse errors are handled. Default throws immediately.
-    /// </summary>
+    /// <summary>How parse errors are handled. Default throws on the first one.</summary>
     public CsvParseErrorAction ParseErrorAction { get; set; } = CsvParseErrorAction.Throw;
 
-    /// <summary>
-    /// Gets or sets the maximum number of collected parse errors before parsing fails. Default is <c>100</c>.
-    /// </summary>
+    /// <summary>The maximum number of skipped records before parsing fails; negative for no limit. Default is <c>100</c>.</summary>
     public int MaxParseErrors { get; set; } = 100;
 
+    /// <summary>The records skipped by the read these settings belong to; set by <see cref="BeginRead"/>.</summary>
+    public List<CsvParseError>? ParseErrors { get; set; }
+
     /// <summary>
-    /// Gets or sets the collection receiving parse errors when <see cref="CollectParseErrors"/> is enabled.
+    /// Attaches the cancellation token and progress sink of one read, and a fresh error list when malformed records
+    /// are skipped. Called on a copy at every public entry point, so options can be reused.
     /// </summary>
-    public IList<CsvParseError>? ParseErrors { get; set; }
+    internal void BeginRead(IProgress<CsvProgress>? progress, CancellationToken cancellationToken)
+    {
+        CancellationToken = cancellationToken;
+        ProgressCallback = progress is null ? null : progress.Report;
+        ParseErrors = ParseErrorAction == CsvParseErrorAction.SkipRow ? new List<CsvParseError>() : null;
+    }
 
     /// <summary>
     /// Gets or sets an optional maximum length for any parsed field.
@@ -303,10 +299,7 @@ internal sealed class CsvParsingSettings
         clone.Header = Header is null ? null : (string[])Header.Clone();
         clone.DateTimeFormats = DateTimeFormats is null ? null : (string[])DateTimeFormats.Clone();
         clone.DelimiterCandidates = DelimiterCandidates is null ? null : (char[])DelimiterCandidates.Clone();
-        // ParseErrors is an output sink rather than configuration. Preserve a caller-provided
-        // collection so errors produced through an internal options snapshot remain observable,
-        // but do not mutate the source options merely to create a default sink.
-        clone.ParseErrors = ParseErrors ?? (CollectParseErrors ? new List<CsvParseError>() : null);
+        // ParseErrors belongs to the read, not the configuration: internal snapshots of one read share the list.
         if (StaticColumns is not null)
         {
             var staticColumns = new Dictionary<string, object?>(StaticColumns.Count);

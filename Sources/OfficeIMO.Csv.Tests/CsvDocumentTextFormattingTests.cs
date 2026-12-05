@@ -32,7 +32,7 @@ public class CsvDocumentTextFormattingTests
                 break;
             case "CustomNull": options.NullValue = "<missing, value>"; missing = "\"<missing, value>\""; break;
         }
-        var document = CsvDocument.Create().WithHeader("Number", "Flag", "Text", "Missing")
+        var document = CsvDocument.Create().Header("Number", "Flag", "Text", "Missing")
             .AddRow(12.50m, true, "Łódź, \"quoted\"\nnext;end", null)
             .AddRow(-2, false, "plain", DBNull.Value);
         string firstHeader = profile == "SelectedQuotes" ? "\"Number\"" : "Number";

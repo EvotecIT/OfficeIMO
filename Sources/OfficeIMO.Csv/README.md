@@ -19,9 +19,9 @@ using System.Globalization;
 using OfficeIMO.Csv;
 
 CsvDocument.Create()
-    .WithDelimiter(';')
-    .WithCulture(CultureInfo.InvariantCulture)
-    .WithHeader("Name", "Age", "City")
+    .Delimiter(';')
+    .Culture(CultureInfo.InvariantCulture)
+    .Header("Name", "Age", "City")
     .AddRow("Adele", 36, "Krakow")
     .AddRow("Lee", 30, "Krakow")
     .AddColumn("Bucket", row => row.AsInt32("Age") >= 35 ? "Senior" : "Regular")

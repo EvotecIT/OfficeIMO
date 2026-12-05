@@ -12,7 +12,9 @@ namespace OfficeIMO.Csv;
 /// <summary>
 /// Forward-only reader for CSV rows projected through an optional schema.
 /// </summary>
-public partial class CsvDataReader : DbDataReader, ICsvDataReaderDialectMetadata, ICsvDataReaderPositionMetadata, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderFastMappingValues, IDataReaderParallelBatchSource, IDataReaderParallelBatchInfo
+// Not sealed: the internal parallel reader derives from it. Every constructor is internal, so no other assembly can
+// subclass it, and a sealed type wrapped by the parallel reader would add a call on each row.
+public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, IDataReaderMappingErrorMetadata, IDataReaderFastMappingValues, IDataReaderParallelBatchSource, IDataReaderParallelBatchInfo
 {
     private const string IsReadOnlyColumn = "IsReadOnly";
     private const string IsRowVersionColumn = "IsRowVersion";
@@ -191,21 +193,48 @@ public partial class CsvDataReader : DbDataReader, ICsvDataReaderDialectMetadata
     /// <inheritdoc />
     public override int Depth => 0;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets the malformed records skipped so far with <see cref="CsvParseErrorAction.SkipRow"/>, in input order. The list
+    /// grows as the reader advances; it is empty when nothing was skipped or errors throw.
+    /// </summary>
+    public IReadOnlyList<CsvParseError> ParseErrors => _parseErrors;
+
+    private IReadOnlyList<CsvParseError> _parseErrors = Array.Empty<CsvParseError>();
+
+    /// <summary>Reports the error list of the read this reader belongs to.</summary>
+    internal CsvDataReader WithParseErrors(List<CsvParseError>? errors)
+    {
+        if (errors is not null) _parseErrors = errors.AsReadOnly();
+        return this;
+    }
+
+    /// <summary>
+    /// Gets the delimiter used to parse the input, including one selected by detection: the first character of
+    /// <see cref="DelimiterText"/>.
+    /// </summary>
     public virtual char Delimiter { get; }
 
-    /// <inheritdoc />
+    /// <summary>Gets the complete single- or multi-character input delimiter.</summary>
     public virtual string DelimiterText { get; }
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets the one-based data-record number after header, comment, blank, and skipped-record handling.
+    /// Returns zero when the reader is not positioned on a row.
+    /// </summary>
     public virtual long RecordNumber => IsPositionedOnRow ? _rowIndex + 1L : 0L;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets the one-based physical source line on which the current record starts, when retained by the reader path.
+    /// Returns <see langword="null"/> when unavailable or when the reader is not positioned on a row.
+    /// </summary>
     public virtual int? PhysicalLineNumber => IsPositionedOnRow
         ? (_textRowSource as ICsvDataReaderPositionSource)?.CurrentPhysicalLineNumber
         : null;
 
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets the one-based physical source line on which the current record ends, when retained by the reader path.
+    /// This differs from <see cref="PhysicalLineNumber"/> for multiline quoted records.
+    /// </summary>
     public virtual int? PhysicalEndLineNumber => IsPositionedOnRow
         ? (_textRowSource as ICsvDataReaderPositionSource)?.CurrentPhysicalEndLineNumber
         : null;

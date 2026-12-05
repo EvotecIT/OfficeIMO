@@ -56,7 +56,7 @@ public class CsvDocumentSaveBenchmarks {
             NewLine = "\n", Encoding = Utf8, CompressionType = Compression,
             CompressionLevel = CompressionLevel.Fastest
         };
-        _document = CsvDocument.Create().WithHeader(Headers);
+        _document = CsvDocument.Create().Header(Headers);
         _rows = new object?[RowCount][];
         for (int index = 0; index < RowCount; index++) {
             string text = Shape switch {

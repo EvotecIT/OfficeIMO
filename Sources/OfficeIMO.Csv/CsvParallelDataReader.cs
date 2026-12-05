@@ -13,8 +13,6 @@ namespace OfficeIMO.Csv;
 /// bounded workers. The source reader remains owned by one calling thread.
 /// </summary>
 internal sealed class CsvParallelDataReader : CsvDataReader,
-    ICsvDataReaderDialectMetadata,
-    ICsvDataReaderPositionMetadata,
     IDataReaderMappingMetadata,
     IDataReaderMappingErrorMetadata,
     IDataReaderFastMappingValues

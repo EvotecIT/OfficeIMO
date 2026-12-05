@@ -21,11 +21,12 @@ public sealed partial class ImportOfficeCsvCommand {
 
     private void WriteText() {
         _rowWriter.Reset();
-        _parseErrors.Clear();
         if (As == OfficeCsvOutput.Document || Mode != CsvReadMode.Stream || RequiresMaterializedRows()) {
-            WriteDocumentRows(CsvDocument.Parse(Text, CreateLoadOptions()));
+            CsvDocument document = CsvDocument.Parse(Text, CreateReaderInputOptions(), Progress, _cancellation.Token);
+            WriteDocumentRows(document);
+            WriteSkippedRecords("Text", document.ParseErrors);
         } else {
-            var reader = CsvDocument.OpenReader(new StringReader(Text), ConfigureReaderOptions(CreateReaderInputOptions()));
+            var reader = CsvDocument.OpenReader(new StringReader(Text), ConfigureReaderOptions(CreateReaderInputOptions()), Progress, _cancellation.Token);
             if (_asDataReader) WriteObject(PSObject.AsPSObject(reader), enumerateCollection: false);
             else using (reader) {
                 if (_asDataTable) {
@@ -33,8 +34,8 @@ public sealed partial class ImportOfficeCsvCommand {
                     table.Load(reader);
                     WriteObject(PSObject.AsPSObject(table), enumerateCollection: false);
                 } else _rowWriter.WriteDataReaderRows(reader, _asHashtable, this);
+                WriteSkippedRecords("Text", reader.ParseErrors);
             }
         }
-        WriteCollectedParseErrors("Text");
     }
 }

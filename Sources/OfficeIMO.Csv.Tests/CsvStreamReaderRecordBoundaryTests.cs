@@ -39,7 +39,7 @@ public sealed class CsvStreamReaderRecordBoundaryTests {
 
         foreach ((Encoding? encoding, byte[] bytes) in encodings) {
             foreach (int chunk in new[] { 0, 1, 3 }) {
-                var errors = new List<CsvParseError>();
+                IReadOnlyList<CsvParseError> errors;
                 int progressLine = 0;
                 var options = new CsvReaderOptions {
                     HasHeaderRow = false,
@@ -49,19 +49,17 @@ public sealed class CsvStreamReaderRecordBoundaryTests {
                     SkipCommentRows = skipComments,
                     QuoteParsingMode = CsvQuoteParsingMode.Strict,
                     ParseErrorAction = CsvParseErrorAction.SkipRow,
-                    CollectParseErrors = true,
-                    ParseErrors = errors,
-                    ProgressReportInterval = 1,
-                    ProgressCallback = progress => progressLine = progress.LineNumber
+                    ProgressReportInterval = 1
                 };
                 var rows = new List<string>();
-                using (CsvDataReader reader = CsvDocument.OpenReader(new ShortReadStream(bytes, chunk), options)) {
-                    var position = (ICsvDataReaderPositionMetadata)reader;
+                using (CsvDataReader reader = CsvDocument.OpenReader(new ShortReadStream(bytes, chunk), options,
+                    new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber))) {
                     while (reader.Read()) {
                         var fields = new string[reader.FieldCount];
                         for (int column = 0; column < fields.Length; column++) fields[column] = reader.GetString(column);
-                        rows.Add($"{string.Join("|", fields)}@{position.PhysicalLineNumber}/{progressLine}");
+                        rows.Add($"{string.Join("|", fields)}@{reader.PhysicalLineNumber}/{progressLine}");
                     }
+                    errors = reader.ParseErrors;
                 }
 
                 string route = $"{encoding?.WebName ?? "default"} {encoding?.DecoderFallback.GetType().Name} chunk {chunk}";

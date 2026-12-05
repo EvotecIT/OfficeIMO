@@ -6,17 +6,21 @@ using System.Text;
 namespace OfficeIMO.Csv;
 
 /// <summary>
-/// Options controlling CSV parsing and forward-only reader projection.
+/// Options for reading CSV: the dialect, header handling, limits and error policy used by
+/// <see cref="CsvDocument.Load(string, CsvReaderOptions?, IProgress{CsvProgress}?, CancellationToken)"/>,
+/// <see cref="CsvDocument.Parse(string, CsvReaderOptions?, IProgress{CsvProgress}?, CancellationToken)"/> and the
+/// forward-only <see cref="CsvDataReader"/>. <see cref="ParallelProcessing"/> applies to data readers only.
 /// </summary>
 public sealed class CsvReaderOptions
 {
     /// <summary>
-    /// Gets or sets an explicit schema used for typed reader columns.
+    /// Gets or sets an explicit schema: typed columns for a data reader, and the validation schema of a loaded document.
     /// </summary>
     public CsvSchema? Schema { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether schema should be inferred before creating reader columns.
+    /// Gets or sets whether a schema is inferred from the first <see cref="SchemaSampleRows"/> rows when
+    /// <see cref="Schema"/> is not set.
     /// </summary>
     public bool InferSchema { get; set; }
 
@@ -221,43 +225,41 @@ public sealed class CsvReaderOptions
     /// </summary>
     public long MaxInputBytes { get => Parsing.MaxInputBytes; set => Parsing.MaxInputBytes = value; }
 
-    /// <summary>
-    /// Gets or sets an optional cancellation token checked while reading records.
-    /// </summary>
-    public CancellationToken CancellationToken { get => Parsing.CancellationToken; set => Parsing.CancellationToken = value; }
+    internal CancellationToken CancellationToken { get => Parsing.CancellationToken; set => Parsing.CancellationToken = value; }
 
     internal CancellationToken OperationCancellationToken { get => Parsing.OperationCancellationToken; set => Parsing.OperationCancellationToken = value; }
 
+    internal Action<CsvProgress>? ProgressCallback { get => Parsing.ProgressCallback; set => Parsing.ProgressCallback = value; }
+
+    internal bool CollectParseErrors => Parsing.CollectParseErrors;
+
+    internal List<CsvParseError>? ParseErrors { get => Parsing.ParseErrors; set => Parsing.ParseErrors = value; }
+
+    /// <summary>A copy of <paramref name="options"/> (or the defaults) bound to one read.</summary>
+    internal static CsvReaderOptions ForRead(CsvReaderOptions? options, IProgress<CsvProgress>? progress, CancellationToken cancellationToken)
+    {
+        CsvReaderOptions resolved = options?.Clone() ?? new CsvReaderOptions();
+        resolved.Parsing.BeginRead(progress, cancellationToken);
+        return resolved;
+    }
+
     /// <summary>
-    /// Gets or sets how often <see cref="ProgressCallback"/> is called, in emitted records.
-    /// Default is <c>0</c>, which disables progress callbacks.
+    /// Gets or sets how often progress is reported, in emitted records, when a read is given an
+    /// <see cref="IProgress{T}"/>. Default is 10,000; <c>0</c> disables reports.
     /// </summary>
     public int ProgressReportInterval { get => Parsing.ProgressReportInterval; set => Parsing.ProgressReportInterval = value; }
 
     /// <summary>
-    /// Gets or sets an optional callback invoked as records are emitted.
-    /// </summary>
-    public Action<CsvProgress>? ProgressCallback { get => Parsing.ProgressCallback; set => Parsing.ProgressCallback = value; }
-
-    /// <summary>
-    /// Gets or sets whether parse errors should be collected into <see cref="ParseErrors"/>.
-    /// </summary>
-    public bool CollectParseErrors { get => Parsing.CollectParseErrors; set => Parsing.CollectParseErrors = value; }
-
-    /// <summary>
-    /// Gets or sets how parse errors are handled. Default throws immediately.
+    /// Gets or sets how parse errors are handled. Default throws on the first one; <see cref="CsvParseErrorAction.SkipRow"/>
+    /// skips malformed records and reports them in <see cref="CsvDocument.ParseErrors"/> or
+    /// <see cref="CsvDataReader.ParseErrors"/>.
     /// </summary>
     public CsvParseErrorAction ParseErrorAction { get => Parsing.ParseErrorAction; set => Parsing.ParseErrorAction = value; }
 
     /// <summary>
-    /// Gets or sets the maximum number of collected parse errors before parsing fails. Default is <c>100</c>.
+    /// Gets or sets the maximum number of skipped records before parsing fails. Default is <c>100</c>.
     /// </summary>
     public int MaxParseErrors { get => Parsing.MaxParseErrors; set => Parsing.MaxParseErrors = value; }
-
-    /// <summary>
-    /// Gets or sets the collection receiving parse errors when <see cref="CollectParseErrors"/> is enabled.
-    /// </summary>
-    public IList<CsvParseError>? ParseErrors { get => Parsing.ParseErrors; set => Parsing.ParseErrors = value; }
 
     /// <summary>
     /// Gets or sets an optional maximum length for any parsed field.

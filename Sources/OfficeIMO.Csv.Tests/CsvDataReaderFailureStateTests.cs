@@ -27,12 +27,13 @@ public sealed class CsvDataReaderFailureStateTests {
             : "Id,Name\n10,kept\n20\n30,later\n";
         var options = new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict };
         if (source == 1) options.Header = new[] { "Id", "Name" };
-        if (source == 3) options.ProgressCallback = _ => { };
+        IProgress<CsvProgress>? progress = source == 3 ? new SyncProgress<CsvProgress>(_ => { }) : null;
+        if (source == 3) options.ProgressReportInterval = 1;
         if (source == 4) options.InternStrings = true;
         using var input = source < 3 ? new MemoryStream(Encoding.UTF8.GetBytes(csv)) : null;
         using DbDataReader reader = source < 3
             ? CsvDocument.OpenReader(input!, options: options)
-            : CsvDocument.OpenReader(new System.IO.StringReader(csv), options: options);
+            : CsvDocument.OpenReader(new System.IO.StringReader(csv), options: options, progress: progress);
 
         Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read());
         Assert.Equal("10", reader.GetValue(0));
@@ -46,7 +47,7 @@ public sealed class CsvDataReaderFailureStateTests {
             if (available) Assert.Equal("10", Encoding.UTF8.GetString(bytes));
         }
 #endif
-        var position = (ICsvDataReaderPositionMetadata)reader;
+        var position = (CsvDataReader)reader;
         Assert.Equal(1, position.RecordNumber);
 
         if (asynchronous) await Assert.ThrowsAsync<CsvException>(() => reader.ReadAsync());
@@ -76,7 +77,7 @@ public sealed class CsvDataReaderFailureStateTests {
             reader.ReadAsync(new CancellationToken(canceled: true)));
 
         Assert.Throws<InvalidOperationException>(() => reader.HasRows);
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, ((CsvDataReader)reader).RecordNumber);
         Assert.Throws<InvalidOperationException>(() => reader.GetString(1));
     }
 
@@ -90,7 +91,7 @@ public sealed class CsvDataReaderFailureStateTests {
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
         Assert.Throws<InvalidOperationException>(() => reader.HasRows);
         Assert.Throws<InvalidOperationException>(() => reader.GetString(0));
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, ((CsvDataReader)reader).RecordNumber);
     }
 
 #if NET8_0_OR_GREATER
@@ -112,7 +113,7 @@ public sealed class CsvDataReaderFailureStateTests {
         Assert.True(failure is InvalidOperationException,
             "Expected the failed reader to reject mapping. Returned rows: " +
             (returned is null ? "none" : string.Join(",", returned)) + "; failure: " + failure);
-        Assert.Equal(0, ((ICsvDataReaderPositionMetadata)reader).RecordNumber);
+        Assert.Equal(0, ((CsvDataReader)reader).RecordNumber);
     }
 #endif
 

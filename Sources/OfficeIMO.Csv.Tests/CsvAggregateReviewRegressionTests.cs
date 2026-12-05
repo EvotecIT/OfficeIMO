@@ -113,7 +113,6 @@ public sealed class CsvAggregateReviewRegressionTests {
     public async Task OriginalCallbackAndFactoryCancellationSurvivesBlockedAsyncProducer(bool factory) {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Id\n1\n"), 1, blockAtEnd: true);
         using var operation = new CancellationTokenSource();
-        using var load = new CancellationTokenSource();
         using var third = new CancellationTokenSource();
         var expected = new OperationCanceledException("original worker cancellation", new FormatException("inner"), third.Token);
         int factories = 0, active = 0;
@@ -136,13 +135,11 @@ public sealed class CsvAggregateReviewRegressionTests {
                     finally { Interlocked.Decrement(ref active); }
                 },
             static (left, right) => left + right,
-            options: new CsvReaderOptions { CancellationToken = load.Token },
             parallelOptions: Options(),
             cancellationToken: operation.Token).WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Same(expected, actual);
         Assert.Equal(third.Token, actual.CancellationToken);
         Assert.False(operation.IsCancellationRequested);
-        Assert.False(load.IsCancellationRequested);
         Assert.True(input.Blocked.Task.IsCompleted);
         Assert.Equal(0, Volatile.Read(ref active));
         Assert.True(input.CanRead);
