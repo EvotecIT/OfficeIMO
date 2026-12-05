@@ -66,11 +66,15 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Constant text formula", error.Message);
     }
 
-    [Fact]
-    public void EmptySelectionRecordsWithTheProducerOptionRetainEveryRow() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptySelectionRecordsWithTheProducerOptionRetainEveryRow(bool groupSelectionOption) {
         var attributes = new byte[19];
         attributes[16] = 1;
-        var compiled = Compile(Definition(PrinterSettings(), selectionAttributes: attributes));
+        byte[]? groupSelection = groupSelectionOption
+            ? Formula("Group Selection", 2, flags: [0, 0, 1, 0, 1, .. new byte[14]]) : null;
+        var compiled = Compile(Definition(PrinterSettings(), selectionAttributes: attributes, groupSelection: groupSelection));
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Rows.Add("West");
@@ -82,13 +86,27 @@ public sealed partial class CrystalReportProgramTests {
         Assert.False(compiled.Dataset.Execution.HasSelection);
     }
 
-    [Fact]
-    public void EmptySelectionProducerOptionCannotQualifyAnActiveFormula() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptySelectionProducerOptionCannotQualifyAnActiveFormula(bool groupSelectionOption) {
         var attributes = new byte[19];
-        attributes[2] = attributes[10] = attributes[16] = 1;
-        byte[] active = Formula("Record Selection", 1, "{" + GroupField + "} = \"East\"",
+        attributes[2] = 1;
+        attributes[groupSelectionOption ? 4 : 10] = 1;
+        if (!groupSelectionOption) attributes[16] = 1;
+        byte[] active = Formula(groupSelectionOption ? "Group Selection" : "Record Selection", groupSelectionOption ? (byte)2 : (byte)1,
+            "{" + GroupField + "} = \"East\"",
             dependency: Reference(GroupField, 0, 0), flags: attributes);
-        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), recordSelection: active)));
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(),
+            recordSelection: groupSelectionOption ? null : active, groupSelection: groupSelectionOption ? active : null)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Formula attributes", error.Message);
+    }
+
+    [Fact]
+    public void EmptyGroupSelectionRejectsAnOverlongSourceMarker() {
+        byte[] groupSelection = Formula("Group Selection", 2, flags: [0, 0, 0x80, 1, 0, 1, .. new byte[14]]);
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), groupSelection: groupSelection)));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("Formula attributes", error.Message);
     }
@@ -100,7 +118,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
-        byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null) => [
+        byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null,
+        byte[]? groupSelection = null) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
         .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
@@ -109,7 +128,7 @@ public sealed partial class CrystalReportProgramTests {
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),
         .. TextFormula("Caption", text, "Account's \"name\"".Length),
         .. recordSelection ?? Formula("Record Selection", 1, flags: selectionAttributes),
-        .. Formula("Group Selection", 2, flags: selectionAttributes),
+        .. groupSelection ?? Formula("Group Selection", 2, flags: selectionAttributes),
         .. groupLayout ?? [.. Group(orderOrdinal, topGroupCount), .. Record(0x00e6)],
         .. Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),

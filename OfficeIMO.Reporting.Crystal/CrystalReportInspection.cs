@@ -18,7 +18,8 @@ internal enum CrystalReportFeature {
     SubreportObject,
     CrossTabObject,
     PrinterSettings,
-    ChartObject
+    ChartObject,
+    SqlExpressionDeclaration
 }
 
 /// <summary>Distinct source and decoded-definition identities, authored features, and compilation results.</summary>
@@ -58,6 +59,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
                 (0x0700, 0x00e5) => CrystalReportFeature.Group,
                 (0x0700, 0x007f) => CrystalReportFeature.Summary,
                 (0x0700, 0x0080) => CrystalReportFeature.RunningTotal,
+                (0x0700, 0x0081) => CrystalReportFeature.SqlExpressionDeclaration,
                 (0x0700, >= 0x008d and <= 0x0099) when (tag & 1) != 0 => CrystalReportFeature.Section,
                 (0x0700, 0x009f) => CrystalReportFeature.FieldObject,
                 (0x0700, 0x00a5) => CrystalReportFeature.TextObject,

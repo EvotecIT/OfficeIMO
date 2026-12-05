@@ -12,6 +12,7 @@ internal sealed partial class CrystalReportProgram {
     private static readonly StringComparer GroupComparer =
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
+    private HashSet<string>? _sqlCurrencyFields;
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly IReadOnlyDictionary<int, CrystalSubreportLink>? _parameterLinks;
@@ -101,6 +102,9 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x0080:
                     ReadRunningSum(record);
+                    break;
+                case 0x0081:
+                    ReadSqlExpressionDeclaration(record);
                     break;
                 case 0x0079:
                     ReadGroupName(record, ref groupName);
@@ -299,8 +303,14 @@ internal sealed partial class CrystalReportProgram {
             : metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]), "Formula value metadata");
         byte hasSource = source.Length == 0 ? (byte)0 : (byte)1;
         bool emptySelection = originalSource.Length == 0 && references == 0 && kind is 1 or 2 or 23;
+        int attributeLength = formula.Remaining;
         Require(formula.Consume([0, 0]), "Formula attributes");
         int sourceFlag = formula.ReadNarrow();
+        if (kind == 2 && emptySelection && sourceFlag == 1) {
+            // This producer retains the two group-selection markers even after clearing its source.
+            Require(attributeLength == 19 && formula.Matches([0, 1, .. new byte[14]]) && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
+            return;
+        }
         // The linked detail producer can retain active-selection flags on its empty Record Selection slot.
         bool linkedEmptySelection = _childBand == ReportBandKind.Detail && kind == 1 && emptySelection && sourceFlag == 1;
         Require((sourceFlag == hasSource || linkedEmptySelection) && formula.Consume(new byte[7]), "Formula attributes");
@@ -476,6 +486,31 @@ internal sealed partial class CrystalReportProgram {
             Require(kind == 1 && level is 0 or 1, "Unsupported summary scope");
             _sums.Add(new ReportRecordSum(ordinal, field.Name, level != 0) { AsPercentageOfReport = asPercentage });
         }
+    }
+
+    private void ReadSqlExpressionDeclaration(CrystalRecordReader record) {
+        var metadata = record.ReadRecord(0x0071, Schema);
+        Require(ReadString(metadata).Length != 0, "SQL expression name");
+        string source = ReadString(record);
+        Require(record.Matches([0, 0, 0, 0]), "SQL expression dependencies");
+        if (source.Length == 0) {
+            Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]), "Empty SQL expression metadata");
+            return;
+        }
+
+        Require(metadata.Matches([7, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]), "SQL expression type metadata");
+        // A declaration can be present without an expression reference. Only the observed direct projection is inert here.
+        // A formula or field that uses a SQL expression still requires an executable binding.
+        int tableEnd = source.IndexOf('`', 1);
+        int columnStart = tableEnd + 3;
+        int last = source.Length - 1;
+        Require(source[0] == '`' && tableEnd > 1 && columnStart < last && source[tableEnd + 1] == '.' && source[tableEnd + 2] == '`'
+            && source.IndexOf('`', columnStart) == last && source.IndexOf('.', 1, tableEnd - 1) < 0
+            && source.IndexOf('.', columnStart, last - columnStart) < 0, "SQL expression projection");
+        string fieldName = source.Substring(1, tableEnd - 1) + "." + source.Substring(columnStart, last - columnStart);
+        _sqlCurrencyFields ??= new HashSet<string>(
+            _fields.Where(field => field.Type == CrystalSavedFieldType.Currency).Select(field => field.Name), StringComparer.Ordinal);
+        Require(_sqlCurrencyFields.Contains(fieldName), "SQL expression projection");
     }
 
     private void ReadRunningSum(CrystalRecordReader wrapper) {

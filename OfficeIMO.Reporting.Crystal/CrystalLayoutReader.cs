@@ -156,7 +156,7 @@ internal sealed partial class CrystalLayoutReader {
                     reader.ReadRecord(0x0117, Schema);
                     break;
                 // Data rules already validated by CrystalReportProgram.
-                case 0x0077: case 0x007f: case 0x0080: case 0x0160: case 0x016d: case 0x018b:
+                case 0x0077: case 0x007f: case 0x0080: case 0x0081: case 0x0160: case 0x016d: case 0x018b:
                 case 0x0029 when schema == 0x0701:
                 case 0x007a when schema == 0x0701:
                     break;
