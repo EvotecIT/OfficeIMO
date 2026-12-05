@@ -81,6 +81,71 @@ public sealed class CmsPadesSigningTests {
     }
 
     [Fact]
+    public async Task TimestampClientFailoverUsesTheNextTransportForAnUnavailableTsa() {
+        using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
+        byte[] data = Encoding.UTF8.GetBytes("timestamp with a fallback");
+        var attempted = new List<string>();
+        var client = Rfc3161TimestampClient.CreateWithFailover(new Func<byte[], CancellationToken, Task<byte[]>>[] {
+            (_, _) => {
+                attempted.Add("primary");
+                throw new HttpRequestException(HttpRequestError.ConnectionError, "Primary TSA unavailable.");
+            },
+            (request, _) => {
+                attempted.Add("secondary");
+                return Task.FromResult(CreateResponse(request, certificate));
+            },
+            (_, _) => throw new InvalidOperationException("A later transport must not run after success.")
+        }, trust);
+
+        byte[] token = await client.GetTimestampAsync(data);
+        Assert.Equal(new[] { "primary", "secondary" }, attempted);
+        Assert.Equal(SecurityValidationStatus.Valid, Rfc3161TimestampVerifier.Verify(token, data, trust).Status);
+    }
+
+    [Fact]
+    public async Task TimestampClientFailoverStopsOnAnUntrustedReplyOrCallerCancellation() {
+        using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
+        using var cancellation = new CancellationTokenSource();
+        var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => false };
+        byte[] data = Encoding.UTF8.GetBytes("timestamp must be trusted");
+        Func<byte[], CancellationToken, Task<byte[]>> unexpected = (_, _) =>
+            throw new InvalidOperationException("Failover must stop here.");
+        var untrusted = Rfc3161TimestampClient.CreateWithFailover(new[] {
+            (byte[] request, CancellationToken _) => Task.FromResult(CreateResponse(request, certificate)), unexpected
+        }, trust);
+        var cancelled = Rfc3161TimestampClient.CreateWithFailover(new[] {
+            (byte[] _, CancellationToken _) => {
+                cancellation.Cancel();
+                throw new TimeoutException("Transport stopped while the caller cancelled.");
+            }, unexpected
+        }, trust);
+
+        await Assert.ThrowsAsync<CryptographicException>(() => untrusted.GetTimestampAsync(data));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelled.GetTimestampAsync(data, cancellation.Token));
+    }
+
+    [Fact]
+    public async Task TimestampClientFailoverRetriesTimeoutButStopsOnPermanentHttpError() {
+        int attempts = 0;
+        var client = Rfc3161TimestampClient.CreateWithFailover(new Func<byte[], CancellationToken, Task<byte[]>>[] {
+            (_, _) => {
+                attempts++;
+                throw new TimeoutException("Primary TSA timed out.");
+            },
+            (_, _) => {
+                attempts++;
+                throw new HttpRequestException("The TSA rejected the credentials.", null, System.Net.HttpStatusCode.Unauthorized);
+            },
+            (_, _) => throw new InvalidOperationException("Failover must stop on the authorization error.")
+        });
+
+        HttpRequestException error = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetTimestampAsync(new byte[] { 1 }));
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, error.StatusCode);
+        Assert.Equal(2, attempts);
+    }
+
+    [Fact]
     public async Task SynchronousTimestampBridgeDoesNotBlockAnAsyncTransportOnTheCallerContext() {
         using X509Certificate2 certificate = CreateCertificate(false, tsa: true);
         var trust = new CertificateValidationOptions { ChainEvaluator = (_, _) => true };
