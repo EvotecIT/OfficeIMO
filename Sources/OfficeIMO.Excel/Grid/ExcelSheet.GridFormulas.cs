@@ -1,4 +1,6 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>Worksheet formulas and cached results stored in the owned grid.</summary>
@@ -58,14 +60,18 @@ namespace OfficeIMO.Excel {
             private ExcelGridFormula? Formula => ExcelWorksheetScan.FindFormula(Cell);
 
             internal override object Identity => Cell;
-            internal override bool HasFormula => Formula != null;
-            internal override string? FormulaText => Formula?.Text;
+            // Reads go to the f node directly; only edits need the wrapper.
+            private OfficeXmlNode FormulaMarkup => Cell.Markup.Child(OfficeXmlNamespaces.SpreadsheetML, "f");
 
-            internal override ExcelFormulaKind FormulaKind => Formula?.FormulaType ?? ExcelFormulaKind.Normal;
+            internal override bool HasFormula => FormulaMarkup.Exists;
+            internal override string? FormulaText => FormulaMarkup is { Exists: true } formula ? formula.InnerText : null;
 
-            internal override uint? SharedIndex => Formula?.SharedIndex;
-            internal override string? FormulaReference => Formula?.Reference;
-            internal override bool? CalculateCell => Formula?.CalculateCell;
+            internal override ExcelFormulaKind FormulaKind =>
+                FormulaMarkup is { Exists: true } formula ? ExcelGridFormula.ReadFormulaType(formula) ?? ExcelFormulaKind.Normal : ExcelFormulaKind.Normal;
+
+            internal override uint? SharedIndex => FormulaMarkup is { Exists: true } formula ? ExcelGridFormula.ReadSharedIndex(formula) : null;
+            internal override string? FormulaReference => FormulaMarkup is { Exists: true } formula ? formula.Attribute("ref") : null;
+            internal override bool? CalculateCell => FormulaMarkup is { Exists: true } formula ? ExcelGridFormula.ReadBoolean(formula, "ca") : null;
             internal override string? Reference => Cell.Reference;
             internal override string? ValueText => Cell.ValueText;
 
