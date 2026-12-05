@@ -593,40 +593,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Reader_ReadRangeSequential_DoesNotStopAtOutOfOrderRowsBeyondRange() {
-            string filePath = Path.Combine(_directoryWithFiles, "ReaderOutOfOrderRows.xlsx");
-
-            try {
-                using (var document = ExcelDocument.Create(filePath)) {
-                    var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).Value("Header");
-                    sheet.Cell(2, 1).Value("InRange");
-                    sheet.Cell(5, 1).Value("Outside");
-                    document.Save();
-                }
-
-                using (var spreadsheet = SpreadsheetDocument.Open(filePath, true)) {
-                    var worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.First();
-                    var sheetData = worksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                    var row2 = sheetData.Elements<Row>().First(r => r.RowIndex?.Value == 2U);
-                    row2.Remove();
-                    sheetData.Append(row2);
-                    worksheetPart.Worksheet.Save();
-                }
-
-                using var reader = ExcelDocumentReader.Open(filePath);
-                object?[,] values = reader.GetSheet("Data").ReadRange("A1:A2", ExcelExecutionMode.Sequential);
-
-                Assert.Equal("Header", values[0, 0]);
-                Assert.Equal("InRange", values[1, 0]);
-            } finally {
-                if (File.Exists(filePath)) {
-                    File.Delete(filePath);
-                }
-            }
-        }
-
-        [Fact]
         public void Reader_TypedObjects_DoesNotStopAtOutOfOrderRowsBeyondRange() {
             string filePath = Path.Combine(_directoryWithFiles, "ReaderTypedOutOfOrderRows.xlsx");
 

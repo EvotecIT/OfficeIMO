@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
             }
 
             string usedRange = GetUsedRangeA1();
-            return ReadRange(usedRange, ct: ct);
+            return ReadRange(usedRange, mode: null, ct, stopAfterRange: false);
         }
 
         private bool TryReadTableBackedUsedRangeXmlFast(CancellationToken ct, out object?[,] values) {

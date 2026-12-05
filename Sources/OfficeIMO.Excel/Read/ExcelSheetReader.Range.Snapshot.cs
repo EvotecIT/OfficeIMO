@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void FillRangeSequential(object?[,] result, int r1, int c1, int r2, int c2, CancellationToken ct) {
+        private void FillRangeSequential(object?[,] result, int r1, int c1, int r2, int c2, bool stopAfterRange, CancellationToken ct) {
             int height = result.GetLength(0);
             int width = result.GetLength(1);
             bool canCancel = ct.CanBeCanceled;
@@ -247,7 +247,10 @@ namespace OfficeIMO.Excel {
 
                 var rIndex = row.Index;
                 if (rIndex < r1) continue;
-                if (rIndex > r2) continue;
+                if (rIndex > r2) {
+                    if (stopAfterRange) break;
+                    continue;
+                }
 
                 int rr = rIndex - r1;
                 if ((uint)rr >= (uint)height) continue;
@@ -270,7 +273,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private bool TryFillRangeXmlFast(object?[,] result, int r1, int c1, int r2, int c2, CancellationToken ct) {
+        private bool TryFillRangeXmlFast(object?[,] result, int r1, int c1, int r2, int c2, bool stopAfterRange, CancellationToken ct) {
             if (!CanAttemptXmlFastReader()) {
                 return false;
             }
@@ -299,6 +302,8 @@ namespace OfficeIMO.Excel {
 
                         nextRowIndex = rowIndex + 1;
                         if (rowIndex < r1 || rowIndex > r2) {
+                            if (stopAfterRange && rowIndex > r2) break;
+
                             SkipXmlElement(reader, "row");
                             continue;
                         }
@@ -318,6 +323,8 @@ namespace OfficeIMO.Excel {
 
                         nextRowIndex = rowIndex + 1;
                         if (rowIndex < r1 || rowIndex > r2) {
+                            if (stopAfterRange && rowIndex > r2) break;
+
                             SkipXmlElement(reader, "row");
                             continue;
                         }
