@@ -99,43 +99,82 @@ public sealed partial class CrystalReportProgramTests {
             pageHeaderObject: CalculatedTitleObject(brackets, numberMirror, leadingMinus, appendStatus), includeReportFooter: false);
     }
 
+    [Fact]
+    public void CrystalInlineFooterDateUsesTheLastSelectedRecordAndTheRunCulture() {
+        byte[] heading = Calculated("Transfer label", "'Transfer Date'", CrystalSavedFieldType.String, false, false, [], textBytes: 28);
+        byte[] date = Calculated("Transfer", "{Items.TransferDate}", CrystalSavedFieldType.DateTime, false, true,
+            [Reference("Items.TransferDate", 0, 2)]);
+        byte[] selectionFlags = new byte[19];
+        selectionFlags[2] = selectionFlags[10] = 1;
+        byte[] selection = Formula("Record Selection", 1, "{Items.Label} = \"Use\"",
+            dependency: Reference("Items.Label", 0, 1), flags: selectionFlags);
+        byte[] footer = InlineCalculatedTextObject(InlineCalculatedRun("@Transfer label", 7, 7), InlineLiteralRun(": "),
+            InlineCalculatedRun("@Transfer", 8, 8, shortDateTime: true));
+        byte[] layout = RecordScopedPageLayout(headerName: "@Transfer label", headerIndex: 7, conditionalPageHeader: false,
+            reportFooterObject: footer);
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: [.. heading, .. date],
+            extraFields: Field("TransferDate", CrystalSavedFieldType.DateTime), codeType: CrystalSavedFieldType.Int32,
+            recordSelection: selection), .. layout];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
+        var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1, "Use", new DateTime(2026, 3, 5, 23, 12, 0));
+        rows.Rows.Add(2, "Use", new DateTime(2026, 7, 16, 20, 33, 0));
+        rows.Rows.Add(3, "Skip", new DateTime(2026, 11, 27, 21, 21, 0));
+        var culture = new CultureInfo("en-US", useUserOverride: false);
+        culture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
+        var options = new ReportRunOptions { Culture = culture, Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+
+        const string expected = "Transfer Date: 2026-07-16";
+        Assert.Equal(2, output.PageCount);
+        Assert.DoesNotContain(output.Pages[0].Items.OfType<PlacedReportText>(), item => item.Value.StartsWith("Transfer Date:", StringComparison.Ordinal));
+        Assert.Equal(expected, output.Pages[1].Items.OfType<PlacedReportText>().Last().Value);
+        using var rendered = new MemoryStream();
+        output.SaveAsPdf(rendered);
+        rendered.Position = 0;
+        using var pdf = OfficeIMO.Pdf.PdfDocument.Load(rendered);
+        Assert.Contains(expected, pdf.ExtractText());
+    }
+
     private static byte[] CalculatedTitleObject(bool brackets, int numberMirror, bool leadingMinus, bool appendStatus) {
         byte negativeStyle = leadingMinus ? (byte)1 : brackets ? (byte)3 : (byte)0;
         bool decimalComma = !brackets && !leadingMinus;
-        byte[] Font() => [
-            .. Record(0x0101, Record(0x0100, Dword(0)), UnsetTextReferences(6)),
-            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)), .. Record(0x0102)
-        ];
-        byte[] LiteralRun(string text) => [.. Record(0x00c2, Name(text), Dword(0)), .. Font(), .. Record(0x00c3)];
-        byte[] CalculatedRun(string name, int ordinal, int mirror, bool number) => [
-            .. Record(0x00c4, Reference(name, 1, ordinal), new byte[10], Word(mirror), [1]),
-            .. Font(), .. Record(0x00ea),
-            .. Record(0x00f1, Record(0x00f0, Word(0), Word(number ? 0 : 1)), UnsetTextReferences(1)),
-            .. Record(0x00f9),
-            .. (number ? Record(0x00f9, Record(0x00f8, Word(0), [negativeStyle], Word(leadingMinus ? 1 : 0),
-                Word(decimalComma ? 0 : 1), Word(leadingMinus ? 2 : 0), [leadingMinus ? (byte)9 : (byte)11, 0], Word(0), [0],
-                Name(decimalComma ? "." : ","), Name(decimalComma ? "," : "."), Name(brackets ? "$" : string.Empty),
-                new byte[6], Name("<Default Format>"),
-                [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), UnsetTextReferences(14)) : Record(0x00f9)),
-            .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
-            .. (number ? Record(0x00fb) : Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536),
-                Dword(0), [0]), UnsetTextReferences(7))),
-            .. Record(0x00eb), .. Record(0x00c5)
-        ];
-        return [
-            .. Record(0x00a5, Record(0x009e, Dword(5000), Dword(250), new byte[8], Name(string.Empty), Dword(-1),
-                Record(0x0151), Record(0x0165), Name(string.Empty)), new byte[8], Word(1), Dword(0), Word(0)),
-            .. Record(0x00be, Word(0), Word(0)),
-            .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty)), UnsetTextReferences(14)),
-            .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
-                [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), UnsetTextReferences(11)),
-            .. Record(0x00c0, new byte[12], [1], Word(0), Word(appendStatus ? 6 : 3), [0], Dword(65536), [0]),
-            .. (brackets ? CalculatedRun("@Printed title", 8, 8, number: false) : CalculatedRun("@Title", 7, 7, number: false)),
-            .. LiteralRun(" - "),
-            .. CalculatedRun("@Price", 2, numberMirror, number: true),
-            .. appendStatus ? [.. LiteralRun(" ("), .. CalculatedRun("@Status", 9, 9, number: false), .. LiteralRun(")")] : Array.Empty<byte>(),
-            .. Record(0x00c1), .. Record(0x00a6)
-        ];
+        byte[] numberStyle = Record(0x00f9, Record(0x00f8, Word(0), [negativeStyle], Word(leadingMinus ? 1 : 0),
+            Word(decimalComma ? 0 : 1), Word(leadingMinus ? 2 : 0), [leadingMinus ? (byte)9 : (byte)11, 0], Word(0), [0],
+            Name(decimalComma ? "." : ","), Name(decimalComma ? "," : "."), Name(brackets ? "$" : string.Empty),
+            new byte[6], Name("<Default Format>"), [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), UnsetTextReferences(14));
+        byte[] title = brackets ? InlineCalculatedRun("@Printed title", 8, 8) : InlineCalculatedRun("@Title", 7, 7);
+        byte[] separator = InlineLiteralRun(" - ");
+        byte[] number = InlineCalculatedRun("@Price", 2, numberMirror, numberStyle);
+        return appendStatus
+            ? InlineCalculatedTextObject(title, separator, number, InlineLiteralRun(" ("), InlineCalculatedRun("@Status", 9, 9), InlineLiteralRun(")"))
+            : InlineCalculatedTextObject(title, separator, number);
     }
+
+    private static byte[] InlineCalculatedTextObject(params byte[][] runs) => [
+        .. Record(0x00a5, NativeTextGeometry(5000, 250), new byte[8], Word(1), Dword(0), Word(0)),
+        .. NativeTextProperties(true, Reference(string.Empty, 0, 0xffff), left: 0, top: 0),
+        .. Record(0x00c0, new byte[12], [1], Word(0), Word(runs.Length), [0], Dword(65536), [0]),
+        .. runs.SelectMany(run => run), .. Record(0x00c1), .. Record(0x00a6)
+    ];
+
+    private static byte[] InlineLiteralRun(string text) => [.. Record(0x00c2, Name(text), Dword(0)), .. NativeTextFont(), .. Record(0x00c3)];
+
+    private static byte[] InlineCalculatedRun(string name, int ordinal, int mirror, byte[]? numberStyle = null, bool shortDateTime = false) => [
+        .. Record(0x00c4, Reference(name, 1, ordinal), new byte[10], Word(mirror), [1]),
+        .. NativeTextFont(), .. Record(0x00ea),
+        .. Record(0x00f1, Record(0x00f0, Word(0), Word(numberStyle is null ? 1 : 0)), UnsetTextReferences(1)),
+        .. Record(0x00f9), .. numberStyle ?? Record(0x00f9), .. Record(0x00ef),
+        .. (shortDateTime ? Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+            0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), UnsetTextReferences(15)) : Record(0x00f3)),
+        .. Record(0x00f7), .. (shortDateTime ? Record(0x00f5, Record(0x00f4, [2, 0, 0, 0, 3, 32, 32, 0]), UnsetTextReferences(2)) : Record(0x00f5)),
+        .. (numberStyle is null ? Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536),
+            Dword(0), [0]), UnsetTextReferences(7)) : Record(0x00fb)),
+        .. Record(0x00eb), .. Record(0x00c5)
+    ];
 }
