@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
                 uint? declaredRowIndex = row.RowIndex;
                 int rowIndex = declaredRowIndex is < 1U or > ExcelA1.MaxRows
                     ? 0
-                    : ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);
+                    : row.ResolveRowIndex(ref previousRowIndex);
                 if (row.CompactCount > 0 && rowIndex > 0) {
                     int firstColumn = row.CompactCellAt(0).Column;
                     int lastColumn = row.CompactCellAt(row.CompactCount - 1).Column;

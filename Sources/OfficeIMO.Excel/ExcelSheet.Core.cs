@@ -172,8 +172,12 @@ namespace OfficeIMO.Excel {
             return added;
         }
 
+        /// <summary>True when a cached row is still a row of <paramref name="grid"/>; a row without markup is when the grid holds it.</summary>
+        private static bool IsAttachedTo(ExcelGridRow row, ExcelWorksheetGrid grid) =>
+            row.IsVirtual ? row.Grid == grid : row.Markup.Parent == grid.RootBesideVirtualRows;
+
         private ExcelGridRow GetOrCreateRowForCell(ExcelWorksheetGrid grid, int row, out bool created) {
-            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && IsAttachedTo(cached, grid)) {
                 created = false;
                 return cached;
             }
@@ -185,7 +189,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Resolves the existing row-before-column inheritance using numeric style indices.</summary>
         private static uint ResolveInheritedCellStyle(ExcelWorksheetGrid grid, ExcelGridRow? row, int column) {
-            if (row != null && row.Markup.BooleanAttribute("customFormat") == true && row.StyleIndex is uint rowStyle) {
+            if (row != null && row.StyleIndex is uint rowStyle && row.Markup.BooleanAttribute("customFormat") == true) {
                 return rowStyle;
             }
 
@@ -248,7 +252,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(column);
 
             ExcelWorksheetGrid grid = GetOrCreateSheetData();
-            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && cached.Markup.Parent == grid.Root) {
+            if (_lastAccessedRowIndex == row && _lastAccessedRow is { } cached && IsAttachedTo(cached, grid)) {
                 return cached;
             }
 

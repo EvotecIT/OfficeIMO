@@ -246,7 +246,7 @@ namespace OfficeIMO.Excel {
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             int previousRowIndex = 0;
             foreach (ExcelGridRow row in sheetData.Rows) {
-                int rowIndex = ExcelWorksheetCoordinates.GetRowIndex(row.Markup, ref previousRowIndex);
+                int rowIndex = row.ResolveRowIndex(ref previousRowIndex);
                 if (rowIndex >= firstRow && rowIndex <= lastRow && rows[rowIndex - firstRow] == null) rows[rowIndex - firstRow] = row;
             }
 

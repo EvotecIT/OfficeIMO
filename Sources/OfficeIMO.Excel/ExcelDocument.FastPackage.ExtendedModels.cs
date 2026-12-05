@@ -270,8 +270,9 @@ namespace OfficeIMO.Excel {
 
         private static bool HasUnknownGridElements(ExcelWorksheetGrid grid) {
             const int spreadsheet = Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
-            if (ExcelGridMarkup.ChildCount(grid.Root) != grid.Rows.Count) return true;
+            if (ExcelGridMarkup.ChildCount(grid.RootBesideVirtualRows) + grid.VirtualRowCount != grid.Rows.Count) return true;
             foreach (ExcelGridRow row in grid.Rows) {
+                if (row.IsVirtual) continue;
                 if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCellsBesideStoredFormulas.Count) return true;
                 foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     foreach (var element in cell.Markup.Children()) {

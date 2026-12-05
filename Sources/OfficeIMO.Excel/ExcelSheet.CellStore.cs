@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             ExcelGridRow rowElement = GetOrCreateRowForCell(sheetData, row, out _);
             // A row without a reference keeps its cells as markup, as one read without references does.
-            if (!rowElement.HasOrderedCells || !rowElement.Markup.HasAttribute("r")) return false;
+            if (!rowElement.HasOrderedCells || !rowElement.HasRowIndexAttribute) return false;
 
             int found = rowElement.FindCompactCell(column);
             if (found < 0 && TryGetCellInRow(rowElement, row, column) != null) return false;

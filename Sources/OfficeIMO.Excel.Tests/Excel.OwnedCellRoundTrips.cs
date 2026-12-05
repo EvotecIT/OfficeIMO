@@ -351,6 +351,50 @@ public sealed class ExcelOwnedCellRoundTripTests {
         return row;
     }
 
+    [Fact]
+    public void FormulasBesideStoredValuesFollowInsertedRowsAndSaveInRowOrder() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 6; row++) {
+            sheet.Cell(row, 1).Value(row * 10.0);
+            sheet.Cell(row, 2).Formula("A" + row + "*2");
+        }
+        sheet.Cell(8, 1).Formula("SUM(A1:A6)");
+
+        ExcelCellData formula = sheet.Cell(2, 2).GetValue();
+        Assert.True(formula.HasFormula);
+        Assert.Equal("A2*2", formula.Formula);
+
+        sheet.InsertRows(3, 1);
+        sheet.Cell(3, 1).Value(5.0);
+        Assert.Equal("A4*2", sheet.Cell(4, 2).GetValue().Formula);
+        Assert.Equal("SUM(A1:A7)", sheet.Cell(9, 1).GetValue().Formula);
+
+        // The new row holds only its number until its markup is read; then it takes its place among its neighbours.
+        ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+        ExcelGridRow inserted = grid.FindRow(3)!;
+        Assert.True(inserted.IsVirtual);
+        Assert.Equal(grid.FindRow(4)!.Markup, inserted.Markup.NextSibling);
+
+        document.Calculate();
+        Assert.Equal(80.0, sheet.Cell(5, 2).GetValue<double>());
+        Assert.Equal(215.0, sheet.Cell(9, 1).GetValue<double>());
+
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        XElement[] rows = ReadFirstWorksheet(stream).Descendants(Spreadsheet + "row").ToArray();
+        Assert.Equal(new[] { "1", "2", "3", "4", "5", "6", "7", "9" }, rows.Select(row => (string?)row.Attribute("r")));
+        Assert.Equal("A5*2", rows[4].Elements(Spreadsheet + "c").Single(cell => (string?)cell.Attribute("r") == "B5")
+            .Element(Spreadsheet + "f")!.Value);
+
+        stream.Position = 0;
+        using var reopened = ExcelDocument.Load(stream);
+        ExcelSheet reloaded = reopened["Data"];
+        Assert.Equal("A7*2", reloaded.Cell(7, 2).GetValue().Formula);
+        Assert.Equal(5.0, reloaded.Cell(3, 1).GetValue<double>());
+        Assert.Equal(215.0, reloaded.Cell(9, 1).GetValue<double>());
+    }
+
     private static XElement ReadFirstWorksheet(Stream stream) {
         stream.Position = 0;
         return PackageEntries.ReadXml(stream, "xl/worksheets/sheet1.xml").Root!;

@@ -20,15 +20,69 @@ namespace OfficeIMO.Excel {
         private ExcelStoredCell[] _compact = Array.Empty<ExcelStoredCell>();
         private List<ExcelGridCell>? _markupCells;
         private int _storedFormulas;
+        private OfficeXmlNode _markup;
+        // The row number of a row that has no markup yet; zero once it has.
+        private int _virtualIndex;
 
-        internal ExcelGridRow(OfficeXmlNode markup) => Markup = markup;
+        internal ExcelGridRow(OfficeXmlNode markup) => _markup = markup;
 
-        internal ExcelGridRow() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
-            Markup = new OfficeXmlNode(tree, tree.Root);
+        internal ExcelGridRow() => _markup = CreateDetachedMarkup();
+
+        /// <summary>A row of <paramref name="grid"/> with only a row number, whose markup is made when it is first read.</summary>
+        internal ExcelGridRow(ExcelWorksheetGrid grid, int rowIndex) {
+            Grid = grid;
+            EffectiveIndex = rowIndex;
+            _virtualIndex = rowIndex;
         }
 
-        internal OfficeXmlNode Markup { get; private set; }
+        /// <summary>
+        /// The row's markup. A row created without markup gets it here, placed in its grid's markup by row order.
+        /// </summary>
+        internal OfficeXmlNode Markup {
+            get {
+                if (_virtualIndex != 0) {
+                    if (Grid != null) Grid.MaterializeRow(this);
+                    else {
+                        _markup = CreateDetachedMarkup();
+                        _markup.SetUInt32Attribute("r", (uint)_virtualIndex);
+                        _virtualIndex = 0;
+                    }
+                }
+                return _markup;
+            }
+        }
+
+        /// <summary>True while the row has no markup: it has a row number and nothing else.</summary>
+        internal bool IsVirtual => _virtualIndex != 0;
+
+        /// <summary>Gives a row without markup its markup, inserted before <paramref name="before"/>, and returns the row's node.</summary>
+        internal OfficeXmlNode MaterializeMarkup(OfficeXmlNode root, OfficeXmlNode before) {
+            if (_virtualIndex == 0) return _markup;
+            OfficeXmlNode node = root.InsertBefore(root.CreateElement(Spreadsheet, "row"), before);
+            node.SetUInt32Attribute("r", (uint)_virtualIndex);
+            _markup = node;
+            _virtualIndex = 0;
+            return node;
+        }
+
+        /// <summary>Takes the row's markup out of its grid's markup; a row without markup has none to take.</summary>
+        internal void DetachMarkup() {
+            if (_virtualIndex == 0) _markup.Remove();
+        }
+
+        /// <summary>Reads the row number as <see cref="ExcelWorksheetCoordinates.GetRowIndex"/> reads it from markup.</summary>
+        internal int ResolveRowIndex(ref int previousRowIndex) =>
+            _virtualIndex != 0
+                ? previousRowIndex = _virtualIndex
+                : ExcelWorksheetCoordinates.GetRowIndex(_markup, ref previousRowIndex);
+
+        /// <summary>True when the row's markup carries an <c>r</c> attribute; a row without markup always has one.</summary>
+        internal bool HasRowIndexAttribute => _virtualIndex != 0 || _markup.HasAttribute("r");
+
+        private static OfficeXmlNode CreateDetachedMarkup() {
+            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
+            return new OfficeXmlNode(tree, tree.Root);
+        }
 
         internal ExcelWorksheetGrid? Grid { get; set; }
 
@@ -52,21 +106,25 @@ namespace OfficeIMO.Excel {
         internal bool HasOrderedCells { get; set; } = true;
 
         internal uint? RowIndex {
-            get => ReadIndex("r");
+            get => _virtualIndex != 0 ? (uint)_virtualIndex : ReadIndex("r");
             set {
-                Markup.SetUInt32Attribute("r", value);
+                if (_virtualIndex != 0 && value is uint index && index is > 0U and <= (uint)int.MaxValue) {
+                    _virtualIndex = (int)index;
+                } else {
+                    Markup.SetUInt32Attribute("r", value);
+                }
                 Grid?.InvalidateRowPositions();
             }
         }
 
         internal uint? StyleIndex {
-            get => uint.TryParse(Markup.Attribute("s"), System.Globalization.NumberStyles.None,
+            get => _virtualIndex == 0 && uint.TryParse(_markup.Attribute("s"), System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out uint index) ? index : null;
             set => Markup.SetUInt32Attribute("s", value);
         }
 
         internal double? Height {
-            get => Markup.Attribute("ht") is { Length: > 0 } height ? XmlConvert.ToDouble(height) : null;
+            get => _virtualIndex == 0 && _markup.Attribute("ht") is { Length: > 0 } height ? XmlConvert.ToDouble(height) : null;
             set => Markup.SetDoubleAttribute("ht", value);
         }
 
@@ -91,12 +149,12 @@ namespace OfficeIMO.Excel {
         }
 
         internal byte? OutlineLevel {
-            get => Markup.Attribute("outlineLevel") is { Length: > 0 } outline ? XmlConvert.ToByte(outline) : null;
+            get => _virtualIndex == 0 && _markup.Attribute("outlineLevel") is { Length: > 0 } outline ? XmlConvert.ToByte(outline) : null;
             set => Markup.SetUInt32Attribute("outlineLevel", value);
         }
 
         internal string? Spans {
-            get => Markup.Attribute("spans");
+            get => _virtualIndex == 0 ? _markup.Attribute("spans") : null;
             set => Markup.SetAttribute("spans", value);
         }
 
@@ -120,14 +178,15 @@ namespace OfficeIMO.Excel {
         internal void Remove() => Grid?.RemoveRow(this);
 
         internal void Attach(ExcelWorksheetGrid grid, OfficeXmlNode before) {
-            OfficeXmlNode attached = grid.Root.InsertBefore(Markup, before);
-            if (attached != Markup && _markupCells != null) {
+            OfficeXmlNode markup = Markup;
+            OfficeXmlNode attached = grid.Root.InsertBefore(markup, before);
+            if (attached != markup && _markupCells != null) {
                 int index = 0;
                 foreach (OfficeXmlNode node in attached.Children(Spreadsheet, "c")) {
                     _markupCells[index++].Markup = node;
                 }
             }
-            Markup = attached;
+            _markup = attached;
             Grid = grid;
         }
 
@@ -394,10 +453,10 @@ namespace OfficeIMO.Excel {
         }
 
         private uint? ReadIndex(string name) =>
-            Markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToUInt32(value) : null;
+            _virtualIndex == 0 && _markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToUInt32(value) : null;
 
         private bool? ReadBoolean(string name) =>
-            Markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToBoolean(value) : null;
+            _virtualIndex == 0 && _markup.Attribute(name) is { Length: > 0 } value ? XmlConvert.ToBoolean(value) : null;
     }
 
     /// <summary>
