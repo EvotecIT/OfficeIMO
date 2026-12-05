@@ -33,8 +33,9 @@ namespace OfficeIMO.Excel {
                             }
                         }
                     }
-                    if (row.MarkupCells.Count == 0) continue;
-                    foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
+                    // Stored formulas carry no shared string, and their style was checked with the compact cells.
+                    if (row.MarkupCellsBesideStoredFormulas.Count == 0) continue;
+                    foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas.ToList()) {
                         if (cell.StyleIndex >= cellFormatCount) {
                             cell.StyleIndex = 0U;
                             worksheetChanged = true;
@@ -100,8 +101,9 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    if (row.MarkupCells.Count == 0) continue;
-                    foreach (ExcelGridCell cell in ExcelWorksheetScan.DomCells(row)) {
+                    // Stored formulas carry no shared string, and their style was checked with the compact cells.
+                    if (row.MarkupCellsBesideStoredFormulas.Count == 0) continue;
+                    foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas.ToList()) {
                         if (!IsSharedStringCell(cell)) {
                             continue;
                         }

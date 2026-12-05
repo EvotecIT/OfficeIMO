@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
 
                 int lastColumnIndex = 0;
                 int compact = 0;
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     int preceding = row.CompactsBefore(cell);
                     while (compact < preceding) CheckColumn(row.CompactCellAt(compact++).Column, rowIndex, sheetName, ref lastColumnIndex);
                     string? reference = cell.Reference;

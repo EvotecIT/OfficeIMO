@@ -345,15 +345,18 @@ namespace OfficeIMO.Excel {
 
         private void CellFormulaCore(int row, int column, string formula) {
             var safe = Utilities.ExcelSanitizer.SanitizeFormula(formula);
-            ExcelGridCell cell = GetWritableValueCell(row, column);
-            bool retainsCachedValue = cell.ValueText != null;
-            ClearCellValueMetadata(cell);
-            // Excel formulas in XML should not start with '=' and must not include illegal control characters
-            // Build the formula element in the cell's own markup rather than importing a separately built one.
-            cell.CellFormula?.Remove();
-            var cellFormula = new ExcelGridFormula(cell.GetOrCreateFormula()) { Cell = cell, Text = safe };
-            if (retainsCachedValue) {
-                cellFormula.CalculateCell = true;
+            bool retainsCachedValue = false;
+            if (!TryStoreFormula(row, column, safe)) {
+                ExcelGridCell cell = GetWritableValueCell(row, column);
+                retainsCachedValue = cell.ValueText != null;
+                ClearCellValueMetadata(cell);
+                // Excel formulas in XML should not start with '=' and must not include illegal control characters
+                // Build the formula element in the cell's own markup rather than importing a separately built one.
+                cell.CellFormula?.Remove();
+                var cellFormula = new ExcelGridFormula(cell.GetOrCreateFormula()) { Cell = cell, Text = safe };
+                if (retainsCachedValue) {
+                    cellFormula.CalculateCell = true;
+                }
             }
             _excelDocument.MarkFormulaAuthored(AuthoredFormulaWorksheetUri(), row, column, retainsCachedValue);
             ClearHeaderCacheForCellMutation(row, column);

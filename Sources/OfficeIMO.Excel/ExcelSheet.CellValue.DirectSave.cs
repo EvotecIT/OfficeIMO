@@ -319,7 +319,7 @@ namespace OfficeIMO.Excel {
             ExcelGridCell scratch = StyleScratchCell(stored.Style);
             if (!stored.HasStyle) scratch.StyleIndex = null;
             apply(this, scratch, state);
-            stored = new ExcelStoredCell(stored.Column, scratch.StyleIndex ?? 0U, scratch.StyleIndex != null, stored.Type, stored.Value);
+            stored = stored.WithStyle(scratch.StyleIndex ?? 0U, scratch.StyleIndex != null);
             return true;
         }
 

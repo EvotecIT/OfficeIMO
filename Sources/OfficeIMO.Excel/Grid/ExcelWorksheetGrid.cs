@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                 row.CopyCompactValuesFrom(source);
                 int markup = 0;
                 foreach (OfficeXmlNode cell in node.Children(Spreadsheet, "c")) {
-                    row.AdoptMarkupCell(cell).CompactBefore = source.MarkupCells[markup++].CompactBefore;
+                    row.AdoptMarkupCell(cell).CompactBefore = source.MarkupCellsBesideStoredFormulas[markup++].CompactBefore;
                 }
             }
             return copy;

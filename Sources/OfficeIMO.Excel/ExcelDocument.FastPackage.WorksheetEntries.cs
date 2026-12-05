@@ -50,12 +50,13 @@ namespace OfficeIMO.Excel {
             foreach (ExcelGridRow row in model.Grid.Rows) {
                 AppendSimpleRowStart(builder, row);
                 int stored = 0;
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     int preceding = row.CompactsBefore(cell);
                     while (stored < preceding) {
                         AppendSimpleCompactCell(builder, row.CompactCellAt(stored++), row);
                     }
-                    AppendSimpleCell(builder, cell.Reference, cell.StyleIndex, cell.ValueType, cell.ValueText, cell.CellFormula, cell.InlineString);
+                    ExcelGridFormula? formula = cell.CellFormula;
+                    AppendSimpleCell(builder, cell.Reference, cell.StyleIndex, cell.ValueType, cell.ValueText, formula?.Text, formula, cell.InlineString);
                 }
                 while (stored < row.CompactCount) AppendSimpleCompactCell(builder, row.CompactCellAt(stored++), row);
                 builder.Append("</row>");
@@ -188,24 +189,28 @@ namespace OfficeIMO.Excel {
             builder.Append("<c r=\"");
             ExcelA1.AppendCellReference(builder, row.EffectiveIndex, cell.Column);
             builder.Append('"');
-            AppendSimpleCellBody(builder, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, null, default);
+            AppendSimpleCellBody(builder, cell.HasStyle ? cell.Style : null, cell.ValueType, cell.Value, cell.FormulaText, null, default);
         }
 
         private static void AppendSimpleCell(
             System.Text.StringBuilder builder, string? reference, uint? style, ExcelCellValueType? type,
-            string? value, ExcelGridFormula? formula, OfficeXmlNode inline) {
+            string? value, string? formulaText, ExcelGridFormula? formula, OfficeXmlNode inline) {
             builder.Append("<c");
             if (reference != null) {
                 builder.Append(" r=\"");
                 AppendXmlEscaped(builder, reference);
                 builder.Append('"');
             }
-            AppendSimpleCellBody(builder, style, type, value, formula, inline);
+            AppendSimpleCellBody(builder, style, type, value, formulaText, formula, inline);
         }
 
+        /// <summary>
+        /// Writes a cell's attributes and content. A stored formula has text and no markup; a markup formula with
+        /// attributes keeps them.
+        /// </summary>
         private static void AppendSimpleCellBody(
             System.Text.StringBuilder builder, uint? style, ExcelCellValueType? type,
-            string? value, ExcelGridFormula? formula, OfficeXmlNode inline) {
+            string? value, string? formulaText, ExcelGridFormula? formula, OfficeXmlNode inline) {
             if (style is uint index) {
                 builder.Append(" s=\"").Append(InvariantNumberText.Get(index)).Append('"');
             }
@@ -214,14 +219,12 @@ namespace OfficeIMO.Excel {
                 builder.Append(" t=\"").Append(kind.ToOpenXmlToken()).Append('"');
             }
             builder.Append('>');
-            if (formula != null) {
-                if (formula.Markup.HasAttributes) {
-                    AppendAttributedFormula(builder, formula);
-                } else {
-                    builder.Append("<f>");
-                    AppendXmlEscaped(builder, formula.Text);
-                    builder.Append("</f>");
-                }
+            if (formula != null && formula.Markup.HasAttributes) {
+                AppendAttributedFormula(builder, formula);
+            } else if (formulaText != null) {
+                builder.Append("<f>");
+                AppendXmlEscaped(builder, formulaText);
+                builder.Append("</f>");
             }
             if (inline.Exists) {
                 if (!TryAppendPlainInlineString(builder, inline)) {

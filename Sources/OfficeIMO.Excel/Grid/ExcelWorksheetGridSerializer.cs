@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                 string? descent = row.Markup.Attribute(_descentNamespace, "dyDescent");
                 if (HasOtherAttributes(row.Markup, RowAttributes, _descentNamespace)
                     || (descent != null && _descentAttributeName == null)
-                    || ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) {
+                    || ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCellsBesideStoredFormulas.Count) {
                     ExcelGridRow complete = row.Clone();
                     complete.Cells();
                     WriteFragment(complete.Markup);
@@ -131,7 +131,7 @@ namespace OfficeIMO.Excel {
                     AppendAttribute(_descentAttributeName!, descent);
                 }
 
-                if (row.CompactCount == 0 && row.MarkupCells.Count == 0) {
+                if (row.CompactCount == 0 && row.MarkupCellsBesideStoredFormulas.Count == 0) {
                     _text.Append(" />");
                     return;
                 }
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
                 string rowNumber = row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
                     ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 int index = 0;
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     int preceding = row.CompactsBefore(cell);
                     while (index < preceding) {
                         WriteCell(row.CompactCellAt(index++), rowNumber);
@@ -223,6 +223,14 @@ namespace OfficeIMO.Excel {
                 _text.Append(rowNumber).Append('"');
                 if (cell.HasStyle) _text.Append(" s=\"").Append(InvariantNumberText.Get(cell.Style)).Append('"');
                 if (cell.Type != ExcelStoredCellType.Absent) _text.Append(" t=\"").Append(ExcelStoredCell.TypeName(cell.Type)).Append('"');
+                if (cell.FormulaText is string formula) {
+                    // As TryWritePlainMarkupCell writes the markup an authored formula builds.
+                    _text.Append("><").Append(_formula);
+                    AppendLeafContent(_formula, formula);
+                    AppendEnd(_cell);
+                    if (_text.Length >= 32_768) Flush();
+                    return;
+                }
                 if (cell.Value is not string value) {
                     _text.Append(" />");
                     return;

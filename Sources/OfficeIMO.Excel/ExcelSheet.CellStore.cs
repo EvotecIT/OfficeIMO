@@ -102,12 +102,34 @@ namespace OfficeIMO.Excel {
         private void SetStoredValue(ExcelGridRow storedRow, int index, int column, uint style, bool hasStyle, ExcelStoredCellType type, string value) {
             var cell = new ExcelStoredCell(column, style, hasStyle, type, value);
             if (index >= 0) {
-                storedRow.CompactCellAt(index) = cell;
+                storedRow.SetCompactCell(index, cell);
                 return;
             }
             storedRow.InsertCompactCell(~index, cell, _storedRowWidthHint);
             int count = storedRow.CompactCount;
             if (count > _storedRowWidthHint && count <= 64) _storedRowWidthHint = count;
+        }
+
+        /// <summary>
+        /// Keeps an authored formula in a stored cell when the cell holds nothing but a style, so the formula needs no
+        /// cached value, calculate flag or metadata: the markup route would write the same <c>&lt;c r s&gt;&lt;f&gt;</c>.
+        /// </summary>
+        private bool TryStoreFormula(int row, int column, string formula) {
+            if (!TryGetStoredCellForWrite(row, column, out ExcelGridRow storedRow, out int index)) return false;
+            if (index >= 0) {
+                ExcelStoredCell existing = storedRow.CompactCellAt(index);
+                if (existing.HasValue || existing.Type != ExcelStoredCellType.Absent) return false;
+            }
+            uint style = GetStoredWriteBaseStyle(storedRow, index, column, out bool hasStyle);
+            ExcelStoredCell cell = ExcelStoredCell.Formula(column, style, hasStyle, formula);
+            if (index >= 0) {
+                storedRow.SetCompactCell(index, cell);
+            } else {
+                storedRow.InsertCompactCell(~index, cell, _storedRowWidthHint);
+                int count = storedRow.CompactCount;
+                if (count > _storedRowWidthHint && count <= 64) _storedRowWidthHint = count;
+            }
+            return true;
         }
 
         /// <summary>Writes a number given as invariant text, as the DOM route's numeric writers do.</summary>

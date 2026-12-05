@@ -4,13 +4,22 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// A row owns its layout and a sorted array of compact value cells. Cells that need formulas, metadata or rich
-    /// text have their own nodes in the same row markup and are merged with the compact cells on enumeration or save.
+    /// A row owns its layout and a sorted array of compact value cells. Cells that need metadata, rich text or formula
+    /// attributes have their own nodes in the same row markup and are merged with the compact cells on enumeration or
+    /// save.
     /// </summary>
+    /// <remarks>
+    /// A compact cell may hold a plain authored formula (<see cref="ExcelStoredCell.HasFormula"/>). Code that looks for
+    /// formulas reads markup, so every markup lookup (<see cref="MarkupCells"/>, <see cref="FindMarkupCell(int)"/>,
+    /// <see cref="FindCompactCell"/>, <see cref="Cells"/>) first turns the stored formulas it would pass into markup.
+    /// Only readers that handle stored formulas themselves use <see cref="MarkupCellsBesideStoredFormulas"/> and
+    /// <see cref="FindStoredCell"/>.
+    /// </remarks>
     internal sealed class ExcelGridRow {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private ExcelStoredCell[] _compact = Array.Empty<ExcelStoredCell>();
         private List<ExcelGridCell>? _markupCells;
+        private int _storedFormulas;
 
         internal ExcelGridRow(OfficeXmlNode markup) => Markup = markup;
 
@@ -27,7 +36,18 @@ namespace OfficeIMO.Excel {
 
         internal int CompactCount { get; private set; }
 
-        internal ExcelGridCellList MarkupCells => new ExcelGridCellList(_markupCells);
+        /// <summary>The row's markup cells, after its stored formulas have become markup cells.</summary>
+        internal ExcelGridCellList MarkupCells {
+            get {
+                if (_storedFormulas != 0) PromoteStoredFormulas();
+                return new ExcelGridCellList(_markupCells);
+            }
+        }
+
+        /// <summary>The row's markup cells, leaving stored formulas in the compact cells.</summary>
+        internal ExcelGridCellList MarkupCellsBesideStoredFormulas => new ExcelGridCellList(_markupCells);
+
+        internal bool HasStoredFormulas => _storedFormulas != 0;
 
         internal bool HasOrderedCells { get; set; } = true;
 
@@ -88,11 +108,11 @@ namespace OfficeIMO.Excel {
             if (CompactCount > 0) {
                 var copy = new ExcelStoredCell[CompactCount];
                 Array.Copy(_compact, copy, CompactCount);
-                result.TakeCompactCells(copy, copy.Length);
+                result.TakeCompactCells(copy, copy.Length, _storedFormulas);
             }
             int markup = 0;
             foreach (OfficeXmlNode node in result.Markup.Children(Spreadsheet, "c")) {
-                result.AdoptMarkupCell(node).CompactBefore = MarkupCells[markup++].CompactBefore;
+                result.AdoptMarkupCell(node).CompactBefore = _markupCells![markup++].CompactBefore;
             }
             return result;
         }
@@ -111,22 +131,44 @@ namespace OfficeIMO.Excel {
             Grid = grid;
         }
 
-        internal void TakeCompactCells(ExcelStoredCell[] cells, int count) {
+        internal void TakeCompactCells(ExcelStoredCell[] cells, int count, int storedFormulas = 0) {
             _compact = cells;
             CompactCount = count;
+            _storedFormulas = storedFormulas;
         }
 
         internal void CopyCompactValuesFrom(ExcelGridRow source) {
             if (source.CompactCount == 0) return;
             var copy = new ExcelStoredCell[source.CompactCount];
             Array.Copy(source._compact, copy, copy.Length);
-            TakeCompactCells(copy, copy.Length);
+            TakeCompactCells(copy, copy.Length, source._storedFormulas);
         }
 
+        /// <summary>
+        /// A compact cell, which may be a stored formula. Callers replace a cell in place only with the same kind of
+        /// cell; <see cref="SetCompactCell"/> replaces it with any cell.
+        /// </summary>
         internal ref ExcelStoredCell CompactCellAt(int index) => ref _compact[index];
 
-        /// <summary>Returns a compact cell index, or the bitwise complement of its ordered insertion position.</summary>
+        internal void SetCompactCell(int index, in ExcelStoredCell cell) {
+            if (_compact[index].HasFormula) _storedFormulas--;
+            if (cell.HasFormula) _storedFormulas++;
+            _compact[index] = cell;
+        }
+
+        /// <summary>
+        /// Returns a compact value cell index, or the bitwise complement of its ordered insertion position. A stored
+        /// formula in the column becomes a markup cell first, so the result is never a formula.
+        /// </summary>
         internal int FindCompactCell(int column) {
+            int index = FindStoredCell(column);
+            if (index < 0 || !_compact[index].HasFormula) return index;
+            PromoteCompactCell(index, CurrentRowIndex);
+            return ~index;
+        }
+
+        /// <summary>Returns a compact cell index, stored formulas included, or the complement of its insertion position.</summary>
+        internal int FindStoredCell(int column) {
             int count = CompactCount;
             if (count > 0 && _compact[count - 1].Column <= column) {
                 return _compact[count - 1].Column == column ? count - 1 : ~count;
@@ -150,6 +192,7 @@ namespace OfficeIMO.Excel {
             if (index < CompactCount) Array.Copy(_compact, index, _compact, index + 1, CompactCount - index);
             _compact[index] = cell;
             CompactCount++;
+            if (cell.HasFormula) _storedFormulas++;
         }
 
         internal ExcelGridCell AddMarkupCell(OfficeXmlNode markup, ExcelGridCell? before = null) {
@@ -175,6 +218,10 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelGridCell? FindMarkupCell(int column) {
+            if (_storedFormulas != 0) {
+                int stored = FindStoredCell(column);
+                if (stored >= 0 && _compact[stored].HasFormula) return PromoteCompactCell(stored, CurrentRowIndex);
+            }
             return FindMarkupCell(column, following: false);
         }
 
@@ -198,7 +245,7 @@ namespace OfficeIMO.Excel {
         internal int CompactsBefore(ExcelGridCell cell) {
             if (!HasOrderedCells && cell.CompactBefore >= 0) return Math.Min(cell.CompactBefore, CompactCount);
             int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference);
-            int index = FindCompactCell(column);
+            int index = FindStoredCell(column);
             return index < 0 ? ~index : index;
         }
 
@@ -234,8 +281,8 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelGridCell> Cells() {
             if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
 
-            int rowIndex = RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
-            ExcelGridCellList markupCells = MarkupCells;
+            int rowIndex = CurrentRowIndex;
+            ExcelGridCellList markupCells = MarkupCellsBesideStoredFormulas;
             var cells = new List<ExcelGridCell>(CompactCount + markupCells.Count);
             int index = 0;
             foreach (ExcelGridCell cell in markupCells) {
@@ -257,7 +304,20 @@ namespace OfficeIMO.Excel {
 
         internal void ClearCompactCells() => TakeCompactCells(Array.Empty<ExcelStoredCell>(), 0);
 
+        private int CurrentRowIndex => RowIndex is uint explicitIndex ? checked((int)explicitIndex) : EffectiveIndex;
+
+        /// <summary>Turns the row's stored formulas into markup cells, in place.</summary>
+        internal void PromoteStoredFormulas() {
+            if (_storedFormulas == 0) return;
+            int rowIndex = CurrentRowIndex;
+            for (int index = CompactCount - 1; index >= 0 && _storedFormulas != 0; index--) {
+                if (_compact[index].HasFormula) PromoteCompactCell(index, rowIndex);
+            }
+        }
+
         internal bool ShiftCompactColumns(int firstColumn, int count, bool deleting) {
+            // A structural edit rewrites formulas in markup.
+            PromoteStoredFormulas();
             int limit = checked(firstColumn + count);
             int insertion = 0;
             int firstDeleted = -1;
@@ -279,7 +339,7 @@ namespace OfficeIMO.Excel {
             Array.Clear(_compact, insertion, CompactCount - insertion);
             CompactCount = insertion;
             if (!HasOrderedCells && deleted > 0) {
-                foreach (ExcelGridCell markup in MarkupCells) {
+                foreach (ExcelGridCell markup in MarkupCellsBesideStoredFormulas) {
                     if (markup.CompactBefore > firstDeleted) {
                         markup.CompactBefore -= Math.Min(markup.CompactBefore - firstDeleted, deleted);
                     }
@@ -297,7 +357,7 @@ namespace OfficeIMO.Excel {
         internal ExcelGridCell PromoteCompactCell(int index, int rowIndex) {
             ExcelStoredCell value = _compact[index];
             ExcelGridCell? before = null;
-            foreach (ExcelGridCell item in MarkupCells) {
+            foreach (ExcelGridCell item in MarkupCellsBesideStoredFormulas) {
                 if (CompactsBefore(item) > index) {
                     before = item;
                     break;
@@ -315,6 +375,7 @@ namespace OfficeIMO.Excel {
             CompactCount--;
             if (index < CompactCount) Array.Copy(_compact, index + 1, _compact, index, CompactCount - index);
             _compact[CompactCount] = default;
+            if (value.HasFormula) _storedFormulas--;
             return attached;
         }
 
@@ -322,6 +383,11 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode node = Markup.InsertBefore(Markup.CreateElement(Spreadsheet, "c"), before);
             var cell = new ExcelGridCell(node) { Row = this, Reference = ExcelA1.CellReference(rowIndex, value.Column) };
             if (value.HasStyle) cell.StyleIndex = value.Style;
+            if (value.HasFormula) {
+                // As an authored formula is built: the f element in the cell's own markup, then its text.
+                node.Append(node.CreateElement(Spreadsheet, "f")).SetInnerText(value.FormulaText!);
+                return cell;
+            }
             if (value.Type != ExcelStoredCellType.Absent) node.SetAttribute("t", ExcelStoredCell.TypeName(value.Type));
             if (value.HasValue) cell.ValueText = value.Value;
             return cell;

@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
                 int cellOrdinal = 0;
                 int nextColumnIndex = 1;
                 int compactIndex = 0;
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     if (compactIndex < row.CompactCount) {
                         int preceding = row.CompactsBefore(cell);
                         if (preceding > compactIndex) {

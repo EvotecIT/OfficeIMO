@@ -143,7 +143,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCells.Count) {
+                if (ExcelGridMarkup.ChildCount(row.Markup) != row.MarkupCellsBesideStoredFormulas.Count) {
                     skipReason = "Worksheet contains row children outside the simple writer surface.";
                     return false;
                 }
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (ExcelGridCell cell in row.MarkupCells) {
+                foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     if (HasUnsupportedFastSaveAttributes(cell.Markup, attributes, CellAttributes)) {
                         skipReason = "Worksheet contains cell attributes outside the simple writer surface.";
                         return false;

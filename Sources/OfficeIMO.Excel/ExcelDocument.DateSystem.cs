@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
                             if (cell.Type is ExcelStoredCellType.Absent or ExcelStoredCellType.Number
                                 && cell.HasStyle && styles.IsDateLike(cell.Style)
                                 && ShiftSerialText(cell.Value, offset) is string shifted) {
-                                cell.Value = shifted;
+                                cell = new ExcelStoredCell(cell.Column, cell.Style, cell.HasStyle, cell.Type, shifted);
                             }
                         }
                         foreach (ExcelGridCell cell in row.MarkupCells) {
