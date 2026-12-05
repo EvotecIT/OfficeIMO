@@ -19,6 +19,8 @@ namespace OfficeIMO.Excel {
         private readonly Dictionary<string, string[]> _argumentsWithEmpty = new(StringComparer.Ordinal);
         private readonly Dictionary<string, object?> _scalars = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ExcelSheet.FormulaReferenceSyntax> _references = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _shapes = new(StringComparer.Ordinal);
+        private char[] _shapeBuffer = new char[256];
         private int _entries;
         private long _keyCharacters;
 
@@ -62,6 +64,25 @@ namespace OfficeIMO.Excel {
             _references[text] = syntax;
         }
 
+        /// <summary>
+        /// The text a formula cell evaluates: its relative shape (see <see cref="ExcelFormulaShape"/>), one instance per
+        /// shape, so every cell of the shape reuses the syntax parsed from it. A formula without a relative reference,
+        /// or with anything a shape does not read the same way, is its own text.
+        /// </summary>
+        internal string GetShape(string formula, int row, int column) {
+            if (!ExcelFormulaShape.TryEncode(formula, row, column, ref _shapeBuffer, out int length)) return formula;
+#if NET9_0_OR_GREATER
+            if (_shapes.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(_shapeBuffer.AsSpan(0, length), out string? shape)) return shape;
+            shape = new string(_shapeBuffer, 0, length);
+#else
+            string shape = new string(_shapeBuffer, 0, length);
+            if (_shapes.TryGetValue(shape, out string? existing)) return existing;
+#endif
+            Reserve(shape);
+            _shapes[shape] = shape;
+            return shape;
+        }
+
         private void Reserve(string text) {
             if (_entries >= MaximumEntries || _keyCharacters + text.Length > MaximumKeyCharacters) {
                 _calls.Clear();
@@ -69,6 +90,7 @@ namespace OfficeIMO.Excel {
                 _argumentsWithEmpty.Clear();
                 _scalars.Clear();
                 _references.Clear();
+                _shapes.Clear();
                 _entries = 0;
                 _keyCharacters = 0;
             }

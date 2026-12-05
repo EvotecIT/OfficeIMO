@@ -55,23 +55,21 @@ namespace OfficeIMO.Excel {
             return quote == '\0' && parentheses == 0 && brackets == 0 && start != position;
         }
 
-        private enum ScalarExpressionNodeKind {
-            Level,
+        /// <summary>
+        /// What a compiled node does. An atom's kind also says what its text is when that alone decides how operand
+        /// resolution reads it: an unqualified cell address, a shape cell (see <see cref="ExcelFormulaShape"/>), a quoted
+        /// text literal or a plain decimal number. Every other atom is resolved from its text.
+        /// </summary>
+        private enum ScalarExpressionNodeKind : byte {
             Atom,
+            CellReference,
+            ShapeCellReference,
+            TextLiteral,
+            Number,
+            Error,
             Unary,
             Parentheses,
             Chain
-        }
-
-        /// <summary>
-        /// What an atom's text is when that alone decides how operand resolution reads it: an unqualified cell
-        /// address, a quoted text literal or a plain decimal number. Every other atom is resolved from its text.
-        /// </summary>
-        private enum ScalarAtomKind {
-            Other,
-            CellReference,
-            TextLiteral,
-            Number
         }
 
         /// <summary>One operator of a chain: a binary operator with its right operand, or <c>%</c> without one.</summary>
@@ -86,56 +84,66 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// One node of a compiled scalar expression. A <see cref="ScalarExpressionNodeKind.Level"/> node marks where
-        /// the interpreting parser starts a nested precedence level, which checks the stack and rejects an
-        /// unresolved result exactly where the parser would. A <see cref="ScalarExpressionNodeKind.Chain"/> applies a
-        /// level's operators in a loop, as the parser does, so a long flat formula needs no deeper stack.
+        /// One node of a compiled scalar expression. A node marked <see cref="IsLevel"/> is where the interpreting parser
+        /// starts a nested precedence level, which checks the stack and rejects an unresolved result exactly where the
+        /// parser would. A <see cref="ScalarExpressionNodeKind.Chain"/> applies a level's operators in a loop, as the
+        /// parser does, so a long flat formula needs no deeper stack. Each field serves the kinds that need it: the text
+        /// is an atom's text, a literal's value or an error code, and the number is a literal's value or a sign's factor.
         /// </summary>
         private sealed class ScalarExpressionNode {
             private ScalarExpressionNode(ScalarExpressionNodeKind kind, ScalarExpressionNode? left = null,
-                string? text = null, string? errorLiteral = null, ScalarExpressionStep[]? steps = null, double factor = 0) {
+                string? text = null, ScalarExpressionStep[]? steps = null, double number = 0) {
                 Kind = kind;
                 Left = left;
                 Text = text;
-                ErrorLiteral = errorLiteral;
                 Steps = steps;
-                Factor = factor;
+                Number = number;
             }
 
-            internal ScalarExpressionNodeKind Kind { get; }
+            internal ScalarExpressionNodeKind Kind { get; private set; }
+            internal bool IsLevel { get; private set; }
             internal ScalarExpressionNode? Left { get; }
-            internal string? Text { get; }
-            internal ScalarAtomKind AtomKind { get; private set; }
+            internal string? Text { get; private set; }
+            internal ScalarExpressionStep[]? Steps { get; }
+            internal double Number { get; private set; }
             internal int Row { get; private set; }
             internal int Column { get; private set; }
-            internal string? Literal { get; private set; }
-            internal double Number { get; private set; }
-            internal string? ErrorLiteral { get; }
-            internal ScalarExpressionStep[]? Steps { get; }
-            internal double Factor { get; }
+            internal byte ShapeFlags { get; private set; }
 
-            internal static ScalarExpressionNode Level(ScalarExpressionNode inner) => new(ScalarExpressionNodeKind.Level, inner);
+            internal ScalarExpressionNode AsLevel() {
+                IsLevel = true;
+                return this;
+            }
+
             internal static ScalarExpressionNode Atom(string text) {
                 var node = new ScalarExpressionNode(ScalarExpressionNodeKind.Atom, text: text);
                 // The checks follow TryResolveFormulaArgument without scalar expressions: none of these texts is a
                 // function call, TRUE, FALSE or an error literal, so the first branch that accepts them decides.
                 if (ExcelFormulaExpressionParser.TryParseTextLiteral(text, out string literal)) {
-                    node.AtomKind = ScalarAtomKind.TextLiteral;
-                    node.Literal = literal;
+                    node.Kind = ScalarExpressionNodeKind.TextLiteral;
+                    node.Text = literal;
                 } else if (IsPlainDecimal(text)) {
                     // Digits are no reference, table reference or defined name, so the numeric parse reads them.
                     if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
-                        node.AtomKind = ScalarAtomKind.Number;
+                        node.Kind = ScalarExpressionNodeKind.Number;
                         node.Number = number;
                     }
                 } else if (text.IndexOf('(') < 0) {
                     var syntax = new FormulaReferenceSyntax(text);
-                    if (syntax.Split && syntax.SheetName == null
-                        && syntax.CellRow > 0 && syntax.CellColumn > 0
-                        && syntax.CellRow <= ExcelA1.MaxRows && syntax.CellColumn <= ExcelA1.MaxColumns) {
-                        node.AtomKind = ScalarAtomKind.CellReference;
-                        node.Row = syntax.CellRow;
-                        node.Column = syntax.CellColumn;
+                    if (syntax.Split && syntax.SheetName == null) {
+                        if (syntax.IsShape) {
+                            if (!syntax.IsShapeRange) {
+                                node.Kind = ScalarExpressionNodeKind.ShapeCellReference;
+                                node.Row = syntax.ShapeFirst.Row;
+                                node.Column = syntax.ShapeFirst.Column;
+                                node.ShapeFlags = syntax.ShapeFirst.Flags;
+                            }
+                        } else if (syntax.CellRow > 0 && syntax.CellColumn > 0
+                            && syntax.CellRow <= ExcelA1.MaxRows && syntax.CellColumn <= ExcelA1.MaxColumns) {
+                            node.Kind = ScalarExpressionNodeKind.CellReference;
+                            node.Row = syntax.CellRow;
+                            node.Column = syntax.CellColumn;
+                        }
                     }
                 }
                 return node;
@@ -151,8 +159,8 @@ namespace OfficeIMO.Excel {
                 }
                 return true;
             }
-            internal static ScalarExpressionNode Error(string literal) => new(ScalarExpressionNodeKind.Atom, errorLiteral: literal);
-            internal static ScalarExpressionNode Unary(ScalarExpressionNode operand, double factor) => new(ScalarExpressionNodeKind.Unary, operand, factor: factor);
+            internal static ScalarExpressionNode Error(string literal) => new(ScalarExpressionNodeKind.Error, text: literal);
+            internal static ScalarExpressionNode Unary(ScalarExpressionNode operand, double factor) => new(ScalarExpressionNodeKind.Unary, operand, number: factor);
             internal static ScalarExpressionNode Parentheses(ScalarExpressionNode inner) => new(ScalarExpressionNodeKind.Parentheses, inner);
             internal static ScalarExpressionNode Chain(ScalarExpressionNode first, ScalarExpressionStep[] steps) =>
                 new(ScalarExpressionNodeKind.Chain, first, steps: steps);
@@ -221,7 +229,8 @@ namespace OfficeIMO.Excel {
                         }
                         (steps ??= new List<ScalarExpressionStep>()).Add(new ScalarExpressionStep(op, right));
                     }
-                    return ScalarExpressionNode.Level(steps == null ? value : ScalarExpressionNode.Chain(value, steps.ToArray()));
+                    // A level of a single operand marks that operand, so it needs no node of its own.
+                    return (steps == null ? value : ScalarExpressionNode.Chain(value, steps.ToArray())).AsLevel();
                 } finally { _depth--; }
             }
 
@@ -253,32 +262,41 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryEvaluateScalarNode(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {
+            if (node.IsLevel) {
+                value = default;
+                if (!HasSufficientFormulaExecutionStack()) return false;
+                if (!TryEvaluateScalarNodeBody(node, ref state, out value)) return false;
+                return !value.IsUnresolvedFormula;
+            }
+            return TryEvaluateScalarNodeBody(node, ref state, out value);
+        }
+
+        private bool TryEvaluateScalarNodeBody(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {
             switch (node.Kind) {
-                case ScalarExpressionNodeKind.Level:
-                    value = default;
-                    if (!HasSufficientFormulaExecutionStack()) return false;
-                    if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
-                    return !value.IsUnresolvedFormula;
-                case ScalarExpressionNodeKind.Atom:
-                    if (node.ErrorLiteral != null) {
-                        value = FormulaArgumentValue.Error(node.ErrorLiteral);
+                case ScalarExpressionNodeKind.Error:
+                    value = FormulaArgumentValue.Error(node.Text!);
+                    return true;
+                case ScalarExpressionNodeKind.CellReference:
+                    value = ResolveFormulaDependency(this, node.Row, node.Column);
+                    return true;
+                case ScalarExpressionNodeKind.ShapeCellReference:
+                    if (new ExcelFormulaShape.ShapeCorner(node.Row, node.Column, node.ShapeFlags)
+                        .TryResolve(_formulaShapeRow, _formulaShapeColumn, out int row, out int column)) {
+                        value = ResolveFormulaDependency(this, row, column);
                         return true;
                     }
-                    switch (node.AtomKind) {
-                        case ScalarAtomKind.CellReference:
-                            value = ResolveFormulaDependency(this, node.Row, node.Column);
-                            return true;
-                        case ScalarAtomKind.TextLiteral:
-                            value = new FormulaArgumentValue(null, node.Literal);
-                            return true;
-                        case ScalarAtomKind.Number:
-                            value = new FormulaArgumentValue(node.Number, node.Text);
-                            return true;
-                    }
+                    return TryResolveFormulaArgument(node.Text!, out value, allowScalarExpression: false);
+                case ScalarExpressionNodeKind.TextLiteral:
+                    value = new FormulaArgumentValue(null, node.Text);
+                    return true;
+                case ScalarExpressionNodeKind.Number:
+                    value = new FormulaArgumentValue(node.Number, node.Text);
+                    return true;
+                case ScalarExpressionNodeKind.Atom:
                     return TryResolveFormulaArgument(node.Text!, out value, allowScalarExpression: false);
                 case ScalarExpressionNodeKind.Unary:
                     if (!TryEvaluateScalarNode(node.Left!, ref state, out value)) return false;
-                    value = ScalarFormulaParser.NumericUnary(value, node.Factor);
+                    value = ScalarFormulaParser.NumericUnary(value, node.Number);
                     state.LastOperationWasAddition = false;
                     return true;
                 case ScalarExpressionNodeKind.Parentheses:
