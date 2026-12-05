@@ -26,7 +26,7 @@ public class CsvEscapingRegressionTests {
             // Preserved formulas keep text rows on the default writer path.
             FormulaInjectionPolicy = escapeFormulas ? CsvFormulaInjectionPolicy.Escape : CsvFormulaInjectionPolicy.Preserve
         };
-        var document = CsvDocument.Create().WithHeader("Notes");
+        var document = CsvDocument.Create().Header("Notes");
         using var textOutput = new StringWriter();
         using var objectOutput = new StringWriter();
         using (var textWriter = new CsvRowWriter(textOutput, options, leaveOpen: true))

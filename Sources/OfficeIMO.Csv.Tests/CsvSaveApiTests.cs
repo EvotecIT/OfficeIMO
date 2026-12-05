@@ -51,7 +51,7 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "Name,Value\nAlpha,1\n");
             await CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Beta", 2)
                 .SaveAsync(path, new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" });
 
@@ -74,7 +74,7 @@ public class CsvSaveApiTests
         {
             File.WriteAllText(path, "Name,Value\nAlpha,1\n", encoding);
             await CsvDocument.Create()
-                .WithHeader("Name", "Value")
+                .Header("Name", "Value")
                 .AddRow("Beta", 2)
                 .SaveAsync(path, new CsvSaveOptions {
                     Append = true,
@@ -184,7 +184,7 @@ public class CsvSaveApiTests
     }
 
     private static CsvDocument CreateDocument() => CsvDocument.Create()
-        .WithHeader("Name", "Value")
+        .Header("Name", "Value")
         .AddRow("Alpha", 1);
 
     private static int FindSequence(byte[] bytes, byte[] sequence, int startIndex)

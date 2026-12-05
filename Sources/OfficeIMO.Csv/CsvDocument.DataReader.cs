@@ -15,12 +15,19 @@ public sealed partial class CsvDocument
     /// </summary>
     /// <param name="path">Source CSV path.</param>
     /// <param name="options">Parsing and projection settings. Columns are strings unless a schema is supplied or inferred.</param>
+    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
+    /// <param name="cancellationToken">Cancels opening and every later read.</param>
     /// <returns>A data reader suitable for DataTable loading and provider bulk-copy APIs.</returns>
-    public static CsvDataReader OpenReader(string path, CsvReaderOptions? options = null)
+    public static CsvDataReader OpenReader(string path, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        CsvReaderOptions read = CsvReaderOptions.ForRead(options ?? CsvProfiles.CreateDefaultReaderOptions(path), progress, cancellationToken);
+        return OpenReaderCore(path, read).WithParseErrors(read.ParseErrors);
+    }
 
-        options = options?.Clone() ?? CsvProfiles.CreateDefaultReaderOptions(path);
+    private static CsvDataReader OpenReaderCore(string path, CsvReaderOptions options)
+    {
+        options = options.Clone();
         // OpenReader is the forward-only entry point. Reader routing remains
         // internal so callers cannot accidentally request streaming through Load.
         options.Mode = CsvLoadMode.Stream;
@@ -36,7 +43,7 @@ public sealed partial class CsvDocument
         if (CanInferSchemaWhileStreaming(options) &&
             CsvFile.ResolveCompression(options.CompressionType, path) == CsvCompressionType.None)
         {
-            options = InferSchemaFromSample(sampling => OpenReader(path, sampling), options);
+            options = InferSchemaFromSample(sampling => OpenReaderCore(path, sampling), options);
         }
 
         if (CanUseStreamSpanDataReader(options)
@@ -81,13 +88,13 @@ public sealed partial class CsvDocument
             var text = ReadAllTextWithCancellation(
                 boundedReader,
                 options.CancellationToken);
-            return ParseText(text, options.Parsing).CreateDataReader(options);
+            return ParseText(text, options.Parsing).CreateDataReaderCore(options, options.CancellationToken);
         }
 #else
         if (CanInferSchemaWhileStreaming(options) &&
             CsvFile.ResolveCompression(options.CompressionType, path) == CsvCompressionType.None)
         {
-            options = InferSchemaFromSample(sampling => OpenReader(path, sampling), options);
+            options = InferSchemaFromSample(sampling => OpenReaderCore(path, sampling), options);
         }
 
         if (CanUseStreamSpanDataReader(options) && CanUseUtf8StreamDataReader(options)
@@ -110,7 +117,7 @@ public sealed partial class CsvDocument
 
         if (!CanUseSinglePassFileDataReader(options))
         {
-            return LoadFromPath(path, options.Parsing).CreateDataReader(options);
+            return LoadFromPath(path, options.Parsing).CreateDataReaderCore(options, options.CancellationToken);
         }
 
         options = ResolveReaderOptions(() => CsvFile.OpenTextReader(path, options, FileBufferSize), options);
@@ -131,7 +138,7 @@ public sealed partial class CsvDocument
             {
                 records.Dispose();
                 reader.Dispose();
-                return LoadFromPath(path, options.Parsing).CreateDataReader(options);
+                return LoadFromPath(path, options.Parsing).CreateDataReaderCore(options, options.CancellationToken);
             }
 
             var header = AppendStaticColumnsToHeader(NormalizeParsedHeader(records.Current, options), options);
@@ -176,10 +183,14 @@ public sealed partial class CsvDocument
     /// </summary>
     /// <param name="stream">Readable CSV stream. The stream remains open after the reader is disposed.</param>
     /// <param name="options">Parsing and projection settings. Columns are strings unless a schema is supplied or inferred.</param>
+    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
+    /// <param name="cancellationToken">Cancels opening and every later read.</param>
     /// <returns>A data reader suitable for DataTable loading and provider bulk-copy APIs.</returns>
     public static CsvDataReader OpenReader(
         Stream stream,
-        CsvReaderOptions? options = null)
+        CsvReaderOptions? options = null,
+        IProgress<CsvProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -188,7 +199,13 @@ public sealed partial class CsvDocument
             throw new ArgumentException("Stream must be readable.", nameof(stream));
         }
 
-        options = options?.Clone() ?? new CsvReaderOptions();
+        CsvReaderOptions read = CsvReaderOptions.ForRead(options, progress, cancellationToken);
+        return OpenReaderCore(stream, read).WithParseErrors(read.ParseErrors);
+    }
+
+    private static CsvDataReader OpenReaderCore(Stream stream, CsvReaderOptions options)
+    {
+        options = options.Clone();
         options.Mode = CsvLoadMode.Stream;
         if (options.SchemaSampleRows <= 0)
         {
@@ -199,7 +216,7 @@ public sealed partial class CsvDocument
         {
             return CanUseSinglePassFileDataReader(options)
                 ? CreateSinglePassNonSeekableDataReader(stream, options)
-                : LoadFromStream(stream, options.Parsing).CreateDataReader(options);
+                : LoadFromStream(stream, options.Parsing).CreateDataReaderCore(options, options.CancellationToken);
         }
 
         long startPosition = stream.Position;
@@ -219,7 +236,7 @@ public sealed partial class CsvDocument
             options = InferSchemaFromSample(sampling =>
             {
                 stream.Position = startPosition;
-                return OpenReader(stream, sampling);
+                return OpenReaderCore(stream, sampling);
             }, options);
             stream.Position = startPosition;
         }
@@ -390,18 +407,19 @@ public sealed partial class CsvDocument
         }
 
         using var snapshotStream = new MemoryStream(snapshot, writable: false);
-        return LoadFromStream(snapshotStream, options.Parsing).CreateDataReader(options);
+        return LoadFromStream(snapshotStream, options.Parsing).CreateDataReaderCore(options, options.CancellationToken);
     }
 
     /// <summary>
     /// Creates a forward-only data reader over the document rows.
     /// </summary>
     /// <param name="options">Reader projection options. When omitted, all columns are emitted as strings.</param>
+    /// <param name="cancellationToken">Cancels every read of the returned reader.</param>
     /// <returns>A data reader suitable for DataTable loading and provider bulk-copy APIs.</returns>
-    public CsvDataReader CreateDataReader(CsvReaderOptions? options = null) =>
-        CreateDataReader(options, options?.CancellationToken ?? CancellationToken.None);
+    public CsvDataReader CreateDataReader(CsvReaderOptions? options = null, CancellationToken cancellationToken = default) =>
+        CreateDataReaderCore(CsvReaderOptions.ForRead(options, null, cancellationToken), cancellationToken);
 
-    internal CsvDataReader CreateDataReader(
+    internal CsvDataReader CreateDataReaderCore(
         CsvReaderOptions? options,
         CancellationToken cancellationToken)
     {
@@ -566,7 +584,6 @@ public sealed partial class CsvDocument
         sampling.ParallelProcessing = null;
         // The final read parses the same records again; only it reports progress and parse errors.
         sampling.ProgressCallback = null;
-        sampling.CollectParseErrors = false;
         sampling.ParseErrors = null;
         var columns = new List<InferredColumn>();
         int sampledRows = 0;

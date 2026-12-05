@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
+    <OfficeIMOFluent>true</OfficeIMOFluent>
     <Description>A fluent, strongly-typed CSV document model for OfficeIMO.</Description>
 
     <VersionPrefix>3.6.2</VersionPrefix>

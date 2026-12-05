@@ -23,17 +23,13 @@ public enum CsvProfile
 public static class CsvProfiles
 {
     /// <summary>
-    /// Creates load options. Strict uses fixed UTF-8 with invalid-byte rejection, literal comment
+    /// Creates reading options for loads and data readers. Strict uses fixed UTF-8 with invalid-byte rejection, literal comment
     /// rows, strict quoting and column counts, duplicate-header rejection and redacted mapping
     /// failures. Spreadsheet detects delimiters and BOM encodings, keeps strict quoting and
     /// counts, and repairs missing or duplicate headers. Tsv reads tab-separated records with quotes
     /// as data, strict column counts, BOM-detected encodings and repaired headers. Compatibility
     /// retains existing defaults.
     /// </summary>
-    public static CsvLoadOptions CreateLoadOptions(CsvProfile profile) =>
-        new CsvLoadOptions { Parsing = CreateParsingSettings(profile) };
-
-    /// <summary>Creates forward-only reader options with the same parsing policy as the selected load profile.</summary>
     public static CsvReaderOptions CreateReaderOptions(CsvProfile profile) =>
         new CsvReaderOptions { Parsing = CreateParsingSettings(profile) };
 

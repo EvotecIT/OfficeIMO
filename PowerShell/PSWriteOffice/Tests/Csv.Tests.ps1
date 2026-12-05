@@ -335,21 +335,21 @@ Describe 'CSV cmdlets' {
         $data[0].Value | Should -Be '"Hello"'
     }
 
-    It 'can collect and skip malformed CSV rows' {
+    It 'skips malformed CSV rows' {
         $path = Join-Path $TestDrive 'malformed.csv'
         Set-Content -LiteralPath $path -Value "Name,Value`nAlpha,1`nBroken,`"one`"two`nBeta,2" -Encoding UTF8
 
-        $data = @(Import-OfficeCsv -Path $path -QuoteParsingMode Strict -ParseErrorAction SkipRow -CollectParseErrors -ErrorAction SilentlyContinue)
+        $data = @(Import-OfficeCsv -Path $path -QuoteParsingMode Strict -ParseErrorAction SkipRow -ErrorAction SilentlyContinue)
 
         $data.Name | Should -Be @('Alpha', 'Beta')
     }
 
-    It 'reports collected parse errors before returning streamed data readers' {
+    It 'reports skipped records before returning streamed data readers' {
         $path = Join-Path $TestDrive 'malformed-reader.csv'
         Set-Content -LiteralPath $path -Value "Name,Value`nAlpha,1`nBroken,`"one`"two`nBeta,2" -Encoding UTF8
 
         $parseErrors = $null
-        $reader = Import-OfficeCsv -Path $path -As DataReader -Mode Stream -QuoteParsingMode Strict -ParseErrorAction SkipRow -CollectParseErrors -ErrorAction SilentlyContinue -ErrorVariable parseErrors
+        $reader = Import-OfficeCsv -Path $path -As DataReader -Mode Stream -QuoteParsingMode Strict -ParseErrorAction SkipRow -ErrorAction SilentlyContinue -ErrorVariable parseErrors
         try {
             $reader.GetType().Name | Should -Be 'CsvDataReader'
             $rows = 0
@@ -365,12 +365,12 @@ Describe 'CSV cmdlets' {
         $parseErrors.Count | Should -BeGreaterThan 0
     }
 
-    It 'reports collected parse errors before returning streamed CSV documents' {
+    It 'reports skipped records before returning streamed CSV documents' {
         $path = Join-Path $TestDrive 'malformed-document.csv'
         Set-Content -LiteralPath $path -Value "Name,Value`nAlpha,1`nBroken,`"one`"two`nBeta,2" -Encoding UTF8
 
         $parseErrors = $null
-        $document = Import-OfficeCsv -As Document -Path $path -QuoteParsingMode Strict -ParseErrorAction SkipRow -CollectParseErrors -ErrorAction SilentlyContinue -ErrorVariable parseErrors
+        $document = Import-OfficeCsv -As Document -Path $path -QuoteParsingMode Strict -ParseErrorAction SkipRow -ErrorAction SilentlyContinue -ErrorVariable parseErrors
 
         @($document.AsEnumerable()).Count | Should -Be 2
         $parseErrors.Count | Should -BeGreaterThan 0

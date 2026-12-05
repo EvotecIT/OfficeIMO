@@ -12,13 +12,14 @@ public sealed partial class CsvDocument
     /// </summary>
     public static Task<CsvDataReader> OpenReaderAsync(string path,
         CsvReaderOptions? options = null,
+        IProgress<CsvProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return CreateIncrementalReaderAsync(
             parsing => CsvFile.OpenTextReaderForAsyncRead(path, parsing,
                 CsvLineReader.DefaultBufferSize, largeFileBufferSize: 128 * 1024),
-            options ?? CsvProfiles.CreateDefaultReaderOptions(path), cancellationToken);
+            CsvReaderOptions.ForRead(options ?? CsvProfiles.CreateDefaultReaderOptions(path), progress, cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -30,13 +31,14 @@ public sealed partial class CsvDocument
     /// </summary>
     public static Task<CsvDataReader> OpenReaderAsync(Stream stream,
         CsvReaderOptions? options = null,
+        IProgress<CsvProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
         return CreateIncrementalReaderAsync(
             parsing => CsvFile.OpenTextReader(stream, parsing, leaveOpen: true, CsvLineReader.DefaultBufferSize),
-            options, cancellationToken);
+            CsvReaderOptions.ForRead(options, progress, cancellationToken), cancellationToken);
     }
 
     private static async Task<CsvDataReader> CreateIncrementalReaderAsync(Func<CsvReaderOptions, TextReader> readerFactory,
@@ -98,7 +100,7 @@ public sealed partial class CsvDocument
             var result = new CsvDataReader(CreateDataReaderColumns(header, schema), source, header.Count,
                 options, options.Culture, options.DateTimeFormats);
             lifetime.Token.ThrowIfCancellationRequested();
-            return CsvParallelDataReader.Apply(result, options);
+            return CsvParallelDataReader.Apply(result, options).WithParseErrors(options.ParseErrors);
         }
         catch
         {

@@ -32,7 +32,7 @@ public class CsvTsvProfileTests {
     [InlineData("a\nb")]
     [InlineData("a\rb")]
     public void TsvSaveRejectsFieldsItCannotRepresent(string value) {
-        var document = CsvDocument.Create().WithHeader("Id", "Value").AddRow(1, value);
+        var document = CsvDocument.Create().Header("Id", "Value").AddRow(1, value);
         CsvSaveOptions options = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv);
         Assert.Throws<CsvException>(() => document.ToString(options));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");
@@ -40,13 +40,13 @@ public class CsvTsvProfileTests {
             Assert.Throws<CsvException>(() => document.Save(path, options));
             Assert.Throws<CsvException>(() => document.Save(path));
         } finally { File.Delete(path); }
-        string quotes = CsvDocument.Create().WithHeader("Id", "Value").AddRow(1, "say \"hi\"").ToString(options);
+        string quotes = CsvDocument.Create().Header("Id", "Value").AddRow(1, "say \"hi\"").ToString(options);
         Assert.Equal("Id\tValue\n1\tsay \"hi\"\n", quotes);
     }
 
     [Fact]
     public void BackslashEscapesRoundTripPostgresCopyText() {
-        var document = CsvDocument.Create().WithHeader("Id", "Value")
+        var document = CsvDocument.Create().Header("Id", "Value")
             .AddRow(1, "tab\there")
             .AddRow(2, "line\nbreak\r\nend")
             .AddRow(3, "C:\\path \\N \"quoted\"");
@@ -55,7 +55,7 @@ public class CsvTsvProfileTests {
         string text = document.ToString(save);
         Assert.Equal("Id\tValue\n1\ttab\\there\n2\tline\\nbreak\\r\\nend\n3\tC:\\\\path \\\\N \"quoted\"\n", text);
 
-        CsvLoadOptions load = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        CsvReaderOptions load = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
         load.EscapeMode = CsvEscapeMode.Backslash;
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");
         try {
@@ -85,7 +85,7 @@ public class CsvTsvProfileTests {
         Directory.CreateDirectory(directory);
         try {
             string source = Path.Combine(directory, "source" + extension);
-            CsvDocument.Create().WithHeader("Id", "Note").AddRow(1, "\"open").AddRow(2, "a,b").Save(source);
+            CsvDocument.Create().Header("Id", "Note").AddRow(1, "\"open").AddRow(2, "a,b").Save(source);
             CsvDocument loaded = CsvDocument.Load(source);
             Assert.Equal(new[] { "\"open", "a,b" }, loaded.AsEnumerable().Select(row => row.AsString("Note")).ToArray());
             using (CsvDataReader reader = CsvDocument.OpenReader(source)) {
@@ -95,7 +95,7 @@ public class CsvTsvProfileTests {
             if (extension == ".tsv") {
                 Assert.Equal("Id\tNote\n1\t\"open\n2\ta,b\n", File.ReadAllText(source));
                 string utf16 = Path.Combine(directory, "utf16.tsv");
-                loaded.WithEncoding(Encoding.Unicode).Save(utf16);
+                loaded.Encoding(Encoding.Unicode).Save(utf16);
                 Assert.Equal(Encoding.Unicode.GetPreamble(), File.ReadAllBytes(utf16).Take(2).ToArray());
                 Assert.Equal("\"open", CsvDocument.Load(utf16).AsEnumerable().First().AsString("Note"));
             }
@@ -114,7 +114,7 @@ public class CsvTsvProfileTests {
     }
 
     private static async Task<string[][]> ReadAsync(ReadRoute route, string text, bool trim) {
-        CsvLoadOptions load = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        CsvReaderOptions load = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
         load.HasHeaderRow = false;
         load.TrimWhitespace = trim;
         CsvReaderOptions reader = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);

@@ -10,7 +10,7 @@ public class CsvLoadFeatureParityTests
     public void LoadAndReaderOptionsShareParsingPolicyAndCloneMutableHeaders()
     {
         const string text = "Ada;12,50\n";
-        var loadOptions = new CsvLoadOptions {
+        var loadOptions = new CsvReaderOptions {
             Delimiter = ';',
             Header = new[] { "Name", "Amount" },
             Culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL"),
@@ -53,7 +53,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name,Value\nAlpha,1\nBeta,2\n",
-            new CsvLoadOptions {
+            new CsvReaderOptions {
                 StaticColumns = new Dictionary<string, object?> {
                     ["SourceFile"] = "input.csv",
                     ["BatchId"] = 42
@@ -71,7 +71,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name,Value\nAlpha,1\n",
-            new CsvLoadOptions {
+            new CsvReaderOptions {
                 Mode = CsvLoadMode.Stream,
                 StaticColumns = new Dictionary<string, object?> {
                     ["SourceFile"] = "stream.csv"
@@ -89,7 +89,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name,Value\nAlpha,<null>\n",
-            new CsvLoadOptions { NullValue = "<null>" });
+            new CsvReaderOptions { NullValue = "<null>" });
 
         var row = Assert.Single(parsed.AsEnumerable());
 
@@ -101,7 +101,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Created\n07-Jul-2026\n",
-            new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
+            new CsvReaderOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
 
         var row = Assert.Single(parsed.AsEnumerable());
 
@@ -124,7 +124,7 @@ public class CsvLoadFeatureParityTests
         var ex = Assert.Throws<CsvParseException>(() =>
             CsvDocument.Parse(
                 "Name,Value\nAlpha,\"one\"two\n",
-                new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict }));
+                new CsvReaderOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict }));
 
         Assert.Contains("Invalid quoted field", ex.Message);
     }
@@ -134,7 +134,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Created\n07-Jul-2026\n",
-            new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } })
+            new CsvReaderOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } })
             .EnsureSchema(schema => schema.Column("Created").AsDateTime().Required());
 
         parsed.Validate(out var errors);
@@ -163,7 +163,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Uses_Null_Token_And_DateTime_Format()
     {
         var document = CsvDocument.Create()
-            .WithHeader("Name", "Created", "Value")
+            .Header("Name", "Created", "Value")
             .AddRow("Alpha", new DateTime(2026, 7, 7, 13, 45, 0, DateTimeKind.Utc), null);
 
         var text = document.ToString(new CsvSaveOptions {
@@ -223,7 +223,7 @@ public class CsvLoadFeatureParityTests
         Assert.Throws<OperationCanceledException>(() =>
             CsvDocument.Parse(
                 "Name\nAlpha\n",
-                new CsvLoadOptions { CancellationToken = cancellation.Token }));
+                cancellationToken: cancellation.Token));
     }
 
     [Fact]
@@ -233,10 +233,8 @@ public class CsvLoadFeatureParityTests
 
         CsvDocument.Parse(
             "Name\nAlpha\nBeta\nGamma\n",
-            new CsvLoadOptions {
-                ProgressReportInterval = 2,
-                ProgressCallback = progress => reports.Add(progress.RecordsRead)
-            });
+            new CsvReaderOptions { ProgressReportInterval = 2 },
+            new SyncProgress<CsvProgress>(progress => reports.Add(progress.RecordsRead)));
 
         Assert.Equal(new[] { 2L, 4L }, reports);
     }
@@ -264,37 +262,31 @@ public class CsvLoadFeatureParityTests
     [Fact]
     public void Load_Collects_And_Skips_Parse_Errors_When_Configured()
     {
-        var errors = new List<CsvParseError>();
         var parsed = CsvDocument.Parse(
             "Name,Value\nAlpha,1\nBroken,\"one\"two\nBeta,2\n",
-            new CsvLoadOptions {
+            new CsvReaderOptions {
                 QuoteParsingMode = CsvQuoteParsingMode.Strict,
-                ParseErrorAction = CsvParseErrorAction.SkipRow,
-                CollectParseErrors = true,
-                ParseErrors = errors
+                ParseErrorAction = CsvParseErrorAction.SkipRow
             });
 
         Assert.Equal(new[] { "Alpha", "Beta" }, parsed.AsEnumerable().Select(row => row.AsString("Name")).ToArray());
-        var error = Assert.Single(errors);
+        var error = Assert.Single(parsed.ParseErrors);
         Assert.Contains("Invalid quoted field", error.Message);
     }
 
     [Fact]
     public void Load_Skips_Field_Limit_Parse_Errors_When_Configured()
     {
-        var errors = new List<CsvParseError>();
         var parsed = CsvDocument.Parse(
             "Name\nOk\nTooLong\nFine\n",
-            new CsvLoadOptions
+            new CsvReaderOptions
             {
                 MaxFieldLength = 4,
-                ParseErrorAction = CsvParseErrorAction.SkipRow,
-                CollectParseErrors = true,
-                ParseErrors = errors
+                ParseErrorAction = CsvParseErrorAction.SkipRow
             });
 
         Assert.Equal(new[] { "Ok", "Fine" }, parsed.AsEnumerable().Select(row => row.AsString("Name")).ToArray());
-        var error = Assert.Single(errors);
+        var error = Assert.Single(parsed.ParseErrors);
         Assert.Contains("exceeds the configured maximum", error.Message);
     }
 
@@ -304,7 +296,7 @@ public class CsvLoadFeatureParityTests
         var ex = Assert.Throws<CsvParseException>(() =>
             CsvDocument.Parse(
                 "Name\nTooLong\n",
-                new CsvLoadOptions { MaxFieldLength = 3 }));
+                new CsvReaderOptions { MaxFieldLength = 3 }));
 
         Assert.Contains("exceeds the configured maximum", ex.Message);
     }
@@ -314,7 +306,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name,Value\nAlpha,\u201CHello\u201D\n",
-            new CsvLoadOptions { NormalizeQuotes = true });
+            new CsvReaderOptions { NormalizeQuotes = true });
 
         Assert.Equal("\"Hello\"", Assert.Single(parsed.AsEnumerable()).AsString("Value"));
     }
@@ -324,7 +316,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name\nAlpha\nAlpha\n",
-            new CsvLoadOptions { InternStrings = true });
+            new CsvReaderOptions { InternStrings = true });
 
         var rows = parsed.AsEnumerable().ToArray();
         Assert.Same(rows[0]["Name"], rows[1]["Name"]);
@@ -335,7 +327,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name||Value\nAlpha||\"one||two\"\nBeta||2\n",
-            new CsvLoadOptions { DelimiterText = "||" });
+            new CsvReaderOptions { DelimiterText = "||" });
 
         var rows = parsed.AsEnumerable().ToArray();
 
@@ -349,7 +341,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "#||\"note\ncontinued\"\nName||Value\nAlpha||1\n",
-            new CsvLoadOptions { DelimiterText = "||" });
+            new CsvReaderOptions { DelimiterText = "||" });
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
@@ -361,7 +353,7 @@ public class CsvLoadFeatureParityTests
     {
         var parsed = CsvDocument.Parse(
             "Name\tValue\nAlpha\t1\n",
-            new CsvLoadOptions { DelimiterText = "\t" });
+            new CsvReaderOptions { DelimiterText = "\t" });
 
         var row = Assert.Single(parsed.AsEnumerable());
         Assert.Equal(new[] { "Name", "Value" }, parsed.Header);
@@ -435,7 +427,6 @@ public class CsvLoadFeatureParityTests
             {
                 QuoteParsingMode = CsvQuoteParsingMode.Strict,
                 ParseErrorAction = CsvParseErrorAction.SkipRow,
-                CollectParseErrors = true,
                 ParseErrors = errors
             });
 
@@ -495,7 +486,6 @@ public class CsvLoadFeatureParityTests
             {
                 MaxFieldLength = 4,
                 ParseErrorAction = CsvParseErrorAction.SkipRow,
-                CollectParseErrors = true,
                 ParseErrors = errors
             });
 
@@ -509,7 +499,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Writes_MultiCharacter_Delimiter()
     {
         var document = CsvDocument.Create()
-            .WithHeader("Name", "Value")
+            .Header("Name", "Value")
             .AddRow("Alpha", "one||two");
 
         var text = document.ToString(new CsvSaveOptions { DelimiterText = "||", NewLine = "\n" });
@@ -521,7 +511,7 @@ public class CsvLoadFeatureParityTests
     public void Save_Writes_SingleCharacter_DelimiterText()
     {
         var document = CsvDocument.Create()
-            .WithHeader("Name", "Value")
+            .Header("Name", "Value")
             .AddRow("Alpha", "1");
 
         var text = document.ToString(new CsvSaveOptions { DelimiterText = "\t", NewLine = "\n" });
@@ -575,7 +565,7 @@ public class CsvLoadFeatureParityTests
         try
         {
             File.WriteAllText(path, "existing");
-            var document = CsvDocument.Create().WithHeader("Name").AddRow("Alpha");
+            var document = CsvDocument.Create().Header("Name").AddRow("Alpha");
 
             Assert.Throws<IOException>(() => document.Save(path, new CsvSaveOptions { NoClobber = true }));
         }
@@ -596,7 +586,7 @@ public class CsvLoadFeatureParityTests
         {
             File.WriteAllText(path, "Name\nAlpha\n");
             CsvDocument.Create()
-                .WithHeader("Name")
+                .Header("Name")
                 .AddRow("Beta")
                 .Save(path, new CsvSaveOptions { Append = true, IncludeHeader = false, NewLine = "\n" });
 

@@ -50,7 +50,7 @@ public sealed class CsvDialectEncodingTests
         using var output = new MemoryStream();
         document.Save(output, save);
         output.Position = 0;
-        CsvDocument loaded = CsvDocument.Load(output, new CsvLoadOptions { Delimiter = '§', Encoding = new UTF8Encoding(false) });
+        CsvDocument loaded = CsvDocument.Load(output, new CsvReaderOptions { Delimiter = '§', Encoding = new UTF8Encoding(false) });
 
         CsvRow row = Assert.Single(loaded.AsEnumerable());
         Assert.Equal("x§y", row.Get<string>("A"));

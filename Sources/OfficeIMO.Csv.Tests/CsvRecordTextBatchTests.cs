@@ -36,7 +36,7 @@ public class CsvRecordTextBatchTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text.ToString()), chunk);
         try
         {
-            using (var reader = (CsvDataReader)await CsvDocument.OpenReaderAsync(input,
+            using (var reader = await CsvDocument.OpenReaderAsync(input,
             options: new CsvReaderOptions
                 { NullValue = "NULL", Culture = CultureInfo.InvariantCulture, DateTimeFormats = new[] { "O" } }))
             {
@@ -93,7 +93,7 @@ public class CsvRecordTextBatchTests
                 .Append(",,").Append(id % 2 == 0 ? "NULL" : "").Append('\n');
 
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text.ToString()), 4096);
-        using var reader = (CsvDataReader)await CsvDocument.OpenReaderAsync(input,
+        using var reader = await CsvDocument.OpenReaderAsync(input,
             options: new CsvReaderOptions
         {
             NullValue = "NULL",

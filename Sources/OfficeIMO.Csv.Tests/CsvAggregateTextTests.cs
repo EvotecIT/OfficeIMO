@@ -176,10 +176,8 @@ public sealed class CsvAggregateTextTests {
         Assert.Equal(70_164, result.Characters);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void BothCancellationTokensStopBeforeBuildingHeaderOrState(bool loadToken) {
+    [Fact]
+    public void CancellationStopsBeforeBuildingHeaderOrState() {
         using var cancel = new CancellationTokenSource();
         cancel.Cancel();
         int callbacks = 0;
@@ -188,16 +186,13 @@ public sealed class CsvAggregateTextTests {
             () => { callbacks++; return 0; },
             _ => { callbacks++; return (ref int sum, CsvRecord row) => sum += row.GetInt32(0); },
             static (left, right) => left + right,
-            options: new CsvReaderOptions { CancellationToken = loadToken ? cancel.Token : default },
-            cancellationToken: loadToken ? default : cancel.Token));
+            cancellationToken: cancel.Token));
         Assert.Equal(cancel.Token, error.CancellationToken);
         Assert.Equal(0, callbacks);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CallbackCancellationJoinsWorkersAndPreservesTheRequestedToken(bool loadToken) {
+    [Fact]
+    public void CallbackCancellationJoinsWorkersAndPreservesTheRequestedToken() {
         using var cancel = new CancellationTokenSource();
         int active = 0;
         string text = "Id\n" + string.Join("\n", Enumerable.Range(1, 64)) + "\n";
@@ -210,9 +205,8 @@ public sealed class CsvAggregateTextTests {
                     finally { Interlocked.Decrement(ref active); }
                 },
             static (left, right) => left + right,
-            options: new CsvReaderOptions { CancellationToken = loadToken ? cancel.Token : default },
             parallelOptions: Options(4),
-            cancellationToken: loadToken ? default : cancel.Token));
+            cancellationToken: cancel.Token));
         Assert.Equal(cancel.Token, error.CancellationToken);
         Assert.Equal(0, Volatile.Read(ref active));
     }
