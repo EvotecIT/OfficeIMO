@@ -509,8 +509,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasedashboard-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseDashboard.cs.txt",
-      "bytes": 13389,
-      "sha256": "8916182c11520a2f8ecd5d8fce35adf1c79a9755112de363a3ef70b20cf693c7",
+      "bytes": 13356,
+      "sha256": "f6c63296f890bf9e080be7afe3f034604e60276c1e0bbd8fb8902a88807c9b89",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1102,7 +1102,7 @@
       "id": "source-officeimo-examples-pdf-pdf-showcasestatement-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseStatement.cs.txt",
       "bytes": 11444,
-      "sha256": "9ef5bcadf18e8863547eef6fb80504d519309b30c03418e0b026f6900e7bf714",
+      "sha256": "9e591858c58ec9f8909e4d9786f36d19c2bc12eb014ffe918311a6ddf1f8cf8c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1125,8 +1125,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-rowcolumns-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.RowColumns.cs.txt",
-      "bytes": 6619,
-      "sha256": "6e234378bd9732f2298fea5510504a02627cea0b3e3a161a43c4ffccf9a7d9ad",
+      "bytes": 6598,
+      "sha256": "40d68f8311325f1649503322633f1e793ac3b71b9eb022d62a758c323ae48a97",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1149,8 +1149,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-drawinggallery-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.DrawingGallery.cs.txt",
-      "bytes": 4837,
-      "sha256": "0452711c02318dbaacca640b9fa01a103857fc9cbab66846ceaf0e22cd739ec2",
+      "bytes": 4831,
+      "sha256": "3358aa629c318244f1133d236d29b8a4e935e62493e015ab4ac847a302166317",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1173,8 +1173,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-tablestylegallery-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.TableStyleGallery.cs.txt",
-      "bytes": 2542,
-      "sha256": "a0df6fd0ffd0095b61b20cf5be6294015b0911cfc08f7858148f45bf6de05073",
+      "bytes": 2536,
+      "sha256": "fa12560eaaa68d537637ea29343fb59cbde5a11164e87ff8e30bd64fd5a9037e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1221,8 +1221,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasemanipulation-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseManipulation.cs.txt",
-      "bytes": 6136,
-      "sha256": "9d6b7b25dc1aacb4225afad22b4ca8ac40d8fadc7284b0c1ab387cde73163674",
+      "bytes": 6115,
+      "sha256": "169708badfaae8758f61fe37e09007ce5d46674c143d987209c56a73920f1fc8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1597,8 +1597,8 @@
     {
       "id": "pdf-dispatch-note-source",
       "path": "/downloads/showcase/workflows/pdf-dispatch-note/DispatchNote.cs.txt",
-      "bytes": 2262,
-      "sha256": "b6ad957994c429dc08693a0bcbdf32e69e9543e804e6b2fe759b5dc73faf5260",
+      "bytes": 2265,
+      "sha256": "c9e3c45273a3493127e60bbd5bc25536a399effacbcd8c2ec02b6d29c45b0b10",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1629,8 +1629,8 @@
     {
       "id": "pdf-workshop-pack-source",
       "path": "/downloads/showcase/workflows/pdf-workshop-pack/WorkshopPack.cs.txt",
-      "bytes": 2543,
-      "sha256": "5e818d21e641efc9001ac445bc124a06839c8699e3060ae6fb4c853f78795702",
+      "bytes": 2552,
+      "sha256": "55664bf03f00833469546fdd36f2a888504ed39f93641f20ea1ca38232fe19d2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1653,8 +1653,8 @@
     {
       "id": "pdf-service-catalog-source",
       "path": "/downloads/showcase/workflows/pdf-service-catalog/ServiceCatalog.cs.txt",
-      "bytes": 3355,
-      "sha256": "dca92fc39609aea2fc4e4bfa90161e0cb49f2e33714456cb723013b3b914777d",
+      "bytes": 3322,
+      "sha256": "2d9ce55c929c0a5cbd63a84071e8e39ae222a3707f02a013861b3ed1505d1fba",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1677,8 +1677,8 @@
     {
       "id": "pdf-weekly-brief-source",
       "path": "/downloads/showcase/workflows/pdf-weekly-brief/WeeklyBrief.cs.txt",
-      "bytes": 2589,
-      "sha256": "f5d795a7ba9ac71008255e394d295e2346ae8e2f0274e40e4db434ca9faa1d34",
+      "bytes": 2571,
+      "sha256": "cc731d0468006b0490ce267beb2dfe049b62a6d4bf640cddd30a81c47edebbbf",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2125,8 +2125,8 @@
     {
       "id": "pdf-equipment-inspection-source",
       "path": "/downloads/showcase/workflows/pdf-equipment-inspection/EquipmentInspection.cs.txt",
-      "bytes": 4082,
-      "sha256": "55875e841650e3921ea4f692a67b44570cf6e2903539274d02fea5cbca6c383a",
+      "bytes": 4070,
+      "sha256": "9416368c06942cc4501d5c0ab60de1fedf49e07eaefc74a97bc80a56bf07d4c1",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2149,8 +2149,8 @@
     {
       "id": "pdf-linked-resource-guide-source",
       "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/LinkedResourceGuide.cs.txt",
-      "bytes": 2348,
-      "sha256": "df579b886df686a9962ed9404c50ca549b64a1cdef0437527312fe6cff4c251c",
+      "bytes": 2336,
+      "sha256": "46dfdad38c846d1dbda561a74476b8ea4688ca342d3804da12945b094669ddbc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2181,8 +2181,8 @@
     {
       "id": "pdf-navigable-handbook-source",
       "path": "/downloads/showcase/workflows/pdf-navigable-handbook/NavigableHandbook.cs.txt",
-      "bytes": 2594,
-      "sha256": "ee0e8967d43d0a12433665e794610ffd629afb9f0f970dab24d1039894af4fcc",
+      "bytes": 2573,
+      "sha256": "e397d65506a8082967a784cbe472ec799a4abfec820cb74654c3beae7b731729",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2981,8 +2981,8 @@
     {
       "id": "pdf-travel-itinerary-source",
       "path": "/downloads/showcase/workflows/pdf-travel-itinerary/TravelItinerary.cs.txt",
-      "bytes": 2249,
-      "sha256": "bbb04949918ab7e8d3d68ab139485dbf438c02325a56543378353a5526fe52b7",
+      "bytes": 2231,
+      "sha256": "5262e216e35345dd64661bf4ebfe96e37b11a52f8408b2e8bda09891fcf0cf72",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3014,7 +3014,7 @@
       "id": "pdf-event-badges-source",
       "path": "/downloads/showcase/workflows/pdf-event-badges/EventBadges.cs.txt",
       "bytes": 3475,
-      "sha256": "7edcc66b83c074a40abf67f8f98d436a8ce731d144486cfc7e709b51f271c7e2",
+      "sha256": "323f9496d026499e9910e06c77925c1509250d339cca1ac027af3cacf3b8b80e",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3037,8 +3037,8 @@
     {
       "id": "pdf-maintenance-job-card-source",
       "path": "/downloads/showcase/workflows/pdf-maintenance-job-card/MaintenanceJobCard.cs.txt",
-      "bytes": 2917,
-      "sha256": "68fe467e8587da4c2498b891dd525c44d28d5c436e442b0dcc4128380472a844",
+      "bytes": 2911,
+      "sha256": "e166edbf8c57c799e358f99e6011752e1497a8142b13df615165e782efa37e2c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3061,8 +3061,8 @@
     {
       "id": "pdf-risk-assessment-source",
       "path": "/downloads/showcase/workflows/pdf-risk-assessment/RiskAssessment.cs.txt",
-      "bytes": 3078,
-      "sha256": "b97c8545151de09aaafc4d37aaa75b13c0e5dc130109a28a3f48fb45511cec98",
+      "bytes": 3060,
+      "sha256": "fc37f97b747d6537fabd4fdd638a494f8f7520dd7282168115aa7086f55668b8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

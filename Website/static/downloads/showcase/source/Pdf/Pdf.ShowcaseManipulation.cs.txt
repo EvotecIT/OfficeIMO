@@ -12,8 +12,8 @@ namespace OfficeIMO.Examples.Pdf {
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Source A", OfficeAlignment.Left)
-                .AddParagraph(p => p.AddText("This page is created first, then merged with Source B through the fluent PdfDocument API."))
-                .AddTable(new[] {
+                .Paragraph(p => p.AddText("This page is created first, then merged with Source B through the fluent PdfDocument API."))
+                .Table(new[] {
                     new[] { "Capability", "Status", "Notes" },
                     new[] { "Create", "Ready", "Dependency-free writer surface" },
                     new[] { "Inspect", "Ready", "Metadata, pages, links, outlines, blockers" },
@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Pdf {
                 }, style: UtilityTableStyle())
                 .PageBreak()
                 .H1("Source A \u2013 details", OfficeAlignment.Left)
-                .AddPanelParagraph(
+                .PanelParagraph(
                     p => { p.AddText("Page two is extracted later. ").Bold(); p.AddText("This proves the example is not just visual; it also exercises read/rewrite operations."); },
                     new PdfPanelStyle {
                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
@@ -35,13 +35,13 @@ namespace OfficeIMO.Examples.Pdf {
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Source B", OfficeAlignment.Left)
-                .AddParagraph(p => p.AddText("A second input document is merged into the final pack, then a stamp is applied to the combined output."))
-                .AddList(new[] {
+                .Paragraph(p => p.AddText("A second input document is merged into the final pack, then a stamp is applied to the combined output."))
+                .List(new[] {
                     "Merge reads source pages and rewrites a new document.",
                     "Stamp adds a content stream to selected pages.",
                     "Text extraction writes a sidecar text file for PowerShell-friendly workflows."
                 })
-                .AddTable(new[] {
+                .Table(new[] {
                     new[] { "Operation", "Output" },
                     new[] { "MergeWith", Path.GetFileName(mergedPath) },
                     new[] { "Pages.Extract", Path.GetFileName(extractedPath) },
@@ -52,7 +52,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .Save(sourceBPath);
 
             PdfDocument merged = PdfDocument.Load(sourceAPath)
-                .MergeWith(sourceBPath);
+                .Append(sourceBPath);
             merged.Save(mergedPath);
             merged.Pages.Extract(PdfPageRange.From(2, 2))
                 .Save(extractedPath);
