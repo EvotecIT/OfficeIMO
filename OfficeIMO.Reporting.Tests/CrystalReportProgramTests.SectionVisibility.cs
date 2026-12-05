@@ -90,7 +90,8 @@ public sealed partial class CrystalReportProgramTests {
         (bool PageHeader, bool Detail) suppressBlank = default, bool printReportFooterAtBottom = false,
         (string Name, int Ordinal, bool BottomFirst)? additionalReportFooter = null,
         (int Color, byte Top)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null,
-        bool pageHeaderObjectsLast = false) {
+        bool pageHeaderObjectsLast = false, bool conditionalFirstReportFooter = false, bool growFirstReportFooter = false,
+        int? firstReportFooterTextHeight = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -121,8 +122,8 @@ public sealed partial class CrystalReportProgramTests {
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
-            byte[]? conditions = null, (int Color, byte Top)? border = null, bool grows = false) => [
-            .. Record(0x009f, Record(0x009e, Dword(5000), Dword(conditions is null ? 250 : 400), new byte[8], Name(string.Empty), Dword(-1),
+            byte[]? conditions = null, (int Color, byte Top)? border = null, bool grows = false, int? height = null) => [
+            .. Record(0x009f, Record(0x009e, Dword(5000), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty), Name(string.Empty),
@@ -151,7 +152,9 @@ public sealed partial class CrystalReportProgramTests {
                 : suppressedReportFooter is not null ? Area(2, 0x008f, reportFooterHeight, suppressedReportFooter,
                     suppressed: true, printAtBottom: printReportFooterAtBottom)
                 : additionalReportFooter is { } another ? Area(2, 0x008f, reportFooterHeight,
-                    another.BottomFirst ? Text(footerName, footerPool, footerIndex) : Text(another.Name, 1, another.Ordinal),
+                    another.BottomFirst ? Text(footerName, footerPool, footerIndex)
+                        : Text(another.Name, 1, another.Ordinal, grows: growFirstReportFooter, height: firstReportFooterTextHeight),
+                    conditional: conditionalFirstReportFooter,
                     nextBand: Band(2, 0x008f, reportFooterHeight,
                         another.BottomFirst ? Text(another.Name, 1, another.Ordinal) : Text(footerName, footerPool, footerIndex),
                         conditional: false, printAtBottom: printReportFooterAtBottom && !another.BottomFirst),

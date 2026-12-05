@@ -28,15 +28,16 @@ internal sealed partial class RdlWriter {
             { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison comparison } =>
                 "=" + WritePositionedComparison(comparison, binding, scope, location, fallback,
                     "True", "False", sectionVisibility: true),
-            { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition condition } when scope == PositionedScope.Detail =>
-                WriteDetailSectionCondition(condition, binding, location, fallback),
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition condition }
+                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord =>
+                WriteScopedSectionCondition(condition, binding, scope, location, fallback),
             _ => throw UnsupportedSectionVisibility(location)
         };
         return new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", LimitSectionVisibilityExpression(hidden, location)));
     }
 
-    private string WriteDetailSectionCondition(ReportExpressionDefinition.LogicalCondition condition, PositionedBinding binding,
-        string location, string fallback) {
+    private string WriteScopedSectionCondition(ReportExpressionDefinition.LogicalCondition condition, PositionedBinding binding,
+        PositionedScope scope, string location, string fallback) {
         const string noResult = "CType(Nothing, Object)";
         int remaining = 128;
         string value = WriteResult(condition);
@@ -45,7 +46,7 @@ internal sealed partial class RdlWriter {
         string WriteResult(ReportExpressionDefinition operand) {
             _token.ThrowIfCancellationRequested();
             if (operand is ReportExpressionDefinition.Comparison comparison) {
-                string predicate = WritePositionedComparison(comparison, binding, PositionedScope.Detail, location, noResult,
+                string predicate = WritePositionedComparison(comparison, binding, scope, location, noResult,
                     "CObj(True)", "CObj(False)", sectionVisibility: true, spendComparison: SpendCondition);
                 return LimitSectionVisibilityExpression(predicate, location);
             }
@@ -181,7 +182,8 @@ internal sealed partial class RdlWriter {
         string WriteOperand(ReportExpressionDefinition operand, ReportComparisonKind kind) {
             switch (operand) {
                 case ReportExpressionDefinition.FormulaField field when
-                        (scope == PositionedScope.Detail || (sectionVisibility && scope == PositionedScope.PageFirstRecord))
+                        (scope is PositionedScope.Detail or PositionedScope.ReportLastRecord
+                            || (sectionVisibility && scope == PositionedScope.PageFirstRecord))
                         && kind is ReportComparisonKind.OrdinalText or ReportComparisonKind.Date:
                     Type expected = kind == ReportComparisonKind.OrdinalText ? typeof(string) : typeof(DateTime);
                     if (binding.Dataset.FieldTypes?.TryGetValue(field.Name, out Type? actual) != true || actual != expected) {
@@ -194,7 +196,8 @@ internal sealed partial class RdlWriter {
                         pageRecordSource = source;
                         return "recordValue";
                     }
-                    string value = FieldValue(binding, field.Name);
+                    string value = scope == PositionedScope.ReportLastRecord
+                        ? PositionedReportFooterField(binding, field.Name) : FieldValue(binding, field.Name);
                     nullableFields.Add(value);
                     return value;
                 case ReportExpressionDefinition.Literal text when kind == ReportComparisonKind.OrdinalText:
