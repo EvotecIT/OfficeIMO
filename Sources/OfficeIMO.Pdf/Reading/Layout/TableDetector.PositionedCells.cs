@@ -400,20 +400,27 @@ internal static partial class TableDetector {
         double baselineY) {
         var splitPositions = new List<double>(splits);
         string[] cells = new string[splits.Length + 1];
+        // Wrapped fragments of one cell join with a single space; a cell with one fragment keeps its string.
+        System.Text.StringBuilder?[]? joined = null;
         int sourceRunCount = 0;
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             sourceRunCount += lines[lineIndex].Spans.Count;
             string[] lineCells = SplitBySplits(lines[lineIndex], splitPositions);
             for (int columnIndex = 0; columnIndex < lineCells.Length; columnIndex++) {
                 string value = lineCells[columnIndex];
+                if (value.Length == 0) continue;
                 string? existing = cells[columnIndex];
-                // Wrapped fragments of one cell join with a single space.
-                cells[columnIndex] = value.Length == 0 ? existing ?? string.Empty
-                    : string.IsNullOrEmpty(existing) ? value
-                    : existing + " " + value;
+                if (string.IsNullOrEmpty(existing)) {
+                    cells[columnIndex] = value;
+                    continue;
+                }
+                joined ??= new System.Text.StringBuilder?[cells.Length];
+                (joined[columnIndex] ??= new System.Text.StringBuilder(existing)).Append(' ').Append(value);
             }
         }
-        for (int columnIndex = 0; columnIndex < cells.Length; columnIndex++) cells[columnIndex] ??= string.Empty;
+        for (int columnIndex = 0; columnIndex < cells.Length; columnIndex++) {
+            cells[columnIndex] = joined?[columnIndex]?.ToString() ?? cells[columnIndex] ?? string.Empty;
+        }
 
         var sourceRuns = new List<PdfTextSpan>(sourceRunCount);
         var starts = new PdfDoubleAggregate();
