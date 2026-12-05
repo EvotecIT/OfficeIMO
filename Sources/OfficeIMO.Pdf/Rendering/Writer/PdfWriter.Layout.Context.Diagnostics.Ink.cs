@@ -65,7 +65,10 @@ internal static partial class PdfWriter {
                 _diagnosticPageClip = cachedPage;
             }
             OfficeTextInkClip pageClip = cachedPage.Clip;
-            bool clipped = false, outsidePage = false, overflow = false, outerClipped = false;
+            // The inspection state is reused across paragraphs, so its glyph callbacks are created once.
+            PaintGlyphInspection inspection = _paintGlyphInspection ?? new PaintGlyphInspection(this);
+            _paintGlyphInspection = null;
+            inspection.Begin(transform, clipsToFrame, targetClips);
             string? unmeasuredReason = null;
             double baseline = firstBaseline;
             IReadOnlyList<int?> lineBidiLevels = MapBidiLevelsToPaintRows(bidiLevels, paintRows) ?? ResolveRichParagraphBidiLevels(lines);
@@ -82,6 +85,9 @@ internal static partial class PdfWriter {
                 bool summarizing = _diagnosticCellAddress != null && currentOpts.TableCellDiagnosticSummary != null;
                 DiagnosticRectangleBounds sourceBounds = summarizing ? DiagnosticRectangleBounds.Of(sourceClips, this) : default;
                 DiagnosticRectangleBounds admittedBounds = summarizing ? sourceBounds.Intersect(DiagnosticRectangleBounds.Of(targetClips, this)) : default;
+                inspection.Summarizing = summarizing;
+                inspection.SourceBounds = sourceBounds;
+                inspection.AdmittedBounds = admittedBounds;
                 for (int index = 0; index < lines.Count; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     List<RichSeg> line = lines[index];
@@ -110,8 +116,8 @@ internal static partial class PdfWriter {
                     DiagnosticGlyphClipBounds glyphClipBounds = positiveDiagonal
                         ? CreateDiagnosticGlyphClipBounds(targetClips, frameClip, pageClip, secondClip, transform)
                         : default;
-                    Func<DiagnosticPaintBounds, bool>? containsGlyph = null;
-                    Func<DiagnosticPaintBounds, IOfficeBoundedFontProgram, int, double, bool>? proveGlyphLoss = null;
+                    inspection.PositiveDiagonal = positiveDiagonal;
+                    inspection.GlyphClipBounds = glyphClipBounds;
                     for (int partIndex = 0; partIndex < line.Count; partIndex++) {
                         RichSeg segment = line[partIndex];
                         double gap = segment.LeadingSpace ? segment.LeadingAdvance +
@@ -172,15 +178,17 @@ internal static partial class PdfWriter {
                                 Paint(paint.Contours, imageClips);
                             }
                         } else if (segment.InlineElement == null && !segment.IsLineBoxStrut) {
-                            if (summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, proveGlyphLoss ??= ProveGlyphLoss);
-                            foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, containsGlyph ??= ContainsGlyph)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
+                            if (summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, inspection.ProveGlyphLossCallback);
+                            foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
                             if (segment.Underline) {
                                 if (segment.UnderlineStyle == OfficeTextDecorationStyle.Words) {
                                     PdfTextShowCommand command = segment.KerningCommand ?? EncodeTextShowCommand(segment.Text,
                                         segment.Font, segment.NamedFont, currentOpts, segment.FeatureSettings, segment.TextDirection,
                                         segment.FontMetricScale, preservesPaintedGlyphs: segment.PreservesPaintedGlyphs);
-                                    VisitRichWordDecorationAdvances(segment, command, currentOpts,
-                                        (start, end) => Decoration(x + start, end - start, runY - size * .15D, OfficeTextDecorationStyle.Single));
+                                    var wordSpans = new List<(double Start, double End)>();
+                                    VisitRichWordDecorationAdvances(segment, command, currentOpts, (start, end) => wordSpans.Add((start, end)));
+                                    foreach (var span in wordSpans)
+                                        Decoration(x + span.Start, span.End - span.Start, runY - size * .15D, OfficeTextDecorationStyle.Single);
                                 }
                                 else Decoration(x, width, runY - size * .15D, segment.UnderlineStyle);
                             }
@@ -195,48 +203,6 @@ internal static partial class PdfWriter {
                         // Use the writer's own stroke contours, including patterned gaps and round caps.
                         foreach (var paint in DiagnosticDecorationContours(x, x + width, y, style)) Paint(paint);
                     }
-                    bool ContainsGlyph(DiagnosticPaintBounds bounds) {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        // Keep the original staged floating-point operations. A positive diagonal
-                        // page transform preserves coordinate extrema without a rounding tolerance.
-                        if (!bounds.IsFinite || !positiveDiagonal) return false;
-                        OfficePoint first = transform.TransformPoint(new OfficePoint(bounds.Left, bounds.Top));
-                        OfficePoint second = transform.TransformPoint(new OfficePoint(bounds.Right, bounds.Bottom));
-                        var pageBounds = new DiagnosticPaintBounds(first.X, first.Y, second.X, second.Y);
-                        if (!pageBounds.IsFinite) return false;
-                        // Paint can only add a finding that is not proven yet, so a glyph inside every clip whose
-                        // finding is still open changes nothing: the frame (with any second clip) until clipping or
-                        // overflow is proven, the enclosing target clips until their loss is proven, and the page
-                        // until paint outside it is proven. Source clips never produce a finding.
-                        // A summarized cell also skips a glyph wholly outside the clips that admit its ink: none of it is
-                        // admitted, so the frame and page cannot remove any, and paint outside the source clips cannot be
-                        // lost to the enclosing target clips.
-                        bool unadmitted = summarizing && admittedBounds.Excludes(pageBounds);
-                        if (!(clipsToFrame ? clipped : overflow) && !glyphClipBounds.Frame.Encloses(pageBounds) && !unadmitted) return false;
-                        if (!outerClipped && targetClips.Count > 0 && !glyphClipBounds.Target.Encloses(pageBounds)
-                            && !(summarizing && sourceBounds.Excludes(pageBounds))) return false;
-                        return outsidePage || glyphClipBounds.Page.Encloses(pageBounds) || unadmitted;
-                    }
-                    // Called with the exact outline extrema of a glyph. A glyph wholly beyond the frame (or the enclosing
-                    // target clips) and wholly inside the clips that admit it loses ink there for certain, provided it has
-                    // ink, which is confirmed only for a glyph that would prove a finding. Returns true once nothing
-                    // further can be proven this way.
-                    bool ProveGlyphLoss(DiagnosticPaintBounds bounds, IOfficeBoundedFontProgram font, int glyphId, double size) {
-                        OfficePoint first = transform.TransformPoint(new OfficePoint(bounds.Left, bounds.Top));
-                        OfficePoint second = transform.TransformPoint(new OfficePoint(bounds.Right, bounds.Bottom));
-                        var glyph = new DiagnosticPaintBounds(first.X, first.Y, second.X, second.Y);
-                        if (!glyph.IsFinite) return false;
-                        bool frameLoss = !(clipsToFrame ? clipped : overflow) && glyphClipBounds.Frame.IsFinite
-                            && DiagnosticRectangleBounds.Apart(glyph, glyphClipBounds.Frame) && admittedBounds.Encloses(glyph);
-                        bool outerLoss = !outerClipped && targetClips.Count > 0 && glyphClipBounds.Target.IsFinite
-                            && DiagnosticRectangleBounds.Apart(glyph, glyphClipBounds.Target) && sourceBounds.Encloses(glyph);
-                        if ((frameLoss || outerLoss) && DiagnosticGlyphHasInk(font, glyphId, size)) {
-                            if (frameLoss && clipsToFrame) clipped = true;
-                            else if (frameLoss) overflow = true;
-                            if (outerLoss) outerClipped = true;
-                        }
-                        return (clipsToFrame ? clipped : overflow) && (outerClipped || targetClips.Count == 0);
-                    }
                     void Paint(List<List<OfficePoint>> contours, List<OfficeTextInkClip>? imageClips = null, bool nominalGlyphBounds = false) {
                         foreach (var contour in contours) for (int p = 0; p < contour.Count; p++) contour[p] = transform.TransformPoint(contour[p]);
                         // Containment of actual contour points proves that no filled ink can
@@ -246,13 +212,13 @@ internal static partial class PdfWriter {
                             frameClip, pageClip, secondClip, transform)) return;
                         // Each check below can only set its flag. Once a flag is proven for this paragraph, later
                         // paint cannot change it, so only checks that can still add a finding measure ink.
-                        bool checkOuter = !outerClipped && targetClips.Count > 0 && !DiagnosticClipsContain(targetClips, paintBounds);
+                        bool checkOuter = !inspection.OuterClipped && targetClips.Count > 0 && !DiagnosticClipsContain(targetClips, paintBounds);
                         OfficeTextInkClip? secondInkClip = secondClip.HasValue
                             ? secondInkClipCache ??= DiagnosticRectangleClip(secondClip.Value, transform) : null;
-                        bool checkFrame = !(clipsToFrame ? clipped : overflow)
+                        bool checkFrame = !(clipsToFrame ? inspection.Clipped : inspection.Overflow)
                             && (!DiagnosticClipContains(frameClip, paintBounds)
                                 || secondInkClip.HasValue && !DiagnosticClipContains(secondInkClip.Value, paintBounds));
-                        bool checkPage = !outsidePage && !DiagnosticClipContains(pageClip, paintBounds);
+                        bool checkPage = !inspection.OutsidePage && !DiagnosticClipContains(pageClip, paintBounds);
                         if (!checkOuter && !checkFrame && !checkPage) return;
                         var intrinsic = intrinsicClipBuilder ??= new List<OfficeTextInkClip>();
                         intrinsic.Clear();
@@ -277,7 +243,7 @@ internal static partial class PdfWriter {
                                 admittedClips, sourcePaintClips.Count, cancellationToken);
                             RequireMeasured(outer.IsMeasured);
                             admittedInk = outer.HasInk;
-                            outerClipped = Loss(sourcePaintClips, admittedClips, outer.IsClipped);
+                            inspection.OuterClipped = Loss(sourcePaintClips, admittedClips, outer.IsClipped);
                         }
                         if (admittedInk == false || !checkFrame && !checkPage) return;
                         var withFrame = frameClipBuilder ??= new List<OfficeTextInkClip>();
@@ -289,8 +255,8 @@ internal static partial class PdfWriter {
                             var frameLoss = OfficeRasterCanvas.MeasureNominalAdditionalInkLoss(contours, OfficeFillRule.NonZero,
                                 withFrame, admittedClips.Count, cancellationToken);
                             if (!AdmittedInkFor(frameLoss.IsMeasured, frameLoss.IsClipped)) return;
-                            if (clipsToFrame) clipped = Loss(admittedClips, withFrame, frameLoss.IsClipped);
-                            else overflow = Loss(admittedClips, withFrame, frameLoss.IsClipped);
+                            if (clipsToFrame) inspection.Clipped = Loss(admittedClips, withFrame, frameLoss.IsClipped);
+                            else inspection.Overflow = Loss(admittedClips, withFrame, frameLoss.IsClipped);
                         }
                         if (checkPage) {
                             var paintClips = clipsToFrame ? withFrame : admittedClips;
@@ -301,7 +267,7 @@ internal static partial class PdfWriter {
                             var pageLoss = OfficeRasterCanvas.MeasureNominalAdditionalInkLoss(contours, OfficeFillRule.NonZero,
                                 withPage, paintClips.Count, cancellationToken);
                             if (!AdmittedInkFor(pageLoss.IsMeasured, pageLoss.IsClipped)) return;
-                            outsidePage = Loss(paintClips, withPage, pageLoss.IsClipped);
+                            inspection.OutsidePage = Loss(paintClips, withPage, pageLoss.IsClipped);
                         }
 
                         // Paint the admitted clips reject entirely has nothing further to lose, so inspection stops. A
@@ -326,7 +292,7 @@ internal static partial class PdfWriter {
                             RequireMeasured(initial.IsMeasured && final.IsMeasured);
                             // Full rejection proves loss. Partial rejection proves loss from AFM
                             // extrema only when the envelope was intact and clip edges share its axes.
-                            if (!initial.IsClipped && (!final.HasInk || after.Skip(before.Count).All(clip => DiagnosticAlignedRectangle(clip, transform)))) return true;
+                            if (!initial.IsClipped && (!final.HasInk || DiagnosticAlignedRectangles(after, before.Count, transform))) return true;
                             unmeasuredReason = "Only nominal standard-font glyph bounds are available; partial path or transformed clipping requires the actual glyph outline.";
                             return false;
                         }
@@ -340,10 +306,11 @@ internal static partial class PdfWriter {
                 ReportAuthoredLayoutDiagnostic(diagnosticCode, source, message, kind, bounds.Left, bounds.Bottom,
                     bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, severity);
             if (unmeasuredReason != null) currentOpts.AddUnassessedLayoutWarning(codes.Unmeasured, source, unmeasuredReason);
-            if (clipped) Report(codes.Clipped, "Paint extends outside the text clip and was clipped or omitted.", PdfLayoutDiagnosticKind.ClippedContent);
-            if (outerClipped) Report(codes.AncestorClipped, "Text or inline paint was clipped by an enclosing canvas path.", PdfLayoutDiagnosticKind.ClippedContent);
-            if (outsidePage) Report(codes.PageClipped, "Text or inline paint extends outside the physical page.", PdfLayoutDiagnosticKind.ClippedContent);
-            if (overflow && !outsidePage) Report(codes.Overflow, "Paint extends outside the paragraph frame and was preserved.", PdfLayoutDiagnosticKind.Overflow, PdfConversionWarningSeverity.Information);
+            if (inspection.Clipped) Report(codes.Clipped, "Paint extends outside the text clip and was clipped or omitted.", PdfLayoutDiagnosticKind.ClippedContent);
+            if (inspection.OuterClipped) Report(codes.AncestorClipped, "Text or inline paint was clipped by an enclosing canvas path.", PdfLayoutDiagnosticKind.ClippedContent);
+            if (inspection.OutsidePage) Report(codes.PageClipped, "Text or inline paint extends outside the physical page.", PdfLayoutDiagnosticKind.ClippedContent);
+            if (inspection.Overflow && !inspection.OutsidePage) Report(codes.Overflow, "Paint extends outside the paragraph frame and was preserved.", PdfLayoutDiagnosticKind.Overflow, PdfConversionWarningSeverity.Information);
+            _paintGlyphInspection = inspection;
         }
 
         private static void RequireMeasured(bool measured) {
@@ -354,6 +321,13 @@ internal static partial class PdfWriter {
             width <= 0D || height <= 0D ? new() : new() { new() {
                 new OfficePoint(x, bottom), new OfficePoint(x + width, bottom),
                 new OfficePoint(x + width, bottom + height), new OfficePoint(x, bottom + height) } };
+
+        private static bool DiagnosticAlignedRectangles(List<OfficeTextInkClip> clips, int start, OfficeTransform toPage) {
+            for (int index = start; index < clips.Count; index++) {
+                if (!DiagnosticAlignedRectangle(clips[index], toPage)) return false;
+            }
+            return true;
+        }
 
         /// <summary>Proves a rectangular clip uses the nominal glyph envelope's axes; corner-only rejection is otherwise unqualified.</summary>
         private static bool DiagnosticAlignedRectangle(OfficeTextInkClip clip, OfficeTransform toPage) {
