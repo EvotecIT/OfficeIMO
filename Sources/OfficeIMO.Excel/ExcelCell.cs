@@ -422,12 +422,12 @@ namespace OfficeIMO.Excel {
             (int r1, int c1, int r2, int c2) bounds;
             if (address.IndexOf(' ') < 0 && address.IndexOf(',') < 0) {
                 bounds = ToBounds(SpreadsheetRangeReference.Parse(address, SpreadsheetAddressDialect.ExcelA1), address);
-                Address = ToRangeAddress(bounds.r1, bounds.c1, bounds.r2, bounds.c2);
+                _address = ToRangeAddress(bounds.r1, bounds.c1, bounds.r2, bounds.c2);
             } else {
                 var areas = ParseAreas(address);
                 bounds = areas[0];
                 _areas = areas.Length > 1 ? areas : null;
-                Address = string.Join(" ", areas.Select(area => ToRangeAddress(area.r1, area.c1, area.r2, area.c2)));
+                _address = string.Join(" ", areas.Select(area => ToRangeAddress(area.r1, area.c1, area.r2, area.c2)));
                 foreach (var area in areas) {
                     bounds = (Math.Min(bounds.r1, area.r1), Math.Min(bounds.c1, area.c1), Math.Max(bounds.r2, area.r2), Math.Max(bounds.c2, area.c2));
                 }
@@ -448,13 +448,15 @@ namespace OfficeIMO.Excel {
             FirstColumn = firstColumn;
             LastRow = lastRow;
             LastColumn = lastColumn;
-            Address = ToRangeAddress(firstRow, firstColumn, lastRow, lastColumn);
         }
 
         /// <summary>Gets the worksheet that owns the range.</summary>
         public ExcelSheet Sheet { get; }
+        // A range made from row and column bounds writes its address only when something reads it.
+        private string? _address;
+
         /// <summary>Gets the A1 range address; areas are separated by spaces.</summary>
-        public string Address { get; }
+        public string Address => _address ??= ToRangeAddress(FirstRow, FirstColumn, LastRow, LastColumn);
         /// <summary>Gets the first row in the range (of all areas).</summary>
         public int FirstRow { get; }
         /// <summary>Gets the first column in the range.</summary>
@@ -567,49 +569,49 @@ namespace OfficeIMO.Excel {
         /// <summary>Applies a solid fill color to every cell in the range. Theme colors stay linked to the workbook theme.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFillColor(OfficeColor color) {
-            ForEachCell((row, column) => Sheet.CellBackground(row, column, color));
+            Sheet.StyleCells(this, Sheet.FillStyle(color));
             return this;
         }
 
         /// <summary>Sets the horizontal alignment of every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetHorizontalAlignment(ExcelHorizontalAlignment alignment) {
-            ForEachCell((row, column) => Sheet.CellAlign(row, column, alignment));
+            Sheet.StyleCells(this, ExcelStyleOperation.HorizontalAlignment(alignment));
             return this;
         }
 
         /// <summary>Sets the vertical alignment of every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetVerticalAlignment(ExcelVerticalAlignment alignment) {
-            ForEachCell((row, column) => Sheet.CellVerticalAlign(row, column, alignment));
+            Sheet.StyleCells(this, ExcelStyleOperation.VerticalAlignment(alignment));
             return this;
         }
 
         /// <summary>Sets or clears text wrapping for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetWrapText(bool wrapText = true) {
-            ForEachCell((row, column) => Sheet.CellWrapText(row, column, wrapText));
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
             return this;
         }
 
         /// <summary>Applies a border style to every edge of every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetBorder(ExcelBorderStyle style, OfficeColor? color = null) {
-            ForEachCell((row, column) => Sheet.CellBorder(row, column, style, color));
+            if (Sheet.BorderStyle(ExcelCellBorders.All, style, color) is { } operation) Sheet.StyleCells(this, operation);
             return this;
         }
 
         /// <summary>Sets selected border edges of every cell in the range while preserving other edges and styles.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetBorder(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
-            ForEachCell((row, column) => Sheet.CellBorder(row, column, borders, style, color));
+            if (Sheet.BorderStyle(borders, style, color) is { } operation) Sheet.StyleCells(this, operation);
             return this;
         }
 
         /// <summary>Applies diagonal borders to every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetDiagonalBorder(ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
-            ForEachCell((row, column) => Sheet.CellDiagonalBorder(row, column, style, color, diagonalUp, diagonalDown));
+            Sheet.StyleCells(this, Sheet.DiagonalBorderStyle(style, color, diagonalUp, diagonalDown));
             return this;
         }
 
@@ -618,7 +620,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetColor(OfficeColor color) {
-            ForEachCell((row, column) => Sheet.CellFontColor(row, column, color));
+            Sheet.StyleCells(this, Sheet.FontColorStyle(color));
             return this;
         }
 
@@ -628,7 +630,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFontFamily(string fontFamily) {
             ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
-            ForEachCell((row, column) => Sheet.CellFontName(row, column, fontFamily));
+            if (!string.IsNullOrWhiteSpace(fontFamily)) Sheet.StyleCells(this, ExcelStyleOperation.FontName(fontFamily));
             return this;
         }
 
@@ -638,7 +640,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetFontSize(OfficeLength fontSize) {
             if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
-            ForEachCell((row, column) => Sheet.CellFontSize(row, column, fontSize));
+            Sheet.StyleCells(this, ExcelStyleOperation.FontSize(fontSize));
             return this;
         }
 
@@ -647,42 +649,42 @@ namespace OfficeIMO.Excel {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetBold(bool bold = true) {
-            ForEachCell((row, column) => Sheet.CellBold(row, column, bold));
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold));
             return this;
         }
 
         /// <summary>Sets or clears italic font style for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetItalic(bool italic = true) {
-            ForEachCell((row, column) => Sheet.CellItalic(row, column, italic));
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic));
             return this;
         }
 
         /// <summary>Sets or clears single underline font style for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetUnderline(bool underline = true) {
-            ForEachCell((row, column) => Sheet.CellUnderline(row, column, underline));
+            Sheet.StyleCells(this, ExcelStyleOperation.Underline(underline));
             return this;
         }
 
         /// <summary>Sets the native Excel underline style for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetUnderline(ExcelUnderlineStyle underlineStyle) {
-            ForEachCell((row, column) => Sheet.CellUnderline(row, column, underlineStyle));
+            Sheet.StyleCells(this, ExcelStyleOperation.Underline(underlineStyle));
             return this;
         }
 
         /// <summary>Sets or clears strikethrough font style for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetStrikethrough(bool strikethrough = true) {
-            ForEachCell((row, column) => Sheet.CellStrikethrough(row, column, strikethrough));
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough));
             return this;
         }
 
         /// <summary>Sets the native Excel baseline, superscript, or subscript alignment for every cell in the range.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) {
-            ForEachCell((row, column) => Sheet.CellVerticalTextAlignment(row, column, alignment));
+            Sheet.StyleCells(this, ExcelStyleOperation.VerticalTextAlignment(alignment));
             return this;
         }
 
@@ -712,7 +714,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetShrinkToFit(bool shrinkToFit = true) {
-            ForEachCell((row, column) => Sheet.CellShrinkToFit(row, column, shrinkToFit));
+            Sheet.StyleCells(this, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.ShrinkToFit, shrinkToFit));
             return this;
         }
 
@@ -721,11 +723,18 @@ namespace OfficeIMO.Excel {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelRange SetTextRotation(int rotation) {
-            ForEachCell((row, column) => Sheet.CellTextRotation(row, column, rotation));
+            Sheet.StyleCells(this, ExcelSheet.TextRotationStyle(rotation));
             return this;
         }
 
-        // One write lock and one style scope per range: indexed style lookups and at most one stylesheet save.
+        /// <summary>The number of rectangular areas in the range.</summary>
+        internal int AreaCount => _areas?.Length ?? 1;
+
+        /// <summary>The bounds of one rectangular area of the range.</summary>
+        internal (int r1, int c1, int r2, int c2) Area(int index) =>
+            _areas == null ? (FirstRow, FirstColumn, LastRow, LastColumn) : _areas[index];
+
+        // Edits each cell under one write lock, for changes that depend on the cell's own content.
         private void ForEachCell(Action<int, int> apply) {
             Sheet.RangeEdit(() => {
                 if (_areas == null) {

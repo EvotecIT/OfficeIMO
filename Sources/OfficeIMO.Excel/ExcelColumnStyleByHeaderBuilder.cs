@@ -97,12 +97,12 @@ namespace OfficeIMO.Excel {
         /// <summary>Sets or clears bold text.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetBold(bool bold = true) =>
-            Apply((row, column) => _sheet.CellBold(row, column, bold));
+            Style(ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Bold, bold));
 
         /// <summary>Sets or clears italic text.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetItalic(bool italic = true) =>
-            Apply((row, column) => _sheet.CellItalic(row, column, italic));
+            Style(ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Italic, italic));
 
         /// <summary>Applies single underline.</summary>
         internal ExcelColumnStyleByHeaderBuilder SetUnderline() => SetUnderline(true);
@@ -110,57 +110,62 @@ namespace OfficeIMO.Excel {
         /// <summary>Sets or clears single underline.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetUnderline(bool underline) =>
-            Apply((row, column) => _sheet.CellUnderline(row, column, underline));
+            Style(ExcelStyleOperation.Underline(underline));
 
         /// <summary>Sets the native Excel underline style.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetUnderline(ExcelUnderlineStyle underlineStyle) =>
-            Apply((row, column) => _sheet.CellUnderline(row, column, underlineStyle));
+            Style(ExcelStyleOperation.Underline(underlineStyle));
 
         /// <summary>Sets or clears strikethrough.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetStrikethrough(bool strikethrough = true) =>
-            Apply((row, column) => _sheet.CellStrikethrough(row, column, strikethrough));
+            Style(ExcelStyleOperation.Flagged(ExcelStyleOperationKind.Strike, strikethrough));
 
         /// <summary>Sets the typeface family name.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetFontFamily(string fontFamily) =>
-            Apply((row, column) => _sheet.CellFontName(row, column, fontFamily));
+        internal ExcelColumnStyleByHeaderBuilder SetFontFamily(string fontFamily) {
+            if (string.IsNullOrWhiteSpace(fontFamily)) return this;
+            ExcelTextValidation.ThrowIfUnpairedSurrogate(fontFamily, nameof(fontFamily), "Font name");
+            return Style(ExcelStyleOperation.FontName(fontFamily));
+        }
 
         /// <summary>Sets a positive physical font size.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal ExcelColumnStyleByHeaderBuilder SetFontSize(OfficeLength fontSize) =>
-            Apply((row, column) => _sheet.CellFontSize(row, column, fontSize));
+        internal ExcelColumnStyleByHeaderBuilder SetFontSize(OfficeLength fontSize) {
+            if (fontSize <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize), "Font size must be positive.");
+            return Style(ExcelStyleOperation.FontSize(fontSize));
+        }
 
         /// <summary>Sets the literal or theme-based text color.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetColor(OfficeColor color) =>
-            Apply((row, column) => _sheet.CellFontColor(row, column, color));
+            Style(_sheet.FontColorStyle(color));
 
         /// <summary>Sets the literal or theme-based solid fill color.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetFillColor(OfficeColor color) =>
-            Apply((row, column) => _sheet.CellBackground(row, column, color));
+            Style(_sheet.FillStyle(color));
 
         /// <summary>Sets horizontal alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetHorizontalAlignment(ExcelHorizontalAlignment alignment) =>
-            Apply((row, column) => _sheet.CellAlign(row, column, alignment));
+            Style(ExcelStyleOperation.HorizontalAlignment(alignment));
 
         /// <summary>Sets vertical alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetVerticalAlignment(ExcelVerticalAlignment alignment) =>
-            Apply((row, column) => _sheet.CellVerticalAlign(row, column, alignment));
+            Style(ExcelStyleOperation.VerticalAlignment(alignment));
 
         /// <summary>Sets baseline, superscript or subscript text alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetVerticalTextAlignment(ExcelVerticalTextAlignment alignment) =>
-            Apply((row, column) => _sheet.CellVerticalTextAlignment(row, column, alignment));
+            Style(ExcelStyleOperation.VerticalTextAlignment(alignment));
 
         /// <summary>Sets or clears text wrapping.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal ExcelColumnStyleByHeaderBuilder SetWrapText(bool wrapText = true) =>
-            Apply((row, column) => _sheet.CellWrapText(row, column, wrapText));
+            Style(ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
 
         /// <summary>Sets text colors by matching cell text to a color map.</summary>
         [PowerForge.Fluent.FluentMutator]
@@ -215,6 +220,14 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        // The column's cells take one style change, resolved once for each distinct style they already have.
+        private ExcelColumnStyleByHeaderBuilder Style(ExcelStyleOperation operation) {
+            if (_colIndex <= 0 || _startRow > _endRow) return this;
+            _sheet.StyleCells(_startRow, _colIndex, _endRow, _colIndex, operation);
+            return this;
+        }
+
+        // Each cell is checked on its own, for changes that depend on the cell's text.
         private ExcelColumnStyleByHeaderBuilder Apply(Action<int, int> apply) {
             if (_colIndex <= 0 || _startRow > _endRow) return this;
             _sheet.RangeEdit(() => {

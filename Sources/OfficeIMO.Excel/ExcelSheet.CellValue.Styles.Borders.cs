@@ -9,10 +9,15 @@ public partial class ExcelSheet {
     /// <param name="style">The border style.</param>
     /// <param name="color">Optional literal or theme-based border color.</param>
     internal void CellBorder(int row, int column, ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color = null) {
-        if ((borders & ~ExcelCellBorders.All) != 0) throw new ArgumentOutOfRangeException(nameof(borders));
-        if (borders == ExcelCellBorders.None) return;
-        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
-        ExcelStyleOperation operation = ExcelStyleOperation.Border(borders, style, nativeColor, color);
+        if (BorderStyle(borders, style, color) is not { } operation) return;
         if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+    }
+
+    /// <summary>The border change for selected edges, or null when no edge is selected.</summary>
+    internal ExcelStyleOperation? BorderStyle(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color) {
+        if ((borders & ~ExcelCellBorders.All) != 0) throw new ArgumentOutOfRangeException(nameof(borders));
+        if (borders == ExcelCellBorders.None) return null;
+        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+        return ExcelStyleOperation.Border(borders, style, nativeColor, color);
     }
 }

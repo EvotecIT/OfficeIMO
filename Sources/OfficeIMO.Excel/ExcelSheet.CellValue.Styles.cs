@@ -120,8 +120,17 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to fill.</param>
         /// <param name="color">Background color. Native theme roles remain linked to the workbook theme.</param>
         internal void CellBackground(int row, int column, OfficeIMO.OfficeColor color) {
-            ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
+            ExcelStyleOperation operation = FillStyle(color);
             if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+        }
+
+        /// <summary>The solid fill change for a color, resolved against the workbook theme.</summary>
+        internal ExcelStyleOperation FillStyle(OfficeIMO.OfficeColor color) {
+            OfficeTheme? theme = _excelDocument.ColorTheme;
+            if (_lastFillStyle is { } last && last.Matches(color, theme)) return last.Operation;
+            ExcelStyleOperation operation = ExcelStyleOperation.Fill(ExcelStyleColor.From(color, theme), color);
+            _lastFillStyle = new ColorStyle(color, theme, operation);
+            return operation;
         }
 
         /// <summary>
@@ -530,12 +539,17 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to align.</param>
         /// <param name="rotation">Open XML text rotation value. Use 0-90 for upward rotation, 91-180 for downward rotation, or 255 for stacked vertical text.</param>
         internal void CellTextRotation(int row, int column, int rotation) {
+            ExcelStyleOperation operation = TextRotationStyle(rotation);
+            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+        }
+
+        /// <summary>The text rotation change, validated as Excel accepts it.</summary>
+        internal static ExcelStyleOperation TextRotationStyle(int rotation) {
             if ((rotation < 0 || rotation > 180) && rotation != 255) {
                 throw new ArgumentOutOfRangeException(nameof(rotation), "Text rotation must be between 0 and 180, or 255 for stacked vertical text.");
             }
 
-            ExcelStyleOperation operation = ExcelStyleOperation.TextRotation(rotation);
-            if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+            return ExcelStyleOperation.TextRotation(rotation);
         }
 
         /// <summary>
@@ -569,14 +583,21 @@ namespace OfficeIMO.Excel {
         /// <param name="diagonalUp">Whether to draw the bottom-left to top-right diagonal.</param>
         /// <param name="diagonalDown">Whether to draw the top-left to bottom-right diagonal.</param>
         internal void CellDiagonalBorder(int row, int column, ExcelBorderStyle style, OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) {
-            ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+            Func<ExcelStylesheet, uint, uint> derive = DiagonalBorderStyle(style, color, diagonalUp, diagonalDown);
             WriteCellStyle(row, column, cell => {
                 uint baseStyle = cell.StyleIndex ?? 0U;
-                cell.StyleIndex = _excelDocument.EditCellStyles(styles => styles.DeriveBorder(baseStyle, border => {
-                    ExcelStylesheet.SetBorderSide(border, "diagonal", style.ToOpenXmlToken(), nativeColor);
-                    border.SetBooleanAttribute("diagonalUp", diagonalUp);
-                    border.SetBooleanAttribute("diagonalDown", diagonalDown);
-                }));
+                cell.StyleIndex = _excelDocument.EditCellStyles(styles => derive(styles, baseStyle));
+            });
+        }
+
+        /// <summary>Derives a style with diagonal border lines from the style a cell has.</summary>
+        internal Func<ExcelStylesheet, uint, uint> DiagonalBorderStyle(ExcelBorderStyle style, OfficeColor? color, bool diagonalUp, bool diagonalDown) {
+            ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.ColorTheme) : null;
+            string token = style.ToOpenXmlToken();
+            return (styles, baseStyle) => styles.DeriveBorder(baseStyle, border => {
+                ExcelStylesheet.SetBorderSide(border, "diagonal", token, nativeColor);
+                border.SetBooleanAttribute("diagonalUp", diagonalUp);
+                border.SetBooleanAttribute("diagonalDown", diagonalDown);
             });
         }
 
@@ -587,8 +608,36 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index of the cell to recolor.</param>
         /// <param name="color">The text color; native theme roles remain linked to the workbook theme.</param>
         internal void CellFontColor(int row, int column, OfficeColor color) {
-            ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, _excelDocument.ColorTheme), color);
+            ExcelStyleOperation operation = FontColorStyle(color);
             if (!TryDeferCellStyle(row, column, operation)) WriteCellStyle(row, column, operation);
+        }
+
+        /// <summary>The font color change for a color, resolved against the workbook theme.</summary>
+        internal ExcelStyleOperation FontColorStyle(OfficeColor color) {
+            OfficeTheme? theme = _excelDocument.ColorTheme;
+            if (_lastFontColorStyle is { } last && last.Matches(color, theme)) return last.Operation;
+            ExcelStyleOperation operation = ExcelStyleOperation.FontColor(ExcelStyleColor.From(color, theme), color);
+            _lastFontColorStyle = new ColorStyle(color, theme, operation);
+            return operation;
+        }
+
+        // Styling row after row usually repeats one color, so the change made for the last color is kept for the next.
+        private ColorStyle? _lastFillStyle;
+        private ColorStyle? _lastFontColorStyle;
+
+        private sealed class ColorStyle {
+            private readonly OfficeColor _color;
+            private readonly OfficeTheme? _theme;
+
+            internal ColorStyle(OfficeColor color, OfficeTheme? theme, ExcelStyleOperation operation) {
+                _color = color;
+                _theme = theme;
+                Operation = operation;
+            }
+
+            internal ExcelStyleOperation Operation { get; }
+
+            internal bool Matches(OfficeColor color, OfficeTheme? theme) => ReferenceEquals(_theme, theme) && _color.Equals(color);
         }
 
         private void ApplyFontName(ExcelGridCell cell, string fontName) =>
