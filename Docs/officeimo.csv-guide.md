@@ -28,9 +28,9 @@ using OfficeIMO.Csv;
 using System.Globalization;
 
 CsvDocument.Create()
-    .WithDelimiter(';')
-    .WithCulture(CultureInfo.InvariantCulture)
-    .WithHeader("Name", "Age", "City")
+    .Delimiter(';')
+    .Culture(CultureInfo.InvariantCulture)
+    .Header("Name", "Age", "City")
     .AddRow("Przemek", 36, "Mikolow")
     .AddRow("Dominika", 30, "Mikolow")
     .AddColumn("Bucket", row => row.AsInt32("Age") >= 35 ? "Senior" : "Regular")
@@ -53,7 +53,7 @@ CsvDocument.Create()
 | Read rows once with a forward-only cursor | `CsvDocument.OpenReader(...)` |
 | Read from the source incrementally with async I/O on .NET 8+ | `CsvDocument.OpenReaderAsync(...)` |
 
-`CsvLoadOptions` controls `Load`, `LoadAsync` and `Parse`. `CsvReaderOptions`
+`CsvReaderOptions` controls `Load`, `LoadAsync` and `Parse`. `CsvReaderOptions`
 controls forward-only readers and reader projection. Both use the same delimiter,
 header, culture, encoding and input-limit property names and defaults. Reader
 options also include `Schema`, `InferSchema`, `SchemaSampleRows` and
@@ -142,7 +142,7 @@ DataTable table = document.ToDataTable();
 Infer a schema from sampled rows when the incoming file should define the import contract:
 
 ```csharp
-var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
+var document = CsvDocument.Load("input.csv", new CsvReaderOptions {
     DateTimeFormats = new[] { "dd-MMM-yyyy" }
 });
 
@@ -160,7 +160,7 @@ APIs retain their current defaults. Use `CreateReaderOptions(profile)` for
 `OpenReader` and `CreateLoadOptions(profile)` for loaded documents.
 
 ```csharp
-CsvLoadOptions input = CsvProfiles.CreateLoadOptions(CsvProfile.Strict);
+CsvReaderOptions input = CsvProfiles.CreateReaderOptions(CsvProfile.Strict);
 input.Delimiter = ';';
 CsvDocument document = CsvDocument.Load("input.csv", input);
 
@@ -176,9 +176,9 @@ document.Save("spreadsheet.csv", output);
 | Tsv | Tab delimiter; quotes are data; one record per line; strict field counts; generated and renamed headers; comments remain records | UTF-8 fallback with BOM detection | UTF-8 without BOM, LF, no quoting; tabs and line breaks in a field fail |
 
 Strict and Spreadsheet redact source values and custom-converter details in
-mapping failures. Parse failures throw by default; use `CollectParseErrors`,
-`ParseErrors`, `MaxParseErrors` and `ParseErrorAction` to configure collection or
-row skipping. Both profiles disable W3C header interpretation. All profiles
+mapping failures. Parse failures throw by default. With `ParseErrorAction` set
+to `SkipRow`, malformed records are skipped and listed in `CsvDocument.ParseErrors`
+or `CsvDataReader.ParseErrors`, up to `MaxParseErrors`. Both profiles disable W3C header interpretation. All profiles
 retain the configured input-size and decompression limits.
 
 Formula escaping applies to text and configured text tokens; typed negative
@@ -213,7 +213,7 @@ PostgreSQL `COPY` text format, linear TSV and many bioinformatics tools encode
 tabs and line breaks as backslash escapes. Select them on the same profile:
 
 ```csharp
-CsvLoadOptions input = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+CsvReaderOptions input = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
 input.EscapeMode = CsvEscapeMode.Backslash; // \t \n \r \\ decode; other sequences stay literal
 CsvDocument rows = CsvDocument.Load("export.txt", input);
 
@@ -596,7 +596,7 @@ On .NET 8 and later, explicit `DateOnly` and `TimeOnly` targets are supported by
 `AsTimeOnly()`. Default schema inference remains `DateTime`, so moving between
 target frameworks does not silently change a column's inferred type.
 
-Set `CsvLoadOptions.MappingErrorValuePolicy` (or `CsvReaderOptions.MappingErrorValuePolicy` for a reader) to
+Set `CsvReaderOptions.MappingErrorValuePolicy` (or `CsvReaderOptions.MappingErrorValuePolicy` for a reader) to
 `DataMappingErrorValuePolicy.Redact` when schema and row-mapping failures must
 not include source values or custom-converter exception details. The default is
 `Include` for compatibility.
@@ -696,8 +696,7 @@ and rewind it to the beginning. Non-seekable streams receive output at their cur
 position. Caller-owned streams stay open and can contain partial output after
 cancellation, formatting failure, or destination I/O failure.
 
-Streaming readers also implement `ICsvDataReaderPositionMetadata`. Its
-`RecordNumber` is the one-based data-record number, while
+`CsvDataReader.RecordNumber` is the one-based data-record number, while
 `PhysicalLineNumber` and `PhysicalEndLineNumber` identify the source lines for
 the current record when the selected reader path retains that information.
 Physical line values are `null` for materialized paths rather than estimated.
@@ -722,7 +721,7 @@ Console.WriteLine(string.Join(", ", document.Header));
 Use `DuplicateHeaderBehavior` when a pipeline needs to preserve source names exactly or reject ambiguous files:
 
 ```csharp
-var strict = new CsvLoadOptions {
+var strict = new CsvReaderOptions {
     DuplicateHeaderBehavior = CsvDuplicateHeaderBehavior.Throw
 };
 
@@ -732,7 +731,7 @@ CsvDocument.Load("input.csv", strict);
 Append static metadata columns during import when a database or audit pipeline needs source context on every row:
 
 ```csharp
-var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
+var document = CsvDocument.Load("input.csv", new CsvReaderOptions {
     StaticColumns = new Dictionary<string, object?> {
         ["SourceFile"] = "input.csv",
         ["ImportedUtc"] = DateTime.UtcNow
@@ -743,7 +742,7 @@ var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
 Use `NullValue` and `DateTimeFormats` when a CSV producer uses explicit null tokens or non-default date shapes:
 
 ```csharp
-var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
+var document = CsvDocument.Load("input.csv", new CsvReaderOptions {
     NullValue = "<null>",
     DateTimeFormats = new[] { "dd-MMM-yyyy", "yyyyMMdd-HHmmss" }
 });
@@ -754,7 +753,7 @@ DateTime created = document.AsEnumerable().First().AsDateTime("Created");
 The parser defaults to lenient quoted-field handling for compatibility with common PowerShell CSV imports. Use strict mode when malformed quotes should fail the import:
 
 ```csharp
-var document = CsvDocument.Load("input.csv", new CsvLoadOptions {
+var document = CsvDocument.Load("input.csv", new CsvReaderOptions {
     QuoteParsingMode = CsvQuoteParsingMode.Strict
 });
 ```
@@ -768,7 +767,7 @@ quote character is one quote, as in RFC 4180. Use the same settings on both side
 var dialect = new CsvSaveOptions { QuoteCharacter = '\'', EscapeCharacter = '\\' };
 document.Save("names.csv", dialect); // 'O\'Brien'
 
-var names = CsvDocument.Load("names.csv", new CsvLoadOptions { QuoteCharacter = '\'', EscapeCharacter = '\\' });
+var names = CsvDocument.Load("names.csv", new CsvReaderOptions { QuoteCharacter = '\'', EscapeCharacter = '\\' });
 ```
 
 Use `DelimiterText` for multi-character delimiters such as `||` or `::`. Quoted fields can still contain the delimiter text:
@@ -776,7 +775,7 @@ Use `DelimiterText` for multi-character delimiters such as `||` or `::`. Quoted 
 ```csharp
 var document = CsvDocument.Parse(
     "Name||Value\nAlpha||\"one||two\"\n",
-    new CsvLoadOptions { DelimiterText = "||" });
+    new CsvReaderOptions { DelimiterText = "||" });
 
 document.Save("pipes.csv", new CsvSaveOptions {
     DelimiterText = "||",
@@ -784,17 +783,16 @@ document.Save("pipes.csv", new CsvSaveOptions {
 });
 ```
 
-Long-running import paths can opt into cancellation and progress reporting without changing the document model:
+Loads and readers take a cancellation token and a progress sink as arguments. Progress arrives every
+`ProgressReportInterval` records (10,000 by default):
 
 ```csharp
 using var cancellation = new CancellationTokenSource();
+var progress = new Progress<CsvProgress>(update =>
+    Console.WriteLine($"{update.RecordsRead} records read"));
 
-using var reader = CsvDocument.OpenReader("large.csv", new CsvReaderOptions {
-    CancellationToken = cancellation.Token,
-    ProgressReportInterval = 10_000,
-    ProgressCallback = progress =>
-        Console.WriteLine($"{progress.RecordsRead} records read")
-});
+using var reader = CsvDocument.OpenReader("large.csv", progress: progress,
+    cancellationToken: cancellation.Token);
 
 long rowsRead = 0;
 while (reader.Read()) {
@@ -850,8 +848,8 @@ CsvDocument.Load("next.csv")
 Append inserts a record separator when the existing file has no terminal newline.
 Empty appends leave the file unchanged. Use the existing file's encoding and dialect.
 Documents retain the full loaded `DelimiterText`, including multi-character delimiters,
-for default saves. `ICsvDataReaderDialectMetadata.DelimiterText` exposes that dialect
-through data readers; `Delimiter` remains the first character for existing consumers.
+for default saves. `CsvDataReader.DelimiterText` exposes that dialect through data
+readers; `Delimiter` is its first character.
 
 ## Objects and ad hoc data
 
