@@ -73,7 +73,7 @@ internal sealed partial class RdlWriter {
         if (_positionedImages.Count != 0) root.Add(new XElement(_ns + "EmbeddedImages", _positionedImages.Values));
         if (_positionedFormatsNumbers) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT", OfficeDiagnosticSeverity.Information,
-                "The RDL renderer applies the number and currency formats using its runtime's culture and rounding rules. " +
+                "The RDL renderer applies number and currency formats using the report and textbox language settings and its rounding rules. " +
                 "The sign of a numeric zero can vary by runtime.",
                 location, lossKind: OfficeConversionLossKind.Approximation));
         }

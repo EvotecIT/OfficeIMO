@@ -9,6 +9,7 @@ internal abstract record ReportExpressionDefinition {
     internal sealed record DateParameter(string Name) : ReportExpressionDefinition;
     internal sealed record NumberParameter(string Name) : ReportExpressionDefinition;
     internal sealed record CurrentNumber : ReportExpressionDefinition;
+    internal sealed record CurrentText : ReportExpressionDefinition;
     internal sealed record CalendarDate(DateTime Value) : ReportExpressionDefinition;
     internal sealed record CurrentDate : ReportExpressionDefinition;
     internal sealed record IntegerLiteral(int Value) : ReportExpressionDefinition;

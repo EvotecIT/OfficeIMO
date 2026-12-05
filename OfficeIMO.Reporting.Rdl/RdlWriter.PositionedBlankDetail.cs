@@ -11,7 +11,7 @@ internal sealed partial class RdlWriter {
 
     private static bool PaintsWithoutData(ReportTextItem text) =>
         text.Appearance.Frame || text.Appearance.BackgroundRgb is not null || text.Decoration != default ||
-        text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 });
+        text.DisplayText is null && text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 });
 
     private static string? WriteBlankDetailCondition(IReadOnlyList<string> objects, string location) {
         if (objects.Contains("False", StringComparer.Ordinal)) return null;

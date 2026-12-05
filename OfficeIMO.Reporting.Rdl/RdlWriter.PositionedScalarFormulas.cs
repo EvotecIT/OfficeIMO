@@ -8,7 +8,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private string WritePositionedScalarFormula(ReportExpressionDefinition expression, PositionedBinding binding,
         PositionedScope scope, string location, string? visibilityFallback = null, bool datasetSummand = false,
-        string? currentNumber = null) {
+        string? currentValue = null) {
         int remaining = MaxPositionedScalarNodes;
         int nextVariable = 0;
         bool readsPageRecord = false;
@@ -25,9 +25,8 @@ internal sealed partial class RdlWriter {
             var (name, value) = textDeclarations[i];
             formula = CheckLength($"(Function({name} As {lazyText}) {formula})(New {lazyText}(Function() {value}))");
         }
-        if (currentNumber is not null) {
-            _positionedCalculatesNumbers = true;
-            formula = CheckLength($"(Function(currentNumberValue As Object) {formula})(CObj({currentNumber}))");
+        if (currentValue is not null) {
+            formula = CheckLength($"(Function(currentFieldValue As Object) {formula})(CObj({currentValue}))");
         }
         return readsPageRecord ? CheckLength(BindPackedPageRecord(formula, binding, scope)) : formula;
 
@@ -48,6 +47,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Literal text => $"CStr({VbString(text.Text)})",
                 ReportExpressionDefinition.FormulaField field => $"CStr({ReadField(field.Name, typeof(string))})",
                 ReportExpressionDefinition.Field field => $"CStr({ReadField(field.Name, typeof(string))})",
+                ReportExpressionDefinition.CurrentText when currentValue is not null => ReadCurrentText(),
                 ReportExpressionDefinition.TextConcatenation text => WriteConcat(text),
                 ReportExpressionDefinition.ConditionalText conditional => WithValue(WriteCondition(conditional.Test), "String",
                     predicate => $"If(CBool({predicate}), {WriteText(conditional.WhenTrue)}, {WriteText(conditional.WhenFalse)})"),
@@ -56,6 +56,16 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.IntegerNumberText number => WriteIntegerText(number),
                 _ => throw Unsupported()
             });
+        }
+
+        string ReadCurrentText() {
+            _positionedHasTextLengthLimit = true;
+            return "CStr(currentFieldValue)";
+        }
+
+        string ReadCurrentNumber() {
+            _positionedCalculatesNumbers = true;
+            return "currentFieldValue";
         }
 
         // All captured values are text. The object-array overload avoids a typed array copy in the renderer.
@@ -88,7 +98,7 @@ internal sealed partial class RdlWriter {
                 ReportExpressionDefinition.Field field => WithValue(ReadField(field.Name, typeof(short), typeof(int)), "Object",
                     number => $"CObj(CDbl({number}))"),
                 ReportExpressionDefinition.FormulaNumberField field => ReadNumberField(field.Name),
-                ReportExpressionDefinition.CurrentNumber when currentNumber is not null => "currentNumberValue",
+                ReportExpressionDefinition.CurrentNumber when currentValue is not null => ReadCurrentNumber(),
                 ReportExpressionDefinition.CalculatedSum sum when !datasetSummand => PositionedCalculatedSum(sum, binding, location),
                 ReportExpressionDefinition.ConditionalNumber conditional => WithValue(WriteCondition(conditional.Test), "Object",
                     predicate => $"If(CBool({predicate}), CObj({WriteNumber(conditional.WhenTrue)}), CObj({WriteNumber(conditional.WhenFalse)}))"),

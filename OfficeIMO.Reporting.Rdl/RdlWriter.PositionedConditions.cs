@@ -101,7 +101,7 @@ internal sealed partial class RdlWriter {
                     when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && values.Length == 1 &&
                         values[0].Value.StartsWith("=", StringComparison.Ordinal) =>
                     "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback,
-                        currentNumber: values[0].Value.Substring(1)),
+                        currentValue: values[0].Value.Substring(1)),
                 { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull }
                     when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
                     "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),

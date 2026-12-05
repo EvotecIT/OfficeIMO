@@ -155,7 +155,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 UsesCurrentField = true;
                 string name = _name;
                 return new Operand(currentType, false, (scope, _) => CheckedScalar(scope.CurrentFieldValue, name),
-                    Definition: currentType == CrystalSavedFieldType.Number ? new ReportExpressionDefinition.CurrentNumber() : null);
+                    Definition: currentType == CrystalSavedFieldType.Number
+                        ? new ReportExpressionDefinition.CurrentNumber() : new ReportExpressionDefinition.CurrentText());
             }
             if (_printProperty == CrystalPrintProperty.ObjectVisibility && Take(TokenKind.Word, "Sum")) return ReadPrintSummary();
             if (_current.Kind == TokenKind.Field) return ReadReference();

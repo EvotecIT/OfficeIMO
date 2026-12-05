@@ -1,4 +1,5 @@
 using System.Data;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Excel;
@@ -96,12 +97,31 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(2, conversion.Diagnostics.Count(item => item.Code == "REPORT_XLSX_TEXT_WRAP"));
 
         using var rdl = new MemoryStream();
-        var unsupported = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(unsupported.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_GROWING_TEXT");
-        Assert.Equal(0, rdl.Length);
+        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DETAIL_TEXT_GROWTH" &&
+            item.LossKind == OfficeConversionLossKind.Approximation);
+        var document = XDocument.Load(rdl);
+        Assert.Equal("true", Assert.Single(document.Descendants(document.Root!.Name.Namespace + "CanGrow")).Value);
 
         static string LongText(string prefix) =>
             "MMMMMMMMMM NNNNNNNNNN\r\n" + string.Join("\r\n", Enumerable.Range(1, 37).Select(number => $"{prefix} {number}"));
+    }
+
+    [Fact]
+    public void RdlGrowingDetailRejectsABoxThatCanObscureAVerticallyAlignedSibling() {
+        var definition = LoadGrowingTextReport();
+        var section = Assert.Single(definition.Sections);
+        var band = Assert.IsType<ReportPositionedBandItem>(Assert.Single(section.Items));
+        var growing = Assert.IsType<ReportTextItem>(Assert.Single(band.Items));
+        var fixedText = new ReportTextItem(growing.Rectangle, growing.Runs, growing.FontSize);
+        var overlapping = new ReportPositionedBandItem(band.Rectangle, [growing, fixedText], band.DetailDataset);
+        var report = new ReportDefinition(definition.Profile, definition.Datasets, [section with { Items = [overlapping] }],
+            definition.DefaultCulture, parameters: definition.Parameters);
+
+        using var rdl = new MemoryStream();
+        var unsupported = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(report, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(unsupported.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_GROWING_TEXT");
+        Assert.Equal(0, rdl.Length);
     }
 
     [Fact]

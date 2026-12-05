@@ -75,9 +75,48 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { first, second }, XDocument.Load(strings).Descendants(ns + "t").Select(item => item.Value));
 
         using var rdl = new MemoryStream();
-        var error = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(error.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DISPLAY_STRING");
-        Assert.Equal(0, rdl.Length);
+        var export = RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(export.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_DISPLAY_STRING_VALUE" &&
+            item.LossKind == OfficeConversionLossKind.Omission);
+        var document = XDocument.Load(rdl);
+        XNamespace rdlNs = document.Root!.Name.Namespace;
+        var run = Assert.Single(document.Descendants(rdlNs + "TextRun"));
+        string value = Assert.Single(run.Elements(rdlNs + "Value")).Value;
+        Assert.Contains(numeric ? "Fields!Items_Foreign.Value" : "Fields!Items_LineKind.Value", value);
+        Assert.Contains(numeric ? "Fields!Items_Code.Value" : "Fields!Items_Label.Value", value);
+        Assert.Empty(run.Descendants(rdlNs + "Format"));
+    }
+
+    [Fact]
+    public void RdlBlankDetailUsesTheDisplayedAmountAndVisibilityUsesTheRawAmount() {
+        using var source = NativeDisplayReport(numeric: true, suppressBlankDetail: true, suppressRawZero: true);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Foreign", typeof(double));
+        rows.Rows.Add(42d, "Blank display", DBNull.Value);
+        rows.Rows.Add(0d, "Hidden raw zero", 500d);
+        rows.Rows.Add(DBNull.Value, "Display despite missing raw value", 1234.5d);
+        rows.Rows.Add(10d, "Ordinary amount", 0d);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = CultureInfo.GetCultureInfo("en-US") };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        var items = Assert.Single(result.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { "1,234.50", "10.00" }, items.Select(item => item.Value));
+        Assert.Null(items[0].ScalarValue);
+        Assert.Equal(10d, items[1].ScalarValue);
+        Assert.Equal(25d, items[1].Rectangle.Top - items[0].Rectangle.Top);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var document = XDocument.Load(rdl);
+        XNamespace ns = document.Root!.Name.Namespace;
+        string row = Assert.Single(document.Descendants(ns + "TablixMember").Elements(ns + "Visibility").Elements(ns + "Hidden")).Value;
+        string box = Assert.Single(document.Descendants(ns + "Textbox").Elements(ns + "Visibility").Elements(ns + "Hidden")).Value;
+        Assert.Contains("Fields!Items_Foreign.Value", row);
+        Assert.Contains("Fields!Items_Code.Value", box);
+        Assert.DoesNotContain("Fields!Items_Foreign.Value", box);
     }
 
     [Fact]
@@ -112,7 +151,8 @@ public sealed partial class CrystalReportProgramTests {
             && item.LossKind == OfficeConversionLossKind.Omission);
     }
 
-    private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10) {
+    private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10, bool suppressBlankDetail = false,
+        bool suppressRawZero = false) {
         byte[] metadata = numeric ? [11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48] : [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254];
         byte[] flags = new byte[18];
         flags[1] = 1;
@@ -125,11 +165,16 @@ public sealed partial class CrystalReportProgramTests {
             : [.. Reference("Items.LineKind", 0, 2), .. Reference("@Caption", 1, 0)];
         byte[] condition = Record(0x0077, Record(0x0076, Record(0x0071, Name("Display_String"), metadata),
             Word(2), dependencies, FormulaSource(formula), [6, 23], flags), new byte[4]);
-        byte[] slots = Enumerable.Range(0, 14).SelectMany(slot => slot == conditionSlot
-            ? Reference("@Display_String", 1, 7) : Reference(string.Empty, 0, 0xffff)).ToArray();
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: condition,
+        byte[] slots = Enumerable.Range(0, 14).SelectMany(slot => slot switch {
+            0 when suppressRawZero => Reference("@Object_Visibility", 1, 8),
+            _ when slot == conditionSlot => Reference("@Display_String", 1, 7),
+            _ => Reference(string.Empty, 0, 0xffff)
+        }).ToArray();
+        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
+                .. (suppressRawZero ? PrintCondition("Object_Visibility", 22, "0 = CurrentFieldValue", []) : [])],
                 extraFields: numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
             .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                suppressBlank: (false, suppressBlankDetail),
                 displayedDetail: numeric ? ("@Price", 2, true, slots) : ("@Description", 3, false, slots))];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)), new OfficeCompoundStream("PromptManager", new byte[16])

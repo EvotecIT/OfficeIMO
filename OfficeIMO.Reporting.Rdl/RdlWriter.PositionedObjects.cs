@@ -24,7 +24,7 @@ internal sealed partial class RdlWriter {
             rectangle = rectangle with { Top = rectangle.Top + top };
             var positioned = item switch {
                 ReportTextItem text => WritePositionedText(text, rectangle, binding, scope,
-                    allowGrowth: scope == PositionedScope.ReportLastRecord && band.Items.Count == 1, blankObjects),
+                    allowGrowth: text.Grows && CanGrowPositionedText(text, band, scope), blankObjects),
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
                 ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
@@ -36,12 +36,16 @@ internal sealed partial class RdlWriter {
         return items;
     }
 
+    private static bool CanGrowPositionedText(ReportTextItem text, ReportPositionedBandItem band, PositionedScope scope) =>
+        scope == PositionedScope.ReportLastRecord && band.Items.Count == 1 ||
+        scope == PositionedScope.Detail && band.Items.All(other => ReferenceEquals(other, text) ||
+            other.Rectangle.Left + other.Rectangle.Width <= text.Rectangle.Left + .001 ||
+            other.Rectangle.Left >= text.Rectangle.Left + text.Rectangle.Width - .001 ||
+            other.Rectangle.Top + other.Rectangle.Height <= text.Rectangle.Top + .001);
+
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding,
         PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {
         string name = AnonymousName("Textbox");
-        if (text.DisplayText is not null) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_DISPLAY_STRING", name, "The Crystal display formula has no qualified RDL translation.");
-        }
         bool fixedPageText = text.Grows && IsPositionedPageScope(scope);
         bool grows = text.Grows && !fixedPageText;
         if (grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
@@ -50,6 +54,11 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_TEXT_GROWTH", OfficeDiagnosticSeverity.Warning,
                 "A physical RDL page band has fixed height. Growing Crystal text keeps its authored textbox size and can be clipped.",
                 name, lossKind: OfficeConversionLossKind.Omission));
+        }
+        if (grows && scope == PositionedScope.Detail) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DETAIL_TEXT_GROWTH", OfficeDiagnosticSeverity.Information,
+                "Growing Crystal detail text uses the RDL renderer's line measurement. Row heights and page breaks can change.",
+                name, lossKind: OfficeConversionLossKind.Approximation));
         }
         if (text.TruncateWrappedLines) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_FIXED_TEXT", OfficeDiagnosticSeverity.Information,
@@ -66,16 +75,18 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
-        var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, grows)).ToArray();
-        var visibility = PositionedTextVisibility(text, values, binding, scope, name);
+        var rawValues = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, grows && text.DisplayText is null)).ToArray();
+        var visibility = PositionedTextVisibility(text, rawValues, binding, scope, name);
+        XElement? displayValue = text.DisplayText is { } display ? WriteDisplayValue(display, rawValues, binding, scope, name) : null;
+        XElement[] values = displayValue is null ? rawValues : [displayValue];
         string? isZero = null;
         string? zeroDisplayFormat = null;
-        if (text.SuppressZeroDisplay) {
+        if (displayValue is null && text.SuppressZeroDisplay) {
             if (text.FormatForRun(0).Pattern is not { } numberFormat) throw UnsupportedTextCondition(name);
             isZero = PositionedIsZero(text, values, binding, name);
             zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
-        var (foreground, background) = PositionedColors(text, values, binding, scope, name);
+        var (foreground, background) = PositionedColors(text, rawValues, binding, scope, name);
         foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
         if (blankObjects is not null) {
             blankObjects.Add(WriteBlankTextCondition(text, values, visibility, isZero, background, name));
@@ -83,7 +94,7 @@ internal sealed partial class RdlWriter {
         bool normalizeLineBreaks = text.Grows || (scope == PositionedScope.ReportLastRecord && text.TruncateWrappedLines);
         var runs = values.Select((value, index) => {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
-            var runFormat = isLiteralRun ? default : text.FormatForRun(index);
+            var runFormat = displayValue is not null || isLiteralRun ? default : text.FormatForRun(index);
             if (runFormat.AppendTwelveHourClock) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_DATE_TIME", name,
                     "The Crystal date and authored clock format has no qualified RDL translation.");
@@ -102,7 +113,12 @@ internal sealed partial class RdlWriter {
                 text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? pattern, name, foreground,
                 runFormat.Culture, runFormat.GregorianDate));
         });
-        var paragraph = WritePositionedParagraph(runs, text.Alignment);
+        string? displayAlignment = null;
+        if (displayValue is not null && text.Alignment == ReportTextAlignment.NumericRight) {
+            displayAlignment = rawValues[0].Attribute("EvaluationMode") is not null ? "Left"
+                : $"=If(IsNothing(CObj({rawValues[0].Value.Substring(1)})), \"Left\", \"Right\")";
+        }
+        var paragraph = WritePositionedParagraph(runs, text.Alignment, displayAlignment);
         var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", grows),
@@ -121,9 +137,36 @@ internal sealed partial class RdlWriter {
             WriteRectangle(rectangle, slot));
     }
 
-    private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment) =>
+    private XElement WriteDisplayValue(ReportExpression display, XElement[] rawValues, PositionedBinding binding,
+        PositionedScope scope, string location) {
+        if (rawValues.Length != 1 || display.DependsOnPage || display.Definition is not { } expression) {
+            throw UnsupportedDisplayString(location);
+        }
+        string? currentValue = null;
+        if (display.DependsOnCurrentField) {
+            // Record-scope expressions can capture the raw value without a second physical-page ReportItems reference.
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) ||
+                !rawValues[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedDisplayString(location);
+            currentValue = rawValues[0].Value.Substring(1);
+        }
+        string value;
+        try {
+            value = WritePositionedScalarFormula(expression, binding, scope, location, currentValue: currentValue);
+        } catch (ReportException exception) when (exception.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION") {
+            throw UnsupportedDisplayString(location, exception);
+        }
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_DISPLAY_STRING_VALUE", OfficeDiagnosticSeverity.Warning,
+            "The RDL textbox exports the Crystal display formula's text. Exports of this textbox omit its original scalar value.",
+            location, lossKind: OfficeConversionLossKind.Omission));
+        return new XElement(_ns + "Value", "=" + value);
+    }
+
+    private static ReportException UnsupportedDisplayString(string location, Exception? inner = null) =>
+        new("RDL_EXPORT_CRYSTAL_DISPLAY_STRING", location, "The Crystal display formula has no qualified RDL translation.", inner);
+
+    private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment, string? expression = null) =>
         new(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs),
-            new XElement(_ns + "Style", new XElement(_ns + "TextAlign", alignment switch {
+            new XElement(_ns + "Style", new XElement(_ns + "TextAlign", expression ?? alignment switch {
                 ReportTextAlignment.Left => "Left",
                 ReportTextAlignment.Center => "Center",
                 _ => "Right"
@@ -264,8 +307,10 @@ internal sealed partial class RdlWriter {
             _positionedHasTextLengthLimit |= type == typeof(string);
             definition = new ReportExpressionDefinition.Field(source.Name);
         }
-        if (growingText && (definition is not ReportExpressionDefinition.Field growingField ||
-            binding.Dataset.FieldTypes?.TryGetValue(growingField.Name, out var growingType) != true || growingType != typeof(string))) {
+        if (growingText && definition is not (ReportExpressionDefinition.TextSwitch or ReportExpressionDefinition.TextConcatenation or
+            ReportExpressionDefinition.ConditionalText or ReportExpressionDefinition.DefaultNumberText or ReportExpressionDefinition.IntegerNumberText) &&
+            (definition is not ReportExpressionDefinition.Field growingField ||
+                binding.Dataset.FieldTypes?.TryGetValue(growingField.Name, out var growingType) != true || growingType != typeof(string))) {
             throw UnsupportedGrowingText(location);
         }
         string formula = definition switch {
