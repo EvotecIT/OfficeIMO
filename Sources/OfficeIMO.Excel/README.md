@@ -44,6 +44,7 @@ record Order(string Customer, string Region, decimal Total, double Margin);
 
 ## What it does
 
+- **Compose in one block** with `ExcelDocument.Create(path, b => b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Table(orders, row: 3)))`. Each keyword wraps an `Add...` method, `Cell` or `Range` and hands its result to a lambda, `Model` gives the plain object inside the lambda, and `Save()` stays a separate call.
 - **Write cells, ranges and formulas** with number formats, fonts, fills, borders, conditional formats, data validation, freeze panes and AutoFit. Rows and columns are 1-based, as in Excel.
 - **Calculate formulas** with a built-in engine, including typed errors, lookups, reference-valued `INDEX` and `XLOOKUP`, and named scalar and array expressions, and keep the cached results Excel shows.
 - **Tables, pivot tables, slicers, sparklines and charts** as native, editable Excel objects.

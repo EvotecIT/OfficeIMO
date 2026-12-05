@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Native or imported worksheet ChartEx drawing.</summary>
-    [PowerForge.Fluent.Fluent]
+    [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed class ExcelModernChart {
         private readonly OfficeXmlNode _frame;
         private readonly ExcelPartRef _drawingsPart;

@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Adds an editable native chart with the format's default title, size and placement.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data) =>
             AddChart(chartKind, data, null);
 
@@ -10,6 +11,7 @@ namespace OfficeIMO.Excel {
         /// Adds a native Excel chart from the shared OfficeIMO chart contract, including per-series combo kinds
         /// and primary or secondary axis assignments.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelChart AddChart(OfficeChartType chartKind, OfficeChartData data, OfficeChartOptions? options) {
             ArgumentNullException.ThrowIfNull(data);
             ExcelChartData excelData = ToExcelChartData(data, chartKind);

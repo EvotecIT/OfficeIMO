@@ -1,7 +1,7 @@
 namespace OfficeIMO.Excel;
 
 /// <summary>A group of worksheet sparklines sharing display settings.</summary>
-[PowerForge.Fluent.Fluent]
+[PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
 public sealed class ExcelSparklineGroup {
     private ExcelSparklineType _type;
 

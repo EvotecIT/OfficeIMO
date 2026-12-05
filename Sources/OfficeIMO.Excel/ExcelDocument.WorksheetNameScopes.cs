@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
-[PowerForge.Fluent.Fluent]
+[PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
 public partial class ExcelDocument {
     private void ReindexLocalNamesAfterSheetReorder(IReadOnlyList<object> previous, IReadOnlyList<object> current) {
         var positions = current.Select((sheet, index) => (sheet, index)).ToDictionary(item => item.sheet, item => item.index);

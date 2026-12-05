@@ -1680,3 +1680,219 @@ static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.OutlineDetailRows(this
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.OutlineLevel(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, byte value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.SummaryStartRow(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, int? value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
 static OfficeIMO.Excel.Reports.ExcelSubtotalOptionsFluent.ValueColumns(this OfficeIMO.Excel.Reports.ExcelSubtotalOptions! excelSubtotalOptions, System.Collections.Generic.IReadOnlyList<int>! value) -> OfficeIMO.Excel.Reports.ExcelSubtotalOptions!
+OfficeIMO.Excel.ExcelCellScope
+OfficeIMO.Excel.ExcelCellScope.Baseline() -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Bold(bool bold = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Border(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Border(OfficeIMO.Excel.ExcelCellBorders borders, OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.DiagonalBorder(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Error(string! errorText) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.FontFamily(string! fontFamily) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.FontSize(OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Formula(string! formula) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.GradientFill(OfficeIMO.OfficeColor fromColor, OfficeIMO.OfficeColor toColor, double degree = 0) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.HorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment alignment) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Italic(bool italic = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Model.get -> OfficeIMO.Excel.ExcelCell
+OfficeIMO.Excel.ExcelCellScope.NumberFormat(string! numberFormat) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.RichText(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! runs) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.RichText(params OfficeIMO.Excel.ExcelRichTextRun![]! runs) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.ShrinkToFit(bool shrinkToFit = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Strikethrough(bool strikethrough = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Subscript() -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Superscript() -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.TextRotation(int rotation) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Underline(OfficeIMO.Excel.ExcelUnderlineStyle underlineStyle) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Underline(bool underline = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(System.DateTime value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(System.DateTimeOffset value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(System.TimeSpan value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(bool value = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(byte value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(decimal value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(double value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(float value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(int value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(long value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(object? value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(sbyte value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(short value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(string! value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(uint value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(ulong value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.Value(ushort value) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.VerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment alignment) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.VerticalTextAlignment(OfficeIMO.Excel.ExcelVerticalTextAlignment alignment) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelCellScope.WrapText(bool wrapText = true) -> OfficeIMO.Excel.ExcelCellScope!
+OfficeIMO.Excel.ExcelChartScope
+OfficeIMO.Excel.ExcelChartScope.AltText(string! description, string? title = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisGridlines(bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisLabelRotation(double rotationDegrees, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisLine(OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noLine = false, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisNumberFormat(string! formatCode, bool sourceLinked, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisReverseOrder(bool reverseOrder = true, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitle(string! title) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitle(string! title, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ChartAreaStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabelCallouts(bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabelLeaderLines(bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabelSeparator(string? separator) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabelShapeStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabels(bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool? sourceLinked = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.LegendTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.Model.get -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChartScope.Name(string! value) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.PlotAreaStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.RadialLayout(OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ScatterXAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ScatterXAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null, bool? logScale = null, double? logBase = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ScatterYAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ScatterYAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, bool? reverseOrder = null, bool? logScale = null, double? logBase = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.SecondaryValueAxis(OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.Title(string! title) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.TitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisCrossBetween(OfficeIMO.Drawing.OfficeChartAxisCrossBetween between, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, bool showLabel = true, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartDisplayUnit unit, string! labelText, bool showLabel = true, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisDisplayUnits(double customUnit, bool showLabel = true, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisDisplayUnits(double customUnit, string! labelText, bool showLabel = true, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisGridlines(bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisLabelRotation(double rotationDegrees, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisLine(OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noLine = false, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisNumberFormat(string! formatCode, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisNumberFormat(string! formatCode, bool sourceLinked, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisScale(double? minimum = null, double? maximum = null, double? majorUnit = null, double? minorUnit = null, double? logBase = null, bool? reverseOrder = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary, bool? logScale = null) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisTitle(string! title) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisTitle(string! title, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.ValueAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelDocumentScope
+OfficeIMO.Excel.ExcelDocumentScope.ActiveWorksheet(OfficeIMO.Excel.ExcelSheet! sheet) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.ActiveWorksheet(System.Action<OfficeIMO.Excel.ExcelSheet!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.ActiveWorksheet(int sheetIndex) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.ActiveWorksheet(string! sheetName) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.ApplicationProperties(System.Action<OfficeIMO.Excel.ExcelApplicationProperties!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Calculation(System.Action<OfficeIMO.Excel.ExcelCalculationOptions!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Configure(System.Action<OfficeIMO.Excel.ExcelDocument!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.CustomProperties(System.Action<OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.DateSystem(OfficeIMO.Excel.ExcelDateSystem value) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.DateTimeOffsetWriteMode(OfficeIMO.Excel.ExcelDateTimeOffsetWriteMode value) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.DefaultChartStylePreset(OfficeIMO.Excel.ExcelChartStylePreset? value) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Execution(System.Action<OfficeIMO.Excel.ExcelExecutionPolicy!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Model.get -> OfficeIMO.Excel.ExcelDocument!
+OfficeIMO.Excel.ExcelDocumentScope.Properties(System.Action<OfficeIMO.Excel.ExcelBuiltinDocumentProperties!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.SheetCachingEnabled(bool value = true) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.TableNameComparer(System.Collections.Generic.IEqualityComparer<string!>! value) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.TableOfContents(string! sheetName = "TOC", bool placeFirst = true, bool withHyperlinks = true, bool includeNamedRanges = false, bool includeHiddenNamedRanges = false, System.Predicate<string!>? rangeNameFilter = null, bool styled = true, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.WorkbookThemeName(string! name) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.WorkbookThemeXml(string! themeXml) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.WriteReservation(OfficeIMO.Excel.ExcelWorkbookWriteReservationOptions? options = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelImageScope
+OfficeIMO.Excel.ExcelImageScope.AltText(string! description, string? title = null) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.CropRatio(double left, double top, double right, double bottom) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Description(string! value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Flip(bool horizontal, bool vertical) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.HyperlinkUri(System.Uri? value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Model.get -> OfficeIMO.Excel.ExcelImage!
+OfficeIMO.Excel.ExcelImageScope.Name(string! value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Rotation(double degrees) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.RotationDegrees(double value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.SizePercent(double percent) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.Title(string! value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelImageScope.TransparencyPercent(int? value) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelModernChartScope
+OfficeIMO.Excel.ExcelModernChartScope.ChartType(OfficeIMO.Excel.ExcelModernChartType chartType) -> OfficeIMO.Excel.ExcelModernChartScope!
+OfficeIMO.Excel.ExcelModernChartScope.Model.get -> OfficeIMO.Excel.ExcelModernChart!
+OfficeIMO.Excel.ExcelModernChartScope.Name(string! value) -> OfficeIMO.Excel.ExcelModernChartScope!
+OfficeIMO.Excel.ExcelModernChartScope.Title(string? title) -> OfficeIMO.Excel.ExcelModernChartScope!
+OfficeIMO.Excel.ExcelRangeScope
+OfficeIMO.Excel.ExcelRangeScope.Baseline() -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Bold(bool bold = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Border(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Border(OfficeIMO.Excel.ExcelCellBorders borders, OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Cell(int rowOffset, int columnOffset, System.Action<OfficeIMO.Excel.ExcelCellScope!>? configure = null) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Color(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.DiagonalBorder(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null, bool diagonalUp = true, bool diagonalDown = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FontFamily(string! fontFamily) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FontSize(OfficeIMO.OfficeLength fontSize) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.GradientFill(OfficeIMO.OfficeColor fromColor, OfficeIMO.OfficeColor toColor, double degree = 0) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.HorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment alignment) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Italic(bool italic = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Model.get -> OfficeIMO.Excel.ExcelRange!
+OfficeIMO.Excel.ExcelRangeScope.NumberFormat(string! numberFormat) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Sheet(System.Action<OfficeIMO.Excel.ExcelSheet!>! configure) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.ShrinkToFit(bool shrinkToFit = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Strikethrough(bool strikethrough = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Subscript() -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Superscript() -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.TextRotation(int rotation) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Underline(OfficeIMO.Excel.ExcelUnderlineStyle underlineStyle) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Underline(bool underline = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Values(object?[,]! values) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.VerticalAlignment(OfficeIMO.Excel.ExcelVerticalAlignment alignment) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.VerticalTextAlignment(OfficeIMO.Excel.ExcelVerticalTextAlignment alignment) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.WrapText(bool wrapText = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelSheetScope
+OfficeIMO.Excel.ExcelSheetScope.Cell(int row, int column, System.Action<OfficeIMO.Excel.ExcelCellScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Cell(int row, int column, object? value) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Cell(string! reference, System.Action<OfficeIMO.Excel.ExcelCellScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Cell(string! reference, object? value) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.Excel.ExcelChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.Excel.ExcelChartDataRange! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, string! rangeOrTable, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.ColumnWidths(System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.Excel.ExcelColumnWidth>! columnWidths) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.DefaultColumnWidth(OfficeIMO.Excel.ExcelColumnWidth width, bool save = true) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.DefaultRowHeight(OfficeIMO.Excel.ExcelColumnWidth height, bool hidden = false, bool save = true) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Document(System.Action<OfficeIMO.Excel.ExcelDocument!>! configure) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.ExecutionOverride(OfficeIMO.Excel.ExcelExecutionPolicy? value) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.ExecutionOverride(System.Action<OfficeIMO.Excel.ExcelExecutionPolicy!>! configure) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Hidden(bool hidden = true) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(int row, int column, System.IO.Stream! stream, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(int row, int column, byte[]! imageBytes, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(int row, int column, string! path, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(string! cellOrRange, System.IO.Stream! stream, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(string! cellOrRange, byte[]! imageBytes, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Image(string! cellOrRange, string! path, OfficeIMO.Excel.ExcelImageOptions? options = null, System.Action<OfficeIMO.Excel.ExcelImageScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Model.get -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelSheetScope.ModernChart(OfficeIMO.Excel.ExcelChartData! data, int row, int column, OfficeIMO.Excel.ExcelModernChartType chartType, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Excel.ExcelModernChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Name(string! value) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.OutlineSummary(bool? summaryBelow = null, bool? summaryRight = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.PageSetup(System.Action<OfficeIMO.Excel.ExcelSheetPageSetup!>! configure) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Range(int firstRow, int firstColumn, int lastRow, int lastColumn, System.Action<OfficeIMO.Excel.ExcelRangeScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Range(string! a1Range, System.Action<OfficeIMO.Excel.ExcelRangeScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Sparklines(string! dataRange, string! locationRange, OfficeIMO.Excel.ExcelSparklineType type, bool displayMarkers = false, bool displayHighLow = false, bool displayFirstLast = false, bool displayNegative = false, bool displayAxis = false, OfficeIMO.OfficeColor? seriesColor = null, OfficeIMO.OfficeColor? axisColor = null, OfficeIMO.OfficeColor? negativeColor = null, OfficeIMO.OfficeColor? markersColor = null, OfficeIMO.OfficeColor? highColor = null, OfficeIMO.OfficeColor? lowColor = null, OfficeIMO.OfficeColor? firstColor = null, OfficeIMO.OfficeColor? lastColor = null, System.Action<OfficeIMO.Excel.ExcelSparklineGroupScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Sparklines(string! dataRange, string! locationRange, bool displayMarkers = false, bool displayHighLow = false, bool displayFirstLast = false, bool displayNegative = false, bool displayAxis = false, OfficeIMO.OfficeColor? seriesColor = null, OfficeIMO.OfficeColor? axisColor = null, OfficeIMO.OfficeColor? negativeColor = null, OfficeIMO.OfficeColor? markersColor = null, OfficeIMO.OfficeColor? highColor = null, OfficeIMO.OfficeColor? lowColor = null, OfficeIMO.OfficeColor? firstColor = null, OfficeIMO.OfficeColor? lastColor = null, System.Action<OfficeIMO.Excel.ExcelSparklineGroupScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.TabColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Table(System.Data.DataTable! data, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Table(string! range, bool hasHeader = true, string? name = null, OfficeIMO.Excel.ExcelTableStyle style = OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, bool includeAutoFilter = true, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Sanitize, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Table<T>(System.Collections.Generic.IEnumerable<T>! rows, (string! Header, System.Func<T, object?>! Selector)[]! columns, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.Table<T>(System.Collections.Generic.IEnumerable<T>! rows, OfficeIMO.OfficeTableOptions? options = null, int row = 1, int column = 1, System.Action<OfficeIMO.Excel.ExcelTableScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.TableStyle(string! tableOrRange, OfficeIMO.Excel.ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.VeryHidden(bool veryHidden = true) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSheetScope.View(System.Action<OfficeIMO.Excel.ExcelSheetView!>! configure) -> OfficeIMO.Excel.ExcelSheetScope!
+OfficeIMO.Excel.ExcelSparklineGroupScope
+OfficeIMO.Excel.ExcelSparklineGroupScope.Model.get -> OfficeIMO.Excel.ExcelSparklineGroup!
+OfficeIMO.Excel.ExcelSparklineGroupScope.Sheet(System.Action<OfficeIMO.Excel.ExcelSheet!>! configure) -> OfficeIMO.Excel.ExcelSparklineGroupScope!
+OfficeIMO.Excel.ExcelSparklineGroupScope.Type(OfficeIMO.Excel.ExcelSparklineType value) -> OfficeIMO.Excel.ExcelSparklineGroupScope!
+OfficeIMO.Excel.ExcelTableScope
+OfficeIMO.Excel.ExcelTableScope.Model.get -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelTableScope.Sheet(System.Action<OfficeIMO.Excel.ExcelSheet!>! configure) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableScope.Style(OfficeIMO.Excel.ExcelTableStyle style, bool? showFirstColumn = null, bool? showLastColumn = null, bool? showRowStripes = null, bool? showColumnStripes = null) -> OfficeIMO.Excel.ExcelTableScope!
+OfficeIMO.Excel.ExcelTableScope.Totals(System.Collections.Generic.IDictionary<string!, OfficeIMO.Excel.ExcelTableTotalsFunction>! byHeader) -> OfficeIMO.Excel.ExcelTableScope!
+static OfficeIMO.Excel.ExcelDocument.Create(string! filePath, System.Action<OfficeIMO.Excel.ExcelDocumentScope!>! compose, OfficeIMO.Excel.ExcelCreateOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!

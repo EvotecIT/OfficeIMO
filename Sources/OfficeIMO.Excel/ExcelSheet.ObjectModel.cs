@@ -12,6 +12,7 @@ namespace OfficeIMO.Excel {
         /// state, so creating one allocates nothing and does not create the cell until a value or style is written.
         /// </summary>
         /// <exception cref="ArgumentOutOfRangeException">The row or column is outside the worksheet.</exception>
+        [PowerForge.Fluent.FluentScope]
         public ExcelCell Cell(int row, int column) {
             if (row < 1 || row > ExcelA1.MaxRows) throw new ArgumentOutOfRangeException(nameof(row));
             if (column < 1 || column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(column));
@@ -20,6 +21,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Returns the cell at an A1 reference on this worksheet, such as <c>B7</c> or <c>$B$7</c>.</summary>
         /// <exception cref="ArgumentException">The reference is not one cell on this worksheet.</exception>
+        [PowerForge.Fluent.FluentScope]
         public ExcelCell Cell(string reference) {
             if (string.IsNullOrWhiteSpace(reference)) throw new ArgumentNullException(nameof(reference));
             var syntax = SpreadsheetRangeReference.Parse(reference, SpreadsheetAddressDialect.ExcelA1);
@@ -31,10 +33,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns a range by A1 address, such as <c>A1:V1</c>. A single cell reference returns a one-cell range.
         /// </summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelRange Range(string a1Range) => new ExcelRange(this, a1Range);
 
         /// <summary>Returns the range between two 1-based corner cells.</summary>
         /// <exception cref="ArgumentOutOfRangeException">A corner is outside the worksheet or the corners are reversed.</exception>
+        [PowerForge.Fluent.FluentScope]
         public ExcelRange Range(int firstRow, int firstColumn, int lastRow, int lastColumn) =>
             new ExcelRange(this, firstRow, firstColumn, lastRow, lastColumn);
 

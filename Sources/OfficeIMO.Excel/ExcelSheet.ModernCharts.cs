@@ -43,6 +43,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds a native ChartEx chart backed by OfficeIMO's shared hidden chart-data owner.</summary>
+        [PowerForge.Fluent.FluentScope]
         public ExcelModernChart AddModernChart(
             ExcelChartData data,
             int row,
