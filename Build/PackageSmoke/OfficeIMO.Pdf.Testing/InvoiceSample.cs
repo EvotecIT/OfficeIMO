@@ -7,7 +7,7 @@ internal static class InvoiceSample {
         string total = Environment.GetEnvironmentVariable("PDF_SNAPSHOT_SMOKE_TOTAL") ?? "1,250.00";
         return PdfDocument.Create(pdf => pdf.Content(content => content
             .H1("Invoice 2026-118")
-            .AddTable(new[] {
+            .Table(new[] {
                 new[] { "Item", "Amount" },
                 new[] { "Support", "900.00" },
                 new[] { "Total", total }

@@ -1,3 +1,5 @@
+// The content builder drops the Add prefix after the pinned published package, so its consumer run uses the old names.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Create
 using OfficeIMO.Pdf;
 
@@ -13,6 +15,20 @@ PdfDocument.Create(pdf => pdf.Content(content => content
 
 PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").Paragraph("Backup schedule.")))
     .Save("Appendix.pdf");
+#else
+using OfficeIMO.Pdf;
+
+PdfDocument.Create(pdf => pdf.Content(content => content
+        .H1("Service review")
+        .AddParagraph("All scheduled checks passed. Two follow-ups remain open.")
+        .AddTable(new[] {
+            new[] { "Task", "Owner", "Due" },
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
+    .Meta(title: "Service review", author: "Operations")
+    .Save("Service-review.pdf");
+PdfDocument.Create(pdf => pdf.Content(content => content.H1("Appendix").AddParagraph("Backup schedule.")))
+    .Save("Appendix.pdf");
+#endif
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Application")
         .TextField("Applicant.Name")
