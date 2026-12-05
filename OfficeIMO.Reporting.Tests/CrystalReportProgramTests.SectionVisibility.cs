@@ -184,7 +184,7 @@ public sealed partial class CrystalReportProgramTests {
         (int Ordinal, int ColorRef)? underlayBackground = null, string? underlaidHeaderName = null,
         (byte[] Tail, byte[]? DetailReferences)? legacySectionData = null, string detailFont = "Arial", bool growDetail = false,
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
-        int? pageHeaderVisibility = null, bool emptyPageHeader = false) {
+        int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -292,8 +292,8 @@ public sealed partial class CrystalReportProgramTests {
                 nextBand: growingSecondHeader is { } caption
                     ? Band(1, 0x0091, 400, Text(caption.Name, 0, caption.Ordinal, grows: true), false, suppressBlankBand: true)
                     : secondHeaderBackground is not null ? Band(1, 0x0091, 400, secondHeaderBackground, false) : null) : Area(1)),
-            .. (pageFooterName is null && pageFooterBackground is null ? Area(1) : Area(1, 0x0093, 400,
-                pageFooterName is null ? [] : Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
+            .. (pageFooterName is null && pageFooterBackground is null && pageFooterObject is null ? Area(1) : Area(1, 0x0093, 400,
+                pageFooterObject ?? (pageFooterName is null ? [] : Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture)),
                 conditional: conditionalPageFooter, background: pageFooterBackground, suppressed: hidePageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display

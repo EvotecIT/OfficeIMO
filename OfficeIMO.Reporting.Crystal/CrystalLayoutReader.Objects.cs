@@ -110,9 +110,10 @@ internal sealed partial class CrystalLayoutReader {
             _usesCalibriDetails |= font.Name == "Calibri" && visibility is not { Suppressed: true, Condition: null };
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressionUsesCurrentField != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            bool isPageNumber = field is ("Page Number", 3, 17);
+            bool xiFooterNumber = IsXiPageFooterNumber(field, bandType);
+            bool isPageNumber = field is ("Page Number", 3, 17) || xiFooterNumber;
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: isPageNumber, dataRefresh: dataRefresh,
-                allowLegacyClipping: UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber));
+                allowLegacyClipping: xiFooterNumber || (UsesLegacyPositionedLayout && (fieldType == CrystalSavedFieldType.Number || isPageNumber)));
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
@@ -500,7 +501,8 @@ internal sealed partial class CrystalLayoutReader {
                 return (BindReportMetadataText(_resources.ReadTitle(), "crystal-report-title"), CrystalSavedFieldType.String, null);
             case 3 when field is ("Report Comments", 3, 7) && bandType == 0x008d:
                 return (BindReportMetadataText(_resources.ReadComments(), "crystal-report-comments"), CrystalSavedFieldType.String, null);
-            case 3 when field is ("Page Number", 3, 17) && (bandType is 0x0091 or 0x0093 || (bandType == 0x008f && _embeddedBand is null)):
+            case 3 when IsXiPageFooterNumber(field, bandType) || (field is ("Page Number", 3, 17)
+                && (bandType is 0x0091 or 0x0093 || (bandType == 0x008f && _embeddedBand is null))):
                 _requiresPageScope |= bandType != 0x008f;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
@@ -532,6 +534,9 @@ internal sealed partial class CrystalLayoutReader {
 
     private static bool IsGroupNameField((string Name, int Pool, int Index) field, ushort bandType) =>
         field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099;
+
+    private bool IsXiPageFooterNumber((string Name, int Pool, int Index) field, ushort bandType) =>
+        _isVersionEleven && !_subreport && bandType == 0x0093 && field is ("Page Number", 3, 9);
 
     private static System.DateTime PrintDate(ReportScope scope) =>
         scope.PrintDate ?? throw new ReportException("REPORT_PRINT_DATE_MISSING", "Print Date",
