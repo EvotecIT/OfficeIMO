@@ -1,4 +1,5 @@
 using System.Data;
+using System.Xml.Linq;
 using OfficeIMO.Core;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
@@ -42,18 +43,56 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
-    [Fact]
-    public void NativeBottomReportFooterProducesExplicitRdlLossBeforeWriting() {
-        var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2600, detailCount: 1);
+    [Theory]
+    [InlineData(false, false, 25)]
+    [InlineData(true, false, 45)]
+    [InlineData(false, true, 65)]
+    public void NativeBottomReportFooterConvertsAfterTheDataWithExplicitPlacementLoss(bool afterEarlierFooter, bool withTitle, int designTop) {
+        var (definition, options) = BottomReportFooter(bottom: true, pageHeight: 2600, detailCount: 1,
+            bottomIncludesEarlierFooter: afterEarlierFooter, withTitle: withTitle);
         using var rows = options.Data["Records"];
-        using var destination = new MemoryStream();
-        destination.WriteByte(42);
+        string destination = Path.GetTempFileName();
+        try {
+            File.WriteAllBytes(destination, [42]);
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, destination));
+            Assert.Contains(failure.Report.Diagnostics, IsPlacementLoss);
+            Assert.Equal(42, Assert.Single(File.ReadAllBytes(destination)));
 
-        var loss = Assert.Throws<OfficeConversionException>(() =>
-            RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(loss.Report.Diagnostics, item =>
-            item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" && item.Message.IndexOf("bottom-aligned", StringComparison.Ordinal) >= 0);
-        Assert.Equal(42, Assert.Single(destination.ToArray()));
+            var conversion = RdlReport.Save(definition, destination, OfficeConversionLossPolicy.Allow);
+
+            Assert.Single(conversion.Diagnostics, IsPlacementLoss);
+            Assert.Equal(withTitle, conversion.Diagnostics.Any(item => item.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PAGE_HEADER" &&
+                item.LossKind == OfficeConversionLossKind.Omission));
+            var report = XDocument.Load(destination);
+            var ns = report.Root!.Name.Namespace;
+            var body = Assert.Single(report.Descendants(ns + "Body"));
+            var bodyItems = body.Element(ns + "ReportItems")!.Elements().ToArray();
+            Assert.Equal(withTitle ? new[] { ns + "Textbox", ns + "Tablix", ns + "Rectangle" }
+                : new[] { ns + "Tablix", ns + "Rectangle" }, bodyItems.Select(item => item.Name));
+            var rectangle = bodyItems.Last();
+            Assert.Equal($"{designTop}pt", rectangle.Element(ns + "Top")?.Value);
+            Assert.Equal("20pt", rectangle.Element(ns + "Height")?.Value);
+            Assert.Equal("true", rectangle.Element(ns + "KeepTogether")?.Value);
+            Assert.Equal("Report closing", Assert.Single(rectangle.Descendants(ns + "Value")).Value);
+            var tablix = bodyItems[bodyItems.Length - 2];
+            Assert.Equal(afterEarlierFooter, tablix.Descendants(ns + "Value").Any(value => value.Value == "Subtotal"));
+            if (withTitle) {
+                Assert.Empty(report.Descendants(ns + "PageHeader"));
+                Assert.Equal("Page caption", Assert.Single(bodyItems[0].Descendants(ns + "Value")).Value);
+                Assert.Single(tablix.Descendants(ns + "Value"), value => value.Value == "Page caption");
+            } else {
+                var pageHeader = Assert.Single(report.Descendants(ns + "PageHeader"));
+                Assert.Equal("Page caption", Assert.Single(pageHeader.Descendants(ns + "Value")).Value);
+            }
+            var pageFooter = Assert.Single(report.Descendants(ns + "PageFooter"));
+            Assert.Equal("20pt", pageFooter.Element(ns + "Height")?.Value);
+            Assert.Equal("Page footer", Assert.Single(pageFooter.Descendants(ns + "Value")).Value);
+        } finally {
+            File.Delete(destination);
+        }
+
+        static bool IsPlacementLoss(OfficeDiagnostic diagnostic) =>
+            diagnostic.Code == "RDL_EXPORT_CRYSTAL_FOOTER_PLACEMENT" && diagnostic.LossKind == OfficeConversionLossKind.Omission;
     }
 
     [Fact]
@@ -83,7 +122,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (ReportDefinition Definition, ReportRunOptions Options) BottomReportFooter(bool bottom, int pageHeight,
-        int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false) {
+        int detailCount, bool suppressed = false, bool bottomIncludesEarlierFooter = false, bool bottomFirst = false,
+        bool withTitle = false) {
         byte[] formulas = [
             .. Label("Page caption", "Page caption"),
             .. Label("Page footer", "Page footer"),
@@ -94,7 +134,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[] contents = [.. DeclarativeDefinition(extraFormulas: formulas),
             .. RecordScopedPageLayout(headerName: "@Page caption", headerIndex: 7, conditionalPageHeader: false,
                 pageFooterName: "@Page footer", pageFooterIndex: 8, footerName: "@Closing", footerIndex: 9,
-                pageHeight: pageHeight, suppressedReportFooter: hidden, printReportFooterAtBottom: bottom,
+                pageHeight: pageHeight, suppressedReportFooter: hidden, printReportFooterAtBottom: bottom, includeReportHeader: withTitle,
                 additionalReportFooter: bottomIncludesEarlierFooter ? ("@Subtotal", 10, bottomFirst) : null)];
         using var source = BlankSectionReport(contents);
         var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
