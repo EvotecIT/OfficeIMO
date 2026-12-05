@@ -474,11 +474,12 @@ public sealed class ExcelOwnedCellRoundTripTests {
                 }
             });
             Task autoFit = Task.Run(() => {
+                // Runs at least once, so the widths are set even when the writer finishes first.
                 bool sequential = true;
-                while (!done.IsCancellationRequested) {
+                do {
                     sheet.AutoFitColumnsFor(AutoFitted, sequential ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Parallel);
                     sequential = !sequential;
-                }
+                } while (!done.IsCancellationRequested);
             });
             Task[] readers = Enumerable.Range(0, 4).Select(reader => Task.Run(() => {
                 int index = reader;
