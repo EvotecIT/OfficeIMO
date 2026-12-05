@@ -1,3 +1,5 @@
+using System.Net.Http;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using Org.BouncyCastle.Math;
 using Org.BouncyCastle.Tsp;
@@ -21,6 +23,53 @@ public sealed class Rfc3161TimestampClient {
         _validation = certificateValidation ?? new CertificateValidationOptions();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumResponseBytes);
         _maximumResponseBytes = maximumResponseBytes;
+    }
+
+    /// <summary>Creates a client that tries ordered caller-owned transports when a TSA cannot be reached.</summary>
+    /// <remarks>
+    /// Connectivity, transient HTTP responses, I/O and timeout failures advance to the next transport. A returned response follows the normal
+    /// RFC 3161 validation path. Each endpoint must enforce the response-size limit before buffering the reply.
+    /// </remarks>
+    public static Rfc3161TimestampClient CreateWithFailover(
+        IEnumerable<Func<byte[], CancellationToken, Task<byte[]>>> transports,
+        CertificateValidationOptions? certificateValidation = null,
+        int maximumResponseBytes = 1024 * 1024) {
+        ArgumentNullException.ThrowIfNull(transports);
+        var ordered = transports.ToArray();
+        if (ordered.Length == 0 || ordered.Any(static transport => transport is null))
+            throw new ArgumentException("Supply at least one transport, with no null entries.", nameof(transports));
+        return new Rfc3161TimestampClient((request, token) => SendWithFailoverAsync(ordered, request, token),
+            certificateValidation, maximumResponseBytes);
+    }
+
+    private static async Task<byte[]> SendWithFailoverAsync(
+        IReadOnlyList<Func<byte[], CancellationToken, Task<byte[]>>> transports,
+        byte[] request,
+        CancellationToken cancellationToken) {
+        var failures = new List<Exception>();
+        foreach (var transport in transports) {
+            cancellationToken.ThrowIfCancellationRequested();
+            try {
+                return await transport((byte[])request.Clone(), cancellationToken).ConfigureAwait(false);
+            } catch (Exception error) when (CanTryAnotherTransport(error)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                failures.Add(error);
+            }
+        }
+        throw new AggregateException("All timestamp transports failed.", failures);
+    }
+
+    private static bool CanTryAnotherTransport(Exception error) {
+        if (error is HttpRequestException httpError) {
+#if NET8_0_OR_GREATER
+            if (httpError.StatusCode.HasValue)
+                return (int)httpError.StatusCode.Value is 408 or 429 or 500 or 502 or 503 or 504;
+            if (httpError.HttpRequestError is HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError)
+                return true;
+#endif
+            return httpError.InnerException is SocketException;
+        }
+        return error is IOException or SocketException or TimeoutException or OperationCanceledException { InnerException: TimeoutException };
     }
 
     /// <summary>Requests a SHA-256 timestamp over the supplied bytes, returning a verified DER token.</summary>

@@ -126,6 +126,11 @@ accept `application/timestamp-reply`. Configure the HTTP client's timeout and
 enforce a response-size limit before buffering data. The timestamp client rechecks its response limit and validates
 the nonce, message imprint, TSA signature, certificate profile and trust policy.
 
+Use `Rfc3161TimestampClient.CreateWithFailover(new[] { primaryTsa, backupTsa }, tsaTrustPolicy)`
+with ordered transports. Connection, I/O and timeout failures advance to the next transport.
+On .NET 10, HTTP 408, 429, 500, 502, 503 and 504 also advance to the next transport.
+The client stops on authorization errors, response validation failure or caller cancellation.
+
 ## Revocation data retrieval
 
 `CertificateRevocationFetcher` implements `ICertificateRevocationFetcher`. It reads a certificate's OCSP responder and
