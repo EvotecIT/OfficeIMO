@@ -5,7 +5,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Result of tokenizing RTF input.
 /// </summary>
-public sealed class RtfTokenizeResult {
+internal sealed class RtfTokenizeResult {
     internal RtfTokenizeResult(IReadOnlyList<RtfToken> tokens, IReadOnlyList<RtfDiagnostic> diagnostics) {
         Tokens = tokens;
         Diagnostics = diagnostics;

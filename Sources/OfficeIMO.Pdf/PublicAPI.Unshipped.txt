@@ -3052,3 +3052,29 @@ OfficeIMO.Pdf.PdfDocument.Append(System.IO.Stream! stream) -> OfficeIMO.Pdf.PdfD
 OfficeIMO.Pdf.PdfDocument.Append(byte[]! pdf) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.Append(string! path) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.PdfDocument.AppendResult(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfDocument!>! documents, OfficeIMO.Pdf.PdfMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMergeResult!
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceCmykImageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceCmykOperatorCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceCmykShadingCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceCmykTransparencyGroupCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceIndependentColorUsageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceRgbImageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceRgbOperatorCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceRgbShadingCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.DeviceRgbTransparencyGroupCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.HasDeviceIndependentColorUsage.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.HasDeviceRgbUsage.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.HasTransparency.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.IsComplete.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.NonOpaqueGraphicsStateCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.TransparencyGroupCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.TransparentImageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionColorEvidence.UninspectableContentStreamCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.FontResourceCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.InvalidProductionPageBoxCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.IsComplete.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.PageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.UnembeddedFontResourceCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.UninspectableFontResourceCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionStructureEvidence.ValidProductionPageBoxCount.get -> int

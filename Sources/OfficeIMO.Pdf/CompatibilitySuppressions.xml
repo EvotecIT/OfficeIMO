@@ -213,6 +213,16 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Pdf.PdfPrintProductionColorEvidence</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Pdf.PdfPrintProductionStructureEvidence</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
     <Target>T:OfficeIMO.Pdf.PdfProductionSplitter</Target>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>

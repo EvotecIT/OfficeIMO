@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Exact-artifact color and transparency evidence collected from readable PDF objects and content streams.
 /// </summary>
-public sealed class PdfPrintProductionColorEvidence {
+internal sealed class PdfPrintProductionColorEvidence {
     internal PdfPrintProductionColorEvidence(
         int deviceRgbOperatorCount,
         int deviceCmykOperatorCount,

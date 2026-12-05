@@ -17,6 +17,8 @@
   - `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.
   - Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.
   - `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.
+  - `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()`.
+  - `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.
   - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
 
 - **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.

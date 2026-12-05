@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Exact-artifact page-box and font-embedding evidence for print-production preflight.</summary>
-public sealed class PdfPrintProductionStructureEvidence {
+internal sealed class PdfPrintProductionStructureEvidence {
     internal PdfPrintProductionStructureEvidence(
         int pageCount,
         int validProductionPageBoxCount,

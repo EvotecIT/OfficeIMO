@@ -3,6 +3,36 @@
 <Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfSyntaxParser</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfSyntaxWriter</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfToken</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfTokenizer</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfTokenizeResult</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Rtf.Syntax.RtfTokenKind</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
     <Target>T:OfficeIMO.Rtf.RtfReadOptions</Target>
     <Left>lib/net10.0/OfficeIMO.Rtf.dll</Left>
     <Right>lib/net10.0/OfficeIMO.Rtf.dll</Right>
@@ -252,21 +282,7 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxParser.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net10.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/net10.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net10.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/net10.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfTokenizer.Tokenize(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
     <Left>lib/net10.0/OfficeIMO.Rtf.dll</Left>
     <Right>lib/net10.0/OfficeIMO.Rtf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -455,21 +471,7 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxParser.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net472/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/net472/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net472/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/net472/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfTokenizer.Tokenize(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
     <Left>lib/net472/OfficeIMO.Rtf.dll</Left>
     <Right>lib/net472/OfficeIMO.Rtf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -658,21 +660,7 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxParser.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfTokenizer.Tokenize(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
     <Left>lib/netstandard2.0/OfficeIMO.Rtf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -880,21 +868,7 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxParser.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0002</DiagnosticId>
-    <Target>M:OfficeIMO.Rtf.Syntax.RtfTokenizer.Tokenize(System.String,OfficeIMO.Rtf.RtfReadOptions,System.Threading.CancellationToken)</Target>
     <Left>lib/net8.0/OfficeIMO.Rtf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -1385,13 +1359,6 @@
   <Suppression>
     <DiagnosticId>CP0008</DiagnosticId>
     <Target>T:OfficeIMO.Rtf.RtfVerticalPosition</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.dll</Left>
-    <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0008</DiagnosticId>
-    <Target>T:OfficeIMO.Rtf.Syntax.RtfTokenKind</Target>
     <Left>lib/net8.0/OfficeIMO.Rtf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

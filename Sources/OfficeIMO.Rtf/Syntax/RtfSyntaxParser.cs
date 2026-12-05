@@ -5,7 +5,7 @@ namespace OfficeIMO.Rtf.Syntax;
 /// <summary>
 /// Parses RTF tokens into a nested syntax tree.
 /// </summary>
-public static class RtfSyntaxParser {
+internal static class RtfSyntaxParser {
     /// <summary>
     /// Parses RTF text into a syntax tree.
     /// </summary>
