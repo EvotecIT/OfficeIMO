@@ -13,7 +13,7 @@ namespace OfficeIMO.Yaml;
 /// (its header). Comment lines after the root's last line belong to the part (its footer).</para>
 /// <para><b>Regions.</b> The region before an owner runs from the line after the previous content to the owner's line:
 /// first the blank lines (<see cref="YamlNode.SpaceBefore"/>), then from the first comment line on, the comment block
-/// (<see cref="YamlNode.CommentBefore"/>). Removing an entry removes its comment block, its lines and its trailing
+/// (<see cref="YamlNode.LeadingComment"/>). Removing an entry removes its comment block, its lines and its trailing
 /// comment; blank lines above its comments stay as separators for the neighbors.</para>
 /// </remarks>
 internal static class YamlTrivia {

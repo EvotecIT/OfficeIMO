@@ -104,34 +104,34 @@ internal static class YamlModelWriter {
     public static void CommentLines(YamlEmitter emitter, YamlNode node) {
         if (!ReferenceEquals(YamlTrivia.Owner(node), node)) return;
         if (node.SpaceBefore) emitter.WriteBlankLine();
-        if (node.CommentBefore is { } text) emitter.WriteCommentLines(text);
+        if (node.LeadingComment is { } text) emitter.WriteCommentLines(text);
     }
 
     private static void TrailingComment(YamlEmitter emitter, YamlNode node) {
         if (!ReferenceEquals(YamlTrivia.TrailingTarget(node), node)) return;
-        if (node.Comment is { } text) emitter.SetTrailingComment(text);
+        if (node.TrailingComment is { } text) emitter.SetTrailingComment(text);
     }
 
     /// <summary>Writes a whole document part: markers, header comments, the root and footer comments.</summary>
     public static void WritePart(YamlEmitter emitter, YamlDocumentPart part, bool marker) {
-        if (part.CommentBefore is { } header) {
+        if (part.LeadingComment is { } header) {
             emitter.WriteCommentLines(header);
             // Without a marker, a blank line keeps the header from becoming the first entry's comment; when the first
             // entry already has a blank line above it, that line does it.
             if (!marker && emitter.Documents == 0 && !(part.RootNode is { } root && StartsWithBlankLine(root))) emitter.WriteBlankLine();
         }
         emitter.StartDocument(marker);
-        if (marker && part.Comment is { } comment) emitter.SetTrailingComment(comment);
+        if (marker && part.MarkerComment is { } comment) emitter.SetTrailingComment(comment);
         if (part.RootNode is not null) {
             YamlNode root = part.RootNode;
-            if (ReferenceEquals(YamlTrivia.Owner(root), root) && (root.SpaceBefore || root.CommentBefore is not null)) {
+            if (ReferenceEquals(YamlTrivia.Owner(root), root) && (root.SpaceBefore || root.LeadingComment is not null)) {
                 CommentLines(emitter, root);
                 // A scalar, alias or flow collection root would otherwise continue the comment's line.
                 emitter.EndCommentLines();
             }
             WriteNode(emitter, root, ownComments: true);
         }
-        if (part.CommentAfter is { } footer) emitter.WriteCommentLines(footer);
+        if (part.TrailingComment is { } footer) emitter.WriteCommentLines(footer);
         if (part.HasEndMarker) emitter.EndDocument();
     }
 

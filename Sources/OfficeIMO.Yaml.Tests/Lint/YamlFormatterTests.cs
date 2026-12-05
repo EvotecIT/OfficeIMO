@@ -89,11 +89,11 @@ public class YamlFormatterTests {
     private static string Comments(YamlDocument document) {
         var text = new StringBuilder();
         foreach (YamlDocumentPart part in document.Documents) {
-            text.Append(part.CommentBefore).Append('|').Append(part.Comment).Append('|').Append(part.CommentAfter).Append('\n');
+            text.Append(part.LeadingComment).Append('|').Append(part.MarkerComment).Append('|').Append(part.TrailingComment).Append('\n');
             if (part.RootNode is null) continue;
             foreach (YamlNode node in part.RootNode.Descendants()) {
-                if (node.CommentBefore is { } before) text.Append(before).Append('\n');
-                if (node.Comment is { } comment) text.Append(comment).Append('\n');
+                if (node.LeadingComment is { } before) text.Append(before).Append('\n');
+                if (node.TrailingComment is { } comment) text.Append(comment).Append('\n');
             }
         }
         return text.ToString();

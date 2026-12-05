@@ -24,7 +24,7 @@ public readonly struct YamlMappingEntry {
 /// <code>
 /// YamlMapping spec = document.Select("spec")!.AsMapping();
 /// spec["replicas"] = 3;                                // only the value's text changes
-/// spec.Add("paused", false).SetComment("rollout hold");
+/// spec.Add("paused", false).TrailingComment("rollout hold");
 /// spec.Remove("progressDeadlineSeconds");             // its comments and line go with it
 /// </code>
 /// </example>

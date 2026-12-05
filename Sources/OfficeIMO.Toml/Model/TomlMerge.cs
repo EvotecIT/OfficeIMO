@@ -35,7 +35,7 @@ internal sealed class TomlMerge {
         merge.MergeTables(target._root, overlay._root, string.Empty);
         foreach (KeyValuePair<TomlNode, string> pending in merge._comments) {
             TomlNode node = pending.Key;
-            if ((node._state & TomlNodeState.Detached) == 0 && node.CanHaveComment()) node.SetComment(pending.Value);
+            if ((node._state & TomlNodeState.Detached) == 0 && node.CanHaveComment()) node.SetTrailingComment(pending.Value);
         }
         return new OfficeEditReport(merge._added, merge._replaced, Array.Empty<string>(), merge._diagnostics);
     }

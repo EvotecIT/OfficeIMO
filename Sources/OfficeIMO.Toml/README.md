@@ -42,12 +42,12 @@ A table is one object even when the file spreads it out: `[a]`, `[a.b]` and `a.c
 - **Paths**: `Select("tool.ruff.line-length")` returns a node or `null`. Use `["key"]` with JSON escapes for keys containing dots or brackets, and `[n]` for array items and the tables of an array of tables (`package[3].name`). `Set(path, value)` and `Remove(path)` edit by path. The grammar matches the paths `OfficeIMO.Reader.Toml` reports.
 - **Queries**: `Query(query)` returns every node a query selects, in document order, each with its `Path` and the node's `Start` position. Queries extend paths with `*` and `[*]`, `..` (any depth: `..version`), `[-1]` and filters: `package[?(@.name == 'serde')].version`, `dependencies[?(@.optional == true)]`. The grammar is the one `YamlDocument.Query` takes, so one query reads TOML, YAML and JSON (`officeimo query` runs it from the command line). Numeric literals and integers compare exactly. Floating-point scalars compare using the shortest decimal that round-trips the parsed value. Negative infinity sorts below finite numbers and positive infinity above them. NaN equals only NaN and has no strict ordering.
 - **Positions**: `Start` and `End` locate a loaded node in the text, and `KeyStart` and `KeyEnd` the key segment that names it (for a table made by dotted keys or deeper headers, its segment of the first such key). Nodes added by editing have the default position, whose `Line` is 0.
-- **Comments**: `LeadingComments` returns the comment lines directly above a node, and `TrailingComment` the comment after it. `SetComment(text)` sets, replaces or removes the comment after a key/value pair or table header.
+- **Comments**: `LeadingComment` returns the comment lines directly above a node, joined with line breaks, and `TrailingComment` the comment after it. `TrailingComment(text)` sets, replaces or removes the comment after a key/value pair or table header.
 - **Dates and times**: `TomlDateTime` keeps all four TOML kinds (offset date-time, local date-time, local date, local time) with nanosecond precision, and converts to `DateTimeOffset`, `DateTime` and `TimeSpan`.
 
 ### Editing
 
-Every editing method returns the node it creates or changes, so calls chain: `table.Add("version", "1.0").SetComment("pinned")`.
+Every editing method returns the node it creates or changes, so calls chain: `table.Add("version", "1.0").TrailingComment("pinned")`.
 
 | Method | Effect on save |
 |---|---|
@@ -57,7 +57,7 @@ Every editing method returns the node it creates or changes, so calls chain: `ta
 | `TomlTable.AddArray(key)` / `AddInlineTable(key)` | `key = []` or `key = {}` to fill. |
 | `TomlArray.Add` / `Insert` / `Set` / `RemoveAt` | In the array's own layout (`Set` at the array's count appends, as does a path `Set` such as `deps[3]` on a three-item array): a new line with the same indentation and comma style in a multi-line array, `, item` on one line otherwise. |
 | `TomlTable.Remove(key)` / `TomlTableArray.RemoveAt(i)` | The key/value line with the comment lines directly above it, or a table's sections, wherever in the file they are. |
-| `SetComment(text)` | Only the comment after the node changes. |
+| `TrailingComment(text)` | Only the comment after the node changes. |
 
 Values passed to `Add` and `Set` can be strings, booleans, integers, floating-point numbers, `TomlDateTime`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, sequences (arrays) and dictionaries with string keys (inline tables). TOML has no null; passing `null` throws.
 
