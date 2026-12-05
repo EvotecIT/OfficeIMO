@@ -355,8 +355,8 @@ internal static partial class MarkdownReader {
         int i = TrimTrailingAutolinkPunctuation(text, start, rawEnd, options);
         if (i <= start) return false;
 
-        if (options.AutolinkBareMailtoMarkdigSemicolonHandling) {
-            if (!TryApplyBareMailtoMarkdigSemicolonHandling(text, start, rawEnd, ref i)) {
+        if (options.AutolinkBareMailtoLiteralBeforeSemicolon) {
+            if (!TryApplyBareMailtoSemicolonRule(text, start, rawEnd, ref i)) {
                 return false;
             }
         }
@@ -374,8 +374,8 @@ internal static partial class MarkdownReader {
 
         string address = text.Substring(start, addressEnd - start);
         if (!LooksLikeEmail(address)) {
-            if (!options.AutolinkBareMailtoMarkdigSemicolonHandling
-                || !TryTrimMarkdigBareMailtoAddressSuffix(text, start, ref addressEnd, out address)) {
+            if (!options.AutolinkBareMailtoLiteralBeforeSemicolon
+                || !TryTrimBareMailtoAddressSuffix(text, start, ref addressEnd, out address)) {
                 return false;
             }
         }
@@ -385,7 +385,7 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool TryTrimMarkdigBareMailtoAddressSuffix(string text, int start, ref int addressEnd, out string address) {
+    private static bool TryTrimBareMailtoAddressSuffix(string text, int start, ref int addressEnd, out string address) {
         address = string.Empty;
         if (string.IsNullOrEmpty(text) || addressEnd <= start) return false;
 
@@ -409,7 +409,7 @@ internal static partial class MarkdownReader {
             && text[start - 1] == '\'';
     }
 
-    private static bool TryApplyBareMailtoMarkdigSemicolonHandling(string text, int start, int rawEnd, ref int end) {
+    private static bool TryApplyBareMailtoSemicolonRule(string text, int start, int rawEnd, ref int end) {
         if (rawEnd <= end || !ContainsOnlySemicolons(text, end, rawEnd)) {
             return true;
         }

@@ -649,7 +649,7 @@ internal static partial class MarkdownReader {
 
     private static bool IsCalloutHeader(string line, MarkdownLoadOptions options, out string kind, out string title) {
         if (!IsCalloutHeader(line, out kind, out title)) return false;
-        return options.CalloutTitleMode != MarkdownCalloutTitleMode.MarkdigCompatible || string.IsNullOrWhiteSpace(title);
+        return options.CalloutTitleMode != MarkdownCalloutTitleMode.UntitledOnly || string.IsNullOrWhiteSpace(title);
     }
 
 }

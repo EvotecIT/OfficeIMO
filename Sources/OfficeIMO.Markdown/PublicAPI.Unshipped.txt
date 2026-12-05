@@ -92,3 +92,11 @@ OfficeIMO.Markdown.MarkdownImageRenderingMode.HtmlWhenSized = 3 -> OfficeIMO.Mar
 *REMOVED*static OfficeIMO.Markdown.MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForDocx(string? markdown, bool preservesGroupedDefinitionLikeParagraphs) -> string!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(string? markdown) -> string!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(string? markdown, OfficeIMO.Markdown.MarkdownVisualFenceLanguageMode visualFenceLanguageMode) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownCalloutTitleMode.MarkdigCompatible = 1 -> OfficeIMO.Markdown.MarkdownCalloutTitleMode
+*REMOVED*OfficeIMO.Markdown.MarkdownHeadingIdentifierStyle.MarkdigDefault = 1 -> OfficeIMO.Markdown.MarkdownHeadingIdentifierStyle
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.AutolinkBareMailtoMarkdigSemicolonHandling.get -> bool
+*REMOVED*OfficeIMO.Markdown.MarkdownLoadOptions.AutolinkBareMailtoMarkdigSemicolonHandling.set -> void
+OfficeIMO.Markdown.MarkdownCalloutTitleMode.UntitledOnly = 1 -> OfficeIMO.Markdown.MarkdownCalloutTitleMode
+OfficeIMO.Markdown.MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback = 1 -> OfficeIMO.Markdown.MarkdownHeadingIdentifierStyle
+OfficeIMO.Markdown.MarkdownLoadOptions.AutolinkBareMailtoLiteralBeforeSemicolon.get -> bool
+OfficeIMO.Markdown.MarkdownLoadOptions.AutolinkBareMailtoLiteralBeforeSemicolon.set -> void

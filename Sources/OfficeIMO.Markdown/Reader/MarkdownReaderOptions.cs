@@ -6,8 +6,8 @@ namespace OfficeIMO.Markdown;
 public enum MarkdownCalloutTitleMode {
     /// <summary>Parse trailing header text as an OfficeIMO callout title.</summary>
     OfficeIMO,
-    /// <summary>Match Markdig's alert extension boundary: only no-title alert headers are parsed as callouts.</summary>
-    MarkdigCompatible
+    /// <summary>Parse only headers with nothing after the marker as callouts; a header with a title stays an ordinary block quote.</summary>
+    UntitledOnly
 }
 
 /// <summary>
@@ -145,7 +145,7 @@ public sealed class MarkdownLoadOptions {
             AutolinkKeepTrailingQuotePunctuation = AutolinkKeepTrailingQuotePunctuation,
             AutolinkRequireLowercaseBareSchemePrefix = AutolinkRequireLowercaseBareSchemePrefix,
             AutolinkBareMailtoDisplayAddressOnly = AutolinkBareMailtoDisplayAddressOnly,
-            AutolinkBareMailtoMarkdigSemicolonHandling = AutolinkBareMailtoMarkdigSemicolonHandling,
+            AutolinkBareMailtoLiteralBeforeSemicolon = AutolinkBareMailtoLiteralBeforeSemicolon,
             AutolinkValidPreviousCharacters = AutolinkValidPreviousCharacters,
             AutolinkBareSchemeUrls = AutolinkBareSchemeUrls,
             AutolinkBareSchemePrefixes = AutolinkBareSchemePrefixes == null
@@ -290,7 +290,7 @@ public sealed class MarkdownLoadOptions {
     /// <summary>Enable recognition of Docs-style callouts ("> [!KIND] Title" blocks).</summary>
     public bool Callouts { get; set; } = true;
     /// <summary>
-    /// Controls whether trailing callout header text is parsed as an OfficeIMO title or left as ordinary blockquote text for Markdig-compatible alert parsing.
+    /// Controls whether trailing callout header text is parsed as an OfficeIMO title or left as ordinary blockquote text (see <see cref="MarkdownCalloutTitleMode"/>).
     /// </summary>
     public MarkdownCalloutTitleMode CalloutTitleMode { get; set; } = MarkdownCalloutTitleMode.OfficeIMO;
     /// <summary>Enable ATX headings (#, ##, ...).</summary>
@@ -560,11 +560,11 @@ public sealed class MarkdownLoadOptions {
     public bool AutolinkBareMailtoDisplayAddressOnly { get; set; } = false;
 
     /// <summary>
-    /// When <c>true</c>, bare <c>mailto:</c> autolinks use Markdig-style semicolon handling:
-    /// address-only tokens followed by a semicolon remain literal, while path, query, or
-    /// fragment targets keep trailing semicolons inside the link.
+    /// When <c>true</c>, a bare <c>mailto:</c> address followed by a semicolon stays literal text
+    /// instead of becoming a link, while a <c>mailto:</c> target with a path, query or fragment
+    /// keeps its trailing semicolons inside the link.
     /// </summary>
-    public bool AutolinkBareMailtoMarkdigSemicolonHandling { get; set; } = false;
+    public bool AutolinkBareMailtoLiteralBeforeSemicolon { get; set; } = false;
 
     /// <summary>
     /// Optional previous-character allow-list for bare URL/email autolinks. When set, a bare

@@ -961,7 +961,7 @@ Lead[^1]
 > Body text
 """;
         var options = new MarkdownLoadOptions {
-            CalloutTitleMode = MarkdownCalloutTitleMode.MarkdigCompatible,
+            CalloutTitleMode = MarkdownCalloutTitleMode.UntitledOnly,
             PreserveTrivia = true
         };
 

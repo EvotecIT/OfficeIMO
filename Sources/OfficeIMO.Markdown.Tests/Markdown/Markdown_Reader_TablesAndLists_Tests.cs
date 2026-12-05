@@ -210,7 +210,7 @@ First paragraph
             var options = MarkdownLoadOptions.CreateGitHubFlavoredMarkdownProfile();
             options.ParseTableCellBlocks = true;
             options.Callouts = true;
-            options.CalloutTitleMode = MarkdownCalloutTitleMode.MarkdigCompatible;
+            options.CalloutTitleMode = MarkdownCalloutTitleMode.UntitledOnly;
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
             var table = Assert.IsType<TableBlock>(Assert.Single(doc.Blocks));
