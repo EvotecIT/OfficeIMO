@@ -36,6 +36,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     }
 
     private sealed partial class Parser {
+        private const int MaximumSyntaxDepth = 16;
         private readonly string _name;
         private readonly CrystalFormulaTokens _tokens;
         private readonly Func<string, bool, Operand> _resolve;
@@ -61,9 +62,13 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadValue(int depth) {
-            Require(depth < 16, "The formula exceeds the conditional nesting limit.");
-            var first = ReadPrimary(depth);
+            Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
+            return ReadAdditive(ReadPrimary(depth), depth);
+        }
+
+        private Operand ReadAdditive(Operand first, int depth) {
             if (!TakeAdditiveOperator(out bool subtract)) return first;
+            Require(depth < MaximumSyntaxDepth, "The formula exceeds the conditional nesting limit.");
             var terms = new List<(Operand Value, bool Subtract)> { (first, false) };
             do {
                 terms.Add((ReadPrimary(depth), subtract));
@@ -130,7 +135,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
-            if (Take(TokenKind.Word, "ToText")) return ReadNumberText();
+            if (Take(TokenKind.Word, "ToText")) return ReadNumberText(depth);
             return _current.Kind == TokenKind.String ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : ReadNumberLiteral();
         }
 
@@ -155,12 +160,12 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
 
-        private Operand ReadNumberText() {
+        private Operand ReadNumberText(int depth) {
             Expect(TokenKind.Symbol, "(");
             var input = _current.Kind switch {
                 TokenKind.Word => ReadPageCounter(),
-                TokenKind.Field => ReadReference(),
-                _ => ReadNumberLiteral()
+                TokenKind.Field => ReadAdditive(ReadReference(), depth + 1),
+                _ => ReadAdditive(ReadNumberLiteral(), depth + 1)
             };
             if (Take(TokenKind.Symbol, ")")) {
                 Require(input.Type == CrystalSavedFieldType.Number && input.PageUsage == PageFields.None,

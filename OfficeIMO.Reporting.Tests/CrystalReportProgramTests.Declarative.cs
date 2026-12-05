@@ -190,11 +190,12 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void IntegerToTextKeepsSignedDigitsZeroAndMissingValues() {
+        string nested = new string('(', 15) + "ToText(-1234,'#')" + new string(')', 15);
         byte[] formulas = [
             .. Calculated("Document number", "ToText({Items.Code},'#')", CrystalSavedFieldType.String, false, true,
                 [Reference("Items.Code", 0, 0)]),
             .. Calculated("From alias", "ToText({@Price},'#')", CrystalSavedFieldType.String, true, true, [Reference("@Price", 1, 2)]),
-            .. Calculated("From literal", "ToText(-1234,'#') + '/' + ToText(0,'#')", CrystalSavedFieldType.String, false, false, [])
+            .. Calculated("From literal", nested + " + '/' + ToText(0,'#')", CrystalSavedFieldType.String, false, false, [])
         ];
         var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), promptLength: 16);
         using var rows = new DataTable();
@@ -241,6 +242,30 @@ public sealed partial class CrystalReportProgramTests {
             var detail = scope.WithRecord(rows.Rows.Add(value, "USD"));
             Assert.Equal(expected, compiled.ComputedFields[7].Expression!.Evaluate(detail, default));
         }
+    }
+
+    [Fact]
+    public void DefaultNumberToTextFormatsTheArithmeticResult() {
+        var formula = Calculated("Payment total", "ToText({Items.Code} + 600.25 + 0.125 - 0.25) + ' ' + {Items.Label}",
+            CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("Items.Label", 0, 1)]);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("en-US"), 1000);
+        var expression = compiled.ComputedFields[7].Expression!;
+
+        Assert.Equal("1,200.13 USD", expression.Evaluate(scope.WithRecord(rows.Rows.Add(600d, "USD")), default));
+        Assert.Null(expression.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value, "USD")), default));
+    }
+
+    [Fact]
+    public void DefaultNumberToTextChecksNestingBeforeParsingAnAdditiveOperand() {
+        string source = new string('(', 15) + "ToText(1 + 2)" + new string(')', 15);
+        var formula = Calculated("Too deep", source, CrystalSavedFieldType.String, false, false, []);
+        var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("nesting limit", error.Message);
     }
 
     [Fact]
