@@ -1,6 +1,8 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Exchange;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -43,12 +45,112 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(diagnostic, error.Message);
     }
 
-    private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2) {
-        byte[] formulas = [.. FooterVisibilityFormula("Code", 0, table: "Items"),
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation) {
+        using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation).Report;
+        var native = CrystalReportImport.ReadLinkedDataPlan(source, []);
+        var plan = CrystalReportImport.ReadLinkedDataExchange(ReportLinkedDataExchange.Write(native));
+        source.Position = 0;
+        Assert.Null(CrystalReportImport.InspectReport(source, [], 240).DataDiagnostic);
+        using var parent = new DataTable();
+        Type countType = fieldEvaluation == 1 ? typeof(double) : typeof(int);
+        Assert.Equal(countType, plan.ParentDataset?.FieldTypes?["Items.Code"]);
+        parent.Columns.Add("Items.Code", countType);
+        parent.Columns.Add("Lines.LineNum", typeof(int));
+        parent.Columns.Add("Lines.Locale", typeof(int));
+        if (delivery) parent.Columns.Add("Lines.DeliveryCount", countType);
+        object occurringCount = fieldEvaluation == 1 ? (object)0.375d : 1;
+        parent.Rows.Add(delivery ? [occurringCount, 21, 3, 0] : [occurringCount, 21, 3]);
+        parent.Rows.Add(delivery ? [0, 22, 3, 0] : [0, 22, 3]);
+        parent.Rows.Add(delivery ? [0, 23, 9, 2] : [2, 23, 9]);
+        var options = new ReportRunOptions { Data = { ["Records"] = parent } };
+        options.Parameters.Set("LanguageCode", 9);
+        using var child = new DataTable();
+        child.Columns.Add("Quantity", typeof(int));
+        child.Rows.Add(42);
+        var requests = new List<(int? Row, double Line, string Language)>();
+        DataTable Resolve(ReportSubreportDataRequest request, CancellationToken token) {
+            requests.Add((request.DetailRowIndex, (double)request.Parameters["Line"], (string)request.Parameters["Language"]));
+            return child;
+        }
+
+        var result = plan.ResolveDetailRows(options, Resolve, default);
+        try {
+            Assert.Equal(new[] { ((int?)0, 21d, "EN"), ((int?)2, 23d, "DE") }, requests);
+            Assert.All(result, item => Assert.Equal(42, Assert.Single(item.Rows.Rows.Cast<DataRow>())["Quantity"]));
+        } finally {
+            foreach (var item in result) item.Dispose();
+        }
+
+        if (delivery) {
+            requests.Clear();
+            parent.Rows[2]["Lines.DeliveryCount"] = fieldEvaluation == 1 ? (object)double.NaN : DBNull.Value;
+            var error = Assert.Throws<ReportException>(() => plan.ResolveDetailRows(options, Resolve, default));
+            Assert.Equal("CRYSTAL_SUBREPORT_LINK_VALUE", error.Code);
+            Assert.Empty(requests);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, true, "Unused linked formula dependency")]
+    [InlineData(2, false, "Linked formula attributes")]
+    public void NativeDetailRejectsUnqualifiedMetadataInTheDeliveryCondition(byte fieldEvaluation, bool unusedDependency, string diagnostic) {
+        using var source = LinkedDetailReport(delivery: true, fieldEvaluation: fieldEvaluation, unusedDependency: unusedDependency).Report;
+        var failure = Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataPlan(source, []));
+
+        Assert.Equal("CRYSTAL_SUBREPORT_UNSUPPORTED", failure.Code);
+        Assert.Contains(diagnostic, failure.Message);
+    }
+
+    [Fact]
+    public void EmptyFlaggedSelectionRetainsTheRowsOnlyInTheLinkedDetailChild() {
+        var flagged = Formula("Record Selection", 1, flags: [0, 0, 1, .. new byte[7], 1, .. new byte[5], 1, 0, 0]);
+        using var source = LinkedDetailReport(childSelection: flagged).Report;
+        var child = CrystalReportImport.LoadLinkedChildReport(source, [], 1, 240);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(int));
+        rows.Columns.Add("Label", typeof(string));
+        rows.Rows.Add(42, "First row");
+        rows.Rows.Add(77, "Second row");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 9);
+
+        var result = child.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+
+        Assert.Equal(new[] { 42, 77 }, Assert.Single(result.Tables).Rows.Cast<DataRow>().Select(row => Assert.IsType<int>(row["Items.Code"])));
+        var root = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(recordSelection: flagged), promptLength: 16));
+        Assert.Contains("Formula attributes", root.Message);
+
+        var active = Formula("Record Selection", 1, "{Items.Code}>=42", dependency: Reference("Items.Code", 0, 0),
+            flags: [0, 0, 1, .. new byte[7], 1, .. new byte[5], 1, 0, 0]);
+        using var activeSource = LinkedDetailReport(childSelection: active).Report;
+        var error = Assert.Throws<ReportException>(() => CrystalReportImport.LoadLinkedChildReport(activeSource, [], 1, 240));
+        Assert.Contains("Formula attributes", error.Message);
+    }
+
+    private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2,
+        bool localize = false, bool delivery = false, byte fieldEvaluation = 0, bool unusedDependency = false,
+        byte[]? childSelection = null) {
+        string suppression = delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0";
+        byte[] visibility = Record(0x0077, Record(0x0076,
+            Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(delivery ? 2 : 1), Reference("Items.Code", 0, 0), delivery ? Reference("Lines.DeliveryCount", 0, 3) : [],
+            FormulaSource(suppression), [6, 22, 0, 1, .. new byte[13], fieldEvaluation, 0, 0]), new byte[4]);
+        int languageField = delivery ? 4 : 3;
+        var countType = fieldEvaluation == 1 ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32;
+        byte[] formulas = [.. visibility,
+            .. (localize ? Calculated("LineLanguage", "Switch({Lines.Locale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
+                false, true, [Reference("Lines.Locale", 0, languageField)], textBytes: 6, fieldEvaluation: fieldEvaluation == 1) : []),
             .. (conflict == "Formula" ? Calculated("Line", "{Different.LineNum}", CrystalSavedFieldType.Number, false, true,
                 [Reference("Different.LineNum", 0, 2)]) : [])];
-        byte[] root = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, extraFormulas: formulas,
-            extraFields: Field("LineNum", CrystalSavedFieldType.Int32)),
+        byte[] root = [.. DeclarativeDefinition(codeType: countType, extraFormulas: formulas,
+            extraFields: [.. Field("LineNum", CrystalSavedFieldType.Int32),
+                .. (delivery ? Field("DeliveryCount", countType) : []),
+                .. (localize ? Field("Locale", CrystalSavedFieldType.Int32) : [])]),
             .. (conflict == "Embedded text" ? Record(0x00c4, Reference("Different.LineNum", 0, 2), new byte[10], Word(2), [0]) : []),
             .. Record(0x0086),
             .. Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
@@ -57,14 +159,18 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
                 255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]),
                 Reference("@Section_Visibility", 1, 7), FooterUnsetReferences(13)),
-            .. LinkedObject("Serials", 1, 21, Reference("Lines.LineNum", 0, ordinal), detail: true),
+            .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference("Lines.LineNum", 0, ordinal), detail: true,
+                extraLink: localize ? Record(0x0106, Word(22), Reference("@LineLanguage", 1, 8), Word(1)) : null),
             .. Record(0x0096), .. Record(0x0087)];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Serial detail")),
-            .. Field("Quantity", CrystalSavedFieldType.Int32), .. LanguageParameter("Line", 21)];
+            .. (childSelection is null ? [.. Field("Quantity", CrystalSavedFieldType.Int32), .. LanguageParameter("Line", 21, command: localize)]
+                : DeclarativeDefinition(codeType: CrystalSavedFieldType.Int32, recordSelection: childSelection)),
+            .. (localize ? TextParameter("Language", 22, command: false, choices: []) : [])];
         return (new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(root)),
             new OfficeCompoundStream("PromptManager", new byte[16]),
-            new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child))
+            new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
+            .. (childSelection is null ? [] : new[] { new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16]) })
         ])), root.Length + child.Length);
     }
 }

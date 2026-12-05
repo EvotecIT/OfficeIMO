@@ -10,7 +10,7 @@ internal static class CrystalLinkedRowExpression {
     internal static ReportExpression ReadExchange(string name, string source, ReportDataset dataset, ReportBandKind band, bool suppress) {
         try {
             return Parse(name, source, field => dataset.FieldTypes is { } types && types.TryGetValue(field, out var type)
-                && (type == typeof(int) || (band == ReportBandKind.ReportFooter && suppress && type == typeof(double))), band, suppress);
+                && (type == typeof(int) || (suppress && type == typeof(double))), band, suppress);
         } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {
             throw ReportExchangeJson.Invalid(exception.Location, exception.Message);
         }
@@ -43,12 +43,26 @@ internal static class CrystalLinkedRowExpression {
         if (suppress) {
             string field = Take(TokenKind.Field);
             int excluded = ReadTest(field);
+            if (band == ReportBandKind.Detail && current is { Kind: TokenKind.Word } &&
+                string.Equals(current.Text, "And", StringComparison.OrdinalIgnoreCase)) {
+                Take(TokenKind.Word);
+                string secondField = Take(TokenKind.Field);
+                int secondExcluded = ReadTest(secondField);
+                Take(TokenKind.End);
+                return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded) &&
+                    IsExcluded(scope, secondField, secondExcluded));
+            }
             Take(TokenKind.End);
-            return new CrystalStaticExpression(source, scope => scope.CurrentRecordField(field) switch {
-                int integer => integer == excluded,
-                double number when band == ReportBandKind.ReportFooter && !double.IsNaN(number) && !double.IsInfinity(number) => number == excluded,
-                _ => throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, "The linked suppression requires a finite numeric value.")
-            });
+            return new CrystalStaticExpression(source, scope => IsExcluded(scope, field, excluded));
+
+            bool IsExcluded(ReportScope scope, string nameOfField, int excludedValue) {
+                scope.SpendWork(1);
+                return scope.CurrentRecordField(nameOfField) switch {
+                    int integer => integer == excludedValue,
+                    double number when !double.IsNaN(number) && !double.IsInfinity(number) => number == excludedValue,
+                    _ => throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, "The linked suppression requires a finite numeric value.")
+                };
+            }
         }
 
         Expect(TokenKind.Word, "Switch");

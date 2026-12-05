@@ -14,7 +14,7 @@ internal sealed partial class CrystalSubreportReader {
             case CrystalLinkSourceKind.Parameter:
                 return new ReportSubreportLink(link.SourceDeclaration, link.ParameterName, "Crystal", link.SourceReference);
             case CrystalLinkSourceKind.Field when band == ReportBandKind.Detail:
-                AddParentField(link.SourceReference, link.SourceOrdinal, band);
+                AddParentField(link.SourceReference, link.SourceOrdinal);
                 return new ReportSubreportLink(link.SourceReference, link.ParameterName, "Crystal", link.SourceReference,
                     ReportLinkValueKind.Field);
             case CrystalLinkSourceKind.Formula when band == ReportBandKind.Detail:
@@ -71,26 +71,44 @@ internal sealed partial class CrystalSubreportReader {
                 && formula.Metadata.Matches([0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2])
             : declaration.Type == CrystalSavedFieldType.String
                 && formula.Metadata.Matches([0, 3, 0, 0, 0, 1, 0, 0, 0, 0, 6]), "Linked formula value metadata");
-        Require(formula.Body.ReadUInt16() == 1, "Linked formula dependency count");
-        var field = ReadDetailReference(formula.Body);
-        Require(field.Pool == 0, "Linked formula dependency pool");
-        AddParentField(field.Name, field.Ordinal, band);
+        int dependencies = formula.Body.ReadUInt16();
+        Require(dependencies == 1 || (dependencies == 2 && suppress && band == ReportBandKind.Detail),
+            "Linked formula dependency count");
+        var fields = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < dependencies; i++) {
+            var field = ReadDetailReference(formula.Body);
+            Require(field.Pool == 0 && fields.Add(field.Name), "Linked formula dependency");
+            AddParentField(field.Name, field.Ordinal, acceptsNumber: suppress);
+        }
         string source = formula.Body.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
-        Require((suppress
-                ? formula.Body.Matches([6, 22, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-                : formula.Body.Matches([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+        Require(ReadLinkedFormulaAttributes(formula.Body, suppress, band)
             && formula.Wrapper.Matches([0, 0, 0, 0]), "Linked formula attributes");
-        var expression = CrystalLinkedRowExpression.Parse(declaration.Name, source, name => name == field.Name, band, suppress);
+        var unused = new HashSet<string>(fields, StringComparer.Ordinal);
+        var expression = CrystalLinkedRowExpression.Parse(declaration.Name, source, AcceptField, band, suppress);
+        Require(unused.Count == 0, "Unused linked formula dependency");
         _linkedExpressions.Add((ordinal, suppress), expression);
         return expression;
+
+        bool AcceptField(string name) {
+            if (!fields.Contains(name)) return false;
+            unused.Remove(name);
+            return true;
+        }
+    }
+
+    private static bool ReadLinkedFormulaAttributes(CrystalRecordReader body, bool suppress, ReportBandKind band) {
+        if (body.Remaining != 20 || !body.Consume(suppress ? [6, 22, 0, 1] : [0, 0, 0, 1])
+            || !body.Consume(new byte[13])) return false;
+        int fieldEvaluation = body.ReadNarrow();
+        return (fieldEvaluation == 0 || (fieldEvaluation == 1 && band == ReportBandKind.Detail)) && body.Matches([0, 0]);
     }
 
     private (string Name, int Pool, int Ordinal) ReadDetailReference(CrystalRecordReader value) =>
         (ReadName(value), value.ReadNarrow(), value.ReadUInt16());
 
-    private void AddParentField(string name, int ordinal, ReportBandKind band) {
+    private void AddParentField(string name, int ordinal, bool acceptsNumber = false) {
         Require(ordinal < _fields.Count && (_fields[ordinal].Type == CrystalSavedFieldType.Int32
-            || (band == ReportBandKind.ReportFooter && _fields[ordinal].Type == CrystalSavedFieldType.Number)), "Linked parent field value type");
+            || (acceptsNumber && _fields[ordinal].Type == CrystalSavedFieldType.Number)), "Linked parent field value type");
         string declaration = _fields[ordinal].Name;
         Require(declaration.Length != 0 && name.Length > declaration.Length + 1
             && name.EndsWith("." + declaration, StringComparison.Ordinal), "Linked parent field reference");

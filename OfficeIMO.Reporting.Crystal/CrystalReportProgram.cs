@@ -272,14 +272,21 @@ internal sealed partial class CrystalReportProgram {
             ? metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
             : metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]), "Formula value metadata");
         byte hasSource = source.Length == 0 ? (byte)0 : (byte)1;
-        Require(formula.Consume([0, 0, hasSource, 0, 0, 0, 0, 0, 0, 0]), "Formula attributes");
-        int selectionFlag = formula.ReadNarrow();
         bool emptySelection = originalSource.Length == 0 && references == 0 && kind is 1 or 2 or 23;
+        Require(formula.Consume([0, 0]), "Formula attributes");
+        int sourceFlag = formula.ReadNarrow();
+        // The linked detail producer can retain active-selection flags on its empty Record Selection slot.
+        bool linkedEmptySelection = _childBand == ReportBandKind.Detail && kind == 1 && emptySelection && sourceFlag == 1;
+        Require((sourceFlag == hasSource || linkedEmptySelection) && formula.Consume(new byte[7]), "Formula attributes");
+        int selectionFlag = formula.ReadNarrow();
         // This producer option is qualified only on selection slots with no source or dependencies.
-        bool validTail = emptySelection
-            ? formula.Consume([0, 0, 0, 0, 0]) && formula.Remaining == 3 && formula.ReadNarrow() is 0 or 1 && formula.Matches([0, 0])
-            : formula.Matches([0, 0, 0, 0, 0, 0, 0, 0]);
-        Require((selectionFlag == (kind == 1 ? hasSource : 0) || (kind == 1 && references == 2 && selectionFlag == 0))
+        bool validTail = emptySelection switch {
+            true when linkedEmptySelection => formula.Matches([0, 0, 0, 0, 0, 1, 0, 0]),
+            true => formula.Consume([0, 0, 0, 0, 0]) && formula.Remaining == 3 && formula.ReadNarrow() is 0 or 1 && formula.Matches([0, 0]),
+            false => formula.Matches(new byte[8])
+        };
+        int expectedSelectionFlag = kind == 1 && (linkedEmptySelection || hasSource != 0) ? 1 : 0;
+        Require((selectionFlag == expectedSelectionFlag || (kind == 1 && references == 2 && selectionFlag == 0))
             && validTail
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {

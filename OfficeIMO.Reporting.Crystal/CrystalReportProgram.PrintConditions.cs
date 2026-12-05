@@ -40,7 +40,9 @@ internal sealed partial class CrystalReportProgram {
             case CrystalPrintProperty.SectionVisibility:
                 Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
                     (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1) || IsAttributes(1, 3)
-                        || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)), "Conditional object visibility attributes");
+                        || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)
+                        || (property == CrystalPrintProperty.SectionVisibility && IsAttributes(1, 15))),
+                    "Conditional object visibility attributes");
                 break;
         }
         _printConditions.Add(ordinal, condition);

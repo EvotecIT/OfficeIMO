@@ -32,7 +32,7 @@ public sealed class LinkedDetailTests {
         Assert.NotEqual(exchange, wrongChoiceType);
         Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataExchange(wrongChoiceType)).Code);
         const string countField = "\"name\":\"Parent.Count\",\"column\":\"Parent.Count\",\"type\":";
-        string wrongVisibilityType = exchange.Replace(countField + "\"int32\"", countField + "\"number\"");
+        string wrongVisibilityType = exchange.Replace(countField + "\"int32\"", countField + "\"string\"");
         Assert.NotEqual(exchange, wrongVisibilityType);
         Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() =>
             CrystalReportImport.ReadLinkedDataExchange(wrongVisibilityType)).Code);
