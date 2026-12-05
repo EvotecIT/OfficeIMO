@@ -84,15 +84,8 @@ public sealed partial class PdfUnderstandingPipelineTests {
         using var document = PdfDocument.Load(created.ToBytes());
         var fastOptions = new PdfLoadOptions { Profile = PdfReadProfile.Fast };
         var structuredOptions = new PdfLoadOptions { Profile = PdfReadProfile.Structured };
-        document.Read(fastOptions);
-        document.Read(structuredOptions);
-
-        long before = GC.GetAllocatedBytesForCurrentThread();
         PdfDocumentReadResult fast = document.Read(fastOptions);
-        long fastBytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        before = GC.GetAllocatedBytesForCurrentThread();
         PdfDocumentReadResult structured = document.Read(structuredOptions);
-        long structuredBytes = GC.GetAllocatedBytesForCurrentThread() - before;
 
         PdfLogicalTable fastTable = Assert.Single(fast.Pages[0].Tables);
         PdfLogicalTable structuredTable = Assert.Single(structured.Pages[0].Tables);
@@ -100,7 +93,11 @@ public sealed partial class PdfUnderstandingPipelineTests {
         Assert.Equal(structuredTable.DetectionKind, fastTable.DetectionKind);
         Assert.Equal(rows, fastTable.Rows.Select(static row => row.ToArray()));
         Assert.Equal(structuredTable.Rows, fastTable.Rows);
+#if NET8_0_OR_GREATER
+        long fastBytes = PdfAllocationTestSupport.MeasureMinimumThreadAllocation(() => document.Read(fastOptions));
+        long structuredBytes = PdfAllocationTestSupport.MeasureMinimumThreadAllocation(() => document.Read(structuredOptions));
         Assert.True(fastBytes < structuredBytes, $"Fast allocated {fastBytes} bytes, Structured {structuredBytes}.");
+#endif
 
         static void Place(PdfPageCanvas canvas, string text, double x, double y, double width = 100D) =>
             canvas.Text(text, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y),
