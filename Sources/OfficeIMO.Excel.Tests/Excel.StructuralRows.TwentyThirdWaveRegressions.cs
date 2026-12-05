@@ -83,6 +83,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_StructuralRows_SuccessiveDeletionsMoveViewsAsEachDeletionWouldAcrossAnInterveningRead() {
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            for (int row = 1; row <= 20; row++) sourceSheet.Cell(row, 1).Value(row);
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                var pane = new Pane {
+                    VerticalSplit = 1D, TopLeftCell = "A12", ActivePane = PaneValues.BottomLeft, State = PaneStateValues.Frozen
+                };
+                var selection = new Selection {
+                    Pane = PaneValues.BottomLeft,
+                    ActiveCell = "A15",
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A14:A16" }
+                };
+                var views = new SheetViews(new SheetView(pane, selection) { WorkbookViewId = 0U, TopLeftCell = "A5" });
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(views, worksheet.GetFirstChild<SheetData>()!);
+            });
+            ExcelSheet sheet = document["Data"];
+
+            // Row numbers count after the deletions before them, so these are the original rows 14 and 13.
+            sheet.DeleteRows(14);
+            sheet.DeleteRows(13);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                AssertViews(snapshot, viewTopLeft: "A5", paneTopLeft: "A12", activeCell: "A13", selected: "A13:A14");
+            }
+
+            sheet.DeleteRows(3);
+            sheet.DeleteRows(2);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                AssertViews(snapshot, viewTopLeft: "A3", paneTopLeft: "A10", activeCell: "A11", selected: "A11:A12");
+            }
+            Assert.Equal(15D, sheet.Cell(11, 1).GetValue<double>());
+
+            static void AssertViews(SdkPackageSnapshot snapshot, string viewTopLeft, string paneTopLeft, string activeCell, string selected) {
+                Worksheet worksheet = snapshot.Worksheet("Data").Worksheet;
+                SheetView view = worksheet.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
+                Assert.Equal(viewTopLeft, view.TopLeftCell!.Value);
+                Assert.Equal(paneTopLeft, view.GetFirstChild<Pane>()!.TopLeftCell!.Value);
+                Selection selection = view.GetFirstChild<Selection>()!;
+                Assert.Equal(activeCell, selection.ActiveCell!.Value);
+                Assert.Equal(selected, selection.SequenceOfReferences!.InnerText);
+            }
+        }
+
+        [Fact]
         public void Test_StructuralRows_InvalidatesInvariantDynamicNameChartCaches() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");

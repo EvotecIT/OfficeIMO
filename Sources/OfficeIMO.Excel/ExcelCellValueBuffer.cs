@@ -275,6 +275,32 @@ namespace OfficeIMO.Excel {
             NoteColumnShape(column, cell.Kind);
         }
 
+        /// <summary>
+        /// Holds 32-bit integers as 64-bit ones, with the column shapes the buffer would have had had every integer been
+        /// added as a 64-bit one.
+        /// </summary>
+        internal void WidenInt32Cells() {
+            ExpandBlock();
+            bool widened = false;
+            for (int index = 0; index < _headers.Count; index++) {
+                int header = _headers[index];
+                if ((ExcelBufferedCellKind)(header >> KindShift) != ExcelBufferedCellKind.Int32) continue;
+                _headers[index] = ((int)ExcelBufferedCellKind.Int64 << KindShift) | (header & ColumnMask);
+                widened = true;
+            }
+
+            if (!widened) {
+                return;
+            }
+
+            Version++;
+            Array.Clear(_columnShapes, 0, _columnShapes.Length);
+            for (int index = 0; index < _headers.Count; index++) {
+                int header = _headers[index];
+                NoteColumnShape(header & ColumnMask, (ExcelBufferedCellKind)(header >> KindShift));
+            }
+        }
+
         /// <summary>Replaces an existing cell, keeping its position.</summary>
         internal void Replace(int cellIndex, in ExcelBufferedCell cell) {
             if (IsBlockCell(cellIndex)) ExpandBlock();

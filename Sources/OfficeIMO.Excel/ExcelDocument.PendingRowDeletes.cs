@@ -11,9 +11,18 @@ namespace OfficeIMO.Excel {
         /// holding objects that keep their own references into the package are never deferred.
         /// </remarks>
         internal sealed class PendingRowDeletes {
-            internal PendingRowDeletes(ExcelSheet sheet) => Sheet = sheet;
+            internal PendingRowDeletes(ExcelSheet sheet, bool viewMetadataWaits) {
+                Sheet = sheet;
+                ViewMetadataWaits = viewMetadataWaits;
+            }
 
             internal ExcelSheet Sheet { get; }
+
+            /// <summary>
+            /// True when the deletions can move only the sheet's dimension and views, which then move with the cells
+            /// when the deletions are applied; otherwise the metadata moves as each deletion is made.
+            /// </summary>
+            internal bool ViewMetadataWaits { get; }
             internal List<(int FirstRow, int Count)> Operations { get; } = new List<(int FirstRow, int Count)>();
             internal List<int> DeletedRows { get; } = new List<int>();
             internal int OwnerThreadId { get; set; }
@@ -61,8 +70,8 @@ namespace OfficeIMO.Excel {
 
         internal PendingRowDeletes? CurrentPendingRowDeletes => _pendingRowDeletes;
 
-        internal PendingRowDeleteScope BeginPendingRowDeletes(ExcelSheet sheet, int firstRow, int count) {
-            var pending = new PendingRowDeletes(sheet) { OwnerThreadId = Environment.CurrentManagedThreadId };
+        internal PendingRowDeleteScope BeginPendingRowDeletes(ExcelSheet sheet, int firstRow, int count, bool viewMetadataWaits) {
+            var pending = new PendingRowDeletes(sheet, viewMetadataWaits) { OwnerThreadId = Environment.CurrentManagedThreadId };
             pending.Add(firstRow, count);
             _pendingRowDeletes = pending;
             return new PendingRowDeleteScope(pending);

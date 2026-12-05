@@ -29,14 +29,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelFormulaKind? FormulaType {
-            get => Markup.Attribute("t") switch {
-                null or "" => null,
-                "normal" => ExcelFormulaKind.Normal,
-                "array" => ExcelFormulaKind.Array,
-                "shared" => ExcelFormulaKind.Shared,
-                "dataTable" => ExcelFormulaKind.DataTable,
-                string invalid => throw new FormatException($"Unrecognized worksheet formula type '{invalid}'.")
-            };
+            get => ReadFormulaType(Markup);
             set => Markup.SetAttribute("t", value switch {
                 ExcelFormulaKind.Normal => "normal",
                 ExcelFormulaKind.Array => "array",
@@ -52,38 +45,37 @@ namespace OfficeIMO.Excel {
         }
 
         internal uint? SharedIndex {
-            get => uint.TryParse(Markup.Attribute("si"), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out uint index) ? index : null;
+            get => ReadSharedIndex(Markup);
             set => Markup.SetUInt32Attribute("si", value);
         }
 
         internal bool? CalculateCell {
-            get => ReadBoolean("ca");
+            get => ReadBoolean(Markup, "ca");
             set => Markup.SetBooleanAttribute("ca", value);
         }
 
         internal bool? AlwaysCalculateArray {
-            get => ReadBoolean("aca");
+            get => ReadBoolean(Markup, "aca");
             set => Markup.SetBooleanAttribute("aca", value);
         }
 
         internal bool? DataTable2D {
-            get => ReadBoolean("dt2D");
+            get => ReadBoolean(Markup, "dt2D");
             set => Markup.SetBooleanAttribute("dt2D", value);
         }
 
         internal bool? DataTableRow {
-            get => ReadBoolean("dtr");
+            get => ReadBoolean(Markup, "dtr");
             set => Markup.SetBooleanAttribute("dtr", value);
         }
 
         internal bool? Input1Deleted {
-            get => ReadBoolean("del1");
+            get => ReadBoolean(Markup, "del1");
             set => Markup.SetBooleanAttribute("del1", value);
         }
 
         internal bool? Input2Deleted {
-            get => ReadBoolean("del2");
+            get => ReadBoolean(Markup, "del2");
             set => Markup.SetBooleanAttribute("del2", value);
         }
 
@@ -99,7 +91,21 @@ namespace OfficeIMO.Excel {
 
         internal ExcelGridFormula Clone() => new ExcelGridFormula(Markup.Clone());
 
-        private bool? ReadBoolean(string name) => Markup.Attribute(name) switch {
+        // The readers below take the f node itself, so callers that only read need no wrapper.
+        internal static ExcelFormulaKind? ReadFormulaType(OfficeXmlNode markup) => markup.Attribute("t") switch {
+            null or "" => null,
+            "normal" => ExcelFormulaKind.Normal,
+            "array" => ExcelFormulaKind.Array,
+            "shared" => ExcelFormulaKind.Shared,
+            "dataTable" => ExcelFormulaKind.DataTable,
+            string invalid => throw new FormatException($"Unrecognized worksheet formula type '{invalid}'.")
+        };
+
+        internal static uint? ReadSharedIndex(OfficeXmlNode markup) =>
+            uint.TryParse(markup.Attribute("si"), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out uint index) ? index : null;
+
+        internal static bool? ReadBoolean(OfficeXmlNode markup, string name) => markup.Attribute(name) switch {
             "1" or "true" => true,
             "0" or "false" => false,
             _ => null

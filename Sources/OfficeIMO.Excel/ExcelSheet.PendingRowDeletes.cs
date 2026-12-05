@@ -11,17 +11,94 @@ namespace OfficeIMO.Excel {
             ExcelDocument.PendingRowDeletes? pending = _excelDocument.CurrentPendingRowDeletes;
             if (pending != null) {
                 pending.Add(firstRow, count);
-                RemapRowDeletionMetadata(firstRow, count);
+                if (pending.ViewMetadataWaits) ResetStructuralMutationCaches();
+                else RemapRowDeletionMetadata(firstRow, count);
                 return true;
             }
 
             if (!CanDeferRowDeletions()) return false;
             PreflightRowDeletion(firstRow, count);
             NormalizeImplicitRowIndices(GetOrCreateSheetData()!);
-            using (_excelDocument.BeginPendingRowDeletes(this, firstRow, count)) {
-                RemapRowDeletionMetadata(firstRow, count);
+            bool viewMetadataWaits = RowDeletionMovesOnlyViewMetadata();
+            using (_excelDocument.BeginPendingRowDeletes(this, firstRow, count, viewMetadataWaits)) {
+                if (viewMetadataWaits) ResetStructuralMutationCaches();
+                else RemapRowDeletionMetadata(firstRow, count);
             }
             return true;
+        }
+
+        /// <summary>
+        /// Whether a row deletion on this sheet can move nothing but the sheet's dimension and views: the workbook has no
+        /// defined names or published items, no worksheet carries settings beyond the plain ones, and the workbook holds no
+        /// part beyond its worksheets, styles, shared strings, theme and calculation chain. The deferral checks have ruled
+        /// out drawings, tables, pivots, connections and chart sheets. Reading any of it applies the pending deletions
+        /// first, so the dimension and views then move once for all of them.
+        /// </summary>
+        private bool RowDeletionMovesOnlyViewMetadata() {
+            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
+            foreach (OfficeXmlNode child in workbook.Root.Children()) {
+                if (child.NamespaceId != spreadsheet) return false;
+                switch (child.LocalName) {
+                    case "fileVersion":
+                    case "fileSharing":
+                    case "workbookPr":
+                    case "workbookProtection":
+                    case "bookViews":
+                    case "sheets":
+                    case "calcPr":
+                        break;
+                    case "definedNames":
+                        if (child.FirstChild.Exists) return false;
+                        break;
+                    default:
+                        return false;
+                }
+            }
+
+            ExcelPartRef edited = ExcelPartRef.WorksheetForMetadata(this);
+            foreach ((_, ExcelPartRef part) in workbook.Parts) {
+                switch (part.Kind) {
+                    case ExcelPartKind.WorkbookStyles:
+                    case ExcelPartKind.SharedStrings:
+                    case ExcelPartKind.Theme:
+                    case ExcelPartKind.CalculationChain:
+                        continue;
+                    case ExcelPartKind.Worksheet:
+                        break;
+                    default:
+                        return false;
+                }
+
+                bool isEdited = part == edited;
+                OfficeXmlNode worksheet = isEdited ? WorksheetMetadataRoot : _excelDocument.GetWorksheetForPart(part).WorksheetMetadataRoot;
+                foreach (OfficeXmlNode child in worksheet.Children()) {
+                    if (child.NamespaceId != spreadsheet
+                        || child.LocalName is not ("sheetPr" or "dimension" or "sheetViews" or "sheetFormatPr" or "cols" or "sheetData"
+                            or "pageMargins" or "pageSetup" or "printOptions" or "headerFooter" or "tableParts")) return false;
+                }
+                if (!isEdited) continue;
+                foreach ((_, ExcelPartRef related) in part.Parts) {
+                    if (related.Kind != ExcelPartKind.PrinterSettings) return false;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>Moves the dimension and views as each pending deletion, in the order they were made, would have.</summary>
+        private void RemapPendingRowDeletionViewMetadata(ExcelDocument.PendingRowDeletes pending) {
+            OfficeXmlNode worksheet = WorksheetMetadataRoot;
+            OfficeXmlNode dimension = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "dimension");
+            // Moving a view only rewrites its attributes, so the views are found once.
+            List<OfficeXmlNode> views = WorksheetViewReferenceNodes(worksheet).ToList();
+            foreach ((int firstRow, int count) in pending.Operations) {
+                int lastRow = firstRow + count - 1;
+                RemapShiftedMetadataReference(dimension, "ref", firstRow, -count, lastRow);
+                foreach (OfficeXmlNode view in views) {
+                    if (view.LocalName == "selection") RemapShiftedSelection(view, firstRow, -count, lastRow);
+                    else RemapShiftedViewTopLeftCell(view, firstRow, -count, lastRow);
+                }
+            }
         }
 
         /// <summary>Metadata does not depend on the grid, so it moves at once and only cells and their formulas wait.</summary>
@@ -98,6 +175,7 @@ namespace OfficeIMO.Excel {
                 if (!ReferenceEquals(rewritten, text)) formula.Text = rewritten;
             }
 
+            if (pending.ViewMetadataWaits) RemapPendingRowDeletionViewMetadata(pending);
             InvalidateStructuralFormulaResults();
             ResetStructuralMutationCaches();
         }
