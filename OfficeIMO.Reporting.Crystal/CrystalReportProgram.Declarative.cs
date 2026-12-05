@@ -247,8 +247,15 @@ internal sealed partial class CrystalReportProgram {
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
                 Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
-                var reference = BindReference(symbol, references);
-                if (reference.Pool == 9) {
+                if (FindReference(symbol, references) is not { } reference) {
+                    // A detached text formula can retain names after the source columns are removed.
+                    // Type the placeholder only to check the expression; a consumer still needs the real column.
+                    Require(pending.Type == CrystalSavedFieldType.String && !pending.UsesPrintPhase && !pending.UsesCurrentDate
+                        && IsSimpleQualifiedField(symbol), "Unresolved declarative formula name");
+                    var missing = new CrystalMissingFormulaField(symbol);
+                    missingField ??= missing;
+                    operand = UnavailableOperand(pending.Name, pending.Type, missing, missing.Depth);
+                } else if (reference.Pool == 9) {
                     var total = BindRunningSum(reference.Index);
                     Require(reference.Name == total.Expression.Source && total.Type == CrystalSavedFieldType.Number,
                         "Unqualified running sum reference");
@@ -280,7 +287,7 @@ internal sealed partial class CrystalReportProgram {
             return field;
         }
 
-        (string Name, int Pool, int Index) BindReference(string symbol,
+        (string Name, int Pool, int Index)? FindReference(string symbol,
             IReadOnlyDictionary<string, (string Name, int Pool, int Index)> references) {
             token.ThrowIfCancellationRequested();
             if (references.TryGetValue(symbol, out var reference)) return reference;
@@ -293,10 +300,21 @@ internal sealed partial class CrystalReportProgram {
                 return ("?" + _parameters[parameter].Name, 5, parameter);
             }
             var candidates = fields[symbol].Take(2).ToArray();
-            Require(candidates.Length == 1, "Unresolved declarative formula name");
-            return (candidates[0].field.Name, 0, candidates[0].ordinal);
+            Require(candidates.Length <= 1, "Unresolved declarative formula name");
+            return candidates.Length == 0 ? null : (candidates[0].field.Name, 0, candidates[0].ordinal);
         }
     }
+
+    private static bool IsSimpleQualifiedField(string name) {
+        int separator = name.IndexOf('.');
+        return separator > 0 && separator < name.Length - 1 && name.LastIndexOf('.') == separator
+            && name.All(character => character is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_' or '.');
+    }
+
+    private static CrystalDeclarativeFormula.Operand UnavailableOperand(string name, CrystalSavedFieldType type,
+        CrystalMissingFormulaField missing, int depth) =>
+        new(type, true, (_, _) => throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", name, missing.Reason),
+            depth, missing.PageUsage, IsInteger: missing.IsInteger);
 
     private CrystalDeclarativeFormula.Operand DeclarativeOperand((string Name, int Pool, int Index) reference,
         Func<int, CrystalComputedField> bindFormula, Action<CrystalMissingFormulaField>? recordMissingField = null) {
@@ -321,12 +339,9 @@ internal sealed partial class CrystalReportProgram {
                 var calculated = bindFormula(reference.Index);
                 Require(reference.Name == "@" + calculated.Name, "Unresolved declarative calculated field");
                 if (calculated.MissingField is { } missing) {
-                    ReportException Missing() => new("CRYSTAL_DATA_UNSUPPORTED", calculated.Name, missing.Reason);
-                    if (recordMissingField is null) throw Missing();
+                    if (recordMissingField is null) throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", calculated.Name, missing.Reason);
                     recordMissingField(missing);
-                    // This operand is only used to validate the enclosing formula. Unavailable formulas are never executed.
-                    return new CrystalDeclarativeFormula.Operand(calculated.Type, true, (_, _) => throw Missing(),
-                        1 + missing.Depth, missing.PageUsage, IsInteger: missing.IsInteger);
+                    return UnavailableOperand(calculated.Name, calculated.Type, missing, 1 + missing.Depth);
                 }
                 Require(calculated.Expression is not null, "Unresolved declarative calculated field");
                 bool detail = calculated.Expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }

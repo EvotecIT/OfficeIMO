@@ -5,10 +5,12 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void CrystalUnavailableFormulaGraphLetsIndependentFieldsRunAndDiagnosesPrintUse() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalUnavailableFormulaGraphLetsIndependentFieldsRunAndDiagnosesPrintUse(bool directMissingFields) {
         byte[] layout = RecordScopedPageLayout();
-        byte[] source = [.. UnavailableFormulaDefinition(), .. layout];
+        byte[] source = [.. UnavailableFormulaDefinition(directMissingFields: directMissingFields), .. layout];
         var limits = new OfficeLegacyImportLimits();
         var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
         var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
@@ -26,11 +28,13 @@ public sealed partial class CrystalReportProgramTests {
 
         byte[] missingFooter = RecordScopedPageLayout(footerName: "@Legacy alias", footerIndex: 12);
         CheckMissingPrint(() => CrystalLayoutReader.Read(missingFooter, fields, program, null!, 200, limits, default));
-        var conditionProgram = CrystalReportProgram.Read(UnavailableFormulaDefinition(legacyCondition: true),
+        var conditionProgram = CrystalReportProgram.Read(UnavailableFormulaDefinition(legacyCondition: true,
+                directMissingFields: directMissingFields),
             fields, 16, limits, default);
         CheckMissingPrint(() => CrystalLayoutReader.Read(layout, fields, conditionProgram, null!, 200, limits, default));
 
-        var wrongSlot = Assert.Throws<ReportException>(() => Compile(UnavailableFormulaDefinition(aliasOrdinal: 7), promptLength: 16));
+        var wrongSlot = Assert.Throws<ReportException>(() => Compile(UnavailableFormulaDefinition(aliasOrdinal: 7,
+            directMissingFields: directMissingFields), promptLength: 16));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", wrongSlot.Code);
         Assert.Equal("Legacy alias", wrongSlot.Location);
         Assert.Contains("Unresolved declarative calculated field", wrongSlot.Message);
@@ -59,7 +63,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Items.Legacy", failure.Message);
     }
 
-    private static byte[] UnavailableFormulaDefinition(bool legacyCondition = false, int aliasOrdinal = 11) {
+    private static byte[] UnavailableFormulaDefinition(bool legacyCondition = false, int aliasOrdinal = 11, bool directMissingFields = false) {
         byte[] flags = new byte[19];
         flags[2] = flags[4] = 1;
         byte[] formulas = [
@@ -71,7 +75,9 @@ public sealed partial class CrystalReportProgramTests {
                 [Reference("@Description", 1, 3)]),
             .. Calculated("Last label", "{Items.Label}", CrystalSavedFieldType.String, false, true,
                 [Reference("Items.Label", 0, 1)]),
-            .. Calculated("Legacy label", "{@Legacy street} + ' ' + {@Description}", CrystalSavedFieldType.String, false, true, []),
+            .. Calculated("Legacy label", directMissingFields
+                ? "{@Description} + ': ' + {CompanyInfo.AddressFull} + ' / ' + {CompanyInfo.AddressPostal}"
+                : "{@Legacy street} + ' ' + {@Description}", CrystalSavedFieldType.String, false, true, []),
             .. Calculated("Legacy alias", "{@Legacy label}", CrystalSavedFieldType.String, false, true,
                 [Reference("@Legacy label", 1, aliasOrdinal)]),
             .. Formula("Legacy sum", 0, "Sum({@Detached})", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], flags: flags)
