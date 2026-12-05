@@ -4,7 +4,27 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private static bool IsRepositoryTextReference(string value) {
+    private enum RepositoryReferenceKind { None, Classic, Enterprise }
+
+    private static bool ReadRepositoryReference(CrystalRecordReader geometry, string reference, RepositoryReferenceKind kind) {
+        bool matches = kind switch {
+            RepositoryReferenceKind.Classic => IsClassicRepositoryReference(reference),
+            RepositoryReferenceKind.Enterprise => IsEnterpriseRepositoryReference(reference),
+            _ => false
+        };
+        if (!matches || geometry.Remaining != 21) return false;
+        int marker = kind == RepositoryReferenceKind.Classic ? 1 : 0;
+        return geometry.ReadInt32() == marker && geometry.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0,
+            255, 255, 255, 255, 255, 255, 255, 255]);
+    }
+
+    private static bool IsEnterpriseRepositoryReference(string value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var address) && address.Scheme == "eor" && address.IsWellFormedOriginalString()
+        && address.Host.Length != 0 && address.UserInfo.Length == 0 && address.IsDefaultPort && address.Query.Length == 0
+        && address.Fragment.Length == 0 && address.AbsolutePath.Length == 24
+        && address.AbsolutePath.Skip(1).All(character => character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9');
+
+    private static bool IsClassicRepositoryReference(string value) {
         const string prefix = "osca:iiop://";
         const string schema = ";SCHEMA=\"mor://Crystal Repository/";
         const string suffix = ";VERSION=1\"";
@@ -34,7 +54,7 @@ internal sealed partial class CrystalLayoutReader {
             "Static repository text hyperlink");
         Require(format.ReadInt32() == 1, "Static repository text hyperlink options");
         string hint = ReadString(format);
-        Require(format.ReadUInt16() == (email ? 1 : 0) && format.Matches(new byte[6]),
+        Require(format.Remaining == 7 && format.ReadNarrow() == (email ? 1 : 0) && format.Matches(new byte[6]),
             "Static repository text hyperlink options");
         return (safeTarget, string.IsNullOrWhiteSpace(hint) ? null : hint);
     }

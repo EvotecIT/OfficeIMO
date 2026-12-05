@@ -21,7 +21,13 @@ namespace OfficeIMO.Excel {
                     ? null
                     : DrawingsPartRef.GetHyperlinkUri(id!, externalOnly: true);
             });
-            set => Locking.ExecuteWrite(_document.EnsureLock(), () => {
+            set => SetHyperlinkCore(value, null, replaceToolTip: false);
+        }
+
+        internal void SetHyperlink(Uri target, string? toolTip) => SetHyperlinkCore(target, toolTip, replaceToolTip: true);
+
+        private void SetHyperlinkCore(Uri? value, string? toolTip, bool replaceToolTip) =>
+            Locking.ExecuteWrite(_document.EnsureLock(), () => {
                 RequireCurrentHyperlinkOwner();
                 if (ExcelPartRef.IsReadOnlyPackage(_document)) {
                     throw new InvalidOperationException("Picture hyperlinks cannot be changed in a read-only workbook.");
@@ -39,11 +45,11 @@ namespace OfficeIMO.Excel {
                     }
                     link.SetAttribute(R, "id", relationshipId);
                     link.SetAttribute("action", null);
+                    if (replaceToolTip) link.SetAttribute("tooltip", toolTip);
                 }
                 RemoveUnusedPictureHyperlink(previousId);
                 Save();
             });
-        }
 
         private void RequireCurrentHyperlinkOwner() {
             ExcelPartRef drawingsPart = DrawingsPartRef;

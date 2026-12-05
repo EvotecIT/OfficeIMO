@@ -19,10 +19,11 @@ internal sealed partial class CrystalLayoutReader {
         }
         if (tag == 0x00aa) return ReadLine(records, source, bandType, bandIndex, printAtPageBottom);
         if (tag == 0x00ac) return ReadBox(records, source, bandType, bandIndex);
-        if (tag == 0x00af) return ReadPicture(records, source);
+        if (tag == 0x00af) return ReadPicture(records, source, bandType);
         var geometry = source.ReadRecord(0x009e, Schema);
         var (width, height) = ReadObjectSize(geometry, out bool repositorySnapshot,
-            allowRepositorySnapshot: _isVersionEleven && !_subreport && tag == 0x00a5 && bandType == 0x0093);
+            _isVersionEleven && !_subreport && tag == 0x00a5 && bandType == 0x0093
+                ? RepositoryReferenceKind.Classic : RepositoryReferenceKind.None);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
@@ -355,14 +356,20 @@ internal sealed partial class CrystalLayoutReader {
             dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
     }
 
-    private ReportImageItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source) {
+    private ReportImageItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
         var picture = source.ReadRecord(0x00ae, Schema);
         var geometry = picture.ReadRecord(0x009e, Schema);
-        var (width, height) = ReadObjectSize(geometry);
+        var repositoryKind = (_isVersionEleven && !_subreport, bandType) switch {
+            (true, 0x008d) => RepositoryReferenceKind.Enterprise,
+            (true, 0x0093) => RepositoryReferenceKind.Classic,
+            _ => RepositoryReferenceKind.None
+        };
+        var (width, height) = ReadObjectSize(geometry, out bool repositorySnapshot, repositoryKind);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0 && picture.Matches([0, 0, 0, 0]) && source.Matches([0, 0, 0, 0]),
             "Embedded picture dimensions or options");
-        Require(ReadObjectFormat(records, out bool canGrow) == 0 && !canGrow, "Embedded picture alignment");
+        Require(ReadObjectFormat(records, out bool canGrow, out var navigation, supportsVisibility: false,
+            repositorySnapshot: repositorySnapshot) == 0 && !canGrow, "Embedded picture alignment");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
@@ -382,11 +389,15 @@ internal sealed partial class CrystalLayoutReader {
             && records.ReadRecord(0x00b0, Schema).Remaining == 0, "Embedded picture reference");
 
         var (bytes, image) = _resources.ReadPicture(ordinal);
-        if (!classicReference || scaleX != 1000 || scaleY != 1000) {
+        if (repositorySnapshot || !classicReference || scaleX != 1000 || scaleY != 1000) {
             Require(MatchesPictureScale(width, image.Width, image.DpiX, scaleX)
                 && MatchesPictureScale(height, image.Height, image.DpiY, scaleY), "Embedded picture size and scaling");
         }
-        return new ReportImageItem(new ReportRectangle(left, top, width, height), bytes);
+        return new ReportImageItem(new ReportRectangle(left, top, width, height), bytes) {
+            IsRepositorySnapshot = repositorySnapshot,
+            Hyperlink = navigation.Hyperlink,
+            ToolTip = navigation.ToolTip
+        };
     }
 
     // The stored frame already includes scaling. Allow rounding to a twip and a thousandth of the original size.
@@ -399,7 +410,7 @@ internal sealed partial class CrystalLayoutReader {
         ReadObjectSize(geometry, out _, signedHeight: signedHeight);
 
     private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, out bool repositorySnapshot,
-        bool allowRepositorySnapshot = false, bool signedHeight = false) {
+        RepositoryReferenceKind repositoryKind = RepositoryReferenceKind.None, bool signedHeight = false) {
         double width = Points(geometry.ReadInt32());
         double height = Points(signedHeight ? geometry.ReadSignedInt32() : geometry.ReadInt32());
         for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
@@ -410,8 +421,7 @@ internal sealed partial class CrystalLayoutReader {
         string repository = ReadString(geometry);
         repositorySnapshot = repository.Length != 0;
         if (repositorySnapshot) {
-            Require(allowRepositorySnapshot && definition.Remaining == 0 && IsRepositoryTextReference(repository)
-                && geometry.Matches([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 255, 255, 255, 255, 255, 255, 255, 255]),
+            Require(definition.Remaining == 0 && ReadRepositoryReference(geometry, repository, repositoryKind),
                 "Repository-linked object");
         }
         return (width, height);

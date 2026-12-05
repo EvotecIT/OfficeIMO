@@ -89,10 +89,11 @@ public sealed class ReportDefinition {
         foreach (var section in _sections) {
             foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
             if ((outputs & PaginatedOutputs) != 0 && section.PaginationDiagnostic is { } pagination) yield return pagination;
-            if ((outputs & ReportOutputs.Png) != 0 && section.PageBands?.Footer.OfType<ReportPositionedBandItem>()
-                    .Any(band => band.Items.OfType<ReportTextItem>().Any(item => item.Hyperlink is not null)) == true) {
+            if ((outputs & ReportOutputs.Png) != 0 && section.PageBands is { } bands
+                && bands.FirstPageHeader.Concat(bands.Header).Concat(bands.Footer).OfType<ReportPositionedBandItem>()
+                    .Any(band => band.Items.Any(item => item.Hyperlink is not null))) {
                 yield return new OfficeDiagnostic("REPORT_PNG_HYPERLINK", OfficeDiagnosticSeverity.Warning,
-                    "PNG retains the visible footer text and omits its clickable links.", "Page footer",
+                    "PNG retains the visible page items and omits their clickable links.", "Page",
                     lossKind: OfficeConversionLossKind.Omission);
             }
         }

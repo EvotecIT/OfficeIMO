@@ -15,6 +15,7 @@ internal sealed class ReportFlowHtmlWriter {
         .report-field dt{font-size:.875rem;color:#354454}
         .report-field dd{margin:0;white-space:pre-wrap}
         .report-band img{max-width:100%;height:auto;align-self:start}
+        .report-picture-link{display:block;max-width:100%;min-width:0;align-self:start}
         .report-table{overflow-x:auto;margin-block:.75rem}
         table{width:100%;border-collapse:collapse}
         th,td{border:1px solid #d5dce3;padding:.25rem .5rem;vertical-align:top}
@@ -193,14 +194,22 @@ internal sealed class ReportFlowHtmlWriter {
         ? FormattableString.Invariant($"{property}:#{rgb & 0xFFFFFF:X6};") : string.Empty;
 
     private void WriteImage(PlacedReportImage image) {
+        if (image.Hyperlink is { } target) {
+            _writer.WriteStartElement("a");
+            _writer.WriteAttributeString("class", "report-picture-link");
+            _writer.WriteAttributeString("href", target);
+            if (image.ToolTip is { } hint) _writer.WriteAttributeString("title", hint);
+        }
         _writer.WriteStartElement("img");
-        _writer.WriteAttributeString("alt", string.Empty);
-        _writer.WriteAttributeString("style", FormattableString.Invariant($"width:{image.Rectangle.Width:R}pt"));
+        _writer.WriteAttributeString("alt", image.ToolTip ?? image.Hyperlink ?? string.Empty);
+        _writer.WriteAttributeString("style", FormattableString.Invariant(
+            $"width:{image.Rectangle.Width:R}pt;aspect-ratio:{image.Rectangle.Width:R} / {image.Rectangle.Height:R};object-fit:fill"));
         _writer.WriteStartAttribute("src");
         _writer.WriteString("data:" + _projection.ImageMimeType(image) + ";base64,");
         _writer.WriteBase64(image.Bytes, 0, image.Bytes.Length);
         _writer.WriteEndAttribute();
         _writer.WriteEndElement();
+        if (image.Hyperlink is not null) _writer.WriteFullEndElement();
     }
 
     private void WriteDiagnostics() {

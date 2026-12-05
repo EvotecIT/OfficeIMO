@@ -162,7 +162,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x00a5, geometry, new byte[8], Word(1), Dword(0), Word(0)),
             .. Record(0x00be, Word(0), Word(0)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(0), Name(string.Empty),
-                Name(target), Word(0), Name(string.Empty), Dword(1), Name(hint), Word(email ? 1 : 0), new byte[6]),
+                Name(target), Word(0), Name(string.Empty), Dword(1), Name(hint), [email ? (byte)1 : (byte)0], new byte[6]),
                 UnsetTextReferences(14)),
             .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1), [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
                 UnsetTextReferences(11)),

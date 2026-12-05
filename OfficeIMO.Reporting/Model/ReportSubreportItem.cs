@@ -37,7 +37,7 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
         for (int i = 0; i < band.Items.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             var item = band.Items[i];
-            scope.SpendWork(item is PlacedReportText text ? text.PlacementWork : 1);
+            scope.SpendWork(item.PlacementWork);
             placed[i + frameCount] = item with { Rectangle = item.Rectangle with { Left = Rectangle.Left + item.Rectangle.Left } };
         }
         scope.SpendWork(ruleCount + frameCount);

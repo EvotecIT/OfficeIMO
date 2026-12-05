@@ -26,7 +26,16 @@ internal sealed partial class ReportDocxWriter {
 
         int inline = Append(Append(Append(paragraph, "r"), "drawing"), "inline", WordDrawing);
         Extent(Append(inline, "extent", WordDrawing));
-        Identity(Append(inline, "docPr", WordDrawing));
+        int documentProperties = Append(inline, "docPr", WordDrawing);
+        Identity(documentProperties);
+        if (image.Hyperlink is { } target) {
+            int link = Append(documentProperties, "hlinkClick", Drawing);
+            Attribute(link, "id", AddExternalLink(target, image.ToolTip), OfficeXmlNamespaces.Relationships);
+            if (image.ToolTip is { } hint) {
+                Attribute(documentProperties, "descr", hint, NoNamespace);
+                Attribute(link, "tooltip", hint, NoNamespace);
+            }
+        }
         int graphicData = Append(Append(inline, "graphic", Drawing), "graphicData", Drawing);
         Attribute(graphicData, "uri", _document.Namespaces.GetUri(Picture), NoNamespace);
         int picture = Append(graphicData, "pic", Picture);

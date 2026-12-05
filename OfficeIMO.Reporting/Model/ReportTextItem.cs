@@ -72,9 +72,6 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool UsesInlineTabs { get; init; }
     internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
-    internal string? ToolTip { get; init; }
-    internal string? Hyperlink { get; init; }
-    internal bool IsRepositorySnapshot { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
@@ -96,7 +93,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        scope.SpendWork(1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0));
+        scope.SpendWork(InteractionWork);
         if (_conditions is { SuppressionUsesCurrentField: false } && IsSuppressed(scope, cancellationToken)) yield break;
         int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
         bool readsCurrentField = runCount > 0 && _conditions?.SuppressionUsesCurrentField == true;

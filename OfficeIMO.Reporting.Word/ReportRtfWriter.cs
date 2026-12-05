@@ -141,15 +141,17 @@ internal sealed partial class ReportRtfWriter {
             ReportTextAlignment.Center => RtfTextAlignment.Center,
             _ => RtfTextAlignment.Left
         };
-        var targetParagraph = destination;
-        if (source.Hyperlink is { } target) {
-            var link = new RtfHyperlinkFieldInfo {
-                Target = new Uri(Text(target, location), UriKind.Absolute),
-                ScreenTip = source.ToolTip is { } hint ? Text(hint, location) : null
-            };
-            targetParagraph = destination.AddField(link.ToInstruction()).Result;
-        }
+        var targetParagraph = LinkResult(source, destination, location);
         foreach (var part in source.ReadingRuns) WriteTextRun(source, targetParagraph, part, location);
+    }
+
+    private static RtfParagraph LinkResult(PlacedReportItem source, RtfParagraph destination, string location) {
+        if (source.Hyperlink is not { } target) return destination;
+        var link = new RtfHyperlinkFieldInfo {
+            Target = new Uri(Text(target, location), UriKind.Absolute),
+            ScreenTip = source.ToolTip is { } hint ? Text(hint, location) : null
+        };
+        return destination.AddField(link.ToInstruction()).Result;
     }
 
     private void WriteTextRun(PlacedReportText source, RtfParagraph destination, PlacedReportTextRun part, string location) {
@@ -179,7 +181,7 @@ internal sealed partial class ReportRtfWriter {
         }
         ChargeImage(2 * picture.Bytes.LongLength, losses.Location);
         losses.Bitmap |= picture.Normalized;
-        var image = destination.AddImage(picture.Format, picture.Bytes);
+        var image = LinkResult(source, destination, losses.Location).AddImage(picture.Format, picture.Bytes);
         image.SourceWidth = picture.Width;
         image.SourceHeight = picture.Height;
         image.DesiredWidthTwips = Twips(source.Rectangle.Width, losses.Location, minimum: 1);

@@ -68,7 +68,8 @@ public static partial class ReportPdfExtensions {
                             if (placed is PlacedReportImage image) {
                                 var rectangle = image.Rectangle;
                                 canvas.Image(image.Bytes, OfficeLength.Points(rectangle.Left), OfficeLength.Points(rectangle.Top),
-                                    OfficeLength.Points(rectangle.Width), OfficeLength.Points(rectangle.Height));
+                                    OfficeLength.Points(rectangle.Width), OfficeLength.Points(rectangle.Height),
+                                    linkUri: image.Hyperlink, linkContents: image.ToolTip, alternativeText: image.ToolTip);
                                 continue;
                             }
                             if (placed is not PlacedReportText item) {

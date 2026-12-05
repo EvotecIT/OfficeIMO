@@ -132,6 +132,7 @@ public static partial class ReportExcelExtensions {
                     WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, ref remainingWork, token);
                     break;
                 case PlacedReportImage image:
+                    if (image.Hyperlink is { } target) SpendLayoutWork(ref remainingWork, (long)target.Length + (image.ToolTip?.Length ?? 0), location);
                     WriteImage(sheet, image, location, imageFormats, token);
                     break;
                 case PlacedReportRule rule:
@@ -257,12 +258,13 @@ public static partial class ReportExcelExtensions {
         }
         ReportRectangle bounds = image.Rectangle;
         try {
-            sheet.AddImage(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), image.Bytes, new ExcelImageOptions {
+            var picture = sheet.AddImage(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), image.Bytes, new ExcelImageOptions {
                 Width = OfficeLength.Points(bounds.Width),
                 Height = OfficeLength.Points(bounds.Height),
                 ContentType = info.MimeType,
                 Deduplicate = true
             });
+            if (image.Hyperlink is { } target) picture.SetHyperlink(new Uri(target, UriKind.Absolute), image.ToolTip);
         } catch (ArgumentException ex) {
             throw new ReportException("REPORT_XLSX_LAYOUT", location, "The picture cannot be represented in the worksheet drawing format.", ex);
         }

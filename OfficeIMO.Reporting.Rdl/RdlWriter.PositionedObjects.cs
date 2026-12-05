@@ -344,6 +344,11 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedImage(ReportImageItem picture, ReportRectangle rectangle) {
         string name = AnonymousName("Image");
+        if (picture.IsRepositorySnapshot) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPOSITORY_IMAGE", OfficeDiagnosticSeverity.Warning,
+                "The editable image contains the saved bitmap. RDL cannot refresh it from the Crystal repository.",
+                name, lossKind: OfficeConversionLossKind.Omission));
+        }
         if (!_positionedImages.TryGetValue(picture.Bytes, out XElement? asset)) {
             byte[] data = picture.Bytes;
             if (data.Length > RdlReport.MaxXmlCharacters * 3 / 4) {
@@ -371,6 +376,7 @@ internal sealed partial class RdlWriter {
         }
         return new XElement(_ns + "Image", new XAttribute("Name", name), new XElement(_ns + "Source", "Embedded"),
             new XElement(_ns + "Value", asset.Attribute("Name")!.Value), new XElement(_ns + "Sizing", "Fit"),
+            WritePositionedToolTip(picture.ToolTip, name), WritePositionedHyperlink(picture.Hyperlink, name),
             WriteRectangle(rectangle, name));
     }
 

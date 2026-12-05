@@ -45,6 +45,9 @@ internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, 
 
 internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
     internal bool RepeatOnHorizontalPages { get; init; }
+    internal string? ToolTip { get; init; }
+    internal string? Hyperlink { get; init; }
+    internal virtual long PlacementWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
 }
 
 internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb);
@@ -61,9 +64,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
-    internal string? ToolTip { get; init; }
-    internal string? Hyperlink { get; init; }
-    internal long PlacementWork => 1L + Value.Length + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
+    internal override long PlacementWork => base.PlacementWork + Value.Length;
     internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
         ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
         : IsMasked(Appearance.TextRgb);
@@ -123,6 +124,10 @@ internal abstract class ReportItem {
 
     internal ReportRectangle Rectangle { get; }
     internal bool RepeatOnHorizontalPages { get; init; }
+    internal string? ToolTip { get; init; }
+    internal string? Hyperlink { get; init; }
+    internal bool IsRepositorySnapshot { get; init; }
+    protected long InteractionWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
 
     internal abstract IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken);

@@ -74,6 +74,7 @@ internal sealed class ReportFlowHtmlProjection {
                         || text.Decoration.Top != ReportLineStyle.None || text.Decoration.Bottom != ReportLineStyle.None;
                     break;
                 case PlacedReportImage image:
+                    if (image.ToolTip is { } hint) ValidateText(hint, location);
                     ValidateImage(image, location, token);
                     break;
                 case PlacedReportRule or PlacedReportFilledBox:

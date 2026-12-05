@@ -57,7 +57,9 @@ internal sealed class CrystalPrintResources {
         if (_images.TryGetValue(ordinal, out var image)) return image;
         string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
         byte[] bytes = ReadBytes(path);
-        if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info) || info.Format != OfficeImageFormat.Bmp) {
+        if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info)
+            || info.Format != OfficeImageFormat.Bmp
+            || !OfficeBmpReader.TryDecode(bytes, _token, out _)) {
             throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
         }
         image = (bytes, info);
