@@ -26,7 +26,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
         if (canGrow && validateGrowthOptions) {
-            Require(format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), "Growing text object options");
+            Require(format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
+                && (format.Remaining == 0 || format.Matches([0, 0])), "Growing text object options");
         }
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
@@ -247,16 +248,24 @@ internal sealed partial class CrystalLayoutReader {
         }
 
         Require(width == 37, "Unqualified date style width");
-        bool shortStyle = order == 1 && explicitFormat is null or "d";
-        Require(year == 1 && (shortStyle
-            ? month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
-            : order == 2 && type == CrystalSavedFieldType.DateTime && (explicitFormat == "d"
-                ? month == 0 && format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
-                : month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]))), "Unqualified date style");
-        return (shortStyle ? "d" : "MM'/'dd'/'yyyy", shortStyle, false);
+        Require(year == 1, "Unqualified date style");
+        if (order == 1 && explicitFormat is null or "d") {
+            Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            return ("d", true, false);
+        }
+
+        Require(order == 2 && type == CrystalSavedFieldType.DateTime, "Unqualified date style");
+        if (month == 0 && explicitFormat is null or "d") {
+            Require(format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            // System short date overrides the stored MDY components. Explicit special fields retain their wrapper rules.
+            return ("d", explicitFormat is null, false);
+        }
+
+        Require(explicitFormat != "d" && month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+            0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+        return ("MM'/'dd'/'yyyy", false, false);
     }
 
     private (string Format, CultureInfo? NumberCulture, bool SuppressZero) ReadNumberFormat(CrystalRecordReader wrapper,

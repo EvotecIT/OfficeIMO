@@ -1,0 +1,105 @@
+using System.Data;
+using System.Globalization;
+using System.IO.Compression;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Excel;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Pdf;
+using OfficeIMO.Reporting.Rdl;
+using PdfDocument = OfficeIMO.Pdf.PdfDocument;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData("en-US", "3/6/2026", "m\"/\"d\"/\"yyyy")]
+    [InlineData("de-DE", "06.03.2026", "dd\".\"mm\".\"yyyy")]
+    public void NativeDateTimeSystemShortDateUsesRunCultureWithoutChangingTheScalar(
+        string cultureName, string renderedDate, string excelFormat) {
+        using var source = DateTimeShortStyleReport();
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.RecordDate", typeof(DateTime));
+        var timestamp = new DateTime(2026, 3, 6, 17, 18, 19);
+        rows.Rows.Add((short)7, "With date", timestamp);
+        rows.Rows.Add((short)8, "Missing date", DBNull.Value);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows }, Culture = new CultureInfo(cultureName, useUserOverride: false) };
+        options.Parameters.Set("LanguageCode", 11d);
+        var output = definition.Compile(ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        Assert.Collection(Assert.Single(output.Pages).Items.OfType<PlacedReportText>(),
+            date => {
+                Assert.Equal(renderedDate, date.Value);
+                Assert.Equal(timestamp, date.ScalarValue);
+            },
+            missing => {
+                Assert.Equal(string.Empty, missing.Value);
+                Assert.Null(missing.ScalarValue);
+            });
+        var table = Assert.Single(output.Tables);
+        Assert.Equal(timestamp, table.Rows[0]["Items.RecordDate"]);
+        Assert.True(table.Rows[1].IsNull("Items.RecordDate"));
+
+        using var pdf = new MemoryStream();
+        output.SaveAsPdf(pdf);
+        pdf.Position = 0;
+        using var rendered = PdfDocument.Load(pdf);
+        string pdfText = rendered.ExtractText();
+        Assert.Contains(renderedDate, pdfText);
+        Assert.DoesNotContain("17:18", pdfText);
+
+        using var xlsx = new MemoryStream();
+        output.SaveAsLayoutXlsx(xlsx);
+        xlsx.Position = 0;
+        using var book = new ZipArchive(xlsx, ZipArchiveMode.Read);
+        XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using var worksheet = book.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        var cells = XDocument.Load(worksheet).Descendants(spreadsheet + "c")
+            .Where(item => item.Element(spreadsheet + "v") is not null).ToArray();
+        Assert.Equal(2, cells.Length);
+        var cell = cells[0];
+        Assert.True((string?)cell.Attribute("t") is null or "n");
+        Assert.Equal(timestamp.ToOADate(), (double)cell.Element(spreadsheet + "v")!, precision: 10);
+        Assert.Equal(string.Empty, cells[1].Element(spreadsheet + "v")!.Value);
+        using var styles = book.GetEntry("xl/styles.xml")!.Open();
+        XElement root = XDocument.Load(styles).Root!;
+        var cellStyle = root.Element(spreadsheet + "cellXfs")!.Elements(spreadsheet + "xf")
+            .ElementAt((int)cell.Attribute("s")!);
+        Assert.Contains(root.Descendants(spreadsheet + "numFmt"), item =>
+            (string?)item.Attribute("numFmtId") == (string?)cellStyle.Attribute("numFmtId") &&
+            (string?)item.Attribute("formatCode") == excelFormat);
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var report = XDocument.Load(rdl);
+        XNamespace ns = report.Root!.Name.Namespace;
+        var box = Assert.Single(report.Descendants(ns + "Textbox"));
+        Assert.Equal("d", Assert.Single(box.Descendants(ns + "Format")).Value);
+        Assert.Contains("Fields!Items_RecordDate.Value", Assert.Single(box.Descendants(ns + "Value")).Value);
+    }
+
+    [Fact]
+    public void NativeDateTimeSystemShortDateDoesNotAdmitTimeDisplay() {
+        using var source = DateTimeShortStyleReport(dateTimeOrder: 0);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Combined date and time", failure.Message);
+        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+    }
+
+    private static MemoryStream DateTimeShortStyleReport(byte dateTimeOrder = 2) {
+        byte[] style = [2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0, 0, 0, 0, 2, 47, 0,
+            0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
+        byte[] date = Calculated("ActualDate", "{Items.RecordDate}", CrystalSavedFieldType.DateTime, hasFormula: false, hasField: true,
+            [Reference("Items.RecordDate", 0, 2)]);
+        byte[] content = [.. DeclarativeDefinition(extraFormulas: date, extraFields: Field("RecordDate", CrystalSavedFieldType.DateTime)),
+            .. ConditionalDetailLayout(-1, -1, colorRef: 0, displayedField: ("@ActualDate", 1, 7), dateStyle: style, dateTimeOrder: dateTimeOrder)];
+        return new MemoryStream(OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(content)), new OfficeCompoundStream("PromptManager", new byte[16])
+        ]));
+    }
+}

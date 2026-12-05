@@ -237,8 +237,9 @@ internal sealed partial class RdlWriter {
             return new XElement(_ns + "Value", new XAttribute("EvaluationMode", "Constant"), literal.Text);
         }
         if (definition is ReportExpressionDefinition.FormulaField source
-            && binding.Dataset.FieldTypes?.TryGetValue(source.Name, out var type) == true && type == typeof(string)) {
-            _positionedHasTextLengthLimit = true;
+            && binding.Dataset.FieldTypes?.TryGetValue(source.Name, out var type) == true
+            && (type == typeof(string) || type == typeof(DateTime))) {
+            _positionedHasTextLengthLimit |= type == typeof(string);
             definition = new ReportExpressionDefinition.Field(source.Name);
         }
         string formula = definition switch {

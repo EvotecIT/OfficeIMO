@@ -9,9 +9,11 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
-    [Fact]
-    public void NativeGrowingTextWrapsAndAdvancesTheFollowingRecordsAndPages() {
-        var definition = LoadGrowingTextReport();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NativeGrowingTextWrapsAndAdvancesTheFollowingRecordsAndPages(bool extendedFormat) {
+        var definition = LoadGrowingTextReport(growthExtension: extendedFormat ? [0, 0] : []);
         using var rows = new DataTable();
         rows.Columns.Add("Items.Label", typeof(string));
         string first = LongText("Early");
@@ -77,8 +79,20 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("M", pdf.ExtractText().Trim());
     }
 
-    private static ReportDefinition LoadGrowingTextReport(int labelWidth = 2200) {
-        byte[] source = PrinterPageDefinition(1, 9, "", 11904, 16836, 100, 2, [], 2, growLabel: true, labelWidth: labelWidth);
+    [Theory]
+    [InlineData(new byte[] { 0, 1 })]
+    [InlineData(new byte[] { 0, 0, 0, 0 })]
+    public void NativeGrowingTextRejectsOtherExtendedFormats(byte[] extension) {
+        var definition = LoadGrowingTextReport(growthExtension: extension);
+        var failure = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains("Growing text object options", failure.Message);
+        Assert.Equal(ReportOutputs.TabularXlsx, definition.Compile(ReportOutputs.TabularXlsx).Outputs);
+    }
+
+    private static ReportDefinition LoadGrowingTextReport(int labelWidth = 2200, byte[]? growthExtension = null) {
+        byte[] source = PrinterPageDefinition(1, 9, "", 11904, 16836, 100, 2, [], 2,
+            growLabel: true, labelWidth: labelWidth, growthExtension: growthExtension);
         byte[] contents = [0xa4, 0, 0xff, 0xff, 7, 0, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(source)];
         byte[] container = OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", contents)]);
         using var file = new MemoryStream(container);

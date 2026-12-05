@@ -105,7 +105,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot, int colorRef = 0xff0000, string fontName = "Arial",
         int sectionColorSlot = -1, int sectionColorRef = -1, int pageHeight = 12000,
-        (string Name, byte Pool, int Ordinal)? displayedField = null) {
+        (string Name, byte Pool, int Ordinal)? displayedField = null, byte[]? dateStyle = null, byte dateTimeOrder = 2) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] SectionFormat(bool detail = false) => Record(0x00ff,
@@ -126,9 +126,9 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0008, Name(fontName), new byte[11], Word(400), Dword(200)),
             .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
-            .. Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+            .. Record(0x00f3, Record(0x00f2, dateStyle ?? [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
                 0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), Unset(15)),
-            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [2, 0, 0, 0, 3, 32, 32, 0]), Unset(2)),
+            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [dateTimeOrder, 0, 0, 0, 3, 32, 32, 0]), Unset(2)),
             .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
         ];
         return [

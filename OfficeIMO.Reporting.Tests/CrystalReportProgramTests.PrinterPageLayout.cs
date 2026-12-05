@@ -252,7 +252,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] PrinterPageDefinition(int orientation, int paperSize, string formName, int width, int height,
         int scale, int color, byte[] paperExtension, int fontOption, bool shortPaperRecord = false,
-        bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200) {
+        bool duplicateSetup = false, byte[]? setupExtension = null, bool growLabel = false, int labelWidth = 2200,
+        byte[]? growthExtension = null) {
         var fieldRef = Reference("Items.Label", 0, 0);
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
@@ -260,7 +261,7 @@ public sealed partial class CrystalReportProgramTests {
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), UnsetTextReferences(14));
         byte[] field = [
             .. Record(0x009f, NativeTextGeometry(labelWidth, 250), fieldRef, new byte[6], Word(0), [0]),
-            .. NativeTextProperties(true, unset, left: 0, top: 0, grows: growLabel), .. NativeTextFont(),
+            .. NativeTextProperties(true, unset, left: 0, top: 0, grows: growLabel, growthExtension: growthExtension), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
             .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
             .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), UnsetTextReferences(7)),
