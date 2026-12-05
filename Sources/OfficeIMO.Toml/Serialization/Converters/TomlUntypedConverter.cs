@@ -6,7 +6,7 @@ namespace OfficeIMO.Toml;
 /// <see cref="double"/>, <see cref="bool"/> or <see cref="TomlDateTime"/>, which keeps the date-time kind. Writing goes
 /// by the runtime type: dictionaries are tables, other sequences arrays, and anything else uses that type's metadata.
 /// </summary>
-internal sealed class TomlUntypedConverter : TomlConverter<object> {
+internal sealed class TomlUntypedConverter : TomlCodec<object> {
     private TomlSerializerOptions? _options;
 
     public override TomlShape Shape => TomlShape.Scalar;

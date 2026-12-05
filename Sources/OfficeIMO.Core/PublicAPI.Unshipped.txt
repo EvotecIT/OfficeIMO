@@ -1577,3 +1577,6 @@ OfficeIMO.OfficeListMerge
 static OfficeIMO.OfficeListMerge.Append.get -> OfficeIMO.OfficeListMerge!
 static OfficeIMO.OfficeListMerge.MergeByKey(string! keyName) -> OfficeIMO.OfficeListMerge!
 static OfficeIMO.OfficeListMerge.Replace.get -> OfficeIMO.OfficeListMerge!
+OfficeIMO.OfficeUnmappedMemberHandling
+OfficeIMO.OfficeUnmappedMemberHandling.Disallow = 1 -> OfficeIMO.OfficeUnmappedMemberHandling
+OfficeIMO.OfficeUnmappedMemberHandling.Skip = 0 -> OfficeIMO.OfficeUnmappedMemberHandling

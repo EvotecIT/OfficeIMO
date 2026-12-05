@@ -21,6 +21,10 @@ internal static class YamlSerializationErrors {
         new YamlException(YamlErrorCodes.MissingRequiredMember,
             "The mapping for " + TypeName(type) + At(state) + " has no '" + key + "' key, which is required.", position);
 
+    public static YamlException UnmappedMember(OfficeTextPosition position, YamlReadState state, Type type, string? key) =>
+        new YamlException(YamlErrorCodes.UnmappedMember,
+            "The mapping for " + TypeName(type) + At(state) + " has " + (key is null ? "a complex key" : "the key '" + Describe(key) + "'") + ", which no property reads.", position);
+
     public static YamlException DuplicateKey(YamlEventCursor cursor, YamlReadState state, string key) =>
         new YamlException(YamlErrorCodes.DuplicateKey, "The mapping" + At(state) + " has the key '" + Describe(key) + "' more than once.", cursor.Position);
 

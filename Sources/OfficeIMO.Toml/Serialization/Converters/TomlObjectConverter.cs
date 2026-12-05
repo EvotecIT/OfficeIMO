@@ -2,8 +2,8 @@ namespace OfficeIMO.Toml;
 
 /// <summary>The object half of a converter, for a polymorphic base that chose the derived type.</summary>
 internal interface ITomlObjectConverter {
-    /// <summary>Reads an object from a table.</summary>
-    object ReadTable(TomlReadNode table, TomlReadState state);
+    /// <summary>Reads an object from a table; <paramref name="discriminator"/> names a key the caller read, which is skipped as a known key.</summary>
+    object ReadTable(TomlReadNode table, TomlReadState state, string? discriminator);
 
     /// <summary>Gets whether the object has a property written under <paramref name="name"/>.</summary>
     bool HasProperty(string name);
@@ -19,13 +19,14 @@ internal interface ITomlObjectConverter {
 /// properties that are tables or arrays of tables after them as <c>[key]</c> and <c>[[key]]</c> sections, as TOML
 /// requires; inside an array or inline table the object is an inline table.
 /// </summary>
-internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConverter {
+internal sealed class TomlObjectConverter<T> : TomlCodec<T>, ITomlObjectConverter {
     private readonly Func<T>? _create;
     private readonly Func<object?[], T>? _createWithArguments;
     private readonly Func<TomlSerializerOptions, TomlPropertyInfo[]>? _propertyInitializer;
     private readonly Func<TomlParameterInfoValues[]>? _parameterInitializer;
     private readonly bool _inline;
     private TomlPropertyInfo[] _properties = Array.Empty<TomlPropertyInfo>();
+    private bool _disallowUnmapped;
     private TomlPropertyInfo[] _written = Array.Empty<TomlPropertyInfo>();
     private TomlParameterInfoValues[] _parameters = Array.Empty<TomlParameterInfoValues>();
     private Dictionary<string, int> _byName = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -44,6 +45,7 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
     public bool CanCreate => _create is not null || _createWithArguments is not null;
 
     public override void Configure(TomlSerializerOptions options) {
+        _disallowUnmapped = options.UnmappedMemberHandling == OfficeUnmappedMemberHandling.Disallow;
         TomlPropertyInfo[] properties = _propertyInitializer?.Invoke(options) ?? Array.Empty<TomlPropertyInfo>();
         OfficeNamingPolicy? policy = options.PropertyNamingPolicy;
         var byName = new Dictionary<string, int>(properties.Length, StringComparer.Ordinal);
@@ -126,10 +128,10 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
 
     public override T Read(TomlReadNode node, TomlReadState state) {
         if (!node.IsTable) throw TomlSerializationErrors.TypeMismatch(node, typeof(T));
-        return (T)ReadTable(node, state);
+        return (T)ReadTable(node, state, null);
     }
 
-    public object ReadTable(TomlReadNode table, TomlReadState state) {
+    public object ReadTable(TomlReadNode table, TomlReadState state, string? discriminator) {
         if (!CanCreate) {
             throw new NotSupportedException("The type " + TomlSerializationErrors.TypeName(typeof(T))
                 + " cannot be created: it needs a public parameterless constructor, a single public constructor or one marked [OfficeConstructor].");
@@ -146,6 +148,7 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
                 owner = _create!()!;
                 foreach (TomlReadNode entry in table.GetChildren()) {
                     int index = Find(entry.Key!, ref expected);
+                    if (index < 0) CheckUnmapped(entry, discriminator);
                     if (index < 0 || !properties[index].CanSet) continue;
                     properties[index].ReadAndSet(entry, state, owner);
                     found[index] = true;
@@ -154,6 +157,7 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
                 var values = new object?[count];
                 foreach (TomlReadNode entry in table.GetChildren()) {
                     int index = Find(entry.Key!, ref expected);
+                    if (index < 0) CheckUnmapped(entry, discriminator);
                     if (index < 0 || (!properties[index].CanSet && properties[index].ParameterIndex < 0)) continue;
                     values[index] = properties[index].ReadBoxed(entry, state);
                     found[index] = true;
@@ -186,6 +190,10 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
         return owner;
     }
 
+    private void CheckUnmapped(TomlReadNode entry, string? discriminator) {
+        if (_disallowUnmapped && !string.Equals(entry.Key, discriminator, StringComparison.Ordinal)) throw TomlSerializationErrors.UnmappedMember(entry, typeof(T));
+    }
+
     /// <summary>Finds the property for a key. Keys usually arrive in declaration order, so the next property is tried first.</summary>
     private int Find(string key, ref int expected) {
         TomlPropertyInfo[] properties = _properties;
@@ -203,7 +211,7 @@ internal sealed class TomlObjectConverter<T> : TomlConverter<T>, ITomlObjectConv
 /// anywhere in the table and creates only a registered derived type; without one, the base type itself when it can
 /// be created.
 /// </summary>
-internal sealed class TomlPolymorphicConverter<T> : TomlConverter<T> {
+internal sealed class TomlPolymorphicConverter<T> : TomlCodec<T> {
     internal const string DefaultDiscriminator = "$type";
 
     private readonly TomlTypeInfo<T> _base;
@@ -293,6 +301,6 @@ internal sealed class TomlPolymorphicConverter<T> : TomlConverter<T> {
         if (discriminatorNode.Kind != TomlNodeKind.String) throw TomlSerializationErrors.TypeMismatch(discriminatorNode, typeof(string), "a discriminator must be a string");
         string discriminator = TomlValueText.GetString(discriminatorNode);
         if (!_byDiscriminator!.TryGetValue(discriminator, out TomlTypeInfo? info)) throw TomlSerializationErrors.UnknownDiscriminator(discriminatorNode, typeof(T), discriminator);
-        return (T)info.ObjectConverter!.ReadTable(node, state);
+        return (T)info.ObjectConverter!.ReadTable(node, state, _propertyName);
     }
 }

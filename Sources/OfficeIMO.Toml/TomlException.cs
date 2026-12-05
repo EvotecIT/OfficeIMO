@@ -105,6 +105,8 @@ public static class TomlErrorCodes {
     public const string TypeMismatch = "Toml.Serialization.TypeMismatch";
     /// <summary>A table without a key that the target type requires.</summary>
     public const string MissingRequiredMember = "Toml.Serialization.MissingRequiredMember";
+    /// <summary>A key no property of the target type reads, when <see cref="TomlSerializerOptions.UnmappedMemberHandling"/> disallows them.</summary>
+    public const string UnmappedMember = "Toml.Serialization.UnmappedMember";
     /// <summary>A discriminator that is missing or not registered with <c>[OfficeDerivedType]</c> for the target type.</summary>
     public const string UnknownDiscriminator = "Toml.Serialization.UnknownDiscriminator";
     /// <summary>An object that contains itself, which TOML cannot write.</summary>
