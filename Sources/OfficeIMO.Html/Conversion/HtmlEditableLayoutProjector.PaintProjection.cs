@@ -1,6 +1,6 @@
 namespace OfficeIMO.Html;
 
-public static partial class HtmlEditableLayoutProjector {
+internal static partial class HtmlEditableLayoutProjector {
     private static List<EditableLayoutRegionOccurrence> CoalescePaintProjectionOccurrences(
         IReadOnlyList<EditableLayoutRegionOccurrence> occurrences) {
         var result = new List<EditableLayoutRegionOccurrence>();

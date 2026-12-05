@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         public bool CanApply => !HasConflicts && !Report.HasErrors;
     }
     /// <summary>Builds fingerprints and compares local and remote slide content.</summary>
-    public static class GoogleSlidesDiffPlanner {
+    internal static class GoogleSlidesDiffPlanner {
         private const int CurrentHashFormatVersion = 1;
 
         /// <summary>Captures the source presentation's current content hashes and optional observed remote revision.</summary>

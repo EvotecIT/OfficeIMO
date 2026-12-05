@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>Paint-neutral named navigation destination retained by the shared render scene.</summary>
-public sealed class HtmlRenderNamedDestination : HtmlRenderVisual {
+internal sealed class HtmlRenderNamedDestination : HtmlRenderVisual {
     internal HtmlRenderNamedDestination(
         string name,
         double x,

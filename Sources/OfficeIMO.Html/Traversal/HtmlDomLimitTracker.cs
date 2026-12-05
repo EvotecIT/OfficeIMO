@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Tracks shared HTML DOM traversal node and depth limits for converter packages.
 /// </summary>
-public sealed class HtmlDomLimitTracker {
+internal sealed class HtmlDomLimitTracker {
     private readonly int? _maxHtmlNodes;
     private readonly int? _maxHtmlDepth;
     private int _nodes;

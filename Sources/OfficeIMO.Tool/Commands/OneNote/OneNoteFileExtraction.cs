@@ -127,7 +127,7 @@ internal sealed class OneNoteExtractionOutputException : IOException {
 /// <param name="ContentComplete">False when a notebook section could not be read, so files on its pages are missing.</param>
 /// <param name="Totals">Counts across all files.</param>
 /// <param name="Files">One entry per file found, in page order; identical payloads share one output name.</param>
-public sealed record OneNoteFileExtractionResultDto(string Schema, string Source, string Output, bool ContentComplete,
+internal sealed record OneNoteFileExtractionResultDto(string Schema, string Source, string Output, bool ContentComplete,
     OneNoteFileExtractionTotalsDto Totals, IReadOnlyList<OneNoteExtractedFileDto> Files);
 
 /// <summary>Counts for a OneNote file extraction.</summary>
@@ -136,7 +136,7 @@ public sealed record OneNoteFileExtractionResultDto(string Schema, string Source
 /// <param name="Skipped">Files that were not written; each has a skip reason.</param>
 /// <param name="UniqueFiles">Distinct output files.</param>
 /// <param name="UniqueBytes">Total size of the distinct output files.</param>
-public sealed record OneNoteFileExtractionTotalsDto(int Found, int Extracted, int Skipped, int UniqueFiles, long UniqueBytes);
+internal sealed record OneNoteFileExtractionTotalsDto(int Found, int Extracted, int Skipped, int UniqueFiles, long UniqueBytes);
 
 /// <summary>One file found in a OneNote page.</summary>
 /// <param name="Kind"><c>attachment</c>, <c>image</c> or <c>media</c>.</param>
@@ -150,7 +150,7 @@ public sealed record OneNoteFileExtractionTotalsDto(int Found, int Extracted, in
 /// <param name="SectionPath">Section-group and section path.</param>
 /// <param name="PageTitle">Title of the page holding the file.</param>
 /// <param name="SkipReason">Why the file was not written.</param>
-public sealed record OneNoteExtractedFileDto(string Kind, string? FileName, string? SourcePath, string? MediaType, long? Length,
+internal sealed record OneNoteExtractedFileDto(string Kind, string? FileName, string? SourcePath, string? MediaType, long? Length,
     string? Sha256, string? OutputName, string? OutputPath, string SectionPath, string PageTitle, string? SkipReason);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

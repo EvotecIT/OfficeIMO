@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Converts resource manifests into grouped dependency plans for adapters and reports.
 /// </summary>
-public static class HtmlResourceDependencyPlanner {
+internal static class HtmlResourceDependencyPlanner {
     /// <summary>
     /// Creates a dependency plan from a resource manifest.
     /// </summary>

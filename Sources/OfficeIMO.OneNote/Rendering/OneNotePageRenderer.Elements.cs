@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OneNote;
 
-public static partial class OneNotePageRenderer {
+internal static partial class OneNotePageRenderer {
     private sealed class ImageRenderData {
         internal ImageRenderData(OfficeImageInfo? info) {
             Info = info;

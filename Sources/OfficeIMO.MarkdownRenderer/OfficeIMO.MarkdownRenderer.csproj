@@ -40,4 +40,8 @@
     <Using Include="System.Text" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.MarkdownRenderer.IntelligenceX" />
+    <InternalsVisibleTo Include="OfficeIMO.Markdown.Tests" />
+  </ItemGroup>
 </Project>

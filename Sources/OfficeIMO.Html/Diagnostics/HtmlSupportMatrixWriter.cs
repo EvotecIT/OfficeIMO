@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Html;
 
 /// <summary>Generates a support matrix from shared profile, target, renderer, and diagnostic contracts.</summary>
-public static class HtmlSupportMatrixWriter {
+internal static class HtmlSupportMatrixWriter {
     /// <summary>Generates deterministic Markdown describing the current executable compatibility contracts.</summary>
     public static string ToMarkdown() {
         IReadOnlyList<string> validationErrors = HtmlRenderCapabilityCatalog.Validate();

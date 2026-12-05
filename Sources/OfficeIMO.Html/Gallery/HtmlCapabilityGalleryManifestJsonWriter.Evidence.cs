@@ -1,6 +1,6 @@
 namespace OfficeIMO.Html;
 
-public static partial class HtmlCapabilityGalleryManifestJsonWriter {
+internal static partial class HtmlCapabilityGalleryManifestJsonWriter {
     private static void AppendArtifactEvidence(StringBuilder builder, HtmlCapabilityGalleryArtifactEvidence? evidence) {
         if (evidence == null) {
             AppendNullProperty(builder, 3, "evidence");

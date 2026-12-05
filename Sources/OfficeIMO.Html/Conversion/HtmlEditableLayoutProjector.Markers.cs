@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlEditableLayoutProjector {
+internal static partial class HtmlEditableLayoutProjector {
     private static readonly ConditionalWeakTable<IElement, EditableLayoutMarker> EditableLayoutMarkers = new();
 
     internal static void SetRegionSourceKey(IElement element, string sourceKey) =>

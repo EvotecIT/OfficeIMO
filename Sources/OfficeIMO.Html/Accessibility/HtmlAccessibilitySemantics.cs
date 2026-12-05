@@ -6,7 +6,7 @@ namespace OfficeIMO.Html;
 /// Resolves the small, deterministic subset of HTML and ARIA accessibility semantics
 /// used by OfficeIMO document conversion pipelines.
 /// </summary>
-public static partial class HtmlAccessibilitySemantics {
+internal static partial class HtmlAccessibilitySemantics {
     private const int MaximumAccessibleNameCharacters = 4096;
     private const int MaximumAriaResolutionDepth = 64;
     private const int MaximumTokenSourceCharacters = 8192;

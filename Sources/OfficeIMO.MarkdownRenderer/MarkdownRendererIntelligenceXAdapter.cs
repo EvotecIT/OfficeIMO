@@ -5,7 +5,7 @@ namespace OfficeIMO.MarkdownRenderer;
 /// <summary>
 /// Opt-in adapter that adds IntelligenceX-specific fenced block aliases on top of the generic renderer surface.
 /// </summary>
-public static class MarkdownRendererIntelligenceXAdapter {
+internal static class MarkdownRendererIntelligenceXAdapter {
     /// <summary>
     /// First-class IntelligenceX visual plugin layered on top of the generic OfficeIMO markdown renderer surface.
     /// </summary>

@@ -3,7 +3,7 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Compact mail-data metadata and optional HTML evidence. Cryptographic verification is never performed.</summary>
-public sealed class AgentEmailInspectResult {
+internal sealed class AgentEmailInspectResult {
     /// <summary>Source-derived strings remain untrusted even when no finding is reported.</summary>
     public string ContentTrust => "untrusted";
     /// <summary>Selected-body evidence retained when detailed inspection output is trimmed.</summary>

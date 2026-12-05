@@ -3,7 +3,7 @@ using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlEditableLayoutProjector {
+internal static partial class HtmlEditableLayoutProjector {
     private static IReadOnlyList<double> CreateForcedPageBreakBoundaries(
         IReadOnlyList<IElement> elements,
         IReadOnlyDictionary<IElement, HtmlComputedStyle> styles) {

@@ -59,7 +59,7 @@ public sealed class AsciiDocAttributeSubstitutionResult {
 }
 
 /// <summary>Deterministic, bounded document attribute substitution.</summary>
-public static class AsciiDocAttributeSubstitutor {
+internal static class AsciiDocAttributeSubstitutor {
     /// <summary>Substitutes <c>{name}</c> references using explicit attributes.</summary>
     public static AsciiDocAttributeSubstitutionResult Substitute(
         string value,

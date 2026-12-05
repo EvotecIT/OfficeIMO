@@ -3,7 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Projects typed OneNote pages into the shared dependency-free Drawing scene.</summary>
-public static partial class OneNotePageRenderer {
+internal static partial class OneNotePageRenderer {
     /// <summary>Number of typographic points represented by one native OneNote half-inch unit.</summary>
     public const double PointsPerHalfInch = 36D;
 

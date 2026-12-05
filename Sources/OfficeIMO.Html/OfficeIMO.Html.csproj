@@ -69,6 +69,10 @@
     <InternalsVisibleTo Include="OfficeIMO.Reader.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Html" />
+    <InternalsVisibleTo Include="OfficeIMO.Chm.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Import" />
+    <InternalsVisibleTo Include="OfficeIMO.Markdown.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Shared.Tests" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,7 +4,7 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.Tool.Commands.Reader;
 
 /// <summary>Completeness evidence reported by the adapter for the selected projection.</summary>
-public sealed class ReaderToolExtraction {
+internal sealed class ReaderToolExtraction {
     /// <summary>Either read, partial, or needs-ocr. Read describes the selected projection.</summary>
     public string Status { get; init; } = "read";
     public int DiagnosticCount { get; init; }

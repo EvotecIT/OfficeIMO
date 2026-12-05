@@ -145,5 +145,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Import" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Markdown" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.IWork" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
   </ItemGroup>
 </Project>

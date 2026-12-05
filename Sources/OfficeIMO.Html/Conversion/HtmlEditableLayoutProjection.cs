@@ -113,7 +113,7 @@ internal readonly struct HtmlEditableLayoutPicture {
 }
 
 /// <summary>Creates one shared editable-layout plan for DOCX, RTF, XLSX, and PPTX adapters.</summary>
-public static partial class HtmlEditableLayoutProjector {
+internal static partial class HtmlEditableLayoutProjector {
     private const string ImageSourcePrefix = "img[officeimo-layout-image=";
     private static readonly HashSet<string> SemanticRichElementNames = new(StringComparer.OrdinalIgnoreCase) {
         "a", "abbr", "audio", "b", "big", "blockquote", "br", "button", "canvas", "center", "cite", "code", "dd", "del",

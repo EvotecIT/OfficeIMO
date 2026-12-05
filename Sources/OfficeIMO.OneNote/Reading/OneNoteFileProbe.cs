@@ -3,7 +3,7 @@ namespace OfficeIMO.OneNote;
 /// <summary>
 /// Performs bounded physical-header inspection for OneNote files.
 /// </summary>
-public static class OneNoteFileProbe {
+internal static class OneNoteFileProbe {
     /// <summary>Reads a OneNote header from a file path.</summary>
     public static OneNoteFileHeader ReadHeader(string path, OneNoteLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);

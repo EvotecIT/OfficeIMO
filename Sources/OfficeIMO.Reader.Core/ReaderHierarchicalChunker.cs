@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace OfficeIMO.Reader;
 
 /// <summary>Creates bounded token-aware chunks and a document/container/heading hierarchy.</summary>
-public static partial class ReaderHierarchicalChunker {
+internal static partial class ReaderHierarchicalChunker {
     private const int PageIndexInspectionMultiplier = 16;
     private static readonly ConditionalWeakTable<ReaderChunk, FallbackHeadingIdentityPath> FallbackHeadingIdentities =
         new ConditionalWeakTable<ReaderChunk, FallbackHeadingIdentityPath>();

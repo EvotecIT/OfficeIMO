@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Positioned vector shape produced by HTML paint preparation.
 /// </summary>
-public sealed class HtmlRenderShape : HtmlRenderVisual {
+internal sealed class HtmlRenderShape : HtmlRenderVisual {
     private readonly OfficeShape _shape;
 
     internal HtmlRenderShape(OfficeShape shape, double x, double y, int paintOrder, string? linkUri = null, string? source = null, double? layoutY = null, double? layoutHeight = null, bool isAtomicReplacedPlaceholder = false, bool canExtendFragmentBackground = false, bool isCollapsedTableBorder = false, double? collapsedBorderBoundaryY = null, HtmlRenderBorderEdges? fragmentSideBorders = null, bool canExtendFragmentColumnRule = false)

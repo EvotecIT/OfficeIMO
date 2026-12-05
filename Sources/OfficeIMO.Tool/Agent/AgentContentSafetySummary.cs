@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Stable advisory evidence retained even when diagnostic samples are removed for the output budget.</summary>
-public sealed class AgentContentSafetySummary {
+internal sealed class AgentContentSafetySummary {
     /// <summary>NotInspected, Completed or Partial. These describe bounded email-body inspection, never a safety verdict.</summary>
     public string Status { get; set; } = "NotInspected";
     /// <summary>Whether instruction-like language was observed.</summary>

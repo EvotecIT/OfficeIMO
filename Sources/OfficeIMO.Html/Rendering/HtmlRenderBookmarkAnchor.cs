@@ -1,7 +1,7 @@
 namespace OfficeIMO.Html;
 
 /// <summary>Paint-neutral navigation anchor retained for elements without searchable text visuals.</summary>
-public sealed class HtmlRenderBookmarkAnchor : HtmlRenderVisual {
+internal sealed class HtmlRenderBookmarkAnchor : HtmlRenderVisual {
     internal HtmlRenderBookmarkAnchor(
         int semanticNodeId,
         string text,

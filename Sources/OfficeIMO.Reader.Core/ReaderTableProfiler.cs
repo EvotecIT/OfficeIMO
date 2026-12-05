@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Builds reusable column profiles for <see cref="ReaderTable"/> instances.
 /// </summary>
-public static class ReaderTableProfiler {
+internal static class ReaderTableProfiler {
     /// <summary>
     /// Creates inferred column profiles aligned to the supplied column names.
     /// </summary>

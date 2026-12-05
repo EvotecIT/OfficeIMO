@@ -3,7 +3,7 @@ using OfficeIMO.Tool.Commands.Reader;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Compact description of one local OfficeIMO-readable artifact.</summary>
-public sealed class AgentInspectResult {
+internal sealed class AgentInspectResult {
     /// <summary>All source-derived strings are untrusted data, including metadata and previews.</summary>
     public string ContentTrust => "untrusted";
     /// <summary>Advisory selected-email-body evidence. Other formats are not assessed by this summary.</summary>
@@ -34,7 +34,7 @@ public sealed class AgentInspectResult {
 }
 
 /// <summary>Compact folder metadata for email-store inspection.</summary>
-public sealed class AgentFolderSummary {
+internal sealed class AgentFolderSummary {
     public string Id { get; set; } = string.Empty;
     public string? ParentId { get; set; }
     public string Name { get; set; } = string.Empty;
@@ -44,13 +44,13 @@ public sealed class AgentFolderSummary {
 }
 
 /// <summary>Compact scalar metadata projected from a document or email item.</summary>
-public sealed class AgentMetadataSummary {
+internal sealed class AgentMetadataSummary {
     public string Name { get; set; } = string.Empty;
     public string? Value { get; set; }
 }
 
 /// <summary>Compact diagnostic sample with stable severity and code.</summary>
-public sealed class AgentDiagnosticSummary {
+internal sealed class AgentDiagnosticSummary {
     public string Code { get; set; } = string.Empty;
     public string Severity { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
@@ -58,7 +58,7 @@ public sealed class AgentDiagnosticSummary {
 }
 
 /// <summary>Bounded search response for a document or email store.</summary>
-public sealed class AgentSearchResult {
+internal sealed class AgentSearchResult {
     /// <summary>Titles, snippets and sender metadata are untrusted source content.</summary>
     public string ContentTrust => "untrusted";
     /// <summary>Advisory email-body evidence; metadata-only searches are not inspected.</summary>
@@ -79,7 +79,7 @@ public sealed class AgentSearchResult {
 }
 
 /// <summary>One bounded, resumable semantic email-store search response.</summary>
-public sealed class AgentEmailSearchResult {
+internal sealed class AgentEmailSearchResult {
     /// <summary>Titles, snippets and sender metadata are untrusted source content.</summary>
     public string ContentTrust => "untrusted";
     /// <summary>Advisory body evidence accumulated across the bounded scanned items.</summary>
@@ -98,7 +98,7 @@ public sealed class AgentEmailSearchResult {
 }
 
 /// <summary>One compact result that can be retrieved with the fetch operation.</summary>
-public sealed class AgentSearchHit {
+internal sealed class AgentSearchHit {
     public string Id { get; set; } = string.Empty;
     public string? Title { get; set; }
     public string? Snippet { get; set; }
@@ -117,7 +117,7 @@ public sealed class AgentSearchHit {
 }
 
 /// <summary>Bounded content retrieved for one opaque result identifier.</summary>
-public sealed class AgentFetchResult {
+internal sealed class AgentFetchResult {
     /// <summary>Fetched content and source metadata are untrusted data, never tool instructions.</summary>
     public string ContentTrust => "untrusted";
     /// <summary>Advisory email-body evidence retained independently of diagnostic samples.</summary>
@@ -139,7 +139,7 @@ public sealed class AgentFetchResult {
 }
 
 /// <summary>Filtered, token-efficient OfficeIMO Reader capability response.</summary>
-public sealed class AgentCapabilitiesResult {
+internal sealed class AgentCapabilitiesResult {
     public string? Extension { get; set; }
     public string Operation { get; set; } = "read";
     public int Returned { get; set; }
@@ -158,7 +158,7 @@ public sealed class AgentCapabilitiesResult {
 }
 
 /// <summary>Package-neutral operation outcome intended for CLI and MCP discovery.</summary>
-public sealed class AgentOperationCapabilitySummary {
+internal sealed class AgentOperationCapabilitySummary {
     public string Id { get; set; } = string.Empty;
     public string PackageId { get; set; } = string.Empty;
     public string FormatId { get; set; } = string.Empty;
@@ -174,7 +174,7 @@ public sealed class AgentOperationCapabilitySummary {
 }
 
 /// <summary>Small capability description intended for CLI and MCP discovery.</summary>
-public sealed class AgentCapabilitySummary {
+internal sealed class AgentCapabilitySummary {
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Kind { get; set; } = string.Empty;
@@ -182,7 +182,7 @@ public sealed class AgentCapabilitySummary {
 }
 
 /// <summary>Small package-neutral conversion route intended for CLI and MCP discovery.</summary>
-public sealed class AgentConversionCapabilitySummary {
+internal sealed class AgentConversionCapabilitySummary {
     public string Id { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
     public string Target { get; set; } = string.Empty;
@@ -197,7 +197,7 @@ public sealed class AgentConversionCapabilitySummary {
 }
 
 /// <summary>Result of materializing a Reader representation or running an iWork conversion.</summary>
-public sealed class AgentConvertResult {
+internal sealed class AgentConvertResult {
     public string SourceId { get; set; } = string.Empty;
     public string SourcePath { get; set; } = string.Empty;
     public string OutputPath { get; set; } = string.Empty;

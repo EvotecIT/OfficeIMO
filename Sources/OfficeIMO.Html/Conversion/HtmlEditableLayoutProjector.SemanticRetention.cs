@@ -3,7 +3,7 @@ using AngleSharp.Html.Dom;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlEditableLayoutProjector {
+internal static partial class HtmlEditableLayoutProjector {
     private static readonly string[] NonNativeInsetPlacementProperties = {
         "left", "right", "top", "bottom", "inset",
         "inset-inline", "inset-inline-start", "inset-inline-end",

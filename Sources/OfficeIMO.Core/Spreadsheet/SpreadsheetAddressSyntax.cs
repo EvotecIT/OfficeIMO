@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Spreadsheet;
 
 /// <summary>Identifies the address grammar used by a spreadsheet reference.</summary>
-public enum SpreadsheetAddressDialect {
+internal enum SpreadsheetAddressDialect {
     /// <summary>Excel A1 notation, for example <c>'Data'!$A$1:$B$2</c>.</summary>
     ExcelA1 = 0,
 
@@ -19,7 +19,7 @@ public enum SpreadsheetAddressDialect {
 }
 
 /// <summary>One parsed spreadsheet cell, whole-row, or whole-column reference endpoint.</summary>
-public sealed class SpreadsheetCellReference {
+internal sealed class SpreadsheetCellReference {
     internal SpreadsheetCellReference(
         string? sheetName,
         bool isSheetAbsolute,
@@ -67,7 +67,7 @@ public sealed class SpreadsheetCellReference {
 /// Immutable, typed spreadsheet address syntax. The parser understands quoting, absolute markers,
 /// whole-row and whole-column ranges without splitting semantic text on punctuation.
 /// </summary>
-public sealed class SpreadsheetRangeReference {
+internal sealed class SpreadsheetRangeReference {
     private SpreadsheetRangeReference(SpreadsheetCellReference start, SpreadsheetCellReference? end) {
         Start = start;
         End = end;

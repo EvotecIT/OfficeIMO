@@ -2,7 +2,7 @@ using AngleSharp.Dom;
 
 namespace OfficeIMO.Html;
 
-public static partial class HtmlAccessibilitySemantics {
+internal static partial class HtmlAccessibilitySemantics {
     /// <summary>Checks an owned element's ARIA role tokens.</summary>
     public static bool HasRole(Dom.HtmlElement? element, string role) => HasRole((IElement)NativeDomBridge.GetNativeOrNull(element)!, role);
     /// <summary>Checks an owned element's EPUB semantic type tokens.</summary>

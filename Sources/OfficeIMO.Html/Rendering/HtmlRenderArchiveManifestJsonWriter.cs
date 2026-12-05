@@ -4,7 +4,7 @@ using System.Text;
 namespace OfficeIMO.Html;
 
 /// <summary>Dependency-free deterministic JSON writer for HTML render archive manifests.</summary>
-public static class HtmlRenderArchiveManifestJsonWriter {
+internal static class HtmlRenderArchiveManifestJsonWriter {
     /// <summary>Serializes a typed archive manifest with stable ordering.</summary>
     public static string ToJson(HtmlRenderArchiveManifest manifest) {
         ArgumentNullException.ThrowIfNull(manifest);

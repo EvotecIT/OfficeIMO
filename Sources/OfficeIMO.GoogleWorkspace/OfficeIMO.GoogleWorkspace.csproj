@@ -51,4 +51,8 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
         <Reference Include="System.Net.Http" />
     </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="OfficeIMO.Excel.GoogleSheets" />
+        <InternalsVisibleTo Include="OfficeIMO.Word.GoogleDocs" />
+    </ItemGroup>
 </Project>

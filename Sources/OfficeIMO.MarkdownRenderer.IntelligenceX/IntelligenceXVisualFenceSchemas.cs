@@ -5,7 +5,7 @@ namespace OfficeIMO.MarkdownRenderer.IntelligenceX;
 /// <summary>
 /// IntelligenceX fence option schemas layered on top of the generic renderer contract.
 /// </summary>
-public static class IntelligenceXVisualFenceSchemas {
+internal static class IntelligenceXVisualFenceSchemas {
     /// <summary>
     /// Shared IntelligenceX visual option schema for chart, network, and dataview fences.
     /// </summary>

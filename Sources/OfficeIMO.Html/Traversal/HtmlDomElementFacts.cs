@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Shared HTML element facts used by OfficeIMO converters that walk AngleSharp DOM nodes.
 /// </summary>
-public static class HtmlDomElementFacts {
+internal static class HtmlDomElementFacts {
     /// <summary>
     /// Returns whether the specified HTML local name is a void element that cannot have an end tag.
     /// </summary>

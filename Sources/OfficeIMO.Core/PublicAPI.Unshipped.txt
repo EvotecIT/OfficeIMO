@@ -136,7 +136,6 @@ OfficeIMO.Diff.OfficeTextTokenKind.Line = 3 -> OfficeIMO.Diff.OfficeTextTokenKin
 OfficeIMO.Diff.OfficeTextTokenKind.Punctuation = 2 -> OfficeIMO.Diff.OfficeTextTokenKind
 OfficeIMO.Diff.OfficeTextTokenKind.Whitespace = 1 -> OfficeIMO.Diff.OfficeTextTokenKind
 OfficeIMO.Diff.OfficeTextTokenKind.Word = 0 -> OfficeIMO.Diff.OfficeTextTokenKind
-OfficeIMO.Diff.OfficeTextTokenizer
 OfficeIMO.Diff.OfficeUnifiedDiff
 override OfficeIMO.Diff.OfficeDiffEdit.Equals(object? obj) -> bool
 override OfficeIMO.Diff.OfficeDiffEdit.GetHashCode() -> int
@@ -151,9 +150,6 @@ static OfficeIMO.Diff.OfficeDiff.CompareLines(string? oldText, string? newText, 
 static OfficeIMO.Diff.OfficeDiff.CompareTokens(System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>! oldTokens, System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>! newTokens, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
 static OfficeIMO.Diff.OfficeDiff.CompareWords(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>!
 static OfficeIMO.Diff.OfficeDiffHtmlReport.SideBySide(string? oldText, string? newText, OfficeIMO.Diff.OfficeDiffHtmlOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-static OfficeIMO.Diff.OfficeTextTokenizer.Characters(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
-static OfficeIMO.Diff.OfficeTextTokenizer.Lines(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
-static OfficeIMO.Diff.OfficeTextTokenizer.Words(string? text) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Diff.OfficeTextToken>!
 static OfficeIMO.Diff.OfficeUnifiedDiff.Create(string? oldText, string? newText, string! oldName = "a", string! newName = "b", int contextLines = 3, OfficeIMO.Diff.OfficeDiffOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 static OfficeIMO.Diff.OfficeUnifiedDiff.Format(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeTextToken>! lineDiff, string! oldName = "a", string! newName = "b", int contextLines = 3) -> string!
 OfficeIMO.Json.JsonData
@@ -1210,3 +1206,118 @@ const OfficeIMO.OfficeDiagnosticCodes.EmbeddedObjectsOmitted = "embedded-objects
 const OfficeIMO.OfficeDiagnosticCodes.FormControlsOmitted = "form-controls-omitted" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.SparklinesOmitted = "sparklines-omitted" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.MediaOmitted = "media-omitted" -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetAddressDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetAddressDialect.ExcelA1 = 0 -> OfficeIMO.Spreadsheet.SpreadsheetAddressDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetAddressDialect.OpenDocument = 1 -> OfficeIMO.Spreadsheet.SpreadsheetAddressDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetAddressDialect.UnboundedA1 = 2 -> OfficeIMO.Spreadsheet.SpreadsheetAddressDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.Column.get -> int?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.IsCell.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.IsColumnAbsolute.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.IsRowAbsolute.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.IsSheetAbsolute.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.Row.get -> long?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetCellReference.SheetName.get -> string?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic.Length.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic.Position.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic.Severity.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity.Error = 1 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity.Warning = 0 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnosticSeverity
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect.ExcelA1 = 0 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect.OpenFormula = 1 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind.FunctionCall = 1 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind.InlineArray = 3 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind.ParenthesizedExpression = 2 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind.Root = 0 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind.Token = 4 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode!>!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Kind.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Name.get -> string?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Position.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Reference.get -> OfficeIMO.Spreadsheet.SpreadsheetRangeReference?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.Text.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode.TokenKind.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic!>!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.Dialect.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.IsValid.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.Root.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxNode!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.Text.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.TranslateTo(OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect targetDialect) -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.ArgumentSeparator = 8 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.ArrayColumnSeparator = 9 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.ArrayRowSeparator = 10 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.CloseDelimiter = 14 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.ErrorLiteral = 4 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Identifier = 5 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.IntersectionOperator = 12 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.NumberLiteral = 2 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.OpenDelimiter = 13 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Operator = 7 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Prefix = 0 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Reference = 6 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.StringLiteral = 3 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.UnionOperator = 11 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Unsupported = 15 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind.Whitespace = 1 -> OfficeIMO.Spreadsheet.SpreadsheetFormulaTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Spreadsheet.SpreadsheetFormulaDiagnostic!>!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.Formula.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.IsSuccessful.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.RequireFormula() -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.SourceDialect.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetFormulaTranslationResult.TargetDialect.get -> OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.CurrencySymbol.get -> string?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.DecimalPlaces.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.IsPercentage.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.IsValid.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.ScaleThousands.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.SectionCount.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.Text.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.Tokens.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken!>!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.UsesGrouping.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken.Kind.get -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken.LocaleCode.get -> string?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken.Position.get -> int
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken.Text.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatToken.Value.get -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.BracketedDirective = 8 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.Currency = 5 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.DateTimeSymbol = 6 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.DecimalSeparator = 1 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.GroupSeparator = 2 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.Literal = 7 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.Other = 11 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.Percent = 4 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.Placeholder = 0 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.ScalingSeparator = 3 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.SectionSeparator = 9 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind.TextPlaceholder = 10 -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatTokenKind
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.End.get -> OfficeIMO.Spreadsheet.SpreadsheetCellReference?
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.Format(OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect) -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.FormatBaseCell(OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect) -> string!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.IsRange.get -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.Start.get -> OfficeIMO.Spreadsheet.SpreadsheetCellReference!
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetRangeReference.TryFormat(OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect, out string! formatted) -> bool
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence
+*REMOVED*OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence.References.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Spreadsheet.SpreadsheetRangeReference!>!
+*REMOVED*override OfficeIMO.Spreadsheet.SpreadsheetRangeReference.ToString() -> string!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree.Parse(string! text, OfficeIMO.Spreadsheet.SpreadsheetFormulaDialect dialect) -> OfficeIMO.Spreadsheet.SpreadsheetFormulaSyntaxTree!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax.Parse(string! format) -> OfficeIMO.Spreadsheet.SpreadsheetNumberFormatSyntax!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetRangeReference.FromCell(int column, long row) -> OfficeIMO.Spreadsheet.SpreadsheetRangeReference!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetRangeReference.Parse(string! text, OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect) -> OfficeIMO.Spreadsheet.SpreadsheetRangeReference!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetRangeReference.TryParse(string? text, OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect, out OfficeIMO.Spreadsheet.SpreadsheetRangeReference? reference) -> bool
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence.Parse(string! text, OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect) -> OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence!
+*REMOVED*static OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence.TryParse(string? text, OfficeIMO.Spreadsheet.SpreadsheetAddressDialect dialect, out OfficeIMO.Spreadsheet.SpreadsheetReferenceSequence? sequence) -> bool

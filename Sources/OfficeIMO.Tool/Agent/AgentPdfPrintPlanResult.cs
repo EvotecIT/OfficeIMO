@@ -1,7 +1,7 @@
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Bounded geometry summary of a print plan; no printer queue is contacted.</summary>
-public sealed class AgentPdfPrintPlanResult {
+internal sealed class AgentPdfPrintPlanResult {
     public int SourcePageCount { get; set; }
     public int SelectedPageCount { get; set; }
     public int SheetCount { get; set; }

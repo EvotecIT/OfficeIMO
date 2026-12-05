@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.Spreadsheet;
 
 /// <summary>Identifies a supported spreadsheet formula grammar.</summary>
-public enum SpreadsheetFormulaDialect {
+internal enum SpreadsheetFormulaDialect {
     /// <summary>Excel invariant A1 formula syntax.</summary>
     ExcelA1,
 
@@ -12,7 +12,7 @@ public enum SpreadsheetFormulaDialect {
 }
 
 /// <summary>Identifies the structural role of a spreadsheet formula syntax node.</summary>
-public enum SpreadsheetFormulaSyntaxKind {
+internal enum SpreadsheetFormulaSyntaxKind {
     /// <summary>The complete formula.</summary>
     Root,
     /// <summary>A function call and its nested argument syntax.</summary>
@@ -26,7 +26,7 @@ public enum SpreadsheetFormulaSyntaxKind {
 }
 
 /// <summary>Identifies a lossless formula token's semantic role.</summary>
-public enum SpreadsheetFormulaTokenKind {
+internal enum SpreadsheetFormulaTokenKind {
     /// <summary>The dialect prefix, such as <c>=</c> or <c>of:=</c>.</summary>
     Prefix,
     /// <summary>Whitespace without operator semantics.</summary>
@@ -62,7 +62,7 @@ public enum SpreadsheetFormulaTokenKind {
 }
 
 /// <summary>Severity of a spreadsheet formula parse or translation diagnostic.</summary>
-public enum SpreadsheetFormulaDiagnosticSeverity {
+internal enum SpreadsheetFormulaDiagnosticSeverity {
     /// <summary>The formula remains translatable, but the caller should review the finding.</summary>
     Warning,
     /// <summary>The formula cannot be translated without risking invalid or changed semantics.</summary>
@@ -70,7 +70,7 @@ public enum SpreadsheetFormulaDiagnosticSeverity {
 }
 
 /// <summary>One structured formula parse or translation finding.</summary>
-public sealed class SpreadsheetFormulaDiagnostic {
+internal sealed class SpreadsheetFormulaDiagnostic {
     internal SpreadsheetFormulaDiagnostic(
         string code,
         SpreadsheetFormulaDiagnosticSeverity severity,
@@ -101,7 +101,7 @@ public sealed class SpreadsheetFormulaDiagnostic {
 }
 
 /// <summary>One immutable node in a lossless spreadsheet formula syntax tree.</summary>
-public sealed class SpreadsheetFormulaSyntaxNode {
+internal sealed class SpreadsheetFormulaSyntaxNode {
     private readonly ReadOnlyCollection<SpreadsheetFormulaSyntaxNode> _children;
 
     internal SpreadsheetFormulaSyntaxNode(
@@ -147,7 +147,7 @@ public sealed class SpreadsheetFormulaSyntaxNode {
 /// Lossless, nested syntax tree for Excel A1 or OpenFormula text. Parsing keeps literals and trivia
 /// while assigning separator and reference semantics from their structural context.
 /// </summary>
-public sealed class SpreadsheetFormulaSyntaxTree {
+internal sealed class SpreadsheetFormulaSyntaxTree {
     private readonly ReadOnlyCollection<SpreadsheetFormulaDiagnostic> _diagnostics;
 
     internal SpreadsheetFormulaSyntaxTree(
@@ -188,7 +188,7 @@ public sealed class SpreadsheetFormulaSyntaxTree {
 }
 
 /// <summary>Result of translating a typed spreadsheet formula syntax tree.</summary>
-public sealed class SpreadsheetFormulaTranslationResult {
+internal sealed class SpreadsheetFormulaTranslationResult {
     private readonly ReadOnlyCollection<SpreadsheetFormulaDiagnostic> _diagnostics;
 
     internal SpreadsheetFormulaTranslationResult(

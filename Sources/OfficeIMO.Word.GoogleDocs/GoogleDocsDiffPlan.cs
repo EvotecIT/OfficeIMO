@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.GoogleDocs {
     }
 
     /// <summary>Builds source fingerprints and compares them with native Google Docs content.</summary>
-    public static class GoogleDocsDiffPlanner {
+    internal static class GoogleDocsDiffPlanner {
         private const int CurrentHashFormatVersion = 1;
 
         /// <summary>Captures source content hashes and optional observed remote revisions.</summary>

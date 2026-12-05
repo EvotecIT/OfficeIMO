@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Writes deterministic JSON manifests for OfficeIMO HTML capability gallery runs.
 /// </summary>
-public static partial class HtmlCapabilityGalleryManifestJsonWriter {
+internal static partial class HtmlCapabilityGalleryManifestJsonWriter {
     private const string SchemaId = "officeimo.html.capability-gallery";
     private const string SchemaVersion = "1.1";
 
