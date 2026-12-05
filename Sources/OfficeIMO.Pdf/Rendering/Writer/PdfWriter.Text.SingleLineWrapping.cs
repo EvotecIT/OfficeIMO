@@ -87,6 +87,9 @@ internal static partial class PdfWriter {
         double spaceWidth = tokenCount > 1
             ? MeasureRichText(" ", font, namedFont, runFontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing)
             : 0D;
+        // The general wrapper drops a word's separator while the line's width is exactly zero, which only a space
+        // that adds nothing or pulls the line back (negative character spacing) can bring about; such runs take it.
+        if (tokenCount > 1 && !(spaceWidth > 0D)) return false;
         double currentMaxWidth = firstLineWidthPts ?? maxWidthPts;
         double tokenCapacity = Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance;
         var line = new RichLine(tokenCount);
