@@ -3,7 +3,7 @@ namespace OfficeIMO.Toml;
 /// <summary>
 /// Deep merge of an overlay document into a base document through the editing operations, so the base saves as a
 /// minimal diff. Tables merge key by key whatever their syntax, values are assigned (an equal value keeps the base
-/// text), arrays and arrays of tables follow <see cref="TomlMergeOptions.Arrays"/>, and new entries are copies of the
+/// text), arrays and arrays of tables follow <see cref="TomlMergeOptions.Lists"/>, and new entries are copies of the
 /// overlay's nodes. The overlay is only read.
 /// </summary>
 /// <remarks>
@@ -28,7 +28,7 @@ internal sealed class TomlMerge {
         _options = options ?? TomlMergeOptions.Default;
     }
 
-    public static TomlMergeReport Merge(TomlDocument target, TomlDocument overlay, TomlMergeOptions? options) {
+    public static OfficeEditReport Merge(TomlDocument target, TomlDocument overlay, TomlMergeOptions? options) {
         if (overlay is null) throw new ArgumentNullException(nameof(overlay));
         if (ReferenceEquals(target, overlay)) throw new ArgumentException("A document cannot be merged into itself.", nameof(overlay));
         var merge = new TomlMerge(target, options);
@@ -37,7 +37,7 @@ internal sealed class TomlMerge {
             TomlNode node = pending.Key;
             if ((node._state & TomlNodeState.Detached) == 0 && node.CanHaveComment()) node.SetComment(pending.Value);
         }
-        return new TomlMergeReport(merge._added, merge._replaced, merge._diagnostics);
+        return new OfficeEditReport(merge._added, merge._replaced, Array.Empty<string>(), merge._diagnostics);
     }
 
     /// <summary>
@@ -75,9 +75,9 @@ internal sealed class TomlMerge {
     }
 
     private void MergeArrays(TomlTable owner, string key, TomlNode current, TomlNode incoming, string path) {
-        TomlArrayMerge mode = _options.Arrays;
+        OfficeListMerge mode = _options.Lists;
         // An empty overlay array has nothing to match, so it replaces the base array as any other unkeyed array does.
-        if (mode.Mode == TomlArrayMergeMode.MergeByKey && ItemCount(incoming) > 0 && AllKeyed(incoming, mode.Key!)) {
+        if (mode.Mode == OfficeListMergeMode.MergeByKey && ItemCount(incoming) > 0 && AllKeyed(incoming, mode.Key!)) {
             int count = ItemCount(incoming);
             var matched = new HashSet<int>();
             for (int i = 0; i < count; i++) {
@@ -93,7 +93,7 @@ internal sealed class TomlMerge {
             }
             return;
         }
-        if (mode.Mode == TomlArrayMergeMode.Append) {
+        if (mode.Mode == OfficeListMergeMode.Append) {
             if (current is TomlTableArray && !AllTables(incoming)) {
                 Conflict(path, current, incoming);
                 owner.PutNode(key, Copy(incoming, owner.IsInlineScope()));

@@ -12,7 +12,7 @@ public class TomlMergeTests {
     public void LayeringAPyprojectChangesOnlyWhatTheOverlaySets() {
         const string Base = "# Project settings\n[project]\nname = \"demo\"\nversion = \"1.0.0\" # bumped by CI\ndependencies = [\n  \"httpx>=0.27\",\n  \"rich\",\n]\n\n[tool.ruff]\nline-length = 88\n";
         const string Overlay = "[project]\nversion = \"1.1.0\"\ndependencies = [\"httpx>=0.27\", \"rich>=13\"]\n\n[tool.ruff]\nline-length = 100\n\n[tool.ruff.lint]\nselect = [\"E\", \"F\"] # errors only\n";
-        (string saved, TomlMergeReport report) = Merge(Base, Overlay);
+        (string saved, OfficeEditReport report) = Merge(Base, Overlay);
 
         Assert.Equal("# Project settings\n[project]\nname = \"demo\"\nversion = \"1.1.0\" # bumped by CI\ndependencies = [\n  \"httpx>=0.27\",\n  \"rich>=13\",\n]\n\n[tool.ruff]\nline-length = 100\n\n[tool.ruff.lint]\nselect = [\"E\", \"F\"] # errors only\n", saved);
         Assert.Equal(new[] { "tool.ruff.lint" }, report.Added);
@@ -24,7 +24,7 @@ public class TomlMergeTests {
     public void MergeByKeyUpdatesMatchingLockFilePackagesAndAppendsNewOnes() {
         const string Base = "version = 1\n\n[[package]]\nname = \"anyio\"\nversion = \"4.3.0\"\n\n[[package]]\nname = \"idna\"\nversion = \"3.6\"\n";
         const string Overlay = "[[package]]\nname = \"idna\"\nversion = \"3.7\"\n\n[[package]]\nname = \"sniffio\"\nversion = \"1.3.1\"\n";
-        (string saved, TomlMergeReport report) = Merge(Base, Overlay, TomlArrayMerge.MergeByKey("name"));
+        (string saved, OfficeEditReport report) = Merge(Base, Overlay, OfficeListMerge.MergeByKey("name"));
 
         Assert.Equal("version = 1\n\n[[package]]\nname = \"anyio\"\nversion = \"4.3.0\"\n\n[[package]]\nname = \"idna\"\nversion = \"3.7\"\n\n[[package]]\nname = \"sniffio\"\nversion = \"1.3.1\"\n", saved);
         Assert.Equal(new[] { "package[2]" }, report.Added);
@@ -35,7 +35,7 @@ public class TomlMergeTests {
     public void MergeByKeyReplacesArraysWhoseItemsHaveNoKey() {
         const string Base = "[[package]]\nname = \"a\"\nfeatures = [\"std\"]\n";
         const string Overlay = "[[package]]\nname = \"a\"\nfeatures = [\"std\", \"serde\"]\n";
-        (string saved, _) = Merge(Base, Overlay, TomlArrayMerge.MergeByKey("name"));
+        (string saved, _) = Merge(Base, Overlay, OfficeListMerge.MergeByKey("name"));
         Assert.Equal("[[package]]\nname = \"a\"\nfeatures = [\"std\", \"serde\"]\n", saved);
     }
 
@@ -43,7 +43,7 @@ public class TomlMergeTests {
     [InlineData("p = [1]\n", "p = []\n")]
     [InlineData("[[p]]\nname = \"a\"\n", "p = []\n")]
     public void MergeByKeyReplacesWithAnEmptyOverlayArray(string baseText, string overlayText) {
-        (string saved, TomlMergeReport report) = Merge(baseText, overlayText, TomlArrayMerge.MergeByKey("name"));
+        (string saved, OfficeEditReport report) = Merge(baseText, overlayText, OfficeListMerge.MergeByKey("name"));
         Assert.Equal("p = []\n", saved);
         Assert.Equal(new[] { "p" }, report.Replaced);
     }
@@ -52,7 +52,7 @@ public class TomlMergeTests {
     public void AppendAddsOverlayItemsAfterTheBaseItems() {
         const string Base = "plugins = [\"a\"]\n\n[[server]]\nhost = \"one\"\n";
         const string Overlay = "plugins = [\"b\"]\n\n[[server]]\nhost = \"two\"\n";
-        (string saved, TomlMergeReport report) = Merge(Base, Overlay, TomlArrayMerge.Append);
+        (string saved, OfficeEditReport report) = Merge(Base, Overlay, OfficeListMerge.Append);
         Assert.Equal("plugins = [\"a\", \"b\"]\n\n[[server]]\nhost = \"one\"\n\n[[server]]\nhost = \"two\"\n", saved);
         Assert.Equal(new[] { "plugins[1]", "server[1]" }, report.Added);
     }
@@ -61,7 +61,7 @@ public class TomlMergeTests {
     public void AKindConflictKeepsTheOverlayValueAndIsReported() {
         const string Base = "title = \"x\"\nlog = \"info\" # level\n\n[server]\nport = 80\n";
         const string Overlay = "[log]\nlevel = \"debug\"\n\n[server]\nport = [80, 443]\n";
-        (string saved, TomlMergeReport report) = Merge(Base, Overlay);
+        (string saved, OfficeEditReport report) = Merge(Base, Overlay);
         Assert.Equal("title = \"x\"\n\n[server]\nport = [80, 443]\n\n[log]\nlevel = \"debug\"\n", saved);
         Assert.Equal(new[] { "log", "server.port" }, report.Replaced);
         Assert.Equal(new[] { OfficeDiagnosticCodes.TomlMergeKindConflict, OfficeDiagnosticCodes.TomlMergeKindConflict }, report.Diagnostics.Select(d => d.Code));
@@ -72,7 +72,7 @@ public class TomlMergeTests {
     public void OverlayTablesMergeIntoInlineTablesAsInlineSyntax() {
         const string Base = "[dependencies]\nserde = { version = \"1\" }\n";
         const string Overlay = "[dependencies.serde]\nfeatures = [\"derive\"]\n\n[[dependencies.serde.patch]]\nurl = \"x\"\n";
-        (string saved, TomlMergeReport report) = Merge(Base, Overlay);
+        (string saved, OfficeEditReport report) = Merge(Base, Overlay);
         Assert.Equal("[dependencies]\nserde = { version = \"1\", features = [\"derive\"], patch = [{ url = \"x\" }] }\n", saved);
         Assert.Equal(new[] { "dependencies.serde.features", "dependencies.serde.patch" }, report.Added);
     }
@@ -98,10 +98,10 @@ public class TomlMergeTests {
     [InlineData("x = [[1, 2], [3]]\n", "x = [[1, 9], { a = 1 }, \"s\"]\n")]
     [InlineData("a.x = 1\n", "b = 3\n[a.child]\ny = 2\n")]
     public void TheSavedTextReloadsToTheMergedData(string baseText, string overlayText) {
-        foreach (TomlArrayMerge mode in new[] { TomlArrayMerge.Replace, TomlArrayMerge.Append, TomlArrayMerge.MergeByKey("n") }) {
+        foreach (OfficeListMerge mode in new[] { OfficeListMerge.Replace, OfficeListMerge.Append, OfficeListMerge.MergeByKey("n") }) {
             using TomlDocument doc = TomlDocument.Parse(baseText);
             using TomlDocument overlay = TomlDocument.Parse(overlayText);
-            doc.Merge(overlay, new TomlMergeOptions { Arrays = mode });
+            doc.Merge(overlay, new TomlMergeOptions { Lists = mode });
             string saved = doc.ToString();
             using TomlDocument reloaded = TomlDocument.Parse(saved);
             AssertSameData(doc.Root, reloaded.Root, "$");
@@ -113,7 +113,7 @@ public class TomlMergeTests {
         foreach (TomlCorpusFile file in TomlCorpus.Load()) {
             using TomlDocument doc = TomlDocument.Load(new MemoryStream(file.Bytes));
             using TomlDocument overlay = TomlDocument.Load(new MemoryStream(file.Bytes));
-            TomlMergeReport report = doc.Merge(overlay, new TomlMergeOptions { Arrays = TomlArrayMerge.MergeByKey("name") });
+            OfficeEditReport report = doc.Merge(overlay, new TomlMergeOptions { Lists = OfficeListMerge.MergeByKey("name") });
             var output = new MemoryStream();
             doc.Save(output);
             Assert.True(file.Bytes.SequenceEqual(output.ToArray()), file.Path);
@@ -122,10 +122,10 @@ public class TomlMergeTests {
         }
     }
 
-    private static (string Saved, TomlMergeReport Report) Merge(string baseText, string overlayText, TomlArrayMerge? arrays = null) {
+    private static (string Saved, OfficeEditReport Report) Merge(string baseText, string overlayText, OfficeListMerge? arrays = null) {
         using TomlDocument doc = TomlDocument.Parse(baseText);
         using TomlDocument overlay = TomlDocument.Parse(overlayText);
-        TomlMergeReport report = doc.Merge(overlay, new TomlMergeOptions { Arrays = arrays ?? TomlArrayMerge.Replace });
+        OfficeEditReport report = doc.Merge(overlay, new TomlMergeOptions { Lists = arrays ?? OfficeListMerge.Replace });
         string saved = doc.ToString();
         using TomlDocument reloaded = TomlDocument.Parse(saved);
         AssertSameData(doc.Root, reloaded.Root, "$");

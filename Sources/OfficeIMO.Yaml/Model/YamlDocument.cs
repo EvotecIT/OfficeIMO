@@ -158,7 +158,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <summary>
     /// Deep-merges an overlay document into this one, document part by part in order, the way Helm combines values files.
     /// Mappings merge key by key; overlay scalars are assigned, so an equal value keeps this document's spelling;
-    /// sequences follow <see cref="YamlMergeOptions.Sequences"/>; new keys are appended with the overlay's comments in this
+    /// sequences follow <see cref="YamlMergeOptions.Lists"/>; new keys are appended with the overlay's comments in this
     /// document's layout. When a value changes kind (a mapping over a scalar, for example) the overlay wins and the
     /// conflict is reported. The overlay is not changed, and saving writes only what the merge touched.
     /// </summary>
@@ -174,14 +174,14 @@ public sealed partial class YamlDocument : IDisposable {
     /// <code>
     /// using var values = YamlDocument.Load("values.yaml");
     /// using var production = YamlDocument.Load("values.prod.yaml");
-    /// YamlMergeReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
+    /// OfficeEditReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
     /// values.Save("values.merged.yaml");
     /// </code>
     /// </example>
     /// <returns>The added, replaced and removed paths and the findings of the merge.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="overlay"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="overlay"/> is this document.</exception>
-    public YamlMergeReport Merge(YamlDocument overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
+    public OfficeEditReport Merge(YamlDocument overlay, YamlMergeOptions? options = null) => YamlMerge.Merge(this, overlay, options);
 
     /// <summary>
     /// Applies an RFC 6902 JSON Patch given as JSON (or YAML) text: an array of <c>add</c>, <c>remove</c>,
@@ -216,7 +216,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> is not valid JSON or YAML, or an object repeats a member name.</exception>
     /// <exception cref="OfficePatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
-    public YamlPatchReport ApplyJsonPatch(string patch) {
+    public OfficeEditReport ApplyJsonPatch(string patch) {
         using YamlDocument operations = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return YamlPatch.ApplyJsonPatch(this, operations);
     }
@@ -229,7 +229,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
     /// <exception cref="OfficePatchException">The patch is malformed or an operation fails; the document is unchanged.</exception>
-    public YamlPatchReport ApplyJsonPatch(YamlDocument patch) => YamlPatch.ApplyJsonPatch(this, patch);
+    public OfficeEditReport ApplyJsonPatch(YamlDocument patch) => YamlPatch.ApplyJsonPatch(this, patch);
 
     /// <summary>
     /// Applies an RFC 7386 JSON Merge Patch given as JSON (or YAML) text to the first document of the stream: an object
@@ -249,7 +249,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="YamlException"><paramref name="patch"/> is not valid JSON or YAML, or an object repeats a member name.</exception>
     /// <exception cref="OfficePatchException">The patch cannot be applied; the document is unchanged.</exception>
-    public YamlPatchReport ApplyMergePatch(string patch) {
+    public OfficeEditReport ApplyMergePatch(string patch) {
         using YamlDocument values = Parse(patch ?? throw new ArgumentNullException(nameof(patch)), YamlPatch.TextOptions);
         return YamlPatch.ApplyMergePatch(this, values);
     }
@@ -263,7 +263,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <exception cref="ArgumentNullException"><paramref name="patch"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="patch"/> is this document.</exception>
     /// <exception cref="OfficePatchException">The patch cannot be applied; the document is unchanged.</exception>
-    public YamlPatchReport ApplyMergePatch(YamlDocument patch) => YamlPatch.ApplyMergePatch(this, patch);
+    public OfficeEditReport ApplyMergePatch(YamlDocument patch) => YamlPatch.ApplyMergePatch(this, patch);
 
     /// <summary>
     /// Previews an RFC 6902 JSON Patch given as JSON or YAML text against the current first document, including pending

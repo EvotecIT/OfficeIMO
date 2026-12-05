@@ -254,8 +254,8 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 - `OfficeIMO.Word.WordDocument`
 - `OfficeIMO.Excel.ExcelDocument`
 - `OfficeIMO.Pdf.PdfMergeReport`
-- `OfficeIMO.Yaml.YamlMergeReport`
-- `OfficeIMO.Toml.TomlMergeReport`
+- `OfficeIMO.Yaml.OfficeEditReport`
+- `OfficeIMO.Toml.OfficeEditReport`
 
 ## RELATED LINKS
 

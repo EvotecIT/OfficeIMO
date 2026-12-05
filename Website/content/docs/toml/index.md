@@ -111,8 +111,8 @@ using OfficeIMO.Toml;
 
 using var config = TomlDocument.Load("pyproject.toml");
 using var local = TomlDocument.Load("pyproject.local.toml");
-TomlMergeReport report = config.Merge(local, new TomlMergeOptions {
-    Arrays = TomlArrayMerge.MergeByKey("name")
+OfficeEditReport report = config.Merge(local, new TomlMergeOptions {
+    Lists = OfficeListMerge.MergeByKey("name")
 });
 config.Save("pyproject.merged.toml");
 ```

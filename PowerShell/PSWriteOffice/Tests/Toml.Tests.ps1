@@ -137,12 +137,12 @@ Describe 'TOML document commands' {
         [IO.File]::ReadAllText($output) | Should -BeExactly (Join-TomlLines "`n" @('# shared settings', '[tool.ruff]', 'line-length = 100 # team default', 'exclude = ["build"]', '', '[tool.ruff.lint]', 'select = ["E"]'))
     }
 
-    It 'merges arrays of tables by key into a live document through the Arrays option' {
+    It 'merges arrays of tables by key into a live document through the Lists option' {
         $overlay = Join-Path $TestDrive 'plugins.local.toml'
         [IO.File]::WriteAllText($overlay, (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "2.0"', '', '[[plugin]]', 'name = "docs"', 'version = "1.0"')))
         $document = Open-OfficeToml -Text (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "1.0"'))
         try {
-            $report = Merge-OfficeDocument -Document $document -Path $overlay -Options @{ Arrays = @{ MergeByKey = 'name' } } -PassThruReport
+            $report = Merge-OfficeDocument -Document $document -Path $overlay -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport
             @($report.Replaced) | Should -Be @('plugin[0].version')
             @($report.Added) | Should -Be @('plugin[1]')
             $document.ToString() | Should -BeExactly (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "2.0"', '', '[[plugin]]', 'name = "docs"', 'version = "1.0"'))

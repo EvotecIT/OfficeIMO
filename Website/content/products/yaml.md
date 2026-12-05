@@ -37,7 +37,7 @@ Layer per-environment values over a base file. The result is a minimal diff of t
 ```csharp
 using var values = YamlDocument.Load("values.yaml");
 using var production = YamlDocument.Load("values.prod.yaml");
-YamlMergeReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
+OfficeEditReport report = values.Merge(production, new YamlMergeOptions { NullRemovesKey = true });
 values.Save("values.merged.yaml");
 ```
 

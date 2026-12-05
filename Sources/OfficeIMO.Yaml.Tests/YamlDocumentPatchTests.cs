@@ -191,7 +191,7 @@ public class YamlDocumentPatchTests {
             """;
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchReport report = document.ApplyJsonPatch("""
+        OfficeEditReport report = document.ApplyJsonPatch("""
             [
               { "op": "replace", "path": "/spec/replicas", "value": 3 },
               { "op": "remove", "path": "/metadata/labels/tier" },
@@ -235,7 +235,7 @@ public class YamlDocumentPatchTests {
         const string text = "old:\n  count: 0x1F # hex\n  keep: 1\nnew:\n  other: 2\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchReport report = document.ApplyJsonPatch("""[ { "op": "move", "from": "/old/count", "path": "/new/count" } ]""");
+        OfficeEditReport report = document.ApplyJsonPatch("""[ { "op": "move", "from": "/old/count", "path": "/new/count" } ]""");
 
         Assert.Equal("old:\n  keep: 1\nnew:\n  other: 2\n  count: 0x1F # hex\n", Save(document));
         Assert.Equal(new[] { "old.count" }, report.Removed);
@@ -262,7 +262,7 @@ public class YamlDocumentPatchTests {
     [Fact]
     public void TheEmptyPointerAddressesTheRoot() {
         using YamlDocument empty = YamlDocument.Create();
-        YamlPatchReport report = empty.ApplyJsonPatch("""[ { "op": "add", "path": "", "value": { "name": "web" } } ]""");
+        OfficeEditReport report = empty.ApplyJsonPatch("""[ { "op": "add", "path": "", "value": { "name": "web" } } ]""");
         Assert.Equal("name: web\n", Save(empty));
         Assert.Equal(new[] { "$" }, report.Added);
 
@@ -279,7 +279,7 @@ public class YamlDocumentPatchTests {
         const string text = "defaults: &defaults\n  retries: 3\njob: *defaults\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchReport report = document.ApplyJsonPatch("""[ { "op": "replace", "path": "/job/retries", "value": 5 } ]""");
+        OfficeEditReport report = document.ApplyJsonPatch("""[ { "op": "replace", "path": "/job/retries", "value": 5 } ]""");
 
         Assert.Equal("defaults: &defaults\n  retries: 5\njob: *defaults\n", Save(document));
         Assert.Equal(new[] { "defaults.retries" }, report.Replaced);
@@ -320,7 +320,7 @@ public class YamlDocumentPatchTests {
         const string text = "base: &b\n  settings:\n    retries: 3\njob:\n  <<: *b\nother:\n  <<: *b\n";
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchReport report = document.ApplyJsonPatch("""[ { "op": "replace", "path": "/job/settings/retries", "value": 5 } ]""");
+        OfficeEditReport report = document.ApplyJsonPatch("""[ { "op": "replace", "path": "/job/settings/retries", "value": 5 } ]""");
 
         using YamlDocument saved = YamlDocument.Parse(Save(document));
         Assert.Equal(5, saved.Select("job.settings.retries")!.GetValue<int>());
@@ -434,7 +434,7 @@ public class YamlDocumentPatchTests {
             """;
         using YamlDocument document = YamlDocument.Parse(text);
 
-        YamlPatchReport report = document.ApplyMergePatch("""{ "image": { "tag": "1.27" }, "resources": null, "podAnnotations": { "team": "web" }, "service": { "port": 80, "debug": null } }""");
+        OfficeEditReport report = document.ApplyMergePatch("""{ "image": { "tag": "1.27" }, "resources": null, "podAnnotations": { "team": "web" }, "service": { "port": 80, "debug": null } }""");
 
         Assert.Equal("""
             # Chart values.
@@ -468,7 +468,7 @@ public class YamlDocumentPatchTests {
         Assert.Contains("+" + updated, diff);
         Assert.Equal(text, Save(document));
 
-        YamlPatchReport report = merge ? document.ApplyMergePatch(mergePatch) : document.ApplyJsonPatch(jsonPatch);
+        OfficeEditReport report = merge ? document.ApplyMergePatch(mergePatch) : document.ApplyJsonPatch(jsonPatch);
         Assert.Equal(new[] { "n" }, report.Replaced);
         Assert.Equal(updated, Save(document));
     }
@@ -500,7 +500,7 @@ public class YamlDocumentPatchTests {
     [Fact]
     public void AnEmptyMergePatchChangesNothing() {
         using YamlDocument document = YamlDocument.Parse("name: web\n");
-        YamlPatchReport report = document.ApplyMergePatch("");
+        OfficeEditReport report = document.ApplyMergePatch("");
         Assert.Equal("name: web\n", Save(document));
         Assert.Empty(report.Added);
         Assert.Empty(report.Replaced);

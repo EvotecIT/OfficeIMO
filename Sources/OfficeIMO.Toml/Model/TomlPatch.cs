@@ -30,10 +30,10 @@ internal sealed class TomlPatch {
 
     // ------------------------------------------------------------------ entry points
 
-    public static TomlPatchReport ApplyJsonPatch(TomlDocument document, string patch) =>
+    public static OfficeEditReport ApplyJsonPatch(TomlDocument document, string patch) =>
         Atomically(document, PrepareJsonPatch(patch));
 
-    public static TomlPatchReport ApplyMergePatch(TomlDocument document, string patch) =>
+    public static OfficeEditReport ApplyMergePatch(TomlDocument document, string patch) =>
         Atomically(document, PrepareMergePatch(patch));
 
     public static string PreviewJsonPatch(TomlDocument document, string patch) =>
@@ -42,7 +42,7 @@ internal sealed class TomlPatch {
     public static string PreviewMergePatch(TomlDocument document, string patch) =>
         Preview(document, PrepareMergePatch(patch));
 
-    private static Func<TomlDocument, TomlPatchReport> PrepareJsonPatch(string patch) {
+    private static Func<TomlDocument, OfficeEditReport> PrepareJsonPatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         List<Operation> operations = ReadOperations(TomlPatchJson.Parse(patch));
         return target => {
@@ -52,7 +52,7 @@ internal sealed class TomlPatch {
         };
     }
 
-    private static Func<TomlDocument, TomlPatchReport> PrepareMergePatch(string patch) {
+    private static Func<TomlDocument, OfficeEditReport> PrepareMergePatch(string patch) {
         if (patch is null) throw new ArgumentNullException(nameof(patch));
         object? value = TomlPatchJson.Parse(patch);
         if (value is not OrderedDictionary members) {
@@ -70,12 +70,12 @@ internal sealed class TomlPatch {
     }
 
     /// <summary>Runs a patch on a copy of the document, then on the document, so a failure changes nothing.</summary>
-    private static TomlPatchReport Atomically(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
+    private static OfficeEditReport Atomically(TomlDocument document, Func<TomlDocument, OfficeEditReport> apply) {
         using (TomlDocument copy = LoadCopy(document, document.ToString())) apply(copy);
         return apply(document);
     }
 
-    private static string Preview(TomlDocument document, Func<TomlDocument, TomlPatchReport> apply) {
+    private static string Preview(TomlDocument document, Func<TomlDocument, OfficeEditReport> apply) {
         string before = document.ToString();
         using TomlDocument copy = LoadCopy(document, before);
         apply(copy);
@@ -107,7 +107,7 @@ internal sealed class TomlPatch {
         }
     }
 
-    private TomlPatchReport Report() => new TomlPatchReport(_added, _replaced, _removed, _diagnostics);
+    private OfficeEditReport Report() => new OfficeEditReport(_added, _replaced, _removed, _diagnostics);
 
     // ------------------------------------------------------------------ reading a JSON Patch
 
@@ -347,7 +347,7 @@ internal sealed class TomlPatch {
         foreach (DictionaryEntry member in patch) {
             if (member.Value is not null) Build(overlay.Root, (string)member.Key, WithoutNulls(member.Value, 0));
         }
-        TomlMergeReport merged = TomlMerge.Merge(_document, overlay, new TomlMergeOptions { MergePatch = true });
+        OfficeEditReport merged = TomlMerge.Merge(_document, overlay, new TomlMergeOptions { MergePatch = true });
         _added.AddRange(merged.Added);
         _replaced.AddRange(merged.Replaced);
         _diagnostics.AddRange(merged.Diagnostics);

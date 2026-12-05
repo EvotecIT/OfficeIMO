@@ -150,32 +150,19 @@ OfficeIMO.Yaml.YamlReader.Diagnostics.get -> System.Collections.Generic.IReadOnl
 OfficeIMO.Yaml.YamlReaderOptions.Strict.get -> bool
 OfficeIMO.Yaml.YamlReaderOptions.Strict.set -> void
 OfficeIMO.Yaml.YamlReader.Schema.get -> OfficeIMO.Yaml.YamlSchema
-OfficeIMO.Yaml.YamlDocument.Merge(OfficeIMO.Yaml.YamlDocument! overlay, OfficeIMO.Yaml.YamlMergeOptions? options = null) -> OfficeIMO.Yaml.YamlMergeReport!
-OfficeIMO.Yaml.YamlMapping.Merge(OfficeIMO.Yaml.YamlMapping! overlay, OfficeIMO.Yaml.YamlMergeOptions? options = null) -> OfficeIMO.Yaml.YamlMergeReport!
 OfficeIMO.Yaml.YamlMergeOptions
 OfficeIMO.Yaml.YamlMergeOptions.NullRemovesKey.get -> bool
 OfficeIMO.Yaml.YamlMergeOptions.NullRemovesKey.set -> void
-OfficeIMO.Yaml.YamlMergeOptions.Sequences.get -> OfficeIMO.Yaml.YamlSequenceMerge!
-OfficeIMO.Yaml.YamlMergeOptions.Sequences.set -> void
 OfficeIMO.Yaml.YamlMergeOptions.YamlMergeOptions() -> void
-OfficeIMO.Yaml.YamlMergeReport
-OfficeIMO.Yaml.YamlMergeReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Yaml.YamlMergeReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
-OfficeIMO.Yaml.YamlMergeReport.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Yaml.YamlMergeReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Yaml.YamlSequenceIndentation
 OfficeIMO.Yaml.YamlSequenceIndentation.Compact = 1 -> OfficeIMO.Yaml.YamlSequenceIndentation
 OfficeIMO.Yaml.YamlSequenceIndentation.Indented = 2 -> OfficeIMO.Yaml.YamlSequenceIndentation
 OfficeIMO.Yaml.YamlSequenceIndentation.Preserve = 0 -> OfficeIMO.Yaml.YamlSequenceIndentation
-OfficeIMO.Yaml.YamlSequenceMerge
 override OfficeIMO.Yaml.YamlLintFinding.ToString() -> string!
 static OfficeIMO.Yaml.YamlFormatter.Format(OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Yaml.YamlFormatOptions? options) -> string!
 static OfficeIMO.Yaml.YamlFormatter.Format(string! yaml, OfficeIMO.Yaml.YamlFormatOptions? options = null, OfficeIMO.Yaml.YamlLoadOptions? loadOptions = null) -> string!
 static OfficeIMO.Yaml.YamlLinter.Fix(string! yaml, OfficeIMO.Yaml.YamlLintOptions? options = null) -> OfficeIMO.Yaml.YamlLintFixResult!
 static OfficeIMO.Yaml.YamlLinter.Lint(string! yaml, OfficeIMO.Yaml.YamlLintOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Yaml.YamlLintFinding!>!
-static OfficeIMO.Yaml.YamlSequenceMerge.Append.get -> OfficeIMO.Yaml.YamlSequenceMerge!
-static OfficeIMO.Yaml.YamlSequenceMerge.MergeByKey(string! keyName) -> OfficeIMO.Yaml.YamlSequenceMerge!
-static OfficeIMO.Yaml.YamlSequenceMerge.Replace.get -> OfficeIMO.Yaml.YamlSequenceMerge!
 OfficeIMO.Yaml.IYamlTypeInfoResolver
 OfficeIMO.Yaml.IYamlTypeInfoResolver.GetTypeInfo(System.Type! type, OfficeIMO.Yaml.YamlSerializerOptions! options) -> OfficeIMO.Yaml.YamlTypeInfo?
 OfficeIMO.Yaml.YamlMetadataServices
@@ -332,19 +319,10 @@ OfficeIMO.Yaml.YamlQueryMatch
 OfficeIMO.Yaml.YamlQueryMatch.Node.get -> OfficeIMO.Yaml.YamlNode!
 OfficeIMO.Yaml.YamlQueryMatch.Path.get -> string!
 override OfficeIMO.Yaml.YamlQueryMatch.ToString() -> string!
-OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(OfficeIMO.Yaml.YamlDocument! patch) -> OfficeIMO.Yaml.YamlPatchReport!
-OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(string! patch) -> OfficeIMO.Yaml.YamlPatchReport!
-OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> OfficeIMO.Yaml.YamlPatchReport!
-OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(string! patch) -> OfficeIMO.Yaml.YamlPatchReport!
 OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(OfficeIMO.Yaml.YamlDocument! patch) -> string!
 OfficeIMO.Yaml.YamlDocument.PreviewJsonPatch(string! patch) -> string!
 OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> string!
 OfficeIMO.Yaml.YamlDocument.PreviewMergePatch(string! patch) -> string!
-OfficeIMO.Yaml.YamlPatchReport
-OfficeIMO.Yaml.YamlPatchReport.Added.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Yaml.YamlPatchReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
-OfficeIMO.Yaml.YamlPatchReport.Removed.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Yaml.YamlPatchReport.Replaced.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Yaml.YamlDocument.ToJsonData() -> OfficeIMO.Json.JsonData!
 OfficeIMO.Yaml.YamlDocument.Validate(OfficeIMO.Json.JsonSchema! schema) -> OfficeIMO.Json.JsonSchemaValidationResult!
 OfficeIMO.Yaml.YamlDocument.ValidateAll(OfficeIMO.Json.JsonSchema! schema, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Json.JsonSchemaValidationResult!>!
@@ -358,3 +336,11 @@ OfficeIMO.Yaml.YamlNode.End.get -> OfficeIMO.OfficeTextPosition
 OfficeIMO.Yaml.YamlNode.Start.get -> OfficeIMO.OfficeTextPosition
 OfficeIMO.Yaml.YamlReader.End.get -> OfficeIMO.OfficeTextPosition
 OfficeIMO.Yaml.YamlReader.Start.get -> OfficeIMO.OfficeTextPosition
+OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(OfficeIMO.Yaml.YamlDocument! patch) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlDocument.ApplyJsonPatch(string! patch) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(OfficeIMO.Yaml.YamlDocument! patch) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlDocument.ApplyMergePatch(string! patch) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlDocument.Merge(OfficeIMO.Yaml.YamlDocument! overlay, OfficeIMO.Yaml.YamlMergeOptions? options = null) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlMapping.Merge(OfficeIMO.Yaml.YamlMapping! overlay, OfficeIMO.Yaml.YamlMergeOptions? options = null) -> OfficeIMO.OfficeEditReport!
+OfficeIMO.Yaml.YamlMergeOptions.Lists.get -> OfficeIMO.OfficeListMerge!
+OfficeIMO.Yaml.YamlMergeOptions.Lists.set -> void
