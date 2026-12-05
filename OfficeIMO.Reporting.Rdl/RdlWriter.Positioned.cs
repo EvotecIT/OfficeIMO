@@ -141,7 +141,7 @@ internal sealed partial class RdlWriter {
         }
 
         if (firstPageRecord || lastPageRecord) {
-            RequirePageRecordLayout(section, pageBands, binding, headerCount, width, bodyCapacity);
+            RequirePageRecordLayout(section, pageBands, binding, width, bodyCapacity);
         }
         var physicalHeader = usePhysicalHeader
             ? WritePositionedPageBand("PageHeader", pageBands.Header, width, physicalHeaderHeight,
@@ -151,6 +151,8 @@ internal sealed partial class RdlWriter {
         var recordFooter = lastPageRecord
             ? WritePositionedPageBand("PageFooter", pageBands.Footer, width, footerHeight, binding, PositionedScope.PageLastRecord)
             : null;
+
+        AddPageRecordBandLosses(binding, usePhysicalHeader, headerCount, section.Items.Count);
 
         var prologue = WriteBandStack(pageBands.FirstPageHeader.Take(headerCount), width, binding, PositionedScope.Report);
         double headerHeight = pageBands.FirstPageHeader.Take(headerCount).Sum(BandHeight);
@@ -207,8 +209,22 @@ internal sealed partial class RdlWriter {
         }
     }
 
+    private void AddPageRecordBandLosses(PositionedBinding binding, bool physicalHeader, int titleCount, int bodyCount) {
+        const string location = "Crystal page bands";
+        if (physicalHeader && titleCount != 0) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_HEADER_ORDER", OfficeDiagnosticSeverity.Warning,
+                "The RDL report title follows the physical page header on the first page. Crystal prints it before the page header.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
+        if (binding.PageRecordFields.Count != 0 && (titleCount != 0 || bodyCount > 1)) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORD_REPORT_BANDS", OfficeDiagnosticSeverity.Warning,
+                "A page with only report-level bands has no RDL page-record source. Crystal can use the first selected or last placed record on such a page.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
+    }
+
     private static void RequirePageRecordLayout(ReportSection section, ReportPageBands bands, PositionedBinding binding,
-        int titleBandCount, double width, double bodyCapacity) {
+        double width, double bodyCapacity) {
         bool supportsDetails = section.Items[0] switch {
             ReportPositionedBandItem detail => SupportsPageRecordDetail(detail),
             ReportPositionedDetails multiple => multiple.Dataset == binding.Dataset.Name &&
@@ -217,16 +233,16 @@ internal sealed partial class RdlWriter {
         };
         if ((bands.HeaderRecordDataset is not null && (bands.HeaderRecordDataset != binding.Dataset.Name || bands.Header.Count == 0)) ||
             (bands.FooterRecordDataset is not null && (bands.FooterRecordDataset != binding.Dataset.Name || bands.Footer.Count == 0)) ||
-            bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { CanReserveHeight: true }) ||
-            titleBandCount != 0 || binding.GroupName is not null || section.Items.Count != 1 ||
+            bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { VisibilityDependsOnPage: false }) ||
+            binding.GroupName is not null ||
             !supportsDetails || width < 1) {
             string scope = bands.HeaderRecordDataset is not null ? "first record" : "last record";
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal page bands",
-                $"A Crystal page band that depends on the {scope} requires fixed page and detail bands that fit on an empty page, without report-level bands, groups or blank detail suppression.");
+                $"A Crystal page band that depends on the {scope} requires an ungrouped detail dataset, positioned page bands, and authored detail heights that fit on an empty RDL page.");
         }
 
         bool SupportsPageRecordDetail(ReportPositionedBandItem band) =>
-            band.DetailDataset == binding.Dataset.Name && !band.SuppressesIfBlank &&
+            band.DetailDataset == binding.Dataset.Name &&
             band.Rectangle.Height >= 1 && band.Rectangle.Height <= bodyCapacity;
     }
 
@@ -365,15 +381,27 @@ internal sealed partial class RdlWriter {
         double top = 0;
         foreach (var entry in bands) {
             _token.ThrowIfCancellationRequested();
-            var band = RequireBand(entry, scope);
+            string? blankField = FindPageBlankField(entry, binding, scope);
+            var band = RequireBand(entry, scope, mapsBlankPageSection: blankField is not null);
             double height = BandHeight(band);
-            if (IsPositionedPageScope(scope) && band.HasSectionSuppression) {
+            if (IsPositionedPageScope(scope) && (band.HasSectionSuppression || blankField is not null)) {
                 string name = AnonymousName("PageSection");
-                var visibility = WriteSectionVisibility(band, binding, scope, name);
-                items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), visibility,
-                    WriteOptionalReportItems(WriteBandItems(band, 0, width, binding, scope)), WriteBandBackground(band, scope),
-                    new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, height), name)));
-                if (MaySuppressSection(band)) {
+                var visibility = band.HasSectionSuppression ? WriteSectionVisibility(band, binding, scope, name) : null;
+                var background = WriteBandBackground(band, scope);
+                IReadOnlyList<XElement> children = WriteBandItems(band, 0, width, binding, scope);
+                if (blankField is not null) {
+                    var whenBlank = new XElement(_ns + "Visibility", new XElement(_ns + "Hidden",
+                        $"=System.String.IsNullOrEmpty(CStr({PositionedPageField(binding, blankField, scope)}))"));
+                    if (visibility is null) {
+                        visibility = whenBlank;
+                    } else {
+                        // Keep each physical visibility expression bound to a single ReportItems value.
+                        children = [PageSection(AnonymousName("BlankPageSection"), whenBlank, children, background, 0, 0)];
+                        background = null;
+                    }
+                }
+                items.Add(PageSection(name, visibility!, children, background, top, items.Count));
+                if (blankField is not null || MaySuppressSection(band)) {
                     _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_SECTION_HEIGHT", OfficeDiagnosticSeverity.Warning,
                         "A hidden Crystal page section collapses. The RDL page section reserves the authored height, so body placement and pagination can change.",
                         name, lossKind: OfficeConversionLossKind.Omission));
@@ -388,8 +416,30 @@ internal sealed partial class RdlWriter {
                 items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
             }
             top += height;
+
+            XElement PageSection(string name, XElement visibility, IReadOnlyList<XElement> children, XElement? background,
+                double sectionTop, int zIndex) => new(_ns + "Rectangle", new XAttribute("Name", name), visibility,
+                    WriteOptionalReportItems(children), background, new XElement(_ns + "ZIndex", zIndex),
+                    WriteRectangle(new ReportRectangle(0, sectionTop, width, height), name));
         }
         return items;
+    }
+
+    private static string? FindPageBlankField(ReportItem entry, PositionedBinding binding, PositionedScope scope) {
+        if (scope is not (PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord) ||
+            entry is not ReportPositionedBandItem { SuppressesIfBlank: true, Items.Count: 1 } band ||
+            band.Items[0] is not ReportTextItem { Runs.Count: 1, HasTextConditions: false, DisplayText: null,
+                HasOpaqueConditionalAppearance: false, CurrencyHighlights: null, SuppressZeroDisplay: false,
+                Appearance: { Frame: false, BackgroundRgb: null } } text || text.Decoration != default || text.FormatForRun(0).Pattern is not null) {
+            return null;
+        }
+        string? field = text.Runs[0].Definition switch {
+            ReportExpressionDefinition.Field direct => direct.Name,
+            ReportExpressionDefinition.FormulaField alias => alias.Name,
+            _ => null
+        };
+        return field is not null && binding.Dataset.FieldTypes?.TryGetValue(field, out Type? type) == true && type == typeof(string)
+            ? field : null;
     }
 
     private XElement? WriteBandBackground(ReportPositionedBandItem band, PositionedScope scope) {
@@ -406,7 +456,7 @@ internal sealed partial class RdlWriter {
         static string SectionColor(int rgb) => rgb < 0 ? "Nothing" : VbString(Color(rgb));
     }
 
-    private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
+    private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope, bool mapsBlankPageSection = false) {
         if (item is ReportPositionedBandItem pageBand &&
             (pageBand.PageBreakBefore != ReportPageBreak.None || pageBand.RestartPageNumberAfter)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
@@ -415,7 +465,8 @@ internal sealed partial class RdlWriter {
         if (item is not ReportPositionedBandItem band ||
             (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) && !IsPositionedPageScope(scope) && band.HasSectionSuppression) ||
             band.UsesLastRecord != (scope == PositionedScope.ReportLastRecord) ||
-            (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
+            (band.SuppressesIfBlank && !mapsBlankPageSection && !band.Items.Any(child => child is ReportFilledBox) &&
+                !band.Items.OfType<ReportTextItem>().Any(text =>
                 !text.HasTextConditions && text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||
             (scope != PositionedScope.Detail && band.DetailDataset is not null)) {

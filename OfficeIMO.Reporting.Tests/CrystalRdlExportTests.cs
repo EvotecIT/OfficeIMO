@@ -146,9 +146,9 @@ public sealed class CrystalRdlExportTests {
             section with { PageBands = bands with { FirstPageHeader = new[] { Band(new CrystalStaticExpression("Title")), header } } }
         }, report.DefaultCulture);
         byte[] existing = output.ToArray();
-        var unsupported = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(titled, output, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(unsupported.Report.Diagnostics,
-            item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" && item.Location == "Crystal page bands");
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(titled, output));
+        Assert.Contains(blocked.Report.Diagnostics,
+            item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_HEADER_ORDER" && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(existing, output.ToArray());
     }
 

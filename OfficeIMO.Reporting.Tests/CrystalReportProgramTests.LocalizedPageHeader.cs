@@ -120,8 +120,7 @@ public sealed partial class CrystalReportProgramTests {
 
         using var rdl = new MemoryStream();
         var loss = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
-        Assert.Contains(loss.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" &&
-            item.Message.IndexOf("first record", StringComparison.Ordinal) >= 0);
+        Assert.Contains(loss.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SECTION_VISIBILITY");
         Assert.Equal(0, rdl.Length);
 
         static IEnumerable<(string Text, double Top)> Text(ReportPage page) => page.Items.OfType<PlacedReportText>()

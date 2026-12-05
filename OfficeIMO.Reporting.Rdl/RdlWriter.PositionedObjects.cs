@@ -42,8 +42,15 @@ internal sealed partial class RdlWriter {
         if (text.DisplayText is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_DISPLAY_STRING", name, "The Crystal display formula has no qualified RDL translation.");
         }
-        if (text.Grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
-        _positionedConsumesContainerWhitespace |= text.Grows;
+        bool fixedPageText = text.Grows && IsPositionedPageScope(scope);
+        bool grows = text.Grows && !fixedPageText;
+        if (grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
+        _positionedConsumesContainerWhitespace |= grows;
+        if (fixedPageText) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_TEXT_GROWTH", OfficeDiagnosticSeverity.Warning,
+                "A physical RDL page band has fixed height. Growing Crystal text keeps its authored textbox size and can be clipped.",
+                name, lossKind: OfficeConversionLossKind.Omission));
+        }
         if (text.TruncateWrappedLines) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_FIXED_TEXT", OfficeDiagnosticSeverity.Information,
                 "The exported textbox has fixed height. Line wrapping and truncation depend on the RDL renderer.",
@@ -59,7 +66,7 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
-        var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, text.Grows)).ToArray();
+        var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, grows)).ToArray();
         var visibility = PositionedTextVisibility(text, values, binding, scope, name);
         string? zeroDisplayFormat = null;
         if (text.SuppressZeroDisplay) {
@@ -94,7 +101,7 @@ internal sealed partial class RdlWriter {
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
         var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
-            new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", text.Grows),
+            new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", grows),
             visibility, WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background),
             WriteRectangle(localBounds, name));
         if (visibility is null) return textbox;
