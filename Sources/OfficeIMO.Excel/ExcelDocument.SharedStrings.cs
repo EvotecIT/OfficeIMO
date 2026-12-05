@@ -43,7 +43,6 @@ namespace OfficeIMO.Excel {
             }
 
             SharedStringCache cache = SharedStringCache.Build(workbook, new ExcelReaderOptions());
-            cache.EnsureLoaded();
             Volatile.Write(ref _editableSharedStrings, new EditableSharedStrings(workbook, tree, tree?.Version ?? 0, cache));
             return cache;
         }
