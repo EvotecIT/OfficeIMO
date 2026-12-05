@@ -448,6 +448,31 @@ internal static partial class TableDetector {
 
     private static readonly object NoPositionedRow = new();
 
+    /// <summary>
+    /// The number of cells <see cref="CreatePositionedRow"/> forms from the line, or more than the column limit when
+    /// it reaches that limit before the line ends.
+    /// </summary>
+    private static int CountPositionedCells(TextLayoutEngine.TextLine line, bool useCompactGapThreshold) {
+        int cells = 0;
+        bool cellHasText = false;
+        for (int index = 0; index < line.Spans.Count; index++) {
+            PdfTextSpan span = line.Spans[index];
+            if (index > 0) {
+                PdfTextSpan previous = line.Spans[index - 1];
+                double gap = span.X - (previous.X + Math.Max(0D, previous.Advance));
+                if (gap > (useCompactGapThreshold
+                    ? GetCompactCellGapThreshold(previous, span)
+                    : GetCellGapThreshold(previous, span))) {
+                    cells++;
+                    cellHasText = false;
+                }
+            }
+            if (!string.IsNullOrEmpty(span.Text)) cellHasText = true;
+            if (cells == MaximumPositionedRecoveryColumns) return MaximumPositionedRecoveryColumns + 1;
+        }
+        return cellHasText ? cells + 1 : cells;
+    }
+
     private static PositionedRow? TryCreatePositionedRow(
         TextLayoutEngine.TextLine line,
         bool useCompactGapThreshold = false) {
@@ -464,7 +489,10 @@ internal static partial class TableDetector {
         TextLayoutEngine.TextLine line,
         bool useCompactGapThreshold) {
         if (line.Spans.Count < 2) return null;
-        var cells = new List<PositionedCell>();
+        // Most lines are one cell; count the cells first so those build no cell text or runs.
+        int cellCount = CountPositionedCells(line, useCompactGapThreshold);
+        if (cellCount is < 2 or > MaximumPositionedRecoveryColumns) return null;
+        var cells = new List<PositionedCell>(cellCount);
         // Only whether the cell has text and its last character decide spacing; the text itself comes from ComposeCell.
         int cellLength = 0;
         char cellLastCharacter = '\0';
