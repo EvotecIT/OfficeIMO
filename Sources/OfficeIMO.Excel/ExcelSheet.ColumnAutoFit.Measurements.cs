@@ -9,7 +9,11 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private AutoFitMeasurementPlan BuildAutoFitMeasurementPlanForAllColumns(CancellationToken ct) {
             EnsureAutoFitSharedStringPart();
-            using Locking.ReadScope read = EnterCellReadLock();
+            // The scan runs in its own method: a lock scope around the loops keeps them from compiling as tightly.
+            using (EnterCellReadLock()) return ScanAutoFitMeasurementPlanForAllColumns(ct);
+        }
+
+        private AutoFitMeasurementPlan ScanAutoFitMeasurementPlanForAllColumns(CancellationToken ct) {
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
 
             var columnsList = new List<int>();
@@ -58,7 +62,10 @@ namespace OfficeIMO.Excel {
                 return new AutoFitMeasurementPlan(columnsList, new List<AutoFitMeasurement>());
             }
             EnsureAutoFitSharedStringPart();
-            using Locking.ReadScope read = EnterCellReadLock();
+            using (EnterCellReadLock()) return ScanAutoFitMeasurementPlan(columnsList, ct);
+        }
+
+        private AutoFitMeasurementPlan ScanAutoFitMeasurementPlan(IReadOnlyList<int> columnsList, CancellationToken ct) {
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
 
             var targetColumns = new Dictionary<int, int>(columnsList.Count);
