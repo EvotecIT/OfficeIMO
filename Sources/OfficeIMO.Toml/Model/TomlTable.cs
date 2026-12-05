@@ -190,6 +190,33 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
         return true;
     }
 
+    /// <summary>
+    /// Renames a key, keeping its value, its place among the keys and its comments. Saving rewrites the key wherever the
+    /// source spells it: its own key/value pair or header, and the headers and dotted keys of everything below it. The
+    /// new key is written bare when TOML allows it, otherwise quoted.
+    /// </summary>
+    /// <returns>The node stored under the key.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="key"/> or <paramref name="newKey"/> is null.</exception>
+    /// <exception cref="KeyNotFoundException">The table has no key <paramref name="key"/>.</exception>
+    /// <exception cref="ArgumentException">The table already has a key <paramref name="newKey"/>.</exception>
+    public TomlNode RenameKey(string key, string newKey) {
+        if (key is null) throw new ArgumentNullException(nameof(key));
+        if (newKey is null) throw new ArgumentNullException(nameof(newKey));
+        int index = IndexOf(key);
+        if (index < 0) throw new KeyNotFoundException("The table has no key '" + key + "'.");
+        TomlNode node = _nodes[index];
+        if (string.Equals(key, newKey, StringComparison.Ordinal)) return node;
+        if (IndexOf(newKey) >= 0) throw new ArgumentException("The table already has the key '" + newKey + "'.", nameof(newKey));
+        node._key = newKey;
+        _index = null;
+        if ((node._state & TomlNodeState.KeyRenamed) == 0) {
+            node._state |= TomlNodeState.KeyRenamed;
+            if (node.IsLoaded) (_document._renamedKeys ??= new List<TomlNode>()).Add(node);
+        }
+        TomlEditing.MarkChanged(this);
+        return node;
+    }
+
     /// <summary>Returns an enumerator over the keys and nodes in order.</summary>
     public Enumerator GetEnumerator() => new Enumerator(this);
 

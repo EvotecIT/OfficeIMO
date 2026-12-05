@@ -15,6 +15,7 @@ public sealed partial class TomlDocument : IDisposable {
     internal readonly string _source;
     internal readonly bool _byteOrderMark;
     internal readonly TomlTable _root;
+    private List<OfficeDiagnostic>? _diagnostics;
     /// <summary>Tables with a <c>[header]</c> or <c>[[header]]</c> line, in source order.</summary>
     internal readonly List<TomlTable> _headers = new List<TomlTable>();
     private int[]? _lineStarts;
@@ -52,6 +53,15 @@ public sealed partial class TomlDocument : IDisposable {
 
     /// <summary>Gets the root table: the key/value pairs before the first header, and every top-level table.</summary>
     public TomlTable Root => _root;
+
+    /// <summary>
+    /// Gets the notes editing recorded on this document, oldest first: each value a merge replaced with a different kind
+    /// (<see cref="OfficeDiagnosticCodes.TomlMergeKindConflict"/>). TOML loading accepts no deviations from the
+    /// specification, so a freshly loaded document has none. Each edit's report carries its own notes as well.
+    /// </summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics => (IReadOnlyList<OfficeDiagnostic>?)_diagnostics ?? Array.Empty<OfficeDiagnostic>();
+
+    internal void AddDiagnostic(OfficeDiagnostic diagnostic) => (_diagnostics ??= new List<OfficeDiagnostic>()).Add(diagnostic);
 
     /// <summary>
     /// Returns the node a path addresses from the root, or <see langword="null"/>. See <see cref="TomlNode.Select"/> for
@@ -201,6 +211,9 @@ public sealed partial class TomlDocument : IDisposable {
     internal void SetChangedComment(TomlNode node, string? comment) => (_changedComments ??= new Dictionary<TomlNode, string?>())[node] = comment;
 
     internal List<TomlNode>? RemovedFrom(TomlNode container) => _removedNodes != null && _removedNodes.TryGetValue(container, out List<TomlNode>? removed) ? removed : null;
+
+    /// <summary>Loaded nodes whose key was renamed, in rename order.</summary>
+    internal List<TomlNode>? _renamedKeys;
 
     internal void AddRemoved(TomlNode container, TomlNode node) {
         _removedNodes ??= new Dictionary<TomlNode, List<TomlNode>>();
