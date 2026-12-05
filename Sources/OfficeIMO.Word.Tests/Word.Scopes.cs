@@ -147,6 +147,10 @@ namespace OfficeIMO.Tests {
                     // A list's numbering id is random too.
                     if (element.Name.LocalName == "nsid") element.Attributes().Remove();
                 }
+                // Relationship order carries no meaning, so compare relationships by target.
+                if (xml.Root is { } root && root.Name.LocalName == "Relationships") {
+                    root.ReplaceNodes(root.Elements().OrderBy(e => (string?)e.Attribute("Target"), StringComparer.Ordinal).ToList());
+                }
                 parts[entry.FullName] = xml.ToString(SaveOptions.DisableFormatting);
             }
             return parts;
