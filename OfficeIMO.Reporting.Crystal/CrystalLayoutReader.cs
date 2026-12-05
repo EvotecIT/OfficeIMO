@@ -47,6 +47,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
     private bool _hasGroupBands;
+    private bool _compactGroupBands;
     private bool _keepGroupTogether;
     private bool _repeatGroupHeaders;
     private ReportPageBreak _betweenGroups;
@@ -160,12 +161,13 @@ internal sealed partial class CrystalLayoutReader {
                     ReadAreaPair(reader, 0x0087, 0x0095, 0x0095, areaKind: 4, emptyFooter: true);
                     break;
                 case 0x0088:
-                    Require(!_hasGroupBands && value.Remaining == 24, "Multiple or unqualified group areas");
+                    _compactGroupBands = _isVersionEleven && value.Remaining == 12;
+                    Require(!_hasGroupBands && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
                     int repeatGroupHeader = value.ReadUInt16();
-                    Require(repeatGroupHeader is 0 or 1, "Multiple or unqualified group areas");
                     int keepTogether = value.ReadUInt16();
-                    Require(keepTogether is 0 or 1 && value.Matches([0, 0, 0, 0, 57, 81, 7, 0,
-                        0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255]), "Multiple or unqualified group areas");
+                    Require(repeatGroupHeader is 0 or 1 && keepTogether is 0 or 1
+                        && value.Consume([0, 0, 0, 0, 57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
+                            : value.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255])), "Multiple or unqualified group areas");
                     _keepGroupTogether = keepTogether == 1;
                     _repeatGroupHeaders = repeatGroupHeader == 1;
                     ReadAreaPair(reader, 0x0089, 0x0097, 0x0099, areaKind: 3, grouped: true);

@@ -9,9 +9,11 @@ namespace OfficeIMO.Reporting.Tests;
 public sealed partial class CrystalReportProgramTests {
     private const string NamedGroupAmount = "Accounts.Amount";
 
-    [Fact]
-    public void NamedCurrencyGroupsUseAuthoredOrderLabelsAndExactConditions() {
-        var definition = ReadNamedCurrencyGroups();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NamedCurrencyGroupsUseAuthoredOrderLabelsAndExactConditions(bool compactGroupBands) {
+        var definition = ReadNamedCurrencyGroups(compactGroupBands: compactGroupBands);
         using var rows = new DataTable();
         rows.Columns.Add(GroupField, typeof(string));
         rows.Columns.Add(NamedGroupAmount, typeof(decimal));
@@ -75,7 +77,16 @@ public sealed partial class CrystalReportProgramTests {
         }
     }
 
-    private static ReportDefinition ReadNamedCurrencyGroups(bool conflictingOrder = false, int nameLength = 255, bool deferredWidth = false) {
+    [Fact]
+    public void CompactGroupAreaPageBreakRequiresAnAttachedCondition() {
+        var definition = ReadGroupCaption(inHeader: true, compactGroupBands: true, groupAreaBreak: true);
+        var issue = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", issue.Code);
+        Assert.Contains("Conditional group page break", issue.Message);
+    }
+
+    private static ReportDefinition ReadNamedCurrencyGroups(bool conflictingOrder = false, int nameLength = 255, bool deferredWidth = false,
+        bool compactGroupBands = false) {
         const string field = "{" + NamedGroupAmount + "}";
         byte[] group = Record(0x00e5, Reference(NamedGroupAmount, 0, 1), [0, 3, 3], Name("Other"), Word(0), Word(0), Name("Other"),
             Reference("Group #1 Name", 4, 0), Reference("@Group #1 Order", 1, 1),
@@ -95,7 +106,8 @@ public sealed partial class CrystalReportProgramTests {
         byte[] groupName = Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(nameLength), Dword(1),
             [0, 0, deferredWidth ? (byte)1 : (byte)0], Word(deferredWidth ? 0xfffe : 2 * nameLength)), Word(0), [0, 0, 0, 0, 1, 0]);
         return ReadGroupCaption(inHeader: true, extraProgram: [.. Field("Amount", CrystalSavedFieldType.Currency),
-            .. CurrencySummary(NamedGroupAmount, 1, inGroup: true), .. sort], groupRecords: records, groupOrder: order, groupName: groupName);
+            .. CurrencySummary(NamedGroupAmount, 1, inGroup: true), .. sort], groupRecords: records, groupOrder: order, groupName: groupName,
+            compactGroupBands: compactGroupBands);
 
         static byte[] ConvertHex(string hex) => Enumerable.Range(0, hex.Length / 2)
             .Select(index => Convert.ToByte(hex.Substring(index * 2, 2), 16)).ToArray();
