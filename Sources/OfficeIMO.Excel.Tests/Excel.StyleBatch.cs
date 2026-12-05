@@ -71,6 +71,44 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Range_style_merges_into_each_existing_cell_style_and_shares_the_result_between_equal_styles() {
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Styled");
+                for (int row = 1; row <= 3; row++) {
+                    for (int column = 1; column <= 4; column++) sheet.Cell(row, column).Value(row * 10 + column);
+                }
+                // Column A is red, column B green, column C formatted as a number, column D unstyled.
+                sheet.Range("A1:A3").FillColor(OfficeColor.Parse("#C00000"));
+                sheet.Range("B1:B3").FillColor(OfficeColor.Parse("#00B050"));
+                sheet.Range("C1:C3").NumberFormat("0.00");
+                // A two-area range: rows 1 and 3 become bold and keep their fills and formats; row 2 stays as it was.
+                sheet.Range("A1:D1 A3:D3").Bold();
+                document.Save(stream);
+            }
+
+            stream.Position = 0;
+            using var reopened = ExcelDocument.Load(stream);
+            ExcelSheet saved = reopened.Sheets[0];
+            foreach (int row in new[] { 1, 3 }) {
+                Assert.True(saved.Cell(row, 1).GetStyle().Bold);
+                Assert.Equal("FFC00000", saved.Cell(row, 1).GetStyle().FillColorArgb);
+                Assert.True(saved.Cell(row, 2).GetStyle().Bold);
+                Assert.Equal("FF00B050", saved.Cell(row, 2).GetStyle().FillColorArgb);
+                Assert.True(saved.Cell(row, 3).GetStyle().Bold);
+                Assert.Equal("0.00", saved.Cell(row, 3).GetStyle().NumberFormatCode);
+                Assert.True(saved.Cell(row, 4).GetStyle().Bold);
+                Assert.Null(saved.Cell(row, 4).GetStyle().FillColorArgb);
+            }
+            for (int column = 1; column <= 4; column++) {
+                Assert.False(saved.Cell(2, column).GetStyle().Bold);
+                // Cells that had one style before take one merged style, so rows 1 and 3 match column by column.
+                Assert.Equal(saved.Cell(1, column).GetStyle().StyleIndex, saved.Cell(3, column).GetStyle().StyleIndex);
+            }
+            Assert.Equal(4, Enumerable.Range(1, 4).Select(column => saved.Cell(1, column).GetStyle().StyleIndex).Distinct().Count());
+        }
+
+        [Fact]
         public void Conversion_style_batch_reuses_distinct_styles_and_saves_valid_workbook() {
             string path = Path.Combine(_directoryWithFiles, "ConversionStyleBatch.xlsx");
             using (var document = ExcelDocument.Create(path)) {
