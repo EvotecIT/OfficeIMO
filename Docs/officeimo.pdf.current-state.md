@@ -60,6 +60,14 @@ Byte, stream, path, sync, and async entry points share the same engines. Caller-
 | Compliance artifacts | PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4f (generation gates also accept PDF/A-4e, but `SaveAsPdfA` conversion refuses it), PDF/UA-1, PDF/UA-2, Factur-X, and ZUGFeRD gates bind internal readiness and external evidence to exact bytes. `PdfA` and `PdfUa` enforce generation and saved-artifact checks for combined declarations. PDF/A-4 omits Info and declares revision 2020; UA-2 declares revision 2024 and a PDF 2.0 Document namespace. Existing PDF/A and PDF/UA metadata declarations can be mapped to supported profiles and assessed through the same exact-artifact proof gate. | Tags or metadata alone never establish conformance; unsupported declarations and missing or failed external evidence remain non-claimable states |
 | Accessibility check | `PdfDocumentProof.CheckAccessibility()` checks any loaded PDF, including files from other producers, against PDF/UA-1 using the Matterhorn Protocol 1.1 failure conditions and the veraPDF PDF/UA-1 rules without a Matterhorn number. Every condition is always reported with Passed, Failed, NotApplicable, Indeterminate, NeedsReview or NotChecked; findings carry the condition, the matching veraPDF rule, page, object and structure element. Conditions that need human judgement are always NeedsReview. Coverage is listed in the [accessibility support matrix](officeimo.pdf-accessibility-support-matrix.md). | It does not certify conformance. Glyph-level font program checks, table regularity, the Adobe Glyph List check and the PrinterMark appearance check are not evaluated yet. When document permissions deny both copying and accessibility extraction, only document-level conditions run and the rest are Indeterminate. |
 
+`PdfDocument.Security.ValidateSignatures()` includes a `RevisionChanges` result when it can
+match a signature to an earlier revision in an unencrypted PDF with classic cross-reference
+tables. It lists changed indirect definitions and direct page, annotation, and field ownership.
+It also reports changed catalog and document information references. The comparison covers the
+signed and current revisions. A direct change to a page’s effective rotation is forbidden under
+an earlier certification declaring DocMDP level 1, 2, or 3. Other policy decisions remain
+indeterminate. Cryptographic integrity and trust are reported separately.
+
 ## Conversion and fidelity
 
 Every adapter returns stable conversion evidence. `Faithful`, `FaithfulWithSubstitutions`, and `Degraded` are derived from structured warnings; producing a syntactically valid PDF alone is not a fidelity claim.

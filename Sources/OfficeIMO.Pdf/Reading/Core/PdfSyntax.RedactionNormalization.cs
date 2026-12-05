@@ -11,7 +11,7 @@ internal static partial class PdfSyntax {
         if (document.Security.HasEncryption && HasCompressedRedactionStructures(document)) return false;
         var objects = document.Objects;
         var budget = new PdfDecodedStreamBudget(document.ReadOptions.Limits);
-        if (!TryReadRedactionXrefChain(pdf, document, budget, out var entries, out bool hasXrefStreams, cancellationToken) ||
+        if (!TryReadActiveXrefChain(pdf, document, budget, out var entries, out bool hasXrefStreams, allowStreams: true, cancellationToken) ||
             document.Security.HasEncryption && hasXrefStreams) return false;
         var offsets = objects.ToDictionary(static pair => pair.Key, static pair => pair.Value.SourceOffset);
         foreach (PdfIndirectObject item in objects.Values) {

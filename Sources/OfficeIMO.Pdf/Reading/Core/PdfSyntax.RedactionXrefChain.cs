@@ -1,9 +1,24 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfSyntax {
+    /// <summary>Verifies that a classic cross-reference chain selects exactly the parsed objects and locations.</summary>
+    internal static bool HasVerifiedClassicObjectLocations(ReadOnlyMemory<byte> pdf, PdfReadDocument document, CancellationToken cancellationToken) {
+        var budget = new PdfDecodedStreamBudget(document.ReadOptions.Limits);
+        if (!TryReadActiveXrefChain(pdf, document, budget, out var entries, out _, allowStreams: false, cancellationToken)) return false;
+        int activeCount = 0;
+        foreach (XrefStreamEntry entry in entries.Values) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (entry.Type == 0) continue;
+            if (entry.Type != 1 || !document.Objects.TryGetValue(entry.ObjectNumber, out var item) ||
+                item.SourceOffset != entry.Field1 || item.Generation != entry.Field2) return false;
+            activeCount++;
+        }
+        return activeCount == document.Objects.Count;
+    }
+
     /// <summary>Reads newest entries first: table, its hybrid supplement, then the previous section.</summary>
-    private static bool TryReadRedactionXrefChain(ReadOnlyMemory<byte> pdf, PdfReadDocument document, PdfDecodedStreamBudget budget,
-        out Dictionary<int, XrefStreamEntry> winners, out bool hasXrefStreams, CancellationToken cancellationToken) {
+    private static bool TryReadActiveXrefChain(ReadOnlyMemory<byte> pdf, PdfReadDocument document, PdfDecodedStreamBudget budget,
+        out Dictionary<int, XrefStreamEntry> winners, out bool hasXrefStreams, bool allowStreams, CancellationToken cancellationToken) {
         winners = new Dictionary<int, XrefStreamEntry>();
         hasXrefStreams = false;
         var objects = document.Objects;
@@ -14,9 +29,12 @@ internal static partial class PdfSyntax {
         var visited = new HashSet<int>();
         var scanBudget = new XrefObjectScanBudget(limits);
         var streams = new Dictionary<int, PdfStream>();
-        foreach (PdfIndirectObject item in objects.Values) {
-            if (item.Value is PdfStream stream && stream.Dictionary.Get<PdfName>("Type")?.Name == "XRef")
-                streams[item.SourceOffset] = stream;
+        if (allowStreams) {
+            foreach (PdfIndirectObject item in objects.Values) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (item.Value is PdfStream stream && stream.Dictionary.Get<PdfName>("Type")?.Name == "XRef")
+                    streams[item.SourceOffset] = stream;
+            }
         }
         pending.Push((start, false));
         while (pending.Count > 0) {
@@ -34,6 +52,7 @@ internal static partial class PdfSyntax {
                 if (previous.HasValue) pending.Push((previous.Value, false));
                 if (hybrid.HasValue) pending.Push((hybrid.Value, true));
             } else {
+                if (!allowStreams) return false;
                 hasXrefStreams = true;
                 if (!streams.TryGetValue(section.Offset, out PdfStream? stream)) {
                     if (!TryParseIndirectObjectAt(text, section.Offset, objects, scanBudget, out PdfIndirectObject parsed, cancellationToken) ||

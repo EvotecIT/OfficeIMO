@@ -268,6 +268,7 @@ internal static partial class PdfSyntax {
             var value = CreateParsedString(
                 PdfStringParser.ParseLiteralToBytes(source, token.SourceStart + 1, innerLength, cancellationToken),
                 token.EncodedLength,
+                token.EncodedLength.HasValue && typeof(TText) == typeof(PdfByteContentText) ? token.SourceStart : null,
                 cancellationToken);
             value.HasIncompleteSyntax = !isTerminated;
             return (value, 0);
@@ -279,6 +280,7 @@ internal static partial class PdfSyntax {
             var value = CreateParsedString(
                 PdfTextString.DecodeHexBytes(source, token.SourceStart + 1, innerLength, cancellationToken),
                 token.EncodedLength,
+                token.EncodedLength.HasValue && typeof(TText) == typeof(PdfByteContentText) ? token.SourceStart : null,
                 cancellationToken);
             value.HasIncompleteSyntax = !isTerminated;
             return (value, 0);
@@ -1111,7 +1113,7 @@ internal static partial class PdfSyntax {
         return name;
     }
 
-    private static PdfStringObj CreateParsedString(byte[] bytes, int? encodedTokenLength,
+    private static PdfStringObj CreateParsedString(byte[] bytes, int? encodedTokenLength, int? encodedTokenOffset,
         System.Threading.CancellationToken cancellationToken) {
         string value = PdfTextString.Decode(bytes, cancellationToken);
         return PdfStringObj.FromParsedBytes(
@@ -1120,7 +1122,8 @@ internal static partial class PdfSyntax {
             // The token can be binary (for example an indexed-image palette). Its decoded
             // view never authorizes changing the original payload during a rewrite.
             useTextStringEncoding: false,
-            encodedTokenLength);
+            encodedTokenLength,
+            encodedTokenOffset);
     }
 
     private static bool TryHexNibble(char c, out int value) {
