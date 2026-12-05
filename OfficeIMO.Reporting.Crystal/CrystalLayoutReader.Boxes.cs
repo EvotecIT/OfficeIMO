@@ -20,22 +20,31 @@ internal sealed partial class CrystalLayoutReader {
         int boxOptions = source.ReadUInt16();
         bool groupHeaderBox = bandType == 0x0097 && bandIndex == 0 && boxOptions == 0xffff;
         bool outlinedFooterBox = bandType == 0x0093 && boxOptions == 0xffff;
+        bool spanningHeaderBox = bandType == 0x008d && boxOptions == 0xffff;
         Require(designHeight > 0 && right > left && Math.Abs(right - left - width) < .001
-            && drawing.Matches([0, 0]) && (groupHeaderBox || outlinedFooterBox || boxOptions == 1), "Box coordinates or options");
+            && drawing.Matches([0, 0]) && (groupHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
+            "Box coordinates or options");
 
         bool inBand = groupHeaderBox || outlinedFooterBox || bandType == 0x0091;
-        // The qualified spanning sequence is report header, page header, details, report footer.
-        Require(inBand || (bandType == 0x008d && endSection == 3), "Box section reference");
+        // The older unfilled spanning frame uses report header, page header, details and report footer.
+        Require(inBand || spanningHeaderBox || (bandType == 0x008d && endSection == 3), "Box section reference");
         Require(ReadObjectFormat(records, out bool canGrow, groupHeaderBox ? GroupHeaderBoxFormatTail : AnchoredObjectFormatTail,
             allowZeroExtension: inBand && !groupHeaderBox) == 0
             && !canGrow, "Box object options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
-        ReportItem? item = inBand
-            ? ReadFilledBox(border, new ReportRectangle(left, startOffset, width, designHeight), endOffset, groupHeaderBox, outlinedFooterBox)
-            : null;
+        ReportItem? item = null;
+        var bounds = new ReportRectangle(left, startOffset, width, designHeight);
         if (inBand) {
+            Require(Math.Abs(startOffset + designHeight - endOffset) < .001, "In-band box endpoints");
+            item = ReadFilledBox(border, bounds, groupHeaderBox, outlinedFooterBox);
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
+        } else if (spanningHeaderBox) {
+            Require(endSection > bandIndex && endSection < _authoredBandCounts[0x008d], "Spanning report-header box section reference");
+            var box = ReadFilledBox(border, bounds, groupHeaderBox: false, outlined: true);
+            var outline = box.Stroke!.Value;
+            _spanningBoxes.Add(new ReportHeaderSpanningBox(ReportHeaderAnchor(bandIndex), ReportHeaderAnchor(endSection),
+                left, right, startOffset, endOffset, outline.Thickness, box.FillRgb, outline.Rgb));
         } else {
             Require(border.Consume([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]),
                 "Spanning box fill or edge styles");
@@ -48,24 +57,39 @@ internal sealed partial class CrystalLayoutReader {
         return item;
     }
 
-    private ReportFilledBox ReadFilledBox(CrystalRecordReader border, ReportRectangle bounds, double endOffset,
-        bool groupHeaderBox, bool outlined) {
-        Require(Math.Abs(bounds.Top + bounds.Height - endOffset) < .001, "In-band box endpoints");
-        Require(border.Consume(outlined ? [1, 1, 1, 1, 0, 0, 0, 0, 0, 0] : new byte[10]), "In-band box stroke or shadow");
+    private ReportFilledBox ReadFilledBox(CrystalRecordReader border, ReportRectangle bounds, bool groupHeaderBox, bool outlined) {
+        Require(border.Consume(outlined ? [1, 1, 1, 1, 0, 0, 0, 0, 0, 0] : new byte[10]), "Filled box stroke or shadow");
         int color = border.ReadInt32();
-        Require(outlined ? color <= 0xffffff : color == 0, "In-band box stroke color");
+        Require(outlined ? color <= 0xffffff : color == 0, "Filled box stroke color");
         int fill = border.ReadSignedInt32();
         int prefix = (int)((uint)fill >> 24);
         double strokeWidth = Points(border.ReadInt32());
         Require(prefix == (groupHeaderBox ? 0xff : 0) && border.ReadNarrow() == 1
-            && border.ReadUInt16() == 0 && border.ReadNarrow() == 1, "In-band box fill or shape");
+            && border.ReadUInt16() == 0 && border.ReadNarrow() == 1, "Filled box fill or shape");
         double shortSide = Math.Min(bounds.Width, bounds.Height);
-        Require(!outlined || (strokeWidth > 0 && strokeWidth < shortSide), "In-band box stroke width");
+        Require(!outlined || (strokeWidth > 0 && strokeWidth < shortSide), "Filled box stroke width");
         double radius = Points(border.ReadWideNarrow());
         Require(radius == Points(border.ReadWideNarrow()) && radius <= shortSide / 2 && (!outlined || radius == 0)
-            && border.ReadInt32() == 0 && border.Remaining == 0, "In-band box rounding");
+            && border.ReadInt32() == 0 && border.Remaining == 0, "Filled box rounding");
         return new ReportFilledBox(bounds, ToRgb(fill & 0xffffff), radius) {
             Stroke = outlined ? new ReportBoxStroke(ToRgb(color), strokeWidth) : null
         };
+    }
+
+    private void ValidateSpanningReportHeaderBoxes(IReadOnlyList<ReportPositionedBandItem> headers, double width) {
+        if (!_spanningBoxes.Any(box => box is ReportHeaderSpanningBox)) return;
+        var anchors = new Dictionary<int, ReportPositionedBandItem>();
+        foreach (var band in headers) {
+            if (band.AnchorAt(0) is { } anchor) anchors.Add(anchor.Id, band);
+        }
+        foreach (var box in _spanningBoxes.OfType<ReportHeaderSpanningBox>()) {
+            _token.ThrowIfCancellationRequested();
+            Require(HasEndpoint(box.StartBand, box.StartOffset) && HasEndpoint(box.EndBand, box.EndOffset),
+                "Spanning report-header box anchor bounds or visibility");
+            Require(box.Right <= width + .001, "Spanning report-header box printable width");
+        }
+
+        bool HasEndpoint(int id, double offset) => anchors.TryGetValue(id, out var band)
+            && !band.HasSectionSuppression && !band.SuppressesIfBlank && offset <= band.Rectangle.Height + .001;
     }
 }

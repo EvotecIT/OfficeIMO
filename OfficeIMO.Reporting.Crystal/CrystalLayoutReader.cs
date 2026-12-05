@@ -182,7 +182,10 @@ internal sealed partial class CrystalLayoutReader {
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
         // The default printer may round the paper rectangle inward from the authored content edge.
         double rightMarginOverlap = Points(Math.Min(margins[1], printer?.RightMarginOverlapTwips ?? 0));
-        ValidateInBandDrawings(width - Points((long)margins[0] + margins[1]) + rightMarginOverlap);
+        double measurementWidth = width - Points((long)margins[0] + margins[1]) + rightMarginOverlap;
+        ValidateInBandDrawings(measurementWidth);
+        var reportHeaders = Bands(0x008d);
+        ValidateSpanningReportHeaderBoxes(reportHeaders, measurementWidth);
         if (_crossTabs.Count != 0) {
             Require(_positionedSubreports is null, "Combined cross-tab and linked subreport layout");
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
@@ -190,7 +193,8 @@ internal sealed partial class CrystalLayoutReader {
         var details = Bands(0x0095);
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
         Require(details.Count != 0 || !_requiresPageFooterRecord, "Record-scoped page footer with suppressed details");
-        if (_spanningBoxes.Count != 0) {
+        bool hasPageSpanningFrame = _spanningBoxes.Any(box => box is not ReportHeaderSpanningBox);
+        if (hasPageSpanningFrame) {
             Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091)
                 && HasOneAuthoredBand(0x0095) && HasOneAuthoredBand(0x008f)
                 && Bands(0x008d).Count == 1 && Bands(0x008f).Count == 1,
@@ -203,10 +207,11 @@ internal sealed partial class CrystalLayoutReader {
             Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
                 line.EndOffset <= details[0].Rectangle.Height), "Vertical line anchored band bounds");
         }
-        Require(!_spanningBoxes.Any(box => HasSectionSuppression(box.StartBand) || HasSectionSuppression(box.EndBand))
+        Require(!_spanningBoxes.Any(box => box is not ReportHeaderSpanningBox
+                && (HasSectionSuppression(box.StartBand) || HasSectionSuppression(box.EndBand)))
             && !_pageVerticalLines.Any(line => HasSectionSuppression(line.StartBand) || HasSectionSuppression(line.EndBand)
                 || HasSectionSuppression(line.ReportFooterBand)), "Conditionally suppressed drawing anchors");
-        var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
+        var pageBands = new ReportPageBands(reportHeaders.Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
             HeaderRequiresPageCount: _headerRequiresPageCount) {
@@ -218,7 +223,7 @@ internal sealed partial class CrystalLayoutReader {
             || (_betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering &&
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
-        Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
+        Require(details.All(detail => detail.Rectangle.Height > 0) || (!_hasGroupBands && !hasPageSpanningFrame && _pageVerticalLines.Count == 0),
             "Zero-height detail section with grouped or anchored layout");
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank), "Print-time counter detail execution");
@@ -232,7 +237,7 @@ internal sealed partial class CrystalLayoutReader {
         foreach (var band in reportFooters) {
             Require(!band.PrintAtPageBottom || ReferenceEquals(band, reportFooters[reportFooters.Count - 1]),
                 "Bottom-aligned report footer before another report footer");
-            Require(!band.PrintAtPageBottom || (_spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
+            Require(!band.PrintAtPageBottom || (!hasPageSpanningFrame && _pageVerticalLines.Count == 0),
                 "Bottom-aligned report footer with spanning drawings");
             body.Add(band.AtDesignTop(bodyHeight, _requiresReportFooterRecord ? DatasetName : null));
             bodyHeight += band.Rectangle.Height;

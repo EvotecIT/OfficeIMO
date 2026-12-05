@@ -24,6 +24,34 @@ public sealed class SpanningBoxTests {
         Assert.Contains("anchor", error.Message);
     }
 
+    [Fact]
+    public void HeaderBoxBottomTracksTheMeasuredHeightOfTheMiddleBand() {
+        var shortResult = Render("Short line");
+        var longResult = Render("This wider sentence needs several lines in the middle report header.");
+        var shortBox = Assert.IsType<PlacedReportFilledBox>(Assert.Single(shortResult.Pages).Items[0]);
+        var longBox = Assert.IsType<PlacedReportFilledBox>(Assert.Single(longResult.Pages).Items[0]);
+        Assert.Equal(10, shortBox.Rectangle.Top);
+        Assert.Equal(shortBox.Rectangle.Top, longBox.Rectangle.Top);
+        Assert.Equal(29, shortBox.Rectangle.Height);
+        var longText = Assert.Single(longResult.Pages[0].Items.OfType<PlacedReportText>());
+        Assert.True(longText.Rectangle.Height > 12);
+        Assert.Equal(shortBox.Rectangle.Height + longText.Rectangle.Height - 12, longBox.Rectangle.Height, 6);
+
+        static ReportResult Render(string caption) {
+            var growth = new ReportTextItem(new ReportRectangle(4, 0, 60, 12), [new Caption(caption)], 10) { Grows = true };
+            var middle = new ReportPositionedBandItem(new ReportRectangle(0, 0, 70, 12), [growth]);
+            var bands = new ReportPageBands([Band(0, 20, 1), middle, Band(0, 10, 2)], [], []);
+            var section = new ReportSection(80, 200, 5, 5, 5, 5, 4, [Band(0, 4)], bands,
+                SpanningBoxes: [new ReportHeaderSpanningBox(1, 2, 0, 70, 5, 2, 1, 0xeeeeee, 0x5a79a5)]);
+            var definition = new ReportDefinition("Growing header", [], [section], CultureInfo.InvariantCulture);
+            return definition.Compile(ReportOutputs.Pdf).Prepare(new ReportRunOptions()).Run();
+        }
+    }
+
+    private sealed class Caption(string text) : ReportExpression(text) {
+        internal override object Evaluate(ReportScope scope, CancellationToken cancellationToken) => Source;
+    }
+
     [Theory]
     [InlineData(22, "vertical")]
     [InlineData(24, "horizontal")]

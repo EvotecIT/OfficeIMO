@@ -6,6 +6,9 @@ internal sealed partial class CrystalLayoutReader {
     // The stream stores the areas in pairs. Drawing references count authored sections in print order.
     private static readonly ushort[] BandPrintOrder = [0x008d, 0x0091, 0x0097, 0x0095, 0x0099, 0x008f, 0x0093];
 
+    // Keep the first band's existing ID and reserve the high bits for later authored report headers.
+    private static int ReportHeaderAnchor(int index) => checked(index * 256 + 0x008d);
+
     private void RegisterInBandDrawing(ushort bandType, int bandIndex, int endSection, double right) {
         var anchor = (bandType, bandIndex);
         Require(!_inBandDrawingAnchors.TryGetValue(anchor, out int end) || end == endSection, "In-band drawing section reference");
@@ -104,7 +107,8 @@ internal sealed partial class CrystalLayoutReader {
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
-                    anchorId: !emptyDetail && tag is (0x008d or 0x008f or 0x0091 or 0x0095) ? tag : null,
+                    anchorId: tag == 0x008d ? ReportHeaderAnchor(countBefore + i)
+                        : !emptyDetail && tag is (0x008f or 0x0091 or 0x0095) ? tag : null,
                     suppress: sectionFormat.Suppression, suppressedByDefault: sectionFormat.Suppressed) {
                     PageBreakBefore = sectionFormat.PageBreakBefore,
                     RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,

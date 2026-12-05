@@ -41,9 +41,9 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal report";
         if (definition.Sections.Count != 1 || definition.Datasets.Count != 1 ||
             definition.Sections[0] is not { PageBands: { } pageBands, Items.Count: > 0 } section ||
-            section.HasAnchoredDrawings) {
+            section.PageVerticalLines is { Count: > 0 } || section.SpanningBoxes?.Any(box => box is not ReportHeaderSpanningBox) == true) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
+                "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
         RegisterName(dataset.Name, "Dataset");
@@ -188,8 +188,10 @@ internal sealed partial class RdlWriter {
 
         AddPageRecordBandLosses(binding, usePhysicalHeader, headerCount, section.Items.Count);
 
-        var prologue = WriteBandStack(pageBands.FirstPageHeader.Take(headerCount), width, binding, PositionedScope.Report);
-        double headerHeight = pageBands.FirstPageHeader.Take(headerCount).Sum(BandHeight);
+        var prologueBands = pageBands.FirstPageHeader.Take(headerCount).ToArray();
+        var prologue = WriteBandStack(prologueBands, width, binding, PositionedScope.Report,
+            WriteReportHeaderBoxes(prologueBands, section.SpanningBoxes, width));
+        double headerHeight = prologueBands.Sum(BandHeight);
         var bodyBands = hasLastRecordFooters ? section.Items.Take(1).ToArray()
             : terminalFooter is null ? section.Items : section.Items.Take(bodyBandCount).ToArray();
         var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null
@@ -438,8 +440,9 @@ internal sealed partial class RdlWriter {
         items.Count == 0 ? null : new XElement(_ns + "ReportItems", items);
 
     private IReadOnlyList<XElement> WriteBandStack(IEnumerable<ReportItem> bands, double width,
-        PositionedBinding binding, PositionedScope scope) {
+        PositionedBinding binding, PositionedScope scope, IReadOnlyList<XElement>? leadingBoxes = null) {
         var items = new List<XElement>();
+        var backgrounds = leadingBoxes is null ? null : new List<XElement>();
         double top = 0;
         foreach (var entry in bands) {
             _token.ThrowIfCancellationRequested();
@@ -471,7 +474,7 @@ internal sealed partial class RdlWriter {
             } else {
                 if (WriteBandBackground(band, scope) is { } style) {
                     string name = AnonymousName("BandBackground");
-                    items.Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
+                    (backgrounds ?? items).Add(new XElement(_ns + "Rectangle", new XAttribute("Name", name), style,
                         new XElement(_ns + "DataElementOutput", "NoOutput"),
                         new XElement(_ns + "ZIndex", items.Count), WriteRectangle(new ReportRectangle(0, top, width, height), name)));
                 }
@@ -483,6 +486,12 @@ internal sealed partial class RdlWriter {
                 double sectionTop, int zIndex) => new(_ns + "Rectangle", new XAttribute("Name", name), visibility,
                     WriteOptionalReportItems(children), background, new XElement(_ns + "ZIndex", zIndex),
                     WriteRectangle(new ReportRectangle(0, sectionTop, width, height), name));
+        }
+        if (backgrounds is not null) {
+            backgrounds.AddRange(leadingBoxes!);
+            backgrounds.AddRange(items);
+            for (int i = 0; i < backgrounds.Count; i++) backgrounds[i].SetElementValue(_ns + "ZIndex", i);
+            return backgrounds;
         }
         return items;
     }

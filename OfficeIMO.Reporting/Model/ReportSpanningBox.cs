@@ -1,8 +1,13 @@
 namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Defines an open-on-break frame whose corners are attached to two report bands.</summary>
-internal sealed record ReportSpanningBox(int StartBand, int EndBand, double Left, double Right,
+internal record ReportSpanningBox(int StartBand, int EndBand, double Left, double Right,
     double StartOffset, double EndOffset, double Thickness);
+
+/// <summary>A filled box that spans bands in the first-page report header.</summary>
+internal sealed record ReportHeaderSpanningBox(int StartBand, int EndBand, double Left, double Right,
+    double StartOffset, double EndOffset, double Thickness, int FillRgb, int StrokeRgb)
+    : ReportSpanningBox(StartBand, EndBand, Left, Right, StartOffset, EndOffset, Thickness);
 
 /// <summary>Resolves frames after header, body and footer bands have been placed.</summary>
 internal sealed class ReportSpanningBoxPlacement {
@@ -31,7 +36,7 @@ internal sealed class ReportSpanningBoxPlacement {
         _bodies.Add(new PageBody(_section.TopMargin + headerBottom, _section.TopMargin + bodyBottom));
 
     internal void Place(List<ReportPage> pages, ReportScope scope, CancellationToken token) {
-        var strokes = new Dictionary<int, List<PlacedReportItem>>();
+        var drawings = new Dictionary<int, List<PlacedReportItem>>();
         foreach (var box in _section.SpanningBoxes!) {
             var start = Resolve(box.StartBand, box.StartOffset);
             var end = Resolve(box.EndBand, box.EndOffset);
@@ -40,9 +45,24 @@ internal sealed class ReportSpanningBoxPlacement {
             double left = _section.LeftMargin + box.Left;
             double width = box.Right - box.Left;
             double halfStroke = box.Thickness / 2;
-            if (box.Left < 0 || !IsPositive(width) || box.Right > _section.Width - _section.LeftMargin - _section.RightMargin + .001
+            double printableWidth = box is ReportHeaderSpanningBox ? _section.MeasurementWidth : _section.PrintableWidth;
+            if (box.Left < 0 || !IsPositive(width) || box.Right > printableWidth + .001
                 || !IsPositive(box.Thickness) || left - halfStroke < 0 || left + width + halfStroke > _section.Width) {
                 throw Invalid("A box stroke exceeds the horizontal page bounds or has an invalid width.");
+            }
+            if (box is ReportHeaderSpanningBox headerBox) {
+                token.ThrowIfCancellationRequested();
+                double height = end.Top - start.Top;
+                if (start.Page != _firstPage || end.Page != start.Page
+                    || start.Top < halfStroke || end.Top + halfStroke > _section.Height
+                    || height <= box.Thickness || width <= box.Thickness) {
+                    throw Invalid("A filled report-header box exceeds its first-page bounds or has insufficient extent.");
+                }
+                scope.SpendWork(1);
+                GetDrawings(start.Page).Add(new PlacedReportFilledBox(new ReportRectangle(left, start.Top, width, height), headerBox.FillRgb, 0) {
+                    Stroke = new ReportBoxStroke(headerBox.StrokeRgb, box.Thickness)
+                });
+                continue;
             }
             scope.SpendWork(4L * (end.Page - start.Page + 1));
             for (int page = start.Page; page <= end.Page; page++) {
@@ -57,7 +77,7 @@ internal sealed class ReportSpanningBoxPlacement {
                     throw Invalid("A box stroke exceeds the vertical page bounds.");
                 }
 
-                if (!strokes.TryGetValue(page, out var items)) strokes.Add(page, items = new List<PlacedReportItem>());
+                var items = GetDrawings(page);
                 items.Add(new PlacedReportRule(new ReportRectangle(left, top, 0, height), box.Thickness));
                 items.Add(new PlacedReportRule(new ReportRectangle(left + width, top, 0, height), box.Thickness));
                 if (page == start.Page) items.Add(new PlacedReportRule(new ReportRectangle(left, top, width, 0), box.Thickness));
@@ -65,13 +85,18 @@ internal sealed class ReportSpanningBoxPlacement {
             }
         }
 
-        foreach (var entry in strokes) {
+        foreach (var entry in drawings) {
             token.ThrowIfCancellationRequested();
             var page = pages[entry.Key];
             scope.SpendWork(page.Items.Count);
             int leadingDrawings = page.LeadingAnchoredDrawings + entry.Value.Count;
             entry.Value.AddRange(page.Items);
             pages[entry.Key] = page with { Items = entry.Value.ToArray(), LeadingAnchoredDrawings = leadingDrawings };
+        }
+
+        List<PlacedReportItem> GetDrawings(int page) {
+            if (!drawings.TryGetValue(page, out var items)) drawings.Add(page, items = new List<PlacedReportItem>());
+            return items;
         }
     }
 
