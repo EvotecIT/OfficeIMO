@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets[0];
             void Format() => sheet.Cell(1, 1).NumberFormat("0.000");
             if (scope == "batch") sheet.Batch(_ => Format());
-            else if (scope == "converter") { using (sheet.BeginStyleBatch()) Format(); }
+            else if (scope == "converter") { sheet.PrepareCellStyleTables(); Format(); }
             else Format();
             Assert.Equal(58U, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>().Last().NumberFormatId!.Value);
