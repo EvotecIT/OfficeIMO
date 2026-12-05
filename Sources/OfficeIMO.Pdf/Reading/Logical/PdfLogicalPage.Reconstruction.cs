@@ -29,7 +29,7 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfUnderstandingTableCandidate>? projectedTableCandidates = analysis is null
             ? null
             : GetProjectedTableCandidates(analysis, retainedLines!, retainedRuns!, cancellationToken);
-        HashSet<PdfTextSpan>? projectedTableSourceRuns = null;
+        PdfRunSet? projectedTableSourceRuns = null;
         var structured = analysis is null
             ? page.ExtractStructured(options)
             : CreateStructuredProjection(

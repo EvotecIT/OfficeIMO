@@ -132,7 +132,7 @@ internal static partial class TableDetector {
         IReadOnlyList<TextLayoutEngine.TextLine> pageLines, Action<long>? consumeWork, Action? cancellationCheck,
         out PdfTextSpan[] spans) {
         spans = Array.Empty<PdfTextSpan>();
-        var claimed = new HashSet<PdfTextSpan>();
+        var claimed = new PdfRunSet();
         int inspected = 0;
         foreach (PdfStructuredTable table in tables) {
             cancellationCheck?.Invoke();
@@ -141,7 +141,9 @@ internal static partial class TableDetector {
             if (table.SourceRuns.Count > 0) consumeWork?.Invoke(table.SourceRuns.Count);
             foreach (PdfTextSpan span in table.SourceRuns) claimed.Add(span);
         }
-        var unclaimed = new HashSet<PdfTextSpan>();
+        // Distinct runs in the order first seen, as enumerating a set without removals would give them.
+        var unclaimed = new PdfRunSet();
+        var unclaimedRuns = new List<PdfTextSpan>();
         inspected = 0;
         foreach (TextLayoutEngine.TextLine line in pageLines) {
             cancellationCheck?.Invoke();
@@ -150,9 +152,11 @@ internal static partial class TableDetector {
             if (line.Spans.Count == 0) continue;
             consumeWork?.Invoke(line.Spans.Count);
             if (line.Spans.Any(claimed.Contains) && !HasEmphasizedText(line)) continue;
-            foreach (PdfTextSpan span in line.Spans) unclaimed.Add(span);
+            foreach (PdfTextSpan span in line.Spans) {
+                if (unclaimed.Add(span)) unclaimedRuns.Add(span);
+            }
         }
-        spans = unclaimed.ToArray();
+        spans = unclaimedRuns.ToArray();
         return spans.Length > 0;
     }
 

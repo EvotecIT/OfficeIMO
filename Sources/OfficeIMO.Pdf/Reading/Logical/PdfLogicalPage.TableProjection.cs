@@ -11,14 +11,14 @@ public sealed partial class PdfLogicalPage {
         IReadOnlyList<PdfUnderstandingTableCandidate> candidates,
         PdfUnderstandingPageResult analysis,
         PdfTextLayoutOptions? options,
-        out HashSet<PdfTextSpan>? tableSourceRuns,
+        out PdfRunSet? tableSourceRuns,
         CancellationToken cancellationToken) {
         if (candidates.Count == 0) {
             tableSourceRuns = null;
             return lines;
         }
 
-        var tableRuns = new HashSet<PdfTextSpan>();
+        var tableRuns = new PdfRunSet();
         var tableWords = new HashSet<PdfUnderstandingWord>();
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
             IReadOnlyList<PdfUnderstandingLine> candidateLines = candidates[candidateIndex].SourceLines;
