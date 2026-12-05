@@ -209,7 +209,7 @@ internal sealed partial class CrystalLayoutReader {
         bool reportFooterBreak = !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0 && before == 1;
         bool staticSuppression = !areaLevel && visible == 0 && show == 1 && sectionFlag == 1
             && keepTogether == 1 && before == 0 && after == 0 && reset == 0
-            && (band, areaKind, headerFlag) is (0x008d, 2, 1) or (0x0095, 4, 1) or (0x0097, 3, 1) or (0x0099, 3, 0);
+            && (band, areaKind, headerFlag) is (0x008d, 2, 1) or (0x0093, 1, 0) or (0x0095, 4, 1) or (0x0097, 3, 1) or (0x0099, 3, 0);
         if (group) {
             Require(areaKind == 3 && headerFlag == (groupHeader ? 1 : 0) && sectionFlag == (areaLevel ? 0 : 1)
                 && (visible == 1 || staticSuppression) && (show == 1 || hiddenGroupFooterArea)

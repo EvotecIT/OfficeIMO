@@ -180,13 +180,13 @@ public sealed partial class CrystalReportProgramTests {
         int? firstReportFooterTextHeight = null, byte[]? pageFooterBackground = null,
         (int Height, byte[] Objects, bool Suppressed)[]? reportHeaderBands = null, bool growReportHeader = false,
         int reportHeaderColorRef = -1, bool reportFooterAreaBreak = false, bool reportFooterSectionBreak = false,
-        int detailSpacer = 0, int? reportHeaderVisibility = null) {
+        int detailSpacer = 0, int? reportHeaderVisibility = null, bool hidePageFooter = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
             bool suppressBlankSection = false, bool printAtBottom = false, bool hiddenReportHeader = false,
-            int colorRef = -1, bool breaksBefore = false, int visibilityOrdinal = 8) => Record(0x00ff,
-            Record(0x00fe, [area], Word(hiddenReportHeader ? 1 : 0), Word(printAtBottom || hiddenReportHeader ? 1 : 0),
+            int colorRef = -1, bool breaksBefore = false, int visibilityOrdinal = 8, bool hiddenPageFooter = false) => Record(0x00ff,
+            Record(0x00fe, [area], Word(hiddenReportHeader ? 1 : 0), Word(printAtBottom || hiddenReportHeader || hiddenPageFooter ? 1 : 0),
                 Word(conditional || suppressed ? 0 : 1), Word(1),
                 Word(breaksBefore ? 1 : 0), Word(0), Word(keepTogether || printAtBottom ? 1 : 0), Word(suppressBlankSection ? 1 : 0),
                 Word(0), Word(printAtBottom ? 1 : 0), Word(0), Dword(colorRef),
@@ -199,11 +199,12 @@ public sealed partial class CrystalReportProgramTests {
             bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
             return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
-                    keepTogether: tag == 0x008d && suppressed,
+                    keepTogether: (tag is 0x008d or 0x0093) && suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
                     printAtBottom: printAtBottom, hiddenReportHeader: tag == 0x008d && suppressed,
                     colorRef: tag == 0x008d ? reportHeaderColorRef : -1, breaksBefore: breaksBefore,
-                    visibilityOrdinal: tag == 0x008d ? reportHeaderVisibility ?? 8 : 8), .. (fieldFirst ? field : []), .. background ?? [],
+                    visibilityOrdinal: tag == 0x008d ? reportHeaderVisibility ?? 8 : 8,
+                    hiddenPageFooter: tag == 0x0093 && suppressed), .. (fieldFirst ? field : []), .. background ?? [],
                 .. extraObjects?.SelectMany(item => item) ?? [], .. (fieldFirst ? [] : field), .. Record((ushort)(tag + 1))];
         }
         byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false,
@@ -276,7 +277,7 @@ public sealed partial class CrystalReportProgramTests {
                     : secondHeaderBackground is not null ? Band(1, 0x0091, 400, secondHeaderBackground, false) : null) : Area(1)),
             .. (pageFooterName is null && pageFooterBackground is null ? Area(1) : Area(1, 0x0093, 400,
                 pageFooterName is null ? [] : Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
-                conditional: conditionalPageFooter, background: pageFooterBackground)), .. Record(0x0085),
+                conditional: conditionalPageFooter, background: pageFooterBackground, suppressed: hidePageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 using OfficeIMO.Reporting.Rdl;
@@ -6,6 +7,37 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CrystalStaticHiddenPageFooterDoesNotPrintOrReserveSpace(bool hidden) {
+        byte[] source = [.. DeclarativeDefinition(), .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+            pageHeight: 3000, pageFooterName: "Items.Label", pageFooterPool: 0, pageFooterIndex: 1, hidePageFooter: hidden)];
+        using var native = BlankSectionReport(source);
+        var (definition, _) = CrystalReportImport.LoadReport(native, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        for (short i = 1; i <= 5; i++) rows.Rows.Add(i, $"Shipment {i}");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var output = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        if (hidden) {
+            Assert.Equal(new[] { "Shipment 1", "Shipment 2", "Shipment 3", "Shipment 4", "Shipment 5" }, Text(Assert.Single(output.Pages)));
+        } else {
+            Assert.Collection(output.Pages,
+                page => Assert.Equal(new[] { "Shipment 1", "Shipment 2", "Shipment 3", "Shipment 4", "Shipment 4" }, Text(page)),
+                page => Assert.Equal(new[] { "Shipment 5", "Shipment 5" }, Text(page)));
+        }
+
+        using var rdl = new MemoryStream();
+        RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow);
+        var root = XDocument.Load(rdl).Root!;
+        Assert.Equal(!hidden, root.Descendants(root.Name.Namespace + "PageFooter").Any());
+
+        static IEnumerable<string> Text(ReportPage page) => page.Items.OfType<PlacedReportText>().Select(text => text.Value);
+    }
+
     [Theory]
     [InlineData(false, "A2", "B2", "B2")]
     [InlineData(true, "A2 1/3", "B2 2/3", "B2 3/3")]
