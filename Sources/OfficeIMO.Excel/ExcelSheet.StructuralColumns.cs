@@ -61,15 +61,24 @@ namespace OfficeIMO.Excel {
         /// Runs the same safety checks and reference remapping as the transactional route, like the plain row calls:
         /// no plan budget, snapshot or package validation.
         /// </summary>
+        // Beyond this many inserted columns, rows are not given room for them in advance.
+        private const int MaximumInsertedColumnRowSlack = 16;
+
         private void ApplyColumnMutationWithoutTransaction(int firstColumn, int count, bool deleting) {
             ValidateStructuralColumnArguments(firstColumn, count);
             WriteLockConditional(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
                 int maximumCellColumn = 0, gridCells = 0;
                 if (!deleting) {
-                    foreach (var item in EnumerateCellCoordinates()) {
-                        gridCells++;
-                        if (item.Column > maximumCellColumn) maximumCellColumn = item.Column;
+                    // The inserted columns are usually filled next, so a grid this call reads keeps room for them in each row.
+                    _gridLoadRowCellSlack = count <= MaximumInsertedColumnRowSlack ? count : 0;
+                    try {
+                        foreach (var item in EnumerateCellCoordinates()) {
+                            gridCells++;
+                            if (item.Column > maximumCellColumn) maximumCellColumn = item.Column;
+                        }
+                    } finally {
+                        _gridLoadRowCellSlack = 0;
                     }
                 }
                 var unbounded = new MutationPlanScanBudget(int.MaxValue, long.MaxValue);
