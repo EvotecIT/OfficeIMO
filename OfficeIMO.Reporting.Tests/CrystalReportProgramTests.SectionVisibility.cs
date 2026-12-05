@@ -89,7 +89,7 @@ public sealed partial class CrystalReportProgramTests {
         (byte[] Format, byte[] Section)? linkedDetail = null, byte[]? secondHeaderBackground = null,
         (bool PageHeader, bool Detail) suppressBlank = default, bool printReportFooterAtBottom = false,
         (string Name, int Ordinal, bool BottomFirst)? additionalReportFooter = null,
-        (int Color, byte Top)? detailBorder = null) {
+        (int Color, byte Top)? detailBorder = null, (string Name, int Ordinal)? growingSecondHeader = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -100,11 +100,12 @@ public sealed partial class CrystalReportProgramTests {
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)),
             conditional ? [.. Reference("@Section_Visibility", 1, 8), .. Unset(13)] : Unset(14));
         byte[] Band(byte area, ushort tag, int height, byte[] field, bool conditional,
-            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, bool printAtBottom = false) {
+            byte[]? background = null, byte[][]? extraObjects = null, bool suppressed = false, bool printAtBottom = false,
+            bool suppressBlankBand = false) {
             int objectCount = (field is { Length: > 0 } ? 1 : 0) + (background is null ? 0 : 1) + (extraObjects?.Length ?? 0);
             return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
-                    suppressBlankSection: (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
+                    suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
                     printAtBottom: printAtBottom), .. background ?? [],
                 .. extraObjects?.SelectMany(item => item) ?? [], .. field, .. Record((ushort)(tag + 1))];
         }
@@ -118,12 +119,12 @@ public sealed partial class CrystalReportProgramTests {
                 .. nextBand ?? [], .. Record(0x008b)];
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
-            byte[]? conditions = null, (int Color, byte Top)? border = null) => [
+            byte[]? conditions = null, (int Color, byte Top)? border = null, bool grows = false) => [
             .. Record(0x009f, Record(0x009e, Dword(5000), Dword(conditions is null ? 250 : 400), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
             .. Record(0x00be, Word(0), Word(0)),
-            .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
-                Word(0), Name(string.Empty)), conditions ?? Unset(14)),
+            .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty), grows ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []), conditions ?? Unset(14)),
             .. Record(0x00ed, Record(0x00ec, [0, 0, border?.Top ?? 0, 0], new byte[6], Dword(border?.Color ?? 0), Dword(-1),
                 [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
             .. Record(0x0101, Record(0x0100, Dword(0)), Unset(6)),
@@ -162,7 +163,9 @@ public sealed partial class CrystalReportProgramTests {
                 pageHeaderObject ?? Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 conditional: conditionalPageHeader && !numericFurniture && pageHeaderBackground is null && pageHeaderObject is null,
                 background: pageHeaderBackground,
-                nextBand: secondHeaderBackground is not null ? Band(1, 0x0091, 400, secondHeaderBackground, false) : null) : Area(1)),
+                nextBand: growingSecondHeader is { } caption
+                    ? Band(1, 0x0091, 400, Text(caption.Name, 0, caption.Ordinal, grows: true), false, suppressBlankBand: true)
+                    : secondHeaderBackground is not null ? Band(1, 0x0091, 400, secondHeaderBackground, false) : null) : Area(1)),
             .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
                 conditional: conditionalPageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),

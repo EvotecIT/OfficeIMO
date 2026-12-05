@@ -12,6 +12,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly bool _suppressedByDefault;
     private readonly string? _lastRecordDataset;
     private readonly bool _hasGrowingItems;
+    private readonly bool _itemsUsePageCount;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
         string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null,
@@ -24,6 +25,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         _suppressedByDefault = suppressedByDefault;
         _lastRecordDataset = lastRecordDataset;
         _hasGrowingItems = items.Any(Grows);
+        _itemsUsePageCount = items.OfType<ReportTextItem>().Any(item => item.UsesPageCount);
     }
 
     internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
@@ -38,7 +40,10 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal bool PrintAtPageBottom { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
-    internal bool CanReserveHeight => !_hasGrowingItems && _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
+    private bool HasFixedHeight => !_hasGrowingItems && _detailDataset is null && !_suppressIfBlank;
+    internal bool CanReserveHeight => HasFixedHeight && !VisibilityDependsOnPage;
+    internal bool CanReserveHeaderHeight => HasFixedHeight && _suppress?.DependsOnPageCount != true;
+    internal bool UsesPageCount => _itemsUsePageCount || _suppress?.DependsOnPageCount == true || Background?.DependsOnPageCount == true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
     internal string? LastRecordDataset => _lastRecordDataset;

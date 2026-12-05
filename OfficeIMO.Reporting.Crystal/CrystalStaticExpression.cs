@@ -23,6 +23,8 @@ internal sealed class CrystalStaticExpression : ReportExpression {
     }
 
     internal override bool DependsOnPage { get; }
+    internal override bool DependsOnPageCount =>
+        DependsOnPage && Definition is not ReportExpressionDefinition.PageNumber { IncludeTotal: false };
     internal override ReportExpressionDefinition? Definition { get; }
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {

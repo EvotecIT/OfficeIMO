@@ -6,6 +6,57 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CrystalPageTotalsKeepTheHeightAndRecordOfEachMeasuredHeaderSibling(bool growFirstCaption) {
+        const string caption = "First caption line\nSecond caption line\nThird caption line";
+        byte[] total = Calculated("Page", "ToText(PageNumber,'#') + '/' + ToText(TotalPageCount,'#')",
+            CrystalSavedFieldType.String, false, false, [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)],
+            printPhase: true);
+        byte[] contents = [.. DeclarativeDefinition(extraFormulas: total, extraFields: Field("Caption", CrystalSavedFieldType.String)),
+            .. RecordScopedPageLayout(headerIndex: 7, includeReportFooter: false, conditionalPageHeader: false,
+                pageHeight: 2100, growingSecondHeader: ("Items.Caption", 2))];
+        using var source = BlankSectionReport(contents);
+        var (definition, _) = CrystalReportImport.LoadReport(source, [], useSavedData: false, 360);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Caption", typeof(string));
+        rows.Rows.Add((short)1, "Record A", growFirstCaption ? caption : DBNull.Value);
+        rows.Rows.Add((short)2, "Record B", growFirstCaption ? DBNull.Value : "Unused caption");
+        rows.Rows.Add((short)3, "Record C", growFirstCaption ? "Unused caption" : caption);
+        rows.Rows.Add((short)4, "Record D", DBNull.Value);
+        rows.Rows.Add((short)5, "Record E", DBNull.Value);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        string[][] bodyOrder = growFirstCaption ? [["Record A"], ["Record B", "Record C"], ["Record D", "Record E"]]
+            : [["Record A", "Record B"], ["Record C"], ["Record D", "Record E"]];
+        Assert.Equal(3, result.PageCount);
+        for (int i = 0; i < bodyOrder.Length; i++) {
+            var texts = result.Pages[i].Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(($"{i + 1}/3", 10d), (texts[0].Value, texts[0].Rectangle.Top));
+            int bodyIndex = 1;
+            double bodyTop = 30d;
+            if (i == (growFirstCaption ? 0 : 1)) {
+                var heading = texts[1];
+                Assert.Equal((caption, 30d), (heading.Value, heading.Rectangle.Top));
+                Assert.True(heading.Rectangle.Height > 20);
+                bodyTop += heading.Rectangle.Height;
+                bodyIndex++;
+            }
+            Assert.Equal(bodyOrder[i], texts.Skip(bodyIndex).Select(item => item.Value));
+            Assert.Equal(bodyTop, texts[bodyIndex].Rectangle.Top, precision: 5);
+        }
+
+        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        foreach (var run in new[] { result, flowOnly }) {
+            Assert.Equal(growFirstCaption ? new[] { caption } : Array.Empty<string>(), Assert.Single(run.FlowSections).Header.Items
+                .OfType<PlacedReportText>().Where(item => item.IsFlowVisible).Select(item => item.ReadingValue));
+        }
+    }
+
     [Fact]
     public void CrystalLocalizedPageCountersUseFirstRecordAndFinalPageCountInHeaders() {
         byte[] formulas = [

@@ -7,6 +7,7 @@ internal abstract class ReportExpression {
     internal string Source { get; }
     internal virtual bool ForceLiteralSource => false;
     internal virtual bool DependsOnPage => false;
+    internal virtual bool DependsOnPageCount => DependsOnPage;
     internal virtual bool DependsOnCurrentField => false;
     internal virtual ReportExpressionDefinition? Definition => null;
 

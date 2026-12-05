@@ -25,6 +25,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal bool IsInteger => result.IsInteger;
     internal PageFields PageUsage => result.PageUsage;
     internal override bool DependsOnPage => PageUsage != PageFields.None;
+    internal override bool DependsOnPageCount => RequiresPageCount;
     internal override bool DependsOnCurrentField => usesCurrentField;
     internal override ReportExpressionDefinition? Definition => result.Definition;
     internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
