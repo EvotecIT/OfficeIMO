@@ -166,6 +166,11 @@ internal sealed class ReportFlowHtmlWriter {
                 + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty);
             _writer.WriteAttributeString("style", style);
         }
+        if (text.Hyperlink is { } target) {
+            _writer.WriteStartElement("a");
+            _writer.WriteAttributeString("href", target);
+            _writer.WriteAttributeString("style", "color:inherit;text-decoration:inherit");
+        }
         if (text.Appearance.Italic) _writer.WriteStartElement("em");
         foreach (var run in text.ReadingRuns) {
             bool changedInk = run.TextRgb != text.Appearance.TextRgb;
@@ -180,6 +185,7 @@ internal sealed class ReportFlowHtmlWriter {
             if (changedInk) _writer.WriteFullEndElement();
         }
         if (text.Appearance.Italic) _writer.WriteFullEndElement();
+        if (text.Hyperlink is not null) _writer.WriteFullEndElement();
         _writer.WriteFullEndElement();
     }
 

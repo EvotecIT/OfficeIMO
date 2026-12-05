@@ -163,6 +163,10 @@ public static partial class ReportPdfExtensions {
     }
 
     private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, string? fontFamily, int? rgb = null) {
+        if (item.Hyperlink is { } target) {
+            return new PdfTextRun(text, bold: bold, italic: item.Appearance.Italic, underline: item.Decoration.Underline,
+                color: Color(rgb), fontFamily: fontFamily, linkUri: target, linkContents: item.ToolTip);
+        }
         var run = (bold, item.Appearance.Italic) switch {
             (true, true) => PdfTextRun.BoldItalic(text),
             (true, false) => PdfTextRun.Bolded(text),

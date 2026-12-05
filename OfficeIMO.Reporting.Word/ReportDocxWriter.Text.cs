@@ -38,7 +38,16 @@ internal sealed partial class ReportDocxWriter {
             Property(Append(paragraph, "pPr"), "jc", source.Alignment == ReportTextAlignment.Right ? "right" : "center");
         }
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) WriteHeading(paragraph, label + ": ", location);
-        foreach (var part in source.ReadingRuns) WriteTextRun(paragraph, source, part, location);
+        int parent = paragraph;
+        if (source.Hyperlink is { } target) {
+            Charge(target.Length + (source.ToolTip?.Length ?? 0));
+            string relationship = _package.AddRelationship(MainPart,
+                Core.Internal.OpenXml.OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink", target, external: true);
+            parent = Append(paragraph, "hyperlink");
+            Attribute(parent, "id", relationship, Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships);
+            if (source.ToolTip is { } hint) Attribute(parent, "tooltip", hint);
+        }
+        foreach (var part in source.ReadingRuns) WriteTextRun(parent, source, part, location);
     }
 
     private void WriteTextRun(int paragraph, PlacedReportText source, PlacedReportTextRun part, string location) {

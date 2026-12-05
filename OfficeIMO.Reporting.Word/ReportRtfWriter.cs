@@ -141,7 +141,15 @@ internal sealed partial class ReportRtfWriter {
             ReportTextAlignment.Center => RtfTextAlignment.Center,
             _ => RtfTextAlignment.Left
         };
-        foreach (var part in source.ReadingRuns) WriteTextRun(source, destination, part, location);
+        var targetParagraph = destination;
+        if (source.Hyperlink is { } target) {
+            var link = new RtfHyperlinkFieldInfo {
+                Target = new Uri(Text(target, location), UriKind.Absolute),
+                ScreenTip = source.ToolTip is { } hint ? Text(hint, location) : null
+            };
+            targetParagraph = destination.AddField(link.ToInstruction()).Result;
+        }
+        foreach (var part in source.ReadingRuns) WriteTextRun(source, targetParagraph, part, location);
     }
 
     private void WriteTextRun(PlacedReportText source, RtfParagraph destination, PlacedReportTextRun part, string location) {

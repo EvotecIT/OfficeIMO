@@ -184,6 +184,10 @@ public static partial class ReportExcelExtensions {
                 FontFamily = fit.Family, FontSize = OfficeLength.Points(fit.FontSize),
                 Color = part.TextRgb is int rgb ? Rgb(rgb) : null
             }));
+        } else if (text.Hyperlink is { } target) {
+            SpendLayoutWork(ref remainingWork, target.Length + (text.ToolTip?.Length ?? 0), location);
+            sheet.SetHyperlink(cells.Top, cells.Left, target, ReportExcelTextLayout.WorksheetText(text.Value, text.UsesInlineTabs),
+                style: false, tooltip: text.ToolTip);
         } else {
             WriteCellValue(cell, text.UsesInlineTabs ? text with {
                 Value = ReportExcelTextLayout.WorksheetText(text.Value, usesInlineTabs: true)

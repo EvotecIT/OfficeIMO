@@ -32,7 +32,7 @@ public sealed partial class RtfHyperlinkFieldInfo {
     /// <summary>Creates a canonical HYPERLINK field instruction with lossless quote escaping.</summary>
     public string ToInstruction() {
         var instruction = new System.Text.StringBuilder("HYPERLINK");
-        AppendArgument(instruction, null, Target?.ToString());
+        AppendArgument(instruction, null, Target?.OriginalString);
         AppendArgument(instruction, "l", SubAddress);
         AppendArgument(instruction, "m", ImageMap);
         AppendArgument(instruction, "o", ScreenTip);

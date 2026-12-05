@@ -21,12 +21,13 @@ internal sealed partial class CrystalLayoutReader {
         if (tag == 0x00ac) return ReadBox(records, source, bandType, bandIndex);
         if (tag == 0x00af) return ReadPicture(records, source);
         var geometry = source.ReadRecord(0x009e, Schema);
-        var (width, height) = ReadObjectSize(geometry);
+        var (width, height) = ReadObjectSize(geometry, out bool repositorySnapshot,
+            allowRepositorySnapshot: _isVersionEleven && !_subreport && tag == 0x00a5 && bandType == 0x0093);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
             validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095, allowLegacyProperties: true,
-            supportsToolTip: tag == 0x009f);
+            supportsToolTip: tag == 0x009f, repositorySnapshot: repositorySnapshot);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -60,8 +61,11 @@ internal sealed partial class CrystalLayoutReader {
             Require(runCount > 0 && runCount <= records.Remaining / 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
                 && (runCount == 1 || paragraph.Matches([0])), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
+            Require(!repositorySnapshot || (runCount == 1 && !canGrow && heading == 0),
+                "Repository text snapshot paragraph");
             var firstRun = records.ReadRecord(out ushort runTag, out ushort? runSchema);
             Require(runSchema == Schema && runTag is 0x00c2 or 0x00c4, "Initial text run");
+            Require(!repositorySnapshot || runTag == 0x00c2, "Repository text snapshot requires a stored literal");
             if (runTag == 0x00c4) {
                 Require(runCount >= 3 && bandType is (0x0091 or 0x008f) && !canGrow, "Calculated text paragraph layout");
                 runFormats = ReadCalculatedTextRuns(records, firstRun, bandType, runCount, expressions, out font);
@@ -72,7 +76,8 @@ internal sealed partial class CrystalLayoutReader {
                     "Styled text paragraph runs");
                 bool allowImpactTitle = bandType == 0x008d && runCount == 1 && heading == 0 && !canGrow && _embeddedBand is null
                     && visibility is { Suppressed: false, Condition: null };
-                var firstLiteral = ReadLiteralRun(records, firstRun, out font, allowImpactTitle: allowImpactTitle);
+                var firstLiteral = ReadLiteralRun(records, firstRun, out font, allowImpactTitle: allowImpactTitle,
+                    repositorySnapshot: repositorySnapshot);
                 expressions.Add(firstLiteral);
                 _usesImpactTitle |= font.Name == "Impact" && firstLiteral.Source.Length != 0;
                 if (reportDates) {
@@ -165,6 +170,8 @@ internal sealed partial class CrystalLayoutReader {
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
                 ToolTip = visibility.ToolTip,
+                Hyperlink = visibility.Hyperlink,
+                IsRepositorySnapshot = repositorySnapshot,
                 UsesInlineTabs = usesInlineTabs,
                 UsesSingleLineRichLayout = reportDates && canGrow,
                 Grows = (tag == 0x009f || reportDates) && canGrow,
@@ -258,8 +265,10 @@ internal sealed partial class CrystalLayoutReader {
         ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out font);
 
     private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font,
-        bool allowTab = false, bool allowImpactTitle = false) {
-        var expression = new CrystalStaticExpression(text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowTab: allowTab));
+        bool allowTab = false, bool allowImpactTitle = false, bool repositorySnapshot = false) {
+        string literal = repositorySnapshot ? ReadRepositoryLiteral(text)
+            : text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowTab: allowTab);
+        var expression = new CrystalStaticExpression(literal);
         Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
         font = ReadFont(records, allowImpactTitle: allowImpactTitle);
         Require(records.ReadRecord(0x00c3, Schema).Remaining == 0, "Literal text boundary");
@@ -386,15 +395,25 @@ internal sealed partial class CrystalLayoutReader {
         return Math.Abs(points - original * scale / 1000) <= 0.025 + original / 2000;
     }
 
-    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool signedHeight = false) {
+    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, bool signedHeight = false) =>
+        ReadObjectSize(geometry, out _, signedHeight: signedHeight);
+
+    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry, out bool repositorySnapshot,
+        bool allowRepositorySnapshot = false, bool signedHeight = false) {
         double width = Points(geometry.ReadInt32());
         double height = Points(signedHeight ? geometry.ReadSignedInt32() : geometry.ReadInt32());
         for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
         ReadString(geometry);
         Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
         Require(geometry.ReadRecord(0x0151, Schema).Remaining == 0, "Embedded object definition");
-        geometry.ReadRecord(0x0165, Schema);
-        Require(ReadString(geometry).Length == 0, "Repository-linked object");
+        var definition = geometry.ReadRecord(0x0165, Schema);
+        string repository = ReadString(geometry);
+        repositorySnapshot = repository.Length != 0;
+        if (repositorySnapshot) {
+            Require(allowRepositorySnapshot && definition.Remaining == 0 && IsRepositoryTextReference(repository)
+                && geometry.Matches([0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 255, 255, 255, 255, 255, 255, 255, 255]),
+                "Repository-linked object");
+        }
         return (width, height);
     }
 

@@ -53,6 +53,11 @@ internal sealed partial class RdlWriter {
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding,
         PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {
         string name = AnonymousName("Textbox");
+        if (text.IsRepositorySnapshot) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_REPOSITORY_TEXT", OfficeDiagnosticSeverity.Warning,
+                "The editable textbox contains the saved literal. RDL cannot refresh it from the Crystal repository.",
+                name, lossKind: OfficeConversionLossKind.Omission));
+        }
         bool fixedPageText = text.Grows && IsPositionedPageScope(scope);
         bool grows = text.Grows && !fixedPageText && !text.UsesSingleLineRichLayout;
         if (grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
@@ -149,6 +154,7 @@ internal sealed partial class RdlWriter {
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", grows),
             WritePositionedToolTip(text.ToolTip, name),
+            WritePositionedHyperlink(text.Hyperlink, name),
             visibility, WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background),
             WriteRectangle(localBounds, name));
         if (visibility is null) return textbox;
@@ -171,6 +177,16 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_LIMIT", location, "The tooltip exceeds the RDL expression limit.");
         }
         return new XElement(_ns + "ToolTip", value);
+    }
+
+    private XElement? WritePositionedHyperlink(string? hyperlink, string location) {
+        if (hyperlink is null) return null;
+        string value = "=" + VbString(hyperlink);
+        if (value.Length > MaxPositionedExpressionLength) {
+            throw new ReportException("RDL_EXPORT_LIMIT", location, "The hyperlink exceeds the RDL expression limit.");
+        }
+        return new XElement(_ns + "ActionInfo", new XElement(_ns + "Actions",
+            new XElement(_ns + "Action", new XElement(_ns + "Hyperlink", value))));
     }
 
     private XElement WriteDisplayValue(ReportExpression display, XElement[] rawValues, PositionedBinding binding,

@@ -195,6 +195,7 @@ public static partial class CrystalReportImport {
                 embeddedBand: embeddedPlacement ? invocation!.Site.Band : null, defaultPaperTwips: defaultPaperTwips);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException
             or ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }
+            or OfficeInspectionResourceLimitException { LimitName: nameof(OfficeLegacyImportLimits.MaxTextCharacters) }
             || (hasChildren && exception is OfficeInspectionResourceLimitException)) {
             DisposeSavedChildren();
             string code = exception switch {

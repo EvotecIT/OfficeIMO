@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalLayoutReader {
     private const string GroupPercentageFormat = @"#,##0.00\%";
     private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition, CrystalPrintCondition? DisplayString,
-        string? ToolTip);
+        string? ToolTip, string? Hyperlink);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
         int conditionCount = 14, bool allowZeroExtension = false, bool allowLegacyProperties = false) =>
@@ -16,7 +16,7 @@ internal sealed partial class CrystalLayoutReader {
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false) {
+        bool supportsToolTip = false, bool repositorySnapshot = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
@@ -27,8 +27,18 @@ internal sealed partial class CrystalLayoutReader {
         int grow = format.ReadUInt16();
         Require(grow is 0 or 1, "Growing object");
         canGrow = grow == 1;
-        Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
+        Require(ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        string target = ReadString(format);
+        Require((target.Length == 0 || repositorySnapshot)
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        string? hyperlink = null;
+        string? linkHint = null;
+        if (target.Length != 0) {
+            Require(visible == 1 && !canGrow, "Repository hyperlink object visibility or sizing");
+            (hyperlink, linkHint) = ReadRepositoryHyperlink(target, format);
+        } else if (repositorySnapshot && !canGrow) {
+            Require(format.Remaining == 0, "Repository text hyperlink options without a target");
+        }
         if (allowLegacyProperties && UsesLegacyPositionedLayout && wrapper.Remaining == 11 * 8) {
             Require(visible == 1 && !canGrow && format.Matches(AnchoredObjectFormatTail), "Legacy object formatting");
             ReadUnsetReferences(wrapper, 11);
@@ -42,6 +52,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
         var condition = supportsVisibility ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
+        Require(hyperlink is null || condition is null, "Hyperlink on a conditional repository object");
         int nextProperty = supportsVisibility ? 1 : 0;
         string? toolTip = null;
         if (supportsToolTip) {
@@ -59,7 +70,7 @@ internal sealed partial class CrystalLayoutReader {
             nextProperty = displayStringSlot + 1;
         }
         ReadUnsetReferences(wrapper, conditionCount - nextProperty);
-        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip);
+        visibility = new ObjectVisibility(visible == 0, condition, displayString, toolTip ?? linkHint, hyperlink);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }

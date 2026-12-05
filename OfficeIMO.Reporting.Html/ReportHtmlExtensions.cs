@@ -51,12 +51,26 @@ public static partial class ReportHtmlExtensions {
             writer.Write("\">");
             foreach (var item in page.Items) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (item is not PlacedReportText { ToolTip: { } toolTip } text) continue;
+                if (item is not PlacedReportText text || (text.Hyperlink is null && text.ToolTip is null)) continue;
                 var box = text.Rectangle;
-                writer.Write("<span class=\"report-tooltip\" title=\"");
-                writer.Write(WebUtility.HtmlEncode(toolTip));
+                if (text.Hyperlink is { } target) {
+                    writer.Write("<a class=\"report-tooltip\" href=\"");
+                    writer.Write(WebUtility.HtmlEncode(target));
+                    writer.Write("\" aria-label=\"");
+                    string label = text.ReadingValue;
+                    writer.Write(WebUtility.HtmlEncode(label.Length == 0 ? text.ToolTip ?? target : label));
+                    writer.Write("\"");
+                } else {
+                    writer.Write("<span class=\"report-tooltip\"");
+                }
+                if (text.ToolTip is { } toolTip) {
+                    writer.Write(" title=\"");
+                    writer.Write(WebUtility.HtmlEncode(toolTip));
+                    writer.Write("\"");
+                }
                 writer.Write(FormattableString.Invariant(
-                    $"\" style=\"left:{box.Left:R}pt;top:{box.Top:R}pt;width:{box.Width:R}pt;height:{box.Height:R}pt\"></span>"));
+                    $" style=\"left:{box.Left:R}pt;top:{box.Top:R}pt;width:{box.Width:R}pt;height:{box.Height:R}pt\">"));
+                writer.Write(text.Hyperlink is null ? "</span>" : "</a>");
             }
             writer.Write("</section>");
         }
