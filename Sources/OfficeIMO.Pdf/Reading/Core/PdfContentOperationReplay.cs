@@ -45,6 +45,9 @@ internal sealed class PdfContentOperationReplay {
         // start while another on the same thread is open, from a visitor that interprets a nested stream, so the
         // buffers are taken from a small per-thread stack rather than one shared slot.
         private const int MaximumRetainedBuffers = 4;
+        // Buffers grown by an unusually large page are dropped, so a thread keeps at most a few small ones.
+        private const int MaximumRetainedEntries = 8192;
+        private const int MaximumRetainedOperands = 32768;
         [ThreadStatic] private static Stack<(List<Entry> Entries, PdfContentOperands Operands)>? t_buffers;
 
         private readonly PdfContentOperationReplay _owner;
@@ -68,7 +71,8 @@ internal sealed class PdfContentOperationReplay {
                 _entries.Clear();
                 _operands.Clear();
                 Stack<(List<Entry>, PdfContentOperands)> buffers = t_buffers ??= new Stack<(List<Entry>, PdfContentOperands)>();
-                if (buffers.Count < MaximumRetainedBuffers) buffers.Push((_entries, _operands));
+                if (buffers.Count < MaximumRetainedBuffers && _entries.Capacity <= MaximumRetainedEntries &&
+                    _operands.Capacity <= MaximumRetainedOperands) buffers.Push((_entries, _operands));
             }
             _entries = null;
             _operands = null;
