@@ -39,7 +39,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             if (property == CrystalPrintProperty.DisplayString) {
                 Require(result.Type == CrystalSavedFieldType.String, "The display formula must return text.");
             }
-            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && result.PageUsage == PageFields.None,
+            Require(_current.Kind == TokenKind.End && !_usesCurrentDate && result.PrintUsage == PrintFields.None,
                 "The condition contains unsupported syntax or print dependencies.");
             Require(result.Depth <= MaximumEvaluationDepth, "The condition exceeds the evaluation depth limit.");
             return result;
@@ -100,7 +100,7 @@ internal sealed partial class CrystalDeclarativeFormula {
         private Operand ReadBoolean() {
             var test = ReadCondition(0);
             return new Operand(CrystalSavedFieldType.Boolean, test.RequiresDetailRows,
-                (scope, token) => test.Evaluate(scope, token), test.Depth, test.PageUsage, Definition: test.Definition);
+                (scope, token) => test.Evaluate(scope, token), test.Depth, test.PrintUsage, Definition: test.Definition);
         }
 
         private Operand ReadTextColor() {
@@ -110,7 +110,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             int positive = ReadColor();
             Expect(TokenKind.Word, "Else");
             int negative = ReadColor();
-            return new Operand(CrystalSavedFieldType.Number, test.RequiresDetailRows, Evaluate, 1 + test.Depth, test.PageUsage,
+            return new Operand(CrystalSavedFieldType.Number, test.RequiresDetailRows, Evaluate, 1 + test.Depth, test.PrintUsage,
                 Definition: test.Definition is { } comparison
                     ? new ReportExpressionDefinition.ConditionalColor(comparison, positive, negative) : null);
 

@@ -87,6 +87,17 @@ internal sealed class ReportScope {
         return index < 0 ? null : index + 1;
     }
 
+    internal DataRow? AdjacentRecord(string dataset, int offset) {
+        var records = Dataset(dataset);
+        int index = CurrentRecordNumber().GetValueOrDefault() - 1;
+        if ((uint)index >= (uint)records.Count || !ReferenceEquals(Rows[0], records[index])) {
+            throw new ReportException("REPORT_ADJACENT_RECORD_SCOPE", dataset, "An adjacent record requires a detail row from the prepared dataset.");
+        }
+        SpendWork(1);
+        int adjacent = index + offset;
+        return (uint)adjacent < (uint)records.Count ? records[adjacent] : null;
+    }
+
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>

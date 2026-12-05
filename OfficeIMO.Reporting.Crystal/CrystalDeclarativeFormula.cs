@@ -12,23 +12,26 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal const int MaximumEvaluationDepth = 64;
 
     [Flags]
-    internal enum PageFields { None = 0, Number = 1, Total = 2 }
+    internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4 }
+    private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
     internal enum ReferenceKind { Field, Counter, ReportSummary }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
-        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None,
+        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PrintFields PrintUsage = PrintFields.None,
         bool IsInteger = false, ReportExpressionDefinition? Definition = null, bool IsDatabaseField = false,
         bool IsUnboundDatabaseField = false);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
     internal bool IsInteger => result.IsInteger;
-    internal PageFields PageUsage => result.PageUsage;
-    internal override bool DependsOnPage => PageUsage != PageFields.None;
+    internal PrintFields PrintUsage => result.PrintUsage;
+    internal bool RequiresPrintPass => PrintUsage != PrintFields.None;
+    internal bool UsesAdjacentRecords => (PrintUsage & PrintFields.AdjacentRecord) != 0;
+    internal override bool DependsOnPage => (PrintUsage & PaginationFields) != 0;
     internal override bool DependsOnPageCount => RequiresPageCount;
     internal override bool DependsOnCurrentField => usesCurrentField;
     internal override ReportExpressionDefinition? Definition => result.Definition;
-    internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
+    internal bool RequiresPageCount => (PrintUsage & PrintFields.PageCount) != 0;
 
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false) =>
@@ -87,7 +90,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 "Addition requires matching scalar operands and subtraction requires Number operands.");
             string name = _name;
             return new Operand(first.Type, terms.Any(term => term.Value.RequiresDetailRows), text ? Concatenate : AddNumbers,
-                1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PageFields.None, (usage, term) => usage | term.Value.PageUsage));
+                1 + terms.Max(term => term.Value.Depth), terms.Aggregate(PrintFields.None, (usage, term) => usage | term.Value.PrintUsage));
 
             string? Concatenate(ReportScope scope, CancellationToken token) {
                 var result = new StringBuilder();
@@ -128,6 +131,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
             if (Take(TokenKind.Word, "IsNull")) return ReadNullCheck();
+            if (Take(TokenKind.Word, "Previous")) return ReadAdjacentRecord(-1, checkNull: false);
+            if (Take(TokenKind.Word, "Next")) return ReadAdjacentRecord(1, checkNull: false);
+            if (Take(TokenKind.Word, "PreviousIsNull")) return ReadAdjacentRecord(-1, checkNull: true);
+            if (Take(TokenKind.Word, "NextIsNull")) return ReadAdjacentRecord(1, checkNull: true);
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "If")) return ReadIf(depth);
             if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
@@ -168,7 +175,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     false => negative.Value(scope, token),
                     null => null
                 }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)),
-                test.PageUsage | positive.PageUsage | negative.PageUsage, IsInteger: positive.IsInteger && negative.IsInteger);
+                test.PrintUsage | positive.PrintUsage | negative.PrintUsage, IsInteger: positive.IsInteger && negative.IsInteger);
         }
 
         private Operand ReadNullCheck() {
@@ -177,6 +184,22 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(input.IsDatabaseField, "The null check requires a bound database field.");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.Boolean, true, (scope, token) => input.Value(scope, token) is null, 1 + input.Depth);
+        }
+
+        private Operand ReadAdjacentRecord(int offset, bool checkNull) {
+            Expect(TokenKind.Symbol, "(");
+            var input = checkNull ? _resolve(Read(TokenKind.Field), ReferenceKind.Field) : ReadReference();
+            Require(input.IsDatabaseField, "An adjacent-record function requires a bound database field.");
+            Expect(TokenKind.Symbol, ")");
+            return new Operand(checkNull ? CrystalSavedFieldType.Boolean : input.Type, true, Evaluate,
+                1 + input.Depth, PrintFields.AdjacentRecord, IsInteger: !checkNull && input.IsInteger);
+
+            object? Evaluate(ReportScope scope, CancellationToken token) {
+                token.ThrowIfCancellationRequested();
+                var row = scope.AdjacentRecord(CrystalLayoutReader.DatasetName, offset);
+                var value = row is null ? null : input.Value(scope.WithRecord(row), token);
+                return checkNull ? value is null : value;
+            }
         }
 
         private Operand DefaultConditionalResult(CrystalSavedFieldType type) => type switch {
@@ -188,18 +211,22 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadNumberText(int depth) {
             Expect(TokenKind.Symbol, "(");
             var input = _current.Kind switch {
+                TokenKind.Word when Take(TokenKind.Word, "Previous") =>
+                    ReadAdditive(ReadAdjacentRecord(-1, checkNull: false), depth + 1),
+                TokenKind.Word when Take(TokenKind.Word, "Next") =>
+                    ReadAdditive(ReadAdjacentRecord(1, checkNull: false), depth + 1),
                 TokenKind.Word => ReadPageCounter(),
                 TokenKind.Field => ReadAdditive(ReadReference(), depth + 1),
                 _ => ReadAdditive(ReadNumberLiteral(), depth + 1)
             };
             if (Take(TokenKind.Symbol, ")")) {
                 // A missing unlisted field can be checked in a dormant formula. Its consumer still requires the real binding.
-                Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && input.PageUsage == PageFields.None,
+                Require((input.Type == CrystalSavedFieldType.Number || input.IsUnboundDatabaseField) && (input.PrintUsage & PaginationFields) == 0,
                     "Single-argument ToText requires a Number operand outside the page counter profile.");
                 string name = _name;
                 return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
                     (scope, token) => input.Value(scope, token) is double value ? FormatDefaultNumber(value, scope.Culture, name) : null,
-                    1 + input.Depth);
+                    1 + input.Depth, input.PrintUsage);
             }
 
             Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
@@ -207,7 +234,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PageUsage);
+                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage);
         }
 
         private static string FormatDefaultNumber(double value, CultureInfo culture, string name) {
@@ -235,7 +262,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(usesTotal || function.Equals("PageNumber", StringComparison.OrdinalIgnoreCase),
                 "The special field is outside the qualified ToText binding.");
             var input = _resolve(usesTotal ? "Total Page Count" : "Page Number", ReferenceKind.Counter);
-            Require(input.PageUsage == (usesTotal ? PageFields.Total : PageFields.Number) && input.Type == CrystalSavedFieldType.Number,
+            Require(input.PrintUsage == (usesTotal ? PrintFields.PageCount : PrintFields.PageNumber) && input.Type == CrystalSavedFieldType.Number,
                 "ToText requires the declared Crystal page counter.");
             return input;
         }
@@ -264,7 +291,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
             return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
                 Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))),
-                cases.Aggregate(fallback.PageUsage, (usage, item) => usage | item.Test.PageUsage | item.Value.PageUsage),
+                cases.Aggregate(fallback.PrintUsage, (usage, item) => usage | item.Test.PrintUsage | item.Value.PrintUsage),
                 IsInteger: fallback.IsInteger && cases.All(item => item.Value.IsInteger));
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
@@ -304,7 +331,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private static Condition CombineConditions(IReadOnlyList<Condition> terms, bool stopOn) {
             return new Condition(terms.Any(term => term.RequiresDetailRows), Evaluate, 1 + terms.Max(term => term.Depth),
-                terms.Aggregate(PageFields.None, (usage, term) => usage | term.PageUsage));
+                terms.Aggregate(PrintFields.None, (usage, term) => usage | term.PrintUsage));
 
             bool? Evaluate(ReportScope scope, CancellationToken token) {
                 foreach (var term in terms) {
@@ -332,7 +359,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     _ => null
                 };
                 return new Condition(left.RequiresDetailRows, (scope, token) => (bool?)left.Value(scope, token),
-                    left.Depth, left.PageUsage, test);
+                    left.Depth, left.PrintUsage, test);
             }
             string operation = Read(TokenKind.Symbol);
             Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number or CrystalSavedFieldType.Boolean || IsDateType(left.Type),
@@ -363,7 +390,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 : null;
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows,
                 (scope, token) => EvaluateComparison(left, right, comparison, scope, token), Math.Max(left.Depth, right.Depth),
-                left.PageUsage | right.PageUsage, definition);
+                left.PrintUsage | right.PrintUsage, definition);
         }
 
         private bool StartsGroupedOperand() {
@@ -461,7 +488,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     }
 
     private sealed record Condition(bool RequiresDetailRows, Func<ReportScope, CancellationToken, bool?> Evaluate,
-        int Depth, PageFields PageUsage, ReportExpressionDefinition.Comparison? Definition = null);
+        int Depth, PrintFields PrintUsage, ReportExpressionDefinition.Comparison? Definition = null);
 
     private static bool? EvaluateComparison(Operand leftOperand, Operand rightOperand, ReportComparisonOperator operation,
         ReportScope scope, CancellationToken token) {

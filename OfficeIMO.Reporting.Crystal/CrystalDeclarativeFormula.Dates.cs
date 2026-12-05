@@ -39,7 +39,7 @@ internal sealed partial class CrystalDeclarativeFormula {
             Expect(TokenKind.Symbol, ")");
             Require(IsDateType(start.Type) && IsDateType(end.Type), "DateDiff requires Date or DateTime operands.");
             return new Operand(CrystalSavedFieldType.Number, start.RequiresDetailRows || end.RequiresDetailRows,
-                Evaluate, 1 + Math.Max(start.Depth, end.Depth), start.PageUsage | end.PageUsage, IsInteger: true);
+                Evaluate, 1 + Math.Max(start.Depth, end.Depth), start.PrintUsage | end.PrintUsage, IsInteger: true);
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 token.ThrowIfCancellationRequested();

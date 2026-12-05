@@ -120,7 +120,11 @@ public sealed partial class CrystalReportProgramTests {
         ]));
     }
 
-    private static byte[] BooleanFormula(string name, string expression, byte[] input, bool invalid = false) => Record(0x0077,
-        Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
-            Word(1), input, FormulaSource(expression), [0], invalid ? [1, .. new byte[18]] : new byte[19]), new byte[4]);
+    private static byte[] BooleanFormula(string name, string expression, byte[] input, bool invalid = false, bool printPhase = false) {
+        var attributes = new byte[19];
+        if (invalid) attributes[0] = 1;
+        if (printPhase) attributes[2] = attributes[6] = 1;
+        return Record(0x0077, Record(0x0076, Record(0x0071, Name(name), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(1), input, FormulaSource(expression), [0], attributes), new byte[4]);
+    }
 }

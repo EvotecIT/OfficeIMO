@@ -9,6 +9,6 @@ internal sealed record CrystalComputedField(string Name, CrystalSavedFieldType T
 }
 
 internal sealed record CrystalMissingFormulaField(string Name, int Depth = 1,
-    CrystalDeclarativeFormula.PageFields PageUsage = CrystalDeclarativeFormula.PageFields.None, bool IsInteger = false) {
+    CrystalDeclarativeFormula.PrintFields PrintUsage = CrystalDeclarativeFormula.PrintFields.None, bool IsInteger = false) {
     internal string Reason => $"The formula depends on database field '{Name}', which is absent from the report dataset.";
 }

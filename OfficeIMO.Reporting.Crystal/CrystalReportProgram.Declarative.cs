@@ -49,10 +49,12 @@ internal sealed partial class CrystalReportProgram {
             declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" or "-" or "=" or "<>" or "<" or "<=" or ">" or ">=" }
                 || IsWord(following, "And") || IsWord(following, "Or");
         }
+        bool adjacentNullProbe = IsWord(first, "PreviousIsNull") || IsWord(first, "NextIsNull");
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
             || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate")
+            || IsWord(first, "Previous") || IsWord(first, "Next") || adjacentNullProbe
             || IsWord(first, "True") || IsWord(first, "False") || IsWord(first, "IsNull");
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
@@ -61,7 +63,7 @@ internal sealed partial class CrystalReportProgram {
             Require(!usesRunningSum || (!alias && type == CrystalSavedFieldType.Number), "Running sum formula result type");
             bool usesPrintPhase = false;
             bool usesCurrentDate = false;
-            Require(type == CrystalSavedFieldType.Boolean ? formula.Matches(new byte[19])
+            Require(type == CrystalSavedFieldType.Boolean && !adjacentNullProbe ? formula.Matches(new byte[19])
                 : ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date, usesRunningSum,
                     out usesPrintPhase, out usesCurrentDate), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
@@ -176,11 +178,11 @@ internal sealed partial class CrystalReportProgram {
             Require(StringComparer.Ordinal.Equals(name, "@" + input.Name) && input.Type == CrystalSavedFieldType.Number
                 && !summaryDependencies.Contains(ordinal), reason);
             if (input.MissingField is { } missing) {
-                if (!allowMissingField || missing.PageUsage != CrystalDeclarativeFormula.PageFields.None) {
+                if (!allowMissingField || missing.PrintUsage != CrystalDeclarativeFormula.PrintFields.None) {
                     throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", input.Name, missing.Reason);
                 }
             } else {
-                Require(input.Expression is { DependsOnPage: false }, reason);
+                Require(input.Expression is { DependsOnPage: false } and not CrystalDeclarativeFormula { UsesAdjacentRecords: true }, reason);
             }
             return input;
         }
@@ -278,10 +280,10 @@ internal sealed partial class CrystalReportProgram {
             }, pending.UsesCurrentDate);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
             // Placement binds any required record scope for a print-time expression.
-            Require(expression.DependsOnPage == pending.UsesPrintPhase, "Declarative formula print scope");
+            Require(expression.RequiresPrintPass == pending.UsesPrintPhase, "Declarative formula print scope");
             return missingField is { } missingDependency
                 ? RememberMissing(ordinal, pending, missingDependency with {
-                    Depth = expression.Depth, PageUsage = expression.PageUsage, IsInteger = expression.IsInteger
+                    Depth = expression.Depth, PrintUsage = expression.PrintUsage, IsInteger = expression.IsInteger
                 })
                 : Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, expression));
         }
@@ -322,7 +324,7 @@ internal sealed partial class CrystalReportProgram {
     private static CrystalDeclarativeFormula.Operand UnavailableOperand(string name, CrystalSavedFieldType type,
         CrystalMissingFormulaField missing, int depth) =>
         new(type, true, (_, _) => throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", name, missing.Reason),
-            depth, missing.PageUsage, IsInteger: missing.IsInteger);
+            depth, missing.PrintUsage, IsInteger: missing.IsInteger);
 
     private CrystalDeclarativeFormula.Operand DeclarativeOperand((string Name, int Pool, int Index) reference,
         Func<int, CrystalComputedField> bindFormula, Action<CrystalMissingFormulaField>? recordMissingField = null) {
@@ -357,15 +359,15 @@ internal sealed partial class CrystalReportProgram {
                 var formula = calculated.Expression as CrystalDeclarativeFormula;
                 int depth = formula is null ? 1 : 1 + formula.Depth;
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
-                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None, IsInteger: formula?.IsInteger == true,
+                    formula?.PrintUsage ?? CrystalDeclarativeFormula.PrintFields.None, IsInteger: formula?.IsInteger == true,
                     Definition: formula?.Definition ?? calculated.Expression.Definition as ReportExpressionDefinition.Literal);
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
-                    PageUsage: CrystalDeclarativeFormula.PageFields.Number, IsInteger: true);
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageNumber, IsInteger: true);
             case 3 when reference is ("Total Page Count", 3, 15):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)(scope.PageCount
                     ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", reference.Name, "The final page count is not available.")),
-                    PageUsage: CrystalDeclarativeFormula.PageFields.Total, IsInteger: true);
+                    PrintUsage: CrystalDeclarativeFormula.PrintFields.PageCount, IsInteger: true);
             case 5:
                 Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved declarative parameter");
                 var parameter = _parameters[reference.Index];
