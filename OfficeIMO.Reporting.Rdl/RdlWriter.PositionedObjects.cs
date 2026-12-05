@@ -51,12 +51,17 @@ internal sealed partial class RdlWriter {
         PositionedScope scope, bool allowGrowth, List<string>? blankObjects) {
         string name = AnonymousName("Textbox");
         bool fixedPageText = text.Grows && IsPositionedPageScope(scope);
-        bool grows = text.Grows && !fixedPageText;
+        bool grows = text.Grows && !fixedPageText && !text.UsesSingleLineRichLayout;
         if (grows && (!allowGrowth || text.Runs.Count != 1)) throw UnsupportedGrowingText(name);
         _positionedConsumesContainerWhitespace |= grows;
         if (fixedPageText) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_TEXT_GROWTH", OfficeDiagnosticSeverity.Warning,
                 "A physical RDL page band has fixed height. Growing Crystal text keeps its authored textbox size and can be clipped.",
+                name, lossKind: OfficeConversionLossKind.Omission));
+        }
+        if (text.UsesSingleLineRichLayout && !fixedPageText) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_INLINE_GROWTH", OfficeDiagnosticSeverity.Warning,
+                "The editable RDL uses the authored textbox size for this growing inline paragraph.",
                 name, lossKind: OfficeConversionLossKind.Omission));
         }
         if (grows && scope == PositionedScope.Detail) {
@@ -79,6 +84,11 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
+        if (text.UsesInlineTabs) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_INLINE_TABS", OfficeDiagnosticSeverity.Warning,
+                "The RDL renderer turns tabs inside text runs into spaces. The original tab positions are omitted.",
+                name, lossKind: OfficeConversionLossKind.Omission));
+        }
         var rawValues = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name, grows && text.DisplayText is null)).ToArray();
         var visibility = PositionedTextVisibility(text, rawValues, binding, scope, name);
         XElement? displayValue = text.DisplayText is { } display ? WriteDisplayValue(display, rawValues, binding, scope, name) : null;
@@ -95,7 +105,8 @@ internal sealed partial class RdlWriter {
         if (blankObjects is not null) {
             blankObjects.Add(WriteBlankTextCondition(text, values, visibility, isZero, background, name));
         }
-        bool normalizeLineBreaks = text.Grows || (scope == PositionedScope.ReportLastRecord && text.TruncateWrappedLines);
+        bool normalizeLineBreaks = (text.Grows && !text.UsesSingleLineRichLayout)
+            || (scope == PositionedScope.ReportLastRecord && text.TruncateWrappedLines);
         var runs = values.Select((value, index) => {
             bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
             var runFormat = displayValue is not null || isLiteralRun ? default : text.FormatForRun(index);
@@ -113,8 +124,11 @@ internal sealed partial class RdlWriter {
                         "The Crystal data retrieval time format has no qualified RDL translation.")
                 };
             }
-            return new XElement(_ns + "TextRun", normalizeLineBreaks ? NormalizeTextRunLineBreaks(value) : value, WritePositionedFont(text.FontSize, text.Bold,
-                text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? pattern, name, foreground,
+            var authored = text.FormatForRun(index);
+            bool bold = authored.Bold ?? text.Bold;
+            string? ink = authored.TextRgb is int rgb ? Color(rgb) : foreground;
+            return new XElement(_ns + "TextRun", normalizeLineBreaks ? NormalizeTextRunLineBreaks(value) : value, WritePositionedFont(text.FontSize, bold,
+                text.Appearance, text.Decoration.Underline, zeroDisplayFormat ?? pattern, name, ink,
                 runFormat.Culture, runFormat.GregorianDate));
         });
         string? displayAlignment = null;

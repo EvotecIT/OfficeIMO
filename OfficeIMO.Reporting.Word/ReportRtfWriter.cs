@@ -130,19 +130,22 @@ internal sealed partial class ReportRtfWriter {
     }
 
     private void WriteText(PlacedReportText source, RtfParagraph destination, string location, bool writeLabel = true) {
-        string content = Text(source.ReadingValue, location);
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) destination.AddText(Text(label, location) + ": ").Bold = true;
         destination.Alignment = source.Alignment switch {
             ReportTextAlignment.Right => RtfTextAlignment.Right,
             ReportTextAlignment.Center => RtfTextAlignment.Center,
             _ => RtfTextAlignment.Left
         };
-        var run = destination.AddText(content);
+        foreach (var part in source.ReadingRuns) WriteTextRun(source, destination, part, location);
+    }
+
+    private void WriteTextRun(PlacedReportText source, RtfParagraph destination, PlacedReportTextRun part, string location) {
+        var run = destination.AddText(Text(part.Text, location));
         run.FontSize = source.FontSize;
-        run.Bold = source.Bold || source.IsFieldHeading;
+        run.Bold = part.Bold || source.IsFieldHeading;
         run.Italic = source.Appearance.Italic;
         run.Underline = source.Decoration.Underline;
-        run.ForegroundColorIndex = ColorId(source.Appearance.TextRgb);
+        run.ForegroundColorIndex = ColorId(part.TextRgb);
         run.HighlightColorIndex = ColorId(source.Appearance.BackgroundRgb);
         if (source.Appearance.FontFamily is { Length: > 0 } family) {
             if (!_fontIds.TryGetValue(family, out int fontId)) {

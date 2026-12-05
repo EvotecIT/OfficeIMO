@@ -165,11 +165,20 @@ internal sealed class ReportFlowHtmlWriter {
                 + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty);
             _writer.WriteAttributeString("style", style);
         }
-        if (text.Bold || text.IsFieldHeading) _writer.WriteStartElement("strong");
         if (text.Appearance.Italic) _writer.WriteStartElement("em");
-        _writer.WriteString(text.ReadingValue);
+        foreach (var run in text.ReadingRuns) {
+            bool changedInk = run.TextRgb != text.Appearance.TextRgb;
+            if (changedInk) {
+                _writer.WriteStartElement("span");
+                _writer.WriteAttributeString("style", CssColor("color", run.TextRgb));
+            }
+            bool bold = run.Bold || text.IsFieldHeading;
+            if (bold) _writer.WriteStartElement("strong");
+            _writer.WriteString(run.Text);
+            if (bold) _writer.WriteFullEndElement();
+            if (changedInk) _writer.WriteFullEndElement();
+        }
         if (text.Appearance.Italic) _writer.WriteFullEndElement();
-        if (text.Bold || text.IsFieldHeading) _writer.WriteFullEndElement();
         _writer.WriteFullEndElement();
     }
 

@@ -69,6 +69,14 @@ public static partial class ReportExcelExtensions {
             ExcelSheet sheet = workbook.AddSheet(name);
             var page = report.Pages[pageIndex];
             ReportBoxRounding(page, name, lossPolicy, diagnostics, cancellationToken);
+            if (page.Items.OfType<PlacedReportText>().Any(text => text.UsesInlineTabs)) {
+                if (lossPolicy == OfficeConversionLossPolicy.Block) {
+                    throw LayoutError(name, "A worksheet cell cannot reproduce positioned inline tabs.");
+                }
+                diagnostics.Add(new OfficeDiagnostic("REPORT_XLSX_INLINE_TABS", OfficeDiagnosticSeverity.Warning,
+                    "Worksheet cells replace inline tabs with spaces.", name,
+                    lossKind: OfficeConversionLossKind.Omission));
+            }
             var layout = new ReportExcelTextLayout(page, name, textMeasurer, lossPolicy, diagnostics, verdanaFaces, cancellationToken);
             page = layout.AdjustPage(ref work, cancellationToken);
             WritePage(sheet, page, name, report.Culture, layout, imageFormats, ref work, cancellationToken);
@@ -154,7 +162,18 @@ public static partial class ReportExcelExtensions {
         if (cells.Top != cells.Bottom || cells.Left != cells.Right) {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).Merge();
         }
-        WriteCellValue(cell, text, culture, location);
+        if (text.StyledRuns is { } styled) {
+            cell.SetRichText(styled.Where(part => part.Text.Length != 0).Select(part => new ExcelRichTextRun(
+                ReportExcelTextLayout.WorksheetText(part.Text, text.UsesInlineTabs)) {
+                Bold = part.Bold, Italic = text.Appearance.Italic, Underline = text.Decoration.Underline,
+                FontFamily = fit.Family, FontSize = OfficeLength.Points(fit.FontSize),
+                Color = part.TextRgb is int rgb ? Rgb(rgb) : null
+            }));
+        } else {
+            WriteCellValue(cell, text.UsesInlineTabs ? text with {
+                Value = ReportExcelTextLayout.WorksheetText(text.Value, usesInlineTabs: true)
+            } : text, culture, location);
+        }
         if (fit.Wrap) cell.SetWrapText();
         cell.SetFontSize(OfficeLength.Points(fit.FontSize))
             .SetHorizontalAlignment(text.Alignment switch {

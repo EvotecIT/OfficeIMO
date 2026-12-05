@@ -46,9 +46,13 @@ internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
     internal bool RepeatOnHorizontalPages { get; init; }
 }
 
+internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb);
+
 internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
     internal ReportTextAppearance Appearance { get; init; }
+    internal IReadOnlyList<PlacedReportTextRun>? StyledRuns { get; init; }
+    internal bool UsesInlineTabs { get; init; }
     internal bool ClipOverflow { get; init; }
     internal bool TruncateWrappedLines { get; init; }
     internal bool FitSingleLineWidth { get; init; }
@@ -56,8 +60,16 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal bool DependsOnPage { get; init; }
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
-    internal bool ReadingTextIsMasked => Appearance.TextRgb is int rgb && Appearance.BackgroundRgb == rgb;
-    internal string ReadingValue => ReadingTextIsMasked ? string.Empty : DependsOnPage ? FlowValue ?? string.Empty : Value;
+    internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
+        ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
+        : IsMasked(Appearance.TextRgb);
+    internal string ReadingValue => !DependsOnPage && StyledRuns is { } styled
+        ? ReadingTextIsMasked ? string.Concat(styled.Where(run => !IsMasked(run.TextRgb)).Select(run => run.Text)) : Value
+        : ReadingTextIsMasked ? string.Empty : DependsOnPage ? FlowValue ?? string.Empty : Value;
+    internal IEnumerable<PlacedReportTextRun> ReadingRuns => StyledRuns is { } styled && !DependsOnPage
+        ? styled.Where(run => !IsMasked(run.TextRgb))
+        : new[] { new PlacedReportTextRun(ReadingValue, Bold, Appearance.TextRgb) };
+    private bool IsMasked(int? rgb) => rgb is int ink && Appearance.BackgroundRgb == ink;
     internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
     internal object? ScalarValue { get; init; }
     internal bool HasDisplayOverride { get; init; }

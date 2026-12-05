@@ -122,10 +122,10 @@ internal sealed class CrystalRecordReader {
             && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 
-    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) =>
-        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, allowFormulaWhitespace);
+    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) =>
+        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, allowFormulaWhitespace, allowTab);
 
-    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) {
+    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) {
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
         if (count - 1 > remainingCharacters) {
@@ -136,7 +136,7 @@ internal sealed class CrystalRecordReader {
         var name = new StringBuilder(count - 1);
         for (int i = 1; i < count; i++) {
             int character = _bytes[_position++] ^ _mask;
-            if (character < 0x20 || character > 0x7e) {
+            if ((character < 0x20 || character > 0x7e) && !(allowTab && character == '\t')) {
                 throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
             }
             name.Append((char)character);

@@ -38,12 +38,16 @@ internal sealed partial class ReportDocxWriter {
             Property(Append(paragraph, "pPr"), "jc", source.Alignment == ReportTextAlignment.Right ? "right" : "center");
         }
         if (writeLabel && source.FlowLabel is { Length: > 0 } label) WriteHeading(paragraph, label + ": ", location);
+        foreach (var part in source.ReadingRuns) WriteTextRun(paragraph, source, part, location);
+    }
+
+    private void WriteTextRun(int paragraph, PlacedReportText source, PlacedReportTextRun part, string location) {
         int run = Append(paragraph, "r");
         int format = Append(run, "rPr");
         SetFont(format, source.Appearance.FontFamily ?? "Arial", location);
-        if (source.Bold || source.IsFieldHeading) Append(format, "b");
+        if (part.Bold || source.IsFieldHeading) Append(format, "b");
         if (source.Appearance.Italic) Append(format, "i");
-        if (source.Appearance.TextRgb is int rgb) Property(format, "color", Color(rgb));
+        if (part.TextRgb is int rgb) Property(format, "color", Color(rgb));
         double halfPoints = Math.Round(source.FontSize * 2, MidpointRounding.AwayFromZero);
         if (!(halfPoints >= 2 && halfPoints <= 3277)) {
             throw new ReportException("REPORT_DOCX_FONT", location, "Word requires font sizes from 2 through 3277 half-points.");
@@ -56,7 +60,7 @@ internal sealed partial class ReportDocxWriter {
             Attribute(shading, "val", "clear");
             Attribute(shading, "fill", Color(fill));
         }
-        WriteRunContent(run, source.ReadingValue, location);
+        WriteRunContent(run, part.Text, location);
     }
 
     private void WriteHeading(int paragraph, string text, string location) {

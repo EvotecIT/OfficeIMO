@@ -143,7 +143,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly record struct FieldPrintFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate,
         bool RequiresNonNegativeInteger, bool SuppressZero, bool AppendTwelveHourClock = false);
 
-    private enum EmbeddedFieldKind { None, TotalFooter, Database, Calculated }
+    private enum EmbeddedFieldKind { None, SpecialField, Database, Calculated }
     private enum DataRefreshField { None, Date, Time }
 
     private FieldPrintFormat ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,

@@ -311,6 +311,31 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(existing, output.ToArray());
     }
 
+    [Fact]
+    public void AllowedLayoutFitsTheEmittedWeightOfEachRichTextRun() {
+        const string boldText = "llllllllllllllllllll";
+        var text = new ReportTextItem(new ReportRectangle(0, 0, 56, 18),
+            new[] { new Literal("I"), new Literal(boldText) }, 10,
+            appearance: new ReportTextAppearance { FontFamily = "Arial" },
+            runFormats: [default, new ReportTextRunFormat { Bold = true }]);
+        var result = Prepare(Section(text));
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Single(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SIZE");
+        output.Position = 0;
+        using var workbook = OfficeIMO.Excel.ExcelDocument.Load(output);
+        var runs = workbook.Sheets[0].Cell(2, 2).GetRichText();
+        Assert.Collection(runs, first => {
+            Assert.Equal("I", first.Text);
+            Assert.False(first.Bold);
+            Assert.Equal(8d, first.FontSize!.Value.ToPoints());
+        }, last => {
+            Assert.Equal(boldText, last.Text);
+            Assert.True(last.Bold);
+            Assert.Equal(runs[0].FontSize, last.FontSize);
+        });
+    }
+
     [Theory]
     [InlineData(10.9, false, false, true)]
     [InlineData(6, false, false, false)]

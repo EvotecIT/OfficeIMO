@@ -25,7 +25,7 @@ internal sealed partial class CrystalLayoutReader {
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
-            validateGrowthOptions: tag == 0x009f, supportsDisplayString: tag == 0x009f && bandType == 0x0095);
+            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -40,6 +40,8 @@ internal sealed partial class CrystalLayoutReader {
         string? flowLabel = null;
         ReportCurrencyHighlights? highlights = null;
         ReportTextConditions? conditions = null;
+        bool usesInlineTabs = false;
+        bool reportDates = false;
         if (tag == 0x00a5) {
             conditions = BindTextConditions(visibility, null, CrystalSavedFieldType.String, bandType);
             source.Skip(8);
@@ -63,9 +65,13 @@ internal sealed partial class CrystalLayoutReader {
                 runFormats = ReadCalculatedTextRuns(records, firstRun, bandType, runCount, expressions, out font);
                 clipOverflow = height < 2 * font.Size;
             } else {
-                Require(runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
+                reportDates = bandType is 0x008d or 0x0091 && runCount is 4 or 6;
+                Require(reportDates || (runCount <= 4 && (runCount != 4 || (bandType == 0x0093 && !canGrow))),
+                    "Styled text paragraph runs");
                 expressions.Add(ReadLiteralRun(records, firstRun, out font));
-                if (runCount is 2 or 3) {
+                if (reportDates) {
+                    runFormats = ReadReportDateRuns(records, bandType, runCount, font, expressions, out usesInlineTabs);
+                } else if (runCount is 2 or 3) {
                     formatting = ReadLiteralLeadingField(records, bandType, runCount, canGrow, font, expressions, out bool isString);
                     clipOverflow = isString && height < 2 * font.Size;
                 } else if (runCount == 4) {
@@ -142,7 +148,9 @@ internal sealed partial class CrystalLayoutReader {
                 AppendTwelveHourClock = formatting.AppendTwelveHourClock,
                 SuppressZeroDisplay = formatting.SuppressZero,
                 DisplayText = visibility.DisplayString?.Formula,
-                Grows = tag == 0x009f && canGrow,
+                UsesInlineTabs = usesInlineTabs,
+                UsesSingleLineRichLayout = reportDates && canGrow,
+                Grows = (tag == 0x009f || reportDates) && canGrow,
                 TruncateWrappedLines = truncateWrappedLines
             };
     }
@@ -227,8 +235,9 @@ internal sealed partial class CrystalLayoutReader {
     private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, out PrintFont font) =>
         ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out font);
 
-    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font) {
-        var expression = new CrystalStaticExpression(ReadString(text));
+    private CrystalStaticExpression ReadLiteralRun(CrystalRecordReader records, CrystalRecordReader text, out PrintFont font,
+        bool allowTab = false) {
+        var expression = new CrystalStaticExpression(text.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowTab: allowTab));
         Require(text.ReadInt32() == 0 && text.Remaining == 0, "Text character spacing");
         font = ReadFont(records);
         Require(records.ReadRecord(0x00c3, Schema).Remaining == 0, "Literal text boundary");
@@ -259,15 +268,50 @@ internal sealed partial class CrystalLayoutReader {
 
     private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
         Require(ReadEmbeddedFieldReference(records) == ("Print Date", 3, 0), "Embedded text field metadata");
-        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.DateTime, "d", EmbeddedFieldKind.TotalFooter);
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.DateTime, "d", EmbeddedFieldKind.SpecialField);
         expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture),
             definition: new ReportExpressionDefinition.PrintDate(AsText: true)));
         expressions.Add(ReadLiteralRun(records, out var separatorFont));
         Require(separatorFont == font, "Mixed embedded text styling");
         Require(ReadEmbeddedFieldReference(records) == ("Page N of M", 3, 16), "Embedded text field metadata");
-        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.String, null, EmbeddedFieldKind.TotalFooter);
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.String, null, EmbeddedFieldKind.SpecialField);
         expressions.Add(BindPageTotal(0x0093));
         _requiresPrintDate = true;
+    }
+
+    private ReportTextRunFormat[] ReadReportDateRuns(CrystalRecordReader records, ushort bandType, int runCount, PrintFont baseFont,
+        List<ReportExpression> expressions, out bool usesInlineTabs) {
+        var formats = new ReportTextRunFormat[runCount];
+        usesInlineTabs = false;
+        ReadDate(1, ("Print Date", 3, 0));
+        for (int i = 2; i < runCount - 1; i++) {
+            var literal = ReadLiteralRun(records, records.ReadRecord(0x00c2, Schema), out var font, allowTab: true);
+            usesInlineTabs |= literal.Source.IndexOf('\t') >= 0;
+            expressions.Add(literal);
+            formats[i] = RunAppearance(font);
+        }
+        ReadDate(runCount - 1, ("Modification Date", 3, 2));
+        return formats;
+
+        void ReadDate(int index, (string Name, int Pool, int Index) expected) {
+            var reference = ReadEmbeddedFieldReference(records);
+            Require(reference == expected, "Embedded report date field");
+            var (expression, type, format) = ResolvePrintField(reference, bandType);
+            var font = ReadFont(records);
+            var appearance = RunAppearance(font);
+            var formatting = ReadEmbeddedFieldStyles(records, type, format, EmbeddedFieldKind.SpecialField);
+            expressions.Add(expression);
+            formats[index] = new ReportTextRunFormat(formatting.Pattern, formatting.Culture, formatting.GregorianDate,
+                formatting.AppendTwelveHourClock) { Bold = appearance.Bold, TextRgb = appearance.TextRgb };
+        }
+
+        ReportTextRunFormat RunAppearance(PrintFont font) {
+            Require((font with { Bold = baseFont.Bold, Color = baseFont.Color }) == baseFont, "Unqualified report date text styling");
+            return new ReportTextRunFormat {
+                Bold = font.Bold == baseFont.Bold ? null : font.Bold,
+                TextRgb = font.Color == baseFont.Color ? null : font.Color
+            };
+        }
     }
 
     private CrystalStaticExpression BindPageTotal(ushort bandType) {
@@ -417,6 +461,10 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope),
                     definition: new ReportExpressionDefinition.PrintDate(AsText: false)),
                     CrystalSavedFieldType.DateTime, "d");
+            case 3 when field is ("Modification Date", 3, 2) && bandType is 0x008d or 0x0091:
+                DateTime modified = _resources.ReadModificationDate();
+                return (new CrystalStaticExpression(field.Name, _ => modified,
+                    definition: new ReportExpressionDefinition.CalendarDate(modified)), CrystalSavedFieldType.DateTime, "d");
             case 3 when bandType == 0x0091 && refresh != DataRefreshField.None:
                 bool timeOnly = refresh == DataRefreshField.Time;
                 return (new CrystalStaticExpression(field.Name, scope => ReadDataRefreshValue(scope, timeOnly),

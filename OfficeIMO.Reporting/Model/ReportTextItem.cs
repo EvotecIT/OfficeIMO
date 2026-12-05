@@ -5,7 +5,10 @@ namespace OfficeIMO.Reporting.Model;
 internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
 
 internal readonly record struct ReportTextRunFormat(string? Pattern, CultureInfo? Culture, bool GregorianDate = false,
-    bool AppendTwelveHourClock = false);
+    bool AppendTwelveHourClock = false) {
+    internal bool? Bold { get; init; }
+    internal int? TextRgb { get; init; }
+}
 
 internal sealed partial class ReportTextItem : ReportItem {
     private readonly IReadOnlyList<ReportExpression> _runs;
@@ -65,6 +68,8 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool SuppressZeroDisplay { get; init; }
     internal bool Grows { get; init; }
     internal bool TruncateWrappedLines { get; init; }
+    internal bool UsesInlineTabs { get; init; }
+    internal bool UsesSingleLineRichLayout { get; init; }
     internal ReportExpression? DisplayText { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
@@ -133,7 +138,9 @@ internal sealed partial class ReportTextItem : ReportItem {
             }
         }
         string value = string.Concat(pieces);
-        var (height, wrappedText) = Grows ? MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
+        var (height, wrappedText) = Grows ? UsesSingleLineRichLayout
+            ? (MeasureSingleLineRichText(pieces, scope, cancellationToken), null)
+            : MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
         if (Rectangle.Left + Rectangle.Width + appearance.ShadowOffset > availableWidth + 0.001) {
             throw new ReportException("REPORT_WIDTH_OVERFLOW", "Textbox", "A textbox exceeds the report or cell width.");
         }
@@ -152,6 +159,11 @@ internal sealed partial class ReportTextItem : ReportItem {
         yield return new ReportBand(Grows ? paintedHeight : height,
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
+                UsesInlineTabs = UsesInlineTabs,
+                StyledRuns = _runFormats?.Any(format => format.Bold.HasValue || format.TextRgb.HasValue) == true
+                    ? pieces.Select((piece, index) => new PlacedReportTextRun(piece, _runFormats[index].Bold ?? _bold,
+                        _runFormats[index].TextRgb ?? appearance.TextRgb)).ToArray()
+                    : null,
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
                 ClipOverflow = _clipOverflow,
                 TruncateWrappedLines = TruncateWrappedLines,

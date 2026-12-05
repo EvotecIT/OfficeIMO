@@ -14,7 +14,7 @@ internal sealed class CrystalPrintResources {
     private readonly int _availableBytes;
     private readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> _images = new();
     private int _remainingBytes;
-    private string? _title;
+    private OfficeOlePropertySection? _summary;
 
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
         int decodedBytes, CancellationToken token, string streamPrefix = "") {
@@ -26,16 +26,31 @@ internal sealed class CrystalPrintResources {
     internal int BytesRead => _availableBytes - _remainingBytes;
 
     internal string ReadTitle() {
-        if (_title is not null) return _title;
-        const string path = "\u0005SummaryInformation";
+        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
+        if (!ReadSummary().Properties.TryGetValue(2, out var property) || property.Value is not string title) {
+            throw Missing(path, "The report title is missing from the summary information.");
+        }
+        return title;
+    }
+
+    internal DateTime ReadModificationDate() {
+        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
+        if (!ReadSummary().Properties.TryGetValue(13, out var property) || property.Value is not DateTime modification) {
+            throw Missing(path, "The report modification date is missing from the summary information.");
+        }
+        return modification.Date;
+    }
+
+    private OfficeOlePropertySection ReadSummary() {
+        if (_summary is { } existing) return existing;
+        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
         var bytes = ReadBytes(path);
         var sections = OfficeOlePropertySetReader.ReadSections(bytes, _token);
         var summaries = sections.Where(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId).Take(2).ToArray();
-        if (summaries.Length > 1) throw Missing(path, "The report title is ambiguous because there are multiple summary information sections.");
-        if (summaries.Length == 0 || !summaries[0].Properties.TryGetValue(2, out var property) || property.Value is not string title) {
-            throw Missing(path, "The report title is missing from the summary information.");
-        }
-        return _title = title;
+        if (summaries.Length > 1) throw Missing(path, "The report summary information is ambiguous because there are multiple matching sections.");
+        if (summaries.Length == 0) throw Missing(path, "The report summary information section is missing.");
+        _summary = summaries[0];
+        return summaries[0];
     }
 
     internal (byte[] Bytes, OfficeImageInfo Info) ReadPicture(int ordinal) {

@@ -130,14 +130,7 @@ public static partial class ReportPdfExtensions {
                                 LineHeight = page.UseStandardFontMetrics
                                     ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
-                            var run = (item.Bold, item.Appearance.Italic) switch {
-                                (true, true) => PdfTextRun.BoldItalic(text),
-                                (true, false) => PdfTextRun.Bolded(text),
-                                (false, true) => PdfTextRun.Italicized(text),
-                                _ => PdfTextRun.Normal(text)
-                            };
-                            if (useNamedFont) run.SetFontFamily(authoredFamily!);
-                            if (item.Decoration.Underline) run.SetUnderline();
+                            var run = TextRun(text, item.Bold, item, useNamedFont ? authoredFamily : null);
                             if (useSubstituteMetrics) {
                                 if (item.IsFieldHeading || item.ClipOverflow || item.FitSingleLineWidth) {
                                     run = FitComposedTextWidth(item, style, run, options, cancellationToken, out _);
@@ -151,7 +144,11 @@ public static partial class ReportPdfExtensions {
                                 run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
                             }
                             if (run.Text.Length == 0) continue;
-                            canvas.TextBox(new[] { run },
+                            var runs = item.StyledRuns is { } styled
+                                ? styled.Where(part => part.Text.Length != 0)
+                                    .Select(part => TextRun(part.Text, part.Bold, item, useNamedFont ? authoredFamily : null, part.TextRgb))
+                                : new[] { run };
+                            canvas.TextBox(runs,
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
                                 style, diagnosticHandler: diagnostic => {
@@ -163,6 +160,19 @@ public static partial class ReportPdfExtensions {
                     }));
             }
         }, options);
+    }
+
+    private static PdfTextRun TextRun(string text, bool bold, PlacedReportText item, string? fontFamily, int? rgb = null) {
+        var run = (bold, item.Appearance.Italic) switch {
+            (true, true) => PdfTextRun.BoldItalic(text),
+            (true, false) => PdfTextRun.Bolded(text),
+            (false, true) => PdfTextRun.Italicized(text),
+            _ => PdfTextRun.Normal(text)
+        };
+        if (fontFamily is not null) run.SetFontFamily(fontFamily);
+        if (Color(rgb) is { } color) run.SetColor(color);
+        if (item.Decoration.Underline) run.SetUnderline();
+        return run;
     }
 
     private static PdfStandardFont FontFace(PlacedReportText item) =>

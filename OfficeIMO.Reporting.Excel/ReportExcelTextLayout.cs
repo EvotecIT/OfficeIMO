@@ -51,11 +51,14 @@ internal sealed partial class ReportExcelTextLayout {
         string? family = text.Appearance.FontFamily;
         if (text.Value.Length == 0) return (text.FontSize, false, family);
         var bounds = ReportExcelPageGrid.Snap(text.Rectangle);
-        var known = _policy == OfficeConversionLossPolicy.Allow ? ResolveAdjustmentFont(text, ref remainingWork) : null;
+        var known = _policy == OfficeConversionLossPolicy.Allow || text.StyledRuns is not null
+            ? ResolveAdjustmentFont(text, ref remainingWork) : null;
         var sameFamily = known is { } original && string.Equals(family, original.Family, StringComparison.OrdinalIgnoreCase) ? known : null;
         var fit = Measure(text, text.FontSize, location, sameFamily is { Face: null }, sameFamily?.Face);
-        if (fit.Fits(bounds)) return (text.FontSize, fit.Lines > 1, family);
-        if (known is { } selected) {
+        bool substituteStyledFont = _policy == OfficeConversionLossPolicy.Allow && text.StyledRuns is not null
+            && known.HasValue && !sameFamily.HasValue;
+        if (fit.Fits(bounds) && !substituteStyledFont) return (text.FontSize, fit.Lines > 1, family);
+        if (_policy == OfficeConversionLossPolicy.Allow && known is { } selected) {
             var projected = text with { Appearance = text.Appearance with { FontFamily = selected.Family } };
             double size = text.FontSize;
             bool substituted = sameFamily is null;
@@ -108,21 +111,33 @@ internal sealed partial class ReportExcelTextLayout {
         string? family = text.Appearance.FontFamily;
         if (string.Equals(family, "Verdana", StringComparison.OrdinalIgnoreCase)) {
             var style = FontStyle(text);
-            if (!_verdanaFaces.TryGetValue(style, out var installedFace)) {
-                installedFace = OfficeTrueTypeFont.TryLoadFontFamilyForText("Verdana", OfficeFontFaceDescriptor.FromStyle(style),
-                    null, out OfficeFontStyle resolvedStyle, _token);
-                if (resolvedStyle != style || installedFace?.MatchesFamilyName("Verdana") != true) installedFace = null;
-                _verdanaFaces.Add(style, installedFace);
-            }
+            var installedFace = VerdanaFace(style);
             if (installedFace is not null) {
                 string display = ExcelDisplay(text);
                 Spend(ref remainingWork, display.Length);
-                return display.IndexOf('\t') < 0 && installedFace.HasGlyphs(display) ? new AdjustmentFont(family, installedFace) : null;
+                bool baseFaceFits = display.IndexOf('\t') < 0 && installedFace.HasGlyphs(display);
+                if (text.StyledRuns is not { } styled) {
+                    return baseFaceFits ? new AdjustmentFont(family, installedFace) : null;
+                }
+                if (baseFaceFits && styled.All(part => part.Bold == text.Bold || VerdanaFace(style ^ OfficeFontStyle.Bold)
+                    ?.HasGlyphs(WorksheetText(part.Text, text.UsesInlineTabs)) == true)) {
+                    return new AdjustmentFont(family, installedFace);
+                }
             }
             family = "Arial";
             text = text with { Appearance = text.Appearance with { FontFamily = family } };
         }
         return HasStandardWidths(text, ref remainingWork) ? new AdjustmentFont(family, null) : null;
+    }
+
+    private OfficeTrueTypeFont? VerdanaFace(OfficeFontStyle style) {
+        style &= OfficeFontStyle.Bold | OfficeFontStyle.Italic;
+        if (_verdanaFaces.TryGetValue(style, out var face)) return face;
+        face = OfficeTrueTypeFont.TryLoadFontFamilyForText("Verdana", OfficeFontFaceDescriptor.FromStyle(style),
+            null, out OfficeFontStyle resolved, _token);
+        if (resolved != style || face?.MatchesFamilyName("Verdana") != true) face = null;
+        _verdanaFaces.Add(style, face);
+        return face;
     }
 
     private TextFit Measure(PlacedReportText text, double size, string location, bool useStandardWidths,
@@ -134,24 +149,43 @@ internal sealed partial class ReportExcelTextLayout {
         if (useWorksheetLineHeight && text.Decoration.Underline) fontStyle |= OfficeFontStyle.Underline;
         var font = new OfficeFontInfo(text.Appearance.FontFamily ?? _measurer.FallbackFontInfo.FamilyName, size, fontStyle);
         var style = _measurer.CreateStyle(font, 72d);
-        var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(ExcelDisplay(text), size, (line, _) => {
-            double estimated = _measurer.MeasureWidth(line, style);
+        double width;
+        int lineCount;
+        if (text.StyledRuns is { } styled) {
+            var runs = styled.Select(part => new OfficeRichTextRun(WorksheetText(part.Text, text.UsesInlineTabs), size,
+                OfficeColor.FromRgb(0, 0, 0), bold: part.Bold, italic: text.Appearance.Italic)).ToArray();
+            var layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(runs, double.MaxValue, double.MaxValue, 1,
+                (part, _, _, partStyle) => MeasureWidth(part, partStyle), wrap: false, cancellationToken: _token);
+            width = layout.Width;
+            lineCount = layout.Lines.Count;
+        } else {
+            var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(ExcelDisplay(text), size, (line, _) => MeasureWidth(line, fontStyle));
+            width = lines.Max(line => line.Width);
+            lineCount = lines.Count;
+        }
+        if (lineCount > 254) throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the line limit of an Excel cell.");
+        double lineHeight = _page.UseStandardFontMetrics && lineCount == 1 && !useWorksheetLineHeight
+            ? size
+            : _measurer.MeasureLineHeight(style);
+        return new TextFit(width + CellPadding, lineCount * lineHeight, lineCount);
+
+        double MeasureWidth(string? line, OfficeFontStyle partStyle) {
+            var partFont = partStyle == fontStyle ? style : _measurer.CreateStyle(new OfficeFontInfo(font.FamilyName, size, partStyle), 72d);
+            double estimated = _measurer.MeasureWidth(line, partFont);
             if (line is null || line.Length == 0) return estimated;
-            if (installedFace is not null) return Math.Max(estimated, installedFace.Measure(line, size));
+            if (installedFace is not null) {
+                var partFace = partStyle == fontStyle ? installedFace : VerdanaFace(partStyle);
+                if (partFace is not null) return Math.Max(estimated, partFace.Measure(line, size));
+            }
             if (!useStandardWidths) return estimated;
             double standard = 0;
-            var standardFace = text.Bold ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
+            var standardFace = (partStyle & OfficeFontStyle.Bold) != 0 ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
             foreach (char character in line) {
                 OfficeStandardFontMetrics.TryGetWidth1000(standardFace, character, out int width);
                 standard += width;
             }
             return Math.Max(estimated, standard * size / 1000d);
-        });
-        if (lines.Count > 254) throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the line limit of an Excel cell.");
-        double lineHeight = _page.UseStandardFontMetrics && lines.Count == 1 && !useWorksheetLineHeight
-            ? size
-            : _measurer.MeasureLineHeight(style);
-        return new TextFit(lines.Max(line => line.Width) + CellPadding, lines.Count * lineHeight, lines.Count);
+        }
     }
 
     private bool HasStandardWidths(PlacedReportText text, ref long remainingWork) {
@@ -165,7 +199,10 @@ internal sealed partial class ReportExcelTextLayout {
     }
 
     private static string ExcelDisplay(PlacedReportText text) => text is { ScalarValue: bool value, ScalarFormat: null }
-        ? value ? "TRUE" : "FALSE" : text.Value;
+        ? value ? "TRUE" : "FALSE" : WorksheetText(text.Value, text.UsesInlineTabs);
+
+    internal static string WorksheetText(string text, bool usesInlineTabs) =>
+        usesInlineTabs ? text.Replace('\t', ' ') : text;
 
     private static OfficeFontStyle FontStyle(PlacedReportText text) => (text.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
         | (text.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
