@@ -19,6 +19,8 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     private readonly PdfCanonicalGlyphText _canonicalGlyphText;
     private readonly PdfGlyphTextPins _textPins;
     private readonly object _usageLock = new();
+    // Cached so replaying a cached glyph run does not allocate a callback per text run.
+    private Action<int, string>? _recordClusterGlyphText;
     private readonly PdfShortTextCache<PdfGlyphRun> _shortGlyphRuns;
     private readonly PdfShortTextCache<PdfMeasuredText> _shortMeasurements;
 
@@ -254,7 +256,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
         if (cacheable && _shortGlyphRuns.TryGet(text, options, out PdfGlyphRun cached)) {
             IReadOnlyList<PdfGlyphInfo> cachedGlyphs = cached.Glyphs;
             for (int index = 0; index < cachedGlyphs.Count; index++) RecordGlyphUsage(cachedGlyphs[index].GlyphId, cachedGlyphs[index].UnicodeText);
-            if (options.RecordGlyphUsage) PdfGlyphClusters.ReportClusterText(cachedGlyphs, RecordClusterGlyphText);
+            if (options.RecordGlyphUsage) PdfGlyphClusters.ReportClusterText(cachedGlyphs, _recordClusterGlyphText ??= RecordClusterGlyphText);
             if (cached.SourceShapingResult != null || cached.IsAutomaticallyShaped) options.ProviderShapedTextRecorder?.Invoke(text, FontName, true, true);
             return cached;
         }

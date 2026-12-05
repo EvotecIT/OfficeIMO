@@ -20,6 +20,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private readonly PdfCanonicalGlyphText _canonicalGlyphText;
     private readonly PdfGlyphTextPins _textPins;
     private readonly object _usageLock = new();
+    // Cached so replaying a cached glyph run does not allocate a callback per text run.
+    private Action<int, string>? _recordClusterGlyphTextHoldingLock;
     private readonly PdfShortTextCache<PdfGlyphRun> _shortGlyphRuns;
     private readonly PdfShortTextCache<PdfMeasuredText> _shortMeasurements;
     private readonly ScalarCoverageProofs _scalarCoverageProofs;
@@ -223,7 +225,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 if (glyph.GlyphId < 0) continue;
                 RecordNormalizedGlyphUsage(glyph.GlyphId, OfficeArabicTextShaper.ToLogicalText(glyph.UnicodeText));
             }
-            PdfGlyphClusters.ReportClusterText(glyphs, RecordClusterGlyphTextHoldingLock);
+            PdfGlyphClusters.ReportClusterText(glyphs, _recordClusterGlyphTextHoldingLock ??= RecordClusterGlyphTextHoldingLock);
         }
     }
 

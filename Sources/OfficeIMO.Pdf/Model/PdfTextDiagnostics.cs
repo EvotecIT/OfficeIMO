@@ -848,18 +848,20 @@ internal static partial class PdfTextDiagnostics {
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
         shapingOptions = shapingOptions?.ForText(text);
         List<PdfTextEncodingDiagnostic> diagnostics = AnalyzeEmbeddedFontOutlineText(text, font, source, fontName, shapingMode, shapingOptions);
-        return AddUnpaintableColorGlyphDiagnostics(text, font, diagnostics,
-            shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontName, shapingMode),
-            start => CreateUnpaintableColorGlyphDiagnostic(start, char.ConvertToUtf32(text, start), source, fontName));
+        return font.HasBitmapColorGlyphs
+            ? AddUnpaintableColorGlyphDiagnostics(text, font, diagnostics,
+                shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontName, shapingMode), source, fontName, null, null)
+            : diagnostics;
     }
 
+    // Callers check HasBitmapColorGlyphs first, so ordinary fonts skip the shaping below.
     // A bitmap or SVG emoji glyph has no outline to embed. Check the glyphs the shaped run
     // paints, so a ligature decides for its whole sequence, and report each at the source
     // position it covers unless that position already has a diagnostic. Rendering removes
     // U+200B before shaping, which can join a sequence it split, so the check shapes that text.
     private static List<PdfTextEncodingDiagnostic> AddUnpaintableColorGlyphDiagnostics(string text, PdfTrueTypeFontProgram font,
-        List<PdfTextEncodingDiagnostic> diagnostics, PdfTextShapingOptions shaping, Func<int, PdfTextEncodingDiagnostic> create) {
-        if (!font.HasBitmapColorGlyphs) return diagnostics;
+        List<PdfTextEncodingDiagnostic> diagnostics, PdfTextShapingOptions shaping, string source, string fontName,
+        string? location, int? runIndex) {
         string shaped = PdfWriter.WithoutOptionalBreaks(text);
         int[]? sourceIndexes = shaped.Length == text.Length ? null : MapOptionalBreakFreeIndexes(text, shaped.Length);
         var reported = new HashSet<int>(diagnostics.Select(static diagnostic => diagnostic.Index));
@@ -868,7 +870,8 @@ internal static partial class PdfTextDiagnostics {
             if (glyph.TextIndex >= shaped.Length || !font.IsUnpaintableColorGlyph(glyph.GlyphId)) continue;
             int start = sourceIndexes?[glyph.TextIndex] ?? glyph.TextIndex;
             if (!reported.Add(start)) continue;
-            diagnostics.Add(create(start));
+            PdfTextEncodingDiagnostic diagnostic = CreateUnpaintableColorGlyphDiagnostic(start, char.ConvertToUtf32(text, start), source, fontName);
+            diagnostics.Add(location == null ? diagnostic : diagnostic.WithRunLocation(location, runIndex));
             added = true;
         }
         if (added) diagnostics.Sort((left, right) => left.Index.CompareTo(right.Index));
@@ -950,11 +953,13 @@ internal static partial class PdfTextDiagnostics {
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontText(string text, PdfTrueTypeFontProgram fontProgram, string source, string location, int? runIndex, PdfTextShapingMode shapingMode, PdfTextShapingOptions? shapingOptions = null) {
         shapingMode = PdfTextShapingOptions.EffectiveShapingMode(shapingMode, text);
         shapingOptions = shapingOptions?.ForText(text);
-        return AddUnpaintableColorGlyphDiagnostics(text, fontProgram,
-            AnalyzeEmbeddedFontOutlineText(text, fontProgram, source, location, runIndex, shapingMode, shapingOptions),
-            shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontProgram.FontName, shapingMode),
-            start => CreateUnpaintableColorGlyphDiagnostic(start, char.ConvertToUtf32(text, start), source, fontProgram.FontName)
-                .WithRunLocation(location, runIndex));
+        List<PdfTextEncodingDiagnostic> diagnostics =
+            AnalyzeEmbeddedFontOutlineText(text, fontProgram, source, location, runIndex, shapingMode, shapingOptions);
+        return fontProgram.HasBitmapColorGlyphs
+            ? AddUnpaintableColorGlyphDiagnostics(text, fontProgram, diagnostics,
+                shapingOptions ?? PdfTextShapingOptions.ForDiagnostics(source, fontProgram.FontName, shapingMode),
+                source, fontProgram.FontName, location, runIndex)
+            : diagnostics;
     }
 
     private static List<PdfTextEncodingDiagnostic> AnalyzeEmbeddedFontOutlineText(string text, PdfTrueTypeFontProgram fontProgram, string source, string location, int? runIndex, PdfTextShapingMode shapingMode, PdfTextShapingOptions? shapingOptions) {
